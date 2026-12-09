@@ -56,6 +56,18 @@ class CrudFeaturesRenderTest : RenderTestCase() {
         assertNotSame(t.getCellRenderer(1, 1), t.getCellRenderer(0, 1))
     }
 
+    fun testAGroupColumnAtTheEndHeadsItsGroupsFromTheFirstColumn() {
+        val t = table(crud(crudContext(), """{"type":"Crud","groupBy":"currency","columns":[
+            {"metadata":{"id":"guest","label":"Guest"}},
+            {"metadata":{"id":"amount","label":"Amount","dataType":"money","aggregate":"sum"}},
+            {"metadata":{"id":"currency","label":"Currency"}}]}""",
+            """{"page":{"content":[{"guest":"Ada","amount":100,"currency":"EUR"},{"guest":"Linus","amount":10,"currency":"CZK"}],"totalElements":2},
+             "groups":[{"value":"EUR","count":1,"aggregates":{"amount":100}},{"value":"CZK","count":1,"aggregates":{"amount":10}}]}"""))
+        val rows = cells(t)
+        assertEquals(listOf("Currency: EUR (1)", "100,00", ""), rows[0])
+        assertEquals(listOf("Currency: CZK (1)", "10,00", ""), rows[2])
+    }
+
     fun testATotalsFooterWithoutGroupsIsLabelledTotal() {
         val t = table(crud(crudContext(), """{"type":"Crud","columns":[{"metadata":{"id":"guest","label":"Guest"}},
             {"metadata":{"id":"amount","label":"Amount","aggregate":"avg"}}]}""",
@@ -104,14 +116,14 @@ class CrudFeaturesRenderTest : RenderTestCase() {
         val ctx = crudContext()
         val c = crud(ctx, """{"type":"Crud","columns":[{"metadata":{"id":"name","label":"Name"}}]}""",
             """{"page":{"content":[{"name":"a"}],"totalElements":25,"pageNumber":1,"pageSize":10}}""")
-        assertTrue(texts(c).contains("Page 2 of 3 · 25 items"))
+        assertTrue(texts(c).contains("Página 2 de 3 · 25 elementos"))
         assertTrue(pagerButton(c, "Previous page").isEnabled)
         pagerButton(c, "Next page").doClick()
         pagerButton(c, "Previous page").doClick()
         awaitRequests(2)
         assertEquals(listOf("nextPage", "prevPage"), server.actionIds())
         ctx.applyIncrement(json("""{"fragments":[{"targetComponentId":"crud1","data":{"page":{"content":[],"totalElements":0}}}]}"""))
-        assertTrue(texts(c).contains("Page 1 of 1 · 0 items"))
+        assertTrue(texts(c).contains("Página 1 de 1 · 0 elementos"))
         assertFalse(pagerButton(c, "Next page").isEnabled)
     }
 

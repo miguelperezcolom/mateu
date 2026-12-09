@@ -47,8 +47,14 @@ const isIdStart = (c: string) => /[A-Za-z_$À-￿]/.test(c)
 const isIdPart = (c: string) => /[A-Za-z0-9_$À-￿]/.test(c)
 
 export class ExpressionSyntaxError extends SyntaxError {
-    constructor(message: string, readonly source: string, readonly position: number) {
+    // explicit fields, not parameter properties: the file loads under type stripping (React Native,
+    // node --test), which the offline engine relies on
+    readonly source: string
+    readonly position: number
+    constructor(message: string, source: string, position: number) {
         super(`${message} at ${position} in: ${source}`)
+        this.source = source
+        this.position = position
         this.name = 'SyntaxError'
     }
 }
@@ -263,7 +269,12 @@ const ASSIGNMENT_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=', '<<=',
 
 class Parser {
     private i = 0
-    constructor(private readonly tokens: Token[], private readonly src: string) {}
+    private readonly tokens: Token[]
+    private readonly src: string
+    constructor(tokens: Token[], src: string) {
+        this.tokens = tokens
+        this.src = src
+    }
 
     private peek(offset = 0): Token { return this.tokens[Math.min(this.i + offset, this.tokens.length - 1)] }
     private next(): Token { return this.tokens[this.i++] }

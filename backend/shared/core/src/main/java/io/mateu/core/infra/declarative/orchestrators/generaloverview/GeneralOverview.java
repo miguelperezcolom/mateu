@@ -31,7 +31,11 @@ import java.util.concurrent.Callable;
  * default; picking another re-renders the overview in place.
  */
 public abstract class GeneralOverview<Row>
-    implements io.mateu.core.domain.RequestBound, TriggersSupplier, OptionsSupplier, LabelSupplier {
+    implements io.mateu.core.domain.RequestBound,
+        TriggersSupplier,
+        OptionsSupplier,
+        LabelSupplier,
+        io.mateu.uidl.interfaces.VisibilitySupplier {
 
   @Label("")
   public String record;
@@ -60,19 +64,19 @@ public abstract class GeneralOverview<Row>
    * the overview on wide pages and stacked with it on narrow ones (above it when {@link
    * GeneralOverviewDisplay#promoteInfoSlot()} is on). Null (the default) = no info panel.
    */
-  @Experimental("general overview info panel (3.0-alpha.409)")
+  @Experimental("general overview info panel (since 3.0)")
   protected Component info(Row row, HttpRequest httpRequest) {
     return null;
   }
 
   /** The info panel's width on wide pages (a CSS length). */
-  @Experimental("general overview info panel (3.0-alpha.409)")
+  @Experimental("general overview info panel (since 3.0)")
   protected String infoWidth() {
     return "20rem";
   }
 
   /** This page's built-in affordances (see {@link GeneralOverviewDisplay}). */
-  @Experimental("archetype display options (3.0-alpha.409)")
+  @Experimental("archetype display options (since 3.0)")
   protected GeneralOverviewDisplay display() {
     return GeneralOverviewDisplay.defaults();
   }
@@ -81,7 +85,7 @@ public abstract class GeneralOverview<Row>
    * The context switcher's label ("Requisition", "Customer"…). Blank (the default) = no label: the
    * switcher's options say what they are.
    */
-  @Experimental("record switcher label (3.0 beta)")
+  @Experimental("record switcher label (since 3.0)")
   protected String recordLabel() {
     return "";
   }
@@ -90,7 +94,7 @@ public abstract class GeneralOverview<Row>
    * Labels the switcher with {@link #recordLabel()}: the {@code record} field lives here, where a
    * subclass cannot annotate it. A subclass that supplies labels of its own overrides this.
    */
-  @Experimental("record switcher label (3.0 beta)")
+  @Experimental("record switcher label (since 3.0)")
   @Override
   public String label(String memberName, HttpRequest httpRequest) {
     return "record".equals(memberName) ? recordLabel() : null;
@@ -119,7 +123,23 @@ public abstract class GeneralOverview<Row>
   @Override
   public void bindRequest(HttpRequest httpRequest) {
     currentRequest = httpRequest;
+    // the URL is the selection: a reload, a shared link or Back/forward load ?record=<id>
+    if (io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.isLoad(httpRequest)) {
+      var fromUrl =
+          io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.fromUrl(
+              httpRequest, URL_PARAMETER);
+      if (fromUrl != null) {
+        record = fromUrl;
+      }
+    }
   }
+
+  /**
+   * The query parameter of the page's URL that carries the selected record ({@code
+   * /requisitions?record=r2}): switching writes it (a history entry per switch), loading the page
+   * reads it. Without it the first option is shown, as before.
+   */
+  public static final String URL_PARAMETER = "record";
 
   @Override
   public boolean supports(Class<?> fieldType, String fieldName, Class<?> formType) {
@@ -133,6 +153,7 @@ public abstract class GeneralOverview<Row>
   }
 
   private Component build() {
+    offersRecordsToTheTrail(currentRequest);
     var id = record;
     if (id == null || id.isBlank()) {
       var options = switcherOptions(currentRequest);
@@ -169,9 +190,50 @@ public abstract class GeneralOverview<Row>
         null);
   }
 
+  /**
+   * A level of a trail (navigation in depth §7): when the page is a record level of a route chain
+   * with a trail, its switcher's records become the trail's — the breadcrumb's switcher (every
+   * renderer draws it) — and its own context switcher is not drawn. A page with no trail keeps it.
+   * Override to hide other fields too (call {@code super} for {@code record}).
+   */
+  @Override
+  public boolean isHidden(String memberName, HttpRequest httpRequest) {
+    return "record".equals(memberName) && offersRecordsToTheTrail(httpRequest);
+  }
+
+  /** Whether the page is a level of a trail; when it is, its records go to the trail's level. */
+  private boolean offersRecordsToTheTrail(HttpRequest httpRequest) {
+    if (httpRequest == null) {
+      return false;
+    }
+    var already =
+        httpRequest.getAttribute(io.mateu.core.application.runaction.RouteTrail.SIBLINGS_ATTRIBUTE);
+    if (already != null) {
+      return true;
+    }
+    var rq = httpRequest.runActionRq();
+    var route = rq == null ? null : rq.route();
+    if (route == null
+        || io.mateu.core.application.runaction.RouteTrail.of(route, httpRequest).isEmpty()) {
+      return false;
+    }
+    var options = switcherOptions(httpRequest);
+    if (options == null || options.isEmpty()) {
+      return false;
+    }
+    httpRequest.setAttribute(
+        io.mateu.core.application.runaction.RouteTrail.SIBLINGS_ATTRIBUTE,
+        new io.mateu.core.application.runaction.RouteTrail.LevelSiblings(URL_PARAMETER, options));
+    return true;
+  }
+
   @io.mateu.uidl.annotations.Action
   public Object switchRecord(HttpRequest httpRequest) {
     currentRequest = httpRequest;
+    if (record != null && !record.isBlank()) {
+      io.mateu.core.infra.declarative.orchestrators.SelectionInUrl.pushWith(
+          httpRequest, URL_PARAMETER, record);
+    }
     return this;
   }
 

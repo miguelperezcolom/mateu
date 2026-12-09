@@ -71,6 +71,7 @@ internal sealed partial class SyncHandler
             case "save":
             {
                 EnsureEditable(type, view);
+                StepUpGate.CheckClass(type, "save");
                 IdempotencyKeys.Checkpoint(); // editable: a repeated key may now answer from memory
                 var editor = view.LoadEditor();
                 // only what the editor form let the user write: a [ReadOnly] (or hidden-in-editor,

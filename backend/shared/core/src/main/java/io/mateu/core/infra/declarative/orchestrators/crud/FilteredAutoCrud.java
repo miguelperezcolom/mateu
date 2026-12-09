@@ -90,6 +90,11 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
 
   /** The entity shown in the read-only view and the edit form. Override to customise the load. */
   public T buildNamedView(String id, HttpRequest httpRequest) {
+    if (io.mateu.core.infra.offline.OfflineTemplates.isTemplate(id, httpRequest)) {
+      // an offline pack's template: the record pages rendered with no real record's values
+      return io.mateu.core.infra.offline.OfflineTemplates.templateOf(
+          entityClass(), getIdFieldForRow(), httpRequest);
+    }
     return store().findById(id).orElseThrow();
   }
 
@@ -145,10 +150,16 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
   @SuppressWarnings("unchecked")
   T toEditedEntity(HttpRequest httpRequest) {
     var posted = postedState(httpRequest);
-    var routeId =
-        io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.CrudIdExtractor
-            .idFromRoute(this, httpRequest);
     var postedId = posted != null ? posted.get(getIdFieldForRow()) : null;
+    // a drawer's save names no record in its route (it is sent with the listing's or, for a crud
+    // that is a menu entry, the app's — /rates with consumed route ""): the record is the one the
+    // drawer's state names. Read as a record route, the crud's own segment was taken for the id and
+    // every save was refused as "no longer exists".
+    var routeId =
+        editInDrawer() && postedId != null
+            ? null
+            : io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.CrudIdExtractor
+                .idFromRoute(this, httpRequest);
     var loaded = routeId != null ? recordAt(routeId) : null;
     if (routeId != null && loaded == null) {
       // the route names a record that is not there: saving the posted state as it came would let a
@@ -243,9 +254,9 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
       CrudWriteGate.checkCreate(this);
     }
     // optimistic locking (@Version field): reject the save when someone else saved in between,
-    // bump the version otherwise — both no-ops for entities without a version field
-    OptimisticLock.check(entity, stored, httpRequest);
-    OptimisticLock.bump(entity);
+    // bump the version otherwise — both no-ops for entities without a version field. Both answer
+    // the entity to save: a record cannot be changed in place, so it comes back rebuilt
+    entity = OptimisticLock.bumped(OptimisticLock.checked(entity, stored, httpRequest));
     store().save(entity);
     return entity.id();
   }
@@ -272,8 +283,9 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
             httpRequest);
     io.mateu.core.domain.out.fragmentmapper.mappers.ServerConstraintCheck.enforce(
         entity, httpRequest, false);
-    OptimisticLock.check(entity, java.util.Optional.of(loaded), httpRequest);
-    OptimisticLock.bump(entity);
+    entity =
+        OptimisticLock.bumped(
+            OptimisticLock.checked(entity, java.util.Optional.of(loaded), httpRequest));
     store().save(entity);
     return io.mateu.uidl.data.Message.success("Saved");
   }

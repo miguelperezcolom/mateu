@@ -95,6 +95,25 @@ public class ZonedForm
     public string? Notes { get; set; } = "Quiet";
 }
 
+// Zoned layout with full-width bands: a section with no zone is a band stacked in declaration
+// order; the run of zoned sections between the bands collapses into one row of columns.
+[UI("conformance/zones-band"), Title("Zoned form with bands")]
+[Zone("left", "62%"), Zone("right")]
+public class ZonedBandForm
+{
+    [Section("Contact")]
+    public string? Name { get; set; } = "Ada";
+
+    [Section("Account", Zone = "left")]
+    public string? Account { get; set; } = "ACC-1";
+
+    [Section("Customer", Zone = "right")]
+    public string? Customer { get; set; } = "Lovelace";
+
+    [Section("Notes")]
+    public string? Notes { get; set; } = "Quiet";
+}
+
 [UI("conformance/money-field"), Title("Money field")]
 public class MoneyField
 {
@@ -184,6 +203,57 @@ public class DashboardPage : Dashboard
     public Text Notes { get; } = new("All systems nominal");
 }
 
+/// <summary>The CollectionDetail archetype over a FLAT dataset (Java's HotelCollection): the one
+/// listing in its list layout, the rows in the fragment's data.</summary>
+[UI("conformance/collection-detail"), Title("Hotels")]
+public class HotelCollection : CollectionDetail<HotelCollection.Hotel>
+{
+    public record Hotel(string Id, string Name, string City, int Rooms);
+
+    private static readonly List<Hotel> Hotels =
+    [
+        new("h1", "Riu Palace", "Palma", 350),
+        new("h2", "Riu Plaza", "Madrid", 500),
+        new("h3", "Riu Playa", "Cancún", 420),
+    ];
+
+    protected override IEnumerable<Hotel> Rows(string? search) => Hotels;
+    protected override string? IdOf(Hotel row) => row.Id;
+    protected override string TitleOf(Hotel row) => row.Name;
+    protected override string? CaptionOf(Hotel row) => row.City;
+    protected override IReadOnlyList<Chip> BadgesOf(Hotel row) => [new Chip { Label = $"{row.Rooms} rooms", Color = "normal" }];
+    protected override IComponent Detail(Hotel row) => new Text(row.Name);
+}
+
+/// <summary>The CollectionDetail archetype over a HIERARCHY (Java's CatalogueTree): the tree
+/// layout, group nodes not viewable, a nested caption adding the caption column.</summary>
+[UI("conformance/collection-detail-tree"), Title("Catalogue")]
+public class CatalogueTree : CollectionDetail<CatalogueTree.Node>
+{
+    public record Node(string Id, string Name, string? Note = null, IReadOnlyList<Node>? Children = null)
+    {
+        public IReadOnlyList<Node> Kids => Children ?? [];
+    }
+
+    private static readonly List<Node> Catalogue =
+    [
+        new("rooms", "Rooms", null,
+        [
+            new("double", "Double room"),
+            new("suites", "Suites", null, [new("junior", "Junior suite"), new("royal", "Royal suite", "Sea view")]),
+        ]),
+        new("spa", "Spa", null, [new("massage", "Massage")]),
+    ];
+
+    protected override IEnumerable<Node> Rows(string? search) => Catalogue;
+    protected override IEnumerable<Node> ChildrenOf(Node row) => row.Kids;
+    protected override bool Selectable(Node row) => row.Kids.Count == 0;
+    protected override string? IdOf(Node row) => row.Id;
+    protected override string TitleOf(Node row) => row.Name;
+    protected override string? CaptionOf(Node row) => row.Note;
+    protected override IComponent Detail(Node row) => new Text(row.Name);
+}
+
 /// <summary>An app whose shell and its whole menu are composed IN CODE via IAppSupplier —
 /// mirrors the Java AppInCode fixture. The [App] title doubles as the window title (the .NET
 /// analogue of Java's @Title on the AppSupplier class).</summary>
@@ -199,6 +269,77 @@ public class AppInCode : IAppSupplier
         HomeRoute = "/a",
         Variant = AppVariant.HamburgerMenu,
     };
+}
+
+/// <summary>A code shell carrying every member a code shell can express (app-in-code-full) —
+/// mirrors the Java AppInCodeFull fixture.</summary>
+[UI("conformance/app-in-code-full"), App("Full app in code")]
+public class AppInCodeFull : IAppSupplier
+{
+    public AppShell GetApp() => new("Full app in code", new List<MenuItemDto>
+    {
+        new("A", "/a", ""),
+        new("B", "/b", ""),
+    })
+    {
+        Subtitle = "Every member",
+        HomeRoute = "/a",
+        HomeBaseUrl = "https://orders.example.com",
+        HomeServerSideType = "com.example.OrdersHome",
+        HomeUriPrefix = "/orders",
+        HomeConsumedRoute = "/orders",
+        Variant = AppVariant.MenuOnLeft,
+        Layout = "SPLIT",
+        Favicon = "/favicon.png",
+        Logo = "/logo.png",
+        DrawerClosed = true,
+        Style = "background: white",
+        CssClasses = "branded",
+        AccentColor = "#00796b",
+        ThemeToggle = true,
+        CommandCenter = true,
+        AccessKeys = true,
+        MobileQr = true,
+        LiveUpdates = true,
+        IdleTimeoutMinutes = 15,
+        IdleWarningSeconds = 30,
+        IdleSignOutUrl = "/bye",
+        Shortcuts = [new AppShortcut("f9", Route: "/a", Label: "Go to A")],
+        HeaderValues = [new HeaderValue("businessDate", "Business date", "2026-12-06")],
+        ContextSelectors = [new AppContextSelector("hotel", "Hotel", [new Option("h1", "Hotel One"), new Option("h2", "Hotel Two")])],
+        HeaderActions = [new AppHeaderAction("refresh", "Refresh", "vaadin:refresh")],
+        Ai = new AppAiChat("/ai/sse", FollowLabel: "Follow", FollowingLabel: "Following"),
+        Widgets = [new Text("Hello widget")],
+    };
+}
+
+/// <summary>Header widgets as [Widget] properties + the shell's presentation on the class
+/// (app-widgets). A [MenuItem] named Home stands in for Java's `@Menu String home` leaf.</summary>
+[UI("conformance/app-widgets"), App("Widgets app"), Logo("/logo.png"), FavIcon("/favicon.png"), DrawerClosed,
+ Style("background: white"), CssClasses("branded")]
+public class WidgetsApp
+{
+    [MenuItem("Home")]
+    public void Home() { }
+
+    [Widget] public Text Greeting { get; } = new("Hello widget");
+}
+
+/// <summary>Header widgets computed per request (app-widget-supplier).</summary>
+[UI("conformance/app-widget-supplier"), App("Supplied widgets app")]
+public class WidgetSupplierApp : IWidgetSupplier
+{
+    [MenuItem("Home")]
+    public void Home() { }
+
+    public IReadOnlyList<IComponent> Widgets() => [new Text("First widget"), new Text("Second widget")];
+}
+
+/// <summary>A page that names the browser tab's icon (page-favicon).</summary>
+[UI("conformance/page-favicon"), Title("Page with its own icon"), FavIcon("/page-icon.png")]
+public class PageFavicon
+{
+    public string Name { get; set; } = "Ada";
 }
 
 // Bean-validation constraints: [Required] sets the wire's required flag. .NET reads no numeric
@@ -281,6 +422,16 @@ public class Stereotypes
 
     [Stereotype("textarea")]
     public string? Notes { get; set; } = "Some longer text";
+}
+
+/// <summary>[Multiline] on an editable string: the multiline flag AND the textarea stereotype.</summary>
+[UI("conformance/multiline-field"), Title("Multiline field")]
+public class MultilineFieldForm
+{
+    public string? Name { get; set; } = "Ada";
+
+    [Multiline]
+    public string? Notes { get; set; } = "line 1\nline 2";
 }
 
 /// <summary>A remote reference field: [Lookup] renders a combobox whose options come from the
@@ -511,6 +662,33 @@ public class ProfileView : AutoEditableView<Profile>
     public override void Persist(Profile entity) { }
 }
 
+// [FoldoutDetail]: the read view drawn as an overview + foldout panels; empty fields and the
+// sections they leave empty are left out.
+[FoldoutDetail(Overview = ["Booking", "Amounts"], Folded = ["Tracking"])]
+public class FoldoutBooking
+{
+    [Section("Booking")] public string? Locator { get; set; } = "QN29HB";
+    public string? Hotel { get; set; } = "MRU01";
+    public string? Partner { get; set; } = "";
+    [Section("Holder")] public string? Holder { get; set; } = "Giulia Keller";
+    public string? Phone { get; set; }
+    [Section("Payments")] public string? Payment { get; set; } = " ";
+    [Section("Amounts")] public string? Total { get; set; } = "306.00 EUR";
+    [Section("Stay")] public string? Arrival { get; set; } = "2026-12-01";
+    public string? Departure { get; set; } = "2026-12-05";
+    public string? Room { get; set; } = "101";
+    public string? Board { get; set; } = "BB";
+    public string? Rate { get; set; } = "FLEX";
+    [Section("Tracking", PanelWidth = PanelWidth.Wide)] public string? Version { get; set; } = "2";
+}
+
+[UI("conformance/foldout-detail"), Title("Booking")]
+public class FoldoutDetailView : AutoEditableView<FoldoutBooking>
+{
+    public override FoldoutBooking Load() => new();
+    public override void Persist(FoldoutBooking entity) { }
+}
+
 // The Products crud with a [ViewToolbarButton] on its record view.
 [UI("conformance/view-toolbar-button"), Title("Products")]
 public class ViewToolbarProductsCrud : Crud<Product>
@@ -601,7 +779,7 @@ public class BulkBooks : IListing<Book>
 }
 
 // A read-only listing that declares a search box and a filters type — nothing else.
-[UI("conformance/listing-filters"), Title("Books")]
+[UI("conformance/listing-filters"), Title("Books"), PageSize(50)]
 public class FilteredBooks : IListing<Book>, Mateu.Uidl.ISearchable, IFilterable<BookFilters>
 {
     public ListingData<Book> Search(SearchRequest request) => ListingData.From(Books.All());
@@ -765,6 +943,16 @@ public class SignUpWizard : Wizard
     };
 }
 
+// The sign-up wizard laid out as an accordion (Java's @WizardLayout(ACCORDION)); the case pins
+// step 2: Account collapsed and read-only, Plan open, Done disabled.
+[UI("conformance/wizard-accordion"), Title("Sign up"), WizardLayout("accordion")]
+public class AccordionSignUpWizard : SignUpWizard;
+
+// The sign-up wizard laid out accumulative (Java's @WizardLayout(ACCUMULATIVE)); the case pins
+// step 2: the "Previous answers" recap of the account step above the plan step.
+[UI("conformance/wizard-accumulative"), Title("Sign up"), WizardLayout("accumulative")]
+public class AccumulativeSignUpWizard : SignUpWizard;
+
 // Options from a REST endpoint: one field declares the request inline, the other names a
 // catalogue source by ref.
 [UI("conformance/rest-source"), Title("Shipping")]
@@ -814,7 +1002,7 @@ public class ActionExtrasPage
 /// <summary>An app shell's presentation knobs (app-branding). A [MenuItem] named Home stands in for
 /// Java's `@Menu String home` leaf.</summary>
 [UI("conformance/app-branding"), App("Branded app", Layout = "SPLIT", AccentColor = "#00796b",
-    AskLabel = "Ask Mateu", AskIcon = "vaadin:question")]
+    AskLabel = "Ask Mateu", AskIcon = "vaadin:question", DefaultColorScheme = ColorScheme.Dark)]
 public class BrandedApp
 {
     [MenuItem("Home")]
@@ -1010,6 +1198,42 @@ public class RtInlineTrap
     [Inline] public RtNatGateways? Nat { get; set; }
 }
 
+/// <summary>Deep nesting (nested-tab-keys, nested-form-action-deep): a record whose tab holds
+/// sub-tabs whose level has its own action bar and a grid. /conformance/nested/hotel/42/conditions/prices
+/// opens Conditions AND Prices; the level's action runs on it with its own grid's selection.</summary>
+[Title("Hotel")]
+public class NtHotel
+{
+    public string? Id { get; set; }
+    [Tab("General", Key = "general")] public string? Name { get; set; } = "Hotel 42";
+    [Tab("Conditions", Key = "conditions")] public NtConditions Conditions { get; set; } = new();
+}
+
+public class NtConditions
+{
+    [Tab("Prices", Key = "prices")] public NtPrices Prices { get; set; } = new();
+    [Tab("Offers", Key = "offers")] public string? Offers { get; set; } = "none";
+}
+
+public class NtPrices
+{
+    public string? Season { get; set; } = "High";
+    public List<NtRate> Rates { get; set; } = [new() { Code = "BAR", Price = 120 }];
+
+    [Toolbar]
+    public Message ApplyRate([SelectedRows("rates")] List<NtRate> selected)
+    {
+        var picked = selected.Select(r => r.Code).ToList();
+        return new Message($"Applied [{string.Join(", ", picked)}] in {Season}");
+    }
+}
+
+public class NtRate
+{
+    public string? Code { get; set; }
+    public int Price { get; set; }
+}
+
 /// <summary>The routed-tabs chains, authored in code (Java's RoutedTabsRoutes).</summary>
 public class RoutedTabsRoutes : IRouteEntrySupplier
 {
@@ -1036,6 +1260,7 @@ public class RoutedTabsRoutes : IRouteEntrySupplier
         RouteEntry.Of("conformance/rt/net/:id", typeof(RtVcnDetail).FullName!),
         RouteEntry.Of("conformance/rt/only/:id", typeof(RtOnlySubnets).FullName!),
         RouteEntry.Of("conformance/rt/trap", typeof(RtInlineTrap).FullName!),
+        RouteEntry.Of("conformance/nested/hotel/:id", typeof(NtHotel).FullName!),
     ];
 }
 
@@ -1222,6 +1447,39 @@ public class FailingActionPage
     public object Explode() => throw new InvalidOperationException("database is down at db-01");
 }
 
+// A multilingual field ([Multilingual]): its languages (the main one first), how it is drawn and a
+// required MAIN language; no translator registered, so no translate action.
+[UI("conformance/multilingual-field"), Title("Multilingual field")]
+public class MultilingualFieldForm
+{
+    [Multilingual(Languages = ["es", "en", "de"], Multiline = true)]
+    [System.ComponentModel.DataAnnotations.Required]
+    public Dictionary<string, string> Description { get; set; } = new() { ["es"] = "Mesa" };
+
+    [Multilingual(Languages = ["en", "fr"], Translatable = false, AutoTranslate = true)]
+    public Dictionary<string, string> Slogan { get; set; } = new();
+}
+
+// A field's own actions ([FieldAction]): two buttons on one field (the second's label is its
+// method's name humanized), the view advertising both; the first answers what it was told.
+[UI("conformance/field-actions"), Title("Field actions")]
+public class FieldActionsForm
+{
+    [FieldAction(nameof(Review), Label = "Review", Icon = "vaadin:eye")]
+    [FieldAction(nameof(CleanUp))]
+    public string Description { get; set; } = "Draft";
+
+    public string Note { get; set; } = "";
+
+    public object Review(FieldActionEvent e) =>
+        new Message($"{e.FieldId} | {e.Value} | {e.Language} | {e.Origin.Trigger}", MessageVariant.Success, "Review")
+        {
+            Duration = 4000,
+        };
+
+    public void CleanUp() => Description = "";
+}
+
 // Button groups (a split button and a dropdown), fluent, in a page toolbar and in content.
 [UI("conformance/button-groups")]
 public class ButtonGroupsPage : IComponentTreeSupplier
@@ -1242,6 +1500,52 @@ public class ButtonGroupsPage : IComponentTreeSupplier
     };
 
     public string? Style => null;
+}
+
+// Hierarchical actions (design §B): nested groups, a section, a separator, enabledWhen +
+// disabledReason, visibleWhen, confirm, and a split button whose secondary item carries a section.
+[UI("conformance/action-tree")]
+public class ActionTreePage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Orders",
+        Toolbar =
+        [
+            Button.Group("Documents",
+                new Button("Invoice", "invoice")
+                {
+                    EnabledWhen = "state.status == 'OPEN'", DisabledReason = "Only open orders can be invoiced",
+                },
+                Button.Group("Print", new Button("Labels", "printLabels"), new Button("Delivery note", "printNote")),
+                new ActionSection("Export",
+                    new Button("CSV", "exportCsv"),
+                    new Button("PDF", "exportPdf") { Confirm = "Export ${state.code} as PDF?" }),
+                Button.Separator(),
+                new Button("Archive", "archive") { VisibleWhen = "appState.role === 'admin'" }),
+            new Button("Delete", "delete")
+            {
+                EnabledWhen = "selectionCount >= 1", DisabledReason = "Select at least one row",
+                Confirm = "Delete ${selectionCount} rows?",
+            },
+        ],
+        Content =
+        [
+            Button.Split(new Button("Save", "save"), new ActionSection("Close", new Button("Save and close", "saveAndClose"))),
+        ],
+    };
+
+    public string? Style => null;
+
+    public Message Invoice() => new("invoice");
+    public Message PrintLabels() => new("printLabels");
+    public Message PrintNote() => new("printNote");
+    public Message ExportCsv() => new("exportCsv");
+    public Message ExportPdf() => new("exportPdf");
+    public Message Archive() => new("archive");
+    public Message Delete() => new("delete");
+    public Message Save() => new("save");
+    public Message SaveAndClose() => new("saveAndClose");
 }
 
 // The generic fluent building blocks ported from Java (M-A5), in one component tree.
@@ -1525,4 +1829,73 @@ public class InlineForm
     [Section("Order")] public string? Reference { get; set; } = "PO-1";
     [Section("Supplier"), Inline] public SupplierInfo Supplier { get; set; } = new();
     [Section("Delivery")] public DeliveryInfo Delivery { get; set; } = new();
+}
+
+// ── page-suppliers / page-title / field-suppliers: the supplier interfaces ──────────────────────
+
+[UI("conformance/page-suppliers"), Title("Declared title"), PageTitle("Declared tab title"), Subtitle("Declared subtitle")]
+public class PageSuppliersPage : IPageTitleSupplier, ITitleSupplier, ISubtitleSupplier, IBannerSupplier,
+    IHeaderBadgesSupplier, IToolbarSupplier, IButtonsSupplier, IPageWidthSupplier, ICommandSupplier
+{
+    public string? Name { get; set; } = "Ada";
+
+    public void Refresh() { }
+
+    public void Save() { }
+
+    public string? PageTitle() => "Booking 42 — Hotel";
+
+    public string? Title() => "Booking 42";
+
+    public string? Subtitle() => "Arrives today";
+
+    public IReadOnlyList<PageBanner> Banners() =>
+        [new PageBanner(BannerTheme.Warning, "Overbooked", "Two rooms short") { Closeable = true, TimeoutSeconds = 30 }];
+
+    public IReadOnlyList<Badge> HeaderBadges() => [new Badge { Text = "VIP" }, new Badge { Text = " " }];
+
+    public IReadOnlyList<Button> Toolbar() => [new Button("Refresh", "refresh") { ButtonStyle = "primary" }];
+
+    public IReadOnlyList<Button> Buttons() => [new Button("Save", "save")];
+
+    public PageWidthStyle? PageWidth() => PageWidthStyle.FullWidth;
+
+    public IReadOnlyList<UICommandDto> Commands() => [UICommandDto.Announce("Booking loaded")];
+}
+
+[UI("conformance/page-title"), PageTitle("Reports — Hotel"), PageWidth(PageWidthStyle.EdgeToEdge)]
+public class PageTitlePage
+{
+    public string? Name { get; set; } = "Ada";
+}
+
+[UI("conformance/field-suppliers"), Title("Field suppliers")]
+public class FieldSuppliersForm : ILabelSupplier, IDescriptionSupplier, IStyleSupplier, IStereotypeSupplier,
+    IColspanSupplier, IDisabledSupplier, IRequiredSupplier, IReadOnlySupplier, IVisibilitySupplier
+{
+    public string? Name { get; set; } = "Ada";
+    public string? Notes { get; set; } = "Quiet room";
+    public string? Code { get; set; } = "X1";
+    public string? Secret { get; set; } = "s";
+    public string? Email { get; set; } = "ada@example.com";
+    public string? Phone { get; set; } = "555";
+    public string? City { get; set; } = "Palma";
+
+    public string? Label(string memberName) => memberName == nameof(Name) ? "Guest name" : null;
+
+    public string? Description(string memberName) => memberName == nameof(Notes) ? "Shown to housekeeping" : null;
+
+    public string? Style(string memberName) => memberName == nameof(Code) ? "color: red;" : null;
+
+    public string? Stereotype(string memberName) => memberName == nameof(Notes) ? "textarea" : null;
+
+    public int Colspan(string memberName) => memberName == nameof(City) ? 2 : 0;
+
+    public bool IsDisabled(string memberName) => memberName == nameof(Phone);
+
+    public bool IsRequired(string memberName) => memberName == nameof(Email);
+
+    public bool IsReadOnly(string memberName) => memberName == nameof(Code);
+
+    public bool IsHidden(string memberName) => memberName == nameof(Secret);
 }

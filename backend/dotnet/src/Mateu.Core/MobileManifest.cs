@@ -81,9 +81,14 @@ internal static class MobileManifest
                    ?? (fromShell is null ? null : YamlAppShell.NameOf(fromShell))
                    ?? (appType is null ? "Mateu" : Naming.Humanize(appType.Name));
         var shortName = Setting("MATEU_MOBILE_SHORT_NAME") ?? Blank(mobile?.ShortName) ?? name;
+        // like Java's MobileManifest: the app's own presentation when nothing else names them —
+        // [Logo] else [FavIcon] for the icon, [App(AccentColor)] for the theme colour
         var icon = Setting("MATEU_MOBILE_ICON") ?? Blank(mobile?.Icon)
+                   ?? Blank(appType?.Find<LogoAttribute>()?.Value)
+                   ?? Blank(appType?.Find<FavIconAttribute>()?.Value)
                    ?? (fromShell is null ? null : YamlAppShell.IconOf(fromShell));
         var themeColor = Setting("MATEU_MOBILE_THEME_COLOR") ?? Blank(mobile?.ThemeColor)
+                         ?? Blank(app?.AccentColor)
                          ?? (fromShell is null ? null : YamlAppShell.AccentOf(fromShell));
         return new Derived(name, shortName, icon, themeColor);
     }

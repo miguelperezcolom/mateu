@@ -276,6 +276,34 @@ test('page layout: width anatomy, bleeding header and the band overlap', () => {
   assert.equal(fixed.mateuPageHostClass, '')
 })
 
+test('a record opened from a listing: its header band as wide as the listing, its body never wider (3.0.22)', async () => {
+  const { reduceContexts } = await import('./core/reducer.mjs')
+  const envelope = { type: 'ServerSide', id: 'crud', serverSideType: 'Tasks', pageType: 'collection',
+    children: [{ type: 'ClientSide', metadata: { type: 'App', variant: 'MEDIATOR', homeRoute: '/tasks' }, children: [] }] }
+  const record = { type: 'ServerSide', id: 'rec', serverSideType: 'Tasks$Task', pageType: 'detail', children: [] }
+  let reg = reduceContexts({ contexts: {}, stack: [] }, { fragments: [{ targetComponentId: '', component: envelope }] })
+  reg = reduceContexts(reg, { fragments: [{ targetComponentId: '', component: record }] })
+  const host = reg.contexts.__root__
+  assert.deepEqual(host.listingFrame, { pageType: 'collection', pageWidth: undefined })
+  const layout = pageLayoutOf({ host, bleedingHeader: true, band: true }).vars
+  // header: the listing's full width; body: its fixed column, left-aligned under the title
+  assert.equal(layout.mateuHeaderMaxWidth, 'none')
+  assert.equal(layout.mateuBandBoxMargin, '0')
+  assert.match(layout.mateuPageMaxWidth, /^min\(1408px/)
+  assert.equal(layout.mateuPageMargin, '-40px auto 0 0')
+  // an edge-to-edge record: an edge header too, never a full one over it
+  const edge = pageLayoutOf({ host: { ...host, pageWidth: 'edgeToEdge' }, bleedingHeader: true, band: false }).vars
+  assert.equal(edge.mateuHeaderMaxWidth, edge.mateuPageMaxWidth)
+  // a detail page reached on its own keeps one width for both
+  const alone = pageLayoutOf({ host: { pageType: 'detail' }, bleedingHeader: true, band: false }).vars
+  assert.equal(alone.mateuHeaderMaxWidth, alone.mateuPageMaxWidth)
+  // the record's editor replacing it keeps the frame; a listing drops it
+  reg = reduceContexts(reg, { fragments: [{ targetComponentId: '', component: { ...record, pageType: 'form' } }] })
+  assert.ok(reg.contexts.__root__.listingFrame)
+  reg = reduceContexts(reg, { fragments: [{ targetComponentId: '', component: { ...envelope } }] })
+  assert.equal(reg.contexts.__root__.listingFrame, undefined)
+})
+
 test('an empty listing says so in the chrome language, not a hard-wired English «No data.»', async () => {
   const { listingOf } = await import('./core/listing.mjs')
   const { chromeText } = await import('./i18n.mjs')
@@ -306,6 +334,14 @@ test('onMateuNavigate: every navigation names the tab — a federated screen wit
   const chain = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../webApps/vbredwoodapp/pages/shell-page-chains/onMateuNavigate.js'), 'utf-8')
   assert.match(chain, /bridge\.setDocTitle\(\(reg\.effects && reg\.effects\.docTitle\) \|\| summary\.title \|\| \(reg\.shell && reg\.shell\.title\)\)/)
   assert.doesNotMatch(chain, /if \(reg\.effects && reg\.effects\.docTitle\) \{/)
+})
+
+test('onMateuNavigate: the default saved view is navigated in the chain, never by an awaited mateuNavigate event (it waited for itself)', () => {
+  const chain = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../webApps/vbredwoodapp/pages/shell-page-chains/onMateuNavigate.js'), 'utf-8')
+  assert.doesNotMatch(chain, /fireEvent\([^)]*application:mateuNavigate/, 'the chain fires application:mateuNavigate (a chain queued behind itself)')
+  assert.match(chain, /loadSavedViews\(bridge\.listingScope\(\)\)\)\.find\(\(v\) => v\.isDefault\)[\s\S]{0,200}return this\.navigate\(context/, 'the default view is applied by navigating in this chain')
+  // the bare `route` never carries the query: deciding on it re-applied the view for ever
+  assert.match(chain, /listingSummary && !target\.full\.includes\('\?'\)/, 'the «no filters in the URL» test reads the full target')
 })
 
 test('onMateuNavigate: the item overview template (mateuItemOv) is what turns iopOn on — not the reverted mateuIop', () => {
@@ -503,6 +539,12 @@ test('Redwood is light only: a stored dark choice and an OS that prefers dark st
     assert.equal(attrs.theme, 'light')
     // the stored choice is left alone: the Vaadin renderer on the same origin still reads it
     assert.equal(globalThis.localStorage.getItem('mateu-theme'), 'dark')
+    // the app's default colour scheme (AppDto.defaultColorScheme, <meta name="mateu-color-scheme">)
+    // is N/A in Redwood: no chain, page or bridge code reads it, so a `dark` default paints light
+    // (the vendored static-bundle expander only passes the member through, untouched)
+    const readers = ['pages/shell-page-chains/loadMateuShell.js', 'pages/shell-page.html'].map(webApp)
+      .concat(['core/reducer.mjs', 'core/shellNav.mjs', 'theme.mjs', 'mount.mjs'].map((f) => readFileSync(join(here, f), 'utf8')))
+    for (const source of readers) assert.ok(!/\.defaultColorScheme\b|['"`]mateu-color-scheme/.test(source))
   } finally {
     globalThis.localStorage = saved.localStorage
     globalThis.matchMedia = saved.matchMedia
@@ -544,6 +586,12 @@ test('@AutoSave also runs from the generic form (not only from display-block inp
   assert.ok(edited.includes('bridge.autoSaveOf('), 'mateuFieldEdited honors @AutoSave')
 })
 
+test('one progress indicator per request: the busy bar stands down for the page loader and the pressed control', () => {
+  const css = webApp('resources/css/app.css')
+  assert.ok(css.includes('body:has(.mateu-content.mateu-navigating) .mateu-busy-bar'), 'no bar over the page loader')
+  assert.ok(css.includes('body:has([data-mateu-pending]) .mateu-busy-bar { display: none; }'), 'no bar over the pulsing control')
+})
+
 test('a Separator draws a visible rule, not an empty spacer', () => {
   const page = webApp('flows/main/pages/main-start-page.html')
   assert.ok(/isSeparator \]\]">\s*<hr class="mateu-separator/.test(page), 'the separator atom is an <hr>')
@@ -578,7 +626,15 @@ test('a listing keeps its page and sort in the URL, with the Vaadin contract (ba
   const filters = webApp('flows/main/pages/main-start-page-chains/smartFiltersChanged.js')
   assert.ok(filters.includes('history.pushState') && !filters.includes('history.replaceState'), 'a filter change pushes the URL')
   const nav = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page-chains', 'onMateuNavigate.js'), 'utf8')
-  assert.ok(nav.includes('bridge.listingUrlPagingOf('), 'navigation restores page and sort')
+  assert.ok(nav.includes('bridge.navigationPagingOf('), 'navigation restores page, sort and the picked size')
+  // the page size: in the URL only when it is not the listing's default; read back as the pick
+  assert.equal(listingUrlOf('/books', {}, '', { page: 0, sort: [], size: 50, defaultSize: 100 }), '/books?size=50')
+  assert.equal(listingUrlOf('/books', {}, '', { page: 1, sort: [], size: 100, defaultSize: 100 }), '/books?page=1')
+  assert.equal(listingUrlOf('/books', {}, '', { size: 10 }), '/books')
+  assert.deepEqual(listingUrlPagingOf('page=1&size=50'), { page: 1, sort: [], size: 50 })
+  assert.deepEqual(listingUrlPagingOf('size=abc'), { page: 0, sort: [] })
+  assert.deepEqual(listingUrlPagingOf('size=9000'), { page: 0, sort: [], size: 500 })
+  assert.ok(search.includes('size: bridge.listingSearchSizeOf(listing)'), 'a search asks for the picked size')
   // a back/forward compares with the URL ON SCREEN (with its query): back from ?page=1 to the bare
   // listing is another state of it, not the menu entry's echo — and staying puts that URL back
   assert.ok(nav.includes('((requested || fromUrl) && window.__mateuLoadedFull != null)'), 'back/forward vs the loaded URL')
@@ -738,8 +794,6 @@ test('overlays: dismissing the drawer by id leaves a dialog on top untouched; a 
   assert.equal(overlayVarsOf(onlyDrawer, { inDrawer: true }).modal, false)
 })
 
-console.log(`\n${passed} chain-logic tests OK`)
-
 test('a Dialog that shows more than lines is painted from its content (EntityHeader, Badge, Meter…), not just its texts', () => {
   const open = (content) => reduceContexts(emptyReg(), { fragments: [{ action: 'Add', targetComponentId: '', component: {
     type: 'ClientSide', id: 'dlg', metadata: { type: 'Dialog', title: 'Record' }, children: [node({ type: 'VerticalLayout' }, content)] } }] })
@@ -777,3 +831,13 @@ test('page toolbar: a RouteLink button carries its resolved route (it navigates)
   assert.deepEqual([gone.route, gone.disabled], [undefined, true])
   assert.equal(save.route, undefined)
 })
+
+test('HAMBURGER_SECTIONS: the hamburger is named after what it opens — the Sections panel', () => {
+  // the other renderers name that toggle "Sections"; a "Menu" opening a dialog called Sections
+  // left a screen-reader user (and the cross-renderer UX suite) looking for the wrong control
+  const shell = webApp('pages/shell-page.html')
+  const button = shell.slice(shell.indexOf('<oj-button id="mateuHamburger"'), shell.indexOf('</oj-button>', shell.indexOf('<oj-button id="mateuHamburger"')))
+  assert.match(button, /mateuMenuSections \? \$application\.translations\.appBundle\.sections : \$application\.translations\.appBundle\.menu/)
+})
+
+console.log(`\n${passed} chain-logic tests OK`)

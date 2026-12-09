@@ -1,3 +1,4 @@
+import { holdOriginKind } from './actionOrigin.mjs'
 import { chromeText } from './i18n.mjs'
 import { announce } from './a11y.mjs'
 import { authHeadersOf } from './resilience.mjs'
@@ -830,8 +831,10 @@ export async function runAgentQuery(query, ops, opts = {}) {
     if (plan.kind === 'app') return await answer({ error: screenRefusalOf('unsupported') })
     // not awaited: a confirmation the action asks for waits for the USER, who answers it
     let refused = false
+    // what it sets off is the agent's (RunActionRqDto.origin), until the screen settles
+    const release = holdOriginKind('agent')
     Promise.resolve().then(() => ops.press(plan)).then((r) => { if (r === false) refused = true }).catch(agentWarn)
-    await settleAgentScreen(ops, opts.settle)
+    try { await settleAgentScreen(ops, opts.settle) } finally { release() }
     if (refused) return await answer({ error: screenRefusalOf('unsupported') })
     return await answer({ screen: buildScreenSummary(ops.describe()) })
   } catch (e) {

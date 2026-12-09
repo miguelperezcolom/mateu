@@ -9,6 +9,7 @@ import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import {installHistoryIndex, isListingEntry, notePopState, stay} from "@infra/ui/historyIndex.ts";
 import {registerNeutralNotifier} from "@infra/notify/neutralNotifier.ts";
+import { installActionOriginTracker } from "@infra/ui/actionOrigin.ts";
 import {mountConnectivityBanner} from "@infra/ui/mateu-connectivity-banner.ts";
 import {installAnnouncer} from "@infra/a11y/announcer.ts";
 import {mountSkipLink} from "@infra/ui/mateu-skip-link.ts";
@@ -23,6 +24,7 @@ import { installLiveReload } from '@infra/dev/liveReload.ts'
 import { installPrintSupport } from '@infra/ui/documents.ts'
 import { unclaimedActionWarning } from '@infra/ui/unclaimedAction.ts'
 import { trustRootBaseUrl } from '@infra/http/credentialScope.ts'
+import { effectiveBaseUrl } from '@infra/http/pageBackend.ts'
 import { useMountForTokenCookie } from '@infra/http/authToken.ts'
 import { publicBase as currentPublicBase, setPublicBase } from '@infra/http/publicBase.ts'
 import { routeQueryOf } from '@infra/ui/routeQuery.ts'
@@ -30,6 +32,10 @@ import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
 import { startTabSessionClaim } from '@infra/http/tabSession.ts'
 import { rememberedTasks } from '@infra/progress/taskMemory.ts'
 import { signInGate } from '@infra/auth/signIn.ts'
+import { takeCarriedMessages, toastOfCarried } from '@infra/notify/messageCarryOver.ts'
+import { notify } from '@application/Notifier.ts'
+// the step-up dialog: a @StepUp action asks the user to confirm who they are (stepUp.ts)
+import '@infra/ui/mateu-step-up-dialog.ts'
 
 // A duplicated tab copied this tab's sessionStorage, its UI session id included: find out FIRST
 // (before any request carries the id) whether another tab holds it, and take a fresh one if so.
@@ -37,6 +43,8 @@ startTabSessionClaim()
 // Install the design-system-neutral toast adapter as the default. A DS app (e.g. Vaadin) may
 // override it with setNotifier after importing mateu-ui.
 registerNeutralNotifier()
+// remembers the user's last click/key so each action request can tell how it was set off
+installActionOriginTracker()
 // Losing the connection is a state, not an event: one document-wide strip states it for as long
 // as it lasts, on every renderer, without any shell having to render it.
 mountConnectivityBanner()
@@ -160,6 +168,11 @@ export class MateuUi extends LitElement {
     connectedCallback() {
         super.connectedCallback()
 
+        // a page served by a CDN / static host (the jar's deployable index.html) writes no baseUrl:
+        // the backend is the page's <meta name="mateu-backend">, '' (same origin, behind a
+        // /mateu/* proxy) without one. A page that wrote baseUrl keeps it (pageBackend.ts).
+        this.baseUrl = effectiveBaseUrl(this, document)
+
         // the host page wrote this element (data never can — sanitizePolicy.ts): its backend is
         // trusted with the user's credentials (credentialScope.ts)
         trustRootBaseUrl(this.baseUrl)
@@ -217,6 +230,12 @@ export class MateuUi extends LitElement {
             // The errors the user sees (and uncaught JS errors) go to the server log, at the app's
             // own base URL: POST <baseUrl>/mateu/v3/client-log. First top-level mateu-ui wins.
             installClientErrorReporting(this.baseUrl)
+            // the toast of the answer whose NavigateTo loaded this page (messageCarryOver.ts) —
+            // after this tick, so a design-system notifier registered at load is the one drawing it
+            const carried = takeCarriedMessages()
+            if (carried.length > 0) {
+                setTimeout(() => carried.forEach((m) => notify(toastOfCarried(m), this)), 0)
+            }
             // In bundle mode, kick off the manifest fetch; the route load awaits it in the api
             // client (awaitBundle), so the first load is answered from the bundle (no backend). A
             // failed manifest fetch just falls back to the backend.

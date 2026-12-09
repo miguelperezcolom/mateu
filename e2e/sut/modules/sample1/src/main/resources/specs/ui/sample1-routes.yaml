@@ -53,3 +53,9 @@ routes:
   - route: walkthrough/restricted
     layout: walkthrough/pinned.yaml
     access: {roles: [admin]}
+
+  # The deep-nesting reference screen (design/backoffice-components.md A7, tests/shared/deep-nesting.spec.ts):
+  # record › tabs › sub-tabs › level with its own action bar › dialog with tabs of tables. The tab
+  # path follows the record: /backoffice/hotel/42/conditions/prices.
+  - route: backoffice/hotel/:id
+    viewModel: io.mateu.sample1.backoffice.HotelRecord

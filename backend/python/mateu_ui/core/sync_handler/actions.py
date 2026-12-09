@@ -17,6 +17,8 @@ from mateu_ui.uidl import (
     components as fluent,
     ActionRequest,
     Document,
+    FieldActionEvent,
+    Multilingual,
     UserFacingException,
     FlowStep,
     Message,
@@ -24,7 +26,8 @@ from mateu_ui.uidl import (
     PageBanners,
 )
 
-from .. import action_guard, documents, nested_forms
+from .. import action_guard, documents, field_actions, multilingual, nested_forms
+from ..validation import editable
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..request_context import current_request
@@ -39,13 +42,19 @@ class ActionHandlerMixin(MixinBase):
         passes its access gates; anything else answers 403."""
         if rq.action_id and rq.action_id.startswith(nested_forms.NESTED_ACTION_PREFIX):
             return self._run_nested_action(type_, instance, rq, layout_override)
+        if rq.action_id and rq.action_id.startswith(multilingual.ACTION_PREFIX):
+            target = self._translate_target(type_, rq.action_id)
+            if target is not None:
+                return self._translate(type_, target, rq)
+        if rq.action_id and rq.action_id.startswith(field_actions.PREFIX):
+            return self._run_field_action(type_, instance, instance, rq.action_id, rq, layout_override)
         fn = action_guard.resolve_action(
             type_, rq.action_id,
             lambda: action_guard.advertised_ids(self.mapper, type_, instance, layout_override),
         )
         if fn is None:
             action_guard.no_such_action(type_, rq.action_id)
-        action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id)
+        action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id, instance, layout_override)
         if getattr(fn, "__mateu_button__", None) or getattr(fn, "__mateu_toolbar__", None):
             # a @button / @toolbar is advertised validation_required: the client checks the
             # form's constraints first, and the server does not take its word for it
@@ -71,24 +80,52 @@ class ActionHandlerMixin(MixinBase):
         return self.map_result(result, rq)
 
     def _run_nested_action(self, type_, instance, rq: RunActionRq, layout_override=None) -> UIIncrement:
-        """``nested-form-action-<field>-<method>``: a method of the nested data object a field of
-        the view holds, run ON that object — already rehydrated from the request's state (Java's
-        RunMethodActionRunner). The field must be a nested-form field the caller can see and the
+        """``nested-form-action-<field>(-<field>)*-<method>``: a method of the nested data object a
+        path of fields of the view holds (at any depth), run ON that object — already rehydrated
+        from the request's state (Java's RunMethodActionRunner). The field must be a nested-form field the caller can see and the
         method a declared action of the nested class; anything else answers 403, a crafted id
         never reaches a view method."""
-        parts = nested_forms.split_action(rq.action_id or "")
-        if parts is None:
+        segments = nested_forms.action_segments(rq.action_id or "")
+        if segments is None:
             action_guard.deny(f"not a nested form action: {(rq.action_id or '')[:120]}")
-        field_id, method_id = parts
-        field = next(
-            (f for f in view_fields(type_) if camel_case(f.name) == field_id), None
-        )
-        if field is None or not nested_forms.is_nested_form_field(field) or not self.mapper.visible(field):
-            action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
-        nested = nested_forms.nested_value(instance, field)
-        if nested is None:
-            action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+        # `<field>(-<field>)*-<method>`: the path of nested forms down to the one whose method
+        # runs (a sub-tab's action bar: nested-form-action-conditions-prices-applyRate). Each
+        # segment is a field while another one follows; what is left is the method (which may
+        # itself hold dashes: fieldaction-<field>-<method>).
+        nested = instance
+        consumed = 0
+        while True:
+            field_id = segments[consumed]
+            field = _nested_field(type(nested), field_id)
+            if field is None:
+                if consumed == 0:
+                    # a prefixed id naming no field of the view is a crafted request
+                    action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+                break
+            if not nested_forms.is_nested_form_field(field) or not self.mapper.visible(field):
+                action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+            nested = nested_forms.nested_value(nested, field)
+            if nested is None:
+                action_guard.deny(f"nested form field not allowed: {field_id[:60]}")
+            consumed += 1
+            if (
+                consumed >= len(segments) - 1
+                or _nested_field(type(nested), segments[consumed]) is None
+                or _names_method(type(nested), "-".join(segments[consumed:]))
+            ):
+                break
+        method_id = "-".join(segments[consumed:])
+        path = "-".join(segments[:consumed]) + "-"
+        with nested_forms.running_at(path):
+            return self._run_nested_method(type_, instance, nested, method_id, rq, layout_override)
+
+    def _run_nested_method(self, type_, instance, nested, method_id: str, rq: RunActionRq,
+                           layout_override=None) -> UIIncrement:
+        """Runs ``method_id`` on the nested object a path of the view's fields reached."""
         nested_type = type(nested)
+        if method_id.startswith(field_actions.PREFIX):
+            # a field of the nested object declares the action: it runs on the nested object
+            return self._run_field_action(nested_type, nested, instance, method_id, rq, layout_override)
         fn = action_guard.resolve_action(
             nested_type, method_id,
             lambda: action_guard.advertised_ids(self.mapper, nested_type, nested),
@@ -110,6 +147,82 @@ class ActionHandlerMixin(MixinBase):
             return self.render(type_, instance, rq, layout_override)
         if isinstance(result, (list, tuple)) and any(item is nested or item is instance for item in result):
             rest = [item for item in result if item is not nested and item is not instance]
+            rendered = self.render(type_, instance, rq, layout_override)
+            return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
+        return self.map_result(result, rq)
+
+    @staticmethod
+    def _translate_target(type_, action_id: str):
+        """The Multilingual() field ``translate-<field>`` names on the view, or None."""
+        name = action_id[len(multilingual.ACTION_PREFIX):]
+        for f in view_fields(type_):
+            if camel_case(f.name) == name and f.has(Multilingual):
+                return f
+        return None
+
+    def _translate(self, type_, f, rq: RunActionRq) -> UIIncrement:
+        """``translate-<field>`` (Java's TranslateFieldActionRunner): the translations of ``_text``
+        (written in ``_from``) into ``_targets`` (a list or a comma list; none = every other language
+        of the field), as ``data._translations`` — only the translations: the client merges them.
+        Refused (403) when the field offers no translation, the caller may not edit it, or no
+        translator is registered; a language the field does not have is a user-facing error."""
+        support = multilingual.current()
+        marker = f.marker(Multilingual)
+        if support.translator is None or not marker.translatable or not editable(self.mapper, type_, f):
+            action_guard.no_such_action(type_, rq.action_id)
+        params = rq.parameters or {}
+        text = str(params.get("_text") or "").strip()
+        source = str(params.get("_from") or "").strip()
+        languages = support.languages_of(f)
+        if not source or source not in languages:
+            raise UserFacingException(f"Unknown language: {source}")
+        targets: list[str] = []
+        for target in multilingual.targets_of(params.get("_targets")):
+            if target in languages and target != source and target not in targets:
+                targets.append(target)
+        if not targets:
+            targets = [lang for lang in languages if lang != source]
+        translations: dict[str, str] = {}
+        if text and targets:
+            answer = support.translator.translate(text, source, list(targets)) or {}
+            for language, translated in answer.items():
+                if language in targets and translated is not None:
+                    translations[language] = str(translated)
+        return UIIncrement.of(
+            fragments=[
+                UIFragment(
+                    target_component_id=self.target(rq),
+                    data={multilingual.RESULT_KEY: translations},
+                    action="Replace",
+                )
+            ]
+        )
+
+    def _run_field_action(self, target_type, target, instance, action_id: str, rq: RunActionRq,
+                          layout_override=None) -> UIIncrement:
+        """``fieldaction-<field>-<method>`` (``FieldAction()``): the method a field of
+        ``target_type`` declares, on a field the caller sees — anything else is a crafted id and
+        answers 403 (Java's ``RunMethodActionRunner.fieldActionMethod``). Declaring it on the field
+        is what makes the method callable, so it needs no ``@action``; its own access decorators
+        still apply. ``target`` is the view or, for a nested form's field, the nested object;
+        ``instance`` the view, which re-renders when the method answers nothing (its new state
+        travels back, as in Java)."""
+        found = field_actions.find(target_type, action_id)
+        if found is None:
+            action_guard.no_such_action(type(instance), rq.action_id)
+        field, declared = found
+        action_guard.ensure_field_visible(self.mapper, target_type, field)
+        fn = field_actions.method_of(target_type, declared)
+        if fn is None:
+            action_guard.no_such_action(type(instance), rq.action_id)
+        action_guard.ensure_may_invoke(self.mapper, target_type, fn, rq.action_id)
+        method = fn.__get__(target, target_type)
+        result = method(*self._build_arguments(method, rq))
+        type_ = type(instance)
+        if result is None or result is target or result is instance:
+            return self.render(type_, instance, rq, layout_override)
+        if isinstance(result, (list, tuple)) and any(item is target or item is instance for item in result):
+            rest = [item for item in result if item is not target and item is not instance]
             rendered = self.render(type_, instance, rq, layout_override)
             return _merge(rendered, self.map_result(rest, rq)) if rest else rendered
         return self.map_result(result, rq)
@@ -147,6 +260,9 @@ class ActionHandlerMixin(MixinBase):
                 or (ann is inspect.Parameter.empty and p.name == "request")
             ):
                 args.append(rq)
+            elif ann is FieldActionEvent:
+                # a field's action is told the field, its value, the language and the origin
+                args.append(field_actions.event_of(rq))
             elif isinstance(clicked, dict) and isinstance(ann, type) and ann is not str:
                 row = ann()
                 self.bind_state(row, clicked)
@@ -307,3 +423,18 @@ def _loose_row(parameters: dict, row_type: type) -> dict:
         for k, v in parameters.items()
         if not k.startswith("_") and k != "initiatorState" and k in columns
     }
+
+
+def _nested_field(cls, field_id: str):
+    """The field of ``cls`` an action path segment names (camelCase), or None."""
+    return next((f for f in view_fields(cls) if camel_case(f.name) == field_id), None)
+
+
+def _names_method(cls, method_id: str) -> bool:
+    """Whether ``method_id`` (camelCase) names a method of ``cls``."""
+    return any(
+        camel_case(n) == method_id and callable(getattr(cls, n, None))
+        for n in dir(cls)
+        if not n.startswith("__")
+    )
+

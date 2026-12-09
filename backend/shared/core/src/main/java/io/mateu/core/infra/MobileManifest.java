@@ -34,7 +34,7 @@ import java.util.function.Function;
  * <p>Mateu ships UI only: {@code auth} TELLS the app which identity provider to use; validating the
  * token it then sends is the host application's framework's job, as for any other client.
  */
-@Experimental("mobile app (3.0 beta)")
+@Experimental("mobile app (since 3.0)")
 public final class MobileManifest {
 
   /** Every UI's base URL followed by this is the endpoint. */
@@ -70,7 +70,22 @@ public final class MobileManifest {
 
   /** What the manifest is built from, before settings are applied. */
   public record Source(
-      String title, String logo, String favicon, String accentColor, MobileApp mobileApp) {}
+      String title,
+      String logo,
+      String favicon,
+      String accentColor,
+      MobileApp mobileApp,
+      /**
+       * The app's default colour scheme ({@code "light"} / {@code "dark"}), null = the device's.
+       */
+      String colorScheme) {
+
+    /** A source without a default colour scheme. */
+    public Source(
+        String title, String logo, String favicon, String accentColor, MobileApp mobileApp) {
+      this(title, logo, favicon, accentColor, mobileApp, null);
+    }
+  }
 
   /** Whether a GET to {@code path} (no query) is a manifest request. */
   public static boolean isEndpoint(String path) {
@@ -117,7 +132,8 @@ public final class MobileManifest {
         value(type, App.class, App::accentColor),
         MetaAnnotations.isPresent(type, MobileApp.class)
             ? MetaAnnotations.find(type, MobileApp.class)
-            : null);
+            : null,
+        ColorSchemes.ofUi(uiId));
   }
 
   /** The source of a data-authored app shell. */
@@ -134,7 +150,8 @@ public final class MobileManifest {
         blankToNull(shell.logo()),
         blankToNull(shell.favicon()),
         blankToNull(shell.accentColor()),
-        null);
+        null,
+        ColorSchemes.wireValue(shell.defaultColorScheme()));
   }
 
   /** The manifest members, in wire order, absent ones left out. */

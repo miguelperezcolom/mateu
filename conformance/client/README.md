@@ -73,6 +73,51 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   (Redwood), `src/core/sourceTemplates.conformance.test.ts` (React Native) and
   `SourceTemplatesConformanceTest.kt` (IntelliJ, `ui/RestFetch.kt` → `Expressions.interpolateUrl`);
   the servers' proxied leg pins the same rules in their own url-template tests.
+- `row-routes.json` — where a click on a listing row goes: a `rowRoute` template against the row and
+  the listing's scopes (`state`, `data`, `route` — the path params of every level of the route on
+  screen), resolved against the route on screen (`./x`, `../x` under it; `/x` and a bare `x` from the
+  mount root; a whole URL as it is), values encoded as path segments, no route for a missing value
+  or a dot segment. Run by `rowRoute.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/rowRoutes.conformance.test.ts` (React Native)
+  and `RowRoutesConformanceTest.kt` (IntelliJ).
+- `tab-paths.json` — tab strips whose tabs are URLs (`@Tab(key)` → `routeKey`), at any depth: the
+  keys are a SUFFIX of the record level (`/hotels/42/conditions/prices`), and a strip knows the keys
+  of the tabs holding it (`ancestors`). `selected` = which tab a strip opens from a path (-1 = its
+  `active` tab, else the first); `paths` = the URL selecting a key pushes (deeper keys of another
+  branch are dropped). Run by `tabPaths.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/tabRoutes.conformance.test.ts` (React Native and
+  the React web renderers), `TabPathsConformanceTest.kt` (IntelliJ), and the servers that mark
+  `active` from the URL: Java `TabPathsCorpusTest`, .NET `TabPathsCorpusTests`, Python
+  `test_tab_paths.py` (`selected` only).
+- `listing-lines.json` — multi-line listing rows (`@Line(n)` → `GridColumn.line`): the «Label: value»
+  pairs each extra line of a row shows — blank values (null, blank string, empty list, a money
+  without amount, a status without message) are not drawn, nor a line left empty — and their text
+  (enum labels, status message, money, lists, ✓/✗). Run by `listingLines.conformance.test.ts`
+  (libs/mateu, the reference), `poc/test-conformance.mjs` (Redwood),
+  `src/core/listingLines.conformance.test.ts` (React Native) and `ListingLinesConformanceTest.kt`
+  (IntelliJ); the React renderers use the libs module.
+- `sideways.json` — the automatic previous / next of a record opened from a listing (navigation in
+  depth §6): the listing's page as remembered when the row was opened (ids in order, optional row
+  routes and labels, page, size, total) and the route on screen → the previous / next record's route,
+  or a step to the adjacent page (`{page, pick: first|last}`), or nothing; `landings` pin where a page
+  step lands once the listing's search answered that page. Run by `sideways.conformance.test.ts`
+  (libs/mateu, the reference), `poc/test-conformance.mjs` (Redwood),
+  `src/core/sideways.conformance.test.ts` (React Native) and `SidewaysConformanceTest.kt` (IntelliJ).
+- `trail-crumbs.json` — the breadcrumb a renderer draws from the server's trail (`_trail` in a view
+  fragment's data, one `{route, label?, kind}` per level of the path navigated): each level's label,
+  else (current level) the page's title, else the title seen earlier at that route, else its id;
+  every crumb but the last links to its level. Run by `trailCrumbs.conformance.test.ts` (libs/mateu,
+  the reference), `poc/test-conformance.mjs` (Redwood), `src/core/trailCrumbs.conformance.test.ts`
+  (React Native) and `TrailCrumbsConformanceTest.kt` (IntelliJ).
+- `level-switcher.json` — the switcher on a record crumb of the trail (navigation in depth §7,
+  GitHub's `owner / repo ▾`): which levels switch (a `record` right below a `collection`, or a
+  level the server gave `siblings`), where a pick goes (the chosen record + the deeper collection
+  levels, up to the first deeper record; the chosen query kept), a remembered page's rows as
+  records of the level, the list shown (server siblings, remembered rows, recents — once each,
+  filtered, the current one marked), the recents (newest first, at most 8) and the key a level's
+  recents live under. Run by `levelSwitcher.conformance.test.ts` (libs/mateu, the reference),
+  `poc/test-conformance.mjs` (Redwood), `src/core/levelSwitcher.conformance.test.ts` (React Native)
+  and `LevelSwitcherConformanceTest.kt` (IntelliJ).
 - `figma-import.json` — Import from Figma's host-side rules: a Figma URL (or bare key, branch URLs)
   → the file key, which routes file gets the imported pages, the page → route rule and the minimal
   routes.yaml append (before a `# __ROUTES__` marker, else at the end; `expected: null` = an already

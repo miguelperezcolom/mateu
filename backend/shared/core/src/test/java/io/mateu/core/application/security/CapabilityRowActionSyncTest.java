@@ -38,7 +38,10 @@ class CapabilityRowActionSyncTest {
                 "R-001",
                 "Ada",
                 new ColumnActionGroup(
-                    new ColumnAction[] {new ColumnAction("approve", "Approve")})));
+                    new ColumnAction[] {
+                      new ColumnAction("approve", "Approve"),
+                      ColumnAction.submenu("Print", new ColumnAction("printNote", "Delivery note"))
+                    })));
 
     @Override
     public ListingData<Row> search(SearchRequest request, HttpRequest httpRequest) {
@@ -55,6 +58,10 @@ class CapabilityRowActionSyncTest {
 
     public Message approve(Row row) {
       return new Message("Approved " + row.name());
+    }
+
+    public Message printNote(Row row) {
+      return new Message("Printed " + row.name());
     }
   }
 
@@ -117,6 +124,15 @@ class CapabilityRowActionSyncTest {
                 .initiatorComponentId("c1")
                 .build());
     assertThat(increment.messages()).extracting(m -> m.text()).contains("Approved Ada");
+  }
+
+  /** An item of a row's SUBMENU was handed out by the served rows too: it runs. */
+  @Test
+  void anItemInsideARowSubmenuRuns() {
+    run("search", Map.of());
+    var increment =
+        run("action-on-row-printNote", Map.of("_clickedRow", Map.of("id", "R-001", "name", "Ada")));
+    assertThat(increment.messages()).extracting(m -> m.text()).contains("Printed Ada");
   }
 
   // ── java-core #4: the row walk does not initialise what the rows hold lazily ──────────────

@@ -56,53 +56,64 @@ public record AppShell(
     /** No nav chrome (implies the command center) — the twin of {@code @App(chromeless)}. */
     Boolean chromeless,
     /** Access keys mode — the twin of {@code @App(accessKeys)}. Null: the class. */
-    @Experimental("access keys (3.0-alpha.409)") Boolean accessKeys,
+    @Experimental("access keys (since 3.0)") Boolean accessKeys,
     /** App-wide keyboard shortcuts / quick-launch codes — the twin of {@code @AppShortcut}. */
-    @Experimental("app shortcuts (3.0-alpha, E2 patterns)") @Singular
+    @Experimental("app shortcuts (since 3.0, E2 patterns)") @Singular
         List<io.mateu.uidl.data.AppShortcutEntry> shortcuts,
     /** Live header values, with their initial value — the twin of {@code HeaderValuesSupplier}. */
-    @Experimental("live header values (3.0-alpha, E2 patterns)") @Singular
+    @Experimental("live header values (since 3.0, E2 patterns)") @Singular
         List<io.mateu.uidl.data.HeaderValue> headerValues,
     /** The live event stream — the twin of {@code @App(liveUpdates)}. Null: the class. */
-    @Experimental("live header values (3.0-alpha, E2 patterns)") Boolean liveUpdates,
+    @Experimental("live header values (since 3.0, E2 patterns)") Boolean liveUpdates,
     /** Idle-session timeout in minutes — the twin of {@code @App(idleTimeoutMinutes)}. */
-    @Experimental("idle-session warning (3.0-alpha, E2 patterns)") Integer idleTimeoutMinutes,
+    @Experimental("idle-session warning (since 3.0, E2 patterns)") Integer idleTimeoutMinutes,
     /** The idle warning's countdown in seconds — the twin of {@code @App(idleWarningSeconds)}. */
-    @Experimental("idle-session warning (3.0-alpha, E2 patterns)") Integer idleWarningSeconds,
+    @Experimental("idle-session warning (since 3.0, E2 patterns)") Integer idleWarningSeconds,
     /** Where the idle warning's "Sign out" goes — the twin of {@code @App(idleSignOutUrl)}. */
-    @Experimental("idle-session warning (3.0-alpha, E2 patterns)") String idleSignOutUrl,
+    @Experimental("idle-session warning (since 3.0, E2 patterns)") String idleSignOutUrl,
     /**
      * "Open on mobile" — the twin of {@code @App(mobileQr)} (YAML {@code mobileQr: true}). Null:
      * the class.
      */
-    @Experimental("mobile app (3.0 beta)") Boolean mobileQr,
+    @Experimental("mobile app (since 3.0)") Boolean mobileQr,
     /**
      * Application context pickers on the header — the data twin of {@code @AppContext} fields:
      * static options or a REST source each.
      */
-    @Experimental("YAML app shell extras (3.0 beta)") @Singular
+    @Experimental("YAML app shell extras (since 3.0)") @Singular
         List<io.mateu.uidl.data.AppContextSelector> contextSelectors,
     /**
      * Header action buttons (and dropdowns) — the data twin of {@code AppActionsSupplier}: each
      * navigates ({@code route}) or runs an action of the shell / the action catalogue.
      */
-    @Experimental("YAML app shell extras (3.0 beta)") @Singular
+    @Experimental("YAML app shell extras (since 3.0)") @Singular
         List<io.mateu.uidl.data.AppHeaderAction> headerActions,
     /** The notification inbox fed by REST sources — the twin of {@code NotificationsSupplier}. */
-    @Experimental("YAML app shell extras (3.0 beta)")
+    @Experimental("YAML app shell extras (since 3.0)")
         io.mateu.uidl.data.AppNotificationsSource notifications,
     /**
      * The palette's entity search fed by a REST source — the twin of {@code GlobalSearchSupplier}.
      */
-    @Experimental("YAML app shell extras (3.0 beta)")
+    @Experimental("YAML app shell extras (since 3.0)")
         io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
     /**
      * The AI assistant chat — the data twin of {@code @AI} (YAML {@code ai: {sse, mcp, upload,
-     * followLabel, followingLabel}}). Null: the class.
+     * followLabel, followingLabel, conversations}}). Null: the class.
      */
     @Experimental("AI chat panel and MCP wiring") io.mateu.uidl.data.AppAiChat ai,
     /** Record presence — the twin of {@code @App(presence)} (YAML {@code presence: true}). */
-    @Experimental("record presence (3.0)") Boolean presence)
+    @Experimental("record presence (3.0)") Boolean presence,
+    /**
+     * The colour scheme the app opens in until the user flips the theme toggle — the twin of
+     * {@code @App(defaultColorScheme)} (YAML {@code defaultColorScheme: dark}). Null: the class.
+     */
+    ColorScheme defaultColorScheme,
+    /**
+     * The page width of every page that declares none — the twin of {@code @App(pageWidth)} (YAML
+     * {@code pageWidth: FULL_WIDTH}). Null or {@code AUTO}: the class, else the renderer infers it.
+     * When both are present the shell's own value wins.
+     */
+    io.mateu.uidl.annotations.PageWidthStyle pageWidth)
     implements Component, PageMainContent {
 
   public AppShell {
@@ -119,6 +130,181 @@ public record AppShell(
         variant != null ? variant : hasRemoteMenu(menu) ? AppVariant.MENU_ON_TOP : AppVariant.TABS;
     layout = layout != null ? layout : AppLayout.SINGLE_SLOT;
     route = route != null ? route : "";
+  }
+
+  /** The shell before the app-wide page width (3.0.22) — kept for binary compatibility. */
+  public AppShell(
+      String clientSideComponentId,
+      String route,
+      String homeRoute,
+      String homeBaseUrl,
+      String homeServerSideType,
+      String homeUriPrefix,
+      String homeConsumedRoute,
+      String serverSideType,
+      String favicon,
+      String pageTitle,
+      String title,
+      String subtitle,
+      List<Actionable> menu,
+      AppVariant variant,
+      AppLayout layout,
+      List<Component> widgets,
+      boolean drawerClosed,
+      String style,
+      String cssClasses,
+      String logo,
+      String accentColor,
+      io.mateu.uidl.annotations.BackLink backLink,
+      List<Action> actions,
+      Boolean themeToggle,
+      Boolean commandCenter,
+      Boolean chromeless,
+      Boolean accessKeys,
+      List<io.mateu.uidl.data.AppShortcutEntry> shortcuts,
+      List<io.mateu.uidl.data.HeaderValue> headerValues,
+      Boolean liveUpdates,
+      Integer idleTimeoutMinutes,
+      Integer idleWarningSeconds,
+      String idleSignOutUrl,
+      Boolean mobileQr,
+      List<io.mateu.uidl.data.AppContextSelector> contextSelectors,
+      List<io.mateu.uidl.data.AppHeaderAction> headerActions,
+      io.mateu.uidl.data.AppNotificationsSource notifications,
+      io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
+      io.mateu.uidl.data.AppAiChat ai,
+      Boolean presence,
+      ColorScheme defaultColorScheme) {
+    this(
+        clientSideComponentId,
+        route,
+        homeRoute,
+        homeBaseUrl,
+        homeServerSideType,
+        homeUriPrefix,
+        homeConsumedRoute,
+        serverSideType,
+        favicon,
+        pageTitle,
+        title,
+        subtitle,
+        menu,
+        variant,
+        layout,
+        widgets,
+        drawerClosed,
+        style,
+        cssClasses,
+        logo,
+        accentColor,
+        backLink,
+        actions,
+        themeToggle,
+        commandCenter,
+        chromeless,
+        accessKeys,
+        shortcuts,
+        headerValues,
+        liveUpdates,
+        idleTimeoutMinutes,
+        idleWarningSeconds,
+        idleSignOutUrl,
+        mobileQr,
+        contextSelectors,
+        headerActions,
+        notifications,
+        globalSearch,
+        ai,
+        presence,
+        defaultColorScheme,
+        null);
+  }
+
+  /** The shell before its default colour scheme (3.0.20) — kept for binary compatibility. */
+  public AppShell(
+      String clientSideComponentId,
+      String route,
+      String homeRoute,
+      String homeBaseUrl,
+      String homeServerSideType,
+      String homeUriPrefix,
+      String homeConsumedRoute,
+      String serverSideType,
+      String favicon,
+      String pageTitle,
+      String title,
+      String subtitle,
+      List<Actionable> menu,
+      AppVariant variant,
+      AppLayout layout,
+      List<Component> widgets,
+      boolean drawerClosed,
+      String style,
+      String cssClasses,
+      String logo,
+      String accentColor,
+      io.mateu.uidl.annotations.BackLink backLink,
+      List<Action> actions,
+      Boolean themeToggle,
+      Boolean commandCenter,
+      Boolean chromeless,
+      Boolean accessKeys,
+      List<io.mateu.uidl.data.AppShortcutEntry> shortcuts,
+      List<io.mateu.uidl.data.HeaderValue> headerValues,
+      Boolean liveUpdates,
+      Integer idleTimeoutMinutes,
+      Integer idleWarningSeconds,
+      String idleSignOutUrl,
+      Boolean mobileQr,
+      List<io.mateu.uidl.data.AppContextSelector> contextSelectors,
+      List<io.mateu.uidl.data.AppHeaderAction> headerActions,
+      io.mateu.uidl.data.AppNotificationsSource notifications,
+      io.mateu.uidl.data.AppGlobalSearchSource globalSearch,
+      io.mateu.uidl.data.AppAiChat ai,
+      Boolean presence) {
+    this(
+        clientSideComponentId,
+        route,
+        homeRoute,
+        homeBaseUrl,
+        homeServerSideType,
+        homeUriPrefix,
+        homeConsumedRoute,
+        serverSideType,
+        favicon,
+        pageTitle,
+        title,
+        subtitle,
+        menu,
+        variant,
+        layout,
+        widgets,
+        drawerClosed,
+        style,
+        cssClasses,
+        logo,
+        accentColor,
+        backLink,
+        actions,
+        themeToggle,
+        commandCenter,
+        chromeless,
+        accessKeys,
+        shortcuts,
+        headerValues,
+        liveUpdates,
+        idleTimeoutMinutes,
+        idleWarningSeconds,
+        idleSignOutUrl,
+        mobileQr,
+        contextSelectors,
+        headerActions,
+        notifications,
+        globalSearch,
+        ai,
+        presence,
+        null,
+        null);
   }
 
   /** The shell before record presence (3.0-beta) — kept for binary compatibility. */
@@ -202,6 +388,8 @@ public record AppShell(
         notifications,
         globalSearch,
         ai,
+        null,
+        null,
         null);
   }
 

@@ -6,6 +6,7 @@ import static io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getT
 import static io.mateu.core.infra.declarative.FormViewModel.createBadges;
 import static io.mateu.core.infra.declarative.FormViewModel.createKpis;
 
+import io.mateu.core.domain.out.componentmapper.DeclaredPageMetadata;
 import io.mateu.core.infra.declarative.orchestrators.DetailContent;
 import io.mateu.core.infra.declarative.orchestrators.MultiView;
 import io.mateu.core.infra.declarative.orchestrators.OrchestrationResult;
@@ -41,6 +42,8 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
             ? route.substring(consumedRoute.length() + 1)
             : route.substring(route.lastIndexOf('/') + 1);
     io.mateu.core.infra.observability.RequestObservation.recordSegment(httpRequest, id);
+    httpRequest.setAttribute(
+        io.mateu.core.infra.declarative.orchestrators.RoutedPage.RECORD_ATTRIBUTE, id);
     var view = orchestrator.view(orchestrator.toId(id), httpRequest);
     if (view instanceof java.net.URI || view instanceof java.net.URL) {
       // the record opens somewhere else (an editable page of routes.yaml, another app): the row
@@ -73,6 +76,9 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
             // the record's own subtitle (SubtitleSupplier / @Subtitle): e.g. a booking's amounts
             .subtitle(getPageSubtitle(viewModel))
             .style(orchestrator.getStyleForView())
+            // the record page's own @Toc / @PageWidth, else the crud's (DeclaredPageMetadata)
+            .toc(DeclaredPageMetadata.toc(viewModel, orchestrator))
+            .pageWidth(DeclaredPageMetadata.pageWidth(viewModel, orchestrator))
             .badges(createBadges(viewModel))
             .kpis(createKpis(viewModel))
             // the record's own content (DetailContentSupplier), else its read-only form; the

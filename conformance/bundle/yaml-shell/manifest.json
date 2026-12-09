@@ -289,6 +289,11 @@
             "type" : "Form"
           },
           "type" : "ClientSide"
+        },
+        "data" : {
+          "_routeParams" : {
+            "missionId" : "__mateu_param__"
+          }
         }
       } ],
       "wireVersion" : "3.0"
@@ -338,6 +343,11 @@
             "variant" : "TABS"
           },
           "type" : "ClientSide"
+        },
+        "data" : {
+          "_routeParams" : {
+            "missionId" : "__mateu_param__"
+          }
         }
       } ],
       "wireVersion" : "3.0"

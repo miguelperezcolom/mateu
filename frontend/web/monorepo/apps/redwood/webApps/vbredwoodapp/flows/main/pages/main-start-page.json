@@ -7,6 +7,11 @@
       "defaultValue": [],
       "description": "diálogo de columnas del listado: [{id, label, visible}] en el orden elegido"
     },
+    "mateuViewsVersion": {
+      "type": "number",
+      "defaultValue": 0,
+      "description": "Bumped when a saved view is saved, deleted or (un)made the default: the views button's label is evaluated again"
+    },
     "mateuViewsMenu": {
       "type": "any",
       "defaultValue": [],
@@ -16,6 +21,11 @@
       "type": "string",
       "defaultValue": "",
       "description": "nombre de la vista que se va a guardar"
+    },
+    "mateuViewRenaming": {
+      "type": "string",
+      "defaultValue": "",
+      "description": "the saved view being renamed in the save dialog (empty: saving a new one)"
     },
     "mateuViewDefault": {
       "type": "boolean",
@@ -411,6 +421,53 @@
       "chains": [
         {
           "chain": "mateuRowDetailDismissed"
+        }
+      ]
+    },
+    "mateuListingPageSize": {
+      "chains": [
+        {
+          "chain": "listingPageSized",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
+    "quickFilterChanged": {
+      "chains": [
+        {
+          "chain": "quickFilterChanged",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
+    "quickFilterKeydown": {
+      "chains": [
+        {
+          "chain": "quickFilterChanged",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
+    "quickFiltersSearch": {
+      "chains": [
+        {
+          "chain": "runMateuSearch",
+          "parameters": {
+            "searchText": "{{ $application.variables.mateuLastSearchText }}"
+          }
+        }
+      ]
+    },
+    "quickFiltersCleared": {
+      "chains": [
+        {
+          "chain": "quickFiltersCleared"
         }
       ]
     },
@@ -969,7 +1026,18 @@
           "parameters": {
             "methodName": "{{ $event.target.dataset.method }}",
             "rowId": "{{ $event.target.dataset.rowId }}",
-            "rowKey": "{{ $event.target.dataset.rowKey }}"
+            "rowKey": "{{ $event.target.dataset.rowKey }}",
+            "confirm": "{{ $event.target.dataset.confirm }}"
+          }
+        }
+      ]
+    },
+    "rowActionMenuChosen": {
+      "chains": [
+        {
+          "chain": "listingRowAction",
+          "parameters": {
+            "menuEvent": "{{ $event }}"
           }
         }
       ]

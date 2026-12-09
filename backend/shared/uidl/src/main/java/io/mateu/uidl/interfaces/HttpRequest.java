@@ -43,7 +43,7 @@ public interface HttpRequest {
    * header. {@code null} when the adapter cannot tell (the default). Used to cap the live UI
    * sessions of anonymous callers per address.
    */
-  @Experimental("live UI push session caps (3.0 beta)")
+  @Experimental("live UI push session caps (since 3.0)")
   default String getRemoteAddress() {
     return null;
   }
@@ -149,11 +149,33 @@ public interface HttpRequest {
     return List.of();
   }
 
+  /**
+   * The rows selected in the grid field {@code fieldName} ({@code <field>_selected_items} in the
+   * state). An action of a nested form (a sub-tab's own action bar) names the grid by its own
+   * field: the selection is read under the nested form's path first ({@code
+   * conditions-prices-rates_selected_items}), see {@link #NESTED_FORM_PATH}.
+   */
   default <T> List<T> getSelectedRows(String fieldName, Class<T> rowType) {
-    return ((List<Map<String, Object>>)
-            runActionRq().componentState().getOrDefault(fieldName + "_selected_items", List.of()))
+    var state = runActionRq().componentState();
+    var key = fieldName + "_selected_items";
+    var path = getAttribute(NESTED_FORM_PATH) instanceof String p ? p : "";
+    var raw =
+        !path.isEmpty() && state.containsKey(path + key)
+            ? state.get(path + key)
+            : state.getOrDefault(key, List.of());
+    if (!(raw instanceof List<?>)) {
+      return List.of();
+    }
+    return ((List<Map<String, Object>>) raw)
         .stream().map(data -> MateuInstanceFactory.newInstance(rowType, data, this)).toList();
   }
+
+  /**
+   * Request attribute set while a nested form's action runs ({@code
+   * nested-form-action-conditions-prices-applyRate}): the id prefix of that form's fields ({@code
+   * conditions-prices-}), so it reads its own grids' selection by their own names.
+   */
+  String NESTED_FORM_PATH = "_nestedFormPath";
 
   /**
    * The row the user clicked, as an instance of {@code rowType}. The row reaches the server in one
@@ -259,6 +281,21 @@ public interface HttpRequest {
     }
     var value = runActionRq.appState().get(fieldName);
     return value instanceof String text && text.isBlank() ? null : value;
+  }
+
+  /**
+   * Where the running action came from — how it was set off (click, shortcut, trigger, event,
+   * agent…), the control that fired it and the field it belongs to — as the client tells it. {@link
+   * io.mateu.uidl.data.ActionOrigin#UNKNOWN} when the client said nothing. Client data: never use
+   * it to decide what the caller may do.
+   */
+  @Experimental("action origin (since 3.0)")
+  default io.mateu.uidl.data.ActionOrigin actionOrigin() {
+    var runActionRq = runActionRq();
+    var origin = runActionRq != null ? runActionRq.origin() : null;
+    return origin == null
+        ? io.mateu.uidl.data.ActionOrigin.UNKNOWN
+        : io.mateu.uidl.data.ActionOrigin.of(origin.kind(), origin.controlId(), origin.fieldId());
   }
 
   default <T> T getComponentState(Class<T> componentStateType) {

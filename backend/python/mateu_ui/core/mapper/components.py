@@ -994,6 +994,8 @@ class ComponentMapperMixin(MixinBase):
                         auto_width=not col.width,
                         align=col.align,
                         tones=col.tones,
+                        priority=col.priority,
+                        action_id=col.action_id,
                     ),
                     id=col.id,
                 )
@@ -1010,7 +1012,7 @@ class ComponentMapperMixin(MixinBase):
                 grid_layout=c.grid_layout or "auto",
                 compact=c.compact,
                 empty_state_message=c.empty_state_message,
-                row_route=c.row_route,
+                row_route=routed_tabs.relative_row_route(c.row_route),
                 grid_style=c.grid_style,
                 **{flag: getattr(c, flag) for flag in _LISTING_FLAGS},
                 crudl_type=c.listing_type or "table",
@@ -1357,13 +1359,13 @@ class ComponentMapperMixin(MixinBase):
         are "normal"-coloured when they declare no colour."""
         children = [self._content_button(m, True) for m in c.buttons] if c.buttons else None
         if children is not None and not c.action_id:
-            return ButtonMetadata(label=self.T(c.label), action_id="", children=children)
+            return ButtonMetadata(label=self.T(c.label), action_id="", children=children, **action_extras(c))
         grouped = in_group or children is not None
         return ButtonMetadata(
             label=self.T(c.label), action_id=c.action_id, disabled=c.disabled,
             button_style=c.button_style, parameters=c.parameters, route=c.route,
             color=(c.color or "normal") if grouped else c.color,
-            children=children, split=children is not None,
+            children=children, split=children is not None, **action_extras(c),
         )
 
     def _form_button(self, b) -> Button:
@@ -1373,7 +1375,8 @@ class ComponentMapperMixin(MixinBase):
         # has an action of its own
         members = getattr(b, "buttons", ()) or ()
         if members and not b.action_id:
-            return Button(label=self.T(b.label), action_id="", children=[self._form_button(m) for m in members])
+            return Button(label=self.T(b.label), action_id="", children=[self._form_button(m) for m in members],
+                          **action_extras(b))
         if members:
             return self._form_button(dataclasses.replace(b, buttons=())).model_copy(
                 update={"children": [self._form_button(m) for m in members], "split": True})
@@ -1393,7 +1396,7 @@ class ComponentMapperMixin(MixinBase):
             color = "error" if deleting else None
         return Button(
             label=self.T(b.label), action_id=action_id, disabled=b.disabled,
-            button_style=style, color=color, route=getattr(b, "route", None),
+            button_style=style, color=color, route=getattr(b, "route", None), **action_extras(b),
         )
 
     def _form_header(self, c) -> FormMetadata:
@@ -1499,7 +1502,10 @@ class ComponentMapperMixin(MixinBase):
                 metadata=TextMetadata(text=slot.fallback, container="div"),
                 id=id_, children=[], style=slot.style, css_classes=slot.css_classes,
             )
-        meta = MicroFrontendMetadata(base_url="", style=slot.style, css_classes=slot.css_classes)
+        # what the renderers send for a root load (Java: MicroFrontendMapper): a slot degraded to the
+        # client must load too
+        meta = MicroFrontendMetadata(base_url="", consumed_route="_empty", style=slot.style,
+                                     css_classes=slot.css_classes)
         meta._server = ServerResolution(
             timeout_ms=slot.timeout_ms if slot.timeout_ms and slot.timeout_ms > 0 else None,
             slot_key=slot.key,
@@ -1549,7 +1555,10 @@ class ComponentMapperMixin(MixinBase):
 
         def names_of(node):
             if dataclasses.is_dataclass(node):
-                return [f.name for f in dataclasses.fields(node)]
+                # the wire carries a component's own members (metadata) before its children, and
+                # Java's TreeActionHarvester walks the wire: a Form's toolbar before its content
+                names = [f.name for f in dataclasses.fields(node)]
+                return [n for n in names if n != "content"] + [n for n in names if n == "content"]
             model_fields = getattr(type(node), "model_fields", None)
             if isinstance(model_fields, dict):
                 return list(model_fields)
@@ -1693,3 +1702,15 @@ def _record_merge_metadata(c) -> RecordMergeMetadata:
 
 #: The fluent listing's grid presentation flags, carried to CrudMetadata as they are.
 _LISTING_FLAGS = ("row_stripes", "column_borders", "wrap_cell_content", "no_border", "no_row_border", "all_rows_visible", "column_reordering_allowed")
+
+
+def action_extras(b) -> dict:
+    """The hierarchical-actions members of a fluent button as the wire DTO takes them."""
+    return {
+        "section": getattr(b, "section", None),
+        "enabled_when": getattr(b, "enabled_when", None),
+        "visible_when": getattr(b, "visible_when", None),
+        "disabled_reason": getattr(b, "disabled_reason", None),
+        "confirm": getattr(b, "confirm", None),
+        "separator_before": bool(getattr(b, "separator_before", False)),
+    }

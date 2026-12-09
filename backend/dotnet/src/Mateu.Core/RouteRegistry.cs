@@ -46,7 +46,14 @@ internal sealed record RouteTable(IReadOnlyList<RouteEntry> Routes)
     /// matches the most specific wins, so matching does not depend on declaration order.</summary>
     public RouteMatch? Match(string? path)
     {
-        var target = RouteRegistry.Normalize(path);
+        // a query string or fragment is not part of the path: left on, orders/pending?x=1 was
+        // swallowed by orders/:id (Java's RouteTable.match strips it too)
+        var bare = path;
+        var query = bare?.IndexOf('?') ?? -1;
+        if (query >= 0) bare = bare![..query];
+        var fragment = bare?.IndexOf('#') ?? -1;
+        if (fragment >= 0) bare = bare![..fragment];
+        var target = RouteRegistry.Normalize(bare);
         var targetSegments = target.Length == 0 ? Array.Empty<string>() : target.Split('/');
         RouteMatch? best = null;
         foreach (var entry in Routes)
@@ -554,11 +561,40 @@ internal sealed class RouteRegistry : ISpecsCache
         {
             DefaultChild = Str(node, "defaultChild") ?? Str(node, "default_child"),
             Show = Str(node, "show"),
+            Display = DisplayOf(node),
+            Title = Str(node, "title"),
+            Kind = KindOf(node),
         });
         if (node.TryGetValue("children", out var raw) && raw is IEnumerable<object> children)
             foreach (var child in children)
                 if (child is IDictionary<object, object> childNode)
                     FlattenNode(childNode, full, full, basePath, entries);
+    }
+
+    /// <summary>The authored <c>kind:</c> of a route node — collection or record; any other value
+    /// warns and counts as not declared (the kind is inferred). (Java's RouteRegistry.kindOf.)</summary>
+    private static string? KindOf(IDictionary<object, object> node)
+    {
+        if (Str(node, "kind") is not { } raw) return null;
+        var value = raw.Trim().ToLowerInvariant();
+        if (value is RouteEntry.KindCollection or RouteEntry.KindRecord) return value;
+        MateuLogging.For("Mateu.Routes").LogWarning(
+            "Route '{Route}' declares kind '{Kind}': expected 'collection' or 'record'; inferring it",
+            Str(node, "route") ?? "", value);
+        return null;
+    }
+
+    /// <summary>The authored <c>display:</c> of a route node — page or slot; any other value warns
+    /// and counts as not declared (the default applies). (Java's RouteRegistry.displayOf.)</summary>
+    private static string? DisplayOf(IDictionary<object, object> node)
+    {
+        if (Str(node, "display") is not { } raw) return null;
+        var value = raw.Trim().ToLowerInvariant();
+        if (value is RouteEntry.DisplayPage or RouteEntry.DisplaySlot) return value;
+        MateuLogging.For("Mateu.Routes").LogWarning(
+            "Route '{Route}' declares display '{Display}': expected 'page' or 'slot'; using the default",
+            Str(node, "route") ?? "", value);
+        return null;
     }
 
     /// <summary>Prefix a relative route with the mount base path:

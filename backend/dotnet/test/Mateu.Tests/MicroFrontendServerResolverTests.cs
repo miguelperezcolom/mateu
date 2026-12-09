@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -98,6 +99,50 @@ public class MicroFrontendServerResolverTests
                 .ResolveAsync(PageWith(Base + "/x"), new IncomingRequest()));
         Assert.Contains("exchange-me", error.Message);
         Assert.Empty(http.Calls);
+    }
+
+    [Fact]
+    public void The_settings_declare_remotes_like_javas_mateu_remotes_properties()
+    {
+        // Java: DefaultRemoteRegistry over MateuSettings (mateu.remotes + mateu.remotes.<id>.*)
+        var settings = new Dictionary<string, string>
+        {
+            ["mateu.remotes"] = " props, ,broken,typo ",
+            ["mateu.remotes.props.base-url"] = "https://b.com/p",
+            ["mateu.remotes.props.timeout-ms"] = "250",
+            ["mateu.remotes.props.identity"] = "none",
+            ["mateu.remotes.broken.base-url"] = "ftp://b.com",
+            ["mateu.remotes.typo.base-url"] = "https://c.com",
+            ["mateu.remotes.typo.timeout-ms"] = "soon",
+        };
+        var declared = DefaultRemoteRegistry.FromSettings(k => settings.GetValueOrDefault(k));
+        Assert.Equal(["props", "broken", "typo"], declared.Select(r => r.Id));
+        Assert.Equal(new RemoteDescriptor("props", "https://b.com/p", 250, "none"), declared[0]);
+        Assert.Null(declared[2].TimeoutMs); // not a number: warned, ignored
+        var registry = new DefaultRemoteRegistry([], declared);
+        Assert.Equal(250, registry.ForUrl("https://b.com/p/q")?.TimeoutMs);
+        Assert.Null(registry.ById("broken")); // not an http(s) url: not registered
+        Assert.Empty(DefaultRemoteRegistry.FromSettings(_ => null));
+        Assert.Equal("MATEU_REMOTES_MY_CONTENT_BASE_URL", DefaultRemoteRegistry.EnvNameOf("mateu.remotes.my-content.base-url"));
+    }
+
+    [Fact]
+    public void The_configuration_declares_remotes_and_the_options_win_on_the_same_id()
+    {
+        var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["mateu:remotes"] = "content,orders",
+                ["mateu:remotes:content:base-url"] = "https://content.acme.com",
+                ["mateu:remotes:orders:base-url"] = "https://old.acme.com",
+            }).Build();
+        var sp = new ServiceCollection()
+            .AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(configuration)
+            .BuildServiceProvider();
+        var options = new MateuOptions { Remotes = [new RemoteDescriptor("orders", "https://orders.acme.com")] };
+        var registry = new DefaultRemoteRegistry([], MateuExtensions.ConfiguredRemotes(sp, options));
+        Assert.Equal("https://content.acme.com", registry.ById("content")?.BaseUrl);
+        Assert.Equal("https://orders.acme.com", registry.ById("orders")?.BaseUrl);
     }
 
     [Fact]
@@ -202,7 +247,7 @@ public class MicroFrontendServerResolverTests
     {
         var dto = ComponentMapper.Map(new MicroFrontend("https://a.com/x", "/r"));
         Assert.Equal(
-            "{\"type\":\"MicroFrontend\",\"baseUrl\":\"https://a.com/x\",\"route\":\"/r\",\"consumedRoute\":\"_empty\","
+            "{\"type\":\"MicroFrontend\",\"baseUrl\":\"https://a.com/x\",\"route\":\"/r\",\"consumedRoute\":null,"
             + "\"style\":null,\"cssClasses\":null,\"serverSideType\":\"\",\"appState\":null,\"actionId\":null}",
             JsonSerializer.Serialize(dto.Metadata, MateuExtensions.Json));
         // a server one carries no server-only info on the wire either, and is marked for resolution

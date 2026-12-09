@@ -35,5 +35,6 @@ public enum UICommandTypeDto {
    * Who has a record open (data: {@link PresenceDto}) — the answer of the {@code _presence} action
    * and, on the live-updates stream, a change of a record the caller has open.
    */
-  PresenceChanged
+  PresenceChanged,
+  StepUpRequired
 }

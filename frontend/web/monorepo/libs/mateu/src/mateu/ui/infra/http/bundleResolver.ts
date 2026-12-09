@@ -197,9 +197,17 @@ const trimSlashes = (s: string): string => {
     return s.substring(start, end)
 }
 
-/** The segments of a route or path, its leading and trailing slashes aside ('' → none). */
+/** `path` without its query string or fragment: `orders/pending?x=1` is `orders/pending`. */
+const withoutQuery = (path: string): string => {
+    const cut = path.search(/[?#]/)
+    return cut < 0 ? path : path.substring(0, cut)
+}
+
+/** The segments of a route or path, its leading and trailing slashes (and a query) aside ('' → none).
+ *  A query left on made the last segment `pending?status=x`, which equals no literal segment, so
+ *  `orders/:id` swallowed `orders/pending?status=x` — the server's RouteTable.match strips it too. */
 const segmentsOf = (route: string): string[] => {
-    const trimmed = trimSlashes(route)
+    const trimmed = trimSlashes(withoutQuery(route))
     return trimmed === '' ? [] : trimmed.split('/')
 }
 
@@ -258,8 +266,22 @@ export const applyRouteParams = (state: BundleState, syncPath: string, increment
         fragments: (increment.fragments ?? []).map(f => ({
             ...f,
             state: { ...withDefaults(defaults, f.state), ...pathParams, ...fixed },
-            data: { ...withDefaults(defaults, f.data), ...pathParams, ...fixed },
+            data: withRouteParamsData({ ...withDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
         })),
+    }
+}
+
+/**
+ * The `route` scope of a view (`data._routeParams`, see the server's RouteParamsData): the path
+ * params of the route a statically served load answers. A bundle was rendered with PLACEHOLDERS, so
+ * the real values replace them; a fragment that draws no view gets none, like on the server.
+ */
+const withRouteParamsData = (data: Record<string, unknown>, fragment: { component?: unknown }, params: Record<string, string>) => {
+    if (!fragment.component || !Object.keys(params).length) return data
+    const rendered = data['_routeParams']
+    return {
+        ...data,
+        _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered as Record<string, unknown> : {}), ...params },
     }
 }
 
@@ -313,7 +335,7 @@ export const bundledTemplate = (state: BundleState, syncPath: string, content = 
                 ...f,
                 component: withInitialData(f.component, params),
                 state: { ...f.state, ...params },
-                data: { ...f.data, ...params },
+                data: withRouteParamsData({ ...f.data, ...params }, f, params),
             })),
         }
         // …and then the registry's own, so a pinned parameter still outranks the path.

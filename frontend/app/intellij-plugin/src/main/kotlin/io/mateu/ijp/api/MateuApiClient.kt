@@ -80,14 +80,54 @@ class MateuApiClient(
         /** `MicroFrontend.chrome` of the island asking (NONE / COMPACT / PAGE), else null: the
          *  remote's server then sends no window commands ([io.mateu.ijp.state.EmbeddedChrome]). */
         embeddedChrome: String? = null,
+        /** Where the action came from ([ActionOrigin]): the request's `origin`. */
+        origin: ActionOrigin? = null,
+        /** An `@Action(offline = QUEUE)` call: its first attempt already carries the key a queued retry
+         *  would send, so an answer lost on the way never applies the change twice. */
+        idempotencyKey: String? = null,
+        /** The step-up proof the server issued for this very request ([StepUp]). */
+        stepUpProof: String? = null,
     ): JsonNode {
+        val answer = runActionOnce(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState,
+            parameters, embeddedChrome, origin, idempotencyKey, stepUpProof)
+        // a @StepUp action the server held: the user confirms who they are and the SAME request is
+        // repeated with the proof the server issued ([StepUp])
+        val challenge = StepUp.challengeOf(answer) ?: return answer
+        val ask = StepUp.asker ?: return answer
+        if (stepUpProof != null) return answer
+        val proof = StepUp.confirm(challenge, ask, { response ->
+            StepUp.verdictOf(post(route, consumedRoute, StepUp.VERIFY_ACTION, serverSideType, initiatorComponentId, componentState,
+                appState, mapOf("challenge" to challenge.challenge, "response" to response), embeddedChrome, origin = origin))
+        }, StepUp.texts(io.mateu.ijp.ui.MoneyValues.uiLocale()).failed) ?: return StepUp.withoutNotice(answer)
+        return runAction(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters,
+            embeddedChrome, origin, idempotencyKey, proof)
+    }
+
+    private fun runActionOnce(
+        route: String?,
+        consumedRoute: String?,
+        actionId: String?,
+        serverSideType: String?,
+        initiatorComponentId: String?,
+        componentState: Map<String, Any?>,
+        appState: Map<String, Any?>,
+        parameters: Map<String, Any?>,
+        embeddedChrome: String?,
+        origin: ActionOrigin?,
+        idempotencyKey: String?,
+        stepUpProof: String?,
+    ): JsonNode {
+        val headers = buildMap {
+            idempotencyKey?.let { put("Idempotency-Key", it) }
+            stepUpProof?.let { put(StepUp.HEADER, it) }
+        }
         // A static bundle answers the LOADS, as on the web; an ACTION goes on to the server (a hybrid
         // site has one) — a host that only serves files has none, and that is what the user reads.
         val local = bundle
         if (local != null) {
             if (actionId.isNullOrEmpty()) local.answer(route, consumedRoute)?.let { return it }
             try {
-                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+                return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin)
             } catch (e: NoServerException) {
                 throw RuntimeException(
                     if (actionId.isNullOrEmpty()) "Not found: ${route?.ifEmpty { "/" } ?: "/"}"
@@ -95,8 +135,46 @@ class MateuApiClient(
                 )
             }
         }
-        return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome)
+        val gate = offline ?: return post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin)
+        // offline operation (io.mateu.ijp.offline): the server first; a route a pack covers is answered
+        // on this computer when the connection is down or the request fails as offline / timeout
+        val rq = io.mateu.ijp.offline.OfflineSession.Request(
+            route ?: "", consumedRoute ?: "", actionId ?: "", serverSideType, initiatorComponentId ?: "", componentState, parameters,
+            queueable = idempotencyKey != null,
+        )
+        return gate.via(rq) { post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, embeddedChrome, headers, origin = origin) }
     }
+
+    /**
+     * Every call of a catalogue REST source (a YAML page's rows, record, writes) passes here: offline
+     * operation answers the ones a dataset binds from this computer when the connection is down
+     * (design/offline/protocol.md §7); null = straight to [online].
+     */
+    @Volatile var restInterceptor: ((io.mateu.ijp.offline.RestSources.Call, () -> JsonNode) -> JsonNode)? = null
+
+    fun interceptRest(call: io.mateu.ijp.offline.RestSources.Call?, online: () -> JsonNode): JsonNode {
+        val hook = restInterceptor
+        return if (call == null || call.ref.isBlank() || hook == null) online() else hook(call, online)
+    }
+
+    /** The UI's offline operation, when it works offline (set by the host once the UI is known). */
+    @Volatile var offline: io.mateu.ijp.offline.OfflineGate? = null
+
+    /**
+     * A Mateu action with extra request headers (the offline sync's `Idempotency-Key`), straight to the
+     * server: never answered on this computer, never through the static bundle.
+     */
+    fun runActionWithHeaders(
+        route: String?,
+        consumedRoute: String?,
+        actionId: String?,
+        serverSideType: String?,
+        initiatorComponentId: String?,
+        componentState: Map<String, Any?>,
+        appState: Map<String, Any?>,
+        parameters: Map<String, Any?>,
+        headers: Map<String, String>,
+    ): JsonNode = post(route, consumedRoute, actionId, serverSideType, initiatorComponentId, componentState, appState, parameters, null, headers)
 
     /** The UI's static bundle, when it ships one ([StaticBundle]): route loads are answered from it. */
     @Volatile var bundle: StaticBundle? = null
@@ -116,6 +194,8 @@ class MateuApiClient(
         appState: Map<String, Any?>,
         parameters: Map<String, Any?>,
         embeddedChrome: String?,
+        extraHeaders: Map<String, String> = emptyMap(),
+        origin: ActionOrigin? = null,
     ): JsonNode {
         val routeStripped = when {
             route == null -> ""
@@ -135,6 +215,7 @@ class MateuApiClient(
         body["appState"] = appState
         body["parameters"] = parameters
         body["embeddedChrome"] = embeddedChrome
+        body["origin"] = origin?.toWire()
         // Omit null values so the JSON matches the web frontend's behaviour.
         body.values.removeIf { it == null }
 
@@ -151,6 +232,7 @@ class MateuApiClient(
                 .header("Accept", "application/json")
                 .header(BuildSkew.RENDERER_HEADER, BuildSkew.rendererHeaderValue())
             credentialHeaders(url, token).forEach { (k, v) -> b.header(k, v) }
+            extraHeaders.forEach { (k, v) -> b.header(k, v) }
             return b.POST(HttpRequest.BodyPublishers.ofString(json)).build()
         }
 
@@ -200,6 +282,7 @@ class MateuApiClient(
         appState: Map<String, Any?>,
         parameters: Map<String, Any?>,
         embeddedChrome: String? = null,
+        origin: ActionOrigin? = null,
         onIncrement: (JsonNode) -> Unit,
     ) {
         val routeStripped = (route ?: "").removePrefix("/")
@@ -214,6 +297,7 @@ class MateuApiClient(
             "appState" to appState,
             "parameters" to parameters,
             "embeddedChrome" to embeddedChrome,
+            "origin" to origin?.toWire(),
         ).filterValues { it != null }
         val url = "$baseUrl/mateu/v3/sse/$urlSegment"
         log("[Mateu] --> POST (stream) $url")
@@ -302,7 +386,12 @@ class MateuApiClient(
         if (method != "GET" && method != "HEAD" && !body.isNullOrBlank()) builder.header("Content-Type", "application/json")
         val request = builder.method(method, publisher).build()
         val response = ServerActivity.track(ServerActivity.labelOf(url)) { http.send(request, HttpResponse.BodyHandlers.ofString()) }
-        if (response.statusCode() >= 400) throw RuntimeException("HTTP ${response.statusCode()}")
+        // what the service said, and the fields it named (a validation answer), for the form
+        if (response.statusCode() >= 400) {
+            val errorBody = response.body()
+            throw ServiceRestException(response.statusCode(), ServiceErrors.messageOf(errorBody),
+                ServiceErrors.fieldErrorsOf(errorBody).orEmpty())
+        }
         return mapper.readTree(response.body())
     }
 

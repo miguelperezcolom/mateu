@@ -50,6 +50,11 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
         session.actionCatalogue = metadata.path("actionCatalogue").takeIf { it.isArray }
         // the app's locale (AppDto.locale) writes its amounts of money (MoneyValues)
         if (metadata.path("locale").isTextual) MoneyValues.setAppLocale(metadata.path("locale").asText())
+        // @App(defaultColorScheme): REPORTED only — the IDE theme is the user's choice (ColorSchemeChoice)
+        runCatching {
+            ColorSchemeChoice.report(metadata.text("serverSideType").ifBlank { metadata.text("title", "app") },
+                metadata.path("defaultColorScheme").takeIf { it.isTextual }?.asText(), !com.intellij.ui.JBColor.isBright())
+        }
         session.appRootRoute = metadata.text("rootRoute")
         session.appServerSideType = metadata.text("serverSideType").ifBlank { null }
         // Keyboard access keys: views assign Alt+letter mnemonics to their buttons and tabs.
@@ -64,6 +69,7 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
         session.syncLiveUpdates(metadata.bool("liveUpdates"))
         // record presence (@App(presence)): who else has the record on screen open
         session.syncPresence(metadata.bool("presence"))
+        session.syncSavedViews(metadata.bool("savedViewsOnServer"))
         // Live UI push (AppDto.agentPush): the agent channel opens and "Connect AI" shows.
         session.syncAgentPush(io.mateu.ijp.state.AgentPush.enabled(metadata))
         val idle = io.mateu.ijp.state.IdleClock.of(metadata)
@@ -158,6 +164,12 @@ fun renderApp(r: ComponentRenderer, component: JsonNode, metadata: JsonNode): JC
             row.add(combo, java.awt.BorderLayout.CENTER)
             sidebar.addStacked(row, 2)
         }
+        sidebar.addStacked(JSeparator(), 4)
+    }
+    // App header actions (AppActionsSupplier → AppDto.contextActions, §B): buttons / menus at the
+    // top of the navigator, app-level like the web's header — sections, submenus, reasons, confirm.
+    appHeaderActions(r.ctx, metadata)?.let { actions ->
+        sidebar.addStacked(actions, 2)
         sidebar.addStacked(JSeparator(), 4)
     }
     sidebar.addStacked(buildSidebar(session, metadata.path("menu"), embedded?.let { e -> { item: JsonNode -> e.open(item) } }), 0)

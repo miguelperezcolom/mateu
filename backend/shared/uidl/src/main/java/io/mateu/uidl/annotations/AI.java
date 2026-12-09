@@ -38,7 +38,7 @@ public @interface AI {
    * arrive) or stays where the user is (they wait in the conversation as buttons). Empty = the
    * renderer's own, in the user's language ("Follow", "Seguir").
    */
-  @Experimental("AI chat follow mode (3.0 beta)")
+  @Experimental("AI chat follow mode (since 3.0)")
   String followLabel() default "";
 
   /**
@@ -46,6 +46,18 @@ public @interface AI {
    * followingLabel = "Following the copilot"}. Empty = the renderer's own, in the user's language
    * ("Following", "Siguiendo").
    */
-  @Experimental("AI chat follow mode (3.0 beta)")
+  @Experimental("AI chat follow mode (since 3.0)")
   String followingLabel() default "";
+
+  /**
+   * Path (or absolute url) where the agent keeps the user's conversations, e.g. {@code
+   * "/ai/api/conversations"}. When set, the chat panel offers New conversation and a History of the
+   * user's conversations (opening one shows its messages, and the next message continues it), a
+   * reload goes on with the tab's conversation, and an agent's declared state is shown as a card.
+   * The endpoint lists ({@code GET ?archived=false} → {@code {items}}), reads ({@code GET /{id}} →
+   * {@code {conversation, messages, state}}) and deletes ({@code DELETE /{id}}) the caller's own
+   * conversations. Empty = none: the conversation lives in the panel.
+   */
+  @Experimental("AI chat saved conversations (since 3.1)")
+  String conversations() default "";
 }

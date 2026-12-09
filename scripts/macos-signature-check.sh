@@ -51,6 +51,24 @@ for f in ${files[@]+"${files[@]}"}; do
 done
 [[ "$foreign" -eq 0 ]] || err "$foreign Mach-O file(s) are not signed with the app's Team ID ($app_team) — a hardened launcher refuses to load them (3.0-beta.64: 'Failed to load libjli.dylib … different Team IDs'). Sign inside-out (installer/macos/sign-app.sh), never with --deep."
 
+# Native libraries inside the plugin's own jars (sign-app.sh signs them; notarization refuses them
+# unsigned — 3.0.12).
+plugin_dir="$app/Contents/Resources/mateu-plugin"
+if [[ -d "$plugin_dir" ]]; then
+  while IFS= read -r -d '' jar; do
+    entries=()
+    while IFS= read -r e; do entries+=("$e"); done < <(unzip -Z1 "$jar" | grep -E '\.(dylib|jnilib)$' || true)
+    [[ "${#entries[@]}" -gt 0 ]] || continue
+    work=$(mktemp -d)
+    unzip -q -o "$jar" "${entries[@]}" -d "$work"
+    for e in "${entries[@]}"; do
+      t=$(team_of "$work/$e")
+      [[ "$t" == "$app_team" ]] || err "native library ${e} inside ${jar#"$app"/} is not signed with the app's Team ID (${t:-unsigned}) — notarization refuses it"
+    done
+    rm -rf "$work"
+  done < <(find "$plugin_dir" -type f -name '*.jar' -print0)
+fi
+
 # The processes that start a JVM: the Mach-O launchers in Contents/MacOS and the JBR's java.
 launchers=()
 for f in ${files[@]+"${files[@]}"}; do

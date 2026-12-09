@@ -82,6 +82,9 @@ class MateuRegistry:
         #: The application's ListingExporter instances (one per format; Mateu ships no Excel / PDF
         #: engine — the built-in CSV writer fills in when none writes CSV).
         self.exporters: list = []
+        #: The application's TextTranslator / LanguagesSupplier instances (multilingual fields).
+        self.text_translators: list = []
+        self.languages_suppliers: list = []
         #: The application's FileStorage instances (EXPERIMENTAL; Mateu ships no storage adapter —
         #: without one a FileUpload() field keeps the data-URI fallback).
         self.file_storages: list = []
@@ -249,6 +252,21 @@ class MateuRegistry:
                 self.exporters.append(cls())
             except Exception as e:  # noqa: BLE001 - a broken exporter exports nothing
                 _log.warning("Listing exporter %s could not be registered (%s)", cls.__name__, e)
+
+        from mateu_ui.uidl.multilingual import LanguagesSupplier, TextTranslator
+
+        for port, found in ((TextTranslator, self.text_translators), (LanguagesSupplier, self.languages_suppliers)):
+            if (
+                isinstance(cls, type)
+                and issubclass(cls, port)
+                and cls is not port
+                and not cls.__module__.startswith("mateu_ui.")
+                and not any(type(s) is cls for s in found)
+            ):
+                try:
+                    found.append(cls())
+                except Exception as e:  # noqa: BLE001 - a broken port is left out
+                    _log.warning("%s %s could not be registered (%s)", port.__name__, cls.__name__, e)
 
         from mateu_ui.uidl.uploads import FileStorage
 

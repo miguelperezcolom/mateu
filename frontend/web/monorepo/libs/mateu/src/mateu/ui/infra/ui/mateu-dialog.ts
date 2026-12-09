@@ -1,6 +1,8 @@
 import { css, html, nothing, TemplateResult } from "lit";
 import { customElement, state } from 'lit/decorators.js';
 import Dialog from "@mateu/shared/apiClients/dtos/componentmetadata/Dialog";
+import { footerButtonsOf } from '@infra/ui/mateu-footer-actions.ts'
+import type Component from '@mateu/shared/apiClients/dtos/Component'
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import ComponentElement from "@infra/ui/ComponentElement.ts";
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent.ts";
@@ -24,6 +26,10 @@ export class MateuDialog extends ComponentElement {
     @state()
     opened = true
 
+    /** Set by close(): the overlay stays in the DOM through its exit transition but is no longer on
+     *  the stack — a second CloseModal of the same answer closes the overlay under it. */
+    closing = false
+
     /** Owns the focus while the dialog is open; see infra/a11y/focusTrap. */
     private focusTrap: FocusTrap | undefined
 
@@ -37,6 +43,7 @@ export class MateuDialog extends ComponentElement {
     }
 
     close = () => {
+        this.closing = true
         this.opened = false
         dirtyGuard.release(this)
         // Release BEFORE the unmount, while the element the focus should return to is still
@@ -114,6 +121,14 @@ export class MateuDialog extends ComponentElement {
         }
     }
 
+    /** A footer that is a row of buttons is an action bar (overflow into "More"); anything else as it is. */
+    private renderFooter(footer: Component) {
+        const buttons = footerButtonsOf(footer)
+        return buttons
+            ? html`<mateu-footer-actions .buttons="${buttons}" .baseUrl="${this.baseUrl}" .state="${this.state ?? {}}" .data="${this.data ?? {}}" .appState="${this.appState ?? {}}" .appData="${this.appData ?? {}}"></mateu-footer-actions>`
+            : renderComponent(this, footer, this.baseUrl, this.state, this.data, this.appState, this.appData)
+    }
+
     render(): TemplateResult {
         if (!this.opened) return html``
         const metadata = (this.component as ClientSideComponent).metadata as Dialog
@@ -151,7 +166,7 @@ export class MateuDialog extends ComponentElement {
                     ${metadata.footer ? html`
                         <div class="dialog-footer">
                             <mateu-event-interceptor .target="${this}" style="width:100%;">
-                                ${renderComponent(this, metadata.footer, this.baseUrl, this.state, this.data, this.appState, this.appData)}
+                                ${this.renderFooter(metadata.footer)}
                             </mateu-event-interceptor>
                         </div>` : nothing}
                 </div>

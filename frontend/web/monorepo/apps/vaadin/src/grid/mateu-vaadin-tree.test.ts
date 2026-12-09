@@ -95,6 +95,52 @@ describe('mateu-vaadin-tree', () => {
         expect(paint(view, { viewable: false }).querySelector('vaadin-button')).toBeNull()
     })
 
+    it('the whole row of a navigable tree opens the record — not its caret, nor its buttons', async () => {
+        const { grid, actions } = await mount({ navigable: true })
+        ;(grid as any).getEventContext = () => ({ item: ROWS[1] })
+        grid.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(actions).toEqual([{ actionId: 'view', parameters: ROWS[1] }])
+        // the caret is the tree toggle's `toggle` part; its text (slotted into the toggle) opens
+        const toggle = document.createElement('vaadin-grid-tree-toggle')
+        const caret = document.createElement('span')
+        caret.setAttribute('part', 'toggle')
+        toggle.appendChild(caret)
+        grid.appendChild(toggle)
+        caret.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(actions).toHaveLength(1)
+        grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }))
+        expect(actions).toHaveLength(2)
+    })
+
+    it('the open row is the grid\'s selected item; a headless tree has no View cell', async () => {
+        const { grid, cols } = await mount({ navigable: true, idField: 'id', selectedId: 'es', columns: [{ id: 'name', label: '' }] })
+        expect((grid as any).selectedItems.map((r: any) => r.id)).toEqual(['es'])
+        expect(grid.classList.contains('headless')).toBe(true)
+        expect(cols()).toHaveLength(1)
+    })
+
+    it('opening goes through the crud\'s open() when given; a group that does not open toggles', async () => {
+        const opened: any[] = []
+        const { t, grid, actions } = await mount({ navigable: true, open: (row: unknown) => opened.push(row) })
+        ;(grid as any).getEventContext = () => ({ item: ROWS[1] })
+        grid.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(opened).toEqual([ROWS[1]])
+        expect(actions).toEqual([])
+        const europe = grid.expandedItems[0]
+        ;(grid as any).getEventContext = () => ({ item: { ...europe, viewable: false } })
+        // a non-viewable group: not opened (the toggle works on the grid's own item identity)
+        grid.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        await t.updateComplete
+        expect(opened).toHaveLength(1)
+    })
+
+    it('a tree that is not navigable opens nothing on a row click', async () => {
+        const { grid, actions } = await mount({ navigable: false })
+        ;(grid as any).getEventContext = () => ({ item: ROWS[1] })
+        grid.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }))
+        expect(actions).toEqual([])
+    })
+
     it('rows arriving later make the grid refetch, and their groups expand', async () => {
         const { t, grid, fetch } = await mount({ rows: [] })
         const before = grid.clears

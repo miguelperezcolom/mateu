@@ -1,7 +1,7 @@
 import { customElement, property } from "lit/decorators.js";
 import { css, html, LitElement, nothing } from "lit";
 import { computePagination } from "./pagination";
-import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 
 @customElement('mateu-pagination')
 export class MateuPagination extends LitElement {
@@ -14,6 +14,22 @@ export class MateuPagination extends LitElement {
 
     @property()
     pageNumber = 0
+
+    /** The sizes the picker offers (listingControls.pageSizeOptions); none = no picker. */
+    @property({ attribute: false })
+    pageSizeOptions: number[] = []
+
+    /** The size the listing asks for now (the picker's value); falls back to pageSize. */
+    @property({ attribute: false })
+    currentPageSize: number | undefined
+
+    private pickSize(size: number) {
+        this.dispatchEvent(new CustomEvent('page-size-changed', {
+            bubbles: true,
+            composed: true,
+            detail: { size }
+        }))
+    }
 
     dispatch(page: number) {
         this.dispatchEvent(new CustomEvent('page-changed', {
@@ -44,9 +60,26 @@ export class MateuPagination extends LitElement {
                         @click="${() => this.dispatch(totalPages! - 1)}" data-testid="page-last">»</button>
                     <span class="separator"></span>
                 ` : nothing}
-                <span class="total-count">${this.totalElements} item${this.totalElements === 1 ? '' : 's'}</span>
+                <span class="total-count">${this.totalElements === 1 ? chromeText('paginationTotalOne') : chromeTextf('paginationTotal', { count: this.totalElements })}</span>
+                ${this.renderSizePicker()}
                 <slot></slot>
             </div>
+        `
+    }
+
+    /** The page-size picker: shown once there are more rows than the smallest size it offers. */
+    private renderSizePicker() {
+        const options = this.pageSizeOptions ?? []
+        if (!options.length || this.totalElements <= Math.min(...options)) return nothing
+        const current = this.currentPageSize ?? this.pageSize
+        return html`
+            <label class="size-picker">
+                <span>${chromeText('rowsPerPage')}</span>
+                <select data-testid="page-size" aria-label="${chromeText('rowsPerPage')}"
+                        @change="${(e: Event) => this.pickSize(Number((e.target as HTMLSelectElement).value))}">
+                    ${options.map(size => html`<option value="${size}" ?selected="${size === current}">${size}</option>`)}
+                </select>
+            </label>
         `
     }
 
@@ -88,6 +121,24 @@ export class MateuPagination extends LitElement {
             font-size: var(--lumo-font-size-s);
             color: var(--lumo-secondary-text-color);
             white-space: nowrap;
+        }
+        .size-picker {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--lumo-space-xs, 0.25rem);
+            margin-inline-start: auto;
+            font-size: var(--lumo-font-size-s, 0.875rem);
+            color: var(--lumo-secondary-text-color, #555);
+            white-space: nowrap;
+        }
+        .size-picker select {
+            font: inherit;
+            color: var(--lumo-body-text-color, inherit);
+            background: var(--lumo-contrast-5pct, rgba(0,0,0,.05));
+            border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1));
+            border-radius: var(--lumo-border-radius-m, 6px);
+            padding: 0.15rem 0.4rem;
+            min-height: 1.75rem;
         }
         .separator {
             display: inline-block;

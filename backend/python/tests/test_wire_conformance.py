@@ -23,15 +23,17 @@ from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name  # 
 from mateu_ui.core.errors import error_increment, new_correlation_id  # noqa: E402
 from mateu_ui.core.rest_source_registry import RestSourceRegistry  # noqa: E402
 from mateu_ui.uidl import Section, Timestamp, kpi, overline, subtitle, title, ui  # noqa: E402
+from mateu_ui.uidl import ColorScheme, page_size  # noqa: E402
 from typing import Annotated  # noqa: E402
 from datetime import date, datetime  # noqa: E402
 from enum import Enum  # noqa: E402
 from mateu_ui.dtos import Option  # noqa: E402
-from mateu_ui.uidl import AppActionsSupplier, AppHeaderAction, BulletedList, ComponentTreeSupplier, Lookup, LookupLabelSupplier, OnRowSelected, Password, Required, Stereotype, TreeSelect, app_context, compact, menu_item, toc  # noqa: E402
+from mateu_ui.uidl import AppActionsSupplier, AppHeaderAction, BulletedList, ComponentTreeSupplier, Lookup, LookupLabelSupplier, Multiline, OnRowSelected, Password, Required, Stereotype, TreeSelect, app_context, compact, menu_item, toc  # noqa: E402
 from mateu_ui.uidl.components import Notice, StatusItem, StatusList  # noqa: E402
 from mateu_ui.uidl import DetailForm, Details, Help, SliderMax, SliderMin, TriggerType, subscribe_to, toolbar, trigger  # noqa: E402
 from mateu_ui.uidl import AutoEditableView, Message, auto_save, view_toolbar_button  # noqa: E402
 from decimal import Decimal  # noqa: E402
+from mateu_ui.uidl import AuditEntry, Auditable  # noqa: E402
 from mateu_ui.dtos import MenuItem  # noqa: E402
 from mateu_ui.uidl import AppShell, AppSupplier, AppVariant, BackLink, BannerTheme, Dashboard, Disabled, Hidden, Message, Money, Panel, PlainText, SeparatorBefore, Tab, app, auto_layout, banner, fab, static_view, zones  # noqa: E402
 from mateu_ui.uidl.components import MetricCard, MetricTrend, Text  # noqa: E402
@@ -96,6 +98,16 @@ class Tabs:
 class ZonedForm:
     name: Annotated[str, Section("Main", zone="left")] = "Ada"
     notes: Annotated[str, Section("Side", zone="right")] = "Quiet"
+
+
+@ui("/conformance/zones-band")
+@title("Zoned form with bands")
+@zones(("left", "62%"), ("right", ""))
+class ZonedBandForm:
+    name: Annotated[str, Section("Contact")] = "Ada"
+    account: Annotated[str, Section("Account", zone="left")] = "ACC-1"
+    customer: Annotated[str, Section("Customer", zone="right")] = "Lovelace"
+    notes: Annotated[str, Section("Notes")] = "Quiet"
 
 
 @ui("/conformance/money-field")
@@ -175,6 +187,71 @@ class DashboardPage(Dashboard):
     )
     occupancy: MetricCard = MetricCard(title="Occupancy", value="87%")
     notes: Annotated[Text, Panel("Notes", subtitle="Today")] = Text(text="All systems nominal")
+
+
+from mateu_ui.uidl import CollectionDetail  # noqa: E402
+from mateu_ui.uidl.components import ChipItem  # noqa: E402
+
+
+@ui("/conformance/collection-detail")
+@title("Hotels")
+class HotelCollection(CollectionDetail):
+    """The CollectionDetail archetype over a FLAT dataset (Java's HotelCollection)."""
+
+    HOTELS = [("h1", "Riu Palace", "Palma", 350), ("h2", "Riu Plaza", "Madrid", 500), ("h3", "Riu Playa", "Cancún", 420)]
+
+    def rows(self, search):
+        return self.HOTELS
+
+    def id_of(self, row):
+        return row[0]
+
+    def title_of(self, row):
+        return row[1]
+
+    def caption_of(self, row):
+        return row[2]
+
+    def badges_of(self, row):
+        return [ChipItem(label=f"{row[3]} rooms", color="normal")]
+
+    def detail(self, row):
+        return Text(text=row[1])
+
+
+@ui("/conformance/collection-detail-tree")
+@title("Catalogue")
+class CatalogueTree(CollectionDetail):
+    """The CollectionDetail archetype over a HIERARCHY (Java's CatalogueTree)."""
+
+    CATALOGUE = [
+        ("rooms", "Rooms", None, [
+            ("double", "Double room", None, []),
+            ("suites", "Suites", None, [("junior", "Junior suite", None, []), ("royal", "Royal suite", "Sea view", [])]),
+        ]),
+        ("spa", "Spa", None, [("massage", "Massage", None, [])]),
+    ]
+
+    def rows(self, search):
+        return self.CATALOGUE
+
+    def children_of(self, row):
+        return row[3]
+
+    def selectable(self, row):
+        return not row[3]
+
+    def id_of(self, row):
+        return row[0]
+
+    def title_of(self, row):
+        return row[1]
+
+    def caption_of(self, row):
+        return row[2]
+
+    def detail(self, row):
+        return Text(text=row[1])
 
 
 from mateu_ui.uidl import GlobalSearchSupplier, NotificationsSupplier  # noqa: E402
@@ -326,6 +403,15 @@ class Stereotypes:
     notes: Annotated[str, Stereotype("textarea")] = "Some longer text"
 
 
+@ui("/conformance/multiline-field")
+@title("Multiline field")
+class MultilineFieldForm:
+    """Multiline() on an editable string: the multiline flag AND the textarea stereotype."""
+
+    name: str = "Ada"
+    notes: Annotated[str, Multiline()] = "line 1\nline 2"
+
+
 @ui("/conformance/lookup")
 @title("Lookup")
 class LookupForm(LookupLabelSupplier):
@@ -409,6 +495,70 @@ class ButtonGroupsPage(ComponentTreeSupplier):
                                 fl.Button(label="PDF", action_id="exportPdf")),
             ),
         )
+
+
+@ui("/conformance/action-tree")
+class ActionTreePage(ComponentTreeSupplier):
+    """Hierarchical actions (design/backoffice-components.md §B), fluent: nested groups, a
+    section, a separator, enabled_when + disabled_reason, visible_when, confirm, and a split button
+    whose secondary item carries a section. Its methods answer a message with their own name."""
+
+    def style(self) -> str | None:
+        return None
+
+    def component(self):
+        from mateu_ui.uidl import components as fl
+
+        return fl.Form(
+            title="Orders",
+            toolbar=(
+                fl.Button.group(
+                    "Documents",
+                    fl.Button(label="Invoice", action_id="invoice", enabled_when="state.status == 'OPEN'",
+                              disabled_reason="Only open orders can be invoiced"),
+                    fl.Button.group("Print", fl.Button(label="Labels", action_id="printLabels"),
+                                    fl.Button(label="Delivery note", action_id="printNote")),
+                    fl.ActionSection("Export", fl.Button(label="CSV", action_id="exportCsv"),
+                                     fl.Button(label="PDF", action_id="exportPdf",
+                                               confirm="Export ${state.code} as PDF?")),
+                    fl.MenuSeparator(),
+                    fl.Button(label="Archive", action_id="archive", visible_when="appState.role === 'admin'"),
+                ),
+                fl.Button(label="Delete", action_id="delete", enabled_when="selectionCount >= 1",
+                          disabled_reason="Select at least one row", confirm="Delete ${selectionCount} rows?"),
+            ),
+            content=(
+                fl.Button.split(fl.Button(label="Save", action_id="save"),
+                                fl.ActionSection("Close", fl.Button(label="Save and close", action_id="saveAndClose"))),
+            ),
+        )
+
+    def invoice(self):
+        return Message(text="invoice")
+
+    def print_labels(self):
+        return Message(text="printLabels")
+
+    def print_note(self):
+        return Message(text="printNote")
+
+    def export_csv(self):
+        return Message(text="exportCsv")
+
+    def export_pdf(self):
+        return Message(text="exportPdf")
+
+    def archive(self):
+        return Message(text="archive")
+
+    def delete(self):
+        return Message(text="delete")
+
+    def save(self):
+        return Message(text="save")
+
+    def save_and_close(self):
+        return Message(text="saveAndClose")
 
 
 @ui("/conformance/generic-components")
@@ -845,6 +995,39 @@ class ProfileView(AutoEditableView[Profile]):
         pass
 
 
+from mateu_ui.uidl import PanelWidth, foldout_detail  # noqa: E402
+
+
+@foldout_detail(overview=["Booking", "Amounts"], folded=["Tracking"])
+class FoldoutBooking:
+    """The record a foldout-detail view shows: empty fields and the sections they leave empty are
+    left out (Java's @FoldoutDetail)."""
+
+    locator: Annotated[str, Section("Booking")] = "QN29HB"
+    hotel: str = "MRU01"
+    partner: str = ""
+    holder: Annotated[str, Section("Holder")] = "Giulia Keller"
+    phone: str | None = None
+    payment: Annotated[str, Section("Payments")] = " "
+    total: Annotated[str, Section("Amounts")] = "306.00 EUR"
+    arrival: Annotated[str, Section("Stay")] = "2026-12-01"
+    departure: str = "2026-12-05"
+    room: str = "101"
+    board: str = "BB"
+    rate: str = "FLEX"
+    version: Annotated[str, Section("Tracking", panel_width=PanelWidth.WIDE)] = "2"
+
+
+@ui("/conformance/foldout-detail")
+@title("Booking")
+class FoldoutDetailView(AutoEditableView[FoldoutBooking]):
+    def load(self) -> FoldoutBooking:
+        return FoldoutBooking()
+
+    def persist(self, entity: FoldoutBooking) -> None:
+        pass
+
+
 class Book:
     id: str = ""
     title: str = ""
@@ -864,6 +1047,7 @@ BOOKS = [Book("b1", "El Quijote", 863), Book("b2", "Rayuela", 600)]
 
 @ui("/conformance/listing-filters")
 @title("Books")
+@page_size(50)
 class FilteredBooks(Listing[Book], Searchable, Filterable[BookFilters]):
     def search(self, request, http=None):
         return list(BOOKS)
@@ -1007,6 +1191,24 @@ class SignUpWizard(Wizard):
         return {1: "Account", 2: "Plan", 3: "Done"}.get(step)
 
 
+from mateu_ui.uidl import wizard_layout  # noqa: E402
+
+
+@ui("/conformance/wizard-accordion")
+@title("Sign up")
+@wizard_layout("accordion")
+class AccordionSignUpWizard(SignUpWizard):
+    """The sign-up wizard as an accordion (Java's @WizardLayout(ACCORDION)); pins step 2."""
+
+
+@ui("/conformance/wizard-accumulative")
+@title("Sign up")
+@wizard_layout("accumulative")
+class AccumulativeSignUpWizard(SignUpWizard):
+    """The sign-up wizard laid out accumulative (Java's @WizardLayout(ACCUMULATIVE)); pins step 2
+    with the "Previous answers" recap of the account step."""
+
+
 from mateu_ui.uidl import MessageVariant  # noqa: E402
 
 
@@ -1052,6 +1254,52 @@ class ActionEffectsPage:
             Message("Could not notify the warehouse", MessageVariant.ERROR, title="Warehouse", duration=4000),
             "/conformance/simple-form",
         ]
+
+
+from mateu_ui.uidl import FieldAction, FieldActionEvent  # noqa: E402
+
+
+@ui("/conformance/field-actions")
+@title("Field actions")
+class FieldActionsForm:
+    """A field's own buttons (FieldAction()): drawn with the field, advertised by the view, and
+    run with the event the request describes."""
+
+    description: Annotated[
+        str, FieldAction("review", label="Review", icon="vaadin:eye"), FieldAction("clean_up")
+    ] = "Draft"
+    note: str = ""
+
+    def review(self, event: FieldActionEvent):
+        return Message(
+            f"{event.field_id} | {event.value} | {event.language} | {event.origin.trigger}",
+            title="Review",
+            duration=4000,
+        )
+
+    def clean_up(self):
+        self.description = ""
+
+
+from mateu_ui.uidl import Multilingual  # noqa: E402
+
+
+@ui("/conformance/multilingual-field")
+@title("Multilingual field")
+class MultilingualFieldForm:
+    """A multilingual field (Multilingual()): its languages (the main one first), how it is drawn
+    and a required MAIN language; no translator registered, so no translate action."""
+
+    description: Annotated[
+        dict[str, str], Multilingual(languages=("es", "en", "de"), multiline=True), Required()
+    ] = None
+    slogan: Annotated[
+        dict[str, str], Multilingual(languages=("en", "fr"), translatable=False, auto_translate=True)
+    ] = None
+
+    def __init__(self):
+        self.description = {"es": "Mesa"}
+        self.slogan = {}
 
 
 @ui("/conformance/drawer")
@@ -1110,13 +1358,88 @@ class ActionExtrasPage:
 
 
 @ui("/conformance/app-branding")
-@app("Branded app", layout="SPLIT", accent_color="#00796b", ask_label="Ask Mateu", ask_icon="vaadin:question")
+@app("Branded app", layout="SPLIT", accent_color="#00796b", ask_label="Ask Mateu", ask_icon="vaadin:question",
+     default_color_scheme=ColorScheme.DARK)
 class BrandedApp:
     """An app shell's presentation knobs: a split content area, an accent, the Ask button's brand."""
 
     @menu_item("Home")
     def home(self):
         return None
+
+
+from mateu_ui.uidl import (  # noqa: E402
+    AppAiChat, AppContextSelector, AppShortcutEntry, HeaderValue, Widget, WidgetSupplier,
+    css_classes, drawer_closed, favicon, logo, style,
+)
+
+
+@ui("/conformance/app-in-code-full")
+@app("Full app in code")
+class AppInCodeFull(AppSupplier):
+    """A code shell carrying every member a code shell can express."""
+
+    def get_app(self) -> AppShell:
+        return AppShell(
+            title="Full app in code", subtitle="Every member", home_route="/a",
+            home_base_url="https://orders.example.com", home_server_side_type="com.example.OrdersHome",
+            home_uri_prefix="/orders", home_consumed_route="/orders", variant=AppVariant.MENU_ON_LEFT,
+            layout="SPLIT", favicon="/favicon.png", logo="/logo.png", drawer_closed=True,
+            style="background: white", css_classes="branded", accent_color="#00796b",
+            theme_toggle=True, command_center=True, access_keys=True, mobile_qr=True, live_updates=True,
+            idle_timeout_minutes=15, idle_warning_seconds=30, idle_sign_out_url="/bye",
+            shortcuts=[AppShortcutEntry(key="f9", route="/a", label="Go to A")],
+            header_values=[HeaderValue("businessDate", "Business date", "2026-12-06")],
+            context_selectors=[AppContextSelector(
+                "hotel", "Hotel", [Option(value="h1", label="Hotel One"), Option(value="h2", label="Hotel Two")]
+            )],
+            header_actions=[AppHeaderAction(action_id="refresh", label="Refresh", icon="vaadin:refresh")],
+            ai=AppAiChat(sse="/ai/sse", follow_label="Follow", following_label="Following"),
+            widgets=[Text(text="Hello widget")],
+            menu=[
+                MenuItem(label="A", route="/a", server_side_type=""),
+                MenuItem(label="B", route="/b", server_side_type=""),
+            ],
+        )
+
+
+@ui("/conformance/app-widgets")
+@app("Widgets app")
+@logo("/logo.png")
+@favicon("/favicon.png")
+@drawer_closed
+@style("background: white")
+@css_classes("branded")
+class WidgetsApp:
+    """Header widgets as Widget() fields + the shell's presentation on the class."""
+
+    greeting: Annotated[Text, Widget()] = Text(text="Hello widget")
+
+    @menu_item("Home")
+    def home(self):
+        return None
+
+
+@ui("/conformance/app-widget-supplier")
+@app("Supplied widgets app")
+class WidgetSupplierApp(WidgetSupplier):
+    """Header widgets computed per request."""
+
+    def widgets(self) -> list:
+        return [Text(text="First widget"), Text(text="Second widget")]
+
+    @menu_item("Home")
+    def home(self):
+        return None
+
+
+@ui("/conformance/page-favicon")
+@title("Page with its own icon")
+@favicon("/page-icon.png")
+class PageFavicon:
+    """A page that names the browser tab's icon."""
+
+    name: str = "Ada"
 
 
 @ui("/conformance/app-back-link")
@@ -1451,17 +1774,33 @@ def normalise(node, in_actions: bool = False):
 #: The wizard is the same story: Java's is a mediator too (it advertises a ``*`` catch-all and
 #: keeps its position in its own state), the ports list next/back/skip/the completion and keep
 #: ``__step`` — so its actions and state stay out as well; everything it draws is pinned.
-MEDIATED = {"wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing"}
+MEDIATED = {"wizard-labels", "crud-generated-new", "crud-generated-edit", "crud-hidden-in", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud", "crud-grouped", "listing-navigable", "wizard", "wizard-step-2", "wizard-accordion", "wizard-accumulative", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "bulk-actions", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing", "foldout-detail"}
 
 
 #: The CRUD's record forms: Java's mediator answers them on the CRUD's own route, the ports on the
 #: record's (``/new``, ``/P-001/edit``) — the mediator protocol, left out on every side (Java's
 #: ``MEDIATED_FORMS``).
-MEDIATED_FORMS = {"crud-generated-new", "crud-generated-edit", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "view-toolbar-button", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing"}
+MEDIATED_FORMS = {"crud-generated-new", "crud-generated-edit", "crud-hidden-in-edit", "crud-hidden-in-new", "crud-hidden-constraints-edit", "crud-hidden-constraints-new", "crud-new", "crud-edit", "crud-view", "editable-view", "editable-view-edit", "foldout-detail", "view-toolbar-button", "crud-nested-form", "routed-tabs-crud-new", "routed-tabs-crud-listing", "subresource-listing"}
 
 #: Mediated record forms whose FORM state is pinned all the same (Java's FORM_STATE_PINNED): the
 #: record's field values are the form's, only the _-prefixed routing keys are protocol.
 FORM_STATE_PINNED = {"routed-tabs-crud-new", "crud-generated-new", "crud-generated-edit"}
+
+
+#: Cases whose page advertises several bare action methods side by side — the CollectionDetail
+#: archetype's search / view / selectCollectionItem / filterCollection. Java advertises them in the
+#: JVM's method order, which is unspecified, so the page's ``actions`` stay out on every side (as
+#: for the wizard); each server's own tests assert the four ids as a set. Everything else — the
+#: listing, the rows, the state (``_selectedId``) — is pinned. Mirrors Java's ``ACTIONS_UNPINNED``.
+ACTIONS_UNPINNED = {"collection-detail", "collection-detail-tree", "collection-detail-tree-view"}
+
+
+def without_page_actions(increment: dict, case) -> dict:
+    if case in ACTIONS_UNPINNED:
+        for fragment in increment.get("fragments", []):
+            if isinstance(fragment.get("component"), dict):
+                fragment["component"].pop("actions", None)
+    return increment
 
 
 def without_mediated_route(increment: dict) -> dict:
@@ -1518,8 +1857,10 @@ def _yaml_handler(specs: Path, environment: str | None = None) -> SyncHandler:
 
     from mateu_ui.core.component_registry import ComponentRegistry
 
+    # a YAML case is served from its own specs alone, as Java boots a Mateu for it: none of this
+    # module's fixture routes may answer for it (RtSupplierMaster is an app at the root…)
     handler = SyncHandler(
-        MateuRegistry(MODULE),
+        MateuRegistry(),
         rest_sources=RestSourceRegistry(directory=str(specs), environment=environment),
         components=ComponentRegistry(directory=str(specs)),
     )
@@ -1553,6 +1894,9 @@ def actual(view_cls, case: str | None = None) -> dict:
             inc = handler.handle(RunActionRq(
                 route=req.get("route", ""), consumed_route=req.get("consumedRoute"),
                 action_id=req.get("actionId", ""), component_state=req.get("componentState", {}),
+                # a step may carry the action's parameters and where it came from
+                parameters=req.get("parameters", {}),
+                origin=req.get("origin"),
                 # a request.json naming "serverSideType": null is a FRESH load (no type yet)
                 server_side_type=(
                     req["serverSideType"] if "serverSideType" in req else type_name(view_cls)
@@ -1560,12 +1904,12 @@ def actual(view_cls, case: str | None = None) -> dict:
             ))
         except Exception as error:  # noqa: BLE001 - the adapter's error boundary, as it travels
             inc = error_increment(error, new_correlation_id(), action_id=req.get("actionId"))
-        out = normalise(inc.model_dump(by_alias=True, mode="json"))
+        out = without_page_actions(normalise(inc.model_dump(by_alias=True, mode="json")), case)
         if case in MEDIATED_FORMS:
             out = without_mediated_route(out)
         return without_mediator_protocol(out, case in FORM_STATE_PINNED) if case in MEDIATED else out
     inc = handler.handle(RunActionRq(server_side_type=type_name(view_cls)))
-    out = normalise(inc.model_dump(by_alias=True, mode="json"))
+    out = without_page_actions(normalise(inc.model_dump(by_alias=True, mode="json")), case)
     return without_mediator_protocol(out) if case in MEDIATED else out
 
 
@@ -1865,6 +2209,53 @@ class RtInlineTrap:
     nat: Annotated[RtNatGateways, Inline()] = None  # type: ignore[assignment]
 
 
+class NtRate:
+    """A rate row of the deep-nesting fixture."""
+
+    code: str = ""
+    price: int = 0
+
+    def __init__(self, code="", price=0):
+        self.code, self.price = code, price
+
+
+class NtPrices:
+    """The level two tabs deep: a field, a grid and its own action bar."""
+
+    season: str = "High"
+    rates: list[NtRate] = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.rates = [NtRate("BAR", 120)]
+
+    @toolbar
+    def apply_rate(self, request):
+        picked = [r.code for r in request.selected_rows("rates", NtRate)]
+        return Message("Applied [" + ", ".join(picked) + "] in " + self.season)
+
+
+class NtConditions:
+    prices: Annotated[NtPrices, Tab("Prices", key="prices")] = None  # type: ignore[assignment]
+    offers: Annotated[str, Tab("Offers", key="offers")] = "none"
+
+    def __init__(self):
+        self.prices = NtPrices()
+
+
+@title("Hotel")
+class NtHotel:
+    """Deep nesting (nested-tab-keys, nested-form-action-deep): a record whose tab holds sub-tabs
+    whose level has its own action bar and a grid. /conformance/nested/hotel/42/conditions/prices
+    opens Conditions AND Prices; the level's action runs on it with its own grid's selection."""
+
+    id: str | None = None
+    name: Annotated[str, Tab("General", key="general")] = "Hotel 42"
+    conditions: Annotated[NtConditions, Tab("Conditions", key="conditions")] = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.conditions = NtConditions()
+
+
 class RoutedTabsRoutes(RouteEntrySupplier):
     """The routed-tabs chains, authored in code (Java's RoutedTabsRoutes)."""
 
@@ -1889,6 +2280,7 @@ class RoutedTabsRoutes(RouteEntrySupplier):
             RouteEntry(route="conformance/rt/net/:id", view_model=type_name(RtVcnDetail)),
             RouteEntry(route="conformance/rt/only/:id", view_model=type_name(RtOnlySubnets)),
             RouteEntry(route="conformance/rt/trap", view_model=type_name(RtInlineTrap)),
+            RouteEntry(route="conformance/nested/hotel/:id", view_model=type_name(NtHotel)),
         ]
 
 
@@ -1984,6 +2376,17 @@ class SuppliedDecorationsPage(HeaderSupplier, FooterSupplier, AvatarSupplier):
         return fluent.Avatar(name="Ada Lovelace")
 
 
+@ui("/conformance/tabs-in-sections")
+@title("Tabs in sections")
+class TabsInSections:
+    """A Tab inside a Section: the tabs group the fields of THEIR section only."""
+
+    name: Annotated[str, Section("Customer")] = "Ada"
+    email: Annotated[str, Section("Customer")] = "ada@example.com"
+    street: Annotated[str, Section("Address"), Tab("Home")] = "Baker Street"
+    office: Annotated[str, Section("Address"), Tab("Work")] = "Bletchley Park"
+
+
 @ui("/conformance/tab-shortcuts")
 @title("Tabs")
 class TabShortcuts:
@@ -2027,6 +2430,33 @@ class TicketsListing(Listing[Ticket]):
     def search(self, request, http=None):
         # Java's ListingData.from(rows): one page holding every row
         rows = [Ticket("t1", "OPEN", "H"), Ticket("t2", "DONE", "X")]
+        return ListingData(rows, total_elements=len(rows), page_size=len(rows))
+
+
+class PriceRow:
+    def __init__(self, id: str = "", product: str = ""):
+        self.id, self.product = id, product
+
+    __annotations__ = {"id": str, "product": str}
+
+
+@ui("/conformance/audit-history")
+@title("Prices")
+class AuditedPrices(Listing[PriceRow], Auditable):
+    """A read-only listing with an audit trail: the History button, its dialog and that dialog's
+    own search (the entries are fixed, so the three servers answer the same rows)."""
+
+    def search(self, request, http=None):
+        rows = [PriceRow("p1", "Coffee")]
+        return ListingData(rows, total_elements=len(rows), page_size=len(rows))
+
+    def history(self, search_text, filters, pageable, http=None):
+        saved = datetime(2026, 11, 2, 10, 30)
+        rows = [
+            AuditEntry(saved, "ada", "update", "price", "4.5", "5.0"),
+            AuditEntry(saved, "ada", "update", "currency", "USD", "EUR"),
+            AuditEntry(datetime(2026, 10, 1, 9, 0), "bob", "create", "price", None, "4.5"),
+        ]
         return ListingData(rows, total_elements=len(rows), page_size=len(rows))
 
 
@@ -2182,7 +2612,114 @@ class BannerOptionsPage:
 #: Cases pinning the proxy's answer: data on appData, no page.
 PROXY_ANSWERS = {"definition-proxied-bulk", "app-source-proxied", "app-source-no-such-role"}
 
-CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("app-in-code", AppInCode), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase)]
+
+# ── page-suppliers / page-title / field-suppliers: the supplier interfaces ──────
+from mateu_ui.dtos import UICommand as _WireCommand  # noqa: E402
+from mateu_ui.uidl import (  # noqa: E402
+    BannerSupplier, ButtonsSupplier, ColspanSupplier, CommandSupplier, DescriptionSupplier,
+    DisabledSupplier, HeaderBadgesSupplier, LabelSupplier, PageBanner, PageTitleSupplier,
+    PageWidth, PageWidthSupplier, ReadOnlySupplier, RequiredSupplier, StereotypeSupplier,
+    StyleSupplier, SubtitleSupplier, TitleSupplier, ToolbarSupplier, VisibilitySupplier,
+    page_title, page_width,
+)
+from mateu_ui.uidl.components import Badge as _Badge, Button as _Button  # noqa: E402
+
+
+@ui("/conformance/page-suppliers")
+@title("Declared title")
+@page_title("Declared tab title")
+@subtitle("Declared subtitle")
+class PageSuppliersPage(
+    PageTitleSupplier, TitleSupplier, SubtitleSupplier, BannerSupplier, HeaderBadgesSupplier,
+    ToolbarSupplier, ButtonsSupplier, PageWidthSupplier, CommandSupplier,
+):
+    name: str = "Ada"
+
+    def refresh(self) -> None:
+        pass
+
+    def save(self) -> None:
+        pass
+
+    def page_title(self):
+        return "Booking 42 — Hotel"
+
+    def title(self):
+        return "Booking 42"
+
+    def subtitle(self):
+        return "Arrives today"
+
+    def banners(self):
+        return [PageBanner(theme=BannerTheme.WARNING, title="Overbooked", description="Two rooms short",
+                           closeable=True, timeout_seconds=30)]
+
+    def header_badges(self):
+        return [_Badge(text="VIP"), _Badge(text=" ")]
+
+    def toolbar(self):
+        return [_Button(label="Refresh", action_id="refresh", button_style="primary")]
+
+    def buttons(self):
+        return [_Button(label="Save", action_id="save")]
+
+    def page_width(self):
+        return PageWidth.FULL_WIDTH
+
+    def commands(self):
+        return [_WireCommand.announce("Booking loaded")]
+
+
+@ui("/conformance/page-title")
+@page_title("Reports — Hotel")
+@page_width(PageWidth.EDGE_TO_EDGE)
+class PageTitlePage:
+    name: str = "Ada"
+
+
+@ui("/conformance/field-suppliers")
+@title("Field suppliers")
+class FieldSuppliersForm(
+    LabelSupplier, DescriptionSupplier, StyleSupplier, StereotypeSupplier, ColspanSupplier,
+    DisabledSupplier, RequiredSupplier, ReadOnlySupplier, VisibilitySupplier,
+):
+    name: str = "Ada"
+    notes: str = "Quiet room"
+    code: str = "X1"
+    secret: str = "s"
+    email: str = "ada@example.com"
+    phone: str = "555"
+    city: str = "Palma"
+
+    def label(self, field_name):
+        return "Guest name" if field_name == "name" else None
+
+    def description(self, field_name):
+        return "Shown to housekeeping" if field_name == "notes" else None
+
+    def style(self, field_name):
+        return "color: red;" if field_name == "code" else None
+
+    def stereotype(self, field_name):
+        return "textarea" if field_name == "notes" else None
+
+    def colspan(self, field_name):
+        return 2 if field_name == "city" else 0
+
+    def is_disabled(self, member_name):
+        return member_name == "phone"
+
+    def is_required(self, field_name):
+        return field_name == "email"
+
+    def is_read_only(self, field_name):
+        return field_name == "code"
+
+    def is_hidden(self, field_name):
+        return field_name == "secret"
+
+
+CASES = [("simple-form", SimpleForm), ("page-header", PageHeader), ("tabs", Tabs), ("zones", ZonedForm), ("zones-band", ZonedBandForm), ("money-field", MoneyField), ("banner", BannerPage), ("fab", FabPage), ("separator-text", SeparatorText), ("client-rules", ClientRules), ("static-view", StaticAbout), ("small-enum-radio", SmallEnumRadio), ("dashboard", DashboardPage), ("collection-detail", HotelCollection), ("collection-detail-tree", CatalogueTree), ("collection-detail-tree-view", CatalogueTree), ("app-in-code", AppInCode), ("app-in-code-full", AppInCodeFull), ("app-widgets", WidgetsApp), ("app-widget-supplier", WidgetSupplierApp), ("page-favicon", PageFavicon), ("validation", ValidatedForm), ("validation-text", ValidatedTextForm), ("validation-locked", LockedFieldsForm), ("validation-unless", LockedByPermissionForm), ("validation-read-only-view", ReadOnlyValidatedView), ("stereotypes", Stereotypes), ("multiline-field", MultilineFieldForm), ("lookup", LookupForm), ("tree-select", TreeSelectForm), ("notice", NoticePage), ("bulleted-list", BulletedListPage), ("app-context", ContextApp), ("app-header-actions", HeaderActionsApp), ("toc", TocPage), ("grid-field", GridField), ("status-list", StatusListPage), ("compact", CompactPage), ("page-suppliers", PageSuppliersPage), ("page-title", PageTitlePage), ("field-suppliers", FieldSuppliersForm), ("access-annotations", AccessAnnotations), ("crud", ProductsCrud), ("listing-filters", FilteredBooks), ("listing-navigable", NavigableBooks), ("crud-grouped", SalesCrud), ("listing-columns", MeasurementsListing), ("peer-nav", PeerNavPage), ("app-no-home-content", NoHomeApp), ("card-menu", CardMenuApp), ("app-extras", ExtrasApp), ("welcome-banner", WelcomeBannerPage), ("crud-search", ProductsCrud), ("wizard", SignUpWizard), ("rest-source", RestSourceForm), ("action-effects", ActionEffectsPage), ("drawer", DrawerPage), ("field-actions", FieldActionsForm), ("field-action-run", FieldActionsForm), ("multilingual-field", MultilingualFieldForm), ("dialog-placement", DialogPlacementPage), ("action-extras", ActionExtrasPage), ("app-branding", BrandedApp), ("app-back-link", BackLinkApp), ("section-options", SectionOptionsForm), ("crud-hidden-in", EmployeesCrud), ("crud-hidden-in-edit", EmployeesCrud), ("crud-hidden-in-new", EmployeesCrud), ("rejected-save", RejectedSaveForm), ("error-boundary", FailingActionPage), ("wizard-step-2", SignUpWizard), ("wizard-accordion", AccordionSignUpWizard), ("wizard-accumulative", AccumulativeSignUpWizard), ("crud-new", ProductsCrud), ("crud-edit", ProductsCrud), ("crud-view", ProductsCrud), ("generic-components", GenericComponentsPage), ("button-groups", ButtonGroupsPage), ("more-components", MoreComponentsPage), ("triggers", TriggersForm), ("field-help", FieldHelpForm), ("field-hints", FieldHintsPage), ("page-toolbar", PageToolbarForm), ("form-columns", FormColumnsForm), ("auto-save", AutoSaveForm), ("editable-view", ProfileView), ("editable-view-edit", ProfileView), ("foldout-detail", FoldoutDetailView), ("view-toolbar-button", ProductsWithViewButton), ("grid-field-detail", GridFieldDetail), ("fluent-crudl-options", FluentCrudlOptionsPage), ("crud-hidden-constraints-edit", SeatsCrud), ("crud-hidden-constraints-new", SeatsCrud), ("hero-search-filters", HeroBooks), ("inline-form", InlineForm), ("inline-form-action", InlineForm), ("page-no-breadcrumbs", PageNoBreadcrumbs), ("page-breadcrumbs", PageBreadcrumbs), ("page-back-link-chain", BackLinkChainTab), ("definition-actions", YamlCase), ("definition-triggers", YamlCase), ("definition-proxied-listing", YamlCase), ("definition-proxied-bulk", YamlCase), ("app-source-proxied", YamlCase), ("app-source-no-such-role", YamlCase), ("bulk-actions", BulkProductsCrud), ("bulk-actions-listing", BulkBooks), ("audit-history", AuditedPrices), ("audit-history-dialog", AuditedPrices), ("audit-history-search", AuditedPrices), ("bulk-actions-unlabeled", UnlabeledBulkBooks), ("wizard-completion-error", RefusedSignUpWizard), ("definition-path-params", YamlCase), ("definition-path-params-seeded", YamlCase), ("crud-nested-form", PurchaseOrdersCrud), ("crud-nested-form-action", PurchaseOrder), ("inline-form-rules", InlineFormRules), ("page-back-link-chain-nested", BackLinkChainDeliveryTab), ("page-back-link-code-shell", BackLinkChainTab), ("routed-tabs-master", RtCustomerMaster), ("routed-tabs-master-on-tab", RtCustomerMaster), ("routed-tabs-hidden-tab", RtCustomerMaster), ("routed-tabs-default-child", RtSupplierMaster), ("routed-tabs-tab", RtOrdersTab), ("routed-tabs-segment-tab", RtNotesTab), ("routed-tabs-keys", RtVcnPage), ("routed-tabs-key-in-url", RtVcnPage), ("routed-tabs-deep-link", RtCustomerMaster), ("routed-tabs-crud-listing", RtAccountOrders), ("routed-tabs-crud-search", RtAccountOrders), ("routed-tabs-crud-new", RtAccountOrders), ("subresource-page", RtVcnDetail), ("subresource-only", RtOnlySubnets), ("subresource-inline-trap", RtInlineTrap), ("subresource-listing", RtSubnets), ("subresource-search", RtSubnets), ("page-decorations", PageDecorationsPage), ("page-decorations-supplied", SuppliedDecorationsPage), ("tab-shortcuts", TabShortcuts), ("tabs-in-sections", TabsInSections), ("listing-column-options", ShipmentsListing), ("listing-mapped-values", TicketsListing), ("crud-generated-new", CasesCrud), ("crud-generated-edit", CasesCrud), ("wizard-labels", LabelledWizard), ("island-data", IslandDataPage), ("app-fabs", FabApp), ("fab-style", StyledFabPage), ("field-decorations", FieldDecorations), ("class-rules", ClassRulesForm), ("banner-options", BannerOptionsPage), ("yaml-partial", YamlCase), ("yaml-component-ref", YamlCase), ("yaml-field-types", YamlCase), ("yaml-template", YamlCase), ("yaml-eyes-only", YamlCase), ("yaml-environment", YamlCase), ("trail-deep-path", YamlCase), ("app-page-width", YamlCase), ("action-tree", ActionTreePage), ("action-tree-refused", ActionTreePage), ("nested-tab-keys", NtHotel), ("nested-form-action-deep", NtHotel)]
 
 
 def test_every_case_of_the_corpus_is_wired():

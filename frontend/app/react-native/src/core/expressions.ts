@@ -337,7 +337,11 @@ class Parser {
       }
       if (t.value === 'Math' && !Object.prototype.hasOwnProperty.call(this.ctx, 'Math')) return MATH;
       // only the context's OWN names: `constructor`, `toString`… must not reach Object.prototype
-      return Object.prototype.hasOwnProperty.call(this.ctx, t.value) ? this.ctx[t.value] : undefined;
+      if (Object.prototype.hasOwnProperty.call(this.ctx, t.value)) return this.ctx[t.value];
+      // `route`: the path parameters of every level of the route on screen, which the server sends
+      // in the view's data (`_routeParams`) — every context that carries `data` has it
+      if (t.value === 'route') return routeScopeOf(this.ctx);
+      return undefined;
     }
     if (t.value === '(') {
       this.eat('(');
@@ -347,6 +351,18 @@ class Parser {
     }
     throw new Error(`unexpected token '${t.value}'`);
   }
+}
+
+/** The reserved data key the server carries the route scope under (Java RouteParamsData). */
+export const ROUTE_PARAMS_KEY = '_routeParams';
+
+/** The `route` scope of a context: its own `route`, else the view data's `_routeParams`, else {}. */
+export function routeScopeOf(ctx: Ctx | undefined | null): Record<string, unknown> {
+  const own = ctx?.['route'];
+  if (own && typeof own === 'object') return own as Record<string, unknown>;
+  const data = ctx?.['data'];
+  const carried = data && typeof data === 'object' ? (data as Record<string, unknown>)[ROUTE_PARAMS_KEY] : undefined;
+  return carried && typeof carried === 'object' ? (carried as Record<string, unknown>) : {};
 }
 
 /** Evaluates an expression against named context objects (state, data, appState…). Throws on

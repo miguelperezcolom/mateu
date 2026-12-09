@@ -123,7 +123,7 @@ define([
       const fromQuery = bridge.splitListingQuery(target.filters);
       // …and the page and sort (?page=2&sort=name:descending): back from a record, a reload
       // or a shared link return to THAT page with THAT sort
-      const pagingFromQuery = bridge.listingUrlPagingOf(target.full.split('?')[1] || '');
+      const pagingFromQuery = bridge.navigationPagingOf(target.full.split('?')[1] || ''); // + ?size= (the pick)
       let pendingSearchText = null;
       if (Object.keys(fromQuery.values).length || fromQuery.searchText) {
         $application.variables.mateuFilterValues = fromQuery.values;
@@ -213,7 +213,7 @@ define([
       for (const triggerActionId of bridge.onLoadTriggers(loaded)) {
         const listing = bridge.listingOf(loaded);
         const componentState = Object.assign(
-          {}, loaded.state, { page: pagingFromQuery.page, size: (listing && listing.pageSize) || 20 });
+          {}, loaded.state, { page: pagingFromQuery.page, size: bridge.listingSearchSizeOf(listing) });
         if (pagingFromQuery.sort.length) componentState.sort = pagingFromQuery.sort;
         for (const key of Object.keys(quickNav)) {
           componentState[key] = quickNav[key];
@@ -281,15 +281,16 @@ define([
       $application.variables.mateuListing = listingSummary;
       $application.variables.mateuListingRows = listingSummary ? listingSummary.rows : [];
       // DEFAULT VIEW (★ in the views menu): a listing opened with no filters in the URL
-      // opens with it — via the same route with its query, the URL-filters path
-      if (listingSummary && String(route).indexOf('?') < 0) {
-        const preferred = bridge.defaultView(bridge.listingScope());
+      // opens with it — via the same route with its query, the URL-filters path. Navigated HERE,
+      // in this chain: firing application:mateuNavigate and awaiting it waited for a chain queued
+      // behind this one (the screen stayed loading for ever), and on a fresh load nobody heard it.
+      // (target.full: `route` is the bare path by now, so it never said «no filters» — it looped)
+      if (listingSummary && !target.full.includes('?')) {
+        const preferred = (await bridge.loadSavedViews(bridge.listingScope())).find((v) => v.isDefault);
         if (preferred) {
-          await Actions.fireEvent(context, {
-            name: 'application:mateuNavigate',
-            payload: { route: bridge.viewRouteOf(bridge.listingScope(), preferred.values), force: true },
-          });
-          return;
+          return this.navigate(context,
+            { event: { route: bridge.viewRouteOf(bridge.listingScope(), preferred.values) }, force: true, fromUrl },
+            startsLoading);
         }
       }
       // another screen, another table: the previous one's selection is not inherited
@@ -417,7 +418,7 @@ define([
       const hostEntity = contentPlan.hostEntity;
       // new screen, new tab: the active one is CLIENT state and does not survive a
       // navigation (tab 3 of the previous screen means nothing on this one)
-      vars.mateuActiveTabs = {};
+      vars.mateuActiveTabs = {}; bridge.clearGridSelections(); // …nor the row picked on its grids
       let hostBlocks = contentPlan.hostBlocks;
       // the @Subresources in view (those of the active tab) are loaded and become its table
       if (hostBlocks) {
@@ -561,7 +562,7 @@ define([
       // breadcrumbs: without a back button, the parent of the automatic trail)
       const pageHeader = bridge.pageHeaderOf({
         // a YAML collection detail paints its listing inside the template: no listing header band
-        host, hostEntity, summary, hostToolbar, showHeader, pageWidth: pw, gopOn, iopOn, listing: (archetypes.cd || archetypes.dm || archetypes.vars.mateuHs) ? null : listingSummary,
+        host, hostEntity, summary, hostToolbar, showHeader, pageWidth: pw, gopOn, iopOn, route: target.full, listing: (archetypes.cd || archetypes.dm || archetypes.vars.mateuHs) ? null : listingSummary,
       });
       vars.mateuPageHeader = pageHeader.header;
       vars.mateuPageHeaderTranslations = pageHeader.translations;

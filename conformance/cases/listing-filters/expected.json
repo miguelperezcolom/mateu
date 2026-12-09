@@ -75,7 +75,7 @@
             } ],
             "filtersLayout" : "inline",
             "gridLayout" : "auto",
-            "pageSize" : 10,
+            "pageSize" : 50,
             "searchOnEnter" : true,
             "searchable" : true,
             "type" : "Crud"

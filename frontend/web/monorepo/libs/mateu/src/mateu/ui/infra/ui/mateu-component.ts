@@ -1,9 +1,11 @@
 import {customElement, property} from "lit/decorators.js";
+import { readsRouteScope } from '@infra/http/routeScope.ts'
 import { standInForOnLoad } from "@infra/ui/onLoadTimes.ts";
 import { jsonSafe } from '@infra/http/jsonTemplate.ts'
 import { UnknownRestSourceError, viaProxy } from '@infra/http/restSourceCatalogue.ts'
-import { ExternalRestError } from '@infra/http/serviceMessage.ts'
-import {css, html, nothing, PropertyValues, render, TemplateResult, unsafeCSS} from "lit";
+import { ExternalRestError, fieldErrorTarget } from '@infra/http/serviceMessage.ts'
+import { fieldErrorsFrom } from '@infra/http/restFailure.ts'
+import {css, html, nothing, PropertyValues, TemplateResult, unsafeCSS} from "lit";
 import {badge} from '@infra/ui/badgeStyles.ts';
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 import './mateu-map'
@@ -38,6 +40,7 @@ import { notify as showToast } from "@application/Notifier.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
 import { embeddingChromeOf, insideIsland } from "@infra/ui/embeddedChrome.ts";
+import { actionOriginOf } from "@infra/ui/actionOrigin.ts";
 import {RuleAction} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleAction.ts";
 import { missingRuleRequired, ruleRequiredFields } from "@infra/ui/ruleRequired.ts";
 import {RuleFieldAttribute} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleFieldAttribute.ts";
@@ -60,7 +63,8 @@ import Validation from "@mateu/shared/apiClients/dtos/componentmetadata/Validati
 import {evaluateExpression, interpolate, interpolateAndEvaluate, templateResolver} from "@infra/ui/interpolation.ts";
 import {leaveToRoute, navigateToRoute} from "@infra/ui/rowRoute.ts";
 import { restActionSettlesTheForm } from "./restActionSettles";
-import {fetchExternalJson, getByPath} from "@infra/http/externalOptions.ts";
+import {fetchExternalJson, getByPath, proxiedCallOf} from "@infra/http/externalOptions.ts";
+import { hasRestSourceInterceptor, interceptRestSource } from '@infra/http/restInterceptor.ts'
 import RestActionDto from "@mateu/shared/apiClients/dtos/componentmetadata/RestActionDto.ts";
 import {pendingActions, pendingKey} from "@infra/ui/pendingActions.ts";
 import {isIdempotentAction} from "@infra/http/retryPolicy.ts";
@@ -72,19 +76,30 @@ import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
 import {applySizing, SizableHost} from "@infra/ui/sizing.ts";
 import { confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
+import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
-import { hasSelection } from '@infra/ui/selectionGate.ts'
+import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
-import { trapFocus, type FocusTrap } from '@infra/a11y/focusTrap.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
+import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
+
+/** `fieldId` is a field of a list field's row editor: some dash-separated prefix of it names a list in the state. */
+export const isListEditorField = (fieldId: string, state: Record<string, unknown> | undefined): boolean => {
+    if (!fieldId.includes('-')) return false
+    const parts = fieldId.split('-')
+    for (let i = 1; i < parts.length; i++) {
+        if (Array.isArray(state?.[parts.slice(0, i).join('-')])) return true
+    }
+    return false
+}
 
 @customElement('mateu-component')
 export class MateuComponent extends ComponentElement {
@@ -247,9 +262,17 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    /**
+     * Whether a validation is not this check's: an action naming its fields checks only those; any
+     * other check leaves out the row editor of a list field (`<list>-<field>`, validated by that
+     * editor's own save). A nested FORM's fields (`conditions-prices-season`, an @Inline or a tab
+     * holding a sub-form, at any depth) are the page's and are checked with it — the server
+     * re-checks the same (ServerConstraintCheck), and skipping them sent a doomed save whose
+     * refusal named no field to reveal (design/backoffice-components.md A3).
+     */
     skipValidation = (fieldsToValidate: string[] | undefined, validation: Validation) => {
-        return (fieldsToValidate && validation.fieldId && !fieldsToValidate.includes(validation.fieldId))
-            || (!fieldsToValidate && validation.fieldId && validation.fieldId.includes('-'))
+        if (fieldsToValidate) return !!validation.fieldId && !fieldsToValidate.includes(validation.fieldId)
+        return !!validation.fieldId && isListEditorField(validation.fieldId, this.state)
     }
 
     /** The fields a client-side rule made required at the last validation (see checkValidations). */
@@ -366,8 +389,16 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    /** The route's data load, waiting for the route scope (see the `__restdata__` branch). */
+    private _restDataWaitingForRoute: (() => void) | undefined = undefined
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        if (this._restDataWaitingForRoute && _changedProperties.has('data') && hasRouteScope(this.data)) {
+            const load = this._restDataWaitingForRoute
+            this._restDataWaitingForRoute = undefined
+            load()
+        }
         // ...and the effects after it, when the elements they touch are in the DOM.
         const effects = this._pendingRuleEffects
         this._pendingRuleEffects = undefined
@@ -479,7 +510,8 @@ export class MateuComponent extends ComponentElement {
                         if (!trigger.condition || this._evalExpr(trigger.condition)) {
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: {
-                                    actionId: trigger.actionId
+                                    actionId: trigger.actionId,
+                                    _origin: { kind: 'trigger', fieldId: detail.fieldId }
                                 },
                                 bubbles: true,
                                 composed: true
@@ -495,7 +527,7 @@ export class MateuComponent extends ComponentElement {
                         this._autoSaveTimers.set(timerId, setTimeout(() => {
                             this._autoSaveTimers.delete(timerId)
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
-                                detail: { actionId: trigger.actionId },
+                                detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' } },
                                 bubbles: true,
                                 composed: true
                             }))
@@ -559,6 +591,8 @@ export class MateuComponent extends ComponentElement {
             serverNamed?: boolean
             // the leave question (unsaved changes) was already asked for this action
             _leaveChecked?: boolean
+            /** an action-tree item already asked its own `confirm` (actionBar.ts runActionItem) */
+            _confirmed?: boolean
         }
         // The control the user pressed, so the busy state can be shown ON it. An action that
         // bubbles up to an ancestor component carries the original control in the detail —
@@ -637,7 +671,8 @@ export class MateuComponent extends ComponentElement {
                     ...detail,
                     initiatorComponentId: this.id
                 }
-                if (action && action.confirmationRequired) {
+                // an action-tree item that declared its own `confirm` already asked (actionBar.ts)
+                if (action && action.confirmationRequired && !detail._confirmed) {
                     this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin))
                 } else {
                     this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin)
@@ -685,6 +720,26 @@ export class MateuComponent extends ComponentElement {
         visit(this.component?.children)
         visit((this.component as any)?.metadata)
         return map
+    }
+
+    /**
+     * A service refused a write naming fields (its problem+json — `fieldErrorsOf`): each lands on
+     * the form field it names (`fieldErrorTarget`), the toast lists them like a client-side
+     * validation and the focus goes to the first. A field the form does not have is still listed,
+     * by its name. False when there is nothing to show (the caller toasts as before).
+     *
+     * The messages last until the next validation of the form (any edit), like a rule's would.
+     */
+    showServiceFieldErrors = (fieldErrors: Record<string, string> | undefined): boolean => {
+        if (!fieldErrors || Object.keys(fieldErrors).length === 0) return false
+        const ids = Object.keys(this.buildFieldLabelMap())
+        const errors: Record<string, string[]> = { ...((this.data?.errors ?? {}) as Record<string, string[]>) }
+        for (const [name, message] of Object.entries(fieldErrors)) {
+            errors[fieldErrorTarget(name, ids) ?? name] = [message]
+        }
+        this.data = { ...(this.data ?? {}), errors }
+        this.notifyValidationErrors()
+        return true
     }
 
     notifyValidationErrors = () => {
@@ -763,6 +818,8 @@ export class MateuComponent extends ComponentElement {
         const onError = (e: unknown) => {
             call.settled?.(false)
             console.warn('mateu: rest action failed', e)
+            // a validation answer naming fields marks them on the form (and says so) instead
+            if (e instanceof ExternalRestError && this.showServiceFieldErrors(e.fieldErrors)) return
             // a source nobody declared is a configuration mistake the user can name to someone,
             // not a transient failure: say which source, and keep the toast until it is read
             // what the service said (its error body) when it said something, else the generic text
@@ -781,6 +838,7 @@ export class MateuComponent extends ComponentElement {
             const err = uiIncrement?.appData?.['_restfetchError']
             if (err) {
                 call.settled?.(false)
+                if (this.showServiceFieldErrors(fieldErrorsFrom(err?.fieldErrors))) return
                 const status = typeof err?.status === 'number' && err.status > 0 ? ` (HTTP ${err.status})` : ''
                 // the server passes on what the service said (_restfetchError.detail), as text
                 const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
@@ -804,6 +862,31 @@ export class MateuComponent extends ComponentElement {
         // not `__restfetch__`'s, which several sources share.
         const proxiedBackground = kind === 'action' ? false : undefined
 
+        // With a platform interceptor (offline sync, restInterceptor.ts) a proxied call of a catalogue
+        // source is made as a promise it can stand in for: one `__restfetch__`, its parameters over
+        // the state (the server lays them over it too — RestProxyCalls.callState).
+        const intercepted = isProxy && !!rest.source?.ref && hasRestSourceInterceptor()
+        const proxiedOnce = (extra: Record<string, unknown>): Promise<unknown> => new Promise((resolve, reject) => {
+            this.manageActionRequestedEvent(new CustomEvent('action-requested', {
+                detail: {
+                    actionId: '__restfetch__',
+                    parameters: { ...(call.parameters ?? {}), ...extra, _sourceKind: kind, _sourceId: actionId },
+                    callback: (uiIncrement: any) => {
+                        const err = uiIncrement?.appData?.['_restfetchError']
+                        if (err) {
+                            const detail = typeof err?.detail === 'string' && err.detail.trim() ? err.detail : undefined
+                            reject(new ExternalRestError(typeof err?.status === 'number' ? err.status : 0, detail,
+                                fieldErrorsFrom(err?.fieldErrors)))
+                        } else resolve(uiIncrement?.appData?.['_restfetch'])
+                    },
+                    callbackonly: true,
+                    background: proxiedBackground,
+                },
+                bubbles: true,
+                composed: true
+            }))
+        })
+
         // Bulk: run the call once per checked row (crud_selected_items). For a PROXY source the loop
         // runs server-side (one __restfetch__ with _forEachSelectedRow — one round trip, the secret
         // stays on the server). For a DIRECT source the browser loops, the calls concurrently.
@@ -811,6 +894,15 @@ export class MateuComponent extends ComponentElement {
         if (rest.forEachSelectedRow) {
             const rows = (this.state['crud_selected_items'] as Record<string, unknown>[] | undefined) ?? []
             if (!rows.length) { this.notify(chromeText('selectRowsFirst')); call.settled?.(false); return }
+            if (intercepted) {
+                // one row after the other (identical writes in flight would be refused as doubles)
+                rows.reduce<Promise<unknown>>((done, row) => done.then(() =>
+                    interceptRestSource(proxiedCallOf(rest.source, undefined, { ...callState, ...row }), () => proxiedOnce(row))),
+                Promise.resolve())
+                    .then(() => { announce(); call.settled?.(true) })
+                    .catch(onError)
+                return
+            }
             if (isProxy) {
                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                     detail: {
@@ -835,6 +927,12 @@ export class MateuComponent extends ComponentElement {
         // Single call. Proxy mode routes through the Mateu server (no CORS, secrets injected
         // server-side) via the reserved __restfetch__ action; the __restdata__ (screen-load) id
         // resolves the class @RestData source, any other id is a @RestAction method.
+        if (intercepted) {
+            interceptRestSource(proxiedCallOf(rest.source, undefined, callState), () => proxiedOnce({}))
+                .then(applyResult)
+                .catch(onError)
+            return
+        }
         if (isProxy) {
             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                 detail: {
@@ -882,52 +980,9 @@ export class MateuComponent extends ComponentElement {
     }
 
     callAfterConfirmation = (action: Action, callback: Function) => {
-        const { header, message, confirmationText, denialText, destructive } = confirmationDialogTexts(action)
-
-        // DS-neutral confirm modal (was a vaadin-confirm-dialog).
-        const backdrop = document.createElement('div')
-        backdrop.style.cssText = 'position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);padding:1rem;'
-        const card = document.createElement('div')
-        card.style.cssText = 'background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);'
-            + 'border-radius:var(--lumo-border-radius-l,12px);box-shadow:var(--lumo-box-shadow-xl,0 12px 40px rgba(0,0,0,.3));'
-            + 'padding:1.2rem;max-width:min(90vw,26rem);'
         // The modal lives in <body>: it goes away with this component (a navigation while it is
         // open), and so do its listeners.
-        // An ALERT DIALOG (WAI-ARIA APG): named by its title, described by its message, modal, and it
-        // owns the focus while open — it used to be an unnamed div that left the focus on the page
-        // behind it, so a keyboard user's next Tab went past the question (UX review W-V-CONFIRM).
-        const titleId = 'mateu-confirm-title-' + Math.random().toString(36).slice(2, 8)
-        card.setAttribute('role', 'alertdialog')
-        card.setAttribute('aria-modal', 'true')
-        card.setAttribute('aria-labelledby', titleId)
-        card.setAttribute('aria-describedby', titleId + '-msg')
-        const modal = new AbortController()
-        let trap: FocusTrap | undefined
-        const close = () => {
-            modal.abort()
-            trap?.release()
-            if (backdrop.parentElement) backdrop.parentElement.removeChild(backdrop)
-        }
-        this.connection.signal.addEventListener('abort', close, { signal: modal.signal })
-        const btn = 'font:inherit;font-weight:600;padding:.45rem 1rem;border-radius:var(--lumo-border-radius-m,6px);cursor:pointer;'
-        render(html`
-            <h3 id="${titleId}" style="margin:0 0 var(--lumo-space-s,.5rem);">${header}</h3>
-            <div id="${titleId}-msg" style="margin-bottom:var(--lumo-space-l,1.5rem);">${message}</div>
-            <div style="display:flex;justify-content:flex-end;gap:var(--lumo-space-s,.5rem);">
-                <button class="mateu-confirm-deny" style="${btn}border:1px solid var(--lumo-contrast-30pct,rgba(0,0,0,.25));background:var(--lumo-base-color,#fff);color:var(--lumo-body-text-color,#1a1a1a);"
-                        @click="${() => close()}">${denialText}</button>
-                <button class="mateu-confirm-accept" style="${btn}border:none;background:${destructive ? 'var(--lumo-error-color,#c62828)' : 'var(--lumo-primary-color,#1676f3)'};color:${destructive ? 'var(--lumo-error-contrast-color,#fff)' : 'var(--lumo-primary-contrast-color,#fff)'};"
-                        @click="${() => { close(); callback() }}">${confirmationText}</button>
-            </div>
-        `, card)
-        backdrop.appendChild(card)
-        backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close() }, { signal: modal.signal })
-        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close() }, { signal: modal.signal })
-        document.body.appendChild(backdrop)
-        // a destructive question starts on the SAFE answer: Enter must not delete by accident
-        trap = trapFocus(card, {
-            initialFocus: () => card.querySelector<HTMLElement>(destructive ? '.mateu-confirm-deny' : '.mateu-confirm-accept'),
-        })
+        openConfirmDialog(confirmationDialogTexts(action), () => callback(), this.connection.signal)
     }
 
     /**
@@ -1033,6 +1088,14 @@ export class MateuComponent extends ComponentElement {
         // @RestAction: call an arbitrary REST endpoint CLIENT-SIDE instead of dispatching to the
         // Mateu server — fetch + toast + optional merge of the response into the form state.
         if (action && action.restAction) {
+            // the route's data (`data:` on a route) read through `${route.x}`, asked before the
+            // page's data — the route scope in it — is here (a screen drawn from the cached structure
+            // on Back): it waits for the route scope rather than call a url with a hole in it
+            if (action.id === '__restdata__' && !hasRouteScope(this.data) && readsRouteScope(action.restAction.source)) {
+                const parameters = detail.parameters as Record<string, unknown> | undefined
+                this._restDataWaitingForRoute = () => this.handleRestAction(action.restAction!, action.id, { parameters })
+                return
+            }
             const outerSettled = (detail as { settled?: (ok: boolean) => void }).settled
             // A REST action is how a definition-only page or a static bundle WRITES: it gets the
             // double-submit guard and the pressed control's busy state of a server action (W-1) —
@@ -1135,7 +1198,10 @@ export class MateuComponent extends ComponentElement {
                 idempotent: action?.idempotent,
                 callback: detail.callback,
                 callbackonly: detail.callbackonly,
-                callbackToken: detail.callbackToken??this.callbackToken
+                callbackToken: detail.callbackToken??this.callbackToken,
+                // where it came from: the detail's own _origin (triggers, events), an agent scope or
+                // the user's last click/key, with the control and its field (actionOrigin.ts)
+                origin: actionOriginOf(detail as never, origin)
             },
             bubbles: true,
             composed: true
@@ -1222,8 +1288,17 @@ export class MateuComponent extends ComponentElement {
         const attempt = (remaining: number) => requestAnimationFrame(() => {
             const control = this.findFirstInvalid(this.renderRoot as ParentNode)
             if (control) {
-                control.focus?.()
-                control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                // a field in a hidden tab (at any depth) or a collapsed panel cannot take the
+                // focus: open everything on the way first, then focus once it shows
+                const focus = () => {
+                    control.focus?.()
+                    control.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+                }
+                if (revealHiddenAncestors(control) > 0) {
+                    requestAnimationFrame(() => requestAnimationFrame(focus))
+                } else {
+                    focus()
+                }
                 return
             }
             if (remaining > 0) attempt(remaining - 1)
@@ -1359,6 +1434,8 @@ export class MateuComponent extends ComponentElement {
         }
     }
 
+    private readonly _selectionChangedListener = () => this.requestUpdate()
+
     connectedCallback() {
         super.connectedCallback();
         const signal = this.connection.signal
@@ -1368,6 +1445,8 @@ export class MateuComponent extends ComponentElement {
         this.addEventListener('backend-failed-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-cancelled-event', this._backendSettledListener, { signal })
         document.addEventListener('keydown', this._keydownListener, { signal })
+        // a selection changes what the action tree enables (enabledWhen: selectionCount…)
+        this.addEventListener(SELECTION_CHANGED_EVENT, this._selectionChangedListener, { signal })
     }
 
     disconnectedCallback() {
@@ -1498,4 +1577,8 @@ declare global {
     }
 }
 
-
+/** Whether a view's data carries the route scope (`_routeParams`, RouteParamsData). */
+const hasRouteScope = (data: unknown): boolean => {
+    const params = (data as Record<string, unknown> | undefined)?.['_routeParams']
+    return !!params && typeof params === 'object' && Object.keys(params).length > 0
+}

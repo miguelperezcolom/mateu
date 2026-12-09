@@ -232,6 +232,7 @@ def add_mateu(
     mcp_push_answer_timeout_ms: int | None = None,
     build_id: str | None = None,
     oracle_cdn_url: str | None = None,
+    locale: str | None = None,
     public_base_path: str | None = None,
     remotes: Sequence[Any] | None = None,
     default_timeout_ms: int | None = None,
@@ -258,9 +259,16 @@ def add_mateu(
     expo_push_url: str | None = None,
     audit_listeners: Sequence[Any] | None = None,
     presence_store: Any | None = None,
+    saved_view_store: Any | None = None,
+    saved_views: str | None = None,
     user_profile_suppliers: Sequence[Any] | None = None,
     file_storages: Sequence[Any] | None = None,
     uploads_secret: str | None = None,
+    step_up_providers: Sequence[Any] | None = None,
+    totp_secrets: Any | None = None,
+    step_up_secret: str | None = None,
+    text_translators: Sequence[Any] | None = None,
+    languages: Sequence[str] | str | None = None,
     listing_max_page_size: int | None = None,
     uploads_max_files_per_ticket: int | None = None,
 ) -> SyncHandler:
@@ -289,7 +297,7 @@ def add_mateu(
       ``MATEU_MCP_ENABLED`` env var, else OFF — Java's ``mateu.mcp.enabled``). It gives any caller a
       programmatic way to drive every screen, so the application has to decide to expose it.
     - ``ui`` — serve a web renderer's page too, like a Java app does: the ``static/`` folder of the
-      ``io.mateu:mateu-vaadin`` (or ``mateu-redwood``) jar, or the jar itself (default: the
+      ``io.mateu:mateu-vaadin`` (or ``mateu-vaadin-aura``, ``mateu-redwood``, ``mateu-primer``, ``mateu-ui5``, ``mateu-slds``) jar, or the jar itself (default: the
       ``MATEU_UI`` env var; neither → the sync API only). The page answers the mount and every deep
       link under it, the renderer's assets are served at the origin root, and nothing under
       ``/mateu`` is ever answered with the page. Your own routes keep winning: the page only answers
@@ -319,6 +327,11 @@ def add_mateu(
       never bundles Oracle's files; it only re-points the URLs of the page it serves (only with
       ``ui``). Default: the ``MATEU_ORACLE_CDN_URL`` env var; blank = off; a value that is not an
       absolute http(s) URL, or carries a quote, ``<``, ``>`` or whitespace, is ignored with a warning.
+    - ``locale`` — pins the UI language for every request: a BCP 47 tag (``"es"``, ``"pt-BR"``).
+      Mateu's own texts and ``AppMetadata.locale`` (``<html lang>``, the client chrome, money
+      formatting) use it instead of the browser's ``Accept-Language``; the app's own
+      ``Translator.locale()`` still wins. Default: the ``MATEU_LOCALE`` env var; unset = the browser
+      decides. An invalid value is ignored with a warning. Java: ``mateu.locale``.
     - ``public_base_path`` — the prefix a reverse proxy strips in front of the app (``"/crm"``: the
       proxy serves it at ``https://host/crm/`` and forwards ``/x``), so the served page writes its
       assets, its API base and its PWA links under it. Default: the ``MATEU_PUBLIC_BASE_PATH`` env
@@ -367,6 +380,10 @@ def add_mateu(
       ``MATEU_LISTING_MAX_PAGE_SIZE`` env var, else 500); a page below zero is always the first.
     - ``uploads_max_files_per_ticket`` — the files one upload ticket of a MULTIPLE field may send
       (default: ``MATEU_UPLOADS_MAX_FILES_PER_TICKET``, else 100; a single-file field's: 10).
+    - ``saved_view_store`` (EXPERIMENTAL) — a ``SavedViewStore`` keeping the users' saved listing
+      views (default: Mateu's bounded in-memory store, per process, lost on restart).
+    - ``saved_views`` (EXPERIMENTAL) — ``"server"`` (default: a signed-in caller's saved listing
+      views are kept on the server) or ``"browser"``; env ``MATEU_SAVED_VIEWS_STORAGE``.
     - ``presence_store`` (EXPERIMENTAL) — a ``PresenceStore`` keeping record presence
       (``@app(presence=True)``; default: Mateu's bounded in-memory store, per process).
     - ``user_profile_suppliers`` (EXPERIMENTAL) — :class:`~mateu_ui.uidl.UserProfileSupplier`
@@ -374,10 +391,18 @@ def add_mateu(
       first non-None answer wins). Without one — or when they all answer None — the name, e-mail
       and picture come from the identity's claims (``name``, ``email``, ``picture``; GitHub's
       ``avatar_url``), else its name. Nobody is shown for an anonymous caller.
+    - ``text_translators`` (EXPERIMENTAL) — ``TextTranslator`` instances (or classes) on top of the
+      subclasses found among the sources: a ``Multilingual()`` field then offers machine translation.
+      ``languages`` = the languages of a multilingual field that declares none (a list or a comma
+      list; default: the ``MATEU_LANGUAGES`` env var, else English); a ``LanguagesSupplier`` wins.
     - ``file_storages`` (EXPERIMENTAL) — ``FileStorage`` instances (or classes, instantiated with no
       arguments) on top of the subclasses found among the sources: a ``FileUpload()`` field then
       streams its file to ``POST /mateu/v3/upload`` and stores a ``mateu-file:`` reference.
       ``uploads_secret`` signs the upload tickets (default: the ``MATEU_UPLOADS_SECRET`` env var,
+      else random per process — a multi-instance deployment must set it).
+    - ``step_up_providers`` / ``totp_secrets`` (EXPERIMENTAL) — how a ``@step_up`` action's user
+      confirms who they are: ``StepUpProvider`` instances, and/or a ``TotpSecrets`` for the built-in
+      ``totp`` provider. ``step_up_secret`` signs the proofs (default: ``MATEU_STEP_UP_SECRET``,
       else random per process — a multi-instance deployment must set it).
 
     Returns the ``SyncHandler`` (useful in tests).
@@ -437,10 +462,28 @@ def add_mateu(
         elif store is not None and store not in storages:
             storages.append(store)
     handler.mapper.uploads = Uploads(storages, secret=uploads_secret)
+    from mateu_ui.core import step_up as _step_up
+
+    handler.step_up_providers = _step_up.providers_of(list(step_up_providers or []), totp_secrets)
+    if step_up_secret:
+        _step_up.secret = step_up_secret
+    from mateu_ui.core import multilingual
+
+    translators = list(getattr(registry, "text_translators", []))
+    for t in text_translators or ():
+        t = t() if isinstance(t, type) else t
+        if t is not None and not any(type(x) is type(t) for x in translators):
+            translators.append(t)
+    multilingual.configure(multilingual.MultilingualSupport(
+        translators, getattr(registry, "languages_suppliers", []), languages))
     if inbox_store is not None:
         handler.inbox_store = inbox_store
     if presence_store is not None:
         handler.presence_store = presence_store
+    if saved_view_store is not None:
+        handler.saved_view_store = saved_view_store
+    if saved_views is not None:
+        handler.mapper.saved_views_storage = saved_views
     if user_profile_suppliers:
         handler.mapper.user_profile_suppliers = list(user_profile_suppliers)
     if listing_max_page_size is not None:
@@ -502,7 +545,24 @@ def add_mateu(
     # Version skew (X-Mateu-Build / X-Mateu-Renderer): added AFTER the CORS middleware, so it wraps it
     # and also stamps the responses CORS answers (and exposes the header on a CORS the app added).
     skew = version_skew.VersionSkew(registry.registered_types, configured=build_id)
+    # The app's pinned UI language (process-wide, like the registry): checked now, so an invalid
+    # value warns at startup.
+    from mateu_ui.core import pinned_locale
+
+    pinned_locale.configure(locale)
+    pinned_locale.pinned()
     app.add_middleware(version_skew.VersionSkewMiddleware, skew=skew)
+    # an offline pack names the build its templates were drawn by
+    handler.build_id_provider = lambda: skew.build_id
+    # the offline manifest of the app is resolved now: its startup checks (keys that cannot create
+    # offline, lookups no dataset covers) warn once at startup instead of at the first device
+    if registry.app_type is not None:
+        from mateu_ui.core import offline as _offline
+
+        try:
+            _offline.resolve(handler, registry.app_type)
+        except Exception as e:  # noqa: BLE001 - logged, never fatal
+            logging.getLogger("mateu.offline").warning("Offline manifest could not be resolved: %s", e)
 
     prefix = base_url.rstrip("/")
 
@@ -1276,6 +1336,9 @@ class MateuUiMiddleware:
         when needed), ``("page", content type, body, cache control)`` for a page — or None when the
         request is not ours. Blocking: called in a worker thread."""
         renderer = getattr(self, "renderer", None)
+        if path == "/" + ui_page.DEPLOYABLE_PAGE:
+            # the renderer's page for a CDN (no backend fills it): never served by a backend
+            return None
         if path != "/" and ui_page.is_asset(path) and renderer is not None:
             stamp = renderer.stamp(path)
             if stamp is None:

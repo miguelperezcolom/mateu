@@ -11,6 +11,8 @@ they render the Java backend.
 
 <YouTube id="fYmefU55Nhc" title="One wire, three languages" />
 
+<YouTube id="UyPW6d_4Hnk" title="Mateu deep dives: Mateu for .NET developers" />
+
 > Coming from Java? The [Language Rosetta](/reference/language-rosetta/) maps every declaration
 > idiom side by side, and the [parity matrix](/reference/parity/) shows exactly what this server
 > supports today.
@@ -29,10 +31,10 @@ The implementation lives at [`backend/dotnet`](https://github.com/miguelperezcol
 ## Install
 
 Mateu.NET ships as four NuGet packages, versioned in lockstep with the Java artifacts (the release
-`v3.0-beta.N` is `3.0.0-beta.N` on NuGet). They target **net10.0**, the current LTS. An ASP.NET Core app needs only the adapter — it brings the other three:
+`v3.0.0` is `3.0.0` on NuGet; a pre-release such as `v3.1-rc.1` is `3.1.0-rc.1`, installed with `--prerelease`). They target **net10.0**, the current LTS. An ASP.NET Core app needs only the adapter — it brings the other three:
 
 ```bash
-dotnet add package Mateu.AspNetCore --prerelease
+dotnet add package Mateu.AspNetCore
 ```
 
 | Package | When you reference it directly |
@@ -46,11 +48,13 @@ dotnet add package Mateu.AspNetCore --prerelease
 
 An app shell with a menu, a form and a CRUD, from an empty folder (the IDE wizards — IntelliJ
 **File › New › Project… › Mateu**, VS Code **Mateu: New Project…**, runtime **.NET** — generate the
-same kind of project):
+same kind of project; or copy the ready-made
+[`starters/dotnet`](https://github.com/miguelperezcolom/mateu/tree/master/starters/dotnet) — a shell,
+a home page and a Products CRUD — and follow its README):
 
 ```bash
 dotnet new web -n MyApp && cd MyApp
-dotnet add package Mateu.AspNetCore --prerelease
+dotnet add package Mateu.AspNetCore
 ```
 
 `Program.cs` — `AddMateu()` finds every `[UI]`/`[App]` class of the app:

@@ -128,6 +128,27 @@ def version_field(entity_class):
     return next((f for f in view_fields(entity_class) if f.has(Version)), None)
 
 
+class ActionOrigin(BaseModel):
+    """Where an action came from, as the client tells it: how it was set off (``click``,
+    ``shortcut``, ``trigger``, ``event``, ``agent``, ``system``), the control that fired it and the
+    field it belongs to (mirrors io.mateu.dtos.ActionOriginDto). Client data: informative, never an
+    authorisation input. EXPERIMENTAL."""
+
+    model_config = ConfigDict(populate_by_name=True, alias_generator=to_camel, extra="ignore")
+
+    kind: str | None = None
+    control_id: str | None = None
+    field_id: str | None = None
+
+    _KNOWN = ("click", "shortcut", "trigger", "event", "agent", "system")
+
+    @property
+    def trigger(self) -> str:
+        """The kind, normalised; anything not known (or nothing) is ``unknown``."""
+        kind = (self.kind or "").strip().lower()
+        return kind if kind in self._KNOWN else "unknown"
+
+
 class RunActionRq(BaseModel):
     """Inbound request (mirrors io.mateu.dtos.RunActionRqDto / the C# RunActionRqDto)."""
 
@@ -150,15 +171,45 @@ class RunActionRq(BaseModel):
     #: Set (``NONE``/``COMPACT``/``PAGE``) when the request comes from a micro frontend EMBEDDED in
     #: another page: the answer carries no window commands (mirrors RunActionRqDto.embeddedChrome).
     embedded_chrome: str | None = None
+    #: Where the request came from (mirrors RunActionRqDto.origin); None for older clients.
+    origin: ActionOrigin | None = None
 
     def embedded(self) -> bool:
         """Whether the request comes from an embedded micro frontend."""
         return bool(self.embedded_chrome and self.embedded_chrome.strip())
 
+    def selected_rows(self, field: str, row_type: type | None = None) -> list:
+        """The rows selected in the grid ``field`` (Java's ``HttpRequest.getSelectedRows``). A
+        nested form's action reads its OWN grid's selection by the grid's own name: under the
+        level's path first (``conditions-prices-rates_selected_items``), then the bare name. With
+        ``row_type`` each row is rebuilt as that class (its fields named like the row's keys)."""
+        from .. import nested_forms
+
+        raw = nested_forms.selected_rows_state(self.component_state or {}, field)
+        rows = [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
+        if row_type is None:
+            return rows
+        from ..naming import camel_case
+        from ..reflection import view_fields
+
+        out = []
+        for raw_row in rows:
+            row = row_type()
+            for f in view_fields(row_type):
+                key = camel_case(f.name)
+                if key in raw_row:
+                    setattr(row, f.name, raw_row[key])
+            out.append(row)
+        return out
+
 
 # The event the edit_in_drawer drawer emits on save: the listing refreshes by re-running its
 # search (mirrors Java's Crud.SAVED_IN_DRAWER_EVENT).
 SAVED_IN_DRAWER_EVENT = "mateu-crud:saved-in-drawer"
+
+# The state key of a create/edit drawer's form naming the component the drawer was opened from
+# (the listing): the save's refresh runs THERE, with the listing's own state and filters.
+DRAWER_HOST_KEY = "_drawerHost"
 
 log = logging.getLogger("mateu.sync")
 

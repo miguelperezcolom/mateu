@@ -96,26 +96,36 @@ export const formatAggregateValue = (
 }
 
 /**
- * The column that shows the group label (`value (count)`): the groupBy column when visible,
- * else the first column.
+ * The column that shows the group heading: always the FIRST column, so the heading reads from the
+ * start of the row. It used to be the groupBy column when visible — a group column at the end of a
+ * wide table (a currency after the amounts) left the heading row looking EMPTY, its only text
+ * scrolled out of view. `groupBy` is kept for the callers; see {@link groupRowCellText} for the
+ * heading's text when the group column is another one.
  */
 export const groupLabelColumnId = (
-    groupBy: string | undefined | null,
+    _groupBy: string | undefined | null,
     columnIds: (string | undefined)[],
 ): string | undefined =>
-    groupBy && columnIds.includes(groupBy) ? groupBy : columnIds.find(id => !!id)
+    columnIds.find(id => !!id)
 
 /**
  * Text of a group header row cell for the given column: the group value + `(count)` in the
- * label column, that group's formatted aggregate in each aggregated column, empty elsewhere.
+ * label column — named by the group column's label (`Currency: EUR (3)`) when the label column is
+ * not the group column itself —, that group's formatted aggregate in each aggregated column,
+ * empty elsewhere.
  */
 export const groupRowCellText = (
     row: GroupRow,
     column: AggregatableColumn,
     labelColumnId: string | undefined,
+    groupColumnLabel?: string | null,
 ): string => {
     const group = row.__mateuGroup
-    if (column.id === labelColumnId) return `${group.value} (${group.count})`
+    if (column.id === labelColumnId) {
+        const heading = `${group.value} (${group.count})`
+        const named = groupColumnLabel?.trim()
+        return named && row.__mateuGroupBy && row.__mateuGroupBy !== labelColumnId ? `${named}: ${heading}` : heading
+    }
     if (column.aggregate) return formatAggregateValue(group.aggregates?.[column.id], column)
     return ''
 }

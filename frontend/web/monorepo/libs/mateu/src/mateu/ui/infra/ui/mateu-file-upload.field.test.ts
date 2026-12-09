@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import './mateu-file-upload'
 import { fieldAttribute, MateuFileUpload } from './mateu-file-upload'
+import { setOfflineBannerText } from '@infra/offline/web/offlineBannerText'
 
 afterEach(() => { document.body.innerHTML = '' })
 
@@ -22,6 +23,15 @@ describe('file upload field', () => {
         expect(MateuFileUpload.fileName('data:application/pdf;name=Factura%20%231.pdf;base64,AA')).toBe('Factura #1.pdf')
         expect(MateuFileUpload.fileName('data:application/pdf;base64,AA')).toBe('Attached file')
         expect(MateuFileUpload.fileName('https://x.test/files/report.csv')).toBe('report.csv')
+    })
+
+    it('a file kept on this device by the offline copy shows its name, with no link', async () => {
+        const value = 'mateu-local-file:abc?name=installation.png&type=image%2Fpng&size=3'
+        expect(MateuFileUpload.fileName(value)).toBe('installation.png')
+        expect(MateuFileUpload.fileName('mateu-local-file:abc')).toBe('abc')
+        const { root } = await mount({ value })
+        expect(root.querySelector('.file')!.textContent).toContain('installation.png')
+        expect(root.querySelector('.file a')).toBeNull()
     })
 
     it('reads a field attribute from a pair list or a plain map', () => {
@@ -134,6 +144,20 @@ describe('file upload field', () => {
             await el.updateComplete
             expect(root.querySelector('progress')).toBeNull()
             expect(root.querySelector('.file')!.textContent).toContain('big report.pdf · 4 bytes')
+        })
+
+        it('an app working offline keeps the file as a data URI (uploaded at the next sync), never sending it now', async () => {
+            vi.stubGlobal('XMLHttpRequest', FakeXhr)
+            setOfflineBannerText('Offline — data from 2 min ago')
+            try {
+                const { root, changes } = await mount({ fieldAttributes: ticketed() })
+                pick(root, [new File(['hi'], 'photo.jpg', { type: 'image/jpeg' })])
+                await vi.waitFor(() => expect(changes).toHaveLength(1))
+                expect(changes[0].value).toBe('data:image/jpeg;name=photo.jpg;base64,aGk=')
+                expect(FakeXhr.sent).toHaveLength(0)
+            } finally {
+                setOfflineBannerText(null)
+            }
         })
 
         it('cancels an upload without committing or complaining', async () => {

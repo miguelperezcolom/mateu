@@ -1,6 +1,10 @@
 import { bodyRepeatsBar } from '../core/barTitle';
-import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { uiLocale } from '../core/money';
+import { pagingTexts } from '../core/pagingTexts';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, findNodeHandle, FlatList, Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { collectionKeyOf, pageOfRows, queryAsksMore, rowIdOf, sessionMemory } from '../core/collectionMemory';
+import { pageReplayOf } from '../core/collectionPages';
 import { Image } from './BackendImage';
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text, TextInput } from '../ui/Text';
@@ -9,11 +13,11 @@ import { splitCreateAction } from '../core/phoneLayout';
 import { canMove, dropOn, moveToLabel, zoneLabel, type MountedDropZone } from './dragDrop';
 import { DraggableRow, useRowDrag } from './RowDrag';
 import { useViewController } from './MateuViewHost';
-import { SavedView } from './savedViews';
+import { SavedView, conditionsOf, layoutOf, layoutValuesOf, reconcileView, staleViewText } from './savedViews';
 import { moveColumn, orderColumns } from './columnPrefs';
 import { listingScopeOf } from './persistedScopes';
 import { interpolate, interpolateUrl } from '../core/expressions';
-import { fetchExternalJson, getByPath, mapItemsToRows } from '../core/restFetch';
+import { fetchExternalJson, getByPath, mapItemsToRows, restSourceCallOf } from '../core/restFetch';
 import { FIT_CONTENT, useBarTitle, useFitsContent, useInsideVerticalScroll, usePageShowsToolbar } from './ScrollContext';
 import { routeQueryOf } from '../core/componentContext';
 import { restListingPage } from '../core/restListing';
@@ -22,6 +26,7 @@ import { FormFieldRenderer, GridRowForm } from './FormFieldRenderer';
 import { theme, themed } from '../theme';
 import { Button as PaperButton, Card, Chip, Dialog, FAB, IconButton, Portal, Searchbar, Text as PaperText, TextInput as PaperTextInput, TouchableRipple } from 'react-native-paper';
 import { MateuButton, MIcon, SelectBox, StatusChip } from '../ui/controls';
+import { notSyncedOf } from '../offline/offlineTexts';
 import {
   AggregatableColumn,
   buildAggregateFooters,
@@ -39,7 +44,11 @@ import { ComponentRenderer } from './ComponentRenderer';
 import { showsPreSearch } from './patternGaps';
 import { cellText } from './cellText';
 import { useButtonPress } from './useButtonPress';
+import { ActionToolbar } from './ToolbarButton';
+import { RowActionsButton } from './RowActionsButton';
+import { actionScopeOf } from '../core/actionMenus';
 import { rowOpenLabel, rowOpenOf, rowPressOf, rowRouteFields } from '../core/rowOpen';
+import { carriesListingRows, isSelectedRow, ownListingData, rowOpens, treeChildrenOf, withoutChildren } from '../core/datasetTree';
 import { openExternal } from './openExternal';
 import {
   activeFilterCount,
@@ -50,8 +59,10 @@ import {
   extractListing,
   cellTone,
   firstRowAction as firstRowActionOf,
+  actionColumnIdsOf,
   cardLayoutOf,
   isImageColumn,
+  lineColumnOf,
   listColumns,
   listRowModel,
   pictureUrlOf,
@@ -63,6 +74,8 @@ import {
   type SortState,
 } from './crudListing';
 import { flattenColumnGroups } from './columnGroups';
+import { splitFilters, valuesOf } from '../core/listingControls';
+import { isMultiLine, linePairTitle, rowLines, splitLines } from '../core/listingLines';
 
 interface FilterFieldMeta {
   fieldId: string;
@@ -98,6 +111,12 @@ interface Props {
 // The selection checkbox (src/ui/controls SelectBox). RN-04: a SIBLING of the row's own touchable —
 // an accessible container swallows its children for VoiceOver/TalkBack, so a nested checkbox could
 // never be reached — announced as a checkbox with its state and the row it selects.
+
+/** The data a row route reads: the listing's own over the view's (which carries `_routeParams`). */
+function rowRouteDataOf(own: unknown, view: unknown): Record<string, unknown> {
+  const asDict = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+  return { ...asDict(view), ...asDict(own) };
+}
 
 export function CrudRenderer({ component, metadata, state, data }: Props) {
   const fits = useFitsContent();
@@ -150,7 +169,13 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
   // Live listing data: seeded from the initial fragment, refreshed by every data-only
   // fragment (search/pagination responses) through the registered data handler.
-  const [liveData, setLiveData] = useState<unknown>(data);
+  // the listing's own rows in the page's data (`data[<id>]` — a collection-detail page pushes
+  // them), else the data as it came; a re-render carrying this listing's rows again brings fresh ones
+  const listingId = (component['id'] as string) || 'crud';
+  const [liveData, setLiveData] = useState<unknown>(() => ownListingData(data, listingId));
+  useEffect(() => {
+    if (carriesListingRows(data, listingId)) setLiveData(normalizeCrudData(ownListingData(data, listingId)));
+  }, [data, listingId]);
   // CrudlDto.preSearch: shown in place of the results until this listing's FIRST search answers;
   // from then on the results (or the normal empty state) replace it for good.
   const [searched, setSearched] = useState(false);
@@ -176,6 +201,32 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     | undefined;
   // Resolve a catalogue `ref` so the url, itemsPath and proxy flag come from the resolved source.
   const rowsResolved = rowsSource ? (controller.session.sources.resolve(rowsSource as Record<string, unknown>) as typeof rowsSource) : undefined;
+
+  // Back finds the listing as it was left (core/collectionMemory): this listing (its screen's route
+  // and its id — a phone has no URL) was left by opening a row: its search, filters, sort and page
+  // are put back BEFORE the rows are asked for, then (rows in) its scroll and the opened row
+  // focused + highlighted — once per return.
+  const collectionKey = collectionKeyOf(String(controller.currentRoute ?? ''), listingId);
+  const [returning] = useState(() => {
+    const r = sessionMemory.takeReturn(collectionKey);
+    const q = r?.query;
+    if (q && queryAsksMore(q)) {
+      const live = controller.currentComponentState;
+      if (!rowsSource) controller.seedSearchState();
+      applySearchToState(live, String(q['searchText'] ?? ''), (q['filters'] as Record<string, unknown> | undefined) ?? {});
+      const sort = q['sort'] as SortState;
+      live['sort'] = sort ? [{ ...sort, fieldId: sort.field }] : [];
+      live['page'] = Math.max(0, Number(q['page'] ?? 0) || 0);
+    }
+    return r;
+  });
+  // a server listing asks its rows again with the restored query (a REST source's first fetch reads it)
+  const [returnReady, setReturnReady] = useState(() => !returning || !queryAsksMore(returning.query) || !!rowsSource);
+  useEffect(() => {
+    if (returnReady) return;
+    void controller.runAction('search').finally(() => setReturnReady(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // the columns, plus the fields a column reads beside its own (a primary cell's caption and
   // leading picture, a tooltip): not columns, so a row mapped to the columns alone dropped them
   const columnIds = [...new Set([
@@ -226,8 +277,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     // direct fetch otherwise. Both resolve to the same JSON → mapItemsToRows.
     // A sampled source (sample mode) is never proxied: fetchExternalJson answers it from the sample.
     const jsonPromise = controller.session.sources.viaProxy(rowsSource as Record<string, unknown>)
-      ? controller.fetchViaProxy('rows', String(component['id'] ?? 'crud'))
-      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), controller.session.sources);
+      ? controller.fetchViaProxy('rows', String(component['id'] ?? 'crud'), {}, restSourceCallOf(rowsSource as Record<string, unknown>, restState(), true, controller.session.sources))
+      : fetchExternalJson(rowsSource, restResolve, (t) => interpolateUrl(String(t ?? ''), { state: restState(), appState: controller.session.appState }), controller.session.sources, restState());
     jsonPromise
       .then((json) => {
         if (cancelled) return;
@@ -264,23 +315,62 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const listing = extractListing<ListingData>(liveData);
   const { rows: rawRows, totalElements, pageSize, pageNumber, totalPages, hasPrevious, hasNext } = pagingOf(liveData);
 
+  // where the rows scroll (the list's own offset; a listing inside the page's scroll keeps none)
+  const listRef = useRef<{ scrollToOffset?: (p: { offset: number; animated: boolean }) => void; scrollTo?: (p: { y: number; animated: boolean }) => void } | null>(null);
+  const scrollY = useRef(0);
+  const onListScroll = (e: { nativeEvent: { contentOffset: { y: number } } }) => { scrollY.current = e.nativeEvent.contentOffset.y; };
+  // the row a return focuses and highlights (until the rows change by the user's hand)
+  const [returnedId, setReturnedId] = useState<string | null>(null);
+  const returnedRef = useRef<unknown>(null);
+  const pendingReturn = useRef(returning);
+  useEffect(() => {
+    const r = pendingReturn.current;
+    if (!r || !returnReady || rawRows.length === 0) return;
+    pendingReturn.current = null;
+    const opened = rawRows.some((row) => rowIdOf(row as Record<string, unknown>) === r.openedId) ? r.openedId : null;
+    setReturnedId(opened);
+    const frame = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (f: () => void) => setTimeout(f, 0);
+    frame(() => {
+      if (!nestedInScroll && r.offset > 0) {
+        const list = listRef.current;
+        if (list?.scrollToOffset) list.scrollToOffset({ offset: r.offset, animated: false });
+        else list?.scrollTo?.({ y: r.offset, animated: false });
+      }
+      // the screen reader lands on the row the user came back from (once it is laid out)
+      setTimeout(() => {
+        try {
+          const node = returnedRef.current ? findNodeHandle(returnedRef.current as never) : null;
+          if (node) AccessibilityInfo.setAccessibilityFocus(node);
+        } catch { /* no focus to move: the highlight still shows it */ }
+      }, 300);
+    });
+  }, [rawRows, returnReady]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isReturnedRow = (row: Record<string, unknown>) => !!returnedId && rowIdOf(row) === returnedId;
+  const returnedRowRef = (row: Record<string, unknown>) => (isReturnedRow(row) ? { ref: returnedRef as never } : {});
+
   const isSelected = (row: Record<string, unknown>) => selectedRows.includes(row);
   const toggleRow = (row: Record<string, unknown>) => syncSelection(toggledSelection(selectedRows, row));
   const allSelected = allRowsSelected(rawRows, selectedRows);
   const toggleAll = () => syncSelection(allSelected ? [] : [...rawRows]);
 
-  const [searchText, setSearchText] = useState('');
+  const [searchText, setSearchText] = useState(() => String(returning?.query?.['searchText'] ?? ''));
   const filters = (metadata['filters'] as FilterFieldMeta[]) ?? [];
   // a filter the route names (a menu entry for one view of the listing, a shared link) starts set
   const [filterValues, setFilterValues] = useState<Record<string, unknown>>(() => {
+    const kept = returning?.query?.['filters'] as Record<string, unknown> | undefined;
+    if (kept && queryAsksMore(returning?.query)) return kept;
     const query = routeQueryOf(controller.currentRoute);
     return Object.fromEntries(filters.filter((f) => f.fieldId && query[f.fieldId] !== undefined).map((f) => [f.fieldId!, query[f.fieldId!]]));
   });
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = activeFilterCount(filterValues);
+  // quick filters (mainFilter): inline above the rows with their own Search; the panel and its count
+  // hold the rest (conformance/client/listing-controls.json)
+  const { inline: quickFilters, panel: panelFilters } = splitFilters(filters as unknown as Record<string, unknown>[]) as unknown as { inline: FilterFieldMeta[]; panel: FilterFieldMeta[] };
+  const activeFilters = activeFilterCount(valuesOf(panelFilters as never, filterValues));
 
   const doSearch = (values?: Record<string, unknown>, searchTextOverride?: string) => {
     const effectiveSearchText = searchTextOverride ?? searchText;
+    setReturnedId(null);
     // @RestListing: search/filter the client-fetched rows in memory — no server round-trip.
     if (!rowsSource) controller.seedSearchState();
     applySearchToState(controller.currentComponentState, effectiveSearchText, values ?? filterValues);
@@ -302,6 +392,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // Pagination is a SEARCH with the new page in the component state (the same idiom the web
   // renderer and toggleSort use) — there is no nextPage/prevPage server action.
   const changePage = (delta: number) => {
+    setReturnedId(null);
     if (!rowsSource) controller.seedSearchState();
     const current = Number(controller.currentComponentState['page'] ?? 0);
     controller.currentComponentState['page'] = Math.max(0, current + delta);
@@ -311,9 +402,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
   // Sorting: header tap cycles ascending → descending → none; state shape is
   // sort=[{field, direction:'ascending'|'descending'}] (Pageable.sort on the wire).
-  const [sortState, setSortState] = useState<SortState>(null);
+  const [sortState, setSortState] = useState<SortState>(() => (returning?.query?.['sort'] as SortState) ?? null);
   const toggleSort = (field: string) => {
     const next = nextSort(sortState, field);
+    setReturnedId(null);
     setSortState(next);
     if (!rowsSource) controller.seedSearchState();
     // `fieldId` too: what a source's url template reads (`${state.sort?.[0]?.fieldId}`)
@@ -342,22 +434,77 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   // primary — e.g. "Check-in").
   const rowOpen = rowOpenOf(metadata['rowRoute'], columns.map((c) => (c.metadata ?? {}) as Record<string, unknown>));
   const firstRowAction = (row: Record<string, unknown>): string => firstRowActionOf(columns, row);
+  // the row-action columns: each row's ⋮ (a sheet of its ColumnActions)
+  const actionColumnIds = actionColumnIdsOf(columns);
+  // the row on screen that is the selected one: the page's `_selectedId` (a collection-detail
+  // page), else — rows opened by rowRoute — the row whose route is the one on screen
+  const isSelectedListRow = (row: Record<string, unknown>) => isSelectedRow(row, {
+    selectedId: state['_selectedId'] ?? controller.currentComponentState['_selectedId'],
+    open: rowOpen,
+    scope: { state, data: rowRouteDataOf(data, controller.rendered?.data) },
+    currentRoute: String(controller.currentRoute ?? ''),
+  });
+  // a group node (`viewable: false`) only unfolds: it never opens
+  const opensListRow = (row: Record<string, unknown>) => (rowOpen ? rowOpens(rowOpen, row) : true);
   // A toolbar button carrying a `route` (a RouteLink actionable — a YAML "New character") NAVIGATES
   // (useButtonPress, like a form's buttons): its actionId is only the label's echo, which no server
   // claims — and a static UI has no server at all
   const buttonPress = useButtonPress();
   const pressButton = (btn: ButtonDto) =>
     buttonPress(btn as Record<string, unknown>, { state }, () => void controller.runAction(buttonActionId(btn)), btn.label ?? '').onPress();
+  // A row is opened: the listing remembers where it was, the row, its page of rows (ids, routes,
+  // labels) and how to ask for another page — Back restores it, the record gets prev / next
+  // (core/collectionMemory, core/collectionPages).
+  const rememberOpening = (row: Record<string, unknown>) => {
+    const scope = { state, data: rowRouteDataOf(data, controller.rendered?.data) };
+    const current = String(controller.currentRoute ?? '');
+    const routing = rowOpen?.kind === 'route' ? { template: rowOpen.template, scope, current } : null;
+    const labelField = colDefs.find((c) => c.identifier)?.fieldId ?? null;
+    const live = controller.currentComponentState;
+    sessionMemory.opened(collectionKey, {
+      page: pageOfRows(rawRows as Record<string, unknown>[], {
+        page: pageNumber,
+        size: Number(live['size'] ?? 0) || pageSize,
+        total: totalElements,
+        routeOf: routing ? (r) => {
+          const p = rowPressOf(rowOpen, r, scope, current);
+          return p?.kind === 'route' ? '/' + p.route.replace(/^\/+/, '') : null;
+        } : null,
+        labelField,
+      }),
+      offset: nestedInScroll ? 0 : scrollY.current,
+      openedId: rowIdOf(row),
+      query: { searchText, filters: filterValues, sort: sortState, page: pageNumber },
+      replay: pageReplayOf({
+        listingId,
+        rowsSource: rowsSource as Record<string, unknown> | undefined,
+        viaProxy: rowsSource ? controller.session.sources.viaProxy(rowsSource as Record<string, unknown>) : false,
+        totalPath: restTotalPath ?? null,
+        pageSize: restPageSize,
+        restState: restState(),
+        columnIds,
+        filters: filters as unknown as Record<string, unknown>[],
+        search: controller.requestShapeOf('search'),
+        restfetch: controller.requestShapeOf('__restfetch__'),
+      }),
+      routing,
+      labelField,
+    });
+    setReturnedId(null);
+  };
   const handleRowPress = (row: Record<string, unknown>) => {
     if (rowOpen) {
-      const press = rowPressOf(rowOpen, row);
+      // `./x` resolves under the route on screen; the template reads the listing's scopes too
+      const press = rowPressOf(rowOpen, row, { state, data: rowRouteDataOf(data, controller.rendered?.data) }, controller.currentRoute);
+      if (press && press.kind !== 'url') rememberOpening(row);
       if (press?.kind === 'url') {
         openExternal(press.url); // refuses anything but http(s)/mailto/tel
       } else if (press?.kind === 'route') {
         // no label: a route is no title (the screen shows its own)
         controller.session.openView({ label: '', route: press.route, consumedRoute: '', serverSideType: '' });
       } else if (press) {
-        void controller.runAction(press.actionId, press.parameters);
+        // a tree node's view carries the row, not its subtree (the server reads its id)
+        void controller.runAction(press.actionId, withoutChildren(press.parameters));
       }
       return;
     }
@@ -376,7 +523,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (!rowOpen) return buttonA11y();
     const cellActions = colDefs.filter((c) => c.display && cellPress(c, row));
     return {
-      ...buttonA11y({ label: rowOpenLabel(cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels)) }),
+      ...buttonA11y({ label: [rowOpenLabel(cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels)), notSyncedOf(row, uiLocale()),
+        ...extraLinesOf(row).flat().map(linePairTitle)].filter(Boolean).join(', ') }),
       ...(cellActions.length ? {
         accessibilityActions: [{ name: 'activate' }, ...cellActions.map((c) => ({ name: c.fieldId, label: c.label }))],
         onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) => {
@@ -465,7 +613,30 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     columnPrefs.setOrder(columnScope, next.slice(1));
   };
   const colDefs = orderedColDefs.filter((c) => !hiddenCols.includes(c.fieldId));
-  const cardLayout = cardLayoutOf(colDefs);
+  // @Line: line-1 columns are the row's own cells; the others are drawn UNDER the row, inside the
+  // same pressable block, as muted «Label: value» pairs (core/listingLines, corpus listing-lines.json)
+  const multiLine = isMultiLine(colDefs);
+  const mainCols = multiLine ? splitLines(colDefs).first : colDefs;
+  const extraLinesOf = (row: Record<string, unknown>) => (multiLine ? rowLines(colDefs, row, lineColumnOf) : []);
+  const renderExtraLines = (row: Record<string, unknown>, style?: object | object[]) => {
+    const lines = extraLinesOf(row);
+    if (lines.length === 0) return null;
+    return (
+      <View style={[styles.extraLines, style]}>
+        {lines.map((line, li) => (
+          <View key={li} style={styles.extraLine}>
+            {line.map((pair) => (
+              <Text key={pair.id} style={styles.extraPair} numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={linePairTitle(pair)}>
+                <Text style={styles.extraLabel}>{`${pair.label}: `}</Text>
+                {pair.text}
+              </Text>
+            ))}
+          </View>
+        ))}
+      </View>
+    );
+  };
+  const cardLayout = cardLayoutOf(mainCols);
 
   // Saved views: named snapshots of {searchText + filters}; one may be the default (auto-applied once).
   const [viewsOpen, setViewsOpen] = useState(false);
@@ -474,8 +645,25 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   useEffect(() => controller.session.savedViews.subscribe(() => setViewsVersion((v) => v + 1)), [controller.session.savedViews]);
   void viewsVersion; // re-reading the (external) store depends on this bumping
   const savedViews = controller.session.savedViews.list(columnScope);
-  const applyView = (view: SavedView) => {
-    const { searchText: st, ...fv } = view.values as Record<string, unknown>;
+  const applyView = (view: SavedView, quiet = false) => {
+    // a filter renamed or removed since the view was saved: dropped, and the user is told
+    const known = ['searchText', ...filters.flatMap((f) => (f.stereotype === 'dateRange' || f.stereotype === 'numberRange' ? [`${f.fieldId}_from`, `${f.fieldId}_to`] : [f.fieldId]))];
+    const { values: reconciled, dropped } = reconcileView(view, known, allColDefs.map((c) => c.fieldId));
+    if (dropped.length && !quiet) controller.session.notify(null, staleViewText(uiLocale(), view.name, dropped), 'warning');
+    // the view's layout replaces the current one: sort, page size, columns (none = the default)
+    const layout = layoutOf(reconciled);
+    if (!rowsSource) controller.seedSearchState();
+    const sorted = layout.sort?.[0];
+    setSortState(sorted ? { field: sorted.fieldId, direction: sorted.direction } as SortState : null);
+    controller.currentComponentState['sort'] = (layout.sort ?? []).map((x) => ({ field: x.fieldId, direction: x.direction, fieldId: x.fieldId }));
+    const size = layout.pageSize ?? Number(metadata['pageSize']);
+    if (size > 0) controller.currentComponentState['size'] = size;
+    controller.currentComponentState['page'] = 0;
+    setHiddenCols(layout.hiddenColumns ?? []);
+    columnPrefs.set(columnScope, layout.hiddenColumns ?? []);
+    setColumnOrder(layout.columnOrder ?? []);
+    columnPrefs.setOrder(columnScope, layout.columnOrder ?? []);
+    const { searchText: st, ...fv } = conditionsOf(reconciled);
     const stStr = st != null ? String(st) : '';
     setSearchText(stStr);
     setFilterValues(fv);
@@ -485,10 +673,19 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
   const saveCurrentView = () => {
     const values: Record<string, unknown> = { ...filterValues };
     if (searchText.trim()) values.searchText = searchText.trim();
+    // and the layout: sort, columns (order + hidden), page size
+    Object.assign(values, layoutValuesOf({
+      sort: sortState ? [{ fieldId: sortState.field, direction: sortState.direction }] : [],
+      columnOrder, hiddenColumns: hiddenCols,
+      pageSize: Number(controller.currentComponentState['size']) || undefined,
+    }, Number(metadata['pageSize']) || undefined));
     controller.session.savedViews.save(columnScope, { name: newViewName, values });
     setNewViewName('');
     setViewsVersion((v) => v + 1);
   };
+  const [renamingView, setRenamingView] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const renameSavedView = (name: string) => { controller.session.savedViews.rename(columnScope, name, renameText); setRenamingView(null); setViewsVersion((v) => v + 1); };
   const removeView = (name: string) => { controller.session.savedViews.delete(columnScope, name); setViewsVersion((v) => v + 1); };
   const toggleDefaultView = (name: string) => { controller.session.savedViews.setDefault(columnScope, name); setViewsVersion((v) => v + 1); };
   // Auto-apply the default view once, when the screen still has no active conditions.
@@ -501,9 +698,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     if (defaultAppliedRef.current) return;
     defaultAppliedRef.current = true;
     // the stored views may still be loading on a cold start: apply the default once they are in
-    void controller.session.savedViews.whenReady().then(() => {
+    // (kept on the server: once this listing's views arrived)
+    void controller.session.savedViews.whenLoaded(columnScope).then(() => {
       const dv = controller.session.savedViews.defaultView(columnScope);
-      if (dv && Object.keys(filterValuesRef.current).length === 0 && !searchTextRef.current) applyView(dv);
+      if (dv && Object.keys(filterValuesRef.current).length === 0 && !searchTextRef.current) applyView(dv, true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -518,7 +716,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     stereotype: c.stereotype,
     aggregate: c.aggregate || undefined,
   });
-  const labelColumnId = groupLabelColumnId(groupBy, colDefs.map((c) => c.fieldId));
+  // the table draws its line-1 columns only (mainCols): the heading goes in the first of those
+  const labelColumnId = groupLabelColumnId(groupBy, mainCols.map((c) => c.fieldId));
+  const groupColumnLabel = colDefs.find((c) => c.fieldId === groupBy)?.label;
   const displayRows = interleaveGroupRows(rawRows, groupBy, listing.groups);
   const footers = buildAggregateFooters(colDefs.map(asAggregatable), listing, groupBy);
   /** One-line group band for the cards/list layouts: "value (count) · Col: aggregate · …". */
@@ -568,23 +768,18 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               {showMove && (
                 <MateuButton label={moveToLabel(selectedRows.length)} icon="folder-move-outline" onPress={() => setMoveOpen(true)} />
               )}
-              {toolbar.map((btn, i) => {
-                // RN-01: the wire carries the action in `actionId` — reading `id` alone made every
-                // crud toolbar button (New, Delete, bulk actions) dispatch nothing.
-                const id = buttonActionId(btn);
-                // A destructive action (color "error", e.g. Delete) is marked as such, not styled
-                // like its harmless neighbours (HIG/Material: destructive actions are distinguishable).
-                return (
-                  <MateuButton
-                    key={i}
-                    label={btn.label ?? id}
-                    buttonStyle={btn.buttonStyle}
-                    color={btn.color}
-                    disabled={!!btn.disabled}
-                    onPress={() => pressButton(btn)}
-                  />
-                );
-              })}
+              {/* RN-01: the wire carries the action in `actionId`. A destructive action (color
+                  "error", e.g. Delete) is painted as such. Groups open as sheets, a bulk action is
+                  enabled by THIS listing's selection, what does not fit goes into "More". */}
+              {toolbar.length > 0 && (
+                <ActionToolbar
+                  style={styles.toolbarButtons}
+                  buttons={toolbar as unknown as Record<string, unknown>[]}
+                  ctx={{ state, data, appState: controller.session.appState }}
+                  scope={actionScopeOf({ state, data, appState: controller.session.appState }, listingId, selectedRows)}
+                  runAction={(id, parameters) => void controller.runAction(id, parameters)}
+                />
+              )}
             </View>
           )}
         </View>
@@ -594,7 +789,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         <View style={styles.columnsBar}>
           {/* Filterable without Searchable: no search bar to hang the Filters toggle on, so it sits
               here — the filters (ranges, multi-selects) used to be unreachable */}
-          {filters.length > 0 && (
+          {panelFilters.length > 0 && (
             <PaperButton
               mode={filtersOpen || activeFilters > 0 ? 'contained-tonal' : 'text'}
               compact
@@ -637,7 +832,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             returnKeyType="search"
             onClearIconPress={() => doSearch(undefined, '')}
           />
-          {filters.length > 0 && (
+          {panelFilters.length > 0 && (
             <View>
               <IconButton
                 icon="filter-variant"
@@ -659,9 +854,18 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         </View>
       )}
 
-      {filtersOpen && filters.length > 0 && (
+      {quickFilters.length > 0 && (
+        <QuickFilters
+          filters={quickFilters}
+          values={filterValues}
+          onChange={setFilterValues}
+          onSearch={() => doSearch()}
+        />
+      )}
+
+      {filtersOpen && panelFilters.length > 0 && (
         <FilterPanel
-          filters={filters}
+          filters={panelFilters}
           values={filterValues}
           onChange={setFilterValues}
           onApply={() => { setFiltersOpen(false); doSearch(); }}
@@ -699,6 +903,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         // Cards: one card per row — the mobile-first layout
         <>
           <FlatList
+                ref={listRef as never}
+                onScroll={onListScroll}
+                scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
                 ListHeaderComponent={headerInList ? listHeader : undefined}
                 keyboardShouldPersistTaps="handled"
@@ -713,8 +920,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               ) : (
                 <DraggableRow row={item} drag={rowDrag}>
                 <View style={styles.cardWrap}>
-                <Card mode="outlined" style={styles.cardRow}>
-                <TouchableRipple {...rowA11y(item)} borderless style={styles.cardRipple} onPress={() => handleRowPress(item)}>
+                <Card mode="outlined" style={[styles.cardRow, isReturnedRow(item) && styles.rowSelected]}>
+                <TouchableRipple {...rowA11y(item)} {...returnedRowRef(item)} borderless style={styles.cardRipple} onPress={() => handleRowPress(item)}>
                 <View>
                   {(() => {
                     const picture = cardLayout.picture ? pictureUrlOf(item[cardLayout.picture.fieldId]) : undefined;
@@ -752,6 +959,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                       <View key={col.fieldId} style={lineStyle}>{content}</View>
                     );
                   })}
+                  {renderExtraLines(item, styles.extraLinesCard)}
                   </View>
                 </View>
                 </TouchableRipple>
@@ -768,6 +976,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                 {editableCols.length > 0 && (
                   <IconButton icon="pencil-outline" accessibilityLabel="Edit row" style={styles.editPencilCard} onPress={() => setEditingRow(item)} />
                 )}
+                <RowActionsButton row={item} actionColumnIds={actionColumnIds} state={state} style={[styles.rowMenuCard, editableCols.length > 0 && styles.rowMenuCardShifted]} />
                 </View>
                 </DraggableRow>
               )
@@ -783,6 +992,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         // List: compact single-line rows (first column primary, the rest secondary)
         <>
           <FlatList
+                ref={listRef as never}
+                onScroll={onListScroll}
+                scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
                 ListHeaderComponent={headerInList ? listHeader : undefined}
                 keyboardShouldPersistTaps="handled"
@@ -808,9 +1020,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   )}
                   {(() => {
                     // a Material list item: headline, supporting text, and the statuses as chips
-                    const model = listRowModel(item, listColumns(colDefs), (v, c) => cellText(v, c.valueLabels, c));
+                    const model = listRowModel(item, listColumns(mainCols), (v, c) => cellText(v, c.valueLabels, c));
                     return (
-                      <TouchableRipple {...rowA11y(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable]} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : {})}>
+                      <TouchableRipple {...rowA11y(item)} {...returnedRowRef(item)} style={[styles.listRow, rowsSelectionEnabled && styles.listRowSelectable, (isSelectedListRow(item) || isReturnedRow(item)) && styles.rowSelected]} disabled={!masterDetail && !opensListRow(item)} onPress={() => (masterDetail ? setDetailRow(detailRow === item ? null : item) : handleRowPress(item))} {...(masterDetail ? { accessibilityState: { expanded: detailRow === item } } : isSelectedListRow(item) ? { accessibilityState: { selected: true } } : {})}>
                         <View style={styles.listRowInner}>
                           {!!model.leading && (
                             <Image source={{ uri: model.leading }} style={styles.listLeading} accessibilityIgnoresInvertColors importantForAccessibility="no" accessibilityElementsHidden />
@@ -820,6 +1032,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                             {!!model.supporting && (
                               <PaperText variant="bodyMedium" style={styles.listSecondary} numberOfLines={2}>{model.supporting}</PaperText>
                             )}
+                            {renderExtraLines(item)}
+                            {!!notSyncedOf(item, uiLocale()) && <StatusChip label={notSyncedOf(item, uiLocale())!} tone="warning" />}
                             {model.chips.length > 0 && (
                               <View style={styles.listChips}>
                                 {model.chips.map((c, ci) => <StatusChip key={ci} label={c.label} tone={c.tone} />)}
@@ -841,6 +1055,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   {editableCols.length > 0 && (
                     <IconButton icon="pencil-outline" accessibilityLabel="Edit row" style={styles.editPencilList} onPress={() => setEditingRow(item)} />
                   )}
+                  <RowActionsButton row={item} actionColumnIds={actionColumnIds} state={state} style={styles.rowMenuList} />
                 </View>
                 </DraggableRow>
                 {/* masterDetail on a phone: the pressed row's detail opens under it (the pane beside
@@ -868,8 +1083,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
         </>
       ) : gridLayout === 'tree' ? (
         // Tree: hierarchical rows carrying a self-referential `children` list
-        <ScrollView scrollEnabled={!nestedInScroll}>
-          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={!!rowOpen}
+        <ScrollView ref={listRef as never} onScroll={onListScroll} scrollEventThrottle={64} scrollEnabled={!nestedInScroll}>
+          <TreeRows rows={rawRows} colDefs={colDefs} depth={0} onPress={handleRowPress} opens={(r) => !!rowOpen && opensListRow(r)} selected={(r) => isSelectedListRow(r) || isReturnedRow(r)}
             expandAll={String(state['searchText'] ?? '').trim() !== ''} />
         </ScrollView>
       ) : (
@@ -880,7 +1095,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
               {rowsSelectionEnabled && (
                 <SelectBox checked={allSelected} label="Select all rows" onToggle={toggleAll} style={styles.checkboxCell} />
               )}
-              {colDefs.map((col) => (
+              {mainCols.map((col) => (
                 <TouchableOpacity
                   {...buttonA11y({ disabled: !col.sortable, hint: col.sortable ? 'Sorts by this column' : undefined })}
                   key={col.fieldId}
@@ -900,6 +1115,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             {/* Rows: tapping one opens its detail (link action / primary row action).
                 Group header rows (groupBy) are presentation-only — no press, no selection. */}
             <FlatList
+                ref={listRef as never}
+                onScroll={onListScroll}
+                scrollEventThrottle={64}
                 scrollEnabled={!nestedInScroll}
               data={displayRows}
               keyExtractor={(_, i) => String(i)}
@@ -908,10 +1126,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                 isGroupRow(item) ? (
                   <View style={[styles.tableRow, styles.groupTableRow]}>
                     {rowsSelectionEnabled && <View style={styles.checkboxCell} />}
-                    {colDefs.map((col) => (
+                    {mainCols.map((col) => (
                       <View key={col.fieldId} style={styles.cell}>
                         <Text style={styles.groupCellText} numberOfLines={1}>
-                          {groupRowCellText(item, asAggregatable(col), labelColumnId)}
+                          {groupRowCellText(item, asAggregatable(col), labelColumnId, groupColumnLabel)}
                         </Text>
                       </View>
                     ))}
@@ -919,7 +1137,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                   </View>
                 ) : (
                   <DraggableRow row={item} drag={rowDrag}>
-                  <View style={styles.tableRow}>
+                  <View style={[styles.tableRow, isReturnedRow(item) && styles.rowSelected]}>
                     {rowsSelectionEnabled && (
                       <SelectBox
                         checked={isSelected(item)}
@@ -928,8 +1146,9 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                         style={styles.checkboxCell}
                       />
                     )}
-                    <TouchableOpacity {...rowA11y(item)} style={styles.tableRowCells} onPress={() => handleRowPress(item)}>
-                    {colDefs.map((col) => {
+                    <TouchableOpacity {...rowA11y(item)} {...returnedRowRef(item)} style={styles.tableRowBlock} onPress={() => handleRowPress(item)}>
+                    <View style={styles.tableRowCells}>
+                    {mainCols.map((col, colIndex) => {
                       const tip = cellTooltipText(item, col.tooltipPath);
                       const tone = cellTone(item[col.fieldId], col);
                       const tablePicture = isImageColumn(col) ? pictureUrlOf(item[col.fieldId]) : undefined;
@@ -938,7 +1157,10 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                         : tone
                         ? <StatusChip label={cellText(item[col.fieldId], col.valueLabels, col)} tone={tone} />
                         : <Text style={styles.cellText} numberOfLines={2}>{cellText(item[col.fieldId], col.valueLabels, col)}</Text>;
-                      if (col.display) return renderDisplayCell(col, item, styles.cell, content);
+                      // a record changed on this device and not yet accepted by the server (src/offline)
+                      const notSynced = colIndex === 0 ? notSyncedOf(item, uiLocale()) : null;
+                      const marked = notSynced ? <View>{content}<StatusChip label={notSynced} tone="warning" /></View> : content;
+                      if (col.display) return renderDisplayCell(col, item, styles.cell, marked);
                       return tip ? (
                         <TouchableOpacity
                           {...buttonA11y({ hint: 'Long-press for details' })}
@@ -950,13 +1172,17 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
                           {content}
                         </TouchableOpacity>
                       ) : (
-                        <View key={col.fieldId} style={styles.cell}>{content}</View>
+                        <View key={col.fieldId} style={styles.cell}>{marked}</View>
                       );
                     })}
+                    </View>
+                    {/* as wide as the row's cells (fixed CELL_WIDTH each), never wider: a long value is cut, not the row widened */}
+                    {renderExtraLines(item, [styles.extraLinesTable, { width: mainCols.length * CELL_WIDTH }])}
                     </TouchableOpacity>
                     {editableCols.length > 0 && (
                       <IconButton icon="pencil-outline" accessibilityLabel="Edit row" style={styles.editPencilCell} onPress={() => setEditingRow(item)} />
                     )}
+                    <RowActionsButton row={item} actionColumnIds={actionColumnIds} state={state} style={styles.rowMenuCell} />
                   </View>
                   </DraggableRow>
                 )
@@ -967,7 +1193,7 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             {!!footers && (
               <View style={[styles.tableRow, styles.totalsTableRow]}>
                 {rowsSelectionEnabled && <View style={styles.checkboxCell} />}
-                {colDefs.map((col) => (
+                {mainCols.map((col) => (
                   <View key={col.fieldId} style={styles.cell}>
                     <Text style={styles.totalsCellText} numberOfLines={1}>{footers[col.fieldId] ?? ''}</Text>
                   </View>
@@ -1001,11 +1227,11 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
       {totalElements > pageSize && pageSize > 0 && (
         <View style={styles.paginationBar} onLayout={(e) => setPaginationHeight(e.nativeEvent.layout.height)}>
-          <IconButton icon="chevron-left" mode="outlined" accessibilityLabel="Previous page" disabled={!hasPrevious || restLoading} onPress={() => hasPrevious && changePage(-1)} />
+          <IconButton icon="chevron-left" mode="outlined" accessibilityLabel={pagingTexts(uiLocale()).previous} disabled={!hasPrevious || restLoading} onPress={() => hasPrevious && changePage(-1)} />
           <PaperText variant="bodyMedium" style={styles.paginationInfo}>
-            Page {pageNumber + 1} of {totalPages} · {totalElements} total
+            {pagingTexts(uiLocale()).caption(pageNumber + 1, totalPages, totalElements)}
           </PaperText>
-          <IconButton icon="chevron-right" mode="outlined" accessibilityLabel="Next page" disabled={!hasNext || restLoading} onPress={() => hasNext && changePage(1)} />
+          <IconButton icon="chevron-right" mode="outlined" accessibilityLabel={pagingTexts(uiLocale()).next} disabled={!hasNext || restLoading} onPress={() => hasNext && changePage(1)} />
         </View>
       )}
 
@@ -1028,9 +1254,15 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
             {savedViews.length === 0 && <Text style={styles.columnsLabelDim}>No saved views yet.</Text>}
             {savedViews.map((v) => (
               <View key={v.name} style={styles.columnsRow}>
-                <TouchableOpacity {...buttonA11y({ label: `Apply ${v.name}` })} style={styles.viewApply} onPress={() => applyView(v)}>
-                  <Text style={styles.columnsLabel}>{v.name}</Text>
-                </TouchableOpacity>
+                {renamingView === v.name ? (
+                  <PaperTextInput mode="outlined" dense autoFocus style={styles.viewNameInput} label={`Rename “${v.name}”`}
+                    value={renameText} onChangeText={setRenameText} onSubmitEditing={() => renameSavedView(v.name)} onBlur={() => setRenamingView(null)} />
+                ) : (
+                  <TouchableOpacity {...buttonA11y({ label: `Apply ${v.name}` })} style={styles.viewApply} onPress={() => applyView(v)}>
+                    <Text style={styles.columnsLabel}>{v.name}</Text>
+                  </TouchableOpacity>
+                )}
+                <IconButton icon="pencil-outline" accessibilityLabel={`Rename ${v.name}`} onPress={() => { setRenamingView(v.name); setRenameText(v.name); }} />
                 <IconButton icon={v.isDefault ? 'star' : 'star-outline'} accessibilityLabel="Default" accessibilityState={{ selected: !!v.isDefault }} onPress={() => toggleDefaultView(v.name)} />
                 <IconButton icon="delete-outline" accessibilityLabel="Delete" onPress={() => removeView(v.name)} />
               </View>
@@ -1106,44 +1338,53 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
 
 /** Hierarchical rows (GridLayout.tree): indentation + expand carets; the caret is its own tap
  *  target so selectable group rows can still expand (same rule as the tree select). */
-function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens }: {
+function TreeRows({ rows, colDefs, depth, onPress, expandAll, opens, selected }: {
   rows: Record<string, unknown>[];
   colDefs: { fieldId: string; label: string; valueLabels?: Record<string, string> | null }[];
   depth: number;
   onPress: (row: Record<string, unknown>) => void;
   /** While searching: what is left is the way to a match, so it shows open. */
   expandAll?: boolean;
-  /** The row has somewhere to go when pressed (a rowRoute, a view action). */
-  opens?: boolean;
+  /** Whether the row has somewhere to go when pressed (a rowRoute, a view action — never a group
+   *  node, `viewable: false`, which only unfolds). */
+  opens: (row: Record<string, unknown>) => boolean;
+  /** The row on screen that is the selected one (a collection-detail page's). */
+  selected?: (row: Record<string, unknown>) => boolean;
 }) {
+  // a group holding the selected row starts open (the selection is never hidden)
+  const holdsSelected = (row: Record<string, unknown>): boolean => treeChildrenOf(row).some((c) => !!selected?.(c) || holdsSelected(c));
   // a lone root (the Sun, one company) says nothing closed: it opens by itself
-  const [openRows, setOpenRows] = useState<number[]>(() => (depth === 0 && rows.length === 1 ? [0] : []));
+  const [openRows, setOpenRows] = useState<number[]>(() => rows.map((r, i) => ((depth === 0 && rows.length === 1) || holdsSelected(r) ? i : -1)).filter((i) => i >= 0));
   return (
-    <View>
+    <View accessibilityRole={depth === 0 ? 'list' : undefined}>
       {rows.map((row, i) => {
-        const children = Array.isArray(row['children']) ? (row['children'] as Record<string, unknown>[]) : [];
+        const children = treeChildrenOf(row);
         const open = !!expandAll || openRows.includes(i);
         const name = cellText(row[colDefs[0]?.fieldId ?? ''], colDefs[0]?.valueLabels);
         const supporting = colDefs.slice(1).map((c) => cellText(row[c.fieldId], c.valueLabels, c as never)).filter(Boolean).join(' · ');
         const toggle = () => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i]);
+        const isSelected = !!selected?.(row);
+        const canOpen = opens(row);
         return (
           <View key={i}>
-            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }]}>
+            <View style={[styles.treeRow, { paddingLeft: 4 + depth * 20 }, isSelected && styles.rowSelected]}>
               {children.length > 0 ? (
                 <IconButton icon={open ? 'chevron-down' : 'chevron-right'} size={22} style={styles.treeCaret} onPress={toggle}
                   accessibilityLabel={`${open ? 'Collapse' : 'Expand'} ${name}`} accessibilityState={{ expanded: open }} />
               ) : (
                 <View style={styles.treeCaret} />
               )}
-              <TouchableRipple {...buttonA11y({ label: name })} style={styles.treeLabel} onPress={() => (opens ? onPress(row) : children.length > 0 ? toggle() : undefined)}>
+              <TouchableRipple {...buttonA11y({ label: name })}
+                accessibilityState={{ selected: isSelected, ...(children.length > 0 && !canOpen ? { expanded: open } : {}) }}
+                style={styles.treeLabel} onPress={() => (canOpen ? onPress(row) : children.length > 0 ? toggle() : undefined)}>
                 <View>
-                  <PaperText variant="titleMedium" style={styles.listHeadline} numberOfLines={1}>{name}</PaperText>
+                  <PaperText variant="titleMedium" style={[styles.listHeadline, isSelected && styles.rowSelectedText]} numberOfLines={1}>{name}</PaperText>
                   {!!supporting && <PaperText variant="bodyMedium" style={styles.listSecondary} numberOfLines={1}>{supporting}</PaperText>}
                 </View>
               </TouchableRipple>
             </View>
             {open && children.length > 0 && (
-              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} />
+              <TreeRows rows={children} colDefs={colDefs} depth={depth + 1} onPress={onPress} expandAll={expandAll} opens={opens} selected={selected} />
             )}
           </View>
         );
@@ -1162,10 +1403,47 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
   onApply: () => void;
   onClear: () => void;
 }) {
+  return (
+    <View style={styles.filterPanel}>
+      <FilterFields filters={filters} values={values} onChange={onChange} />
+      <View style={styles.filterButtons}>
+        <MateuButton label="Clear filters" buttonStyle="tertiary" onPress={onClear} />
+        <MateuButton label="Apply" buttonStyle="primary" onPress={onApply} />
+      </View>
+    </View>
+  );
+}
+
+/** The quick filters (`@MainFilter`): inline fields above the rows, stacked on a phone, and one
+ *  Search button — never in the panel, never a chip; a range is its two inputs. */
+function QuickFilters({ filters, values, onChange, onSearch }: {
+  filters: FilterFieldMeta[];
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
+  onSearch: () => void;
+}) {
+  return (
+    <View style={styles.quickFilters}>
+      <FilterFields filters={filters} values={values} onChange={onChange} onSubmit={onSearch} />
+      <View style={styles.filterButtons}>
+        <MateuButton label={pagingTexts(uiLocale()).search} buttonStyle="primary" onPress={onSearch} />
+      </View>
+    </View>
+  );
+}
+
+/** One widget per filter, writing the crud's state keys into the local filter-values map. */
+function FilterFields({ filters, values, onChange, onSubmit }: {
+  filters: FilterFieldMeta[];
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
+  /** The keyboard's Search key in a text input (the quick filters search on it). */
+  onSubmit?: () => void;
+}) {
   const set = (key: string, value: unknown) => onChange({ ...values, [key]: value });
 
   return (
-    <View style={styles.filterPanel}>
+    <>
       {filters.map((f) => {
         const stereotype = f.stereotype ?? '';
         if (stereotype === 'dateRange' || stereotype === 'numberRange') {
@@ -1202,6 +1480,7 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
                       placeholder="From"
                       keyboardType="decimal-pad"
                       autoCapitalize="none"
+                      onSubmitEditing={onSubmit}
                     />
                     <TextInput
                       style={[styles.searchInput, styles.filterRangeInput]}
@@ -1210,6 +1489,7 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
                       placeholder="To"
                       keyboardType="decimal-pad"
                       autoCapitalize="none"
+                      onSubmitEditing={onSubmit}
                     />
                   </>
                 )}
@@ -1254,11 +1534,7 @@ function FilterPanel({ filters, values, onChange, onApply, onClear }: {
           />
         );
       })}
-      <View style={styles.filterButtons}>
-        <MateuButton label="Clear filters" buttonStyle="tertiary" onPress={onClear} />
-        <MateuButton label="Apply" buttonStyle="primary" onPress={onApply} />
-      </View>
-    </View>
+    </>
   );
 }
 
@@ -1273,6 +1549,7 @@ const styles = themed(() => StyleSheet.create({
   title: { color: theme.ink, fontWeight: '600' },
   subtitle: { color: theme.muted, marginTop: 4 },
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, gap: 8 },
+  toolbarButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, flexGrow: 1, flexShrink: 1 },
   searchBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingTop: 8, paddingBottom: 12, gap: 0 },
   searchIcon: { marginHorizontal: 0 },
   searchInput: { flex: 1, backgroundColor: theme.scheme === 'dark' ? '#2A2C31' : '#E9EBF0', borderRadius: theme.radiusPill, elevation: 0, minHeight: 48 },
@@ -1299,6 +1576,14 @@ const styles = themed(() => StyleSheet.create({
   headerText: { fontWeight: '600', fontSize: 14, color: theme.ink },
   tableRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: theme.divider },
   tableRowCells: { flexDirection: 'row' },
+  // @Line: a row's cells and its extra lines are ONE block (the divider is the row's own border)
+  tableRowBlock: { flexDirection: 'column' },
+  extraLines: { gap: 2, marginTop: 2 },
+  extraLinesTable: { paddingHorizontal: 10, paddingBottom: 8, marginTop: -4 },
+  extraLinesCard: { paddingHorizontal: 12, paddingTop: 2 },
+  extraLine: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+  extraPair: { fontSize: 12, color: theme.muted, maxWidth: '100%', flexShrink: 1 },
+  extraLabel: { fontSize: 12, color: theme.faint },
   cardWrap: {},
   btnDestructive: { borderColor: theme.danger, backgroundColor: theme.white },
   btnDestructiveText: { color: theme.danger, fontWeight: '600' },
@@ -1314,6 +1599,7 @@ const styles = themed(() => StyleSheet.create({
   btnDisabled: { opacity: 0.4 },
   filterPanel: { marginHorizontal: 16, marginBottom: 12, padding: 16, borderRadius: theme.radiusMd, backgroundColor: theme.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
   filterItem: { marginBottom: 12 },
+  quickFilters: { marginHorizontal: 16, marginBottom: 12 },
   filterLabel: { fontSize: 12, color: theme.muted, marginBottom: 4, fontWeight: '500' },
   filterRangeRow: { flexDirection: 'row', gap: 8 },
   filterRangeInput: { flex: 1 },
@@ -1344,12 +1630,19 @@ const styles = themed(() => StyleSheet.create({
   listSecondary: { color: theme.muted },
   listChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   listChevron: { marginHorizontal: 8, justifyContent: 'center' },
+  // the selected row (a collection-detail page's): tinted with the accent, like a selected list item
+  rowSelected: { backgroundColor: theme.primaryContainer },
+  rowSelectedText: { color: theme.onPrimaryContainer },
   treeRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   treeCaret: { width: 40, height: 40, margin: 0, alignItems: 'center', justifyContent: 'center' },
   treeLabel: { flex: 1, minHeight: 56, justifyContent: 'center', paddingRight: 16 },
   editHeaderCell: { width: 44 },
   editPencilCell: { width: 44, alignItems: 'center', justifyContent: 'center' },
   editPencilCard: { position: 'absolute', top: 14, right: 22, zIndex: 2, margin: 0 },
+  rowMenuCard: { position: 'absolute', top: 14, right: 22, zIndex: 2 },
+  rowMenuCardShifted: { right: 66 },
+  rowMenuList: { alignSelf: 'center' },
+  rowMenuCell: { width: 48, alignItems: 'center', justifyContent: 'center' },
   editPencilList: { alignSelf: 'center', margin: 0 },
   mdDetail: { paddingHorizontal: 16, paddingVertical: 12, gap: 8, backgroundColor: theme.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
   mdDetailRow: { gap: 2 },

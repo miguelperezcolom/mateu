@@ -30,6 +30,20 @@ class AppContext(val session: AppSession) {
     var contentPane: JComponent? = null
 
     var currentRoute: String = ""
+
+    /**
+     * The `route` scope of the view on display: the path parameters of every level of its route,
+     * which the server sends in the view fragment's data (`_routeParams`, Java RouteParamsData).
+     * Expressions read it as `${'$'}{route.customerId}`; replaced by every fragment that draws a view.
+     */
+    var routeScope: Map<String, Any?> = emptyMap()
+
+    /**
+     * The trail of the view on display: one `{route, label?, kind}` per level of the path navigated
+     * (`_trail` in the view fragment's data, Java RouteTrail); drawn as the page's breadcrumb by
+     * [io.mateu.ijp.ui.PageChrome]. Replaced by every fragment that draws a view.
+     */
+    var trail: JsonNode? = null
     var currentConsumedRoute: String = ""
     var currentServerSideType: String = ""
 
@@ -110,6 +124,7 @@ class AppContext(val session: AppSession) {
         currentComponentState[fieldId] = value
         markUserEdit()
         refreshLiveLabels()
+        refreshLiveActions()
         // Rules react to edits (conditional visibility/disabling); re-render only on real changes.
         if (applyRules()) rerenderCurrentForm()
         // @AutoSave: fire the configured action once the user has been idle for the debounce window.
@@ -133,6 +148,47 @@ class AppContext(val session: AppSession) {
         liveLabels.removeAll { it.get() == null }
         liveLabels.add(java.lang.ref.WeakReference(button))
     }
+
+    /**
+     * Controls drawn from an action tree (design/backoffice-components.md §B): their `visibleWhen` /
+     * `enabledWhen` / `disabledReason` follow the state as the user edits and selects rows, like the
+     * web's re-render. Each entry re-evaluates itself; weakly held — a re-rendered screen drops them.
+     */
+    private val liveActions = ArrayList<java.lang.ref.WeakReference<javax.swing.JComponent>>()
+
+    /** Client property of a live action control holding its refresh. */
+    private val LIVE_ACTION_REFRESH = "mateu.liveActionRefresh"
+
+    fun registerLiveAction(component: javax.swing.JComponent, refresh: () -> Unit) {
+        component.putClientProperty(LIVE_ACTION_REFRESH, refresh)
+        liveActions.removeAll { it.get() == null }
+        liveActions.add(java.lang.ref.WeakReference(component))
+        refresh()
+    }
+
+    /** Re-evaluates every live action control (an edit, a selection change). */
+    fun refreshLiveActions() {
+        if (liveActions.isEmpty()) return
+        liveActions.removeAll { ref ->
+            val c = ref.get() ?: return@removeAll true
+            @Suppress("UNCHECKED_CAST")
+            val refresh = c.getClientProperty(LIVE_ACTION_REFRESH) as? () -> Unit ?: return@removeAll true
+            refresh()
+            false
+        }
+    }
+
+    /**
+     * What an action's expressions see right now (§B scope): the screen's live state, the app
+     * state and the selected rows — those of [listingId] when the button belongs to a listing.
+     */
+    fun actionScope(listingId: String? = null, data: Any? = null): io.mateu.ijp.ui.ActionTree.Scope =
+        io.mateu.ijp.ui.ActionTree.Scope(
+            state = currentComponentState,
+            data = data,
+            appState = appState,
+            selection = io.mateu.ijp.ui.ActionTree.selectionOf(currentComponentState, listingId),
+        )
 
     private fun refreshLiveLabels() {
         if (liveLabels.isEmpty()) return
@@ -197,9 +253,9 @@ class AppContext(val session: AppSession) {
     }
 
     /** Claim [buttons] for the native host toolbar; false → the renderer keeps them inline. */
-    fun publishToolbar(buttons: List<JsonNode>): Boolean {
+    fun publishToolbar(buttons: List<JsonNode>, listingId: String? = null): Boolean {
         if (!nativeToolbarHost) return false
-        val specs = ToolbarSpecs.of(buttons) { jsonToParams(it) }
+        val specs = ToolbarSpecs.of(buttons, listingId) { jsonToParams(it) }
         // Idempotent: an in-place re-render of the same view (state-only update, validation error)
         // republishes the same buttons — replace, don't accumulate.
         viewActions.removeAll(specs)
@@ -493,8 +549,11 @@ class AppContext(val session: AppSession) {
         actionId: String,
         parameters: Map<String, Any?>?,
         silent: Boolean = false,
+        origin: io.mateu.ijp.api.ActionOrigin? = null,
         onDone: ((Boolean) -> Unit)? = null,
     ) {
+        // where it came from (RunActionRqDto.origin): the caller's say, else silent = a trigger
+        val told = io.mateu.ijp.api.ActionOrigin.defaultFor(origin, silent)
         if (contentPane == null || disposed) { onDone?.invoke(false); return }
 
         // A blocking task covers this view: nothing the user presses (a toolbar button outside the
@@ -613,12 +672,12 @@ class AppContext(val session: AppSession) {
             // session's task center (platform tasks), which outlives this view
             val taskIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
             val streamRoute = currentRoute
-            val retry: () -> Unit = { runAction(actionId, parameters, silent) }
+            val retry: () -> Unit = { runAction(actionId, parameters, silent, origin) }
             background(
                 work = {
                     apiClient.runActionStream(
                         currentRoute, currentConsumedRoute, actionId, serverSideType,
-                        currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome,
+                        currentComponentId, currentComponentState, appState, parameters ?: emptyMap(), embeddedChrome, told,
                     ) { increment ->
                         val reported = ProgressTasks.commandsOf(increment)
                         reported.forEach { taskIds.add(it.taskId) }
@@ -654,11 +713,17 @@ class AppContext(val session: AppSession) {
         val rqConsumedRoute = currentConsumedRoute
         val rqComponentId = currentComponentId
         val rqState = HashMap(currentComponentState)
+        // @Action(offline = QUEUE) on a UI that works offline: the first attempt already carries the
+        // key a queued retry sends, and a failure to reach the server keeps it in the offline log
+        val queue = (apiClient.offline as? io.mateu.ijp.offline.OwnerBoundOffline)?.takeIf { screen.isQueued(actionId) && it.canQueue() }
+        val idempotencyKey = queue?.let { java.util.UUID.randomUUID().toString() }
+        val rqAppState = HashMap(appState)
         background(
             work = {
                 apiClient.runAction(
                     rqRoute, rqConsumedRoute, actionId, serverSideType,
-                    rqComponentId, rqState, appState, parameters ?: emptyMap(), embeddedChrome,
+                    rqComponentId, rqState, rqAppState, parameters ?: emptyMap(), embeddedChrome, told,
+                    idempotencyKey = idempotencyKey,
                 )
             },
             onOk = { increment ->
@@ -677,6 +742,21 @@ class AppContext(val session: AppSession) {
                 }
             },
             onErr = {
+                val kind = io.mateu.ijp.offline.Failures.classify(it).kind
+                if (queue != null && idempotencyKey != null && (kind == "offline" || kind == "timeout")) {
+                    val request = linkedMapOf<String, Any?>(
+                        "route" to rqRoute, "consumedRoute" to rqConsumedRoute, "actionId" to actionId,
+                        "serverSideType" to serverSideType, "initiatorComponentId" to rqComponentId,
+                        "componentState" to rqState, "appState" to rqAppState, "parameters" to (parameters ?: emptyMap<String, Any?>()),
+                    )
+                    val label = listOfNotNull(lastWindowTitle?.takeIf { t -> t.isNotBlank() }, screen.labelOf(actionId)).joinToString(" · ").ifBlank { actionId }
+                    val kept = runCatching { queue.enqueueAction(request, idempotencyKey, label) }.getOrDefault(false)
+                    val texts = queue.current?.session?.texts ?: io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())
+                    if (kept) showMessage(texts["actionQueued"], "warning") else showError(texts["actionNotKept"])
+                    contentPane?.let { pane -> if (kept) io.mateu.ijp.ui.announce(pane, texts["actionQueued"]) }
+                    onDone?.invoke(false)
+                    return@background
+                }
                 if (silent) println("[Mateu] action '$actionId' failed: ${it.message}")
                 else showError("Action failed: ${it.message}")
                 onDone?.invoke(false)
@@ -700,15 +780,18 @@ class AppContext(val session: AppSession) {
         // the call's own parameters (a kanban move's _cardId/_toColumnId and the moved card's item)
         // sit over the state its templates read — the proxied leg merges them the same way server-side
         val callState = HashMap<String, Any?>(currentComponentState).apply { putAll(parameters.orEmpty()) }
-        val ctx = mapOf<String, Any?>("state" to callState, "appState" to appState)
+        val ctx = mapOf<String, Any?>("state" to callState, "appState" to appState, "route" to routeScope)
         background(
             work = {
                 // SAMPLE mode: a sampled source is neither fetched nor proxied — a read answers with a
                 // copy of the sample, a write succeeds with null (nothing persisted, nothing to merge).
                 val sampled = session.sources.sampledResponse(source)
+                val resolvedSource = session.sources.resolveRestSource(source)
+                val offlineCall = io.mateu.ijp.ui.RestFetch.restCall(source, resolvedSource,
+                    resolvedSource.text("method").ifBlank { "GET" }.uppercase(), ctx, session.sources)
                 if (sampled != null) {
                     sampled
-                } else if (session.sources.viaProxy(source)) {
+                } else apiClient.interceptRest(offlineCall) { if (session.sources.viaProxy(source)) {
                     // Proxy mode: route through the Mateu server (no CORS, secrets injected
                     // server-side) via the reserved __restfetch__ action. The __restdata__
                     // (screen-load) id resolves the class @RestData source; any other id is a
@@ -731,7 +814,7 @@ class AppContext(val session: AppSession) {
                     // A registered client-side auth provider supplies dynamic headers (merged last).
                     headers.putAll(io.mateu.ijp.ui.RestFetch.authHeaders(url, method))
                     apiClient.fetchExternal(url, method, headers, body)
-                }
+                } }
             },
             onOk = { json ->
                 // resultPath: a string (possibly empty = whole response) merges into the state;
@@ -757,11 +840,43 @@ class AppContext(val session: AppSession) {
                 onDone?.invoke(true)
             },
             onErr = {
-                if (silentErrors) println("[Mateu] rest action failed: ${it.message}")
-                else showMessage("Request failed", "error")
+                val refused = it as? io.mateu.ijp.api.ServiceRestException
+                when {
+                    silentErrors -> println("[Mateu] rest action failed: ${it.message}")
+                    // a validation answer naming the form's fields marks them, like a client-side one
+                    actionId != "__restdata__" && refused != null && showServiceFieldErrors(refused.fieldErrors) -> {}
+                    refused != null -> showMessage(refused.message ?: "Request failed", "error")
+                    else -> showMessage("Request failed", "error")
+                }
                 onDone?.invoke(false)
             },
         )
+    }
+
+    /**
+     * A service refused a write naming fields (its problem+json): each lands on the form field it
+     * names ([io.mateu.ijp.api.ServiceErrors.fieldTarget]), the form is re-drawn with the messages,
+     * the user is told and the focus goes to the first. False when there is nothing to show.
+     */
+    private fun showServiceFieldErrors(fieldErrors: Map<String, String>): Boolean {
+        if (fieldErrors.isEmpty()) return false
+        val ids = currentComponentState.keys + fieldAttributes.keys
+        val placed = LinkedHashMap<String, String>()
+        val unplaced = ArrayList<String>()
+        for ((name, message) in fieldErrors) {
+            val id = io.mateu.ijp.api.ServiceErrors.fieldTarget(name, ids)
+            if (id != null) placed[id] = message else unplaced += "$name: $message"
+        }
+        val summary = (placed.entries.map { "${it.key}: ${it.value}" } + unplaced).joinToString("; ")
+        if (placed.isNotEmpty()) {
+            currentFieldErrors.clear()
+            currentFieldErrors.putAll(placed)
+            rerenderCurrentForm()
+        }
+        showMessage(summary, "warning", "There are validation errors")
+        contentPane?.let { io.mateu.ijp.ui.announce(it, "There are validation errors. $summary") }
+        placed.keys.firstOrNull()?.let { focusFirstInvalidField(it) }
+        return true
     }
 
     /**
@@ -770,7 +885,7 @@ class AppContext(val session: AppSession) {
      * view's title — its editor tab — follows it ([WindowTitle]).
      */
     private fun followPageTitle() {
-        WindowTitle.resolved(lastContent, currentComponentState)?.let { if (it != lastWindowTitle) setWindowTitle(it) }
+        WindowTitle.resolved(lastContent, currentComponentState, routeScope)?.let { if (it != lastWindowTitle) setWindowTitle(it) }
     }
 
     /**
@@ -792,7 +907,10 @@ class AppContext(val session: AppSession) {
         val failure = increment.path("appData").path("_restfetchError")
         if (!failure.isMissingNode && !failure.isNull) {
             val status = failure.path("status").asInt(0)
-            throw IllegalStateException("The request failed" + if (status > 0) " (HTTP $status)" else "")
+            val detail = failure.path("detail").takeIf { it.isTextual && it.asText().isNotBlank() }?.asText()
+            val fields = LinkedHashMap<String, String>()
+            failure.path("fieldErrors").properties().forEach { (k, v) -> if (v.isTextual && v.asText().isNotBlank()) fields[k] = v.asText() }
+            throw io.mateu.ijp.api.ServiceRestException(status, detail, fields)
         }
         return increment.path("appData").path("_restfetch")
     }
@@ -836,14 +954,13 @@ class AppContext(val session: AppSession) {
     private fun focusFirstInvalidField(fieldId: String?) {
         if (fieldId == null) return
         val root = contentPane ?: return
-        fun find(c: java.awt.Container): JComponent? {
-            for (child in c.components) {
-                if (child is JComponent && child.getClientProperty("mateu.fieldId") == fieldId) return child
-                if (child is java.awt.Container) find(child)?.let { return it }
-            }
-            return null
+        // A field in a tab that is not selected (at any depth), in a collapsed panel or in a folded
+        // foldout panel: unfold it, select every tab on the way and open the panels, outermost
+        // first, then focus it.
+        io.mateu.ijp.ui.RevealInvalid.locate(root) { it.getClientProperty("mateu.fieldId") == fieldId }?.let {
+            io.mateu.ijp.ui.RevealInvalid.reveal(it)
+            javax.swing.SwingUtilities.invokeLater { it.requestFocusInWindow() }
         }
-        find(root)?.let { javax.swing.SwingUtilities.invokeLater { it.requestFocusInWindow() } }
     }
 
     private fun registerShortcutActions(actionNodes: JsonNode) {
@@ -861,7 +978,7 @@ class AppContext(val session: AppSession) {
             if (id.isBlank()) continue
             val action = object : com.intellij.openapi.actionSystem.AnAction() {
                 override fun actionPerformed(e: com.intellij.openapi.actionSystem.AnActionEvent) {
-                    runAction(id, null)
+                    runAction(id, null, origin = io.mateu.ijp.api.ActionOrigin.SHORTCUT)
                 }
             }
             action.registerCustomShortcutSet(
@@ -930,6 +1047,8 @@ class AppContext(val session: AppSession) {
 
         val fragments = increment.path("fragments")
         if (fragments.isArray) for (fragment in fragments) applyFragment(fragment)
+        // a state-only answer re-renders nothing: the §B controls still follow it
+        if (fragments.isArray && !fragments.isEmpty) SwingUtilities.invokeLater { refreshLiveActions() }
 
         // Messages are semantics (MessageDto: severity, persistence, actions, key): the host shows
         // them as IDE notifications. Their actions — Undo among them (style `undo`) — run on THIS
@@ -991,6 +1110,13 @@ class AppContext(val session: AppSession) {
         val component = fragment.path("component")
         val state = fragment.path("state")
         val data = fragment.path("data")
+        // a fragment that draws a view (not an overlay) brings the route scope of the route it answers
+        if (!component.isMissingNode && !component.isNull && !action.equals("Add", ignoreCase = true)) {
+            val params = data.path(Expressions.ROUTE_PARAMS_KEY)
+            @Suppress("UNCHECKED_CAST")
+            routeScope = if (params.isObject) mapper.convertValue(params, Map::class.java) as Map<String, Any?> else emptyMap()
+            trail = data.path(io.mateu.ijp.ui.TrailCrumbs.KEY).takeIf { it.isArray }
+        }
 
         // The app shell carries the REST source catalogue (AppDto.restSources); register it so a
         // surface that references a source by `ref` can resolve it (top-level App, or the App child
@@ -1293,10 +1419,70 @@ class AppContext(val session: AppSession) {
 
     /** Opens a route the way a server NavigateTo does (also the page header's previous/next
      *  record links). */
+    /**
+     * What this view's `[actionId]` request would carry, read NOW (route, consumed route, the
+     * server-side type it is aimed at, the initiator, the state, the app state): a remembered
+     * collection asks its own search for another page with it after the view moved on.
+     */
+    data class RequestSnapshot(
+        val route: String, val consumedRoute: String, val serverSideType: String, val componentId: String,
+        val state: Map<String, Any?>, val appState: Map<String, Any?>, val embeddedChrome: String?,
+    )
+
+    fun requestSnapshot(actionId: String): RequestSnapshot = RequestSnapshot(
+        currentRoute, currentConsumedRoute,
+        ActionTargets.of(
+            screen.bubbles(actionId), currentServerSideType, currentRoute,
+            orchestratorServerSideType, orchestratorComponentRoute, navigationServerSideType,
+        ),
+        currentComponentId, HashMap(currentComponentState), HashMap(appState), embeddedChrome,
+    )
+
+    /** Whether a record this view opens REPLACES it (no host opens it in a tab of its own). */
+    val opensRecordsInPlace: Boolean
+        get() = detailOpener == null && !(nativeToolbarHost && session.openViewHandler != null)
+
+    /**
+     * A sideways step (the automatic previous / next record): [route] replaces the record on screen
+     * in THIS view, keeping the consumed route and the target it was navigated with when the route
+     * stays under it (a crud record `/products/2` next to `/products/1`).
+     */
+    fun navigateSideways(route: String) {
+        if (route.isBlank()) return
+        val base = io.mateu.ijp.ui.Sideways.normalizeRoute(currentConsumedRoute)
+        val under = currentConsumedRoute.isNotBlank() && base != "/" &&
+            io.mateu.ijp.ui.Sideways.normalizeRoute(route).startsWith("$base/")
+        SwingUtilities.invokeLater {
+            if (under) navigate(route, currentConsumedRoute, navigationServerSideType.ifBlank { null }, "")
+            else navigate(route, "", null, "")
+        }
+    }
+
     /** Opens [href] in THIS view, whatever hosts it (a Collection Detail list opening its record beside it). */
     fun navigateInPlace(href: String) {
         if (href.isBlank()) return
         SwingUtilities.invokeLater { navigate(href, "", null, "") }
+    }
+
+    /**
+     * Before a navigation the user asked for (the breadcrumb's level switcher): when it replaces this
+     * view and a tracked form holds unsaved changes, ask first — same dialog as a Cancel. True = go on.
+     */
+    fun confirmLeaveIfDirty(): Boolean {
+        if (!(trackDirty && dirty) || !opensRecordsInPlace) return true
+        val choice = JOptionPane.showOptionDialog(
+            contentPane,
+            "There are unsaved changes. Discard them?",
+            "Unsaved Changes",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE,
+            null,
+            arrayOf("Discard changes", "Keep editing"),
+            "Keep editing",
+        )
+        if (choice != JOptionPane.YES_OPTION) return false
+        setDirtyState(false)
+        return true
     }
 
     fun openRoute(href: String) {
@@ -1637,7 +1823,7 @@ class AppContext(val session: AppSession) {
                 } else {
                     emptyMap()
                 }
-                SwingUtilities.invokeLater { runAction(actionId, params, silent = true) }
+                SwingUtilities.invokeLater { runAction(actionId, params, silent = true, origin = io.mateu.ijp.api.ActionOrigin.EVENT) }
             }
         }
     }

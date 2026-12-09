@@ -68,6 +68,11 @@ public static partial class MateuExtensions
         services.AddSingleton(sp =>
         {
             MateuLogging.UseLoggerFactory(sp.GetService<ILoggerFactory>());
+            // The app's pinned UI language (MateuOptions.Locale / MATEU_LOCALE; Java: mateu.locale):
+            // resolved once — an invalid value is ignored with one warning.
+            var pinnedLocale = PinnedLocale.Resolve(options.Locale, out var localeRejected);
+            if (localeRejected is not null)
+                sp.GetService<ILoggerFactory>()?.CreateLogger("Mateu").LogWarning("{Message}", localeRejected);
             var accessor = sp.GetRequiredService<IHttpContextAccessor>();
             var secretsProvider = sp.GetService<ISecretsProvider>();
             Func<string, string?>? secrets = options.Secrets
@@ -81,6 +86,7 @@ public static partial class MateuExtensions
                     ? new Mateu.Core.Push.ExpoPushSender(ExpoHttp, options.ExpoPushUrl,
                         options.ExpoPushAccessToken ?? System.Environment.GetEnvironmentVariable("MATEU_PUSH_EXPO_ACCESS_TOKEN"))
                     : null);
+            if (!string.IsNullOrWhiteSpace(options.StepUpSecret)) StepUpTokens.Secret = options.StepUpSecret;
             var handler = new SyncHandler(
                 registry,
                 sp.GetService<ITranslator>(),
@@ -91,11 +97,11 @@ public static partial class MateuExtensions
                 restSources: options.Environment is { } environment
                     ? new RestSourceRegistry(registry, environment: environment)
                     : null,
-                // The request's locale (first Accept-Language tag): the UI language when the app's
-                // ITranslator names none, and what ${i18n.…} expressions resolve for.
-                locale: () => accessor.HttpContext is { } ctx
-                    ? TranslationRegistry.AcceptLanguage(ctx.Request.Headers.AcceptLanguage.ToString())
-                    : null)
+                // The request's locale (the pinned MateuOptions.Locale, else the first Accept-Language
+                // tag): the UI language when the app's ITranslator names none, and what ${i18n.…}
+                // expressions resolve for.
+                locale: () => PinnedLocale.Of(pinnedLocale,
+                    accessor.HttpContext?.Request.Headers.AcceptLanguage.ToString()))
             {
                 MockSources = options.MockSources,
                 // the sidecar's authoring tools call __validate__ over the sync endpoint of an
@@ -111,6 +117,10 @@ public static partial class MateuExtensions
                 // Uploads: Mateu ships no storage — every IFileStorage the app registers as a service
                 // receives the files of [FileUpload] fields (none → the data-URI fallback).
                 Uploads = UploadsOf(sp, options, accessor),
+                // Multilingual fields: Mateu ships no translation service — an ITextTranslator the
+                // app registers translates them; ILanguagesSupplier / Languages name their languages.
+                Multilingual = new Mateu.Core.MultilingualSupport(sp.GetServices<ITextTranslator>(),
+                    sp.GetServices<ILanguagesSupplier>(), options.Languages),
                 // Server-side micro frontend resolution (Resolve.Server, content slots): every
                 // collaborator is the app's service when it registers one, Mateu's own otherwise.
                 RequestHeader = name => accessor.HttpContext is { } ctx
@@ -130,6 +140,11 @@ public static partial class MateuExtensions
                 PushSender = pushSender,
                 PushTokenStore = sp.GetService<IPushTokenStore>(),
                 PresenceStore = sp.GetService<IPresenceStore>() ?? Presence.DefaultStore,
+                // saved listing views: the app's ISavedViewStore, else Mateu's in-memory one
+                SavedViewStore = sp.GetService<ISavedViewStore>() ?? SavedViewsDefault(),
+                SavedViewsServerStorage = !string.Equals(options.SavedViewsStorage, "browser", StringComparison.OrdinalIgnoreCase),
+                // step-up ([StepUp]): the app's providers, then Mateu's TOTP over its ITotpSecrets
+                StepUpProviders = StepUpProvidersOf(sp),
                 // the header's user menu: only for a caller the access checks know by name; the
                 // app's IUserProfileSupplier services first, else HttpContext.User's claims
                 SignedInUser = () => accessor.HttpContext is { } ctx
@@ -144,20 +159,58 @@ public static partial class MateuExtensions
         return services;
     }
 
+    /// <summary>The app's IStepUpProvider services, then — when it registers an ITotpSecrets and no
+    /// totp provider of its own — Mateu's TOTP provider.</summary>
+    private static IReadOnlyList<IStepUpProvider> StepUpProvidersOf(IServiceProvider sp)
+    {
+        var providers = sp.GetServices<IStepUpProvider>().ToList();
+        if (providers.All(p => p.Method != TotpStepUpProvider.MethodName) && sp.GetService<ITotpSecrets>() is { } secrets)
+            providers.Add(new TotpStepUpProvider(secrets));
+        return providers;
+    }
+
     /// <summary>The client Mateu's Expo sender posts with.</summary>
     private static readonly HttpClient ExpoHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     /// <summary>Mateu's in-memory inbox store, one per process (shared by every mount).</summary>
     private static readonly InMemoryInboxStore DefaultInboxStore = new();
 
+    private static int savedViewsWarned;
+
+    /// <summary>Mateu's in-memory saved views store, warning once that it is lost on restart.</summary>
+    private static ISavedViewStore SavedViewsDefault()
+    {
+        if (Interlocked.Exchange(ref savedViewsWarned, 1) == 0)
+            Console.Error.WriteLine("warn: Mateu: saved listing views are kept in memory and are lost on restart —"
+                + " register an ISavedViewStore service to keep them, or set MateuOptions.SavedViewsStorage = \"browser\"");
+        return SavedViews.DefaultStore;
+    }
+
     /// <summary>The client the server-side micro frontend resolution calls remotes with (each call
     /// has its own deadline; this is only the outer bound).</summary>
     private static readonly HttpClient MicroFrontendHttp = new() { Timeout = TimeSpan.FromSeconds(30) };
 
+    /// <summary>The remotes the settings declare (<c>mateu.remotes=a,b</c> + <c>mateu.remotes.&lt;id&gt;.*</c>
+    /// in the app's configuration, else their environment twins <c>MATEU_REMOTES</c>,
+    /// <c>MATEU_REMOTES_&lt;ID&gt;_BASE_URL</c>…), then <see cref="MateuOptions.Remotes"/>, which wins
+    /// on the same id (Java: DefaultRemoteRegistry over MateuSettings).</summary>
+    internal static IEnumerable<RemoteDescriptor> ConfiguredRemotes(IServiceProvider sp, MateuOptions options)
+    {
+        var configuration = sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+        string? Setting(string key)
+        {
+            var value = configuration?[key] ?? configuration?[key.Replace('.', ':')]
+                        ?? Environment.GetEnvironmentVariable(Mateu.Core.MicroFrontends.DefaultRemoteRegistry.EnvNameOf(key));
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
+        return Mateu.Core.MicroFrontends.DefaultRemoteRegistry.FromSettings(Setting).Concat(options.Remotes);
+    }
+
     private static Mateu.Core.MicroFrontends.MicroFrontendServerResolver MicroFrontendResolverOf(
         IServiceProvider sp, MateuOptions options) => new(
         sp.GetService<IRemoteRegistry>()
-            ?? new Mateu.Core.MicroFrontends.DefaultRemoteRegistry(sp.GetServices<IRemoteCatalogSupplier>(), options.Remotes),
+            ?? new Mateu.Core.MicroFrontends.DefaultRemoteRegistry(sp.GetServices<IRemoteCatalogSupplier>(),
+                ConfiguredRemotes(sp, options)),
         MicroFrontendHttp,
         sp.GetService<IFragmentCacheStore>() ?? new Mateu.Core.MicroFrontends.InMemoryFragmentCacheStore(),
         new Mateu.Core.MicroFrontends.RemoteIdentityStrategies(sp.GetServices<IRemoteIdentityStrategy>()),
@@ -184,7 +237,7 @@ public static partial class MateuExtensions
 
     /// <summary>Maps the Mateu endpoints at <paramref name="baseUrl"/> (the mount; "" = the root).
     /// With <paramref name="ui"/> — the <c>static/</c> folder of the <c>io.mateu:mateu-vaadin</c> (or
-    /// <c>mateu-redwood</c>) jar, or the jar itself; default: the <c>MATEU_UI</c> environment variable —
+    /// <c>mateu-vaadin-aura</c>, <c>mateu-redwood</c>, <c>mateu-primer</c>, <c>mateu-ui5</c>, <c>mateu-slds</c>) jar, or the jar itself; default: the <c>MATEU_UI</c> environment variable —
     /// the server also serves that web renderer's page, like a Java app does: the page answers the
     /// mount and every deep link under it, the renderer's assets are served at the origin root, and
     /// nothing under <c>/mateu</c> is ever answered with the page. The app's own endpoints keep
@@ -491,7 +544,10 @@ public static partial class MateuExtensions
         var mobileApp = MobileManifest.AppTypeOf(registry, baseUrl)?.GetCustomAttribute<MobileAppAttribute>();
         var publicBaseOption = app.Services.GetService<MateuOptions>()?.PublicBasePath;
         // the ways to sign in the web clients offer (<meta name="mateu-auth">), then the PWA's head
-        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(html, signIn, mobileApp), publicBase + prefix,
+        // the app's default colour scheme (<meta name="mateu-color-scheme">), ahead of the theme script
+        var colorScheme = ColorSchemes.Of(MobileManifest.AppTypeOf(registry, baseUrl),
+            MobileManifest.AppTypeOf(registry, baseUrl) is null ? app.Services.GetService<SyncHandler>()?.MountShell(baseUrl) : null);
+        string PwaHead(string html, string publicBase) => Pwa.Served(SignInProviders.Head(ColorSchemes.Head(html, colorScheme), signIn, mobileApp), publicBase + prefix,
             MobileManifest.Derive(MobileManifest.AppTypeOf(registry, baseUrl),
                 app.Services.GetService<SyncHandler>()?.MountShell(baseUrl)), versionSkew?.BuildId, pwaOption, publicBase);
         app.Use(async (ctx, next) =>
@@ -552,6 +608,8 @@ public static partial class MateuExtensions
     {
         // the PWA's files are its endpoint's alone: never a renderer file, never the page
         if (Pwa.IsEndpoint(path)) return null;
+        // the renderer's page for a CDN (no backend fills it): never served by a backend
+        if (path == "/" + UiPage.DeployablePage) return null;
         if (path != "/" && UiPage.IsAsset(path))
         {
             // an empty segment (/assets//x.js) is not the file's name: one file, one address

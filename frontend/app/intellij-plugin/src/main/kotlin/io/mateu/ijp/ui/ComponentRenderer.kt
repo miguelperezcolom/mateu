@@ -30,6 +30,20 @@ class ComponentRenderer(val ctx: AppContext) {
     }
 
     /**
+     * Route keys of the tabs holding the strip being rendered, outermost first (a holding tab
+     * without a key is kept as null and skipped by [TabPaths]). Tab bodies render synchronously, so a
+     * stack is enough — the IntelliJ twin of libs/mateu `withinTabKey`/`enclosingTabKeys`.
+     */
+    private val tabKeyScope = ArrayList<String?>()
+
+    fun enclosingTabKeys(): List<String> = tabKeyScope.filterNotNull()
+
+    fun <T> withinTabKey(key: String?, render: () -> T): T {
+        tabKeyScope.add(key?.takeIf { it.isNotEmpty() })
+        try { return render() } finally { tabKeyScope.removeAt(tabKeyScope.size - 1) }
+    }
+
+    /**
      * Inside the list slot of a Collection Detail page (`collection-detail-list`, laid out by
      * PageTemplates): the collection beside the selected record. Its listing is the COLLECTION's —
      * it does not read the record (the artist's `name` filtered the artists down to that one) and
@@ -84,7 +98,7 @@ class ComponentRenderer(val ctx: AppContext) {
             // without it the counter demo showed the literal "${'$'}{state.count}".
             "Text" -> io.mateu.ijp.state.Expressions.interpolate(
                 metadata.text("text"),
-                mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState),
+                mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope),
             ).let { text -> if (wrapsAsParagraph(metadata)) paragraph(text, metadata.text("size")) else
                 JBLabel(plain(text)).also { label ->
                 // IJ-11: a Text in an h1–h6 container is a HEADING (a wizard's title arrives as an
@@ -234,7 +248,7 @@ class ComponentRenderer(val ctx: AppContext) {
     private fun withInterpolated(metadata: JsonNode, vararg keys: String): JsonNode {
         val obj = metadata as? com.fasterxml.jackson.databind.node.ObjectNode ?: return metadata
         if (keys.none { obj.path(it).isTextual && obj.path(it).asText().contains("\${") }) return metadata
-        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
         val copy = obj.deepCopy()
         for (k in keys) if (copy.path(k).isTextual) copy.put(k, io.mateu.ijp.state.Expressions.interpolate(copy.path(k).asText(), exprCtx))
         return copy

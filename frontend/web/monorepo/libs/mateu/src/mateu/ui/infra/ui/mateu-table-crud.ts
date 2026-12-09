@@ -11,15 +11,24 @@ import './mateu-filter-bar'
 import './mateu-column-chooser'
 import type { ColumnChooserEntry } from './mateu-column-chooser'
 import './mateu-content-header'
-import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs } from '../columnPrefsStore.ts'
-import { defaultView } from '../savedViewsStore.ts'
+import { ColumnLike, applyColumnPrefs, isProtectedColumn, readColumnPrefs, writeColumnPrefs } from '../columnPrefsStore.ts'
+import { defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded } from '../savedViewsStore.ts'
 import { interpolate, templateResolver } from './interpolation'
-import { fetchExternalPage, fetchExternalRows, pageOf } from '@infra/http/externalOptions.ts'
+import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
+import { interceptRestSource } from '@infra/http/restInterceptor.ts'
 import { filterExternalRows, sortExternalRows } from '@infra/http/restRowFilters.ts'
-import { rowRouteFields, leaveToRoute } from '@infra/ui/rowRoute.ts'
-import { rowOpenTargetOf } from '@infra/ui/rowOpen.ts'
+import { rowRouteFields, leaveToRoute, navigateToRoute } from '@infra/ui/rowRoute.ts'
+import { shellRouteTrail, trailOf, pathOfPage, navigateLikeMenu, type Crumb } from '@infra/ui/breadcrumbTrail.ts'
+import { switchableLevels } from '@infra/ui/levelSwitcher.ts'
+import '@infra/ui/mateu-level-switcher.ts'
+import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
+import { isInsideMicroFrontend } from '@infra/ui/embeddedChrome.ts'
+import { rowOpenTargetOf, rowOpens } from '@infra/ui/rowOpen.ts'
+import { ancestorKeysOf, treeKeyEffect, visibleNodes, type TreeRow } from '@infra/ui/tree/datasetTree.ts'
+import { rememberOpenedRow, takeOpenedRow } from '@infra/ui/tree/openedRowFocus.ts'
 import { sameSort, sortAfterChange, sortOfGrid } from './gridSort'
 import { isSampled, totalPathOf, viaProxy } from '@infra/http/restSourceCatalogue.ts'
+import { readsRouteScope } from '@infra/http/routeScope.ts'
 import './mateu-pagination'
 import './mateu-card-list'
 import Crud from "@mateu/shared/apiClients/dtos/componentmetadata/Crud";
@@ -28,6 +37,9 @@ import { notify as showToast } from "@application/Notifier.ts";
 import { proxiedFailureOf, restFailureDuration, restFailureText } from "@infra/http/restFailure.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { isButtonGroup, toolbarGroupComponent } from "@infra/ui/renderers/buttonRenderer.ts";
+import { actionState, type ActionScope } from "@infra/ui/actionTree.ts";
+import { ActionBarFit, actionScopeOf, barOverflows, columnActionNode, runActionItem } from "@infra/ui/actionBar.ts";
+import { actionMenuTemplate } from "@infra/ui/mateu-action-menu.ts";
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { ListingData } from "@mateu/shared/apiClients/dtos/ListingData.ts";
@@ -50,10 +62,16 @@ import { sortDirectionOf } from '@infra/ui/sortDirection.ts';
 import { isListingOwnLoad } from '@infra/http/localRequests.ts';
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { showsPreSearch } from '@infra/ui/listingPreSearch.ts'
+import { defaultPageSize, effectivePageSize, pageSizeOptions, pageSizeUrlParam } from '@infra/ui/listingControls.ts'
 import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
 import { keyed } from 'lit/directives/keyed.js'
+import { collectionKeyOf, hasRestore, PageLoader, registerPageLoader, rememberOpening, takeRestore } from '@infra/ui/collectionMemory.ts'
+import { fetchedPageOf, focusOpenedRow, ListingSnapshot, rememberedPageOf, rowOfRoute, scrollerOf } from '@infra/ui/collectionOpening.ts'
+import { listingSearchOf, pageSearchKey, searchPage } from '@infra/ui/listingSearches.ts'
+import { currentRoute } from '@infra/ui/rowRoute.ts'
+import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 /**
  * A card's picture, one <img> per address: re-rendered with another row (a new search, the next
@@ -67,10 +85,11 @@ const cardImage = (src: unknown, alt: string) => {
 
 
 /**
- * The row of the search field and the column chooser, in every way a listing is painted. The box
- * around it clips (overflow: hidden, for its rounded border) and a focused search field's ring is
- * drawn 2px outside the field, so the row keeps 3px of room on every side — one place for all the
- * variants, or the ring is whole in one and cut in the next. The chooser stretches to the row and
+ * The row of the search field and the column chooser, in every way a listing is painted. Its
+ * edges are the TABLE's: the search bar starts where the table starts and the chooser ends where it
+ * ends (a 3px inset to leave room for the focus ring put the bar 3px in from the table — the ring
+ * is drawn INSIDE the bar now, mateu-filter-bar). It keeps 3px above and below — one place for all
+ * the variants. The chooser stretches to the row and
  * takes the search box's own vertical padding (mateu-column-chooser), so it is exactly as tall.
  */
 /**
@@ -79,7 +98,7 @@ const cardImage = (src: unknown, alt: string) => {
  * the Redwood anatomy. The variable is 0 everywhere else (mateu-ux sets it), so nothing moves there.
  */
 const EDGE_GUTTER = 'padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;'
-const FILTER_ROW_STYLE = 'flex-shrink: 0; display: flex; align-items: center; gap: var(--lumo-space-s, 0.5rem); padding: 3px;'
+const FILTER_ROW_STYLE = 'flex-shrink: 0; display: flex; align-items: center; gap: var(--lumo-space-s, 0.5rem); padding-block: 3px;'
 
 /**
  * Whether a listing's search is coming without the user asking: the enclosing component fires
@@ -150,8 +169,28 @@ export class MateuTableCrud extends LitElement {
     @state()
     private availableWidthPx = 1024
 
+    // the toolbar's "More ▾" overflow (actionBar.ts, §B4): as many actions inline as fit
+    private toolbarFit = new ActionBarFit()
+    private toolbarShown = 0
+
     @state()
     private selectedItem: any = null
+
+    /** The tree layout's collapsed groups (keys of datasetTree) — a tree opens fully expanded. */
+    @state()
+    private treeCollapsed: Set<string> = new Set()
+
+    /** Where an opened row is remembered across the page painted again (openedRowFocus). */
+    private get treeFocusScope(): string {
+        // rows that open by ROUTE change the page: the listing is the same one when its route template is
+        const rowRoute = (this.component?.metadata as Crud | undefined)?.rowRoute
+        const where = rowRoute ? 'route:' + rowRoute : ((globalThis as { location?: Location }).location?.pathname ?? '')
+        return where + '#' + (this.id ?? '')
+    }
+
+    /** The tree row holding the roving tab stop (treegrid keyboard pattern). */
+    @state()
+    private treeFocusKey: string | undefined
 
     private resizeObserver?: ResizeObserver
 
@@ -207,6 +246,9 @@ export class MateuTableCrud extends LitElement {
     private renderColumnChooser(): TemplateResult | typeof nothing {
         const entries = this.columnChooserEntries
         if (entries.filter(entry => !entry.protected).length === 0) return nothing
+        // a listing with no column headers at all (a navigation list or tree) has no columns to choose
+        const metadata = this.component?.metadata as Crud | undefined
+        if ((metadata?.columns ?? []).every(c => !(c.metadata as { label?: string } | undefined)?.label)) return nothing
         return html`
             <mateu-column-chooser
                 .columns="${entries}"
@@ -503,10 +545,18 @@ export class MateuTableCrud extends LitElement {
         })
         this.resizeObserver.observe(this)
         this.addEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
+        // a saved view applied in the filter bar wrote this route's column prefs
+        this.addEventListener('column-prefs-changed', this.columnPrefsChangedListener)
         window.addEventListener(URL_CHANGED_EVENT, this.urlChangedListener)
         window.addEventListener('popstate', this._onPopState)
+        // a row of this listing opened (by its route, or by the `view` action): remembered for Back
+        // and for the record's automatic previous / next (navigation in depth §5–§6)
+        this.addEventListener('route-changed', this._onRowRoute)
+        this.addEventListener('action-requested', this._onRowAction)
         registerListing(this)
     }
+
+    columnPrefsChangedListener = () => { this._columnPrefsRevision++ }
 
     // the URL moved under this listing: updated() compares it with the one it applied
     urlChangedListener = () => this.requestUpdate()
@@ -517,12 +567,15 @@ export class MateuTableCrud extends LitElement {
 
     disconnectedCallback() {
         super.disconnectedCallback()
+        this.removeEventListener('column-prefs-changed', this.columnPrefsChangedListener)
         clearTimeout(this.loadingTimer)
         window.removeEventListener('resize', this.windowResizeListener)
         this.resizeObserver?.disconnect()
         this.removeEventListener(SELECTION_CHANGED_EVENT, this.selectionChangedListener)
         window.removeEventListener(URL_CHANGED_EVENT, this.urlChangedListener)
         window.removeEventListener('popstate', this._onPopState)
+        this.removeEventListener('route-changed', this._onRowRoute)
+        this.removeEventListener('action-requested', this._onRowAction)
         unregisterListing(this)
     }
 
@@ -647,7 +700,7 @@ export class MateuTableCrud extends LitElement {
 
     /** This listing's query keys (bare; prefixed in the URL when another listing owns the bare ones). */
     private _ownKeys(metadata: Crud): string[] {
-        return [...this._filterIds(metadata), 'page', 'sort']
+        return [...this._filterIds(metadata), 'page', 'sort', 'size']
     }
 
     /** Path + this listing's own params: what it compares to tell its URL moved (not another listing's). */
@@ -671,6 +724,10 @@ export class MateuTableCrud extends LitElement {
 
         const page = this.state.page as number | undefined
         if (page && page > 0) values.page = String(page)
+
+        // the size only when it is not the listing's default: a link at the default stays clean
+        const size = pageSizeUrlParam(this.state.size, metadata.pageSize)
+        if (size !== null) values.size = size
 
         const sort = this.state.sort as Array<{fieldId: string, direction: string}> | undefined
         if (sort && sort.length > 0) {
@@ -753,6 +810,13 @@ export class MateuTableCrud extends LitElement {
             }
         }
 
+        // a size the URL names (all digits, clamped): the user's, over the declared default
+        const sizeParam = params.get('size')
+        if (sizeParam !== null && /^\d+$/.test(sizeParam) && Number(sizeParam) > 0) {
+            result.size = effectivePageSize({ url: sizeParam, declared: metadata.pageSize })
+            this._sizePicked = true
+        }
+
         const sortParam = params.get('sort')
         if (sortParam) {
             const sort = sortParam.split(',')
@@ -781,6 +845,40 @@ export class MateuTableCrud extends LitElement {
         this.handleSearchRequested(undefined)
     }
 
+    /** The user picked a page size in the pager: it wins over the declared default (page 0). */
+    pageSizeChanged = (e: CustomEvent) => {
+        const size = Number(e.detail?.size)
+        if (!(size > 0)) return
+        this._sizePicked = true
+        this.state = { ...this.state, size, page: 0 }
+        this.handleSearchRequested(undefined)
+    }
+
+    /** The sizes the pager's picker offers (the standard ones + the declared default + the current). */
+    pageSizeOptions(): number[] {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined
+        return pageSizeOptions(metadata?.pageSize, this.currentPageSize())
+    }
+
+    /** The size this listing asks for now (listingControls.effectivePageSize). */
+    currentPageSize(): number {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined
+        return effectivePageSize(this._pageSizeInputs(metadata))
+    }
+
+    /** What listingControls.effectivePageSize weighs: the pick, the URL, the declaration, the answer. */
+    private _pageSizeInputs(metadata: Crud | undefined) {
+        return {
+            asked: this.state?.size,
+            url: this._urlParams().get('size'),
+            declared: metadata?.pageSize,
+            served: (this.data?.[this.id] as { page?: { pageSize?: number } } | undefined)?.page?.pageSize,
+        }
+    }
+
+    /** The user chose this listing's size (the picker, the URL): an external-REST listing pages by it. */
+    private _sizePicked = false
+
     /**
      * The page size every search of this listing asks for. The pager numbers its pages with the
      * size the listing was served at, so a request for "page 2" without a size is a request for a
@@ -790,12 +888,10 @@ export class MateuTableCrud extends LitElement {
      * init key), so it is taken from the listing's declaration first and never left out.
      */
     private _pageSizeOf(metadata: Crud | undefined): number | undefined {
-        const declared = Number(metadata?.pageSize)
-        if (declared > 0) return declared
-        const asked = Number(this.state?.size)
-        if (asked > 0) return asked
-        const served = Number((this.data?.[this.id] as any)?.page?.pageSize)
-        return served > 0 ? served : undefined
+        // the user's pick (state) > the URL's size > the declared default > the served size > 10
+        // (listingControls.ts, corpus listing-controls.json); nothing at all says: the server's
+        const inputs = this._pageSizeInputs(metadata)
+        return Object.values(inputs).some(v => v != null && v !== '') ? effectivePageSize(inputs) : undefined
     }
 
     handleSearchRequested = (callback: (() => void) | undefined) => {
@@ -849,9 +945,20 @@ export class MateuTableCrud extends LitElement {
                 ...this.cols.map(c => c.id).filter(Boolean),
                 ...this.cols.flatMap(c => [c.captionPath, c.leadingPath, c.tooltipPath]).filter((f): f is string => !!f),
                 ...rowRouteFields(metadata.rowRoute),
+                // whether the row opens at all (a group of a tree answers `viewable: false`)
+                ...(metadata.rowRoute || this.effectiveGridLayout === 'tree' ? ['viewable'] : []),
             ]),
         ]
         const src = metadata.rowsSource!
+        // the route scope this fetch read its url with (see _refetchOnceTheRouteIsKnown)
+        const routeParams = (this.data as Record<string, unknown> | undefined)?.['_routeParams']
+        this._fetchedRouteParams = JSON.stringify(routeParams ?? null)
+        // a source that reads `${route.x}` asked before the page's data (and its route scope) is
+        // here would call a url with a hole in it: it waits for the route scope instead
+        if (routeParams == null && readsRouteScope(src)) {
+            callback?.()
+            return
+        }
         // Proxy mode routes the fetch through the Mateu server (no CORS, secrets injected
         // server-side) via the reserved __restfetch__ action; direct otherwise. Both end in the same
         // shape.
@@ -867,24 +974,29 @@ export class MateuTableCrud extends LitElement {
         // A tree keeps each row's next level under `children` (the source's field map may point it
         // at another response field) — not a column, so it is carried through the projection.
         const childrenId = this.effectiveGridLayout === 'tree' ? 'children' : undefined
-        const pagePromise: Promise<{ rows: Record<string, unknown>[]; total: number | null }> = viaProxy(src)
-            ? new Promise((resolve, reject) => {
-                this.dispatchEvent(new CustomEvent('action-requested', {
-                    detail: {
-                        actionId: '__restfetch__',
-                        parameters: { _sourceKind: 'rows', _sourceId: this.id },
-                        // a failure the server reports (_restfetchError) is a failure, not an empty page
-                        callback: (uiIncrement: any) => {
-                            const failure = proxiedFailureOf(uiIncrement)
-                            if (failure) reject(failure)
-                            else resolve(pageOf(uiIncrement?.appData?.['_restfetch'], src, columnIds, childrenId))
-                        },
-                        callbackonly: true
+        // the proxied leg's answer, as JSON — through the platform's interceptor for a catalogue
+        // source (offline sync answers it from the device's copy, restInterceptor.ts)
+        const proxiedJson = (): Promise<unknown> => new Promise((resolve, reject) => {
+            this.dispatchEvent(new CustomEvent('action-requested', {
+                detail: {
+                    actionId: '__restfetch__',
+                    parameters: { _sourceKind: 'rows', _sourceId: this.id },
+                    // a failure the server reports (_restfetchError) is a failure, not an empty page
+                    callback: (uiIncrement: any) => {
+                        const failure = proxiedFailureOf(uiIncrement)
+                        if (failure) reject(failure)
+                        else resolve(uiIncrement?.appData?.['_restfetch'])
                     },
-                    bubbles: true,
-                    composed: true
-                }))
-            })
+                    callbackonly: true
+                },
+                bubbles: true,
+                composed: true
+            }))
+        })
+        const pagePromise: Promise<{ rows: Record<string, unknown>[]; total: number | null }> = viaProxy(src)
+            ? (src.ref
+                ? interceptRestSource(proxiedCallOf(src, 'GET', this.state as Record<string, unknown>), proxiedJson)
+                : proxiedJson()).then((json) => pageOf(json, src, columnIds, childrenId))
             : serverPaged
                 ? fetchExternalPage(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
                 : fetchExternalRows(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
@@ -912,7 +1024,10 @@ export class MateuTableCrud extends LitElement {
                     ? rows
                     : sortExternalRows(filterExternalRows(rows, columnIds, metadata.filters, this.state),
                         (this.state as { sort?: { fieldId?: string; direction?: string }[] } | undefined)?.sort)
-                const size = metadata.pageSize && metadata.pageSize > 0 ? metadata.pageSize : (filtered.length || 1)
+                // the user's size (picker / URL), else the declared one, else every row on one page
+                const picked = Number(this.state?.size)
+                const size = this._sizePicked && picked > 0 ? picked
+                    : metadata.pageSize && metadata.pageSize > 0 ? metadata.pageSize : (filtered.length || 1)
                 const content = serverAnswered ? filtered : filtered.slice(page * size, page * size + size)
                 const totalElements = serverAnswered ? (total as number) : filtered.length
                 const listing = { page: { totalElements, pageSize: size, pageNumber: page, content } }
@@ -1018,8 +1133,163 @@ export class MateuTableCrud extends LitElement {
         this.data = { ...this.data, [this.id]: kept.listing }
     }
 
+    /** The listing as it is on screen, for remembering an opening (collectionOpening). */
+    private _snapshot(): ListingSnapshot | undefined {
+        const metadata = this.component?.metadata as Crud | undefined
+        const listing = this.data?.[this.id] as { page?: { content?: Record<string, unknown>[], pageNumber?: number, pageSize?: number, totalElements?: number } } | undefined
+        const rows = listing?.page?.content
+        if (!metadata || !Array.isArray(rows) || rows.length === 0) return undefined
+        const idField = (this.state?.idFieldForRow as string | undefined) ?? this.identifierFieldName ?? 'id'
+        const total = Number(listing?.page?.totalElements)
+        return {
+            rows, idField,
+            // what a row is called: its identifier column, else the column that opens it
+            labelField: (this.cols.find(c => c.identifier) ?? this.cols.find(c => c.actionId === 'view'))?.id,
+            rowRoute: metadata.rowRoute ?? undefined,
+            state: this.state, data: this.data,
+            current: currentRoute(this),
+            page: Number(listing?.page?.pageNumber ?? this.state?.page ?? 0) || 0,
+            size: Number(listing?.page?.pageSize ?? this._pageSizeOf(metadata) ?? rows.length) || rows.length,
+            total: Number.isFinite(total) ? total : null,
+        }
+    }
+
+    /** A `route-changed` from inside: the route of one of the rows means that row was opened. */
+    private _onRowRoute = (e: Event) => {
+        const route = (e as CustomEvent).detail?.route as string | undefined
+        const snapshot = route ? this._snapshot() : undefined
+        if (!snapshot || !route) return
+        const row = rowOfRoute(snapshot, route)
+        if (row) this._rememberOpening(snapshot, String(row[snapshot.idField]), route)
+    }
+
+    /** The `view` action with a row (a CRUD / Navigable listing): the record's route comes later. */
+    private _onRowAction = (e: Event) => {
+        const detail = (e as CustomEvent).detail as { actionId?: string, parameters?: Record<string, unknown> } | undefined
+        if (detail?.actionId !== 'view' || !detail.parameters) return
+        const snapshot = this._snapshot()
+        const id = snapshot ? detail.parameters[snapshot.idField] : undefined
+        if (snapshot && id !== undefined && id !== null) this._rememberOpening(snapshot, String(id), undefined)
+    }
+
+    private _rememberOpening(snapshot: ListingSnapshot, openedId: string, recordRoute: string | undefined) {
+        const page = rememberedPageOf(snapshot)
+        if (!page) return
+        const key = collectionKeyOf(this.id)
+        rememberOpening(key, page, openedId, scrollerOf(this).scrollTop, recordRoute)
+        registerPageLoader(key, this._pageLoader(snapshot))
+    }
+
+    /**
+     * How to ask this listing's own search for another page once the user has left it for a record:
+     * its REST source fetched again with the page in the state (a source read straight from the
+     * browser), or the server `search` it last sent, for that page. A proxied source has neither.
+     */
+    private _pageLoader(snapshot: ListingSnapshot): PageLoader | undefined {
+        const metadata = this.component?.metadata as Crud | undefined
+        if (!metadata) return undefined
+        const shape = { idField: snapshot.idField, labelField: snapshot.labelField, rowRoute: snapshot.rowRoute,
+            state: snapshot.state, data: snapshot.data, current: snapshot.current }
+        const asPage = (rows: Record<string, unknown>[], total: number | null) => {
+            const fetched = fetchedPageOf(rows, shape, total)
+            if (!fetched) throw new Error('rows without an id')
+            return fetched
+        }
+        const src = metadata.rowsSource
+        if (src) {
+            if (viaProxy(src)) return undefined
+            const columnIds = [...new Set([...this.cols.map(c => c.id).filter(Boolean),
+                ...rowRouteFields(metadata.rowRoute), snapshot.idField, ...(snapshot.labelField ? [snapshot.labelField] : [])])]
+            const serverPaged = totalPathOf(src) != null && !isSampled(src)
+            const size = snapshot.size
+            const filters = metadata.filters
+            const base = { ...(snapshot.state ?? {}) }
+            const data = snapshot.data
+            return async (page: number, searchText?: string) => {
+                const state = { ...base, page, size, ...(searchText !== undefined ? { searchText } : {}) }
+                if (serverPaged) {
+                    const { rows, total } = await fetchExternalPage(src, columnIds, templateResolver(state, data), fetch, undefined)
+                    return asPage(rows, total)
+                }
+                const all = await fetchExternalRows(src, columnIds, templateResolver(state, data), fetch, undefined)
+                const sorted = sortExternalRows(filterExternalRows(all, columnIds, filters, state),
+                    (state as { sort?: { fieldId?: string; direction?: string }[] }).sort)
+                return asPage(sorted.slice(page * size, page * size + size), sorted.length)
+            }
+        }
+        const request = listingSearchOf(this.id) ?? listingSearchOf(pageSearchKey())
+        if (!request) return undefined
+        const crudId = this.id
+        return async (page: number, searchText?: string) => {
+            const { rows, total } = await searchPage(crudId, request, page, searchText)
+            return asPage(rows, total)
+        }
+    }
+
+    /** The `data._routeParams` (JSON) the last REST fetch interpolated its url with (or waited for). */
+    private _fetchedRouteParams: string | undefined = undefined
+
+    /**
+     * A listing reading `${route.x}` drawn from a cached structure (Back to a page visited before)
+     * fetched its rows before the page's data — and the route scope in it — had arrived: the url
+     * came out without the parameter (`/api/customers//orders`) and the listing stayed empty. Once
+     * the route scope arrives, the rows are fetched again, once. The same when the route scope a
+     * source reads CHANGES under the same element (another record of a level, same layout).
+     */
+    private _refetchOnceTheRouteIsKnown() {
+        const metadata = this.component?.metadata as Crud | undefined
+        if (!metadata?.rowsSource || this._fetchedRouteParams === undefined) return
+        const now = (this.data as Record<string, unknown> | undefined)?.['_routeParams']
+        if (!now || typeof now !== 'object' || Object.keys(now).length === 0) return
+        // the same listing, another route: the level switcher swapped ACME's orders for Globex's on
+        // the very same element (same layout, same component) — its rows are another customer's
+        if (this._fetchedRouteParams !== 'null'
+            && (!readsRouteScope(metadata.rowsSource) || this._fetchedRouteParams === JSON.stringify(now))) return
+        const write = this._urlWrite
+        this._urlWrite = 'replace'
+        try {
+            this.handleSearchRequested(undefined)
+        } finally {
+            this._urlWrite = write
+        }
+    }
+
+    /** The row to show as the one the user left from (Back on this listing): see _restoreOpening. */
+    @state()
+    lastOpenedRowId: string | undefined = undefined
+
+    /**
+     * Back on this listing, its rows on screen: the page scrolls back to where it was and the row the
+     * user opened gets the focus and a mark — once (collectionMemory.takeRestore).
+     */
+    private _restoreOpening() {
+        const rows = (this.data?.[this.id] as { page?: { content?: unknown[] } } | undefined)?.page?.content
+        if (!Array.isArray(rows) || rows.length === 0) return
+        const key = collectionKeyOf(this.id)
+        if (!hasRestore(key)) return
+        const restore = takeRestore(key)
+        if (!restore) return
+        this.lastOpenedRowId = restore.openedId
+        // the tree layout focuses a row it is told was opened (openedRowFocus)
+        if (restore.openedId !== undefined) rememberOpenedRow(this.treeFocusScope, restore.openedId)
+        const scroller = scrollerOf(this)
+        let tries = 0
+        const apply = () => {
+            if (restore.scrollTop !== undefined) scroller.scrollTop = restore.scrollTop
+            const found = restore.openedId === undefined || focusOpenedRow(this.renderRoot, restore.openedId)
+            // the rows may still be on their way into the grid: a few frames more
+            if (!found && ++tries < 12) requestAnimationFrame(apply)
+        }
+        void this.updateComplete.then(() => requestAnimationFrame(apply))
+    }
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        // Back on this listing: the row the user opened, once its rows are here (navigation in depth §5)
+        if (_changedProperties.has('data')) {
+            this._refetchOnceTheRouteIsKnown?.()
+            this._restoreOpening?.()
+        }
         // A new listing is measured afresh, and the old fill height must not survive it: a short
         // listing's box used to stay short on a page with room for twice as much, because
         // measureFill returned early while a height was set. It no longer returns early — it lifts
@@ -1029,6 +1299,8 @@ export class MateuTableCrud extends LitElement {
         // Still nothing is measured on this pass: the new component's own render has not happened
         // yet, so the box below is the outgoing one.
         const componentChanged = _changedProperties.has("component")
+        // (optional: some suites drive updated() over a bare object)
+        this.fitToolbar?.(componentChanged || _changedProperties.has('availableWidthPx'))
         if (componentChanged) {
             this.scheduleMeasure()
         } else {
@@ -1089,8 +1361,22 @@ export class MateuTableCrud extends LitElement {
                 // unfiltered opening one — whichever answer arrived last won, so the chip showed
                 // the view's filter over every row.
                 if (!urlChanged) this.state = this._withDefaultView(metadata, this.state)
+                // views kept on the SERVER are not known yet on the first opening: once they arrive,
+                // a default view still applies if nothing was set meanwhile (one more search)
+                if (!urlChanged && location && !location.search && !savedViewsLoaded(location.pathname)) {
+                    const opened = this._initializedForKey
+                    void loadSavedViews(location.pathname).then(() => {
+                        if (this._initializedForKey !== opened || !this.isConnected) return
+                        const before = this.state
+                        const after = this._withDefaultView(metadata, before)
+                        if (after === before) return
+                        this.state = after
+                        this.handleSearchRequested(undefined)
+                    })
+                }
                 const urlHasNonDefault = this.state.page !== defaultPage
                     || (this.state.sort?.length > 0)
+                    || (this.state.size != null && this.state.size !== defaultPageSize(metadata.pageSize))
                     || [...this._filterIds(metadata)].some(id => this.state[id] != null)
                 // An external-REST listing (@RestListing) fetches its rows CLIENT-SIDE on mount —
                 // there is no server OnLoad trigger for declarative listings.
@@ -1128,8 +1414,17 @@ export class MateuTableCrud extends LitElement {
         if (!view) return base
         const filterIds = this._filterIds(metadata)
         if ([...filterIds].some(id => base[id] != null && base[id] !== '')) return base
-        const values = Object.fromEntries(Object.entries(view.values ?? {})
+        const values: Record<string, any> = Object.fromEntries(Object.entries(view.values ?? {})
             .filter(([key, value]) => filterIds.has(key) && value != null && value !== ''))
+        // and its layout: sort, page size, columns (columns are prefs of the route, written here)
+        const columnIds = (metadata.columns ?? []).map(c => (c.metadata as GridColumn)?.id).filter(Boolean) as string[]
+        const layout = layoutOf(reconcileView(view, [...filterIds], columnIds.length ? columnIds : undefined).values)
+        if (layout.sort?.length) values.sort = layout.sort.map(s => ({ ...s, field: s.fieldId }))
+        if (layout.pageSize) values.size = layout.pageSize
+        if (layout.columnOrder?.length || layout.hiddenColumns?.length) {
+            writeColumnPrefs(location.pathname, { order: layout.columnOrder ?? [], hidden: layout.hiddenColumns ?? [] })
+            this._columnPrefsRevision++
+        }
         return Object.keys(values).length ? { ...base, ...values } : base
     }
 
@@ -1156,7 +1451,25 @@ export class MateuTableCrud extends LitElement {
 
     evalLabel = (raw: string) => interpolate(raw, this.state, this.data)
 
-    handleToolbarButtonClick = (button: Button) => {
+    /**
+     * The toolbar's actions fit the header row: after a render, one more goes into "More ▾" while
+     * the action cluster runs past the row's right edge (it never wraps: nowrap). A new listing or
+     * a new width starts again from everything inline.
+     */
+    private fitToolbar(restart: boolean) {
+        if (restart && this.toolbarFit.reset()) { this.requestUpdate(); return }
+        const cluster = this.renderRoot.querySelector('.crud-actions') as HTMLElement | null
+        const row = cluster?.parentElement
+        if (!cluster || !row || this.toolbarShown <= 1) return
+        const overflowing = barOverflows(cluster.getBoundingClientRect(), row.getBoundingClientRect(), [])
+        if (this.toolbarFit.shrink(overflowing, this.toolbarShown)) this.requestUpdate()
+    }
+
+    /** What this listing's toolbar buttons' expressions see: its state and its selected rows. */
+    toolbarScope = (): ActionScope =>
+        actionScopeOf({ state: this.state, data: this.data, appState: this.appState, appData: this.appData }, this.id)
+
+    handleToolbarButtonClick = (button: Button, confirmed = false, event?: Event) => {
         // A toolbar button carrying a route NAVIGATES on the client (a "New" that goes to a create
         // page, say) instead of running a server action — the same door a rowRoute opens. The
         // `${state.x}` template is resolved against the listing state; a still-unresolved one is left
@@ -1174,10 +1487,13 @@ export class MateuTableCrud extends LitElement {
         // state, which the enclosing mateu-component (where the action's rowsSelectedRequired gate,
         // a bulk restAction and the componentState sent to the server all live) otherwise never
         // sees — so a "Delete selected" would report "select some rows" over a real selection.
+        const origin = pressedControl(event)
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
                 actionId: button.actionId,
-                parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] }
+                parameters: { crud_selected_items: this.state['crud_selected_items'] ?? [] },
+                ...(confirmed ? { _confirmed: true } : {}),
+                ...(origin ? { _originElement: origin } : {}),
             },
             bubbles: true,
             composed: true
@@ -1225,18 +1541,24 @@ export class MateuTableCrud extends LitElement {
 
         // One crud header toolbar button. Renderers with their own design system
         // provide it through the renderToolbarButton hook; the Vaadin default stays here.
-        const renderToolbarButton = (shown: Button): TemplateResult => {
+        const scope = this.toolbarScope()
+        const press = (button: Button, event?: Event) =>
+            runActionItem(button, scope, confirmed => this.handleToolbarButtonClick(button, confirmed, event))
+        const renderToolbarButton = (shown: Button): TemplateResult | typeof nothing => {
             // An action that needs selected rows (a bulk Delete) is DISABLED while nothing is
             // selected, instead of answering the click with an error toast — prevent the error
             // rather than report it (Nielsen #5). The server-side gate stays as the backstop.
-            const button = this.needsSelection(shown) ? { ...shown, disabled: true } : shown
+            // Its enabledWhen / visibleWhen (selection, state…) are the shared action-tree rules.
+            const own = actionState(shown, scope)
+            if (!own.visible) return nothing
+            const button = this.needsSelection(shown) || !own.enabled ? { ...shown, disabled: true } : shown
             // a toolbar group (a ButtonGroup) is the renderer's dropdown or split button
             if (isButtonGroup(button)) {
                 return stampButton(button, renderComponent(this, toolbarGroupComponent(button, "listing"), this.baseUrl,
                     this.state ?? {}, this.data ?? {}, this.appState, this.appData))
             }
             const custom = componentRenderer.get()?.renderToolbarButton?.(
-                button, this.evalLabel(button.label), () => this.handleToolbarButtonClick(button))
+                button, this.evalLabel(button.label), (e?: Event) => press(shown, e), { reason: own.reason })
             if (custom) {
                 return stampButton(button, custom)
             }
@@ -1248,7 +1570,9 @@ export class MateuTableCrud extends LitElement {
                         data-action-id="${button.id || button.actionId}"
                         theme="${buttonTheme(button) || nothing}"
                         ?disabled="${button.disabled}"
-                        @click="${() => this.handleToolbarButtonClick(button)}"
+                        aria-description="${own.reason ?? nothing}"
+                        title="${own.reason ?? nothing}"
+                        @click="${(e: Event) => press(shown, e)}"
                 >${this.evalLabel(button.label)}</button>
             `)
         }
@@ -1283,7 +1607,10 @@ export class MateuTableCrud extends LitElement {
         const backButtons = toolbar.filter(b => isBackButton(b.actionId))
         const actionButtons = toolbar.filter(b => !isNavButton(b.actionId))
         const hasDivider = navButtons.length > 0 && actionButtons.length > 0
-        const hasHeader = !!metadata?.title || !!metadata?.subtitle || toolbar.length > 0
+        // a listing that IS the page (a collection level of a dataset path) draws the server's
+        // trail above its title, like a page header does
+        const trailCrumbs = this.pageTrail(metadata)
+        const hasHeader = !!metadata?.title || !!metadata?.subtitle || toolbar.length > 0 || trailCrumbs.length > 0
 
 
         const gridLayout = this.effectiveGridLayout
@@ -1326,9 +1653,45 @@ export class MateuTableCrud extends LitElement {
             return true
         }
 
+        // Which row is the open one: the one the server says (`_selectedId` — a collection-detail
+        // page's selection), the split pane's, or — a listing whose rows open by ROUTE — the row
+        // whose route is the page on screen (a YAML collection-detail page: the route IS the
+        // selection).
+        const selectedRowId = (idField: string | undefined): string | undefined => {
+            const declared = this.state._selectedId ?? this.appState?._splitDetailId
+            if (declared !== undefined && declared !== null) return String(declared)
+            if (!metadata.rowRoute || !idField) return undefined
+            const path = (globalThis as { location?: Location }).location?.pathname ?? ''
+            const onScreen = (items: any[]): any => {
+                for (const item of items ?? []) {
+                    const target = rowOpenTargetOf({ kind: 'route', template: metadata.rowRoute! }, item, this.state, this.data)
+                    if (target?.kind === 'route' && path.replace(/\/+$/, '').endsWith('/' + target.route.replace(/^\/+|\/+$/g, ''))) return item
+                    const inner = Array.isArray(item?.children) ? onScreen(item.children) : undefined
+                    if (inner) return inner
+                }
+                return undefined
+            }
+            const found = onScreen(rows)
+            return found && found[idField] !== undefined ? String(found[idField]) : undefined
+        }
+
+        // Opens a row of the list or the tree: by its route when the listing declares one, else the
+        // `view` action carrying the row (marked open at once, like the server will). A row that
+        // does not open (`viewable: false` — a group of a tree) does nothing.
+        const openRow = (item: any) => {
+            if (!rowOpens(item)) return
+            const idField = this.identifierFieldName ?? 'id'
+            if (item[idField] !== undefined) rememberOpenedRow(this.treeFocusScope, String(item[idField]))
+            if (openByRoute(item)) return
+            if (item[idField] !== undefined) {
+                this.state = { ...this.state, _selectedId: String(item[idField]) }
+            }
+            this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
+        }
+
         const renderTwoLineList = () => {
-            const idField = this.identifierFieldName
-            const selectedId = this.state._selectedId ?? this.appState?._splitDetailId
+            const idField = this.identifierFieldName ?? 'id'
+            const selectedId = selectedRowId(idField)
             const idCol = compact.find(c => c.identifier) ?? compact[0]
             const isActionButtonCol = (c: GridColumn) =>
                 c.dataType === 'action' || c.dataType === 'actionGroup' || c.dataType === 'menu' || c.stereotype === 'button'
@@ -1360,9 +1723,25 @@ export class MateuTableCrud extends LitElement {
                             </button>`)
                     } else if (col.dataType === 'actionGroup' || col.dataType === 'menu') {
                         const actions: any[] = val?.actions ?? []
-                        actions.forEach(action => buttons.push(html`
-                            <button class="crud-btn" theme="tertiary small" title="${action.label || nothing}"
-                                @click="${(e: Event) => dispatchListRowAction(e, 'action-on-row-' + action.methodNameInCrud, item)}">
+                        const nested = actions.some(a => a?.children?.length || a?.section || a?.separatorBefore)
+                        if (nested) {
+                            // a row's ⋮ is a menu button over the same action tree as any toolbar's
+                            buttons.push(html`<span @click="${(e: Event) => e.stopPropagation()}">${actionMenuTemplate({
+                                label: chromeText('rowActions'), trigger: 'kebab', items: actions.map(columnActionNode),
+                                scope: { selection: [] }, testId: 'row-actions',
+                                pick: (node, confirmed, from) => from.dispatchEvent(new CustomEvent('action-requested', {
+                                    detail: { actionId: 'action-on-row-' + node.actionId, parameters: { _clickedRow: item },
+                                        ...(confirmed ? { _confirmed: true } : {}) },
+                                    bubbles: true, composed: true,
+                                })),
+                            })}</span>`)
+                        } else actions.forEach(action => buttons.push(html`
+                            <button class="crud-btn" theme="tertiary small" title="${action.disabledReason || action.label || nothing}"
+                                ?disabled="${!!action.disabled}"
+                                @click="${(e: Event) => { e.stopPropagation(); const el = e.currentTarget as Element
+                                    runActionItem(columnActionNode(action), {}, confirmed => el.dispatchEvent(new CustomEvent('action-requested', {
+                                        detail: { actionId: 'action-on-row-' + action.methodNameInCrud, parameters: { _clickedRow: item },
+                                            ...(confirmed ? { _confirmed: true } : {}) }, bubbles: true, composed: true }))) }}">
                                 ${action.icon ? icon(action.icon) : nothing}
                                 ${action.label ?? nothing}
                             </button>`))
@@ -1379,25 +1758,18 @@ export class MateuTableCrud extends LitElement {
                     ${rows.length === 0 ? html`<div class="m-item" disabled>${emptyStateTemplate(emptyMsg)}</div>` : nothing}
                     ${rows.map(item => html`
                         <div role="button" tabindex="0" class="m-item"
+                            data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
+                            ?data-last-opened="${idField && this.lastOpenedRowId !== undefined && String(item[idField]) === this.lastOpenedRowId}"
                             ?selected="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId)}"
-                            @click="${() => {
-                                if (openByRoute(item)) return
-                                if (idField && item[idField] !== undefined) {
-                                    this.state = { ...this.state, _selectedId: String(item[idField]) }
-                                }
-                                this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
-                            }}" @keydown="${onActivate(() => {
-                                if (openByRoute(item)) return
-                                if (idField && item[idField] !== undefined) {
-                                    this.state = { ...this.state, _selectedId: String(item[idField]) }
-                                }
-                                this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'view', parameters: item }, bubbles: true, composed: true }))
-                            })}"
+                            aria-current="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId) ? 'true' : nothing}"
+                            @click="${() => openRow(item)}" @keydown="${onActivate(() => openRow(item))}"
                             style="cursor: pointer;"
                         >
                             <div style="font-weight: 600;">${idCol ? valueLabel(item[idCol.id], idCol.valueLabels) ?? '' : ''}</div>
                             <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
-                                ${secCols.map(c => html`<span>${c.label}: ${formatListValue(c, item)}</span>`)}
+                                ${secCols.map(c => c.label
+                                    ? html`<span>${c.label}: ${formatListValue(c, item)}</span>`
+                                    : html`<span>${formatListValue(c, item)}</span>`)}
                             </div>
                             ${renderListActionButtons(item)}
                         </div>
@@ -1488,6 +1860,8 @@ export class MateuTableCrud extends LitElement {
                     ${rows.length === 0 ? html`<div style="grid-column: 1 / -1;">${emptyStateTemplate(emptyMsg)}</div>` : nothing}
                     ${rows.map(item => html`
                         <div role="button" tabindex="0" class="crud-card"
+                            data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
+                            ?data-last-opened="${idField && this.lastOpenedRowId !== undefined && String(item[idField]) === this.lastOpenedRowId}"
                             ?data-selected="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId)}"
                             style="cursor: pointer;"
                             @click="${(e: Event) => isSelector
@@ -1554,63 +1928,89 @@ export class MateuTableCrud extends LitElement {
                 </div>`
         }
 
-        // Hierarchical tree grid. Rows carry a self-referential `children` array; the first visible
-        // column is the expandable tree column. Behaviour mirrors renderTwoLineList: clicking a node
-        // dispatches the `view` action (drives the split detail pane) and the open node is highlighted
-        // by matching its id against appState._splitDetailId.
+        // Hierarchical tree grid — the same dataset contract as every listing (rows), each row with
+        // its optional `children`. The first column is the tree column. A treegrid (WAI-ARIA): one
+        // tab stop (roving), Up/Down move, Right expands / goes in, Left collapses / goes out,
+        // Enter or a click opens the row (`view` with the row, or its rowRoute); a group that does
+        // not open (`viewable: false`) only expands and collapses. Groups start expanded.
         const renderTree = () => {
-            const idField = this.identifierFieldName
-            const selectedId = this.state._selectedId ?? this.appState?._splitDetailId
+            const idField = this.identifierFieldName ?? 'id'
+            const selectedId = selectedRowId(idField)
             const treeCol = allCols[0]
             const restCols = allCols.slice(1)
-            // The list resolver injects actionId 'view' on the first column (withViewOnFirstColumn) when the
-            // crud is navigable; reuse its presence as the "is navigable" signal and render a per-row View
-            // button (so the disclosure toggle only expands/collapses and never opens by accident). The
-            // action is dispatched FROM THE ROW with the row in `parameters`, so a composite id
-            // (e.g. "aggregate:123") reaches the view route intact (the id in the row, not the opened form).
-            const navigable = !!treeCol?.actionId
-
-            // Vaadin's itemHasChildrenPath treats ANY non-null value as "has children", and an empty
-            // array `[]` is truthy — so leaf rows carrying `children: []` (records always serialize
-            // the field) wrongly show an expand toggle. Strip empty children arrays to undefined so
-            // leaves render without the caret.
-            const sanitize = (items: any[]): any[] => (items ?? []).map(it => {
-                const kids = Array.isArray(it.children) ? it.children : []
-                return kids.length > 0 ? { ...it, children: sanitize(kids) } : { ...it, children: undefined }
+            const collapsed = new Set(this.treeCollapsed)
+            // the open node is never hidden in a collapsed group
+            ancestorKeysOf(rows as TreeRow[], idField, selectedId).forEach(k => collapsed.delete(k))
+            const nodes = visibleNodes(rows as TreeRow[], idField, collapsed)
+            // a table tree (headed) keeps a View cell per row for whoever looks for it; a navigation
+            // tree (headless — e.g. a collection-detail page's collection) is its own link
+            const headed = allCols.some((c: any) => !!c.label)
+            const viewCell = headed && (!!treeCol?.actionId || !!metadata.rowRoute)
+            const domFocus = (key: string) => this.updateComplete.then(() => {
+                const row = this.renderRoot.querySelector(`tr[data-tree-key="${CSS.escape(key)}"]`) as HTMLElement | null
+                row?.focus()
             })
-            const treeRows = sanitize(rows)
-
-            const openRow = (e: Event, item: any, action: string) => {
-                e.stopPropagation()
-                if (idField && item[idField] !== undefined) {
-                    this.state = { ...this.state, _selectedId: String(item[idField]) }
-                }
-                this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: action, parameters: item }, bubbles: true, composed: true }))
+            const focusRow = (key: string) => {
+                this.treeFocusKey = key
+                domFocus(key)
             }
-
-            // DS-neutral tree table: rows rendered recursively, children always expanded and
-            // indented (no vaadin-grid dataProvider / expand-collapse).
-            const renderTreeRow = (item: any, depth: number): unknown => html`
-                <tr class="${idField && selectedId !== undefined && String(item[idField]) === String(selectedId) ? 'selected' : ''}"
-                    style="cursor: pointer;" @click="${(e: Event) => openRow(e, item, 'view')}">
-                    ${treeCol ? html`<td style="padding-left: ${depth * 1.2 + 0.6}rem;">${item[treeCol.id] ?? ''}</td>` : nothing}
+            // the page was painted again after a row opened: the keyboard goes back to that row
+            const reopened = nodes.length ? takeOpenedRow(this.treeFocusScope) : undefined
+            const reopenedKey = reopened === undefined ? undefined : nodes.find(n => String(n.row[idField]) === reopened)?.key
+            if (reopenedKey) domFocus(reopenedKey)
+            const focusKey = reopenedKey ?? (nodes.some(n => n.key === this.treeFocusKey) ? this.treeFocusKey
+                : (nodes.find(n => idField && selectedId !== undefined && String(n.row[idField]) === selectedId) ?? nodes[0])?.key)
+            const toggle = (key: string, expand: boolean) => {
+                const next = new Set(this.treeCollapsed)
+                if (expand) next.delete(key); else next.add(key)
+                this.treeCollapsed = next
+            }
+            const onKey = (e: KeyboardEvent, key: string) => {
+                const effect = treeKeyEffect(nodes, key, e.key)
+                if (effect.kind === 'none') return
+                e.preventDefault()
+                e.stopPropagation()
+                if (effect.kind === 'focus') focusRow(effect.key)
+                else if (effect.kind === 'expand') toggle(effect.key, true)
+                else if (effect.kind === 'collapse') toggle(effect.key, false)
+                else if (effect.kind === 'open') {
+                    const node = nodes.find(n => n.key === effect.key)
+                    if (node) openRow(node.row)
+                }
+            }
+            const renderTreeRow = (node: typeof nodes[number]) => {
+                const item = node.row as any
+                const selected = idField && selectedId !== undefined && String(item[idField]) === selectedId
+                return html`
+                <tr role="row" class="${selected ? 'selected' : ''}" data-tree-key="${node.key}"
+                    aria-level="${node.level}" aria-selected="${selected ? 'true' : 'false'}"
+                    aria-expanded="${node.hasChildren ? String(node.expanded) : nothing}"
+                    tabindex="${node.key === focusKey ? 0 : -1}"
+                    style="cursor: ${rowOpens(item) ? 'pointer' : 'default'};"
+                    @focus="${() => { this.treeFocusKey = node.key }}"
+                    @keydown="${(e: KeyboardEvent) => onKey(e, node.key)}"
+                    @click="${(e: Event) => { e.stopPropagation(); this.treeFocusKey = node.key; if (rowOpens(item)) openRow(item); else if (node.hasChildren) toggle(node.key, !node.expanded) }}">
+                    ${treeCol ? html`<td role="gridcell" style="padding-left: ${(node.level - 1) * 1.2 + 0.4}rem;">
+                        ${node.hasChildren ? html`<button class="crud-tree-toggle" tabindex="-1" aria-hidden="true"
+                            @click="${(e: Event) => { e.stopPropagation(); toggle(node.key, !node.expanded) }}">${node.expanded ? '▾' : '▸'}</button>`
+                            : html`<span class="crud-tree-toggle" aria-hidden="true"></span>`}
+                        ${item[treeCol.id] ?? ''}</td>` : nothing}
                     ${restCols.map((c: any) => c.id === 'select'
-                        ? html`<td><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
-                        : html`<td>${item[c.id] ?? ''}</td>`)}
-                    ${navigable ? html`<td style="text-align: end;">${item?.viewable === false ? nothing : html`<button class="crud-btn small" @click="${(e: Event) => openRow(e, item, 'view')}">${chromeText('view')}</button>`}</td>` : nothing}
-                </tr>
-                ${(item.children ?? []).map((ch: any) => renderTreeRow(ch, depth + 1))}
-            `
+                        ? html`<td role="gridcell"><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
+                        : html`<td role="gridcell">${item[c.id] ?? ''}</td>`)}
+                    ${viewCell ? html`<td role="gridcell" style="text-align: end;">${rowOpens(item) ? html`<button class="crud-btn small" tabindex="-1" @click="${(e: Event) => { e.stopPropagation(); openRow(item) }}">${chromeText('view')}</button>` : nothing}</td>` : nothing}
+                </tr>`
+            }
             return html`
-                <table class="crud-table">
-                    <thead><tr>
-                        ${treeCol ? html`<th>${treeCol.label ?? nothing}</th>` : nothing}
-                        ${restCols.map((c: any) => html`<th>${c.label ?? nothing}</th>`)}
-                        ${navigable ? html`<th></th>` : nothing}
-                    </tr></thead>
+                <table class="crud-table crud-tree" role="treegrid" aria-label="${metadata.title || metadata.subtitle || nothing}">
+                    ${headed ? html`<thead><tr role="row">
+                        ${treeCol ? html`<th role="columnheader">${treeCol.label ?? nothing}</th>` : nothing}
+                        ${restCols.map((c: any) => html`<th role="columnheader">${c.label ?? nothing}</th>`)}
+                        ${viewCell ? html`<th role="columnheader"></th>` : nothing}
+                    </tr></thead>` : nothing}
                     <tbody>
-                        ${treeRows.length === 0 ? html`<tr><td colspan="99" style="padding: 1.5rem; text-align: center; color: var(--lumo-secondary-text-color, #888);">${emptyStateTemplate(emptyMsg)}</td></tr>` : nothing}
-                        ${treeRows.map((item: any) => renderTreeRow(item, 0))}
+                        ${nodes.length === 0 ? html`<tr><td colspan="99" style="padding: 1.5rem; text-align: center; color: var(--lumo-secondary-text-color, #888);">${emptyStateTemplate(emptyMsg)}</td></tr>` : nothing}
+                        ${nodes.map(renderTreeRow)}
                     </tbody>
                 </table>`
         }
@@ -1625,12 +2025,16 @@ export class MateuTableCrud extends LitElement {
         const treeContent = () => {
             const r = componentRenderer.get()
             if (r?.renderTreeComponent) {
+                const idField = this.identifierFieldName ?? 'id'
                 return r.renderTreeComponent(this, {
                     rows,
                     columns: allCols.map(c => ({ id: c.id, label: c.label })),
-                    idField: this.identifierFieldName,
-                    navigable: !!allCols[0]?.actionId,
-                    selectedId: this.state._selectedId ?? this.appState?._splitDetailId,
+                    idField,
+                    navigable: !!allCols[0]?.actionId || !!metadata.rowRoute,
+                    selectedId: selectedRowId(idField),
+                    open: openRow,
+                    label: metadata.title || metadata.subtitle,
+                    focusScope: this.treeFocusScope,
                 })
             }
             return renderTree()
@@ -1671,7 +2075,12 @@ export class MateuTableCrud extends LitElement {
             <slot></slot>
         `
 
-        const paginationHtml = metadata.infiniteScrolling ? nothing : componentRenderer.get()?.renderPagination(this, this.component)
+        // No pager when there is nothing to page: a listing that shows ALL its rows (allRowsVisible)
+        // and holds them all on this one page — a dataset navigated whole, like a collection-detail
+        // page's collection.
+        const onePage = metadata.allRowsVisible && (listing?.page?.pageNumber ?? 0) === 0
+            && (listing?.page?.totalElements ?? 0) <= rows.length
+        const paginationHtml = metadata.infiniteScrolling || onePage ? nothing : componentRenderer.get()?.renderPagination(this, this.component)
         const importDialog = this.showImportDialog ? html`
             <div role="button" tabindex="0" class="crud-modal-backdrop" @click="${(e: Event) => { if (e.target === e.currentTarget) this.showImportDialog = false }}" @keydown="${onActivate((e: Event) => { if (e.target === e.currentTarget) this.showImportDialog = false })}">
                 <div class="crud-modal">
@@ -1716,7 +2125,7 @@ export class MateuTableCrud extends LitElement {
                             .appData="${this.appData}"
                         ></mateu-content-header>
                     </div>
-                    <div style="${FILTER_ROW_STYLE} padding-inline: calc(3px + var(--mateu-edge-header-gutter, 0px)); box-sizing: border-box;">
+                    <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                         <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData, true)}</div>
                         ${this.renderColumnChooser()}
                     </div>
@@ -1734,7 +2143,7 @@ export class MateuTableCrud extends LitElement {
                                     data-action-id="${button.id || button.actionId}"
                                     title="${this.evalLabel(button.label)}"
                                     aria-label="${this.evalLabel(button.label)}"
-                                    @click="${() => this.handleToolbarButtonClick(button)}">
+                                    @click="${(e: Event) => this.handleToolbarButtonClick(button, false, e)}">
                                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                     <path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor"
                                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1743,6 +2152,7 @@ export class MateuTableCrud extends LitElement {
                         <!-- the title block keeps a readable width (like the form header's): on a
                              phone the actions wrap below it instead of squeezing it to "Laun…" -->
                         <div style="flex: 1 1 0; min-width: min(16rem, 100% - 3rem);">
+                            ${this.renderTrail(trailCrumbs)}
                             ${metadata?.title ? html`
                                 <h2 style="margin: 0; font-size: var(--lumo-font-size-xxl); font-weight: 700; color: var(--lumo-header-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${this.evalLabel(metadata.title)}</h2>
                             ` : nothing}
@@ -1752,7 +2162,17 @@ export class MateuTableCrud extends LitElement {
                         </div>
                         ${navButtons.map(button => renderToolbarButton(button))}
                         ${hasDivider ? html`<span class="toolbar-divider"></span>` : nothing}
-                        ${actionButtons.map(button => renderToolbarButton(button))}
+                        ${(() => {
+                            const { inline, overflow } = this.toolbarFit.split(actionButtons, scope)
+                            this.toolbarShown = inline.length + overflow.length
+                            return html`<div class="crud-actions" style="display: inline-flex; flex-wrap: nowrap; align-items: center; gap: var(--lumo-space-s, .5rem);">
+                                ${inline.map(button => renderToolbarButton(button))}
+                                ${overflow.length ? actionMenuTemplate({
+                                    label: chromeText('more'), trigger: 'more', items: overflow, scope, testId: 'listing-more',
+                                    pick: (node, confirmed) => this.handleToolbarButtonClick(node as Button, confirmed),
+                                }) : nothing}
+                            </div>`
+                        })()}
                         <slot></slot>
                     </div>
                 ` : nothing}
@@ -1764,7 +2184,7 @@ export class MateuTableCrud extends LitElement {
                     [data-crud-area] vaadin-grid { height: 100%; min-height: 0; }
                 </style>
             <div data-crud-box style="${this.boxStyle()}">
-                <div style="${FILTER_ROW_STYLE} padding-inline: calc(3px + var(--mateu-edge-header-gutter, 0px)); box-sizing: border-box;">
+                <div style="${FILTER_ROW_STYLE} padding-inline: var(--mateu-edge-header-gutter, 0px); box-sizing: border-box;">
                     <div style="flex: 1; min-width: 0;">${componentRenderer.get()?.renderFilterBar(this, this.component, this.baseUrl, this.state, this.data, this.appState, this.appData)}</div>
                     ${this.renderColumnChooser()}
                 </div>
@@ -1778,7 +2198,71 @@ export class MateuTableCrud extends LitElement {
         return componentRenderer.mustUseShadowRoot() ? super.createRenderRoot() : this
     }
 
+    /**
+     * The server's trail (`_trail`, navigation in depth) when this listing is the page itself: not
+     * one embedded in a form or a page (whose header draws the trail), a dialog, a drawer or a
+     * micro frontend.
+     */
+    private pageTrail(metadata: Crud | undefined): Crumb[] {
+        const trail = trailOf(this.data)
+        if (!trail || !metadata || isInsideMicroFrontend(this)) return []
+        let node: Node | null = this
+        while (node) {
+            const tag = (node as HTMLElement).tagName
+            if (tag === 'MATEU-PAGE' || tag === 'MATEU-FORM' || tag === 'MATEU-DIALOG' || tag === 'MATEU-DRAWER') return []
+            const el = node as HTMLElement
+            node = el.parentElement ?? ((el.getRootNode?.() instanceof ShadowRoot) ? (el.getRootNode() as ShadowRoot).host : null)
+        }
+        return shellRouteTrail(trail, pathOfPage(metadata), { title: this.evalLabel(metadata.title ?? '') })
+    }
+
+    private renderTrail(crumbs: Crumb[]) {
+        if (crumbs.length === 0) return nothing
+        const go = (route: string): boolean => {
+            if (!dirtyGuard.confirmLeave()) return false
+            if (navigateLikeMenu(route)) return true
+            navigateToRoute(this, route)
+            return true
+        }
+        const trail = trailOf(this.data)
+        const switchable = trail ? switchableLevels(trail) : []
+        // the level switcher after a record crumb (navigation in depth §7), like mateu-content-header's
+        const switcher = (crumb: Crumb) => crumb.level === undefined || !trail || !switchable.includes(crumb.level)
+            ? nothing
+            : html`<mateu-level-switcher .trail="${trail}" .level="${crumb.level}" .label="${crumb.text}"
+                .navigate="${(route: string) => go(route)}"></mateu-level-switcher>`
+        return html`<nav class="breadcrumbs-bar" aria-label="${chromeText('breadcrumb')}">
+            ${crumbs.map((crumb, index) => html`
+                ${index > 0 ? html`<span class="breadcrumb-sep" aria-hidden="true">›</span>` : nothing}
+                ${crumb.route
+                    ? html`<button class="breadcrumb-link" @click="${() => go(crumb.route!)}">${crumb.text}</button>`
+                    : html`<span class="breadcrumb-current" aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}${switcher(crumb)}
+            `)}
+        </nav>`
+    }
+
     static styles = css`
+        .breadcrumbs-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--lumo-space-xs, .25rem) var(--lumo-space-s, .5rem);
+            width: 100%;
+            font-size: var(--lumo-font-size-s, .875rem);
+            color: var(--lumo-secondary-text-color, #6b7280);
+            padding-bottom: var(--lumo-space-xs, .25rem);
+        }
+        .breadcrumb-sep { color: var(--lumo-tertiary-text-color, #9ca3af); }
+        .breadcrumb-current { color: var(--lumo-body-text-color, inherit); }
+        .breadcrumb-link {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font: inherit;
+            color: var(--lumo-primary-text-color, #1676f3);
+            padding: 0;
+        }
+
         ${badge}
         /* DS-neutral crud widgets (replace vaadin-button/card/grid/list-box/form-layout/dialog). */
         /* The way back: a chevron before the title, not a button competing with the actions.
@@ -1832,6 +2316,11 @@ export class MateuTableCrud extends LitElement {
         }
         .crud-card:hover { box-shadow: var(--lumo-box-shadow-s, 0 2px 8px rgba(0,0,0,.12)); }
         .crud-card[data-selected] { border-color: var(--lumo-primary-color, #1676f3); }
+        /* the row the user opened before coming Back (navigation in depth §5) */
+        .m-item[data-last-opened], .crud-card[data-last-opened] {
+            box-shadow: inset 3px 0 0 var(--lumo-primary-color, #1676f3);
+            background: var(--lumo-primary-color-5pct, rgba(26,115,232,.06));
+        }
         .crud-card-title { font-weight: 600; }
 
         .crud-table { border-collapse: collapse; width: 100%; font-size: var(--lumo-font-size-s, .875rem); }
@@ -1839,6 +2328,8 @@ export class MateuTableCrud extends LitElement {
         .crud-table td { padding: .4rem .6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
         .crud-table tbody tr:hover { background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
         .crud-table tr.selected { background: var(--lumo-primary-color-10pct, rgba(26,115,232,.12)); }
+        .crud-tree tr:focus-visible { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: -2px; }
+        .crud-tree-toggle { display: inline-block; width: 1.2rem; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; font: inherit; }
 
         .crud-modal-backdrop { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.35); padding: 1rem; }
         .crud-modal { background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); border-radius: var(--lumo-border-radius-l, 12px); box-shadow: var(--lumo-box-shadow-xl, 0 12px 40px rgba(0,0,0,.3)); padding: 1.2rem; max-width: min(90vw, 28rem); }
@@ -1867,5 +2358,3 @@ declare global {
         'mateu-table-crud': MateuTableCrud
     }
 }
-
-

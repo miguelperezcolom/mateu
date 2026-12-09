@@ -54,10 +54,10 @@ import { classifyRequestFailure as i18nClassify } from './resilience.mjs'
 import {
   reduceContexts, collectFields, collectActions, collectIslands, mediatorOf, HOST_ID, layoutFieldOf,
   dynFormMetadataOf, actionsOf, summarizeHost, listingOf, onLoadTriggers, findByType,
-  listingPagingOf, targetPageOf, listingSearchStateOf, listingSortOf, ROW_LINES_FIELD, rowLinesSplit, lineOfColumn,
+  listingPagingOf, targetPageOf, listingSearchStateOf, listingSortOf, ROW_LINES_FIELD, rowLinesSplit, rowLinesRows, lineOfColumn,
   ojIconOf, ojIconOrGenericOf, GENERIC_ICON, navTargetOf,
   selectionOfKeySet, selectedRowsOf, withListingSelection,
-  overlayOf, eventTriggersOf, shellNavOf, foldoutOf, wizardOf, bannersOf, pageStyleOf,
+  overlayOf, eventTriggersOf, shellNavOf, foldoutOf, wizardOf, bannersOf, pageStyleOf, setAppPageWidth,
   welcomeOf, welcomeKeyOf, welcomeLookOf, WELCOME_LOOKS, stableHashOf, generalOverviewOf, itemOverviewOf, taskQueueOf, emptyStateOf, notFoundOf,
   islandContentOf, tabStripOf, withActiveTab, tabBarIdsOf, collectIslands as collectIslandsFn, mergeNestedContent, hostContentOf,
   entityHeaderOf, pageKpisOf, pageSubtitleOf, itemOverviewPageOf, primaryToolbarButton,
@@ -493,15 +493,29 @@ test('listing: filas de varias líneas (@Line) — la línea 1 son las columnas,
   assert.equal(last.id, ROW_LINES_FIELD)
   assert.equal(last.template, 'cellLines')
   assert.equal(last.sortable, 'disabled')
-  // each row carries its extra lines precomputed: «Label: value»
-  const row = listing.rows[0]
-  const lines = row[ROW_LINES_FIELD].lines
-  assert.equal(lines.length, 1)
-  assert.equal(lines[0].pairs.length, 1)
-  assert.equal(lines[0].pairs[0].key, moved.id)
-  assert.equal(lines[0].pairs[0].label, moved.label || moved.id)
-  const raw = search.fragments[0].data.crud.page.content[0][moved.id]
-  assert.equal(lines[0].pairs[0].text, raw == null ? '' : String(raw))
+  // each row carries its extra lines precomputed: «Label: value» + its tooltip; a row whose
+  // extra value is blank draws (and reserves) no line at all
+  const content0 = search.fragments[0].data.crud.page.content
+  listing.rows.forEach((row, i) => {
+    const raw = content0[i][moved.id]
+    const text = raw == null ? '' : String(raw).trim()
+    const { lines, count } = row[ROW_LINES_FIELD]
+    assert.equal(count, lines.length)
+    if (text === '') { assert.deepEqual(lines, []); return }
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].pairs.length, 1)
+    const [pair] = lines[0].pairs
+    assert.equal(pair.key, moved.id)
+    assert.equal(pair.label, moved.label || moved.id)
+    assert.equal(pair.text, text)
+    assert.equal(pair.title, pair.label + ': ' + text)
+    assert.match(pair.valueCls, /^mateu-row-line-value/)
+  })
+  // a blank pair is skipped, a line left empty is dropped, the rest keeps its order
+  const [blanky] = rowLinesRows([{ a: 'x', b: '  ', c: null, d: 0 }],
+    rowLinesSplit([{ id: 'a' }, { id: 'b', label: 'B', line: 2 }, { id: 'c', label: 'C', line: 3 }, { id: 'd', label: 'D', line: 3 }]).extra)
+  assert.deepEqual(blanky[ROW_LINES_FIELD].lines.map((l) => l.pairs.map((p) => p.title)), [['D: 0']])
+  assert.equal(blanky[ROW_LINES_FIELD].count, 1)
   // the column stays sortable on the server by its sortField; the selector does not carry the technical one
   assert.ok(listing.sortFields[moved.id])
   // a status on line 2 carries its badge; a money value, «amount currency»; line 3 goes separately
@@ -1134,6 +1148,23 @@ test('bannersOf mapea Page.banners al messages-banner; pageStyleOf aplica la ana
   assert.deepEqual(pageStyleOf({ pageType: 'COLLECTION' }), { maxWidth: 'none', margin: '0', padding: '24px' })
   assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
   assert.equal(pageStyleOf({ pageType: 'dashboard', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
+  // the app's default (@App(pageWidth), 3.0.22) comes between the page's declaration and the type's
+  setAppPageWidth('fullWidth')
+  try {
+    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.equal(pageStyleOf({ pageType: 'detail', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
+    setAppPageWidth('edgeToEdge')
+    // edge-to-edge never bleeds a form: full width instead
+    assert.deepEqual(pageStyleOf({ pageType: 'form' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '0' })
+    setAppPageWidth('bogus')
+    assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
+    // the bootstrap App sets it
+    reduceContexts(empty(), { fragments: [{ component: { type: 'ClientSide', metadata: { type: 'App', title: 'T', menu: [], pageWidth: 'fullWidth' } } }] })
+    assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, 'none')
+  } finally {
+    setAppPageWidth(null)
+  }
 })
 
 // 22) Composed archetypes: welcome, general overview and item overview are projected from the core.
@@ -4702,6 +4733,56 @@ test('P1: la URL de una pestaña con clave sustituye la de su barra', () => {
   assert.equal(p1TabRoutePath('/vcns/7/subnets', ['subnets', 'gateways'], 'gateways'), '/vcns/7/gateways')
 })
 
+import { activeTabsRevealing as a3Reveal, hostContentOf as a3HostContentOf, HOST_ID as A3_HOST } from './reduceContexts.mjs'
+import { revealedTabsVarsOf as a3RevealedVars } from './reproject.mjs'
+
+// A4 + A3: a hotel with an outer strip (general | conditions) whose `conditions` tab holds a strip
+// (prices | offers); `offers` holds the required field `discount`
+const a3Tab = (label, routeKey, children, active) => ({ type: 'ClientSide', metadata: { type: 'Tab', label, routeKey, ...(active ? { active: true } : {}) }, children })
+const a3Field = (fieldId) => ({ type: 'ClientSide', fieldId, metadata: { type: 'FormField', fieldId, label: fieldId, dataType: 'string' } })
+const a3Hotel = (innerActive) => ({ type: 'ServerSide', serverSideType: 'demo.Hotel', metadata: { type: 'Page' }, children: [
+  { type: 'ClientSide', metadata: { type: 'TabLayout' }, children: [
+    a3Tab('General', 'general', [a3Field('name')]),
+    a3Tab('Conditions', 'conditions', [{ type: 'ClientSide', metadata: { type: 'TabLayout' }, children: [
+      a3Tab('Prices', 'prices', [a3Field('price')], innerActive === 0),
+      a3Tab('Offers', 'offers', [a3Field('discount')], innerActive === 1),
+    ] }], innerActive != null),
+  ] },
+] })
+const a3Bars = (tree, activeTabs) => (a3HostContentOf({ tree, state: {}, data: {} }, null, { title: 'Hotel', activeTabs }) || [])
+  .flatMap((b) => flatAtoms(b.items)).filter((a) => a.isTabs)
+
+test('A4: a nested strip knows the keys of the tabs holding it (its URL goes after them)', () => {
+  const bars = a3Bars(a3Hotel(1), {})
+  assert.deepEqual(bars.map((b) => b.ancestors), [[], ['conditions']])
+  assert.equal(p1TabRoutePath('/hotels/42/conditions/prices', [], 'x'), '/hotels/42/conditions/prices/x')
+})
+
+test('A4: a fresh load honours `active` on EVERY strip on the path (outer and nested)', () => {
+  const bars = a3Bars(a3Hotel(1), {})
+  assert.equal(bars[0].selectedId, 'tab-1', 'the outer strip opens conditions')
+  assert.equal(bars[1].selectedId, bars[1].tabs[1].id, 'the inner strip opens offers')
+})
+
+test('A3: a rejected field in a hidden nested tab selects every tab on the way, outermost first', () => {
+  const tree = a3Hotel(null)
+  // on screen: general (outer tab-0); `discount` lives in conditions › offers
+  const revealed = a3Reveal(tree, ['discount'], {})
+  assert.deepEqual(revealed, { '': 'tab-1', 'tab-1': 'tab-1/tab-1' })
+  const bars = a3Bars(tree, revealed)
+  assert.deepEqual(bars.map((b) => b.selectedId), ['tab-1', 'tab-1/tab-1'])
+  // the first invalid field in form order decides; one already reachable changes nothing
+  const shown = { '': 'tab-0' }
+  assert.equal(a3Reveal(tree, ['name', 'discount'], shown), shown)
+  assert.equal(a3Reveal(tree, ['nope'], shown), shown)
+  // the chain helper: the new active map and the content projected with it (the field is now painted)
+  const vars = { mateuRegistry: { contexts: { [A3_HOST]: { tree, state: {}, data: {} } } }, mateuActiveTabs: {}, mateuHostTitle: 'Hotel', mateuHostContent: [{ items: [] }] }
+  const out = a3RevealedVars(vars, ['discount'])
+  assert.deepEqual(out.mateuActiveTabs, { '': 'tab-1', 'tab-1': 'tab-1/tab-1' })
+  assert.ok(JSON.stringify(out.mateuHostContent).includes('discount'), 'the hidden field is projected')
+  assert.equal(a3RevealedVars({ ...vars, mateuActiveTabs: out.mateuActiveTabs }, ['discount']), null)
+})
+
 const p1Tabs = (tabs) => ({ tree: { type: 'ClientSide', metadata: { type: 'TabLayout' }, children: tabs.map((t) => ({
   type: 'ClientSide', metadata: { type: 'Tab', ...t.md }, children: [{ type: 'ClientSide', metadata: { type: 'Text', text: t.text } }] })) }, state: {}, data: {} })
 
@@ -6198,8 +6279,11 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   assert.ok(columnSizingOf({ id: 'n', label: 'Number of guests', dataType: 'integer' }, [{ n: 2 }]).px >= estimateTextPx('Number of guests') + 24)
   // and the total (@Aggregate) too
   assert.ok(columnSizingOf({ id: 'n', label: 'N', dataType: 'number' }, [{ n: 2 }], 'n', '1,234,567.89').px > estimateTextPx('1,234,567.89'))
-  // a long text column grows from at most GROW_MIN_MAX (240px), and it wraps below that
-  assert.equal(columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, [{ d: 'x'.repeat(200) }]).def.minWidth, '240px')
+  // a long VALUE does not widen a text column: it starts from its header (here GROW_MIN), the value
+  // is cut with an ellipsis — a long name used to start its column at 240px and push the last ones
+  // off the card
+  assert.equal(columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, [{ d: 'x'.repeat(200) }]).def.minWidth,
+    columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, []).def.minWidth)
   // row actions: sized to their buttons
   const actions = columnSizingOf({ id: 'a', label: '', dataType: 'actionGroup' }, [{ a: { actions: [{ label: 'Edit' }, { label: 'Delete' }] } }])
   assert.equal(actions.kind, 'fit')
@@ -6892,6 +6976,19 @@ test('@Toc: tri-state — false suppresses, absent is AUTO (5+ titled sections, 
   page.metadata.toc = true
   assert.equal(tocProjectionOf(zoned).on, true)
   assert.equal(tocProjectionOf(zoned).entries.length, 7)
+  // today's @Zones row (coherence-plan #9) is a ResponsiveGrid of columns stacking below a width —
+  // four zones on a record page and no declaration: no index (3.0.19 field report)
+  page.metadata.toc = undefined
+  page.children = [{ type: 'ClientSide', id: 'zoned-row-0', metadata: { type: 'ResponsiveGrid', columns: [], stackBelow: '40rem' }, children: [
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(0, 2) },
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(2, 4) },
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(4, 6) },
+    { type: 'ClientSide', metadata: { type: 'VerticalLayout' }, children: sections.slice(6) },
+  ] }]
+  assert.equal(tocProjectionOf(zoned).on, false, 'a ResponsiveGrid zone row is read across')
+  page.metadata.toc = false
+  assert.equal(tocProjectionOf(zoned).on, false)
+  // a named-areas grid (an @Aside page frame) is not a zone row: the aside rule decides there
   // a form with one section (overlay lab), the events lab, a page with no tree: off
   assert.equal(tocProjectionOf(reduceContexts(empty(), fx('sut-overlay-lab')).contexts[HOST_ID]).on, false)
   assert.equal(tocProjectionOf(reduceContexts(empty(), fx('sut-events-lab')).contexts[HOST_ID]).on, false)

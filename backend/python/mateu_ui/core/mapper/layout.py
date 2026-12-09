@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from mateu_ui.uidl.markers import Multilingual
+from .. import multilingual
+
 import re
 
 from datetime import (
@@ -14,6 +17,8 @@ from enum import Enum
 
 from mateu_ui.dtos import CustomFieldMetadata, ServerSideComponent
 from mateu_ui.dtos import (
+    FoldoutLayoutMetadata,
+    FoldoutPanelInfo,
     AccordionLayoutMetadata,
     AccordionPanelMetadata,
     ButtonMetadata,
@@ -33,6 +38,7 @@ from mateu_ui.dtos import (
     VerticalLayoutMetadata,
 )
 from mateu_ui.uidl import (
+    PanelWidth,
     Version,
     Aside,
     Inline,
@@ -153,6 +159,12 @@ class LayoutMapperMixin(MixinBase):
                 # flattened under the prefixed ids — nested_forms.flatten_state)
                 initial_data[camel_case(f.name)] = self.form_initial_data(type(value), value)
                 continue
+            if isinstance(value, dict) and f.has(Multilingual):
+                # a multilingual text: language → text (Java leaves an empty one out)
+                if value:
+                    initial_data[camel_case(f.name)] = multilingual.Texts(
+                        {str(k): "" if v is None else str(v) for k, v in value.items()})
+                continue
             if value is None or isinstance(
                 value, (str, int, float, bool, Decimal, date, datetime, time, Enum)
             ):
@@ -172,6 +184,10 @@ class LayoutMapperMixin(MixinBase):
         return initial_data
 
     def form_cards(self, cls, instance, read_only: bool = False, column_width: str | None = None) -> list:
+        # the record shown read-only by a page that asked for it (a crud's view page, an editable
+        # view in view mode) — not a class merely declaring read_only: Java's @FoldoutDetail only
+        # draws the record views
+        record_view = read_only
         read_only = read_only or bool(class_flag(cls, "__mateu_read_only__", False))
         # The optimistic-lock Version() is plumbing, not an input: it rides in the state (the save
         # compares it) but an editable form never shows it — it was an editable number, so a user
@@ -181,8 +197,10 @@ class LayoutMapperMixin(MixinBase):
         ]
         from .. import subresources
 
-        if any(f.has(Tab) or subresources.is_subresource(f) for f in fields):
-            # A tabbed form is wrapped in the same outlined section Card as a plain section (the
+        if not any(f.has(Section) for f in fields) and any(
+            f.has(Tab) or subresources.is_subresource(f) for f in fields
+        ):
+            # A tabbed form WITHOUT sections is wrapped in the same outlined section Card as a plain section (the
             # TabLayout nests under Div → VerticalLayout → TabLayout).
             return [self._section_card_wrapper(*self.tabbed_body(cls, fields, instance, read_only))]
 
@@ -223,7 +241,17 @@ class LayoutMapperMixin(MixinBase):
         declared_zones = getattr(cls, "__mateu_zones__", None)
         if declared_zones and len(sections) > 1:
             return [self.build_zones(
-                declared_zones, sections, section_zones, section_markers, instance, read_only)]
+                declared_zones, sections, section_zones, section_markers, instance, read_only,
+                cls)]
+
+        # @foldout_detail: the read-only view of the record as an overview plus one foldout panel
+        # per remaining section (zones win; editing and creating keep the regular form) — Java's
+        # SectionFormRenderer → FoldoutDetailRenderer
+        foldout = getattr(cls, "__mateu_foldout_detail__", None)
+        if foldout is not None and record_view and len(sections) > 1:
+            drawn = self.foldout_detail(foldout, sections, section_markers, instance, max_columns)
+            if drawn is not None:
+                return [drawn]
 
         # @folded_layout: the section cards side by side in one horizontal row (zones win). The
         # row wraps and each column has a basis and a floor, so at phone width the sections stack
@@ -259,6 +287,9 @@ class LayoutMapperMixin(MixinBase):
         cards = [
             self.section_card(
                 t, self.map_fields(fs, instance, read_only), section_markers[i],
+                # a Tab inside a Section groups the fields of THAT section only (Java's
+                # SectionFormRenderer → FormLayoutBuilder per section)
+                body=self._tabbed_section_body(cls, fs, instance, read_only),
                 labels_aside=aside,
                 # Section(columns=N): any explicit N >= 1 wins over the form's count (Java's
                 # SectionFormRenderer.sectionColumns)
@@ -278,6 +309,88 @@ class LayoutMapperMixin(MixinBase):
                 style="width: 100%;",
             )]
         return cards
+
+    def foldout_detail(self, foldout, sections, section_markers, instance, max_columns: int):
+        """``@foldout_detail``: the record as a FoldoutLayout — the overview (the sections it names,
+        else the first one with something to show, each a property list headed by its title when
+        there are several) plus one panel per remaining section with content. Empty fields and the
+        sections they leave empty are left out. None when no section has content (the caller draws
+        the regular form). Mirrors Java's FoldoutDetailRenderer."""
+        overview_titles, folded, orientation = foldout
+        shown: list[tuple[int, str | None, list]] = []
+        for i, (title, fields) in enumerate(sections):
+            kept = [f for f in fields if not _foldout_empty(f, instance)]
+            if kept:
+                shown.append((i, title, kept))
+        if not shown:
+            return None
+        if overview_titles:
+            overview = [s for t in overview_titles for s in shown if s[1] == t]
+        else:
+            overview = [shown[0]]
+        overview_children: list = []
+        for _, title, fields in overview:
+            if len(overview) > 1 and title and title.strip():
+                overview_children.append(ClientSideComponent(
+                    metadata=TextMetadata(text=self.T(title), container="h5"),
+                    style="margin: 0.5rem 0 0 0;",
+                ))
+            overview_children.append(ClientSideComponent(
+                metadata=VerticalLayoutMetadata(),
+                children=[ClientSideComponent(
+                    metadata=VerticalLayoutMetadata(horizontal_alignment="STRETCH"),
+                    children=[self._as_property_row(f)
+                              for f in self.map_fields(fields, instance, True)],
+                    style="width: 100%;",
+                )],
+                style="width: 100%;",
+            ))
+        overview_ids = {s[0] for s in overview}
+        children = [_slotted(_single_or_stack(overview_children), "overview")]
+        infos: list = []
+        for i, title, fields in shown:
+            if i in overview_ids:
+                continue
+            toolbar, footer = self.inline_triggers(fields, instance)
+            body = ClientSideComponent(
+                metadata=VerticalLayoutMetadata(),
+                children=[self.client(
+                    FormLayoutMetadata(max_columns=max_columns),
+                    None,
+                    self.form_rows(self.map_fields(fields, instance, True), max_columns),
+                )],
+                style="width: 100%;",
+            )
+            content = [
+                *([_right_row(toolbar)] if toolbar else []),
+                body,
+                *([_right_row(footer)] if footer else []),
+            ]
+            children.append(_slotted(_single_or_stack(content), f"panel-{len(infos)}"))
+            infos.append(FoldoutPanelInfo(
+                title=self.T(title) if title else title,
+                open=title not in folded,
+                width=_panel_width(section_markers[i], fields),
+            ))
+        return ClientSideComponent(
+            metadata=FoldoutLayoutMetadata(panels=infos, orientation=orientation),
+            id="_foldout",
+            children=children,
+        )
+
+    def _tabbed_section_body(self, cls, fields, instance, read_only: bool):
+        """The body of a section whose fields carry Tab markers: the section's own untabbed fields
+        and tab strip (``tabbed_body`` over the section's fields), or None for a plain section."""
+        from .. import subresources
+
+        if not any(f.has(Tab) or subresources.is_subresource(f) for f in fields):
+            return None
+        parts = self.tabbed_body(cls, fields, instance, read_only)
+        if len(parts) == 1:
+            return parts[0]
+        return ClientSideComponent(
+            metadata=VerticalLayoutMetadata(), children=parts, style="width: 100%;"
+        )
 
     def tabbed_body(self, cls, fields, instance, read_only: bool) -> list[ClientSideComponent]:
         """A tabbed form's body: the fields declared BEFORE the first Tab in a form layout of
@@ -336,7 +449,7 @@ class LayoutMapperMixin(MixinBase):
         # a tab whose `show` flag is off is not offered at all, its fields with it (Java's
         # FormLayoutBuilder + FeatureFlagGate)
         groups = [g for g in groups if routed_tabs.shows(g["show"])]
-        # the tab the URL names (its key as the route's last segment) is the open one
+        # the tab the URL names (its key after the keys of the tabs holding this form) is open
         routed_key = routed_tabs.routed_tab_key([g["key"] for g in groups])
         # A tab is marked active ONLY when it declares @Tab(open=True); the renderer defaults to
         # the first tab otherwise, so Java does not emit active on the default-selected tab.
@@ -346,15 +459,19 @@ class LayoutMapperMixin(MixinBase):
             label = self.T(g["name"])
             count = sum(1 for f in g["fields"] if subresources.is_subresource(f))
             mapped = []
-            for f in g["fields"]:
-                if subresources.is_subresource(f) or subresources.is_orchestrator(f.type):
-                    # a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
-                    mapped.append(self.map_orchestrator_field(
-                        f, instance, max_columns, (label, count, len(g["fields"]))
-                    ))
-                else:
-                    # map_fields: a SeparatorBefore() inside a tab paints its divider too
-                    mapped.extend(self.map_fields([f], instance, read_only))
+            # the strips inside this tab name it as their ancestor (a nested tab path in the URL)
+            with routed_tabs.within_tab(g["key"]):
+                for f in g["fields"]:
+                    if subresources.is_subresource(f) or subresources.is_orchestrator(f.type):
+                        # a sub-listing: an island in the tab (Java's EmbeddedOrchestratorFieldBuilder)
+                        mapped.append(self.map_orchestrator_field(
+                            f, instance, max_columns, (label, count, len(g["fields"]))
+                        ))
+                    else:
+                        # map_fields: a SeparatorBefore() inside a tab paints its divider too
+                        mapped.extend(self.map_fields([f], instance, read_only))
+            # a grid opening the tab and named like it would repeat the tab's title
+            mapped = drop_repeated_grid_label(mapped, label)
             form_layout = self.client(
                 FormLayoutMetadata(max_columns=max_columns), None, self.form_rows(mapped, max_columns)
             )
@@ -464,7 +581,12 @@ class LayoutMapperMixin(MixinBase):
             form_layout = self.client(
                 FormLayoutMetadata(max_columns=max_columns),
                 None,
-                self.form_rows(self.map_fields(fs, instance, read_only), max_columns),
+                self.form_rows(
+                    drop_repeated_grid_label(
+                        self.map_fields(fs, instance, read_only), self.T(title_) if title_ else ""
+                    ),
+                    max_columns,
+                ),
             )
             comps.append(
                 self.client(
@@ -478,12 +600,14 @@ class LayoutMapperMixin(MixinBase):
         )
 
     def build_zones(
-        self, declared_zones, sections, section_zones, section_markers, instance, read_only
+        self, declared_zones, sections, section_zones, section_markers, instance, read_only,
+        cls=None,
     ) -> ClientSideComponent:
-        """Distributes sections into the @zones columns and lays them out side by side — each
-        zone a VerticalLayout stacking its section cards, its width from the zone declaration;
-        sections with an unrecognised zone fall into a trailing flexible column (mirrors Java's
-        SectionFormRenderer.renderZones)."""
+        """Lays out the sections of a @zones form (mirrors Java's SectionFormRenderer.renderZones):
+        a section with NO zone is a full-width band, stacked in declaration order; a maximal run of
+        zoned sections collapses into one side-by-side row at its position. With no band at all the
+        single row is the whole answer (unchanged wire shape); otherwise the bands and rows stack in
+        a VerticalLayout."""
 
         def card_of(i):
             title, fields = sections[i]
@@ -491,10 +615,38 @@ class LayoutMapperMixin(MixinBase):
                 title,
                 self.map_fields(fields, instance, read_only),
                 section_markers[i],
+                body=self._tabbed_section_body(cls, fields, instance, read_only),
                 max_columns=_section_columns(section_markers[i], 2),
                 titled=True,
                 triggers=self.inline_triggers(fields, instance),
             )
+
+        blocks: list = []
+        pending: list[int] = []
+
+        def flush():
+            if pending:
+                blocks.append(self._zoned_row(declared_zones, list(pending), section_zones, card_of))
+                pending.clear()
+
+        for i in range(len(sections)):
+            if not (section_zones[i] or "").strip():
+                flush()
+                blocks.append(card_of(i))
+            else:
+                pending.append(i)
+        flush()
+
+        if len(blocks) == 1:
+            return blocks[0]
+        return ClientSideComponent(
+            metadata=VerticalLayoutMetadata(spacing=True), children=blocks, style="width: 100%;"
+        )
+
+    def _zoned_row(self, declared_zones, indices, section_zones, card_of) -> ClientSideComponent:
+        """One run of zoned sections as a row of columns — each zone a VerticalLayout stacking its
+        section cards, its width from the zone declaration; sections with an unrecognised zone fall
+        into a trailing flexible column (mirrors Java's SectionFormRenderer.flushZonedRow)."""
 
         def column(cards) -> ClientSideComponent:
             # Consolidated onto the one responsive grid (coherence-plan #9): the grid track sizes the
@@ -506,7 +658,7 @@ class LayoutMapperMixin(MixinBase):
 
         columns = []
         tracks: list[str] = []
-        remaining = list(range(len(sections)))
+        remaining = indices
         for name, width in declared_zones:
             mine = [i for i in remaining if section_zones[i] == name]
             if not mine:
@@ -523,6 +675,7 @@ class LayoutMapperMixin(MixinBase):
         return ClientSideComponent(
             metadata=ResponsiveGridMetadata(
                 grid_template_columns=" ".join(proportional_zone_tracks(tracks)),
+                gap=ZONE_GAP,
                 stack_below="40rem",
             ),
             children=columns,
@@ -539,13 +692,19 @@ class LayoutMapperMixin(MixinBase):
         titled: bool = False,
         column_width: str | None = None,
         triggers: "tuple[list, list] | None" = None,
+        body: ClientSideComponent | None = None,
     ) -> ClientSideComponent:
         toolbar, footer = triggers if triggers is not None else ([], [])
+        # a grid opening a titled section and named like it would repeat the heading
+        if titled and title:
+            fields = drop_repeated_grid_label(list(fields), self.T(title))
         # Section(property_list=True): every data field becomes a read-only property row (label
         # left / value right, divider between rows), stacked full-width — so the body is a plain
         # vertical layout instead of the responsive form layout (mirrors Java's
         # SectionFormRenderer.asPropertyList).
-        if section is not None and section.property_list:
+        if body is not None:
+            pass
+        elif section is not None and section.property_list:
             body = ClientSideComponent(
                 metadata=VerticalLayoutMetadata(horizontal_alignment="STRETCH"),
                 children=[self._as_property_row(f) for f in fields],
@@ -617,7 +776,7 @@ class LayoutMapperMixin(MixinBase):
             children.append(ClientSideComponent(
                 metadata=HorizontalLayoutMetadata(),
                 children=[heading, *top],
-                style="align-items: center; width: 100%;",
+                style="align-items: center; flex-wrap: wrap; width: 100%;",
             ))
         elif title:
             children.append(ClientSideComponent(
@@ -651,7 +810,7 @@ class LayoutMapperMixin(MixinBase):
         return ClientSideComponent(
             metadata=HorizontalLayoutMetadata(spacing=True),
             children=[heading, *toolbar],
-            style="align-items: center; width: 100%;",
+            style="align-items: center; flex-wrap: wrap; width: 100%;",
         )
 
     def inline_triggers(self, fields, instance) -> tuple[list, list]:
@@ -840,6 +999,34 @@ STICKY_SECTION_STYLE = "position: sticky; top: var(--mateu-sticky-top, 0.5rem); 
 
 _PERCENTAGE_TRACK = re.compile(r"\d*\.?\d+%")
 
+# The gutter between the columns of a zoned row: their property rows run label-left / value-right,
+# so with a narrow gap one column's value ran into the next one's label (mirrors Java's
+# SectionFormRenderer.ZONE_GAP).
+ZONE_GAP = "2rem"
+
+
+def drop_repeated_grid_label(fields: list, title: str | None) -> list:
+    """A grid that opens a section or a tab and is named like it (``Section("Services")`` over a
+    services list, a "Passengers" tab holding the passengers) would print the same word twice: the
+    heading and, right under it, the grid's own label. The grid's label is dropped — the
+    hidden-label convention (an empty label): renderers still name the grid from its field id. Only
+    the FIRST field counts, and a tab strip met before any field stops the search (mirrors Java's
+    RepeatedGridLabel)."""
+    if not title or not title.strip():
+        return fields
+    for i, f in enumerate(fields):
+        meta = getattr(f, "metadata", None)
+        if isinstance(meta, TabLayoutMetadata):
+            return fields
+        if not isinstance(meta, FormFieldMetadata):
+            continue
+        if meta.stereotype != "grid" or (meta.label or "").strip().lower() != title.strip().lower():
+            return fields
+        out = list(fields)
+        out[i] = f.model_copy(update={"metadata": meta.model_copy(update={"label": ""})})
+        return out
+    return fields
+
 
 def proportional_zone_tracks(tracks: list[str]) -> list[str]:
     """A row whose zones are ALL percentages ("62% 38%") is a ratio: the tracks become
@@ -875,5 +1062,69 @@ def _footer_row(buttons: list) -> ClientSideComponent:
     return ClientSideComponent(
         metadata=HorizontalLayoutMetadata(spacing=False),
         children=list(buttons),
+        style="justify-content: flex-end; width: 100%;",
+    )
+
+
+# A @foldout_detail panel's widths (Java's FoldoutDetailRenderer NARROW / MEDIUM / WIDE).
+_PANEL_WIDTHS = {PanelWidth.NARROW: "20rem", PanelWidth.MEDIUM: "28rem", PanelWidth.WIDE: "44rem"}
+
+
+def _panel_width(section, fields) -> str:
+    """A foldout panel's width: the section's ``panel_width`` when it fixes one; otherwise wide
+    for a list, a mapping or a component, narrow for up to four fields, medium for more."""
+    declared = PanelWidth(section.panel_width) if section is not None else PanelWidth.AUTO
+    if declared in _PANEL_WIDTHS:
+        return _PANEL_WIDTHS[declared]
+    from typing import get_origin
+
+    from mateu_ui.uidl import components as fluent
+
+    for f in fields:
+        t = get_origin(f.type) or f.type
+        if isinstance(t, type) and (
+            issubclass(t, (list, tuple, set, frozenset, dict)) or issubclass(t, fluent.Component)
+        ):
+            return _PANEL_WIDTHS[PanelWidth.WIDE]
+        if callable(t) and not isinstance(t, type):
+            return _PANEL_WIDTHS[PanelWidth.WIDE]
+    return _PANEL_WIDTHS[PanelWidth.NARROW] if len(fields) <= 4 else _PANEL_WIDTHS[PanelWidth.MEDIUM]
+
+
+def _foldout_empty(f, instance) -> bool:
+    """Whether a field has nothing to show in a foldout: None, a blank string or an empty
+    collection / mapping. A value that cannot be read counts as something to show."""
+    if instance is None or isinstance(instance, type):
+        return False
+    try:
+        value = getattr(instance, f.name)
+    except Exception:  # noqa: BLE001 — hiding it would hide a bug
+        return False
+    if value is None:
+        return True
+    if isinstance(value, str):
+        return not value.strip()
+    if isinstance(value, (list, tuple, set, frozenset, dict)):
+        return len(value) == 0
+    return False
+
+
+def _slotted(component: ClientSideComponent, slot: str) -> ClientSideComponent:
+    component.slot = slot
+    return component
+
+
+def _single_or_stack(children: list) -> ClientSideComponent:
+    if len(children) == 1:
+        return children[0]
+    return ClientSideComponent(
+        metadata=VerticalLayoutMetadata(), children=children, style="width: 100%;"
+    )
+
+
+def _right_row(triggers: list) -> ClientSideComponent:
+    return ClientSideComponent(
+        metadata=HorizontalLayoutMetadata(spacing=True),
+        children=list(triggers),
         style="justify-content: flex-end; width: 100%;",
     )

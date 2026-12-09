@@ -38,6 +38,8 @@ export interface QueuedRequest {
   appState: Json;
   parameters: Json;
   embeddedChrome?: string;
+  /** Where the action came from (RunActionRqDto.origin). */
+  origin?: import('./actionOrigin').ActionOrigin;
   timeoutMillis?: number;
 }
 

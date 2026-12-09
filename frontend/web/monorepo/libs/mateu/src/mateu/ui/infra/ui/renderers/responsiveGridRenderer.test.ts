@@ -19,4 +19,17 @@ describe('a responsive grid that stacks', () => {
         expect(wrapper.getAttribute('style')).toContain('container-type: inline-size')
         expect(wrapper.getAttribute('style')).toContain('width: 100%')
     })
+
+    /** Stacked, the areas are dropped — and a slot still naming its area (`grid-area: list`) made
+     *  implicit lines: on a phone the collection-detail's list and detail landed on top of each other. */
+    it('lets its slots forget their area when it stacks', () => {
+        const host = document.createElement('div')
+        const component = {
+            type: 'ClientSide', id: 'collection-detail', children: [],
+            metadata: { type: 'ResponsiveGrid', gridTemplateColumns: '24rem 1fr', stackBelow: '48rem', gridTemplateAreas: '"list detail"' },
+        } as unknown as ClientSideComponent
+        render(renderResponsiveGrid({} as LitElement, component, undefined, {}, {}, {}, {}), host)
+        const css = host.querySelector('style')!.textContent!.replace(/\s+/g, ' ')
+        expect(css).toContain('.mateu-responsive-grid[data-grid-id="collection-detail"] > * { grid-area: auto !important; }')
+    })
 })

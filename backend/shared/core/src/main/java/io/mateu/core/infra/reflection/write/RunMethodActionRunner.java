@@ -13,6 +13,7 @@ import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.application.security.WireTypes;
 import io.mateu.core.domain.ComponentState;
 import io.mateu.core.domain.act.ActionRunner;
+import io.mateu.core.domain.out.componentmapper.FieldActionsReader;
 import io.mateu.core.domain.out.componentmapper.PageFormBuilder;
 import io.mateu.core.domain.out.componentmapper.ViewTypeClassifier;
 import io.mateu.core.domain.out.fragmentmapper.mappers.ServerConstraintCheck;
@@ -20,6 +21,7 @@ import io.mateu.core.domain.ports.InstanceFactoryProvider;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.dtos.UIFragmentActionDto;
 import io.mateu.dtos.UIFragmentDto;
+import io.mateu.uidl.data.FieldActionEvent;
 import io.mateu.uidl.interfaces.HttpRequest;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -43,6 +45,7 @@ public class RunMethodActionRunner implements ActionRunner {
   @Override
   public boolean supports(Object instance, String actionId, HttpRequest httpRequest) {
     return actionId.startsWith("nested-form-action-")
+        || actionId.startsWith(FieldActionsReader.PREFIX)
         || (getMethod(instance.getClass(), actionId) != null
             || getFieldByName(instance.getClass(), actionId) != null);
   }
@@ -58,15 +61,24 @@ public class RunMethodActionRunner implements ActionRunner {
         // fail with an index error — a 500 and an ERROR log per request)
         throw new MateuForbiddenException("not a nested form action: " + command.actionId());
       }
-      var fieldId = fieldAndMethod.substring(0, fieldAndMethod.indexOf('-'));
-      methodName = fieldAndMethod.substring(fieldId.length() + 1);
-      var field = getFieldByName(instance.getClass(), fieldId);
-      if (field == null) {
-        // a prefixed id naming no field of the view is a crafted request: it used to fall back to
-        // the VIEW's method of that name, skipping the server-side constraint check below
-        throw new MateuForbiddenException("nested form field not found: " + fieldId);
-      }
-      {
+      // `<field>(-<field>)*-<method>`: the path of nested forms down to the one whose method runs
+      // (a sub-tab's action bar: nested-form-action-conditions-prices-applyRate). Each segment is
+      // a field while the next one is still to come; what is left is the method (which may itself
+      // hold dashes: fieldaction-<field>-<method>).
+      var segments =
+          java.util.Arrays.stream(fieldAndMethod.split("-")).filter(s -> !s.isEmpty()).toList();
+      int consumed = 0;
+      do {
+        var fieldId = segments.get(consumed);
+        var field = getFieldByName(instance.getClass(), fieldId);
+        if (field == null) {
+          if (consumed == 0) {
+            // a prefixed id naming no field of the view is a crafted request: it used to fall back
+            // to the VIEW's method of that name, skipping the server-side constraint check below
+            throw new MateuForbiddenException("nested form field not found: " + fieldId);
+          }
+          break;
+        }
         // The nested form is part of the view (a sub-object it renders), never a dependency the
         // container injected: an @Autowired service reached this way would expose its methods.
         if (!isNestedFormField(field)) {
@@ -78,7 +90,25 @@ public class RunMethodActionRunner implements ActionRunner {
           nestedForm = getValueOrNewInstance(field, instance, command.httpRequest());
         }
         instance = nestedForm;
+        consumed++;
+      } while (consumed < segments.size() - 1
+          && getFieldByName(instance.getClass(), segments.get(consumed)) != null
+          && getMethod(
+                  instance.getClass(),
+                  String.join("-", segments.subList(consumed, segments.size())))
+              == null);
+      methodName = String.join("-", segments.subList(consumed, segments.size()));
+      if (command.httpRequest() != null) {
+        command
+            .httpRequest()
+            .setAttribute(
+                HttpRequest.NESTED_FORM_PATH,
+                String.join("-", segments.subList(0, consumed)) + "-");
       }
+    }
+    var fieldAction = methodName.startsWith(FieldActionsReader.PREFIX);
+    if (fieldAction) {
+      methodName = fieldActionMethod(instance, methodName, command.httpRequest());
     }
     // strict mode: an unmarked method runs only for an id its view advertised — a nested form's
     // under the prefixed id the HOLDING view advertises, or its own id on the nested form
@@ -90,7 +120,8 @@ public class RunMethodActionRunner implements ActionRunner {
             methodName,
             command.httpRequest(),
             () ->
-                io.mateu.core.domain.out.fragmentmapper.mappers.AdvertisedActions.advertises(
+                fieldAction // declared on its field, which is what advertises it
+                    || io.mateu.core.domain.out.fragmentmapper.mappers.AdvertisedActions.advertises(
                         view, command.httpRequest(), command.actionId())
                     || (target != view
                         && io.mateu.core.domain.out.fragmentmapper.mappers.AdvertisedActions
@@ -149,6 +180,34 @@ public class RunMethodActionRunner implements ActionRunner {
       return asFlux(result, instance);
     }
     return Flux.empty();
+  }
+
+  /**
+   * The method a {@code fieldaction-<field>-<method>} id names: one the field declares, on a field
+   * the caller sees. Anything else is a crafted id.
+   */
+  private static String fieldActionMethod(
+      Object instance, String actionId, HttpRequest httpRequest) {
+    for (var field :
+        io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(instance.getClass())) {
+      for (var action : FieldActionsReader.of(field)) {
+        if (FieldActionsReader.idOf(field, action).equals(actionId)) {
+          ActionMethods.checkFieldVisible(field, instance.getClass(), httpRequest);
+          return action.method();
+        }
+      }
+    }
+    throw ActionMethods.noSuchAction(instance.getClass(), actionId);
+  }
+
+  private static FieldActionEvent fieldActionEvent(HttpRequest httpRequest) {
+    var parameters = httpRequest.runActionRq().parameters();
+    var sent = parameters != null ? parameters : Map.<String, Object>of();
+    return new FieldActionEvent(
+        sent.get("_fieldId") instanceof String id ? id : null,
+        sent.get("_value"),
+        sent.get("_language") instanceof String language ? language : null,
+        httpRequest.actionOrigin());
   }
 
   /**
@@ -262,6 +321,8 @@ public class RunMethodActionRunner implements ActionRunner {
         recordSelectedIds(command, type);
       } else if (HttpRequest.class.equals(p.getType())) {
         params.add(command.httpRequest());
+      } else if (FieldActionEvent.class.equals(p.getType())) {
+        params.add(fieldActionEvent(command.httpRequest()));
       } else {
         try {
           params.add(command.httpRequest().getClickedRow(p.getType()));

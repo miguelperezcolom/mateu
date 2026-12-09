@@ -1,0 +1,15 @@
+# The Parts catalogue: definition-only YAML pages (no view model) over the REST sources of
+# sources.yaml. The rest of the app is Java (Shell's @Menu).
+type: Routes
+routes:
+  - route: parts
+    layout: parts.yaml
+  # create before the parameterised sibling, so `parts/new` is not read as an id
+  - route: parts/new
+    layout: part-new.yaml
+  - route: parts/:id
+    layout: part.yaml
+    data: part
+  - route: parts/:id/edit
+    layout: part-edit.yaml
+    data: part

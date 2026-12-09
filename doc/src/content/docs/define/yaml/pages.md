@@ -79,6 +79,22 @@ by side never touch); write `spacing: false` to set its children flush. A `Verti
 spaced unless it says `spacing: true`. The same default applies on every backend (Java, .NET,
 Python) and in a static bundle.
 
+## Texts read the route — `${route.x}`
+
+Any text of a page — a title, a subtitle, a `Text`, a label — and its sources, `rowRoute`s and rules
+can read the **path parameters of every level** of the route it answers with `${route.<name>}`, next
+to `${state.x}` and `${data.x}`. A page at `customers/:customerId/orders/:orderId`:
+
+```yaml
+type: Form
+title: Order ${route.orderId}
+subtitle: Customer ${route.customerId}
+```
+
+A listing's rows open the level below it with a **relative** `rowRoute`: `./${row.id}` resolves under
+the route on screen. See [drilling into a dataset](/concepts/routes-and-mounts/#drilling-into-a-dataset-a-child-that-is-its-own-page)
+and [the route scope](/concepts/data-sources/#the-route-scope).
+
 ## Page type — `pageType:`
 
 A page has a coarse **page type** — `landing`, `collection`, `detail`, `form`, `process` or
@@ -118,7 +134,7 @@ grid-like pages → `collection`; General/Item Overview, Foldout and Gantt → `
 A page's header lives on its `type: Form` node: `title`, `subtitle`, `avatar`, `header`,
 `toolbar`, `buttons`, `footer`, `noHeader` — and every other element a Java page gets from its
 annotations and suppliers, now authorable as data. The keys in the table below are
-**experimental** (`@Experimental("YAML page header (3.0 beta)")` on the `Form` record): their names
+**experimental** (`@Experimental("YAML page header (since 3.0)")` on the `Form` record): their names
 and shapes may still change before they are declared stable.
 
 | Key | Shape | Java twin |
@@ -215,7 +231,7 @@ filled with the record's data (`${state.x}`) — is the **page**.
 | `HeroSearchPage` | `oj-sp-hero-search-page` | `backgroundColor` (other renderers' hero) | the form's `content` is the results (a searchable `Listing`); the form's title and subtitle are the hero's. On Redwood the page opens as the landing hero and turns into the collection view on the first search |
 | `ItemOverviewPage` | `oj-sp-item-overview-page` + `oj-sp-item-overview` | `avatar {src, initials}` (round) or `photo {src}` (4:3) | `body`, `footer` (the overview panel); the form's `content` is `main` |
 | `AdvancedCreateEditPage` | the advanced create/edit page as Redwood composes it (`oj-sp-header-create-edit` + `oj-sp-section`s + the vertical anchor navigator) | — | `detail` (contextual data beside the form; it excludes the anchor navigator); the form's `content` is `main` (the sections). The header is the form's: a toolbar with a cancel (`actionId: cancel-new`/`cancel-edit`/`cancel`) and the primary action |
-| `CollectionDetailPage` | `oj-sp-collection-detail-page` | — | `list` (the collection — typically a `Listing` with a `rowRoute`, often a partial shared by two pages), `noSelection`; the form's `content` is the selected item's detail (`detailTemplate`): a page with content has a selection, one without shows `noSelection` |
+| `CollectionDetailPage` | `oj-sp-collection-detail-page` | — | `list` (the collection — typically a `Listing` with a `rowRoute`, often a partial shared by two pages; a flat dataset or, with `gridLayout: tree` and rows carrying `children`, a tree), `noSelection`; the form's `content` is the selected item's detail (`detailTemplate`): a page with content has a selection, one without shows `noSelection` |
 | `DataManagementPage` | `oj-sp-data-management-page` | `end`, `bottom` (`DockedPanel`: `id`, `title`, `content`, `size`, `open` — shown while open; a YAML page has no server to toggle them) | the form's `content` is the data view (a `Listing`, a grid…); its toolbar sits over the data; its title heads the page |
 | `DashboardLandingPage` | `oj-sp-dashboard-landing-page` | — | `kpi` (the scoreboard's `MetricCard`s); the form's `content` is the main area (one `DashboardPanel` per chart or list) |
 | `MultimediaContentPage` | composed: `oj-sp-header-welcome-banner` + sections + the vertical anchor navigator (Spectra ships no `oj-sp-multimedia-content-page` in 2604) | `backgroundColor` (as `WelcomePage`) | the form's `content` is the sections (`Card` + `mateu-section`); the banner is the form's title/subtitle/overline/toolbar |
@@ -278,9 +294,9 @@ content:                     # the template's main slot
   the right, wrapping under it on a narrow screen. Each slot travels in a container named after it
   (`item-overview-body`, `item-overview-footer`, `item-overview-main`) and the template's own values
   on the form (`template: {type, avatar, photo}`).
-- It works served by the **Java** backend, pre-rendered into a static bundle and expanded in the
-  browser from a `specsOnly` bundle. The .NET and Python YAML builders do not read `template:` yet.
-- `template:` is **experimental** (`@Experimental("page templates (3.0 beta)")`). The twelve templates
+- It works served by the **Java**, **.NET** and **Python** backends, pre-rendered into a static bundle
+  and expanded in the browser from a `specsOnly` bundle.
+- `template:` is **experimental** (`@Experimental("page templates (since 3.0)")`). The twelve templates
   in the table above are available; the IDEs' **Item Overview** page template writes `template:` for you.
 - Demo: the record pages of `demo/demo-starwars` (`person.yaml`, `planet.yaml`, `film.yaml`…).
 

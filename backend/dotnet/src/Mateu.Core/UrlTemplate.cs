@@ -57,7 +57,7 @@ internal static class UrlTemplate
     /// <paramref name="valueOf"/> and encoding it by position. Throws <see cref="ArgumentException"/>
     /// when a value is refused.</summary>
     /// <remarks><c>${encodeURIComponent(x)}</c> — how a value had to be written before Mateu encoded
-    /// it — is encoded ONCE: <paramref name="valueOf"/> answers it already encoded (<see cref="ValueOf"/>
+    /// it — is encoded ONCE: <paramref name="valueOf"/> answers it already encoded (<c>ValueOf</c>
     /// does), so it is not encoded again (that sent <c>a%252Cb</c> for <c>a,b</c>).</remarks>
     public static string Interpolate(string? template, Func<string, string?> valueOf)
     {
@@ -91,20 +91,30 @@ internal static class UrlTemplate
     /// (already encoded). A MONEY value (<c>{value, currency, locale}</c>) is its amount; its currency
     /// is <c>${state.x.currency}</c>. Java's TemplateInterpolator, Python's resolve_expression.</summary>
     public static string ValueOf(string expr, IReadOnlyDictionary<string, object?>? state, Func<string, string?> secrets) =>
-        Text(Resolve(expr, state, secrets));
+        Text(Resolve(expr, state, null, secrets));
 
-    private static object? Resolve(string rawExpr, IReadOnlyDictionary<string, object?>? state, Func<string, string?> secrets)
+    /// <summary><see cref="ValueOf(string, IReadOnlyDictionary{string, object?}?, Func{string, string?})"/>
+    /// with the <c>route</c> scope (<c>${route.customerId}</c>): the path parameters of every level of
+    /// the route the request answers. A route value is chosen by the URL the client asked for: like
+    /// the state, it is encoded by position and never chooses the origin.</summary>
+    public static string ValueOf(string expr, IReadOnlyDictionary<string, object?>? state,
+        IReadOnlyDictionary<string, object?>? route, Func<string, string?> secrets) =>
+        Text(Resolve(expr, state, route, secrets));
+
+    private static object? Resolve(string rawExpr, IReadOnlyDictionary<string, object?>? state,
+        IReadOnlyDictionary<string, object?>? route, Func<string, string?> secrets)
     {
         var expr = rawExpr.Trim();
         // a plain path keeps its old meaning first: a FLAT key "a.b" in the state wins over a walk
         if (PlainStatePath.IsMatch(expr)) return StatePath(state, expr[6..]);
+        if (PlainRoutePath.IsMatch(expr)) return route is not null && route.TryGetValue(expr[6..], out var r) ? r : null;
         var inner = EncodeCallArgument(expr);
-        if (inner is not null) return Encode(JsText(Resolve(inner, state, secrets)));
+        if (inner is not null) return Encode(JsText(Resolve(inner, state, route, secrets)));
         // anything else is evaluated with the browser's meaning (ProxyExpression, Java's twin) so a
         // source flipped to proxy: true keeps sending what it sent from the browser
         try
         {
-            var value = ProxyExpression.Evaluate(expr, state, secrets);
+            var value = ProxyExpression.Evaluate(expr, state, route, secrets);
             return ReferenceEquals(value, ProxyExpression.Undefined) ? null : value;
         }
         catch (ProxyExpression.UnsupportedException e)
@@ -117,6 +127,9 @@ internal static class UrlTemplate
             return null; // e.g. a member of a missing value: the placeholder renders empty, as before
         }
     }
+
+    private static readonly Regex PlainRoutePath =
+        new(@"^route\.[A-Za-z_$][\w$]*$", RegexOptions.Compiled);
 
     private static readonly Regex PlainStatePath =
         new(@"^state\.[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$", RegexOptions.Compiled);

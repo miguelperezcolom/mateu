@@ -15,7 +15,14 @@ import java.util.List;
  * <i>Today</i> and the primary <i>+ Create</i> button). Events are dated relative to today and
  * spread over the adjacent months, so the ‹ › navigation always has data to show. Clicking an
  * event navigates to the booking detail of the foldout demo; <i>+ Create</i> opens the front desk
- * task list. (The Week/Day/List views of the RDS template are not built in yet.)
+ * task list.
+ *
+ * <p>The calendar is ANCHORED to a fixed date ({@link #ANCHOR}), not to today: the cross-renderer
+ * UX suite (e2e/tests/ux) looks at this screen at phone width, where which day cell overlaps,
+ * truncates or overflows depends on the weekday and week row each event falls in — dated relative
+ * to today, the findings changed from one day to the next and the release workflow failed on the
+ * date (v3.0.20). The anchor is in the past, so no renderer ever marks one of its cells as today.
+ * <i>Today</i> still goes to the real current month (the server's {@code LocalDate.now()}).
  */
 @UI("/arch/calendar")
 @Title("Housekeeping calendar")
@@ -26,8 +33,11 @@ public class HousekeepingCalendar extends CalendarPage {
   private static final String GREEN = "#2e7d32";
   private static final String GOLD = "#b8860b";
 
+  /** The fixture's "today": the month the calendar opens on and the date every event hangs from. */
+  public static final LocalDate ANCHOR = LocalDate.of(2026, 3, 18);
+
   private static List<CalendarEvent> hotelEvents() {
-    var now = LocalDate.now();
+    var now = ANCHOR;
     return List.of(
         event("e1", "Deep cleaning — room 318", now.minusDays(2), GREEN),
         event("e2", "AC filter replacement — floor 2", now.minusDays(1), GOLD),
@@ -60,6 +70,11 @@ public class HousekeepingCalendar extends CalendarPage {
   }
 
   @Override
+  protected LocalDate initialMonth() {
+    return ANCHOR;
+  }
+
+  @Override
   protected Object actionOn(CalendarEvent event, HttpRequest httpRequest) {
     return URI.create("/arch/foldout");
   }
@@ -77,7 +92,7 @@ public class HousekeepingCalendar extends CalendarPage {
       LocalDate from, LocalDate to, HttpRequest httpRequest) {
     return List.of(
         io.mateu.uidl.data.CalendarDay.builder()
-            .date(LocalDate.now())
+            .date(ANCHOR)
             .label("Inspection day")
             .tone("warning")
             .build());

@@ -153,6 +153,23 @@ public class FieldMetadataExtractor {
         attributes.put("storage", upload.storage());
       }
     }
+    // @Multilingual: its own languages (else the application's, added per request by
+    // MultilingualAttributes) and how it is drawn
+    var multilingual = MetaAnnotations.find(field, io.mateu.uidl.annotations.Multilingual.class);
+    if (multilingual != null) {
+      if (multilingual.languages().length > 0) {
+        attributes.put("languages", String.join(",", multilingual.languages()));
+      }
+      if (multilingual.multiline()) {
+        attributes.put("multiline", "true");
+      }
+      if (multilingual.autoTranslate()) {
+        attributes.put("autoTranslate", "true");
+      }
+      if (!multilingual.translatable()) {
+        attributes.put("translatable", "false");
+      }
+    }
     return attributes;
   }
 

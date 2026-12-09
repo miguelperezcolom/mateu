@@ -1,7 +1,9 @@
 ---
 title: "Testing your UIs"
-description: "Test a Mateu UI the way a user uses it — open a route, read the fields, buttons and rows, type, press, follow navigation — with no browser and no server, in Java, C# or Python."
+description: "Test a Mateu UI the way a user uses it — open a route, read the fields, buttons and rows, type, press, follow navigation — with no browser and no server, in Java, C#, Python or TypeScript."
 ---
+
+import YouTube from '../../../components/YouTube.astro';
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -10,6 +12,8 @@ They do not tell you what the user **sees**: that the listing really shows four 
 button of a new product creates it, that a field an admin may edit is read-only for everybody else.
 For that, Mateu ships a **test harness**: it runs Mateu in your test's process, opens a route the way
 a renderer does and lets the test read the screen and act on it.
+
+<YouTube id="euDXMgYaRGE" title="Mateu deep dives: Testing your UIs" />
 
 - **No browser, no server, no port.** The harness calls the same entry point the `/mateu/v3/sync`
   endpoint calls; a test runs in milliseconds.
@@ -57,6 +61,13 @@ services, your `MateuOptions`, your identity mapping — with no web host.
 
 The harness ships in `mateu-ui` as `mateu_ui.testing`. It wires Mateu exactly as `add_mateu` does
 (it takes the same arguments), with no server; use it from pytest.
+
+</TabItem>
+<TabItem label="TypeScript">
+
+The harness ships in `@mateu/server` as `@mateu/server/testing`. `MateuTest.start(classes, options)`
+takes what `createMateu` takes, with no server; use it from vitest, Jest or `node:test`. Every
+gesture (`open`, `set`, `press`, `search`, `open` a row) is async: `await` it.
 
 </TabItem>
 </Tabs>
@@ -156,6 +167,31 @@ def test_a_new_product_is_saved():
 `MateuTest(*sources, **options)` takes what `add_mateu` takes (`translator=`, `mock_sources=`…).
 
 </TabItem>
+<TabItem label="TypeScript">
+
+```ts
+import { expect, test } from "vitest";
+import { MateuTest } from "@mateu/server/testing";
+import { Home, Products, Shell } from "./views.js";
+
+test("a new product is saved", async () => {
+  const mateu = MateuTest.start([Shell, Home, Products]);
+  const products = await mateu.open("/products");
+  expect(products.listing().total).toBe(4);
+
+  await products.button("New").press();
+  await products.field("id").set("P-100");
+  await products.field("Name").set("Tamper");
+  await products.field("price").set(19.5);
+  await products.button("Save").press();
+
+  expect(new Products().get("P-100")?.name).toBe("Tamper");
+});
+```
+
+The TypeScript starter ships this test (`src/products.ui.test.ts`, run by `npm test`).
+
+</TabItem>
 </Tabs>
 
 A field is found by its id or its label, a button by its label or the action it runs. When it is not
@@ -164,19 +200,19 @@ status]`).
 
 ## What a screen offers
 
-| | Java | C# | Python |
-|---|---|---|---|
-| Where it is | `route()`, `title()`, `pageTitle()` | `Route`, `Title`, `PageTitle` | `route`, `title`, `page_title` |
-| The app shell's menu | `menu()`, `openMenu("Sales > Orders")` | `Menu` | `menu` |
-| Fields | `fields()`, `field(idOrLabel)`, `hasField(…)` | `Fields`, `Field(…)`, `HasField(…)` | `fields`, `field(…)`, `has_field(…)` |
-| A field's look | `value()`, `text()`, `readOnly()`, `required()`, `disabled()`, `options()`, `dataType()`, `stereotype()` | `Value`, `Text`, `ReadOnly`, `Required`, `Options`, `DataType`, `Stereotype` | `value`, `text`, `read_only`, `required`, `options`, `data_type`, `stereotype` |
-| Typing | `field(…).set(value)`, `clear()` | `Field(…).Set(value)` | `field(…).set(value)` |
-| Buttons | `buttons()`, `button(labelOrAction)`, `enabled()`, `press()` | `Buttons`, `Button(…)`, `Enabled`, `Press()` | `buttons`, `button(…)`, `enabled`, `press()` |
-| The listing | `listing().columns()`, `rows()`, `total()`, `row(i)`, `row("text")`, `search(…)`, `filter(id, v)`, `page(n)`, `sortBy(…)` | `Listing().Columns`, `Rows`, `Total`, `Row(…)`, `Search(…)`, `Filter(…)`, `GoToPage(n)` | `listing().columns`, `rows`, `total`, `row(…)`, `search(…)`, `filter(…)`, `page(n)` |
-| A row | `get(column)`, `open()`, `select()` | `[column]`, `Open()`, `Select()` | `[column]`, `open()`, `select()` |
-| What the last gesture showed | `messages()`, `lastMessage()`, `commands()` | `Messages`, `LastMessage`, `Commands` | `messages`, `last_message`, `commands` |
-| Overlays | `hasOverlay()`, `overlayTitle()`, `closeOverlay()` | `HasOverlay`, `OverlayTitle`, `CloseOverlay()` | `has_overlay`, `overlay_title`, `close_overlay()` |
-| Anything else | `shows(text)`, `state()`, `component()` (the wire JSON), `run(actionId, params)`, `navigate(route)` | `Shows`, `State`, `Component`, `Run`, `Navigate` | `shows`, `state`, `component`, `run`, `navigate` |
+| | Java | C# | Python | TypeScript (`await` the gestures) |
+|---|---|---|---|---|
+| Where it is | `route()`, `title()`, `pageTitle()` | `Route`, `Title`, `PageTitle` | `route`, `title`, `page_title` | `route`, `title`, `pageTitle` |
+| The app shell's menu | `menu()`, `openMenu("Sales > Orders")` | `Menu` | `menu` | `menu` |
+| Fields | `fields()`, `field(idOrLabel)`, `hasField(…)` | `Fields`, `Field(…)`, `HasField(…)` | `fields`, `field(…)`, `has_field(…)` | `fields`, `field(…)`, `hasField(…)` |
+| A field's look | `value()`, `text()`, `readOnly()`, `required()`, `disabled()`, `options()`, `dataType()`, `stereotype()` | `Value`, `Text`, `ReadOnly`, `Required`, `Options`, `DataType`, `Stereotype` | `value`, `text`, `read_only`, `required`, `options`, `data_type`, `stereotype` | `value`, `text`, `readOnly`, `required`, `options`, `dataType`, `stereotype` |
+| Typing | `field(…).set(value)`, `clear()` | `Field(…).Set(value)` | `field(…).set(value)` | `field(…).set(value)` |
+| Buttons | `buttons()`, `button(labelOrAction)`, `enabled()`, `press()` | `Buttons`, `Button(…)`, `Enabled`, `Press()` | `buttons`, `button(…)`, `enabled`, `press()` | `buttons`, `button(…)`, `enabled`, `press()` |
+| The listing | `listing().columns()`, `rows()`, `total()`, `row(i)`, `row("text")`, `search(…)`, `filter(id, v)`, `page(n)`, `sortBy(…)` | `Listing().Columns`, `Rows`, `Total`, `Row(…)`, `Search(…)`, `Filter(…)`, `GoToPage(n)` | `listing().columns`, `rows`, `total`, `row(…)`, `search(…)`, `filter(…)`, `page(n)` | `listing().columns`, `rows`, `total`, `row(…)`, `search(…)`, `filter(…)`, `goToPage(n)` |
+| A row | `get(column)`, `open()`, `select()` | `[column]`, `Open()`, `Select()` | `[column]`, `open()`, `select()` | `get(column)`, `open()`, `select()` |
+| What the last gesture showed | `messages()`, `lastMessage()`, `commands()` | `Messages`, `LastMessage`, `Commands` | `messages`, `last_message`, `commands` | `messages`, `lastMessage`, `commands` |
+| Overlays | `hasOverlay()`, `overlayTitle()`, `closeOverlay()` | `HasOverlay`, `OverlayTitle`, `CloseOverlay()` | `has_overlay`, `overlay_title`, `close_overlay()` | `hasOverlay`, `overlayTitle`, `closeOverlay()` |
+| Anything else | `shows(text)`, `state()`, `component()` (the wire JSON), `run(actionId, params)`, `navigate(route)` | `Shows`, `State`, `Component`, `Run`, `Navigate` | `shows`, `state`, `component`, `run`, `navigate` | `shows(…)`, `state`, `component`, `run(…)`, `navigate(…)` |
 
 `mateu.exchange(request, identity)` is the raw door: one request, the answer as wire JSON.
 
@@ -218,6 +254,17 @@ assert mateu.open("/greeting", MateuTest.user("admin")).has_field("note")
 
 The `Identity` is bound as the request's authenticated principal, so your `identity_provider` reads
 it as in the app.
+
+</TabItem>
+<TabItem label="TypeScript">
+
+```ts
+expect((await mateu.open("/greeting")).hasField("note")).toBe(false);
+expect((await mateu.open("/greeting", MateuTest.user("admin"))).hasField("note")).toBe(true);
+```
+
+`MateuTest.user(...roles)` is a `CallerIdentity`; any `{ name, roles, groups, scopes, permissions }`
+works — it is the identity your adapter's `identity` callback would hand over.
 
 </TabItem>
 </Tabs>

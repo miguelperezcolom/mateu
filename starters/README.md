@@ -22,10 +22,11 @@ Code and the tools that read `AGENTS.md` get the same guidance.
 | [`spring-mvc`](spring-mvc) | Spring Boot 4 (MVC), Java 21 | `mvn spring-boot:run` | http://localhost:8080 |
 | [`spring-webflux`](spring-webflux) | Spring Boot 4 (WebFlux), Java 21 | `mvn spring-boot:run` | http://localhost:8080 |
 | [`quarkus`](quarkus) | Quarkus 3, Java 21 | `mvn quarkus:dev` | http://localhost:8080 |
-| [`micronaut`](micronaut) | Micronaut 4, Java 21 | `mvn mn:run` | http://localhost:8080 |
+| [`micronaut`](micronaut) | Micronaut 5, Java 25 | `mvn mn:run` | http://localhost:8080 |
 | [`helidon-mp`](helidon-mp) | Helidon MP 4, Java 21 | `mvn package && java -jar target/mateu-starter-helidon-mp.jar` | http://localhost:8080 |
-| [`dotnet`](dotnet) | ASP.NET Core 10 (C#, .NET 10 SDK) | `dotnet run` | sync API on http://localhost:8080; the page too with `MATEU_UI=<mateu-vaadin jar or its static/>` |
-| [`python`](python) | FastAPI (Python 3.11+) | `pip install -r requirements.txt && uvicorn main:app --port 8080` | sync API on http://localhost:8080; the page too with `MATEU_UI=<mateu-vaadin jar or its static/>` |
+| [`dotnet`](dotnet) | ASP.NET Core 10 (C#, .NET 10 SDK) | `MATEU_UI=mateu-vaadin-<version>.jar dotnet run` ([README](dotnet/README.md): where the jar comes from) | http://localhost:8080 |
+| [`python`](python) | FastAPI (Python 3.11+) | `pip install -r requirements.txt && MATEU_UI=mateu-vaadin-<version>.jar uvicorn main:app --port 8080` ([README](python/README.md)) | http://localhost:8080 |
+| [`typescript`](typescript) | Node 22+ (TypeScript, `@mateu/server`) | `npm install && npm start` | sync API on http://localhost:8080; the page too with `MATEU_UI=<mateu-vaadin jar or its static/>` |
 | [`yaml`](yaml) | Spring Boot 4 (MVC) serving YAML only | `mvn spring-boot:run` | http://localhost:8080 |
 | [`static`](static) | none — a static bundle | `mvn mateu-bundle:dev` (live reload; the finished bundle: `mvn package && npx serve -s target/mateu-bundle`) | http://localhost:3000 |
 
@@ -43,10 +44,17 @@ cd ../starters && mvn package -Dmateu.version=0.0.1-MATEU
 ```
 
 The .NET and Python starters name the published packages (NuGet `Mateu.*`, PyPI `mateu-ui`, pinned to
-the same release), so either directory can be copied out of the repository and builds on its own.
+the same release), so either directory can be copied out of the repository and builds on its own. Their
+web page is the renderer jar `io.mateu:mateu-vaadin` of that release, downloaded from Maven Central
+and named by `MATEU_UI` (each starter's `README.md` has the three commands); without it they answer
+the Mateu API only.
 Inside the repository they build against the sources instead: `starters/Directory.Build.targets`
 swaps the NuGet references for `backend/dotnet` (`-p:MateuFromSources=false` opts out), and for
 Python put the sources first: `PYTHONPATH=../../backend/python uvicorn main:app --port 8080`.
+
+The TypeScript starter resolves `@mateu/server` to `backend/typescript` (a `file:` dependency; build
+that package first). The New Project generator pins the npm release of the chosen version instead
+(`3.0-beta.N` → `3.0.0-beta.N`, `scripts/npm-version.sh`) and leaves the starter's lockfile behind.
 
 ## What CI checks
 

@@ -340,7 +340,7 @@ class MateuFocusedModeActivity : ProjectActivity {
     }
 
     companion object {
-        private val KEEP = setOf("Mateu", MateuAssistantToolWindow.ID) // the ids declared in plugin.xml, spelled exactly
+        private val KEEP = setOf("Mateu", MateuAssistantToolWindow.ID, MateuSyncToolWindow.ID) // the ids declared in plugin.xml, spelled exactly
 
         /** Foreign windows other platform code still talks to: hidden, never removed or unregistered. */
         // Build: a compilation the IDE starts on its own (CompileDirty on a Java project) adds its

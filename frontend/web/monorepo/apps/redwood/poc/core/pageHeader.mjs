@@ -1,7 +1,8 @@
 import { pageListingNodeOf } from './listing.mjs'
-import { autoTrail, parentCrumb } from '../breadcrumbs.mjs'
+import { autoTrail, parentCrumb, noteSeenTitle, serverTrail } from '../breadcrumbs.mjs'
 import { HOST_ID, actionsOf, dynFormMetadataOf, fieldListOf, formSectionsOf } from './tree.mjs'
-import { buttonRouteOf, interpolate } from './content.mjs'
+import { buttonRouteOf, heldAppScope, interpolate } from './content.mjs'
+import { actionState, flatActionLeavesOf, selectionOf } from '../actionTree.mjs'
 import { findByType, listingOf, listingSearchStateOf } from './listing.mjs'
 import { evaluateTemplate } from '../rules.mjs'
 import { ojIconOrGenericOf } from './shellNav.mjs'
@@ -358,14 +359,14 @@ export function switcherPickOf(switcher, picked) {
   return pick
 }
 
-/** A toolbar entry as the header's actions: a dropdown group stands for its buttons, a split
- *  button for its primary followed by the rest, any other button for itself. */
-export function toolbarMembersOf(b) {
+/** A toolbar entry as the header's actions: a dropdown group stands for its (visible) buttons —
+ *  nested groups too —, a split button for its primary followed by the rest, any other button for
+ *  itself. Spectra's headers lay out a flat list with their own overflow: never re-drawn by us. */
+export function toolbarMembersOf(b, scope = {}) {
   if (!b) return []
-  const kids = Array.isArray(b.children || b.buttons) ? (b.children || b.buttons).filter(Boolean) : []
-  if (b.split && kids.length) return [{ ...b, children: [], split: false }, ...kids]
-  if (!b.actionId && kids.length) return kids
-  return [b]
+  // a fluent ButtonGroup may still travel its members as `buttons`
+  const node = !Array.isArray(b.children) && Array.isArray(b.buttons) ? { ...b, children: b.buttons } : b
+  return flatActionLeavesOf([node], scope)
 }
 
 /** The host Page's TOOLBAR (for the band header's actions):
@@ -375,25 +376,32 @@ export function pageToolbarOf(ctx) {
   // a fluent/YAML `Form` carries its toolbar exactly like a reflected Page does
   const page = findByType(ctx.tree, 'Page') || findByType(ctx.tree, 'Form')
   if (!page) return []
+  const state = ctx.state || {}
+  // what enabledWhen / visibleWhen see (actionTree.mjs): the page's state and data, the app's, and
+  // its selected rows (selectionOf)
+  const scope = { state, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(state) }
   return (page.metadata.toolbar || [])
     // a ButtonGroup (a toolbar's dropdown: on the wire a Button with `children`, no action of its
     // own) brings its buttons — the header's actions list them; a SPLIT button (`split`: the
     // primary with the rest as children) brings its primary first, then the rest: the Spectra
     // header has its own primary slot and overflow, so it lays them out as its actions
-    .flatMap(toolbarMembersOf)
+    .flatMap((b) => toolbarMembersOf(b, scope))
     .filter((b) => b && b.actionId)
     .map((b) => {
       // a Button whose actionable is a RouteLink (a YAML record's "Edit" → people/${state.id}/edit,
       // "Back to People" → people) NAVIGATES: its actionId is only the label's echo, with nothing
       // behind it on the server (strict mode answered 403). An unresolved route disables it.
-      const state = ctx.state || {}
       const route = b.route ? buttonRouteOf(b.route, state) : null
+      // enabledWhen / disabled (a page has no listing selection of its own: rowsSelectedRequired is
+      // the listing header's, checked when the action is sent)
+      const st = actionState({ ...b, rowsSelectedRequired: false }, scope)
       return {
         actionId: b.actionId,
         // a label may name the record ("Back to ${state.name}")
         label: interpolate(b.label || b.actionId, state, { data: (ctx && ctx.data) || {} }),
         chroming: b.buttonStyle === 'primary' ? 'callToAction' : 'outlined',
-        disabled: !!b.disabled || (!!b.route && route == null),
+        disabled: !st.enabled || (!!b.route && route == null),
+        ...(st.reason ? { reason: st.reason } : {}),
         ...(route ? { route } : {}),
       }
     })
@@ -539,7 +547,9 @@ export function menuOptionAt(options, route) {
 /** The title the host's Crud declares, if any. */
 export function crudTitleOf(host) {
   const crud = host && host.tree ? pageListingNodeOf(host.tree) : null
-  return crud && crud.metadata ? crud.metadata.title : ''
+  const title = crud && crud.metadata ? crud.metadata.title : ''
+  // a listing's title is a template too (`Orders of ${route.customerId}`)
+  return title ? interpolate(String(title), host.state || {}, { data: host.data || {} }) : ''
 }
 
 /** The form's action row minus the buttons its sections already draw (sectionButtonsOf). */
@@ -624,6 +634,14 @@ export function summarizeHost(reg, route) {
   const hostExtras = pageHeaderExtrasOf(host)
   const placeholder = !declaredTitle && hostExtras.titlePlaceholder
   const declaredCrumbs = hostExtras.breadcrumbs.map((c) => (c.route ? { text: c.text, route: c.route } : { text: c.text }))
+  // the title the user sees here names this level in a deeper page's trail later (breadcrumbs.mjs)
+  const ownTitle = declaredTitle || crudTitleOf(host)
+  if (ownTitle && !placeholder) noteSeenTitle(route, ownTitle)
+  const noCrumbs = pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+  // the server's trail of the levels navigated (`_trail`, RouteTrail): drawn as the breadcrumb
+  const fromServer = !noCrumbs && !declaredCrumbs.length && host.data && Array.isArray(host.data._trail)
+    ? serverTrail(menu, host.data._trail, { title: ownTitle })
+    : []
   return {
     // a listing's Page carries no title: it travels in the Crud metadata, and if it is not
     // there either, in the menu label
@@ -641,10 +659,16 @@ export function summarizeHost(reg, route) {
       || (hasHeadingText(host.tree) ? '' : typeTitleOf(host.tree && host.tree.serverSideType)) || ''),
     // the automatic trail (breadcrumbs.mjs): the header takes its «go to parent» from it. Turned off with
     // @NoBreadcrumbs on the page or on the shell
-    trail: pageMetadata.noBreadcrumbs || (reg.shell && reg.shell.noBreadcrumbs)
+    trail: noCrumbs
       ? []
       // a page that declares its trail (BreadcrumbsSupplier) is where IT says it is
-      : (declaredCrumbs.length ? declaredCrumbs : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+      : (declaredCrumbs.length ? declaredCrumbs
+        : fromServer.length ? fromServer
+          : autoTrail(menu, route, { title: declaredTitle || crudTitleOf(host) })),
+    // the server's trail, drawn as the breadcrumb row above the header (pageHeaderOf)
+    drawnTrail: fromServer,
+    // …and its levels as they came (`siblings` kept): the level switcher's ▾ and recents read them
+    trailLevels: host.data && Array.isArray(host.data._trail) ? host.data._trail.filter((l) => l && typeof l === 'object') : [],
     text: formMetadata ? '' : String(state.message == null ? '' : state.message),
     formMetadata,
     fields,

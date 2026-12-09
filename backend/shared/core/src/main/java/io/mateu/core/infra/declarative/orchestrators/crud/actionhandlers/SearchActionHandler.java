@@ -24,7 +24,12 @@ public class SearchActionHandler implements CrudOrchestratorActionHandler {
     Pageable pageable =
         new Pageable(
             toInt(httpRequest.runActionRq().componentState().get("page"), 0),
-            toInt(httpRequest.runActionRq().componentState().get("size"), 20),
+            // no size asked: the listing's declared default page size, else 20
+            toInt(
+                httpRequest.runActionRq().componentState().get("size"),
+                declaredOr20(
+                    io.mateu.core.infra.declarative.orchestrators.crud.CrudPageSize.of(
+                        orchestrator))),
             toSorts(httpRequest.runActionRq().componentState().get("sort")));
     if (searchText == null) {
       searchText = "";
@@ -107,5 +112,9 @@ public class SearchActionHandler implements CrudOrchestratorActionHandler {
     } catch (NumberFormatException e) {
       return defaultValue;
     }
+  }
+
+  private static int declaredOr20(int declared) {
+    return declared > 0 ? declared : 20;
   }
 }

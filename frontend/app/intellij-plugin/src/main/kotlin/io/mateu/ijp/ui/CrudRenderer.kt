@@ -42,7 +42,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // GridLayout.tree: hierarchical rows carrying a self-referential `children` list render as a
     // real JTree (double-click = the row link/select action). cards/list variants stay tables on
     // the desktop — the richer widget is the platform-appropriate adaptation.
-    if (metadata.text("gridLayout") == "tree") return renderTreeCrud(r, component, metadata, data)
+    if (metadata.text("gridLayout") == "tree") return renderTreeCrud(r, component, metadata, state, data)
     val ctx = r.ctx
     // the list slot of a Collection Detail page: the collection, beside the record it opens
     val inCollectionList = r.inCollectionList
@@ -66,7 +66,9 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // Crud toolbar (New, export…) → the native host toolbar when available (tool window title).
     val toolbar = metadata.arr("toolbar")
     // A listing inside a page keeps its buttons on its own header: the host toolbar is the page's.
-    if (toolbar.isNotEmpty() && (r.enclosingPages > 0 || !ctx.publishToolbar(toolbar))) header.addStacked(buttonRow(r, toolbar), 4)
+    // §B: the toolbar's expressions see THIS listing's selected rows
+    val toolbarListingId = component.text("id").ifBlank { metadata.text("id") }.ifBlank { null }
+    if (toolbar.isNotEmpty() && (r.enclosingPages > 0 || !ctx.publishToolbar(toolbar, toolbarListingId))) header.addStacked(buttonRow(r, toolbar, toolbarListingId), 4)
     panel.add(header, BorderLayout.NORTH)
 
     // ── column specs ──
@@ -92,15 +94,24 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             tones = StatusTones.tonesOf(cm),
             // an enum column's labels (IN_HOUSE → "In house"); the row keeps the raw value
             valueLabels = StatusTones.valueLabelsOf(cm),
+            // @Line(n): n > 1 = drawn under the row as a «Label: value» pair (ListingLines)
+            line = cm.path("line").takeIf { it.isNumber }?.asInt() ?: 1,
         )
     }
     // The action id used to open a row's detail: the first link column (e.g. the id column's "view").
     val rowLinkActionId = allSpecs.firstOrNull { it.kind == ColKind.LINK }?.actionId ?: ""
     // Row actions live in the right-click context menu (the IDE way) — no button column in the table.
     val actionSpecs = allSpecs.filter { it.kind == ColKind.ACTIONS }
-    val specs = allSpecs.filterNot { it.kind == ColKind.ACTIONS }
+    // @Line: the table's columns are line 1; the columns of the other lines are drawn under each
+    // row, spanning it (LinesTable below). The cards/list layout keeps every column on its card.
+    val tableDrawsLines = ListingLines.isMultiLine(allSpecs.filterNot { it.kind == ColKind.ACTIONS }.map { it.line }) &&
+        !ListingCards.isCardLayout(metadata.text("gridLayout"))
+    val isTableColumn = { s: ColSpec -> s.kind != ColKind.ACTIONS && (!tableDrawsLines || ListingLines.lineOf(s.line) == 1) }
+    val specs = allSpecs.filter(isTableColumn)
+    val lineColumns = if (!tableDrawsLines) emptyList() else allSpecs.filterNot { it.kind == ColKind.ACTIONS }
+        .map { ListingLines.Column(it.id, it.label, it.line, it.valueLabels) }
     // each shown column's wire metadata (width / autoWidth / flexGrow), by model index like specs
-    val specColumns = metadata.leafColumns().map { c -> c.path("metadata").takeIf { it.isObject } ?: c }.filterIndexed { i, _ -> allSpecs[i].kind != ColKind.ACTIONS }
+    val specColumns = metadata.leafColumns().map { c -> c.path("metadata").takeIf { it.isObject } ?: c }.filterIndexed { i, _ -> isTableColumn(allSpecs[i]) }
 
     // @RestListing: the rows are fetched WHOLE (the plugin does not honour totalPath, and a source
     // answered from its SAMPLE cannot honour `${'$'}{state.page}` either), so search, filters, sort and
@@ -124,20 +135,21 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // background through a dedicated renderer, bypassing the per-column renderers/editors.
     val syntheticRenderer = SyntheticRowRenderer()
     val numberRenderer = NumberCellRenderer(money = false)
-    val table = object : JBTable(model) {
+    val table = object : LinesTable(model, lineColumns, { modelRow -> model.rowAt(modelRow) }) {
         override fun getCellRenderer(row: Int, column: Int): TableCellRenderer {
             val m = getModel() as? CrudTableModel
             if (m != null && m.isSynthetic(convertRowIndexToModel(row))) return syntheticRenderer
             val own = super.getCellRenderer(row, column)
             // a numeric VALUE in a column typed as text: right-aligned and formatted (IJ-07)
             if (m != null && own !is NumberCellRenderer &&
-                m.isNumberAt(convertRowIndexToModel(row), convertColumnIndexToModel(column))) return numberRenderer
-            return own
+                m.isNumberAt(convertRowIndexToModel(row), convertColumnIndexToModel(column))) return withLinesDescription(numberRenderer, column)
+            return withLinesDescription(own, column)
         }
 
         // A column with a tooltipPath shows that field of the row on hover (multi-line as HTML);
         // the rest keep the default (the renderer's own tooltip, if any).
         override fun getToolTipText(e: MouseEvent): String? {
+            linesToolTipAt(e.point)?.let { return it }
             val viewRow = rowAtPoint(e.point)
             val viewCol = columnAtPoint(e.point)
             if (viewRow >= 0 && viewCol >= 0) {
@@ -181,6 +193,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                 .mapNotNull { viewRow -> model.rowAt(table.convertRowIndexToModel(viewRow)) }
                 .map { rowAsParams(ctx, it) }
             ctx.currentComponentState["crud_selected_items"] = items
+            // the bulk buttons follow the selection (rowsSelectedRequired, `selectionCount` rules)
+            ctx.refreshLiveActions()
         }
     }
 
@@ -226,12 +240,13 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val column = table.columnModel.getColumn(i)
         when (spec.kind) {
             ColKind.STATUS -> column.cellRenderer = StatusCellRenderer(spec.tones, spec.valueLabels)
-            ColKind.LINK -> column.cellRenderer = LinkCellRenderer(spec.text)
+            ColKind.LINK -> column.cellRenderer = LinkCellRenderer(spec.text, io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())["notSynced"])
             else -> if (spec.stereotype == "image" && !spec.editable) {
                 // an image column shows the picture, not its url (the museums' works listed the
                 // "https://ima…" text): a thumbnail, and rows tall enough to see it
                 column.cellRenderer = ImageCellRenderer(ctx.session.baseUrl)
                 table.rowHeight = maxOf(table.rowHeight, JBUI.scale(ImageCellRenderer.THUMB + 8))
+                table.refreshLineHeights()
             } else if (isNumericColumn(spec.dataType, spec.stereotype) && !spec.editable) {
                 column.cellRenderer = NumberCellRenderer(spec.dataType == "money" || spec.stereotype == "money")
             }
@@ -248,8 +263,70 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     // action, else the row's FIRST action — its primary (e.g. "Check-in" on the check-in board).
     val rowOpen = RowOpen.openOf(metadata.text("rowRoute"), allSpecs.map { it.rowOpenColumn() })
     val multiSelection = metadata.bool("rowsSelectionEnabled")
+    // a row route reads the listing's scopes and resolves `./x` under the route on screen
+    val rowRouteScope = RowOpen.Scope(state = state, data = data, route = ctx.routeScope)
+    // Back + automatic previous / next (navigation in depth §5/§6, see CollectionMemory): the
+    // collection is remembered as it is on screen when a row opens — its page, scroll and the row.
+    val listingId = component.text("id", "crud")
+    val filterIds = metadata.arr("filters").map { it.path("metadata").text("fieldId", it.text("fieldId")) }.filter { it.isNotBlank() }
+    // the column that identifies (and opens) a row: the `view` link column, else the first link
+    val idColumn = (allSpecs.firstOrNull { it.actionId == RowOpen.ROW_OPEN_ACTION_ID } ?: allSpecs.firstOrNull { it.kind == ColKind.LINK })?.id
+    var pageNumberShown = 0
+    var pageSizeShown = 0
+    var totalShown: Long? = null
+    // set by the REST block below: another page of a REST listing, read with this state
+    var restPageOf: ((Int, Map<String, Any?>) -> Sideways.FetchedPage?)? = null
+    val collectionKey = {
+        val listingState = if (inCollectionList) collectionListState(ctx.currentComponentState, metadata.arr("filters")) else ctx.currentComponentState
+        CollectionMemory.keyOf(ctx.currentRoute, listingId, listingState, filterIds)
+    }
+    val rememberOpen: (JsonNode, RowOpen.Target) -> Unit = remember@{ row, target ->
+        val viewRows = (0 until table.rowCount).mapNotNull { model.rowAt(table.convertRowIndexToModel(it)) }
+        if (viewRows.isEmpty()) return@remember
+        val current = ctx.currentRoute
+        val routeOf: ((JsonNode) -> String?)? = (rowOpen as? RowOpen.Open.Route)?.let { open ->
+            { r: JsonNode -> RowOpen.routeOf(open.template, r, rowRouteScope, current)?.takeUnless { RowOpen.isExternal(it) } }
+        }
+        val shown = CollectionMemory.fetchedOf(viewRows, idColumn, idColumn, routeOf, totalShown)
+        val page = Sideways.RememberedPage(
+            shown.ids, shown.routes, shown.labels, pageNumberShown,
+            pageSizeShown.takeIf { it > 0 } ?: viewRows.size, totalShown,
+        )
+        val stateNow = HashMap(ctx.currentComponentState)
+        val restPage = restPageOf
+        val fetcher: CollectionMemory.PageFetcher = if (restPage != null) {
+            CollectionMemory.PageFetcher { n, search ->
+                restPage(n, if (search != null) stateNow + ("searchText" to search) else stateNow)
+            }
+        } else {
+            val call = ctx.requestSnapshot("search")
+            val api = ctx.apiClient
+            CollectionMemory.PageFetcher { n, search ->
+                runCatching {
+                    val state = call.state + ("page" to n) + (if (search != null) mapOf("searchText" to search) else emptyMap())
+                    // like the web's replay: the search state also rides `_searchState`
+                    val params: Map<String, Any?> = if (search != null) mapOf("crudId" to listingId, "_searchState" to state) else emptyMap()
+                    val answer = api.runAction(
+                        call.route, call.consumedRoute, "search", call.serverSideType, call.componentId,
+                        state, call.appState, params, call.embeddedChrome,
+                    )
+                    CollectionMemory.searchAnswerOf(answer, listingId)?.let { (rows, total) ->
+                        CollectionMemory.fetchedOf(rows, idColumn, idColumn, routeOf, total)
+                    }
+                }.getOrNull()
+            }
+        }
+        val viewport = javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JViewport::class.java, table) as? javax.swing.JViewport
+        ctx.session.collections.remember(
+            collectionKey(), page, CollectionMemory.rowIdOf(row, idColumn).ifBlank { null },
+            (target as? RowOpen.Target.Route)?.route, viewport?.viewPosition?.y ?: 0,
+            inPlace = inCollectionList || ctx.opensRecordsInPlace, fetcher = fetcher,
+        )
+    }
     val openRow: (JsonNode) -> Unit = { row ->
-        when (val target = RowOpen.targetOf(rowOpen, row)) {
+        val target = RowOpen.targetOf(rowOpen, row, rowRouteScope, ctx.currentRoute)
+        if (target is RowOpen.Target.Route || target is RowOpen.Target.Action) rememberOpen(row, target)
+        when (target) {
             // like a server NavigateTo: a listing in the results panel opens the record in a central
             // tab and stays where it is (navigated in place, the record replaced the listing)
             // in a Collection Detail list the record opens HERE, beside the list (the page is both)
@@ -326,26 +403,21 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
             table.setRowSelectionInterval(viewRow, viewRow)
             val row = model.rowAt(table.convertRowIndexToModel(viewRow)) ?: return
             val menu = JBPopupMenu()
-            if (rowOpen != null && RowOpen.targetOf(rowOpen, row) != null) {
+            if (rowOpen != null && RowOpen.targetOf(rowOpen, row, rowRouteScope, ctx.currentRoute) != null) {
                 menu.add(JBMenuItem("Open").apply { addActionListener { openRow(row) } })
             } else if (rowLinkActionId.isNotBlank()) {
                 menu.add(JBMenuItem("Open").apply {
                     addActionListener { ctx.runAction(rowLinkActionId, rowAsParams(ctx, row)) }
                 })
             }
-            var hadRowActions = false
-            for (spec in actionSpecs) {
-                for (a in collectActions(row.path(spec.id), spec.dataType)) {
-                    val method = a.text("methodNameInCrud")
-                    val label = a.text("label", method)
-                    if (label.isBlank()) continue
-                    if (!hadRowActions && menu.componentCount > 0) menu.addSeparator()
-                    hadRowActions = true
-                    menu.add(JBMenuItem(plain(label)).apply {
-                        isEnabled = !a.bool("disabled")
-                        addActionListener { ctx.runAction("action-on-row-$method", mapOf("_clickedRow" to row)) }
-                    })
-                }
+            // the row's actions (§B menu model: sections, separators, submenus, disabled with reason,
+            // a confirmation asked first) — row data, so their enablement is the server's per row
+            val rowActions = actionSpecs.flatMap { spec -> collectActions(row.path(spec.id), spec.dataType) }
+                .filter { it.text("label", it.text("methodNameInCrud")).isNotBlank() }
+            val entries = ActionTree.menuEntries(rowActions, ctx.actionScope())
+            if (entries.isNotEmpty() && menu.componentCount > 0) menu.addSeparator()
+            ActionMenus.fill(menu, entries) { a ->
+                ctx.runAction("action-on-row-${a.text("methodNameInCrud")}", mapOf("_clickedRow" to row))
             }
             if (menu.componentCount > 0) menu.show(table, e.x, e.y)
         }
@@ -366,9 +438,38 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
     val next = pagerButton(com.intellij.icons.AllIcons.General.ChevronRight, "Next page") {
         if (isRestListing) stepRestPage(1) else ctx.runAction("nextPage", null)
     }
+    // The page size: the listing's declared default (CrudlDto.pageSize) unless the user picked one
+    // (this picker, a saved view) — ListingControls, the listing-controls corpus.
+    val declaredPageSize = metadata.path("pageSize").asInt(0)
+    val listingTexts = ListingTexts.of()
+    val pickedSize = { (ctx.currentComponentState["size"] as? Number)?.toInt() }
+    // a REST listing without a declared size shows its rows whole unless the user picks one
+    val restSize = { pickedSize()?.takeIf { it > 0 }?.coerceAtMost(ListingControls.MAX) ?: restPageSize }
+    if (!isRestListing && declaredPageSize > 0) ctx.currentComponentState.putIfAbsent("size", declaredPageSize)
+    var syncingSizes = false
+    val sizePicker = com.intellij.openapi.ui.ComboBox<Int>()
+    val refreshSizes = { current: Int? ->
+        syncingSizes = true
+        val options = ListingControls.sizeOptions(declaredPageSize, current)
+        sizePicker.model = javax.swing.DefaultComboBoxModel(options.toTypedArray())
+        sizePicker.selectedItem = current?.takeIf { it in options }
+            ?: ListingControls.effectivePageSize(pickedSize(), null, declaredPageSize).takeIf { it in options }
+        syncingSizes = false
+    }
+    refreshSizes(if (isRestListing) restSize().takeIf { it > 0 } else ListingControls.effectivePageSize(pickedSize(), null, declaredPageSize))
+    sizePicker.addActionListener {
+        if (syncingSizes) return@addActionListener
+        val picked = sizePicker.selectedItem as? Int ?: return@addActionListener
+        ctx.currentComponentState["size"] = picked
+        ctx.currentComponentState["page"] = 0
+        if (isRestListing) refreshRest() else ctx.runAction("search", null)
+    }
+    val sizeCaption = JBLabel(plain(listingTexts.rowsPerPage)).apply { foreground = ToneColors.secondaryText() }
+    sizeCaption.labelling(sizePicker)
     val pager = JPanel(FlushFlowLayout(JBUI.scale(JBGap))).apply {
         isOpaque = false
         add(prev); add(pageInfo); add(next)
+        add(sizeCaption); add(sizePicker)
     }
 
     val center = JPanel(BorderLayout(0, JBUI.scale(4)))
@@ -389,16 +490,24 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         searchField.textEditor.accessibleName(searchName)
 
         var filterBar: FilterBar? = null
+        // quick filters (mainFilter): inline beside the search box, out of the "Filter by" panel
+        var quickBar: FilterBar? = null
+        // a saved view's sort and page size, taken by the next search (a plain search resets them)
+        var viewLayout: Map<String, Any?>? = null
         val doSearch = {
             searchField.addCurrentTextToHistory()
             ctx.currentComponentState["searchText"] = searchField.text
             ctx.currentComponentState["page"] = 0
-            ctx.currentComponentState["size"] = 10
-            ctx.currentComponentState["sort"] = emptyList<Any>()
+            // a saved view's size, else the user's pick, else the listing's declared default
+            ctx.currentComponentState["size"] = viewLayout?.let { SavedViews.pageSizeOf(it) }
+                ?: ListingControls.effectivePageSize(pickedSize(), null, declaredPageSize)
+            ctx.currentComponentState["sort"] = viewLayout?.let { SavedViews.sortOf(it) } ?: emptyList<Any>()
+            viewLayout = null
             filterBar?.collectInto(ctx.currentComponentState)
+            quickBar?.collectInto(ctx.currentComponentState)
             if (isRestListing) {
-                // the size the listing is served at, not the server listings' default
-                if (restServerPaged) ctx.currentComponentState["size"] = restPageSize
+                // the size the listing is served at (or the user's pick), not the server listings' default
+                if (restServerPaged) ctx.currentComponentState["size"] = restSize()
                 refreshRest()
             } else ctx.runAction("search", null)
         }
@@ -411,32 +520,85 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val north = verticalPanel(0)
         north.addStacked(searchBar, 2)
         val filtersMeta = metadata.arr("filters")
-        if (filtersMeta.isNotEmpty()) {
-            val bar = FilterBar(ctx, filtersMeta) { doSearch() }
+        val split = ListingControls.split(filtersMeta, ctx.currentComponentState)
+        if (split.inline.isNotEmpty()) {
+            val quick = FilterBar(ctx, split.inline, inline = true, searchLabel = listingTexts.search) { doSearch() }
+            quickBar = quick
+            quick.applyValues(ctx.currentComponentState)
+            searchBar.add(quick.panel)
+        }
+        if (split.panel.isNotEmpty()) {
+            val bar = FilterBar(ctx, split.panel) { doSearch() }
             filterBar = bar
+            // the bar's clear-all clears the quick filters too
+            bar.alsoClear = { quickBar?.clear() }
+            // the widgets show what the state already filters by (its values are collected again on every search)
+            bar.applyValues(ctx.currentComponentState)
             searchBar.add(bar.toggle)
             north.addStacked(bar.panel, 2)
         }
 
         // Saved views: apply a named snapshot of {searchText + filters} into the widgets, then search.
+        // Kept on the server (session.savedViewsServer) or in the IDE (SavedViews); a condition the
+        // listing no longer has (a filter renamed or removed since) is dropped and the user is told.
         val viewScope = ctx.currentRoute
-        val applyView = { view: SavedViews.View ->
-            searchField.text = view.values["searchText"]?.toString() ?: ""
-            filterBar?.applyValues(view.values)
+        val viewsServer = ctx.session.savedViewsServer
+        val viewKeys = SavedViews.keysOf(filtersMeta)
+        val tell = { text: String, variant: String -> ctx.session.notifier?.invoke(null, text, variant, null) }
+        val applyView = { view: SavedViews.View, quiet: Boolean ->
+            val (values, dropped) = SavedViews.reconcile(view, viewKeys)
+            if (dropped.isNotEmpty() && !quiet) tell(SavedViews.staleText(MoneyValues.uiLocale(), view.name, dropped), "warning")
+            searchField.text = values["searchText"]?.toString() ?: ""
+            filterBar?.applyValues(values.filterKeys { it !in SavedViews.LAYOUT_KEYS })
+            quickBar?.applyValues(values.filterKeys { it !in SavedViews.LAYOUT_KEYS })
+            viewLayout = values
             doSearch()
         }
+        // a change sent to the server (off the EDT); a refusal is shown with the server's words
+        val onServer = { change: (SavedViews.Server) -> Unit ->
+            val server = viewsServer!!
+            ctx.session.executor.submit {
+                runCatching { change(server) }.onFailure { e ->
+                    javax.swing.SwingUtilities.invokeLater { tell(e.message ?: "The saved views could not be updated", "error") }
+                }
+            }
+        }
         val viewsBtn = javax.swing.JButton("Views")
-        viewsBtn.addActionListener {
+        val showViewsMenu = { views: List<SavedViews.View> ->
             val menu = com.intellij.openapi.ui.JBPopupMenu()
-            val views = SavedViews.list(viewScope)
             for (view in views) {
                 val sub = javax.swing.JMenu(plain(view.name + if (view.isDefault) "  ★" else ""))
-                sub.add(javax.swing.JMenuItem("Apply").apply { addActionListener { applyView(view) } })
+                sub.add(javax.swing.JMenuItem("Apply").apply { addActionListener { applyView(view, false) } })
                 sub.add(
                     javax.swing.JMenuItem(plain(if (view.isDefault) "Unset default" else "Set as default"))
-                        .apply { addActionListener { SavedViews.toggleDefault(viewScope, view.name) } },
+                        .apply {
+                            addActionListener {
+                                if (viewsServer != null) onServer { it.toggleDefault(viewScope, view.name) }
+                                else SavedViews.toggleDefault(viewScope, view.name)
+                            }
+                        },
                 )
-                sub.add(javax.swing.JMenuItem("Delete").apply { addActionListener { SavedViews.delete(viewScope, view.name) } })
+                sub.add(
+                    javax.swing.JMenuItem("Rename…").apply {
+                        addActionListener {
+                            val newName = com.intellij.openapi.ui.Messages.showInputDialog(
+                                null as com.intellij.openapi.project.Project?, "New name:", "Rename view", null, view.name, null,
+                            )
+                            if (newName != null && newName.isNotBlank() && newName.trim() != view.name) {
+                                if (viewsServer != null) onServer { it.rename(viewScope, view.name, newName) }
+                                else SavedViews.rename(viewScope, view.name, newName)
+                            }
+                        }
+                    },
+                )
+                sub.add(
+                    javax.swing.JMenuItem("Delete").apply {
+                        addActionListener {
+                            if (viewsServer != null) onServer { it.delete(viewScope, view.name) }
+                            else SavedViews.delete(viewScope, view.name)
+                        }
+                    },
+                )
                 menu.add(sub)
             }
             if (views.isNotEmpty()) menu.addSeparator()
@@ -450,12 +612,23 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             val values = LinkedHashMap<String, Any?>()
                             if (searchField.text.isNotBlank()) values["searchText"] = searchField.text
                             filterBar?.collectInto(values)
-                            SavedViews.save(viewScope, name, values)
+                            quickBar?.collectInto(values)
+                            // and the sort / page size the listing is showing
+                            values.putAll(SavedViews.layoutValues(ctx.currentComponentState["sort"], ctx.currentComponentState["size"], ListingControls.defaultPageSize(declaredPageSize)))
+                            if (viewsServer != null) onServer { it.save(viewScope, name, values) }
+                            else SavedViews.save(viewScope, name, values)
                         }
                     }
                 },
             )
             menu.show(viewsBtn, 0, viewsBtn.height)
+        }
+        viewsBtn.addActionListener {
+            if (viewsServer == null) showViewsMenu(SavedViews.list(viewScope))
+            else ctx.session.executor.submit {
+                val views = viewsServer.load(viewScope)
+                javax.swing.SwingUtilities.invokeLater { showViewsMenu(views) }
+            }
         }
         searchBar.add(viewsBtn)
 
@@ -463,9 +636,21 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
 
         // Auto-apply the default view once (guarded against the search re-render re-triggering it).
         if (ctx.currentComponentState["_defaultViewApplied"] != true) {
-            SavedViews.default(viewScope)?.let {
+            if (viewsServer == null) {
+                SavedViews.default(viewScope)?.let {
+                    ctx.currentComponentState["_defaultViewApplied"] = true
+                    applyView(it, true)
+                }
+            } else {
                 ctx.currentComponentState["_defaultViewApplied"] = true
-                applyView(it)
+                ctx.session.executor.submit {
+                    viewsServer.load(viewScope)
+                    val preferred = viewsServer.default(viewScope) ?: return@submit
+                    javax.swing.SwingUtilities.invokeLater {
+                        // only if nothing was set meanwhile
+                        if (searchField.text.isBlank() && viewKeys.none { ctx.currentComponentState[it] != null && it != "searchText" }) applyView(preferred, true)
+                    }
+                }
             }
         }
     }
@@ -549,17 +734,26 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
 
     // ── data handler: initial data + async search results land here ──
     val groupBy = metadata.text("groupBy")
+    // Back: the first rows this drawing gets restore the return the collection awaits (once)
+    var returnChecked = false
+    val restoreReturn = { back: CollectionMemory.Return ->
+        javax.swing.SwingUtilities.invokeLater {
+            table.revalidate()
+            javax.swing.SwingUtilities.invokeLater { CollectionReturn.restore(table, back) { model.rowAt(it)?.let { r -> CollectionMemory.rowIdOf(r, idColumn) } } }
+        }
+    }
     val applyData = { d: JsonNode ->
         if (PageSlots.isListingAnswer(d)) leavePreSearch()
         // The listing envelope (the object carrying `page` — plus `aggregates`/`groups` when the
         // crud is grouped/aggregated); `eff` is the page itself.
-        val crudNode = d.path("crud")
+        // (a page that pushes this listing's rows carries them under its id — a collection-detail page)
+        val crudNode = DatasetTree.ownListing(d, component.text("id"))
         val listing = if (!crudNode.path("page").isMissingNode && !crudNode.path("page").isNull) crudNode else d
         val eff = listing.path("page").let { if (!it.isMissingNode && !it.isNull) it else d }
         val rows = extractRows(eff)
         // the page on screen, for the desktop MCP server's screen summary
         ctx.noteListingPage(component.text("id"), listing)
-        model.setEntries(buildEntries(rows, specs, groupBy, listing))
+        model.setEntries(buildEntries(rows, specs, groupBy, listing, allSpecs.firstOrNull { it.id == groupBy }?.label))
         // the listing's own empty message travels in its search answer (ListingData.emptyStateMessage)
         table.emptyText.text = plain(listingEmptyMessage(listing, metadata))
         // `width` / `@ColumnWidth("auto")` (autoWidth) / flexGrow 0 — the desktop ignored them all;
@@ -571,7 +765,15 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val pageNumber = eff.path("pageNumber").asInt(0)
         val pageSize = eff.path("pageSize").asInt(10).coerceAtLeast(1)
         val totalPages = if (total == 0L) 1 else ((total + pageSize - 1) / pageSize).toInt()
+        pageNumberShown = pageNumber
+        pageSizeShown = pageSize
+        totalShown = total
+        if (rows.isNotEmpty() && !returnChecked) {
+            returnChecked = true
+            ctx.session.collections.takeReturn(collectionKey())?.let { restoreReturn(it) }
+        }
         pageInfo.text = pagerText(pageNumber, totalPages, total)
+        if (sizePicker.selectedItem != pageSize) refreshSizes(pageSize)
         prev.isEnabled = pageNumber > 0
         next.isEnabled = pageNumber + 1 < totalPages
     }
@@ -610,33 +812,77 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val pageSize = restPageSize
         val totalPath = ctx.session.sources.serverTotalPath(rowsSource)
         showRestPage = {
-            val p = RestListing.page(restRowsAll, columnIds, filtersMeta, ctx.currentComponentState, pageSize)
+            val p = RestListing.page(restRowsAll, columnIds, filtersMeta, ctx.currentComponentState, restSize())
             applyData(restEnvelope(mapper, p.content, p.totalElements.toLong(), p.pageSize, p.pageNumber))
         }
         // the pager numbers its pages with the size the listing is served at: every request names it
-        if (totalPath != null && pageSize > 0) ctx.currentComponentState.putIfAbsent("size", pageSize)
+        if (totalPath != null && pageSize > 0) ctx.currentComponentState.putIfAbsent("size", restSize())
+        // a REST answer → the listing's rows (its own fields) and the server's total, when it pages
+        val rowsOfAnswer = { json: JsonNode ->
+            val arr = RestFetch.valueAtPath(json, rowsResolved.text("itemsPath"))
+            val rows = ArrayList<JsonNode>()
+            if (arr != null && arr.isArray) for (item in arr) {
+                val rowNode = mapper.createObjectNode()
+                for (f in rowFields) RestFetch.valueAtPath(item, f)?.let { rowNode.replace(f, it) }
+                rows.add(rowNode)
+            }
+            val total = totalPath?.let { RestFetch.valueAtPath(json, it) }
+                ?.takeIf { it.isNumber || it.isTextual }?.asText()?.toLongOrNull()
+            rows to total
+        }
+        // another page, for the automatic previous / next of a record opened from here: the source
+        // asked for it when it pages on the server, else sliced from the rows held
+        val routeAt = { current: String ->
+            (rowOpen as? RowOpen.Open.Route)?.let { open ->
+                { r: JsonNode -> RowOpen.routeOf(open.template, r, rowRouteScope, current)?.takeUnless { RowOpen.isExternal(it) } }
+            }
+        }
+        restPageOf = if (totalPath != null) {
+            val call = ctx.requestSnapshot("__restfetch__")
+            val current = ctx.currentRoute
+            val routeScopeNow = ctx.routeScope
+            val proxied = ctx.session.sources.viaProxy(rowsSource)
+            val api = ctx.apiClient
+            val sources = ctx.session.sources
+            ({ n: Int, stateAt: Map<String, Any?> ->
+                runCatching {
+                    val st = stateAt + ("page" to n)
+                    val json = if (proxied) {
+                        api.runAction(call.route, call.consumedRoute, "__restfetch__", call.serverSideType, call.componentId,
+                            st, call.appState, mapOf("_sourceKind" to "rows", "_sourceId" to crudId), call.embeddedChrome)
+                            .path("appData").path("_restfetch")
+                    } else RestFetch.fetch(api, rowsSource, mapOf("state" to st, "appState" to call.appState, "route" to routeScopeNow), sources)
+                    val (rows, total) = rowsOfAnswer(json)
+                    CollectionMemory.fetchedOf(rows, idColumn, idColumn, routeAt(current), total)
+                }.getOrNull()
+            })
+        } else {
+            val current = ctx.currentRoute
+            ({ n: Int, stateAt: Map<String, Any?> ->
+            val held = restRowsAll
+            val p = RestListing.page(held, columnIds, filtersMeta, stateAt + ("page" to n), pageSize)
+            if (p.pageNumber != n) null
+            else CollectionMemory.fetchedOf(p.content, idColumn, idColumn, routeAt(current), p.totalElements.toLong())
+            })
+        }
         // an answer to an older request (a fast second Next) is dropped
         var requestSeq = 0
         val fetchRows: () -> Unit = {
             val seq = ++requestSeq
             val listingState = if (inCollectionList) collectionListState(ctx.currentComponentState, filtersMeta) else ctx.currentComponentState
-            val exprCtx = mapOf<String, Any?>("state" to listingState, "appState" to ctx.appState)
+            val exprCtx = mapOf<String, Any?>("state" to listingState, "appState" to ctx.appState, "route" to ctx.routeScope)
             ctx.session.executor.submit {
                 try {
                     // Proxy mode: route through the Mateu server via __restfetch__ (no CORS, secrets
                     // server-side); direct fetch otherwise. Both resolve to the same JSON.
                     // A sampled source (sample mode) is never proxied: RestFetch.fetch answers it from the sample.
-                    val json = if (ctx.session.sources.viaProxy(rowsSource)) ctx.fetchViaProxy("rows", crudId)
-                               else RestFetch.fetch(ctx.apiClient, rowsSource, exprCtx, ctx.session.sources)
-                    val arr = RestFetch.valueAtPath(json, rowsResolved.text("itemsPath"))
-                    val rows = ArrayList<JsonNode>()
-                    if (arr != null && arr.isArray) for (item in arr) {
-                        val rowNode = mapper.createObjectNode()
-                        for (f in rowFields) RestFetch.valueAtPath(item, f)?.let { rowNode.replace(f, it) }
-                        rows.add(rowNode)
-                    }
-                    val total = totalPath?.let { RestFetch.valueAtPath(json, it) }
-                        ?.takeIf { it.isNumber || it.isTextual }?.asText()?.toLongOrNull()
+                    val json = if (ctx.session.sources.viaProxy(rowsSource)) {
+                        // offline operation answers a dataset's rows here too (the direct leg: in RestFetch)
+                        ctx.apiClient.interceptRest(RestFetch.restCall(rowsSource, ctx.session.sources.resolveRestSource(rowsSource), "GET", exprCtx, ctx.session.sources)) {
+                            ctx.fetchViaProxy("rows", crudId)
+                        }
+                    } else RestFetch.fetch(ctx.apiClient, rowsSource, exprCtx, ctx.session.sources)
+                    val (rows, total) = rowsOfAnswer(json)
                     javax.swing.SwingUtilities.invokeLater {
                         if (seq != requestSeq) return@invokeLater
                         restRowsAll = rows
@@ -644,7 +890,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                             // the server paged: these rows ARE the page, and the total is its answer
                             val page = (ctx.currentComponentState["page"] as? Number)?.toInt() ?: 0
                             applyData(restEnvelope(mapper, rows, total ?: rows.size.toLong(),
-                                pageSize.takeIf { it > 0 } ?: rows.size.coerceAtLeast(1), page))
+                                restSize().takeIf { it > 0 } ?: rows.size.coerceAtLeast(1), page))
                         } else {
                             showRestPage()
                         }
@@ -694,9 +940,26 @@ private val NUMERIC_TYPES = setOf("integer", "int", "long", "number", "double", 
 internal fun isNumericColumn(dataType: String, stereotype: String): Boolean =
     dataType in NUMERIC_TYPES || stereotype == "money" || stereotype == "currency"
 
-/** The pager's caption: "Page 1 of 20 · 200 items" (it used to carry leading spaces as its gap). */
-internal fun pagerText(pageNumber: Int, totalPages: Int, total: Long): String =
-    "Page ${pageNumber + 1} of $totalPages · $total ${if (total == 1L) "item" else "items"}"
+/**
+ * The pager's caption: "Page 1 of 20 · 200 items" (it used to carry leading spaces as its gap), in
+ * the UI's language ([ChromeLanguage]: the app's locale, else the IDE's).
+ */
+internal fun pagerText(
+    pageNumber: Int,
+    totalPages: Int,
+    total: Long,
+    locale: java.util.Locale? = MoneyValues.uiLocale(),
+): String = ChromeLanguage.pick(locale, PAGER_CAPTIONS)(pageNumber + 1, totalPages, total)
+
+/** page, pages, total → caption, per language (the singular for exactly one item). */
+private val PAGER_CAPTIONS: Map<String, (Int, Int, Long) -> String> = mapOf(
+    "en" to { p, n, t -> "Page $p of $n · ${if (t == 1L) "1 item" else "$t items"}" },
+    "es" to { p, n, t -> "Página $p de $n · ${if (t == 1L) "1 elemento" else "$t elementos"}" },
+    "fr" to { p, n, t -> "Page $p sur $n · ${if (t == 1L) "1 élément" else "$t éléments"}" },
+    "de" to { p, n, t -> "Seite $p von $n · ${if (t == 1L) "1 Eintrag" else "$t Einträge"}" },
+    "pt" to { p, n, t -> "Página $p de $n · ${if (t == 1L) "1 item" else "$t itens"}" },
+    "it" to { p, n, t -> "Pagina $p di $n · ${if (t == 1L) "1 elemento" else "$t elementi"}" },
+)
 
 /**
  * A pager button the IntelliJ way: a square icon button (the L&F's 72 px minimum made "‹ Prev" a
@@ -759,6 +1022,7 @@ private data class ColSpec(
     val tooltipPath: String = "",
     val tones: Map<String, String> = emptyMap(),
     val valueLabels: Map<String, String> = emptyMap(),
+    val line: Int = 1,
 ) {
     /** What the whole-row-open rule reads of this column (RowOpen.isDisplayColumn). */
     fun rowOpenColumn() = RowOpen.Column(dataType = dataType, stereotype = stereotype, actionId = actionId, editable = editable)
@@ -800,8 +1064,10 @@ private fun formatAggregate(value: Double, spec: ColSpec): String {
 
 /**
  * Walks the (group-sorted) page rows inserting a group header wherever the `groupBy` value
- * changes — "value (count)" in the label column (the groupBy column when visible, else the first
- * column), each group's formatted aggregate in aggregated columns — and appends a totals footer
+ * changes — "value (count)" in the FIRST column, named by the group column's label ("Currency: EUR
+ * (3)") when that is another column (a group column at the end of a wide table left the header
+ * looking empty, its text scrolled out of view; mirror of libs/mateu listingGroups.ts) —, each
+ * group's formatted aggregate in aggregated columns — and appends a totals footer
  * when any column has an aggregate AND the listing data carries `aggregates`.
  */
 private fun buildEntries(
@@ -809,11 +1075,13 @@ private fun buildEntries(
     specs: List<ColSpec>,
     groupBy: String,
     listing: JsonNode,
+    groupColumnLabel: String? = null,
 ): List<RowEntry> {
     val entries = ArrayList<RowEntry>()
     val groups = listing.arr("groups")
     if (groupBy.isNotBlank() && groups.isNotEmpty()) {
-        val labelColId = if (specs.any { it.id == groupBy }) groupBy else specs.firstOrNull()?.id
+        val labelColId = specs.firstOrNull()?.id
+        val namedBy = groupColumnLabel?.trim()?.takeIf { it.isNotEmpty() && labelColId != groupBy }
         var lastKey: String? = null
         var started = false
         for (row in rows) {
@@ -829,7 +1097,8 @@ private fun buildEntries(
                 for (spec in specs) {
                     when {
                         spec.id == labelColId ->
-                            cells[spec.id] = "${summary?.path("value")?.asText(key) ?: key} ($count)"
+                            cells[spec.id] = (namedBy?.let { "$it: " } ?: "") +
+                                "${summary?.path("value")?.asText(key) ?: key} ($count)"
                         spec.aggregate.isNotBlank() && aggregates != null &&
                             aggregates.path(spec.id).isNumber ->
                             cells[spec.id] = formatAggregate(aggregates.path(spec.id).asDouble(), spec)
@@ -892,18 +1161,36 @@ private fun extractRows(node: JsonNode): List<JsonNode> {
 
 // ── cell renderers ─────────────────────────────────────────────────────────────────────
 
-/** Link-styled cell (an identifier column with an `actionId`); the row double-click opens it. */
-private class LinkCellRenderer(private val fixedText: String) : DefaultTableCellRenderer() {
+/**
+ * Link-styled cell (an identifier column with an `actionId`); the row double-click opens it. A row the
+ * offline session marked (`_mateuNotSynced`: a record changed on this computer and not yet accepted by
+ * the server) says so after the link — "Not synced", as on the web and the phone.
+ */
+private class LinkCellRenderer(private val fixedText: String, private val notSynced: String = "Not synced") : DefaultTableCellRenderer() {
     init { htmlDisabled() }
     override fun getTableCellRendererComponent(
         table: JTable, value: Any?, isSelected: Boolean, hasFocus: Boolean, row: Int, column: Int,
     ): Component {
         val node = value as? JsonNode
         val cellText = fixedText.ifBlank { node.displayString() }
-        val c = super.getTableCellRendererComponent(table, cellText, isSelected, hasFocus, row, column) as JLabel
+        val marked = notSyncedMark(table, row)
+        val c = super.getTableCellRendererComponent(table, if (marked) NotSyncedMark.text(cellText, notSynced) else cellText, isSelected, hasFocus, row, column) as JLabel
         if (!isSelected) c.foreground = JBUI.CurrentTheme.Link.Foreground.ENABLED
+        c.toolTipText = plainTip(if (marked) notSynced else null)
         return c
     }
+
+    private fun notSyncedMark(table: JTable, row: Int): Boolean {
+        val model = table.model as? CrudTableModel ?: return false
+        val index = runCatching { table.convertRowIndexToModel(row) }.getOrDefault(row)
+        return NotSyncedMark.isMarked(model.rowAt(index))
+    }
+}
+
+/** The "Not synced" mark of a listing row (pure: [isMarked] / [text], tested). */
+internal object NotSyncedMark {
+    fun isMarked(row: JsonNode?): Boolean = row?.path("_mateuNotSynced")?.let { !it.isMissingNode && !it.isNull && it.asText("").isNotBlank() } == true
+    fun text(cellText: String, mark: String): String = "$cellText  · $mark"
 }
 
 /** Status column: renders the `{type,message,value}` object — or a plain word, toned by the
@@ -1074,8 +1361,10 @@ private class CrudTableModel(
 
 /** GridLayout.tree — rows (and their nested `children`) as a JTree; double-click dispatches the
  *  first LINK/select action with the clicked row, which is how tree lookup selectors resolve. */
-private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, data: JsonNode): JComponent {
+private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, state: JsonNode, data: JsonNode): JComponent {
     val ctx = r.ctx
+    // the list slot of a Collection Detail page: its rows open the record in place, beside it
+    val inCollectionList = r.inCollectionList
     val panel = JPanel(BorderLayout(0, JBUI.scale(8)))
     panel.border = JBUI.Borders.empty(16)
     val title = metadata.text("title")
@@ -1083,6 +1372,9 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
         val l = JBLabel(plain(title))
         l.font = l.font.deriveFont(Font.BOLD, PageChrome.fontSize(18f))
         panel.add(l, BorderLayout.NORTH)
+    } else if (metadata.text("subtitle").isNotBlank()) {
+        // a collection-detail page's counter ("9 items")
+        panel.add(JBLabel(plain(metadata.text("subtitle"))).apply { foreground = ToneColors.secondaryText() }, BorderLayout.NORTH)
     }
     val firstColumn = metadata.leafColumns().firstNotNullOfOrNull { col ->
         val cm = col.path("metadata")
@@ -1126,22 +1418,43 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
             if (children.isArray) fill(node, children.toList())
         }
     }
+    // the selected node (a collection-detail page's `_selectedId`, else the row whose route is on
+    // screen) is the tree's selection, revealed and scrolled to
+    val rowRoute = metadata.text("rowRoute")
+    val selectedId = state.path("_selectedId").takeIf { it.isValueNode && !it.isNull }?.asText()
+        ?: ctx.currentComponentState["_selectedId"]?.toString()
+    fun selectCurrent(rows: List<JsonNode>) {
+        val path = DatasetTree.pathTo(rows) { DatasetTree.isSelected(it, selectedId, rowRoute, ctx.currentRoute) }
+        if (path.isEmpty()) return
+        var node: javax.swing.tree.DefaultMutableTreeNode = root
+        val nodes = mutableListOf<Any>(root)
+        for (row in path) {
+            node = node.children().toList().map { it as javax.swing.tree.DefaultMutableTreeNode }.firstOrNull { it.userObject === row } ?: return
+            nodes += node
+        }
+        val treePath = javax.swing.tree.TreePath(nodes.toTypedArray())
+        tree.selectionPath = treePath
+        tree.scrollPathToVisible(treePath)
+    }
     fun publish(rows: List<JsonNode>) {
         root.removeAllChildren()
         fill(root, rows)
         treeModel.reload()
         for (i in 0 until tree.rowCount) tree.expandRow(i)
+        selectCurrent(rows)
     }
-    publish(extractRows(data))
-    ctx.registerDataHandler(component.text("id").ifBlank { "crud" }) { d -> javax.swing.SwingUtilities.invokeLater { publish(extractRows(d)) } }
-    ctx.registerDataHandler("crud") { d -> javax.swing.SwingUtilities.invokeLater { publish(extractRows(d)) } }
+    val listingId = component.text("id").ifBlank { "crud" }
+    val rowsOf = { d: JsonNode -> DatasetTree.rowsOf(DatasetTree.ownListing(d, listingId)) }
+    publish(rowsOf(data))
+    ctx.registerDataHandler(listingId) { d -> javax.swing.SwingUtilities.invokeLater { publish(rowsOf(d)) } }
+    ctx.registerDataHandler("crud") { d -> javax.swing.SwingUtilities.invokeLater { publish(rowsOf(d)) } }
     // A tree over a REST source (`rowsSource`, YAML listings): nobody runs a server search for it, so
     // it fetches its rows itself — the whole items, `children` included (the table's REST path keeps
     // the column fields only, which would drop the hierarchy).
     val rowsSource = metadata.path("rowsSource")
     if (rowsSource.isObject) {
         val resolved = ctx.session.sources.resolveRestSource(rowsSource)
-        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState)
+        val exprCtx = mapOf<String, Any?>("state" to ctx.currentComponentState, "appState" to ctx.appState, "route" to ctx.routeScope)
         val crudId = component.text("id", "crud")
         ctx.session.executor.submit {
             try {
@@ -1156,12 +1469,49 @@ private fun renderTreeCrud(r: ComponentRenderer, component: JsonNode, metadata: 
         }
     }
 
+    // A NAVIGABLE tree (a rowRoute, or a `view` column) opens a node like the table opens a row
+    // (RowOpen, U1): one click on the node — not on its expand handle — or Enter on it. Any other
+    // tree (a selector's lookup tree) keeps the double click that runs its first link action.
+    val treeOpen = RowOpen.openOf(
+        metadata.text("rowRoute"),
+        metadata.leafColumns().map { RowOpen.Column(actionId = it.path("metadata").text("actionId")) },
+    )
+    val openNode: (JsonNode) -> Unit = { row ->
+        when (val target = RowOpen.targetOf(treeOpen, row, RowOpen.Scope(data = data, route = ctx.routeScope), ctx.currentRoute)) {
+            is RowOpen.Target.Route -> if (inCollectionList) ctx.navigateInPlace(target.route) else ctx.openRoute(target.route)
+            is RowOpen.Target.Url -> SafeHtml.browse(target.url)
+            // a node's view carries the row, not its subtree (the server reads its id)
+            is RowOpen.Target.Action -> ctx.runAction(target.actionId, rowAsParams(ctx, (row.deepCopy<JsonNode>() as? com.fasterxml.jackson.databind.node.ObjectNode)?.apply { remove("children") } ?: row))
+            null -> Unit
+        }
+    }
     tree.addMouseListener(object : MouseAdapter() {
         override fun mouseClicked(e: MouseEvent) {
+            if (treeOpen != null) {
+                if (e.clickCount != 1 || e.isControlDown || e.isShiftDown || e.isMetaDown) return
+                // only a click ON the node: the expand handle has no path at that point
+                val path = tree.getPathForLocation(e.x, e.y) ?: return
+                val row = (path.lastPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+                // a group node that does not open (`viewable: false`) unfolds on a click instead
+                if (RowOpen.targetOf(treeOpen, row) == null) {
+                    if (tree.isExpanded(path)) tree.collapsePath(path) else tree.expandPath(path)
+                    return
+                }
+                openNode(row)
+                return
+            }
             if (e.clickCount < 2) return
             val node = tree.lastSelectedPathComponent as? javax.swing.tree.DefaultMutableTreeNode ?: return
             val row = node.userObject as? JsonNode ?: return
             ctx.runAction("action-on-row-$linkActionId", mapOf("_clickedRow" to row))
+        }
+    })
+    tree.addKeyListener(object : java.awt.event.KeyAdapter() {
+        override fun keyPressed(e: java.awt.event.KeyEvent) {
+            if (treeOpen == null || e.keyCode != java.awt.event.KeyEvent.VK_ENTER) return
+            val row = (tree.lastSelectedPathComponent as? javax.swing.tree.DefaultMutableTreeNode)?.userObject as? JsonNode ?: return
+            e.consume()
+            openNode(row)
         }
     })
     panel.add(javax.swing.JScrollPane(tree), BorderLayout.CENTER)
@@ -1252,7 +1602,8 @@ internal class RowsScrollPane(private val table: javax.swing.JTable) : ContentHe
     override fun getPreferredSize(): java.awt.Dimension {
         val p = super.getPreferredSize()
         val header = table.tableHeader?.preferredSize?.height ?: 0
-        val rows = maxOf(table.rowCount, 1) * table.rowHeight
+        // rows may differ in height (a row's @Line extra lines make it taller)
+        val rows = if (table.rowCount == 0) table.rowHeight else (0 until table.rowCount).sumOf { table.getRowHeight(it) }
         val i = insets
         val hsb = p.height - (viewport?.preferredSize?.height ?: 0) - (columnHeader?.preferredSize?.height ?: 0) - i.top - i.bottom
         return java.awt.Dimension(p.width, header + rows + i.top + i.bottom + hsb.coerceAtLeast(0))

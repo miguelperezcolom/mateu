@@ -74,6 +74,7 @@ internal static class MicroFrontendMapping
         };
         // set only when declared: a micro frontend without them keeps its JSON byte for byte
         if (mf.ServerSideType is not null) meta = meta with { ServerSideType = mf.ServerSideType };
+        if (mf.ConsumedRoute is not null) meta = meta with { ConsumedRoute = mf.ConsumedRoute };
         if (mf.ActionId is not null) meta = meta with { ActionId = mf.ActionId };
         if (mf.Chrome is { } chrome) meta = meta with { Chrome = chrome.ToString().ToUpperInvariant() };
         return meta;
@@ -90,6 +91,9 @@ internal static class MicroFrontendMapping
         return new ClientSideComponentDto(
             new MicroFrontendMetadataDto(null!, null!)
             {
+                // what the renderers send for a root load (Java: MicroFrontendMapper): a slot
+                // degraded to the client must load too
+                ConsumedRoute = "_empty",
                 Style = slot.Style,
                 CssClasses = slot.CssClasses,
                 Server = new ServerResolutionDto(slot.TimeoutMs, null, slot.Key, fallback, slot.DegradeToClient),
@@ -125,6 +129,47 @@ internal sealed class DefaultRemoteRegistry : IRemoteRegistry
     }
 
     public IReadOnlyList<RemoteDescriptor> All => _remotes.Values.ToList();
+
+    /// <summary>The settings key listing the configured remotes (<c>mateu.remotes=content,orders</c>);
+    /// each id then reads <c>mateu.remotes.&lt;id&gt;.base-url</c>, <c>.timeout-ms</c> and
+    /// <c>.identity</c> (Java: DefaultRemoteRegistry.REMOTES).</summary>
+    public const string RemotesKey = "mateu.remotes";
+
+    /// <summary>The remotes the settings declare (Java's DefaultRemoteRegistry reading
+    /// <c>mateu.remotes.*</c>): blank ids skipped, a timeout that is not a number warned about and
+    /// ignored. A remote with an unusable base url is still returned — registering it is what refuses
+    /// it, with a warning, exactly as a coded one.</summary>
+    public static List<RemoteDescriptor> FromSettings(Func<string, string?> settings)
+    {
+        var remotes = new List<RemoteDescriptor>();
+        var ids = settings(RemotesKey);
+        if (string.IsNullOrWhiteSpace(ids)) return remotes;
+        foreach (var raw in ids.Split(','))
+        {
+            var id = raw.Trim();
+            if (id.Length == 0) continue;
+            var prefix = RemotesKey + "." + id + ".";
+            var timeout = settings(prefix + "timeout-ms");
+            int? timeoutMs = null;
+            if (!string.IsNullOrWhiteSpace(timeout))
+            {
+                if (int.TryParse(timeout.Trim(), System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture, out var ms)) timeoutMs = ms;
+                else
+                    MateuLogging.For("Mateu.MicroFrontends").LogWarning(
+                        "Ignoring {Prefix}timeout-ms={Timeout}: not a number", prefix, timeout);
+            }
+            remotes.Add(new RemoteDescriptor(id, settings(prefix + "base-url") ?? "", timeoutMs,
+                settings(prefix + "identity")));
+        }
+        return remotes;
+    }
+
+    /// <summary>The environment variable a settings key is read from (Java's MateuSettings rule:
+    /// upper case, <c>.</c> and <c>-</c> → <c>_</c>): <c>mateu.remotes.content.base-url</c> →
+    /// <c>MATEU_REMOTES_CONTENT_BASE_URL</c>.</summary>
+    public static string EnvNameOf(string key) =>
+        key.ToUpperInvariant().Replace('.', '_').Replace('-', '_');
 
     private void Register(RemoteDescriptor? remote)
     {

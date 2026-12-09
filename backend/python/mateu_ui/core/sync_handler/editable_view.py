@@ -24,6 +24,7 @@ from mateu_ui.uidl.editable_views import (
 from .. import action_guard, islands
 from ..action_guard import MateuForbiddenException
 from ..mapper._common import _id
+from ..mapper.crud import declared_toc
 from ..hidden_members import hiding
 from ..reflection import view_fields
 from ..registry import normalize, type_name
@@ -91,7 +92,9 @@ class EditableViewHandlerMixin(MixinBase):
             if view.read_only():
                 raise MateuForbiddenException(f"edit: {type_name(cls)} is read-only")
             # editable: a repeated Idempotency-Key may now be answered from memory
-            from .. import idempotency_keys
+            from .. import idempotency_keys, step_up
+
+            step_up.check_class(cls, "save")
 
             idempotency_keys.checkpoint()
 
@@ -181,6 +184,8 @@ class EditableViewHandlerMixin(MixinBase):
                 toolbar=toolbar,
                 # an inline island nests under the host's section: h3, no badges/kpis (Java)
                 level=1 if inline else 0,
+                # the model's own @toc, else the view's (Java's DeclaredPageMetadata, 3.0.22)
+                toc=declared_toc(model_type, type(view)),
             ),
             None,
             self.mapper.form_cards(model_type, model, read_only=read_only),
@@ -195,7 +200,8 @@ class EditableViewHandlerMixin(MixinBase):
             actions=actions,
             triggers=[],
             rules=self.mapper.map_rules(model_type, model),
-            page_width=getattr(type(view), "__mateu_page_width__", None),
+            page_width=getattr(model_type, "__mateu_page_width__", None)
+            or getattr(type(view), "__mateu_page_width__", None),
             page_type="form" if editing else "detail",
             confirm_on_navigation_if_dirty=editing,
             # the entity's constraints travel on the view page too, as Java's EditableView sends

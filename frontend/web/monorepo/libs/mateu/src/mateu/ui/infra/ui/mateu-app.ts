@@ -22,8 +22,9 @@ import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideCompone
 import { componentRenderer } from "@infra/ui/renderers/ComponentRenderer.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { publishShellMenu } from "@infra/ui/breadcrumbTrail.ts";
-import { activeSection, activeTopIndex, isActiveFor, isMount, mountRootPath, sectionHome, selectionSourceFor, type SelectionSource } from "@infra/ui/navTree.ts";
+import { activeSection, activeTopIndex, isActiveFor, isMostSpecificFor, isMount, menuSpellingOf, mountRootPath, sectionHome, selectionSourceFor, type SelectionSource } from "@infra/ui/navTree.ts";
 import { retryUnavailableMenus } from "@infra/ui/remoteMenuRetry.ts";
+import { pathBelowConsumedRoute } from "@infra/ui/navigationUrl.ts";
 import App from "@mateu/shared/apiClients/dtos/componentmetadata/App.ts";
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 
@@ -35,6 +36,7 @@ import type {MateuChat} from "@infra/ui/mateu-chat.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import { searchGlobally } from "@infra/ui/appSources.ts";
 import { safeLocalStorage } from '@infra/safeStorage.ts'
+import { afterToggle, appliedScheme, COLOR_SCHEME_META, schemeOf, THEME_STORAGE_KEY } from '@infra/ui/colorScheme.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { runDeclaredFlow } from '@infra/ui/flowRunner.ts'
 import { dispatchAppHeaderAction, findComponent } from '@infra/ui/renderers/appHeaderActions.ts'
@@ -196,8 +198,16 @@ export class MateuApp extends ComponentElement {
     @state()
     pageCompact = false
 
+    /** An edgeToEdge @Compact page: no gutter at all. A @Compact page alone keeps the SAME gutter
+     *  as any other page — @Compact condenses the controls, it is not a page width (flush against
+     *  the menu, its title and search box read as part of the sidebar). */
+    @state()
+    pageEdge = false
+
     private _compactHandler = (e: Event) => {
-        this.pageCompact = (e as CustomEvent).detail?.compact ?? false
+        const detail = (e as CustomEvent).detail
+        this.pageCompact = detail?.compact ?? false
+        this.pageEdge = detail?.edge ?? false
     }
 
     /**
@@ -263,11 +273,48 @@ export class MateuApp extends ComponentElement {
     @state()
     chatOpen: boolean = false
 
+    /** What colorScheme.ts reads: the stored choice, the app default (the page's meta) and the device. */
+    private colorSchemeInputs() {
+        const meta = document.querySelector(`meta[name="${COLOR_SCHEME_META}"]`)
+        return {
+            stored: safeLocalStorage.get(THEME_STORAGE_KEY),
+            appDefault: meta?.getAttribute('content') ?? undefined,
+            deviceDark: !!window.matchMedia?.('(prefers-color-scheme: dark)').matches,
+        }
+    }
+
+    /**
+     * The app's default scheme (AppDto.defaultColorScheme) where mateu-theme.js reads it — the
+     * page's <meta name="mateu-color-scheme">, which a served page already carries and a page from a
+     * CDN does not — then the scheme repainted by the one rule (colorScheme.ts). The default is
+     * never written to storage: only the user's own toggle is. mateu-theme.js's device listener
+     * re-reads the meta, so a device change repaints only while nothing but the device decides.
+     */
+    private applyAppColorScheme(app: App | undefined) {
+        if (!app || app.variant === 'MEDIATOR') return
+        const wanted = schemeOf(app.defaultColorScheme)
+        let meta = document.querySelector(`meta[name="${COLOR_SCHEME_META}"]`)
+        if (wanted) {
+            if (!meta) {
+                meta = document.createElement('meta')
+                meta.setAttribute('name', COLOR_SCHEME_META)
+                document.head.appendChild(meta)
+            }
+            meta.setAttribute('content', wanted)
+        } else {
+            meta?.remove()
+        }
+        const theme = appliedScheme(this.colorSchemeInputs())
+        if (document.documentElement.getAttribute('theme') !== theme) document.documentElement.setAttribute('theme', theme)
+        this.isDark = theme === 'dark'
+    }
+
     toggleTheme = () => {
-        this.isDark = !this.isDark
-        const theme = this.isDark ? 'dark' : 'light'
+        // the opposite of what is APPLIED (stored > app default > device), stored as the user's choice
+        const theme = afterToggle(this.colorSchemeInputs())
+        this.isDark = theme === 'dark'
         document.documentElement.setAttribute('theme', theme)
-        safeLocalStorage.set('mateu-theme', theme)
+        safeLocalStorage.set(THEME_STORAGE_KEY, theme)
     }
 
     showHideIa = () => {
@@ -713,10 +760,12 @@ export class MateuApp extends ComponentElement {
                 route = (route??'').substring(1)
             }
             let targetUrl = new URL(baseUrl + route)
-            if (consumedRoute && targetUrl.pathname.startsWith(consumedRoute)) {
-                const pathAfterConsumed = targetUrl.pathname.substring(consumedRoute.length)
+            // the consumed route is mount-relative: looked for below the mount (pathBelowConsumedRoute),
+            // or a record master's tab under a non-root mount doubled it in the address bar
+            const pathAfterConsumed = pathBelowConsumedRoute(targetUrl.pathname, new URL(baseUrl).pathname, consumedRoute)
+            if (pathAfterConsumed !== undefined) {
                 // the query is part of where we are going (a listing's filters): keep it
-                targetUrl = new URL(targetUrl.origin + (pathAfterConsumed || '/') + targetUrl.search)
+                targetUrl = new URL(targetUrl.origin + pathAfterConsumed + targetUrl.search)
             }
             // The same path with another query is another place: /bookings?status=Cancelled is not
             // /bookings. Comparing paths alone left the address bar on the old query, and the
@@ -764,12 +813,19 @@ export class MateuApp extends ComponentElement {
     // navegación en cliente manda la ruta seleccionada actual
     //
     // The rule itself is navTree's (isActiveFor): a remote section that has not answered yet is
-    // active by the prefix its screens live under, a group by what it holds.
+    // active by the prefix its screens live under, a group by what it holds. Of the entries covering
+    // the route only the most specific is active (isMostSpecificFor): «Open orders» (/orders) is not
+    // selected beside «Pending» (/orders/pending) on /orders/pending.
     private isActiveOption = (option: MenuOption): boolean => {
         if (!this.selectedRoute) {
             return !!option.selected || (isMount(option) && isActiveFor(option, window.location.pathname))
         }
-        return isActiveFor(option, this.selectedRoute, this.selectionSource(this.selectedRoute))
+        const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
+        const menu = app?.navMenu ?? app?.menu
+        // a fresh load under a non-root mount holds the mount-relative route, an entry authored
+        // with the full path carries the mount: compared in the menu's spelling, or none was active
+        const path = menuSpellingOf(menu, this.selectedRoute, mountRootPath(this.baseUrl))
+        return isMostSpecificFor(option, menu, path, this.selectionSource(path))
     }
 
     /**
@@ -981,7 +1037,9 @@ export class MateuApp extends ComponentElement {
     protected willUpdate(changed: PropertyValues) {
         super.willUpdate(changed)
         if (changed.has('component')) {
-            applyUiLanguage(((this.component as ClientSideComponent | undefined)?.metadata as App | undefined)?.locale)
+            const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
+            applyUiLanguage(app?.locale)
+            this.applyAppColorScheme(app)
         }
     }
 
@@ -1320,6 +1378,7 @@ export class MateuApp extends ComponentElement {
             padding: 0;
             width: 100%;
         }
+
 
         /* A page that owns the viewport (a message page): no chrome around it — the header bands,
            the menu, the drawer and the shell's FABs are put away (display: none takes them out of

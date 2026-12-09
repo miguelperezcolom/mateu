@@ -184,6 +184,28 @@ class WireConformanceTest {
   }
 
   /**
+   * Zoned layout with full-width bands: a section with no zone is a band stacked in declaration
+   * order, and the run of zoned sections between the bands collapses into one row of columns.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/zones-band")
+  @Title("Zoned form with bands")
+  @Zones({@Zone(name = "left", width = "62%"), @Zone(name = "right")})
+  public static class ZonedBandForm {
+    @Section("Contact")
+    public String name = "Ada";
+
+    @Section(value = "Account", zone = "left")
+    public String account = "ACC-1";
+
+    @Section(value = "Customer", zone = "right")
+    public String customer = "Lovelace";
+
+    @Section("Notes")
+    public String notes = "Quiet";
+  }
+
+  /**
    * Money intent on the wire: an editable money field keeps the numeric dataType and carries the
    * intent as the stereotype; a plain-text money field keeps the dense plainText stereotype and the
    * intent moves to dataType money.
@@ -311,6 +333,130 @@ class WireConformanceTest {
   }
 
   /**
+   * The CollectionDetail archetype over a FLAT dataset: the collection is the one listing (wire
+   * Crud, id "collection") in its list layout, its rows in the fragment's data — title, caption and
+   * the badges joined — next to the empty detail.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/collection-detail")
+  @Title("Hotels")
+  public static class HotelCollection
+      extends io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail<
+          HotelCollection.Hotel> {
+
+    public record Hotel(String id, String name, String city, int rooms) {}
+
+    static final List<Hotel> HOTELS =
+        List.of(
+            new Hotel("h1", "Riu Palace", "Palma", 350),
+            new Hotel("h2", "Riu Plaza", "Madrid", 500),
+            new Hotel("h3", "Riu Playa", "Cancún", 420));
+
+    @Override
+    protected List<Hotel> rows(String searchText, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return HOTELS;
+    }
+
+    @Override
+    protected String idOf(Hotel row) {
+      return row.id();
+    }
+
+    @Override
+    protected String titleOf(Hotel row) {
+      return row.name();
+    }
+
+    @Override
+    protected String captionOf(Hotel row) {
+      return row.city();
+    }
+
+    @Override
+    protected List<io.mateu.uidl.data.Chip> badgesOf(Hotel row) {
+      return List.of(new io.mateu.uidl.data.Chip(row.rooms() + " rooms", "normal"));
+    }
+
+    @Override
+    protected io.mateu.uidl.fluent.Component detail(
+        Hotel row, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return new io.mateu.uidl.data.Text(row.name());
+    }
+  }
+
+  /**
+   * The CollectionDetail archetype over a HIERARCHY: the same listing in its tree layout, each row
+   * carrying its children; group nodes are not viewable; a caption on a nested node alone still
+   * adds the caption column.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/collection-detail-tree")
+  @Title("Catalogue")
+  public static class CatalogueTree
+      extends io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail<
+          CatalogueTree.Node> {
+
+    public record Node(String id, String name, String note, List<Node> children) {
+      Node(String id, String name) {
+        this(id, name, null, List.of());
+      }
+    }
+
+    static final List<Node> CATALOGUE =
+        List.of(
+            new Node(
+                "rooms",
+                "Rooms",
+                null,
+                List.of(
+                    new Node("double", "Double room"),
+                    new Node(
+                        "suites",
+                        "Suites",
+                        null,
+                        List.of(
+                            new Node("junior", "Junior suite"),
+                            new Node("royal", "Royal suite", "Sea view", List.of()))))),
+            new Node("spa", "Spa", null, List.of(new Node("massage", "Massage"))));
+
+    @Override
+    protected List<Node> rows(String searchText, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return CATALOGUE;
+    }
+
+    @Override
+    protected List<Node> childrenOf(Node node) {
+      return node.children();
+    }
+
+    @Override
+    protected boolean selectable(Node node) {
+      return node.children().isEmpty();
+    }
+
+    @Override
+    protected String idOf(Node node) {
+      return node.id();
+    }
+
+    @Override
+    protected String titleOf(Node node) {
+      return node.name();
+    }
+
+    @Override
+    protected String captionOf(Node node) {
+      return node.note();
+    }
+
+    @Override
+    protected io.mateu.uidl.fluent.Component detail(
+        Node node, io.mateu.uidl.interfaces.HttpRequest rq) {
+      return new io.mateu.uidl.data.Text(node.name());
+    }
+  }
+
+  /**
    * A card menu authored in code: a group that opens as a panel of CARDS (display "cards"), each
    * entry a card with its description, its own entries the card's actions.
    */
@@ -410,6 +556,102 @@ class WireConformanceTest {
                   new Menu("/g", "G", List.of(new RouteLink("/g/x", "X")))))
           .build();
     }
+  }
+
+  /**
+   * An app shell composed IN CODE with every presentation and header member a code shell can carry
+   * (the twin of a YAML {@code type: AppShell}): chrome, switches, header extras, widgets, the AI
+   * chat and an explicit home (base url, server-side type, uri prefix, consumed route).
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/app-in-code-full")
+  @Title("Full app in code")
+  public static class AppInCodeFull implements AppSupplier {
+
+    @Override
+    public AppShell getApp(HttpRequest httpRequest) {
+      return AppShell.builder()
+          .title("Full app in code")
+          .subtitle("Every member")
+          .homeRoute("/a")
+          .homeBaseUrl("https://orders.example.com")
+          .homeServerSideType("com.example.OrdersHome")
+          .homeUriPrefix("/orders")
+          .homeConsumedRoute("/orders")
+          .variant(AppVariant.MENU_ON_LEFT)
+          .layout(io.mateu.uidl.fluent.AppLayout.SPLIT)
+          .favicon("/favicon.png")
+          .logo("/logo.png")
+          .drawerClosed(true)
+          .style("background: white")
+          .cssClasses("branded")
+          .accentColor("#00796b")
+          .themeToggle(true)
+          .commandCenter(true)
+          .accessKeys(true)
+          .mobileQr(true)
+          .liveUpdates(true)
+          .idleTimeoutMinutes(15)
+          .idleWarningSeconds(30)
+          .idleSignOutUrl("/bye")
+          .shortcut(io.mateu.uidl.data.AppShortcutEntry.route("f9", "/a", "Go to A"))
+          .headerValue(
+              new io.mateu.uidl.data.HeaderValue("businessDate", "Business date", "2026-12-06"))
+          .contextSelector(
+              new io.mateu.uidl.data.AppContextSelector(
+                  "hotel",
+                  "Hotel",
+                  List.of(new Option("h1", "Hotel One"), new Option("h2", "Hotel Two")),
+                  null))
+          .headerAction(new AppHeaderAction("refresh", "Refresh", "vaadin:refresh"))
+          .ai(new io.mateu.uidl.data.AppAiChat("/ai/sse", null, null, "Follow", "Following", null))
+          .widget(new io.mateu.uidl.data.Text("Hello widget"))
+          .menu(List.of(new RouteLink("/a", "A"), new RouteLink("/b", "B")))
+          .build();
+    }
+  }
+
+  /**
+   * An {@code @App} class's header widgets ({@code @Widget} fields) and its presentation from class
+   * declarations: logo, favicon, a closed drawer, the shell's style and CSS classes.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/app-widgets")
+  @Title("Widgets app")
+  @io.mateu.uidl.annotations.Logo("/logo.png")
+  @io.mateu.uidl.annotations.FavIcon("/favicon.png")
+  @io.mateu.uidl.annotations.DrawerClosed
+  @io.mateu.uidl.annotations.Style("background: white")
+  @io.mateu.uidl.annotations.CssClasses("branded")
+  public static class WidgetsApp {
+    @io.mateu.uidl.annotations.Menu public String home = "/home";
+
+    @io.mateu.uidl.annotations.Widget
+    public io.mateu.uidl.data.Text greeting = new io.mateu.uidl.data.Text("Hello widget");
+  }
+
+  /** An app whose header widgets are computed per request ({@code WidgetSupplier}). */
+  @SuppressWarnings("unused")
+  @UI("/conformance/app-widget-supplier")
+  @Title("Supplied widgets app")
+  public static class WidgetSupplierApp implements io.mateu.uidl.interfaces.WidgetSupplier {
+    @io.mateu.uidl.annotations.Menu public String home = "/home";
+
+    @Override
+    public List<Component> widgets(HttpRequest httpRequest) {
+      return List.of(
+          new io.mateu.uidl.data.Text("First widget"),
+          new io.mateu.uidl.data.Text("Second widget"));
+    }
+  }
+
+  /** A page that names the browser tab's icon ({@code @FavIcon} → {@code PageDto.favicon}). */
+  @SuppressWarnings("unused")
+  @UI("/conformance/page-favicon")
+  @Title("Page with its own icon")
+  @io.mateu.uidl.annotations.FavIcon("/page-icon.png")
+  public static class PageFavicon {
+    public String name = "Ada";
   }
 
   /**
@@ -519,6 +761,19 @@ class WireConformanceTest {
 
     @Stereotype(FieldStereotype.textarea)
     public String notes = "Some longer text";
+  }
+
+  /**
+   * {@code @Multiline} on an editable string: the multiline flag AND the textarea stereotype (a
+   * renderer that drew it as a one-line text field dropped the line breaks).
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/multiline-field")
+  @Title("Multiline field")
+  public static class MultilineFieldForm {
+    public String name = "Ada";
+
+    @io.mateu.uidl.annotations.Multiline public String notes = "line 1\nline 2";
   }
 
   /**
@@ -637,6 +892,109 @@ class WireConformanceTest {
                       new io.mateu.uidl.data.Button("CSV", "exportCsv"),
                       new io.mateu.uidl.data.Button("PDF", "exportPdf"))))
           .build();
+    }
+  }
+
+  /**
+   * Hierarchical actions (design/backoffice-components.md §B): a group nesting a submenu, a named
+   * section, a separator, enablement with a reason, visibility, confirmation and a split button
+   * whose secondary item carries a section. Fluent, for the same ordering reason as {@link
+   * ButtonGroupsPage}.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/action-tree")
+  public static class ActionTreePage implements ComponentTreeSupplier {
+
+    @Override
+    public String style() {
+      return null;
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      return io.mateu.uidl.fluent.Form.builder()
+          .title("Orders")
+          .toolbar(
+              List.of(
+                  io.mateu.uidl.data.ButtonGroup.menu(
+                      "Documents",
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Invoice")
+                          .actionId("invoice")
+                          .enabledWhen("state.status == 'OPEN'")
+                          .disabledReason("Only open orders can be invoiced")
+                          .build(),
+                      io.mateu.uidl.data.ButtonGroup.menu(
+                          "Print",
+                          new io.mateu.uidl.data.Button("Labels", "printLabels"),
+                          new io.mateu.uidl.data.Button("Delivery note", "printNote")),
+                      io.mateu.uidl.data.ActionSection.of(
+                          "Export",
+                          new io.mateu.uidl.data.Button("CSV", "exportCsv"),
+                          io.mateu.uidl.data.Button.builder()
+                              .label("PDF")
+                              .actionId("exportPdf")
+                              .confirm("Export ${state.code} as PDF?")
+                              .build()),
+                      new io.mateu.uidl.data.MenuSeparator(),
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Archive")
+                          .actionId("archive")
+                          .visibleWhen("appState.role === 'admin'")
+                          .build()),
+                  io.mateu.uidl.data.Button.builder()
+                      .label("Delete")
+                      .actionId("delete")
+                      .enabledWhen("selectionCount >= 1")
+                      .disabledReason("Select at least one row")
+                      .confirm("Delete ${selectionCount} rows?")
+                      .build()))
+          .content(
+              List.of(
+                  io.mateu.uidl.data.ButtonGroup.split(
+                      new io.mateu.uidl.data.Button("Save", "save"),
+                      io.mateu.uidl.data.Button.builder()
+                          .label("Save and close")
+                          .actionId("saveAndClose")
+                          .section("Close")
+                          .build())))
+          .build();
+    }
+
+    public Message invoice() {
+      return Message.success("invoice");
+    }
+
+    public Message printLabels() {
+      return Message.success("printLabels");
+    }
+
+    public Message printNote() {
+      return Message.success("printNote");
+    }
+
+    public Message exportCsv() {
+      return Message.success("exportCsv");
+    }
+
+    public Message exportPdf() {
+      return Message.success("exportPdf");
+    }
+
+    public Message archive() {
+      return Message.success("archive");
+    }
+
+    public Message delete() {
+      return Message.success("delete");
+    }
+
+    public Message save() {
+      return Message.success("save");
+    }
+
+    public Message saveAndClose() {
+      return Message.success("saveAndClose");
     }
   }
 
@@ -798,6 +1156,64 @@ class WireConformanceTest {
     }
   }
 
+  /**
+   * {@code @FoldoutDetail} on a read-only view: an overview (the sections it names, as property
+   * lists) plus one foldout panel per remaining section with content; empty fields and the sections
+   * they leave empty are left out; panel widths from {@code @Section(panelWidth)} or the content.
+   */
+  @SuppressWarnings("unused")
+  @io.mateu.uidl.annotations.FoldoutDetail(
+      overview = {"Booking", "Amounts"},
+      folded = {"Tracking"})
+  public static class FoldoutBooking {
+    @Section("Booking")
+    public String locator = "QN29HB";
+
+    public String hotel = "MRU01";
+
+    public String partner = "";
+
+    @Section("Holder")
+    public String holder = "Giulia Keller";
+
+    public String phone = null;
+
+    @Section("Payments")
+    public String payment = " ";
+
+    @Section("Amounts")
+    public String total = "306.00 EUR";
+
+    @Section("Stay")
+    public String arrival = "2026-12-01";
+
+    public String departure = "2026-12-05";
+
+    public String room = "101";
+
+    public String board = "BB";
+
+    public String rate = "FLEX";
+
+    @Section(value = "Tracking", panelWidth = io.mateu.uidl.annotations.PanelWidth.WIDE)
+    public String version = "2";
+  }
+
+  /** The record of {@link FoldoutBooking} shown read-only: an editable view's view page. */
+  @UI("/conformance/foldout-detail")
+  @Title("Booking")
+  public static class FoldoutDetailView
+      extends io.mateu.core.infra.declarative.orchestrators.editableview.AutoEditableView<
+          FoldoutBooking> {
+    @Override
+    public FoldoutBooking load(HttpRequest httpRequest) {
+      return new FoldoutBooking();
+    }
+
+    @Override
+    public void persist(FoldoutBooking entity, HttpRequest httpRequest) {}
+  }
+
   /** An app shell's presentation knobs: a split content area, an accent, the Ask button's brand. */
   @SuppressWarnings("unused")
   @UI("/conformance/app-branding")
@@ -806,7 +1222,8 @@ class WireConformanceTest {
       layout = io.mateu.uidl.fluent.AppLayout.SPLIT,
       accentColor = "#00796b",
       askLabel = "Ask Mateu",
-      askIcon = "vaadin:question")
+      askIcon = "vaadin:question",
+      defaultColorScheme = io.mateu.uidl.fluent.ColorScheme.dark)
   public static class BrandedApp {
     @io.mateu.uidl.annotations.Menu public String home = "/home";
   }
@@ -979,6 +1396,60 @@ class WireConformanceTest {
 
     @Tab(value = "Simulator", key = "simulator", show = "simulator")
     public String simulatorNote = "simulator";
+  }
+
+  /**
+   * Deep nesting (nested-tab-keys, nested-form-action-deep): a record whose tab holds sub-tabs
+   * whose level has its own action bar and a grid. {@code
+   * /conformance/nested/hotel/42/conditions/prices} opens Conditions AND Prices; the level's action
+   * runs on it with its own grid's selection.
+   */
+  @SuppressWarnings("unused")
+  @Title("Hotel")
+  public static class NtHotel {
+    public String id;
+
+    @Tab(value = "General", key = "general")
+    public String name = "Hotel 42";
+
+    @Tab(value = "Conditions", key = "conditions")
+    public NtConditions conditions = new NtConditions();
+  }
+
+  @SuppressWarnings("unused")
+  public static class NtConditions {
+    @Tab(value = "Prices", key = "prices")
+    public NtPrices prices = new NtPrices();
+
+    @Tab(value = "Offers", key = "offers")
+    public String offers = "none";
+  }
+
+  @SuppressWarnings("unused")
+  public static class NtPrices {
+    public String season = "High";
+
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.grid)
+    public List<NtRate> rates = new java.util.ArrayList<>(List.of(new NtRate("BAR", 120)));
+
+    @io.mateu.uidl.annotations.Toolbar
+    public io.mateu.uidl.data.Message applyRate(io.mateu.uidl.interfaces.HttpRequest rq) {
+      var picked = rq.getSelectedRows("rates", NtRate.class).stream().map(r -> r.code).toList();
+      return new io.mateu.uidl.data.Message("Applied " + picked + " in " + season);
+    }
+  }
+
+  @SuppressWarnings("unused")
+  public static class NtRate {
+    public String code;
+    public int price;
+
+    public NtRate() {}
+
+    NtRate(String code, int price) {
+      this.code = code;
+      this.price = price;
+    }
   }
 
   /** A master whose tab is a CRUD of the customer's orders (routed-tabs-crud-*). */
@@ -1234,6 +1705,7 @@ class WireConformanceTest {
               null,
               "notes"),
           io.mateu.uidl.data.RouteEntry.of("conformance/rt/vcn/:id", RtVcnPage.class.getName()),
+          io.mateu.uidl.data.RouteEntry.of("conformance/nested/hotel/:id", NtHotel.class.getName()),
           new io.mateu.uidl.data.RouteEntry(
               "conformance/rt/accounts/:customerId",
               null,
@@ -1946,6 +2418,170 @@ class WireConformanceTest {
   }
 
   /**
+   * The PAGE suppliers — each the code twin of an annotation, and each winning over it: the tab
+   * title ({@code PageTitleSupplier} over {@code @PageTitle}), the heading ({@code TitleSupplier}
+   * over {@code @Title}), the subtitle, the banners, the header badges (a blank one skipped), the
+   * toolbar and the buttons (over {@code @Toolbar}/{@code @Button} methods), the page width and the
+   * commands answered with the page.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/page-suppliers")
+  @Title("Declared title")
+  @io.mateu.uidl.annotations.PageTitle("Declared tab title")
+  @Subtitle("Declared subtitle")
+  public static class PageSuppliersPage
+      implements io.mateu.uidl.interfaces.PageTitleSupplier,
+          io.mateu.uidl.interfaces.TitleSupplier,
+          io.mateu.uidl.interfaces.SubtitleSupplier,
+          io.mateu.uidl.interfaces.BannerSupplier,
+          io.mateu.uidl.interfaces.HeaderBadgesSupplier,
+          io.mateu.uidl.interfaces.ToolbarSupplier,
+          io.mateu.uidl.interfaces.ButtonsSupplier,
+          io.mateu.uidl.interfaces.PageWidthSupplier,
+          io.mateu.uidl.interfaces.CommandSupplier {
+    public String name = "Ada";
+
+    public void refresh() {}
+
+    public void save() {}
+
+    @Override
+    public String pageTitle() {
+      return "Booking 42 — Hotel";
+    }
+
+    @Override
+    public String title() {
+      return "Booking 42";
+    }
+
+    @Override
+    public String subtitle() {
+      return "Arrives today";
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.PageBanner> banners() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.PageBanner(
+              BannerTheme.WARNING, "Overbooked", "Two rooms short", true, 30));
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.Badge> headerBadges() {
+      return java.util.List.of(
+          new io.mateu.uidl.data.Badge("VIP"), new io.mateu.uidl.data.Badge(" "));
+    }
+
+    @Override
+    public java.util.Collection<io.mateu.uidl.fluent.UserTrigger> toolbar() {
+      return java.util.List.of(
+          io.mateu.uidl.data.Button.builder()
+              .label("Refresh")
+              .actionId("refresh")
+              .buttonStyle(io.mateu.uidl.data.ButtonStyle.primary)
+              .build());
+    }
+
+    @Override
+    public java.util.Collection<io.mateu.uidl.fluent.UserTrigger> buttons() {
+      return java.util.List.of(
+          io.mateu.uidl.data.Button.builder().label("Save").actionId("save").build());
+    }
+
+    @Override
+    public io.mateu.uidl.annotations.PageWidthStyle pageWidth() {
+      return io.mateu.uidl.annotations.PageWidthStyle.FULL_WIDTH;
+    }
+
+    @Override
+    public java.util.List<io.mateu.uidl.data.UICommand> commands(HttpRequest httpRequest) {
+      return java.util.List.of(io.mateu.uidl.data.UICommand.announce("Booking loaded"));
+    }
+  }
+
+  /** {@code @PageTitle} and {@code @PageWidth}, the annotations the page suppliers override. */
+  @SuppressWarnings("unused")
+  @UI("/conformance/page-title")
+  @io.mateu.uidl.annotations.PageTitle("Reports — Hotel")
+  @io.mateu.uidl.annotations.PageWidth(io.mateu.uidl.annotations.PageWidthStyle.EDGE_TO_EDGE)
+  public static class PageTitlePage {
+    public String name = "Ada";
+  }
+
+  /**
+   * The FIELD suppliers: label, description (help), style, stereotype and colspan computed per
+   * field, a field disabled (a client rule), required, read-only or hidden by its form at runtime —
+   * each winning over (or adding to) the field's annotations.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-suppliers")
+  @Title("Field suppliers")
+  public static class FieldSuppliersForm
+      implements io.mateu.uidl.interfaces.LabelSupplier,
+          io.mateu.uidl.interfaces.DescriptionSupplier,
+          io.mateu.uidl.interfaces.StyleSupplier,
+          io.mateu.uidl.interfaces.StereotypeSupplier,
+          io.mateu.uidl.interfaces.ColspanSupplier,
+          io.mateu.uidl.interfaces.DisabledSupplier,
+          io.mateu.uidl.interfaces.RequiredSupplier,
+          io.mateu.uidl.interfaces.ReadOnlySupplier,
+          io.mateu.uidl.interfaces.VisibilitySupplier {
+    public String name = "Ada";
+    public String notes = "Quiet room";
+    public String code = "X1";
+    public String secret = "s";
+    public String email = "ada@example.com";
+    public String phone = "555";
+    public String city = "Palma";
+
+    @Override
+    public String label(String memberName, HttpRequest httpRequest) {
+      return "name".equals(memberName) ? "Guest name" : null;
+    }
+
+    @Override
+    public String description(String memberName, HttpRequest httpRequest) {
+      return "notes".equals(memberName) ? "Shown to housekeeping" : null;
+    }
+
+    @Override
+    public String style(String memberName, HttpRequest httpRequest) {
+      return "code".equals(memberName) ? "color: red;" : null;
+    }
+
+    @Override
+    public FieldStereotype stereotype(String memberName, HttpRequest httpRequest) {
+      return "notes".equals(memberName) ? FieldStereotype.textarea : null;
+    }
+
+    @Override
+    public int colspan(String memberName, HttpRequest httpRequest) {
+      return "city".equals(memberName) ? 2 : 0;
+    }
+
+    @Override
+    public boolean isDisabled(String memberName, HttpRequest httpRequest) {
+      return "phone".equals(memberName);
+    }
+
+    @Override
+    public boolean isRequired(String memberName, HttpRequest httpRequest) {
+      return "email".equals(memberName);
+    }
+
+    @Override
+    public boolean isReadOnly(String memberName, HttpRequest httpRequest) {
+      return "code".equals(memberName);
+    }
+
+    @Override
+    public boolean isHidden(String memberName, HttpRequest httpRequest) {
+      return "secret".equals(memberName);
+    }
+  }
+
+  /**
    * The access annotations as an ANONYMOUS caller sees them: the {@code @EyesOnly} field is not on
    * the wire at all, the {@code @ReadOnlyUnless} one is read-only and the {@code @DisabledUnless}
    * button disabled. The security half of the wire, pinned across the three servers.
@@ -2041,6 +2677,7 @@ class WireConformanceTest {
   /** A read-only listing that declares a search box and a filters type — nothing else. */
   @UI("/conformance/listing-filters")
   @Title("Books")
+  @io.mateu.uidl.annotations.PageSize(50)
   public static class FilteredBooks
       implements io.mateu.uidl.interfaces.Listing<Book>,
           io.mateu.uidl.interfaces.Searchable,
@@ -2270,6 +2907,40 @@ class WireConformanceTest {
   }
 
   /**
+   * The sign-up wizard laid out as an ACCORDION: one panel per step, the current one open and
+   * editable, completed ones collapsed and read-only, upcoming ones disabled (no form).
+   */
+  @UI("/conformance/wizard-accordion")
+  @Title("Sign up")
+  @io.mateu.uidl.annotations.WizardLayout(io.mateu.uidl.annotations.WizardLayoutMode.ACCORDION)
+  public static class AccordionSignUpWizard
+      extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public AccountStep account;
+    public PlanStep plan;
+    public DoneStep done;
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public void signUp() {}
+  }
+
+  /**
+   * The sign-up wizard laid out ACCUMULATIVE: a "Previous answers" recap of the completed steps
+   * above the current (editable) one.
+   */
+  @UI("/conformance/wizard-accumulative")
+  @Title("Sign up")
+  @io.mateu.uidl.annotations.WizardLayout(io.mateu.uidl.annotations.WizardLayoutMode.ACCUMULATIVE)
+  public static class AccumulativeSignUpWizard
+      extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public AccountStep account;
+    public PlanStep plan;
+    public DoneStep done;
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public void signUp() {}
+  }
+
+  /**
    * A wizard whose completion answers an error {@code Message}: the completion did not happen, so
    * the wizard stays on its step and the answer is the message alone (no result step).
    */
@@ -2335,6 +3006,65 @@ class WireConformanceTest {
               .duration(4000)
               .build(),
           io.mateu.uidl.data.UICommand.navigateTo("/conformance/simple-form"));
+    }
+  }
+
+  /**
+   * A multilingual field ({@code @Multilingual}): one field holding a text per language, with its
+   * languages (the main one first), how it is drawn, and a required MAIN language.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/multilingual-field")
+  @Title("Multilingual field")
+  public static class MultilingualFieldForm {
+    @io.mateu.uidl.annotations.Multilingual(
+        languages = {"es", "en", "de"},
+        multiline = true)
+    @jakarta.validation.constraints.NotEmpty
+    public java.util.Map<String, String> description =
+        new java.util.LinkedHashMap<>(java.util.Map.of("es", "Mesa"));
+
+    @io.mateu.uidl.annotations.Multilingual(
+        languages = {"en", "fr"},
+        translatable = false,
+        autoTranslate = true)
+    public java.util.Map<String, String> slogan = new java.util.LinkedHashMap<>();
+  }
+
+  /**
+   * A field's own actions ({@code @FieldAction}): the buttons travel on the field ({@code
+   * fieldActions}) and the view advertises their ids; the method is told the field, the value the
+   * browser held, the language on screen and where the action came from.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/field-actions")
+  @Title("Field actions")
+  public static class FieldActionsForm {
+    @io.mateu.uidl.annotations.FieldAction(method = "review", label = "Review", icon = "vaadin:eye")
+    @io.mateu.uidl.annotations.FieldAction(method = "cleanUp")
+    public String description = "Draft";
+
+    public String note = "";
+
+    public Object review(io.mateu.uidl.data.FieldActionEvent event) {
+      return Message.builder()
+          .variant(io.mateu.uidl.data.NotificationVariant.success)
+          .position(io.mateu.uidl.data.NotificationPosition.middle)
+          .title("Review")
+          .text(
+              event.fieldId()
+                  + " | "
+                  + event.value()
+                  + " | "
+                  + event.language()
+                  + " | "
+                  + event.origin().trigger())
+          .duration(4000)
+          .build();
+    }
+
+    public void cleanUp() {
+      description = "";
     }
   }
 
@@ -2529,6 +3259,8 @@ class WireConformanceTest {
           java.util.Map.entry("app-no-home-content", NoHomeApp.class),
           java.util.Map.entry("crud-search", ProductsCrud.class),
           java.util.Map.entry("action-effects", ActionEffectsPage.class),
+          java.util.Map.entry("action-tree-refused", ActionTreePage.class),
+          java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
           java.util.Map.entry("crud-hidden-in-edit", EmployeesCrud.class),
@@ -2537,10 +3269,13 @@ class WireConformanceTest {
           java.util.Map.entry("crud-hidden-constraints-new", SeatsCrud.class),
           java.util.Map.entry("editable-view", ProfileView.class),
           java.util.Map.entry("editable-view-edit", ProfileView.class),
+          java.util.Map.entry("foldout-detail", FoldoutDetailView.class),
           java.util.Map.entry("view-toolbar-button", ProductsWithViewButton.class),
           java.util.Map.entry("rejected-save", RejectedSaveForm.class),
           java.util.Map.entry("error-boundary", FailingActionPage.class),
           java.util.Map.entry("wizard-step-2", SignUpWizard.class),
+          java.util.Map.entry("wizard-accordion", AccordionSignUpWizard.class),
+          java.util.Map.entry("wizard-accumulative", AccumulativeSignUpWizard.class),
           java.util.Map.entry("crud-new", ProductsCrud.class),
           java.util.Map.entry("crud-edit", ProductsCrud.class),
           java.util.Map.entry("crud-view", ProductsCrud.class),
@@ -2548,9 +3283,14 @@ class WireConformanceTest {
           java.util.Map.entry("page-back-link-chain-nested", BackLinkChainDeliveryTab.class),
           java.util.Map.entry("page-back-link-code-shell", BackLinkChainTab.class),
           java.util.Map.entry("inline-form-action", InlineForm.class),
+          java.util.Map.entry("field-action-run", FieldActionsForm.class),
           java.util.Map.entry("crud-nested-form", PurchaseOrdersCrud.class),
           // the record form's own component: its serverSideType is the ENTITY
           java.util.Map.entry("crud-nested-form-action", PurchaseOrder.class),
+          java.util.Map.entry(
+              "audit-history-dialog", ParityConformanceFixtures.AuditedPrices.class),
+          java.util.Map.entry(
+              "audit-history-search", ParityConformanceFixtures.AuditedPrices.class),
           java.util.Map.entry("wizard-completion-error", RefusedSignUpWizard.class),
           java.util.Map.entry("routed-tabs-master", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-master-on-tab", RtCustomerMaster.class),
@@ -2560,6 +3300,8 @@ class WireConformanceTest {
           java.util.Map.entry("routed-tabs-segment-tab", RtNotesTab.class),
           java.util.Map.entry("routed-tabs-keys", RtVcnPage.class),
           java.util.Map.entry("routed-tabs-key-in-url", RtVcnPage.class),
+          java.util.Map.entry("nested-tab-keys", NtHotel.class),
+          java.util.Map.entry("nested-form-action-deep", NtHotel.class),
           java.util.Map.entry("routed-tabs-deep-link", RtCustomerMaster.class),
           java.util.Map.entry("routed-tabs-crud-listing", RtAccountOrders.class),
           java.util.Map.entry("routed-tabs-crud-search", RtAccountOrders.class),
@@ -2581,6 +3323,7 @@ class WireConformanceTest {
           "page-header",
           "tabs",
           "zones",
+          "zones-band",
           "money-field",
           "banner",
           "fab",
@@ -2589,13 +3332,22 @@ class WireConformanceTest {
           "static-view",
           "small-enum-radio",
           "dashboard",
+          "collection-detail",
+          "collection-detail-tree",
+          "collection-detail-tree-view",
           "app-in-code",
+          "app-in-code-full",
+          "app-widgets",
+          "app-widget-supplier",
+          "page-favicon",
           "validation",
           "validation-text",
           "validation-locked",
           "validation-unless",
           "validation-read-only-view",
+          "foldout-detail",
           "stereotypes",
+          "multiline-field",
           "lookup",
           "tree-select",
           "notice",
@@ -2606,6 +3358,9 @@ class WireConformanceTest {
           "grid-field",
           "status-list",
           "compact",
+          "page-suppliers",
+          "page-title",
+          "field-suppliers",
           "access-annotations",
           "crud",
           "listing-filters",
@@ -2625,11 +3380,15 @@ class WireConformanceTest {
           "rejected-save",
           "error-boundary",
           "wizard-step-2",
+          "wizard-accordion",
+          "wizard-accumulative",
           "crud-new",
           "crud-edit",
           "crud-view",
           "generic-components",
           "button-groups",
+          "action-tree",
+          "action-tree-refused",
           "triggers",
           "field-help",
           "field-hints",
@@ -2662,12 +3421,19 @@ class WireConformanceTest {
           "definition-proxied-bulk",
           "app-source-proxied",
           "app-source-no-such-role",
+          "app-page-width",
           "definition-path-params",
           "definition-path-params-seeded",
           "inline-form",
           "inline-form-action",
+          "field-actions",
+          "field-action-run",
+          "multilingual-field",
           "bulk-actions",
           "bulk-actions-listing",
+          "audit-history",
+          "audit-history-dialog",
+          "audit-history-search",
           "bulk-actions-unlabeled",
           "wizard-completion-error",
           "crud-nested-form",
@@ -2683,7 +3449,10 @@ class WireConformanceTest {
           "routed-tabs-segment-tab",
           "routed-tabs-keys",
           "routed-tabs-key-in-url",
+          "nested-tab-keys",
+          "nested-form-action-deep",
           "routed-tabs-deep-link",
+          "trail-deep-path",
           "routed-tabs-crud-listing",
           "routed-tabs-crud-search",
           "routed-tabs-crud-new",
@@ -2696,6 +3465,7 @@ class WireConformanceTest {
           "page-decorations",
           "page-decorations-supplied",
           "tab-shortcuts",
+          "tabs-in-sections",
           "listing-column-options",
           "listing-mapped-values",
           "crud-generated-new",
@@ -2737,6 +3507,7 @@ class WireConformanceTest {
             PageHeader.class,
             Tabs.class,
             ZonedForm.class,
+            ZonedBandForm.class,
             MoneyField.class,
             BannerPage.class,
             FabPage.class,
@@ -2745,13 +3516,21 @@ class WireConformanceTest {
             StaticAbout.class,
             SmallEnumRadio.class,
             DashboardPage.class,
+            HotelCollection.class,
+            CatalogueTree.class,
             AppInCode.class,
+            AppInCodeFull.class,
+            WidgetsApp.class,
+            WidgetSupplierApp.class,
+            PageFavicon.class,
             ValidatedForm.class,
             ValidatedTextForm.class,
             LockedFieldsForm.class,
             LockedByPermissionForm.class,
             ReadOnlyValidatedView.class,
+            FoldoutDetailView.class,
             Stereotypes.class,
+            MultilineFieldForm.class,
             LookupForm.class,
             TreeSelectForm.class,
             NoticePage.class,
@@ -2762,6 +3541,9 @@ class WireConformanceTest {
             GridField.class,
             StatusListPage.class,
             CompactPage.class,
+            PageSuppliersPage.class,
+            PageTitlePage.class,
+            FieldSuppliersForm.class,
             AccessAnnotations.class,
             ProductsCrud.class,
             FilteredBooks.class,
@@ -2781,8 +3563,11 @@ class WireConformanceTest {
             FailingActionPage.class,
             GenericComponentsPage.class,
             ButtonGroupsPage.class,
+            ActionTreePage.class,
             TriggersForm.class,
             FieldHelpForm.class,
+            FieldActionsForm.class,
+            MultilingualFieldForm.class,
             FieldHintsPage.class,
             PageToolbarForm.class,
             FormColumnsForm.class,
@@ -2813,6 +3598,7 @@ class WireConformanceTest {
             ParityConformanceFixtures.PageDecorationsPage.class,
             ParityConformanceFixtures.SuppliedDecorationsPage.class,
             ParityConformanceFixtures.TabShortcuts.class,
+            ParityConformanceFixtures.TabsInSections.class,
             ParityConformanceFixtures.ShipmentsListing.class,
             ParityConformanceFixtures.TicketsListing.class,
             ParityConformanceFixtures.CasesCrud.class,
@@ -2822,7 +3608,8 @@ class WireConformanceTest {
             ParityConformanceFixtures.StyledFabPage.class,
             ParityConformanceFixtures.FieldDecorations.class,
             ParityConformanceFixtures.ClassRulesForm.class,
-            ParityConformanceFixtures.BannerOptionsPage.class);
+            ParityConformanceFixtures.BannerOptionsPage.class,
+            ParityConformanceFixtures.AuditedPrices.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();
@@ -2991,6 +3778,8 @@ class WireConformanceTest {
       Set.of(
           "wizard",
           "wizard-step-2",
+          "wizard-accordion",
+          "wizard-accumulative",
           "wizard-labels",
           "crud-generated-new",
           "crud-generated-edit",
@@ -3007,6 +3796,7 @@ class WireConformanceTest {
           "crud-nested-form",
           "editable-view",
           "editable-view-edit",
+          "foldout-detail",
           "view-toolbar-button");
 
   /**
@@ -3114,9 +3904,24 @@ class WireConformanceTest {
                                     : request.get("serverSideType").asText())
                                 : requested.getName())
                         .componentState(state)
+                        .parameters(
+                            request.has("parameters")
+                                ? MAPPER.convertValue(
+                                    request.get("parameters"), java.util.Map.class)
+                                : null)
+                        .origin(
+                            request.has("origin")
+                                ? new io.mateu.dtos.ActionOriginDto(
+                                    request.get("origin").path("kind").asText(null),
+                                    request.get("origin").path("controlId").asText(null),
+                                    request.get("origin").path("fieldId").asText(null))
+                                : null)
                         .build()));
         if (MEDIATED_FORMS.contains(route)) {
           answer = withoutMediatedRoute(answer);
+        }
+        if (ACTIONS_UNPINNED.contains(route)) {
+          answer = withoutPageActions(answer);
         }
         return MEDIATOR_PROTOCOL_ONLY.contains(route)
             ? withoutMediatorProtocol(answer, FORM_STATE_PINNED.contains(route))
@@ -3143,7 +3948,31 @@ class WireConformanceTest {
       return withoutMediatorProtocol(
           mediated != null ? withoutEchoOf("c1_app", roundTrip(increment)) : roundTrip(increment));
     }
+    if (ACTIONS_UNPINNED.contains(route)) {
+      return withoutPageActions(roundTrip(increment));
+    }
     return roundTrip(increment);
+  }
+
+  /**
+   * Cases whose page advertises several bare {@code @Action} methods side by side — the
+   * CollectionDetail archetype's {@code search}, {@code view}, {@code selectCollectionItem} and
+   * {@code filterCollection}. Java advertises them in the JVM's method order, which is unspecified,
+   * so the page's {@code actions} stay out on every side (as for the wizard); each server's own
+   * tests assert the four ids as a set. Everything else — the listing, the rows, the state ({@code
+   * _selectedId}) — is pinned. Identical in the three runners.
+   */
+  static final Set<String> ACTIONS_UNPINNED =
+      Set.of("collection-detail", "collection-detail-tree", "collection-detail-tree-view");
+
+  /** Drops the {@code actions} of every fragment's component (see {@link #ACTIONS_UNPINNED}). */
+  static JsonNode withoutPageActions(JsonNode increment) {
+    for (var fragment : increment.path("fragments")) {
+      if (fragment.get("component") instanceof com.fasterxml.jackson.databind.node.ObjectNode c) {
+        c.remove("actions");
+      }
+    }
+    return increment;
   }
 
   /**
@@ -3188,6 +4017,7 @@ class WireConformanceTest {
           "crud-nested-form",
           "editable-view",
           "editable-view-edit",
+          "foldout-detail",
           "view-toolbar-button");
 
   static JsonNode withoutMediatedRoute(JsonNode increment) {

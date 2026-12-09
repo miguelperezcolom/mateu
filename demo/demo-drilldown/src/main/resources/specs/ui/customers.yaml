@@ -1,0 +1,12 @@
+# Level 1 — a collection. A row opens the level below it: `./${row.id}` resolves UNDER the route on
+# screen, so a click on ACME goes to /customers/acme.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Customers
+rowRoute: ./${row.id}
+rowsSource:
+  ref: customers
+columns:
+  - {type: GridColumn, id: name, label: Name, identifier: true}
+  - {type: GridColumn, id: city, label: City}
+  - {type: GridColumn, id: segment, label: Segment}

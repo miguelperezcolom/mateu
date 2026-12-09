@@ -1,0 +1,17 @@
+# Offline manifest (experimental): the datasets a device downloads (and uploads) and the screens that
+# keep working on them without connection. Wins over the app class's OfflineManifestSupplier and the
+# @OfflineDataset / @Offline annotations. `mount` names the mount it serves (blank = every mount).
+type: Offline
+datasets: []
+screens: []
+# Example — replace the two empty lists above with:
+# datasets:
+#   - name: work-orders          # global, stable id: a storage key on every device that held it
+#     direction: both            # down | up | both
+#     source: com.example.WorkOrders   # a SyncSource bean / class, or an AutoCrud class
+#     conflicts: ask             # serverWins | clientWins | mergeFields | ask
+#     keepFor: 7d
+#     preload: always            # always | wifiOnly | onDemand
+# screens:
+#   - route: /workOrders
+#     dataset: work-orders

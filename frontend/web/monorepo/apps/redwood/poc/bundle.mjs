@@ -36,7 +36,9 @@ const normRoute = (s) => (s || '').replace(/^\/+/, '').replace(/\/+$/, '')
  *  parameterised matches, the most specific — matching must not depend on declaration order.
  *  Mirrors the server's RouteTable.match and the web's bundleStore. */
 function matchRouteEntry(path) {
-  const target = normRoute(path === '_no_route' ? '' : path)
+  // a query string is not part of the path: left on, `orders/pending?x=1` ended in a segment no
+  // literal route equals and `orders/:id` swallowed it (the server's RouteTable.match strips it too)
+  const target = normRoute(path === '_no_route' ? '' : String(path ?? '').split(/[?#]/)[0])
   const targetSegments = target === '' ? [] : target.split('/')
   let best
   for (const entry of routeEntries) {
@@ -93,9 +95,18 @@ export function applyRouteParams(syncPath, increment) {
     fragments: (increment.fragments || []).map((f) => ({
       ...f,
       state: { ...bundleWithDefaults(defaults, f.state), ...pathParams, ...fixed },
-      data: { ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed },
+      data: bundleRouteScoped({ ...bundleWithDefaults(defaults, f.data), ...pathParams, ...fixed }, f, pathParams),
     })),
   }
+}
+
+/** The `route` scope of a view (`data._routeParams`, the server's RouteParamsData; libs/mateu
+ *  withRouteParamsData): a bundle was rendered with PLACEHOLDERS, the real path params replace them;
+ *  a fragment that draws no view gets none, like on the server. */
+function bundleRouteScoped(data, fragment, params) {
+  if (!fragment || !fragment.component || !Object.keys(params || {}).length) return data
+  const rendered = data._routeParams
+  return { ...data, _routeParams: { ...(rendered && typeof rendered === 'object' ? rendered : {}), ...params } }
 }
 
 /** The registry entry answering a path, for callers that need its definition or view model. */
@@ -237,7 +248,7 @@ export function applyQueryParams(syncPath, increment, query) {
     fragments: (increment.fragments || []).map((f) => ({
       ...f,
       state: { ...f.state, ...params },
-      data: { ...f.data, ...params },
+      data: bundleRouteScoped({ ...f.data, ...params }, f, params),
     })),
   }
 }

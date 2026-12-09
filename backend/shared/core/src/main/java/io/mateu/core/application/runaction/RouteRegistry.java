@@ -510,7 +510,10 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             node.appData(),
             node.defaultChild(),
             node.show(),
-            node.access()));
+            node.access(),
+            node.display(),
+            node.title(),
+            node.kind()));
     for (var child : node.children()) {
       flattenEntry(child, full, full, out);
     }
@@ -665,7 +668,10 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
                 homeEntry.appData(),
                 null,
                 homeEntry.show(),
-                homeEntry.access()));
+                homeEntry.access(),
+                null,
+                homeEntry.title(),
+                homeEntry.kind()));
       }
     }
     return valid;
@@ -723,6 +729,17 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
       // against (a unit test or a static bundle), so a mismatch cannot be told from a valid mount.
       return;
     }
+    // The annotation index is only one producer: an app compiled with a framework annotation
+    // processor alone (the Spring Boot starter's one-processor setup) writes no ui-registrations
+    // for its OWN @UI classes — only the jars it depends on do —, so its @UI("/shop") was missing
+    // here and a valid `basePath: /shop` was reported as matching no mount. The generated
+    // controllers (every adapter) and the routed-class providers name every mount served.
+    // Asked only when a basePath is still unknown: listing the controllers instantiates them, and
+    // on Helidon MP (Jersey + Weld) doing that while the container starts bound a controller to
+    // the injection manager of an earlier container in the same JVM (every later request: 500).
+    if (!known.containsAll(declared)) {
+      known.addAll(registeredMounts());
+    }
     for (var basePath : declared) {
       if (!known.contains(basePath)) {
         log.error(
@@ -733,6 +750,44 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             known);
       }
     }
+  }
+
+  /**
+   * The mounts the container serves, normalized like a {@code basePath}: the base url of every
+   * generated {@link io.mateu.core.infra.MateuController} and the {@code @UI} path of every {@link
+   * io.mateu.uidl.interfaces.RoutedClassProvider}'s class. Empty when the container is not up yet
+   * (a unit test, a bundle build) — never fails.
+   */
+  static Set<String> registeredMounts() {
+    var mounts = new LinkedHashSet<String>();
+    try {
+      if (!MateuBeanProvider.isInitialized()) {
+        return mounts;
+      }
+      var controllers = MateuBeanProvider.getBeans(io.mateu.core.infra.MateuController.class);
+      if (controllers != null) {
+        for (var controller : controllers) {
+          var baseUrl = controller.getBaseUrl();
+          if (baseUrl != null) {
+            mounts.add(normalize(baseUrl));
+          }
+        }
+      }
+      var providers =
+          MateuBeanProvider.getBeans(io.mateu.uidl.interfaces.RoutedClassProvider.class);
+      if (providers != null) {
+        for (var provider : providers) {
+          var type = provider.routedClass();
+          var ui = type == null ? null : type.getAnnotation(io.mateu.uidl.annotations.UI.class);
+          if (ui != null) {
+            mounts.add(normalize(ui.value()));
+          }
+        }
+      }
+    } catch (Throwable t) {
+      log.debug("Route registry: could not list the registered mounts ({})", t.toString());
+    }
+    return mounts;
   }
 
   /** Reads a route file (a {@code routes:} envelope or a bare list) into relative-route entries. */
@@ -793,13 +848,54 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
             dataSourceOf(node, "appData"),
             node.hasNonNull("defaultChild") ? normalize(node.get("defaultChild").asText()) : null,
             node.hasNonNull("show") ? node.get("show").asText() : null,
-            io.mateu.core.application.security.YamlAccess.accessOf(node.get("access"))));
+            io.mateu.core.application.security.YamlAccess.accessOf(node.get("access")),
+            displayOf(node),
+            node.hasNonNull("title") ? node.get("title").asText() : null,
+            kindOf(node)));
     var childrenNode = node.get("children");
     if (childrenNode != null && childrenNode.isArray()) {
       for (var child : childrenNode) {
         flattenNode(child, full, full, out);
       }
     }
+  }
+
+  /**
+   * The authored {@code display:} of a route node — {@code page} or {@code slot}, any other value
+   * WARNs once and counts as not declared (the default applies).
+   */
+  private static String displayOf(com.fasterxml.jackson.databind.JsonNode node) {
+    if (!node.hasNonNull("display")) {
+      return null;
+    }
+    var value = node.get("display").asText().trim().toLowerCase(java.util.Locale.ROOT);
+    if (RouteEntry.DISPLAY_PAGE.equals(value) || RouteEntry.DISPLAY_SLOT.equals(value)) {
+      return value;
+    }
+    log.warn(
+        "Route '{}' declares display '{}': expected 'page' or 'slot'; using the default",
+        node.hasNonNull("route") ? node.get("route").asText() : "",
+        value);
+    return null;
+  }
+
+  /**
+   * The authored {@code kind:} of a route node — {@code collection} or {@code record}, any other
+   * value WARNs and counts as not declared (the kind is inferred from the route).
+   */
+  private static String kindOf(com.fasterxml.jackson.databind.JsonNode node) {
+    if (!node.hasNonNull("kind")) {
+      return null;
+    }
+    var value = node.get("kind").asText().trim().toLowerCase(java.util.Locale.ROOT);
+    if (RouteEntry.KIND_COLLECTION.equals(value) || RouteEntry.KIND_RECORD.equals(value)) {
+      return value;
+    }
+    log.warn(
+        "Route '{}' declares kind '{}': expected 'collection' or 'record'; inferring it",
+        node.hasNonNull("route") ? node.get("route").asText() : "",
+        value);
+    return null;
   }
 
   /**
@@ -835,7 +931,10 @@ public class RouteRegistry implements io.mateu.core.infra.dev.SpecsCache {
         entry.appData(),
         entry.defaultChild(),
         entry.show(),
-        entry.access());
+        entry.access(),
+        entry.display(),
+        entry.title(),
+        entry.kind());
   }
 
   /**

@@ -1,0 +1,124 @@
+import type { Page, TestInfo } from '@playwright/test';
+import { test } from '@playwright/test';
+// @ts-ignore — a plain .mjs helper shared with the vb-* probes
+import { gotoVbReady } from '../../vb-ready.mjs';
+
+/**
+ * What legitimately differs between renderers for the cross-renderer UX suite
+ * (design/renderers/cross-renderer-ux-tests.md). Specs never branch on the renderer except
+ * through this file: how a screen is known to be painted, which themes it offers, and the
+ * NAMED gaps it has today.
+ */
+export type RendererId = 'vaadin' | 'aura' | 'redwood' | 'primer' | 'ui5' | 'slds';
+
+export interface Renderer {
+  id: RendererId;
+  /** Themes the renderer offers (Redwood is light only). */
+  themes: ('light' | 'dark')[];
+  /** Waits until the screen at `url` is painted and no Mateu request is in flight. */
+  open(page: Page, url: string): Promise<void>;
+  /**
+   * Known gaps: test title (exact) → reason. Such a test is marked as a known failure on this renderer —
+   * still listed, never silently green. A gap that gets fixed is removed here.
+   */
+  gaps: Record<string, string>;
+}
+
+/**
+ * What "settled" is read from: the deep text, the layout (scroll size of the document), how many
+ * custom elements are still undefined (Vaadin loads optional elements lazily — the text can be
+ * stable while a date picker has not upgraded and laid out yet) and whether something says it is
+ * busy. Open shadow roots included.
+ */
+const snapshot = (page: Page) =>
+  page.evaluate(() => {
+    let busy = false;
+    let undefinedElements = 0;
+    const walk = (root: Document | ShadowRoot) => {
+      for (const el of Array.from(root.querySelectorAll('*'))) {
+        if (el.getAttribute('aria-busy') === 'true' || el.matches('.mateu-busy-bar, .mateu-skeleton, mateu-skeleton')) busy = true;
+        if (el.tagName.includes('-') && !customElements.get(el.tagName.toLowerCase()) && !el.matches(':defined')) undefinedElements++;
+        if ((el as HTMLElement).shadowRoot) walk((el as HTMLElement).shadowRoot!);
+      }
+    };
+    walk(document);
+    const d = document.documentElement;
+    const text = document.body ? document.body.innerText : '';
+    return { sig: `${text}|${d.scrollWidth}x${d.scrollHeight}|${undefinedElements}`, text, busy };
+  }).catch(() => ({ sig: '', text: '', busy: true }));
+
+/**
+ * Generic readiness: the page shows text, nothing claims to be busy, fonts are loaded and the
+ * text, layout and element upgrades have not changed for 1 s (a screen that loads in several hops
+ * — shell, then content, then lazy elements — settles).
+ */
+async function settle(page: Page, maxMs: number) {
+  await page.evaluate(() => document.fonts.ready).catch(() => {});
+  const deadline = Date.now() + maxMs;
+  let last = '';
+  let stableSince = Date.now();
+  while (Date.now() < deadline) {
+    const { sig, text, busy } = await snapshot(page);
+    if (sig !== last || busy) {
+      last = sig;
+      stableSince = Date.now();
+    } else if (text.trim().length > 0 && Date.now() - stableSince >= 1000) {
+      return;
+    }
+    await page.waitForTimeout(200);
+  }
+}
+
+async function openSettled(page: Page, url: string) {
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+  await settle(page, 25000);
+}
+
+const common = { themes: ['light', 'dark'] as ('light' | 'dark')[], open: openSettled, gaps: {} };
+
+export const RENDERERS: Record<RendererId, Renderer> = {
+  vaadin: { id: 'vaadin', ...common },
+  aura: { id: 'aura', ...common },
+  redwood: {
+    id: 'redwood',
+    ...common,
+    themes: ['light'],
+    gaps: {},
+    open: async (page, url) => {
+      await gotoVbReady(page, url, { timeout: 45000 });
+      await settle(page, 8000);
+    },
+  },
+  primer: {
+    id: 'primer',
+    ...common,
+    gaps: {},
+  },
+  ui5: {
+    id: 'ui5',
+    ...common,
+    gaps: {},
+  },
+  slds: {
+    id: 'slds',
+    ...common,
+    gaps: {},
+  },
+};
+
+/** The renderer a Playwright project stands for: `ux-<id>` (and the older `renderer-*` names). */
+export function rendererOf(testInfo: TestInfo): Renderer {
+  const name = testInfo.project.name;
+  const legacy: Record<string, RendererId> = { 'renderer-vb': 'redwood', 'renderer-vaadin-aura': 'aura' };
+  const id = (name.startsWith('ux-') ? name.slice(3) : legacy[name] ?? 'vaadin') as RendererId;
+  return RENDERERS[id] ?? RENDERERS.vaadin;
+}
+
+/** Call from a `beforeEach`: marks the test as a known failure on a renderer that lists it as a gap. */
+export function skipKnownGaps(testInfo: TestInfo) {
+  // UX_IGNORE_GAPS=true runs the gaps too (to triage them)
+  if (process.env.UX_IGNORE_GAPS === 'true') return;
+  const reason = rendererOf(testInfo).gaps[testInfo.title];
+  if (reason) test.fixme(true, reason);
+}
