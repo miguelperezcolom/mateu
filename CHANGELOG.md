@@ -17,6 +17,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `HAMBURGER_SECTIONS` makes each top-level remote one section, a remote that does not answer stays as
   a disabled entry saying so, and a deep link into a remote page shows its section's pages too
   (`react-renderer/shell/remoteMenus.ts`).
+- The phone app (React Native) had the same gap in its drawer and now fills remote sections the same
+  way. The rule lives once, in the React Native core (`core/remoteMenus.ts`, over libs/mateu's
+  `navTree`), and the React web renderers re-export it.
 
 ### Added — WebMCP (experimental)
 

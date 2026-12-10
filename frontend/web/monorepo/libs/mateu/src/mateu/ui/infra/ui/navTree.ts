@@ -1,6 +1,6 @@
-import MenuOption from "@mateu/shared/apiClients/dtos/componentmetadata/MenuOption";
+import type MenuOption from "@mateu/shared/apiClients/dtos/componentmetadata/MenuOption";
 import type RestSourceEntry from "@mateu/shared/apiClients/dtos/componentmetadata/RestSourceEntry";
-import { chromeTextf } from './chromeTexts'
+import { chromeTextf } from './chromeTexts.ts'
 
 /**
  * The navigation tree: one menu, worked out from the route — which section and which entry are

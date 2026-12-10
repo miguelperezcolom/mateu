@@ -18,6 +18,7 @@ import { BarTitle, ScreenHasBack, useBarTitle } from './ScrollContext';
 import { backBarTitleOf, barTitleOf } from '../core/barTitle';
 import { useAppContext } from '../context/AppContext';
 import { BACK_HINT, NavTarget, ScreenBack, declareMenuRemotes, navigationSession } from '../core/MateuSession';
+import { expandRemoteMenus } from '../core/remoteMenus';
 import { firstComponentFragment, previewOverlayOf, type ChatScreenSnapshot } from '../core/chatStream';
 import type { MateuViewController } from '../core/MateuViewController';
 import { ChatPanel } from './ChatPanel';
@@ -1047,7 +1048,27 @@ function AppOverlays({ appMeta, connectAiFab = false }: { appMeta: AppMeta; conn
   );
 }
 
+/**
+ * The app shell, with its REMOTE sections filled in from each remote's own menu as they answer
+ * (core/remoteMenus.ts, libs/mateu's navTree — the rule of every web shell): without it a remote
+ * section showed only its name, with none of its pages.
+ */
 export function AppRenderer({ component, appMeta }: { component: Record<string, unknown>; appMeta: AppMeta }) {
+  const { session } = useAppContext();
+  const [remoteMenu, setRemoteMenu] = useState<{ source: unknown; menu: unknown[] } | null>(null);
+  React.useEffect(() => {
+    // the remotes the app's menu names are the ones its backend chose: they may carry credentials
+    declareMenuRemotes(session, appMeta.menu);
+    return expandRemoteMenus(session, appMeta as unknown as Record<string, unknown>, appMeta.homeRoute ?? '', ({ menu }) =>
+      setRemoteMenu({ source: appMeta.menu, menu }),
+    );
+  }, [session, appMeta]);
+  // a merge is only good for the menu it was made from (a new shell starts over)
+  const merged = remoteMenu && remoteMenu.source === appMeta.menu ? ({ ...appMeta, menu: remoteMenu.menu } as AppMeta) : appMeta;
+  return <AppShellRenderer component={component} appMeta={merged} />;
+}
+
+function AppShellRenderer({ component, appMeta }: { component: Record<string, unknown>; appMeta: AppMeta }) {
   const [currentNav, setNav] = useState<{ route: string; consumedRoute: string; serverSideType: string; baseUrl?: string }>({
     route: appMeta.homeRoute ?? '',
     consumedRoute: appMeta.homeConsumedRoute ?? '',
