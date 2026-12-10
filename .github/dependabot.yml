@@ -14,6 +14,9 @@ updates:
       # adapter, the demos and the e2e app move together, by hand
       - dependency-name: "io.micronaut*"
         update-types: ["version-update:semver-major"]
+      # Quarkus 4 likewise: a migration of the Quarkus adapter (backend/quarkus), by hand
+      - dependency-name: "io.quarkus*"
+        update-types: ["version-update:semver-major"]
     groups:
       maven-minor-patch:
         update-types: ["minor", "patch"]
@@ -71,6 +74,12 @@ updates:
     open-pull-requests-limit: 3
     ignore:
       - dependency-name: "io.mateu:*"
+      # Micronaut 5 / Quarkus 4 are migrations of their adapters, not bumps: the adapter, the
+      # starters, the demos and the e2e apps move together, by hand
+      - dependency-name: "io.micronaut*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "io.quarkus*"
+        update-types: ["version-update:semver-major"]
     groups:
       starters-minor-patch:
         update-types: ["minor", "patch"]
@@ -89,6 +98,9 @@ updates:
       # adapter, the demos and the e2e app move together, by hand
       - dependency-name: "io.micronaut*"
         update-types: ["version-update:semver-major"]
+      # Quarkus 4 likewise: a migration of the Quarkus adapter (backend/quarkus), by hand
+      - dependency-name: "io.quarkus*"
+        update-types: ["version-update:semver-major"]
     groups:
       demo-minor-patch:
         update-types: ["minor", "patch"]
@@ -103,6 +115,9 @@ updates:
       # Micronaut 5 is a migration of the Micronaut adapter (backend/micronaut), not a bump: the
       # adapter, the demos and the e2e app move together, by hand
       - dependency-name: "io.micronaut*"
+        update-types: ["version-update:semver-major"]
+      # Quarkus 4 likewise: a migration of the Quarkus adapter (backend/quarkus), by hand
+      - dependency-name: "io.quarkus*"
         update-types: ["version-update:semver-major"]
     groups:
       e2e-sut-minor-patch:
