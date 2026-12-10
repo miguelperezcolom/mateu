@@ -20,31 +20,31 @@ dependency tree — do not edit by hand.
   @polymer/iron-resizable-behavior@3.0.1  (BSD-3-Clause)
   @polymer/polymer@3.5.2  (BSD-3-Clause)
   @sqlite.org/sqlite-wasm@3.54.1-build1  (Apache-2.0)
-  @tiptap/core@3.35.1  (MIT)
-  @tiptap/extension-blockquote@3.35.1  (MIT)
-  @tiptap/extension-bold@3.35.1  (MIT)
-  @tiptap/extension-bullet-list@3.35.1  (MIT)
-  @tiptap/extension-code@3.35.1  (MIT)
-  @tiptap/extension-code-block@3.35.1  (MIT)
-  @tiptap/extension-document@3.35.1  (MIT)
-  @tiptap/extension-dropcursor@3.35.1  (MIT)
-  @tiptap/extension-gapcursor@3.35.1  (MIT)
-  @tiptap/extension-hard-break@3.35.1  (MIT)
-  @tiptap/extension-heading@3.35.1  (MIT)
-  @tiptap/extension-horizontal-rule@3.35.1  (MIT)
-  @tiptap/extension-italic@3.35.1  (MIT)
-  @tiptap/extension-link@3.35.1  (MIT)
-  @tiptap/extension-list@3.35.1  (MIT)
-  @tiptap/extension-list-item@3.35.1  (MIT)
-  @tiptap/extension-list-keymap@3.35.1  (MIT)
-  @tiptap/extension-ordered-list@3.35.1  (MIT)
-  @tiptap/extension-paragraph@3.35.1  (MIT)
-  @tiptap/extension-strike@3.35.1  (MIT)
-  @tiptap/extension-text@3.35.1  (MIT)
-  @tiptap/extension-underline@3.35.1  (MIT)
-  @tiptap/extensions@3.35.1  (MIT)
-  @tiptap/pm@3.35.1  (MIT)
-  @tiptap/starter-kit@3.35.1  (MIT)
+  @tiptap/core@3.35.2  (MIT)
+  @tiptap/extension-blockquote@3.35.2  (MIT)
+  @tiptap/extension-bold@3.35.2  (MIT)
+  @tiptap/extension-bullet-list@3.35.2  (MIT)
+  @tiptap/extension-code@3.35.2  (MIT)
+  @tiptap/extension-code-block@3.35.2  (MIT)
+  @tiptap/extension-document@3.35.2  (MIT)
+  @tiptap/extension-dropcursor@3.35.2  (MIT)
+  @tiptap/extension-gapcursor@3.35.2  (MIT)
+  @tiptap/extension-hard-break@3.35.2  (MIT)
+  @tiptap/extension-heading@3.35.2  (MIT)
+  @tiptap/extension-horizontal-rule@3.35.2  (MIT)
+  @tiptap/extension-italic@3.35.2  (MIT)
+  @tiptap/extension-link@3.35.2  (MIT)
+  @tiptap/extension-list@3.35.2  (MIT)
+  @tiptap/extension-list-item@3.35.2  (MIT)
+  @tiptap/extension-list-keymap@3.35.2  (MIT)
+  @tiptap/extension-ordered-list@3.35.2  (MIT)
+  @tiptap/extension-paragraph@3.35.2  (MIT)
+  @tiptap/extension-strike@3.35.2  (MIT)
+  @tiptap/extension-text@3.35.2  (MIT)
+  @tiptap/extension-underline@3.35.2  (MIT)
+  @tiptap/extensions@3.35.2  (MIT)
+  @tiptap/pm@3.35.2  (MIT)
+  @tiptap/starter-kit@3.35.2  (MIT)
   @types/rbush@4.0.0  (MIT)
   @types/trusted-types@2.0.7  (MIT)
   @vaadin-component-factory/vcf-date-range-picker@6.0.0  (Apache-2.0)
@@ -118,7 +118,7 @@ dependency tree — do not edit by hand.
   bpmn-js@18.33.1  (SEE LICENSE IN LICENSE)
   bpmn-moddle@10.3.1  (MIT)
   call-bind-apply-helpers@1.0.2  (MIT)
-  chart.js@4.6.2  (MIT)
+  chart.js@4.6.3  (MIT)
   chartjs-adapter-date-fns@3.0.0  (MIT)
   clsx@2.1.1  (MIT)
   combined-stream@1.0.8  (MIT)
@@ -430,7 +430,7 @@ Source: https://github.com/sqlite/sqlite-wasm#readme
 (The package ships no licence file; its package.json declares Apache-2.0, author Thomas Steiner (tomac@google.com).)
 
 ------------------------------------------------------------------------------
-@tiptap/core@3.35.1
+@tiptap/core@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
@@ -459,172 +459,172 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-@tiptap/extension-blockquote@3.35.1
+@tiptap/extension-blockquote@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-bold@3.35.1
+@tiptap/extension-bold@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-bullet-list@3.35.1
+@tiptap/extension-bullet-list@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-code@3.35.1
+@tiptap/extension-code@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-code-block@3.35.1
+@tiptap/extension-code-block@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-document@3.35.1
+@tiptap/extension-document@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-dropcursor@3.35.1
+@tiptap/extension-dropcursor@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-gapcursor@3.35.1
+@tiptap/extension-gapcursor@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-hard-break@3.35.1
+@tiptap/extension-hard-break@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-heading@3.35.1
+@tiptap/extension-heading@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-horizontal-rule@3.35.1
+@tiptap/extension-horizontal-rule@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-italic@3.35.1
+@tiptap/extension-italic@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-link@3.35.1
+@tiptap/extension-link@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-list@3.35.1
+@tiptap/extension-list@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-list-item@3.35.1
+@tiptap/extension-list-item@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-list-keymap@3.35.1
+@tiptap/extension-list-keymap@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-ordered-list@3.35.1
+@tiptap/extension-ordered-list@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-paragraph@3.35.1
+@tiptap/extension-paragraph@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-strike@3.35.1
+@tiptap/extension-strike@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-text@3.35.1
+@tiptap/extension-text@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extension-underline@3.35.1
+@tiptap/extension-underline@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/extensions@3.35.1
+@tiptap/extensions@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/pm@3.35.1
+@tiptap/pm@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
-@tiptap/starter-kit@3.35.1
+@tiptap/starter-kit@3.35.2
 Licence: MIT
 Source: https://tiptap.dev
 
---- LICENSE.md: the same text as @tiptap/core@3.35.1's LICENSE.md above
+--- LICENSE.md: the same text as @tiptap/core@3.35.2's LICENSE.md above
 
 ------------------------------------------------------------------------------
 @types/rbush@4.0.0
@@ -4261,7 +4261,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ------------------------------------------------------------------------------
-chart.js@4.6.2
+chart.js@4.6.3
 Licence: MIT
 Source: https://www.chartjs.org
 
