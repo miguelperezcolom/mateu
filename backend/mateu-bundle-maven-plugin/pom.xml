@@ -21,7 +21,7 @@
          lines / 75.4% branches (2026-10, design/coverage/coverage-map.md). Ratchet. -->
     <jacoco.min.bundle.coverage>90%</jacoco.min.bundle.coverage>
     <jacoco.min.bundle.branch.coverage>75%</jacoco.min.bundle.branch.coverage>
-    <maven.version>3.10.0</maven.version>
+    <maven.version>3.10.2</maven.version>
   </properties>
 
   <dependencies>

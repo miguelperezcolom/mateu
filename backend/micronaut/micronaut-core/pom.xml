@@ -27,8 +27,8 @@
          consumes them. Bumped from the 4.9.x line as a COORDINATED platform bump (adapter + every
          consumer pom) to clear the micronaut-context / micronaut-http-server advisories
          (dependabot #302, #740) - a lone bump of the adapter broke on NullMarked. -->
-    <micronaut.core.version>4.10.31</micronaut.core.version>
-    <micronaut.serialization.version>2.16.2</micronaut.serialization.version>
+    <micronaut.core.version>4.10.37</micronaut.core.version>
+    <micronaut.serialization.version>2.17.0</micronaut.serialization.version>
     <micronaut.reactor.version>3.9.1</micronaut.reactor.version>
     <micronaut.test.version>4.10.3</micronaut.test.version>
   </properties>
@@ -114,7 +114,7 @@
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
       <artifactId>jackson-databind</artifactId>
-      <version>2.22.3</version>
+      <version>2.23.0</version>
       <scope>provided</scope>
     </dependency>
 
