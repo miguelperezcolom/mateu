@@ -61,3 +61,12 @@ export {
   type MenuEntry,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/actionTree.ts';
 export { chromeCatalogue } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/chromeTexts.ts';
+export {
+  isActiveFor,
+  mergeRemoteMenus,
+  remoteMounts,
+  withoutHidden,
+  withPrefixesFromHome,
+  type RemoteAnswer,
+  type RemoteApp,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/navTree.ts';
