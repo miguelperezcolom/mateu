@@ -25,3 +25,11 @@ mateu-ui, #mateu-primer {
 }
 [data-mateu-density=compact] .mateu-listing-table td,
 [data-mateu-density=compact] .mateu-listing-table th { padding-block: .25rem; }
+
+/* Primer draws every Dialog, menu and popover in its portal root (#__primerPortalRoot__ at the end of
+   <body>) and wraps each one in a `position: relative; z-index: 1` box: a stacking context at level 1,
+   so the overlay's own z-index (the backdrop's 50, overlays.css) only counts inside it, and a sticky
+   page header (z-index 3, the docs-mode header of a page with an index) was drawn OVER the
+   "Sections" drawer. The root itself goes above the page's layers — under the busy bar, the toasts
+   and the sign-in screen, which stay above everything. */
+#__primerPortalRoot__ { z-index: 50; }

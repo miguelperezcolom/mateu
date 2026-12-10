@@ -8,6 +8,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — Primer: the sections drawer behind a pinned page header
+
+- On a page with a sections index, the header pinned at the top (and any pinned `@Section`) was
+  drawn OVER the "Sections" drawer and every other dialog. Primer wraps each overlay in a box at
+  z-index 1 inside its portal root, so the dialog's own layer only counted inside that box; the
+  portal root now sits above the page's layers (`apps/primer/src/index.css`).
+
 ### Fixed — federated menus on Primer, Fiori (UI5) and SLDS
 
 - A remote section of the app shell (a `RemoteMenu`, another Mateu app the shell mounts) showed only
