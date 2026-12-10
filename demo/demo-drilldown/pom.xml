@@ -26,7 +26,7 @@
         <!-- The route scope, `display:` and relative row routes are newer than the last release:
              build against your checkout with -Dmateu.version=0.0.1-MATEU after installing the
              backend (see demo/README.md). -->
-        <mateu.version>3.0.23</mateu.version>
+        <mateu.version>3.0.24</mateu.version>
     </properties>
 
     <dependencies>

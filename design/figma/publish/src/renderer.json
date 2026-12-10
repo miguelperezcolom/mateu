@@ -1,6 +1,6 @@
 {
- "tag": "v3.0.23",
- "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.0.23/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
+ "tag": "v3.0.24",
+ "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.0.24/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
  "index": "_index.html",
  "files": [
   "assets/AxiosMateuApiClient.js",
@@ -57,7 +57,7 @@
  "digests": {
   "_index.html": "f3daa33e85abc219f008a3c6bc15a9de9a23bf80c3545ee93d279333a7a118a7",
   "assets/AxiosMateuApiClient.js": "b70691770bf6590d3d9cc276191762db51799f8e35aee51257cae225c7b6cc2e",
-  "assets/THIRD-PARTY-LICENSES.txt": "25c067f00268127c06528738ce306e7be5b352865f4b42e6a40691c585fccb83",
+  "assets/THIRD-PARTY-LICENSES.txt": "1619e432f7c287284ea438c472776173bc98652dcb3d0e487fec60168424178d",
   "assets/authToken.js": "91525692962ffa8baf3e39534025935ca2cd42371a1370b5e3e7896993d5fb04",
   "assets/chromeTexts.js": "c1fef0693327cad3977757a147e197d8426bb11baca23ca0278aee85753355ff",
   "assets/dirtyGuard.js": "74114d45c6eca7f89045c16f7c40b1187e7c67803b7e0c633caca37637341167",
@@ -81,7 +81,7 @@
   "assets/mateu-signature-pad.js": "f4fe2aacebe7a99c7c333c6430df11cd303f773c5060ddb8838de454f48396bc",
   "assets/mateu-task-center.js": "ccade156d47dc825ac2dc3c0ef3f24cd1b26d4c2ebeb8ba126159326d5cbaa25",
   "assets/mateu-theme.js": "dc07cadf7579b641392b17fd663f3dfa39bdafb838092f32a66e6480b5a9b6cf",
-  "assets/mateu-vaadin.js": "8a1b46fa5537253735c311ead223511401f928c3a0a2fe0b0b9c35521a5b7e9b",
+  "assets/mateu-vaadin.js": "d0530cf36582e4297d9a0d41579fd42332c52d4b331f149a2a32d41953c55499",
   "assets/mateu-workflow.js": "dedec25d32330965a19da119dfe5f68a02e817338c4b9bad9d670d1ffe5f6998",
   "assets/neutralChrome.js": "803f4708eed0ac0835facd6725cc2c004b671a5ae6e6147f23f795eaa9d00534",
   "assets/reattach.js": "08d636f71a4f014d93ebeb0782bb50eae9e27249b1ed52986ba264c62a946904",
@@ -95,7 +95,7 @@
   "assets/sqliteWorker.js": "0dbef5b755e803262995c81891182521d7b632fe83ced565e918fb8ce67add1d",
   "assets/vaadin-markdown.js": "54b6989fe2531b7489bf9cb8bceffa188783ad3f44d8c312c52a7d40643c6d80",
   "assets/vcf-date-range-picker.js": "b3477ae3e9e0743bfc3b8ce360f83de83174989c82ef15c07cd0d5a4ac720534",
-  "assets/vendor-chartjs.js": "e646d742e32be43464f2d937bd24110990101a1d20793ce7f41052d429856417",
+  "assets/vendor-chartjs.js": "e38594dd8d2a028d227fde3338274a050cde3fe38370adf13b0a5cae954887e8",
   "assets/vendor-diagrams.js": "628a4fca51fea03e376d79eb3be4005f76250f2940e1bb96acfa124d041585a0",
   "assets/vendor-editor.js": "fb0fdcc8b0c53727bdff475f62a5336400d26ab81e1a8ad3e841cf24fbc7ca31",
   "assets/vendor-lit.js": "41e1fc80e9734e27bba88e82e7cfbf6cb38af960a4927a73386b580f06e24816",
