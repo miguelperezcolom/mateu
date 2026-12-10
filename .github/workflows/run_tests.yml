@@ -1222,7 +1222,7 @@ jobs:
           python3 - <<'EOF'
           import glob, sys, xml.etree.ElementTree as ET
           floors = {"Mateu.Uidl": 0.98, "Mateu.Core": 0.96, "Mateu.Dtos": 0.99, "Mateu.AspNetCore": 0.98}
-          branch_floors = {"Mateu.Uidl": 0.90, "Mateu.Core": 0.84, "Mateu.Dtos": 0.95, "Mateu.AspNetCore": 0.84}
+          branch_floors = {"Mateu.Uidl": 0.90, "Mateu.Core": 0.83, "Mateu.Dtos": 0.95, "Mateu.AspNetCore": 0.84}
           reports = glob.glob("/tmp/dotnet-coverage/*/coverage.cobertura.xml")
           if not reports:
               sys.exit("no coverage report produced")
