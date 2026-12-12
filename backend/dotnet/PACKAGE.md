@@ -69,7 +69,7 @@ The packages answer the Mateu API; the web page is the renderer, a jar on Maven 
 version as the packages). Download it and point `MATEU_UI` at it:
 
 ```bash
-V=3.0.23
+V=3.0.24
 curl -LO https://repo1.maven.org/maven2/io/mateu/mateu-vaadin/$V/mateu-vaadin-$V.jar
 MATEU_UI=mateu-vaadin-$V.jar dotnet run      # → http://localhost:8080
 ```
