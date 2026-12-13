@@ -8,6 +8,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — the left-menu shell shows the app's logo and title
+
+- `@App(AppVariant.MENU_ON_LEFT)` drew no header, so an app's `@Logo`/`@Title` showed nowhere on
+  the Vaadin and Aura renderers. The brand now heads the left menu (a button that goes home, like
+  the other variants' brand), whenever the app has a logo or a title. Redwood and the React
+  renderers already drew it in their global header.
+
 ### Fixed — Primer: the sections drawer behind a pinned page header
 
 - On a page with a sections index, the header pinned at the top (and any pinned `@Section`) was
