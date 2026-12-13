@@ -151,6 +151,12 @@ const renderBrand = (metadata: App, inset = true) => html`
     </div>`
 
 /**
+ * MENU_ON_LEFT has no header bar: its brand (logo + title) heads the left menu, as in most sidebar
+ * apps, and goes home like the other variants' brand. Drawn only when there is something to show.
+ */
+export const showsLeftMenuBrand = (metadata: App): boolean => !!(metadata.logo || metadata.title)
+
+/**
  * A header row's items — brand, menu, widgets — share one text baseline. Centring each box on its
  * own left the 24px title 2.5px below the 16px menu and widgets: with centred boxes the baseline
  * depends on the font size alone, so no line-height could fix it. The row lines its items up by
@@ -841,6 +847,10 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                     <div class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
+                            ${showsLeftMenuBrand(metadata)?html`
+                            <button type="button" @click="${() => container.goHome()}" class="mateu-app-brand mateu-left-menu-brand" aria-label="${metadata.title || chromeText('home')}" style="text-decoration: none; color: inherit; padding: var(--lumo-space-m, 1rem) 0; margin-bottom: var(--lumo-space-s, 0.5rem); border-bottom: 1px solid var(--lumo-contrast-10pct);">
+                            ${renderBrand(metadata)}
+                            </button>`:nothing}
                             ${metadata.menu.map(option => container.renderOptionOnLeftMenu(option))}
                             ${renderChatToggle(metadata, container)}${renderContextSelectors(metadata, container)}${renderThemeToggle(metadata, container)}${renderDensityToggle(metadata, container)}
                         </div>
