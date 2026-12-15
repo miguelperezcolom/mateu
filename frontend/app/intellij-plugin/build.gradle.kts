@@ -144,7 +144,7 @@ dependencies {
     // Apache-2.0; ships its native libraries inside the jar and loads them through ITS classloader (the
     // plugin's). slf4j is left out: the driver falls back to java.util.logging without it, and the
     // platform carries its own slf4j (two copies across classloaders is a LinkageError waiting to happen).
-    implementation("org.xerial:sqlite-jdbc:3.54.1.0") {
+    implementation("org.xerial:sqlite-jdbc:3.55.0.0") {
         exclude(group = "org.slf4j")
     }
     testImplementation("junit:junit:4.13.2")
