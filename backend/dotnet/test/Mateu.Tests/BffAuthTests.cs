@@ -271,12 +271,19 @@ public class BffAuthTests
     }
 
     [Fact]
-    public async Task Secure_cookies()
+    public async Task Cookies_are_secure_unless_plain_http_on_a_loopback_host_or_the_setting_says_so()
     {
         var env = new Env();
+        // plain http on a public name: still Secure (the browser then refuses it — use https)
+        Assert.Contains("; Secure", (await env.Endpoint.Handle("sso/login", Rq(scheme: "http"))).Cookies[0]);
+        foreach (var local in new[] { "localhost:8080", "127.0.0.1:8594", "[::1]:80", "app.localhost" })
+            Assert.DoesNotContain("Secure", (await env.Endpoint.Handle("sso/login", Rq(scheme: "http", headers: new() { ["Host"] = local }))).Cookies[0]);
+        Assert.False(BffAuth.IsLoopback("127.evil.example"));
+        Assert.False(BffAuth.IsLoopback("localhost.evil.example"));
+        env.Settings["mateu.auth.bff.secure-cookies"] = "false";
         Assert.DoesNotContain("Secure", (await env.Endpoint.Handle("sso/login", Rq(scheme: "http"))).Cookies[0]);
         env.Settings["mateu.auth.bff.secure-cookies"] = "true";
-        Assert.Contains("; Secure", (await env.Endpoint.Handle("sso/login", Rq(scheme: "http"))).Cookies[0]);
+        Assert.Contains("; Secure", (await env.Endpoint.Handle("sso/login", Rq(scheme: "http", headers: new() { ["Host"] = "localhost" }))).Cookies[0]);
     }
 
     [Fact]

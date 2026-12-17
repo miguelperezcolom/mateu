@@ -575,6 +575,19 @@ public final class BffAuthEndpoint {
   /** The browser-facing origin and public base of the app. */
   record Site(String origin, String base, boolean secure) {}
 
+  /** {@code localhost}, {@code *.localhost}, {@code 127.x.x.x} or {@code [::1]}, any port. */
+  static boolean isLoopback(String hostAndPort) {
+    var h = hostAndPort.toLowerCase(Locale.ROOT);
+    if (h.startsWith("[")) {
+      return h.startsWith("[::1]");
+    }
+    var colon = h.indexOf(':');
+    var name = colon >= 0 ? h.substring(0, colon) : h;
+    return name.equals("localhost")
+        || name.endsWith(".localhost")
+        || name.matches("127\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}");
+  }
+
   Site site(Request rq) {
     var trusted = PublicBase.trustsForwardedPrefix();
     var scheme = rq.scheme() == null ? "http" : rq.scheme().toLowerCase(Locale.ROOT);
@@ -594,10 +607,12 @@ public final class BffAuthEndpoint {
     }
     var base = PublicBase.of(rq.contextPath(), rq.header(PublicBase.FORWARDED_PREFIX_HEADER));
     var secureSetting = settings.apply(SECURE_COOKIES);
+    // Secure by default; only plain http on a loopback host (local development) goes without it,
+    // unless mateu.auth.bff.secure-cookies says otherwise (false: the explicit development switch)
     boolean secure =
         secureSetting != null && !secureSetting.isBlank()
             ? Boolean.parseBoolean(secureSetting.trim())
-            : scheme.equals("https");
+            : scheme.equals("https") || !isLoopback(host);
     return new Site(scheme + "://" + host.toLowerCase(Locale.ROOT), base, secure);
   }
 

@@ -86,13 +86,16 @@ The React Native and desktop apps keep their tokens in the platform keychain and
 | You had | Now |
 |---|---|
 | Nothing (the built-in sign-in, default storage) | Nothing to change. Consider a `bff` provider so a reload keeps the user signed in. |
-| Your bootstrap writes `localStorage.setItem('__mateu_auth_token', t)` | It still works, with a one-time console warning. Replace it with `setAuthToken(t)` or `setAuthTokenProvider(...)`. |
+| Your bootstrap writes `localStorage.setItem('__mateu_auth_token', t)` | It still works: the token is moved to memory and the entry deleted at once, with a one-time console warning (the next load has none unless your bootstrap writes it again). Replace it with `setAuthToken(t)` or `setAuthTokenProvider(...)`. |
 | `configureAuthToken({ storage: 'cookie' \| 'localStorage' \| 'sessionStorage' })` or the meta | Still works, with a warning. Move to memory (drop the setting) plus a provider or a `bff` sign-in. |
 | A test that reads the token from `document.cookie` or `localStorage` | Read what the server received (the `Authorization` header), or set the storage explicitly in the test. |
 
-A token left in a cookie or web storage by an earlier version (or by your own code) is still read
-when memory holds none, so nobody is signed out by the upgrade; the first `setAuthToken` moves it
-to memory and removes the stored copies.
+A token left in a cookie or web storage by an earlier version (or by your own code) is picked up,
+so nobody is signed out by the upgrade — but it is **moved**: the client copies it to memory and
+**deletes** the cookie / storage entry at once (with a one-time console warning), so an old browser
+does not keep a stealable token around. A page that writes it there again (its own refresh) is
+picked up and moved again. A leftover JWT that has already expired is dropped instead, and with
+`loginOnStart` the sign-in starts.
 
 ## `bff`: the server keeps the refresh token
 

@@ -430,13 +430,25 @@ class BffAuthEndpointTest {
   }
 
   @Test
-  void cookiesAreSecureOnHttpsOrWhenTheSettingSaysSo() {
+  void cookiesAreSecureUnlessPlainHttpOnALoopbackHostOrTheSettingSaysSo() {
     var rq = new Rq();
     rq.scheme = "http";
-    assertThat(setCookie(endpoint.handle("sso/login", rq), "mateu_bff_state"))
-        .doesNotContain("Secure");
+    // plain http on a public name: still Secure (the browser then refuses it — use https)
+    assertThat(setCookie(endpoint.handle("sso/login", rq), "mateu_bff_state")).contains("; Secure");
+    for (var local : List.of("localhost:8080", "127.0.0.1:8594", "[::1]:80", "app.localhost")) {
+      rq.headers.put("Host", local);
+      assertThat(setCookie(endpoint.handle("sso/login", rq), "mateu_bff_state"))
+          .as(local)
+          .doesNotContain("Secure");
+    }
     settings.put(BffAuthEndpoint.SECURE_COOKIES, "true");
     assertThat(setCookie(endpoint.handle("sso/login", rq), "mateu_bff_state")).contains("; Secure");
+    rq.headers.put("Host", "app.example");
+    settings.put(BffAuthEndpoint.SECURE_COOKIES, "false");
+    assertThat(setCookie(endpoint.handle("sso/login", rq), "mateu_bff_state"))
+        .doesNotContain("Secure");
+    assertThat(BffAuthEndpoint.isLoopback("127.evil.example")).isFalse();
+    assertThat(BffAuthEndpoint.isLoopback("localhost.evil.example")).isFalse();
   }
 
   @Test

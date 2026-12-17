@@ -19,6 +19,7 @@ from mateu_ui.core.bff_auth import (
     _Site,
     hash_handle,
     id_token_problem,
+    is_loopback,
     op_of,
     same_site,
 )
@@ -246,10 +247,16 @@ def test_csrf_no_session_max_age_and_logout(env):
     assert env.endpoint.handle("refresh", post(g1)).status == 401
 
 
-def test_secure_cookies(env):
+def test_secure_cookies_unless_plain_http_on_a_loopback_host_or_the_setting_says_so(env):
+    # plain http on a public name: still Secure (the browser then refuses it — use https)
+    assert "; Secure" in env.endpoint.handle("sso/login", rq(scheme="http")).cookies[0]
+    for local in ("localhost:8080", "127.0.0.1:8594", "[::1]:80", "app.localhost"):
+        assert "Secure" not in env.endpoint.handle("sso/login", rq(scheme="http", headers={"Host": local})).cookies[0]
+    assert not is_loopback("127.evil.example") and not is_loopback("localhost.evil.example")
+    env.settings["mateu.auth.bff.secure-cookies"] = "false"
     assert "Secure" not in env.endpoint.handle("sso/login", rq(scheme="http")).cookies[0]
     env.settings["mateu.auth.bff.secure-cookies"] = "true"
-    assert "; Secure" in env.endpoint.handle("sso/login", rq(scheme="http")).cookies[0]
+    assert "; Secure" in env.endpoint.handle("sso/login", rq(scheme="http", headers={"Host": "localhost"})).cookies[0]
 
 
 def test_bff_provider_reads_the_secret_from_the_settings_only():

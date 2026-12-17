@@ -47,8 +47,8 @@ setAuthTokenProvider(async () => {
 ```
 
 Do **not** write the token to `localStorage` or a cookie yourself: anything a script can read, a
-script injected into the page (XSS) can steal. Since 3.1 Mateu still reads a token left there, with
-a one-time deprecation warning; see [Where the token lives](/java-user-manual/advanced/token-storage/).
+script injected into the page (XSS) can steal. Since 3.1 Mateu still picks up a token left there — it
+moves it to memory and deletes it from there, with a one-time deprecation warning; see [Where the token lives](/java-user-manual/advanced/token-storage/).
 
 Or listen to the DOM event (same contract, no imports):
 

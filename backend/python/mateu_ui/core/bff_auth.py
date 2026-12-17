@@ -316,6 +316,15 @@ challenge = _b64sha
 hash_handle = _b64sha
 
 
+def is_loopback(host_and_port: str) -> bool:
+    """``localhost``, ``*.localhost``, ``127.x.x.x`` or ``[::1]``, any port."""
+    h = host_and_port.lower()
+    if h.startswith("["):
+        return h.startswith("[::1]")
+    name = h.split(":")[0]
+    return name == "localhost" or name.endswith(".localhost") or re.fullmatch(r"127\.\d{1,3}\.\d{1,3}\.\d{1,3}", name) is not None
+
+
 def cookie_of(header: str | None, name: str) -> str | None:
     if not header:
         return None
@@ -601,7 +610,9 @@ class BffAuthEndpoint:
         if not host or not _HOST.match(host):
             host = "localhost"
         secure_setting = (self.settings(SECURE_COOKIES) or "").strip()
-        secure = secure_setting.lower() == "true" if secure_setting else scheme == "https"
+        # Secure by default; only plain http on a loopback host (local development) goes without it,
+        # unless mateu.auth.bff.secure-cookies says otherwise (false: the explicit development switch)
+        secure = secure_setting.lower() == "true" if secure_setting else scheme == "https" or not is_loopback(host)
         return _Site(f"{scheme}://{host.lower()}", rq.base or "", secure)
 
     def _redirect_uri(self, site: _Site) -> str:

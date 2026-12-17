@@ -124,7 +124,7 @@ For the whole UI:
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `mateu.auth.login-on-start` | `true`: sign in before the first screen; `false`: only when a call answers 401 | `true` |
+| `mateu.auth.login-on-start` | `true`: sign in before the first screen — at load, whether or not the server would answer 401 (see below); `false`: only when a call answers 401 | `true` |
 | `mateu.auth.logout-url` | where **Sign out** sends the browser for a framework-owned session (oidc providers end the provider's session themselves) | none |
 
 The icon tokens are drawn as a neutral glyph or initial with the label beside it — no trademark
@@ -407,6 +407,16 @@ while the Mateu API (`<baseUrl>/mateu/v3/**`) requires an authenticated caller a
 (not a redirect) to one that is not: that 401 is what makes a client sign in (and, with
 `login-on-start=false`, the only thing that does).
 
+**What `login-on-start` does exactly.** At load, with no session, the client starts the sign-in
+before showing anything — it does not wait for a 401, so it works with a server that lets
+anonymous callers in. "A session" is: a sign-in of the built-in client (for `bff`: the refresh call
+answers a token), a `setAuthTokenProvider` / `setAuthToken` your page set up, or a token found in
+the legacy `__mateu_auth_token` cookie / storage (moved to memory, see
+[Where the token lives](/java-user-manual/advanced/token-storage/)) that is not an expired JWT.
+Any of those skips the sign-in, so a stale test token left in a developer's browser does — clear
+the site's data if the sign-in does not start. This has been the behaviour since sign-in providers
+exist; the `bff` type did not change it.
+
 ### Spring Boot
 
 **`oidc` providers — a resource server:**
@@ -583,7 +593,7 @@ logout calls from Spring's CSRF filter itself.
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `mateu.auth.bff.secure-cookies` | `true`/`false`: the `Secure` flag of the cookies | on when the request is https (behind a TLS-terminating proxy, trust its `X-Forwarded-Proto` with `mateu.trust-forwarded-prefix=true` or set this to `true`) |
+| `mateu.auth.bff.secure-cookies` | `true`/`false`: the `Secure` flag of the cookies; `false` is the explicit development switch for plain http on a non-loopback host | on, except for plain http on a loopback host (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`). Behind a TLS-terminating proxy the cookie is Secure anyway; over plain http on any other name the browser refuses it — use https |
 | `mateu.auth.bff.redirect-uri` | the callback URI sent to the provider, when the one derived from the request is not the public one | `<origin><base>/mateu/auth/bff/callback` |
 | `mateu.auth.bff.allowed-origins` | extra origins allowed to call refresh/logout (comma-separated) | only the site's own |
 | `mateu.auth.bff.session-max-age` | seconds a sign-in lasts at most, whatever the refreshes | `43200` (12 h) |
@@ -612,9 +622,8 @@ singleton `IBffSessionStore` in the services.
 
 **Settings on the TypeScript, Python and .NET servers** are the same keys read from environment
 variables, upper-cased with `.` and `-` as `_` (`MATEU_AUTH_PROVIDERS_SSO_CLIENT_SECRET`,
-`MATEU_AUTH_BFF_SECURE_COOKIES`). The TypeScript server sees plain http behind its adapters: behind
-TLS set `MATEU_AUTH_BFF_SECURE_COOKIES=true` (or trust the proxy's `X-Forwarded-Proto` with
-`MATEU_FORWARDED_PREFIX_TRUSTED=true`).
+`MATEU_AUTH_BFF_SECURE_COOKIES`). Every server makes the cookies `Secure` by default — the same
+rule as the Java backends, whatever scheme its adapter reports.
 
 ## HttpOnly cookie: let the server keep the session
 

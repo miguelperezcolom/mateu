@@ -313,6 +313,15 @@ internal sealed class BffAuth
     public static string Challenge(string verifier) => HashHandle(verifier);
     private static string Base64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
+    /// <summary><c>localhost</c>, <c>*.localhost</c>, <c>127.x.x.x</c> or <c>[::1]</c>, any port.</summary>
+    public static bool IsLoopback(string hostAndPort)
+    {
+        var h = hostAndPort.ToLowerInvariant();
+        if (h.StartsWith('[')) return h.StartsWith("[::1]", StringComparison.Ordinal);
+        var name = h.Split(':')[0];
+        return name == "localhost" || name.EndsWith(".localhost", StringComparison.Ordinal) || Regex.IsMatch(name, @"^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$");
+    }
+
     public static string? CookieOf(string? header, string name)
     {
         if (string.IsNullOrEmpty(header)) return null;
@@ -641,7 +650,9 @@ internal sealed class BffAuth
         }
         if (string.IsNullOrEmpty(host) || !Host.IsMatch(host)) host = "localhost";
         var secureSetting = (_settings(SecureCookiesKey) ?? "").Trim();
-        var secure = secureSetting.Length > 0 ? secureSetting.Equals("true", StringComparison.OrdinalIgnoreCase) : scheme == "https";
+        // Secure by default; only plain http on a loopback host (local development) goes without it,
+        // unless mateu.auth.bff.secure-cookies says otherwise (false: the explicit development switch)
+        var secure = secureSetting.Length > 0 ? secureSetting.Equals("true", StringComparison.OrdinalIgnoreCase) : scheme == "https" || !IsLoopback(host);
         return new BffSite($"{scheme}://{host.ToLowerInvariant()}", rq.Base ?? "", secure);
     }
 

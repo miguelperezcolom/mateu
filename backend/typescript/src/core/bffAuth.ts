@@ -316,6 +316,14 @@ export function opOf(path: string | null | undefined): string | null {
   return path.slice(at + PATH.length + 1).split("?", 1)[0];
 }
 
+/** `localhost`, `*.localhost`, `127.x.x.x` or `[::1]`, any port. */
+export const isLoopback = (hostAndPort: string): boolean => {
+  const h = hostAndPort.toLowerCase();
+  if (h.startsWith("[")) return h.startsWith("[::1]");
+  const name = h.split(":")[0];
+  return name === "localhost" || name.endsWith(".localhost") || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name);
+};
+
 /** `name=value; Path=<base>/mateu/auth/bff; HttpOnly; SameSite=…[; Secure]; Max-Age=…` */
 export function cookie(name: string, value: string, site: Site, sameSite: string, maxAge: number): string {
   return `${name}=${value}; Path=${site.base}${PATH}; HttpOnly; SameSite=${sameSite}${site.secure ? "; Secure" : ""}; Max-Age=${maxAge}`;
@@ -622,7 +630,9 @@ export class BffAuthEndpoint {
     }
     if (!host || !/^[A-Za-z0-9.\-[\]:]+$/.test(host)) host = "localhost";
     const secureSetting = (this.settings(SECURE_COOKIES) ?? "").trim();
-    const secure = secureSetting ? secureSetting.toLowerCase() === "true" : scheme === "https";
+    // Secure by default; only plain http on a loopback host (local development) goes without it,
+    // unless mateu.auth.bff.secure-cookies says otherwise (false: the explicit development switch)
+    const secure = secureSetting ? secureSetting.toLowerCase() === "true" : scheme === "https" || !isLoopback(host);
     return { origin: `${scheme}://${host.toLowerCase()}`, base: rq.base ?? "", secure };
   }
 

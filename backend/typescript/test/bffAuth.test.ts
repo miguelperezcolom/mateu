@@ -7,6 +7,7 @@ import {
   hashHandle,
   idTokenProblem,
   InMemoryBffSessionStore,
+  isLoopback,
   opOf,
   sameSite,
   type BffIdentityProvider,
@@ -241,9 +242,17 @@ describe("bff: refresh, rotation and reuse", () => {
     expect((await endpoint.handle("refresh", post(h1))).status).toBe(401);
   });
 
-  it("cookies are Secure on https or when the setting says so", async () => {
+  it("cookies are Secure unless plain http on a loopback host, or the setting says so", async () => {
+    // plain http on a public name: still Secure (the browser then refuses it — use https)
+    expect((await endpoint.handle("sso/login", rq({ scheme: "http" }))).cookies[0]).toContain("; Secure");
+    for (const local of ["localhost:8080", "127.0.0.1:8594", "[::1]:80", "app.localhost"]) {
+      expect((await endpoint.handle("sso/login", rq({ scheme: "http", headers: { Host: local } }))).cookies[0]).not.toContain("Secure");
+    }
+    expect(isLoopback("127.evil.example")).toBe(false);
+    expect(isLoopback("localhost.evil.example")).toBe(false);
+    settings["mateu.auth.bff.secure-cookies"] = "false";
     expect((await endpoint.handle("sso/login", rq({ scheme: "http" }))).cookies[0]).not.toContain("Secure");
     settings["mateu.auth.bff.secure-cookies"] = "true";
-    expect((await endpoint.handle("sso/login", rq({ scheme: "http" }))).cookies[0]).toContain("; Secure");
+    expect((await endpoint.handle("sso/login", rq({ scheme: "http", headers: { Host: "localhost" } }))).cookies[0]).toContain("; Secure");
   });
 });

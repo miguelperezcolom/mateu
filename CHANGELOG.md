@@ -26,6 +26,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and `<meta name="mateu-auth-token-storage">` still work, with a warning. See
   [Where the token lives](https://mateu.io/java-user-manual/advanced/token-storage/) for the
   migration.
+- A token an older Mateu (or the page) left in the readable `__mateu_auth_token` cookie,
+  sessionStorage or localStorage is moved to memory and **deleted** there at once (one console
+  warning), so an upgraded browser keeps no stealable copy; a leftover JWT that already expired is
+  dropped, and `loginOnStart` signs in. `loginOnStart` starts the sign-in at load without waiting
+  for a 401 (as before); any token the page holds counts as a session — documented in
+  [Sign-in](https://mateu.io/deploy/sign-in/).
 - New sign-in provider type `bff` on the web clients: the server is the OIDC client and keeps the
   refresh token behind an HttpOnly `SameSite=Strict` cookie; the page asks
   `…/mateu/auth/bff/refresh` (header `X-Mateu-Bff: 1`) for a short-lived access token at boot,
@@ -48,7 +54,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `Origin` of this site. The client secret never reaches the manifest or the page. Sessions live
   in memory by default; several instances need a shared `BffSessionStore` (Java bean, TypeScript
   `bffSessionStore`, Python `bff_session_store`, .NET `IBffSessionStore`). Settings
-  `mateu.auth.bff.*`; parity pinned by `AdapterParityITFoundation.runsTheBffSignInFlow` (5
+  `mateu.auth.bff.*`. The cookies are `Secure` by default on every server; only plain http on a
+  loopback host (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) goes without, or
+  `mateu.auth.bff.secure-cookies=false` set explicitly. Parity pinned by `AdapterParityITFoundation.runsTheBffSignInFlow` (5
   adapters), `conformance/client/sign-in.json` and each port's endpoint tests.
   [Docs](https://mateu.io/deploy/sign-in/#bff-mateus-server-is-the-oidc-client).
 
