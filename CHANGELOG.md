@@ -23,6 +23,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Vaadin and Aura, Primer, SAP Fiori and SLDS, Redwood, the phone app and the IntelliJ plugin.
   Options, statuses and amounts keep their own reading.
 
+### Added — a weekly dynamic security scan
+
+- An OWASP ZAP baseline runs weekly, and on demand, against the starter demo
+  (`demo/demo-spring-boot-starter`) on the latest release from Maven Central. It checks every
+  response passively for security headers, cookie flags, CORS and error disclosure. The accepted
+  findings are listed with their reasons in `.zap/rules.tsv`, and a `FAIL` rule there fails the run.
+  The first scan found no gate-level issue. Missing browser headers in an app without Spring Security
+  are recorded as open in the threat model.
+
 ### Added — a documented secure development lifecycle
 
 - New page [Secure development lifecycle](https://mateu.io/reference/secure-development-lifecycle/):
