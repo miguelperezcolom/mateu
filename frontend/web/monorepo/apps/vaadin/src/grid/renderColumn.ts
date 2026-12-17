@@ -21,6 +21,7 @@ import { renderStatusCell } from "@infra/ui/renderers/columnRenderers/statusColu
 import { cellIcon, cellTone, valueKey } from "@infra/ui/toneRules.ts";
 import { renderValueIcon, withCellTone } from "@infra/ui/renderers/columnRenderers/tonedCell.ts";
 import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
+import { isFreeMap, mapCellText } from "@infra/ui/renderers/columnRenderers/mapCellText.ts";
 import { renderPrimaryCell } from "@infra/ui/renderers/columnRenderers/primaryColumnRenderer.ts";
 import { renderBooleanCell } from "@infra/ui/renderers/columnRenderers/booleanColumnRenderer.ts";
 import { renderMoneyCell } from "@infra/ui/renderers/columnRenderers/moneyColumnRenderer.ts";
@@ -516,8 +517,10 @@ const cellContent = (item: any,
     }
     // an enum column reads as its labels ("In house"); the row keeps the raw value
     // a date / date-time / time column reads in the UI's locale, like the date fields ("5/11/2026")
-    const cellValue = formatTemporalCell(
-        formatNumberCell(valueLabel(item[vaadinColumn.path!], column.valueLabels), column.dataType, document.documentElement.lang),
+    // a free-form map (a row record's Map<String, String>) reads as its entries, not "[object Object]"
+    const raw = item[vaadinColumn.path!]
+    const cellValue = isFreeMap(raw) ? mapCellText(raw) : formatTemporalCell(
+        formatNumberCell(valueLabel(raw, column.valueLabels), column.dataType, document.documentElement.lang),
         column.dataType, uiLocale())
     // A listing that declares a rowRoute makes its IDENTIFIER column the way in, as a real anchor.
     // The row itself is clickable too, but a click target you cannot see is not an affordance: this

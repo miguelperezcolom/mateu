@@ -9,7 +9,7 @@ import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, avatarOf, ch
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
-import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf } from './listing.mjs'
+import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf } from './listing.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
 import { ganttAtomOf, planningAtomOf } from './boards.mjs'
 import { wizardOf } from './archetypes.mjs'
@@ -1401,7 +1401,7 @@ export function islandContentOf(ctx, opts = {}) {
             const def = { headerText: c.label || c.id, field: c.id }
             if (c.dataType === 'status') def.template = 'cellStatusBadge'
             // an enum is read by its label («In house»): the cell reads <id>__labelCell
-            if (!def.template && labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX
+            if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
             return def
           })
         if (rowEditable) {
@@ -3137,7 +3137,7 @@ export function subresourceLayoutOf(crud, ctx, page, grid, surfaceKey) {
   if (layout === 'list') return { ...out, cards }
   const row = raw[picked] || null
   const detail = row ? columns.map((c) => {
-    const shown = labelColumn(c) ? valueLabelOf(c, row[c.id]) : row[c.id]
+    const shown = labelColumn(c) || isFreeMap(row[c.id]) ? valueLabelOf(c, row[c.id]) : row[c.id]
     return { label: c.label || c.id, value: shown == null ? '' : String(typeof shown === 'object' ? (shown.value ?? shown.message ?? '') : shown) }
   }) : []
   return { ...out, cards, hasDetail: true, detail, layoutClass: 'mateu-nested-md' }
