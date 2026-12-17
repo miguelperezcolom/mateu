@@ -24,6 +24,16 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- FIRST, so it wins: the quarkus-mateu extension brings the Mateu runtime it was built
+                 with (1.2.0 → Mateu 3.0.6), while the annotation processor below generates code for
+                 ${mateu.version}. The BOM puts the runtime on ${mateu.version} too. -->
+            <dependency>
+                <groupId>io.mateu</groupId>
+                <artifactId>mateu-bom</artifactId>
+                <version>${mateu.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>${quarkus.platform.artifact-id}</artifactId>

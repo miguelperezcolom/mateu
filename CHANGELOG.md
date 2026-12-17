@@ -8,6 +8,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
+
+- The Quarkus starter (and every project the generator makes from it) imports `io.mateu:mateu-bom`
+  ahead of the Quarkus BOM. The `quarkus-mateu` 1.2.0 extension brought its own Mateu runtime
+  (3.0.6) while the annotation processor generated code for the release the project names, so a
+  new project silently ran a months-old Mateu.
+- Release smoke (first hour): the probe knows the Quarkus starter opens on Hello (`--home hello`)
+  instead of failing on a "Browse products" call to action it never had, and the `micronaut`
+  target runs on JDK 25, which Micronaut 5's Maven plugin needs (it stopped on
+  `UnsupportedClassVersionError` before compiling). Both targets had failed on every release since
+  3.0.20.
+
 ### Added — browser security headers by default
 
 - Every backend now sends browser security headers on every response. This covers Spring MVC, WebFlux, Micronaut, Quarkus, Helidon MP, TypeScript, Python and .NET. The defaults:

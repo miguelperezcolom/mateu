@@ -1148,6 +1148,7 @@
       ],
       "contains": {
         "pom.xml": [
+          "<artifactId>mateu-bom</artifactId>",
           "<groupId>io.quarkiverse.mateu</groupId>",
           "<artifactId>quarkus-mateu</artifactId>",
           "<artifactId>mateu-annotation-processor-quarkus</artifactId>"
