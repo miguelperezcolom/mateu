@@ -1,0 +1,79 @@
+name: ZAP baseline
+
+# Dynamic scan (DAST): starts the "start here" Spring Boot demo (demo/demo-spring-boot-starter) on the
+# latest Mateu release from Maven Central — what a user gets — and runs the OWASP ZAP baseline against
+# it: it spiders the page and the renderer's calls and checks every response passively (security
+# headers, cookie flags, CORS, error disclosure). Nothing is attacked. Part of the secure development
+# lifecycle (doc/src/content/docs/reference/secure-development-lifecycle.md, "Verification").
+# Accepted findings, each with its reason, are in .zap/rules.tsv; a FAIL there fails this workflow.
+# Weekly, on demand, and on pull requests that change the scan itself.
+
+on:
+  schedule:
+    - cron: "37 3 * * 2"
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/workflows/zap-baseline.yml
+      - .zap/**
+
+permissions:
+  contents: read
+
+jobs:
+  zap:
+    name: ZAP baseline (starter demo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          java-version: 21
+          distribution: zulu
+          cache: maven
+
+      - name: Start the demo on the latest release
+        working-directory: demo/demo-spring-boot-starter
+        run: |
+          release=$(curl -fsSL https://repo1.maven.org/maven2/io/mateu/mateu-spring-boot-starter/maven-metadata.xml \
+            | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
+          [ -n "$release" ] || { echo "::error::could not read the latest release"; exit 1; }
+          echo "Scanning Mateu $release"
+          nohup mvn -B -ntp -q spring-boot:run -Dmateu.version="$release" > "$RUNNER_TEMP/app.log" 2>&1 &
+          for _ in $(seq 1 120); do
+            curl -fsS -o /dev/null http://localhost:8089/ && { echo "app up"; exit 0; }
+            sleep 2
+          done
+          tail -100 "$RUNNER_TEMP/app.log"; exit 1
+
+      - name: ZAP baseline
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://localhost:8089/
+          rules_file_name: .zap/rules.tsv
+          cmd_options: -a -j
+          allow_issue_writing: false
+          fail_action: false
+          artifact_name: zap-baseline-report
+
+      - name: Fail on a FAIL rule
+        # fail_action above would also fail on WARNs; only the rules marked FAIL gate.
+        run: |
+          [ -f report_json.json ] || { echo "::error::no ZAP report"; exit 1; }
+          fails=$(awk -F'\t' '$2=="FAIL"{print $1}' .zap/rules.tsv)
+          found=0
+          for id in $fails; do
+            if jq -e --arg id "$id" '[.site[].alerts[] | select(.pluginid == $id)] | length > 0' report_json.json >/dev/null; then
+              echo "::error::ZAP rule $id is marked FAIL and was found"; found=1
+            fi
+          done
+          jq -r '.site[].alerts[] | "\(.riskdesc)\t\(.pluginid)\t\(.alert)\t(\(.count) instances)"' report_json.json | sort -r
+          exit $found
+
+      - name: App log
+        if: failure()
+        run: tail -200 "$RUNNER_TEMP/app.log"
