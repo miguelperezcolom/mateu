@@ -9,11 +9,14 @@ namespace Mateu.Core;
 internal static class SecurityHeaders
 {
     public const string DefaultPermissionsPolicy =
-        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()";
+        "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()";
+
+    /// <summary>The default policy (Java's <c>BASELINE_CSP</c>): restricts nothing a Mateu feature loads.</summary>
+    public const string BaselineCsp = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {frame-ancestors}";
 
     public static readonly string[] Keys =
     [
-        "enabled", "content-security-policy", "csp-report-only", "script-src", "style-src", "connect-src",
+        "enabled", "strict-csp", "content-security-policy", "csp-report-only", "script-src", "style-src", "connect-src",
         "font-src", "img-src", "frame-src", "frame-ancestors", "permissions-policy", "referrer-policy",
         "content-type-options", "cross-origin-opener-policy", "cross-origin-resource-policy", "frame-options",
     ];
@@ -48,9 +51,12 @@ internal static class SecurityHeaders
         }
         string Or(string key, string fallback) => Get(key) ?? fallback;
         var csp = Get("content-security-policy");
+        var frameAncestors = Or("frame-ancestors", "'self'").Trim();
+        if (frameAncestors.Length == 0) frameAncestors = "'none'";
+        if (csp is null && !string.Equals(Get("strict-csp")?.Trim(), "true", StringComparison.OrdinalIgnoreCase))
+            csp = BaselineCsp.Replace("{frame-ancestors}", frameAncestors);
         if (csp is null)
         {
-            var frameAncestors = Or("frame-ancestors", "'self'").Trim();
             var frameSrc = Extra("frame-src");
             csp = "default-src 'self'; script-src 'self'" + Extra("script-src")
                 + "; style-src 'self' 'unsafe-inline'" + Extra("style-src")
@@ -59,7 +65,7 @@ internal static class SecurityHeaders
                 + "; connect-src 'self'" + Extra("connect-src")
                 + (frameSrc.Length == 0 ? "" : "; frame-src 'self'" + frameSrc)
                 + "; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self';"
-                + " form-action 'self'; frame-ancestors " + (frameAncestors.Length == 0 ? "'none'" : frameAncestors);
+                + " form-action 'self'; frame-ancestors " + frameAncestors;
         }
         var reportOnly = string.Equals(Get("csp-report-only")?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
         var output = new List<KeyValuePair<string, string>>();
@@ -71,9 +77,9 @@ internal static class SecurityHeaders
         Put("Permissions-Policy", Or("permissions-policy", DefaultPermissionsPolicy));
         Put("Referrer-Policy", Or("referrer-policy", "strict-origin-when-cross-origin"));
         Put("X-Content-Type-Options", Or("content-type-options", "nosniff"));
-        Put("Cross-Origin-Opener-Policy", Or("cross-origin-opener-policy", "same-origin"));
-        Put("Cross-Origin-Resource-Policy", Or("cross-origin-resource-policy", "same-site"));
-        Put("X-Frame-Options", Or("frame-options", "SAMEORIGIN"));
+        Put("Cross-Origin-Opener-Policy", Or("cross-origin-opener-policy", "same-origin-allow-popups"));
+        Put("Cross-Origin-Resource-Policy", Or("cross-origin-resource-policy", ""));
+        Put("X-Frame-Options", Or("frame-options", "")); // CSP frame-ancestors covers framing
         return output;
     }
 }

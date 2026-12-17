@@ -9,13 +9,13 @@
 90022	FAIL	Application Error Disclosure: stack traces or internals in a response.
 # --- Browser security headers: sent by every backend since SecurityHeaders (mateu.security-headers.*).
 # The scan runs on the LATEST RELEASE, so these stay WARN until a release ships it; then turn
-# 10020/10021/10038/10063 into FAIL (a local run on the snapshot passes all four). ---
-10020	WARN	Anti-clickjacking header: sent by SecurityHeaders (X-Frame-Options + CSP frame-ancestors); FAIL once released.
+# 10020/10021/10038/10063 into FAIL (CSP frame-ancestors satisfies 10020). ---
+10020	WARN	Anti-clickjacking: CSP frame-ancestors 'self' from SecurityHeaders; FAIL once released.
 10021	WARN	X-Content-Type-Options: sent by SecurityHeaders; FAIL once released.
-10038	WARN	Content-Security-Policy: sent by SecurityHeaders; FAIL once released.
+10038	WARN	Content-Security-Policy: sent by SecurityHeaders (baseline; strict with mateu.security-headers.strict-csp); FAIL once released.
 10063	WARN	Permissions-Policy: sent by SecurityHeaders; FAIL once released.
-10055	WARN	CSP wildcard: img-src allows https: (forms and Markdown images from anywhere) and style-src 'unsafe-inline' (web components set inline styles); scripts are 'self' only.
-90004	WARN	Cross-Origin-Resource-Policy is same-site, not same-origin, on purpose: a renderer on a sibling host (CDN) loads the backend's assets. COEP is not sent (require-corp would block https: images).
+10055	WARN	CSP: the default is a baseline without script-src/connect-src (federation, direct REST sources, Redwood and identity providers load from other origins); apps harden it with strict-csp.
+90004	WARN	Cross-Origin-Resource/Embedder-Policy not sent on purpose: a federated shell on another site loads the backend's assets, and require-corp would block https: images. COOP is sent.
 # --- Informational findings that do not apply (IGNORE), each with its reason. ---
 10109	IGNORE	Modern Web Application: informational, the renderer is a single-page app.
 10094	IGNORE	Base64 Disclosure: base64 strings inside the bundled renderer JavaScript and fonts, not data.

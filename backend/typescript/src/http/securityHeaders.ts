@@ -10,6 +10,7 @@ export type SecurityHeadersConfig = Partial<
     | "enabled"
     | "content-security-policy"
     | "csp-report-only"
+    | "strict-csp"
     | "script-src"
     | "style-src"
     | "connect-src"
@@ -28,10 +29,13 @@ export type SecurityHeadersConfig = Partial<
 >;
 
 export const DEFAULT_PERMISSIONS_POLICY =
-  "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()";
+  "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()";
+
+/** The default policy (Java's SecurityHeaders.BASELINE_CSP): restricts nothing a Mateu feature loads. */
+export const BASELINE_CSP = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {frame-ancestors}";
 
 const KEYS: (keyof SecurityHeadersConfig)[] = [
-  "enabled", "content-security-policy", "csp-report-only", "script-src", "style-src", "connect-src", "font-src",
+  "enabled", "strict-csp", "content-security-policy", "csp-report-only", "script-src", "style-src", "connect-src", "font-src",
   "img-src", "frame-src", "frame-ancestors", "permissions-policy", "referrer-policy", "content-type-options",
   "cross-origin-opener-policy", "cross-origin-resource-policy", "frame-options",
 ];
@@ -54,8 +58,11 @@ export function securityHeaders(config: SecurityHeadersConfig = {}): Record<stri
   };
   const or = (key: keyof SecurityHeadersConfig, fallback: string): string => config[key] ?? fallback;
   let csp = config["content-security-policy"];
+  const frameAncestors = or("frame-ancestors", "'self'").trim() || "'none'";
+  if (csp === undefined && (config["strict-csp"] ?? "").trim().toLowerCase() !== "true") {
+    csp = BASELINE_CSP.replace("{frame-ancestors}", frameAncestors);
+  }
   if (csp === undefined) {
-    const frameAncestors = or("frame-ancestors", "'self'").trim();
     const frameSrc = extra("frame-src");
     csp =
       "default-src 'self'; script-src 'self'" + extra("script-src") +
@@ -65,7 +72,7 @@ export function securityHeaders(config: SecurityHeadersConfig = {}): Record<stri
       "; connect-src 'self'" + extra("connect-src") +
       (frameSrc ? "; frame-src 'self'" + frameSrc : "") +
       "; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors " +
-      (frameAncestors || "'none'");
+      frameAncestors;
   }
   const reportOnly = (config["csp-report-only"] ?? "").trim().toLowerCase() === "true";
   const out: Record<string, string> = {};
@@ -76,9 +83,9 @@ export function securityHeaders(config: SecurityHeadersConfig = {}): Record<stri
   put("Permissions-Policy", or("permissions-policy", DEFAULT_PERMISSIONS_POLICY));
   put("Referrer-Policy", or("referrer-policy", "strict-origin-when-cross-origin"));
   put("X-Content-Type-Options", or("content-type-options", "nosniff"));
-  put("Cross-Origin-Opener-Policy", or("cross-origin-opener-policy", "same-origin"));
-  put("Cross-Origin-Resource-Policy", or("cross-origin-resource-policy", "same-site"));
-  put("X-Frame-Options", or("frame-options", "SAMEORIGIN"));
+  put("Cross-Origin-Opener-Policy", or("cross-origin-opener-policy", "same-origin-allow-popups"));
+  put("Cross-Origin-Resource-Policy", or("cross-origin-resource-policy", ""));
+  put("X-Frame-Options", or("frame-options", "")); // CSP frame-ancestors covers framing
   return out;
 }
 

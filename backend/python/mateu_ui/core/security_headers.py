@@ -13,13 +13,17 @@ import os
 from collections.abc import Mapping
 
 DEFAULT_PERMISSIONS_POLICY = (
-    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"
+    "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()"
 )
+
+# The default policy (Java's SecurityHeaders.BASELINE_CSP): restricts nothing a Mateu feature loads.
+BASELINE_CSP = "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {frame-ancestors}"
 
 KEYS = (
     "enabled",
     "content-security-policy",
     "csp-report-only",
+    "strict-csp",
     "script-src",
     "style-src",
     "connect-src",
@@ -62,8 +66,10 @@ def security_headers(config: Mapping[str, str] | None = None) -> dict[str, str]:
         return fallback if v is None else v
 
     csp = config.get("content-security-policy")
+    frame_ancestors = or_("frame-ancestors", "'self'").strip() or "'none'"
+    if csp is None and (config.get("strict-csp") or "").strip().lower() != "true":
+        csp = BASELINE_CSP.replace("{frame-ancestors}", frame_ancestors)
     if csp is None:
-        frame_ancestors = or_("frame-ancestors", "'self'").strip()
         frame_src = extra("frame-src")
         csp = (
             "default-src 'self'; script-src 'self'" + extra("script-src")
@@ -73,7 +79,7 @@ def security_headers(config: Mapping[str, str] | None = None) -> dict[str, str]:
             + "; connect-src 'self'" + extra("connect-src")
             + ("; frame-src 'self'" + frame_src if frame_src else "")
             + "; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self';"
-            + " form-action 'self'; frame-ancestors " + (frame_ancestors or "'none'")
+            + " form-action 'self'; frame-ancestors " + frame_ancestors
         )
     report_only = (config.get("csp-report-only") or "").strip().lower() == "true"
     out: dict[str, str] = {}
@@ -86,9 +92,9 @@ def security_headers(config: Mapping[str, str] | None = None) -> dict[str, str]:
     put("Permissions-Policy", or_("permissions-policy", DEFAULT_PERMISSIONS_POLICY))
     put("Referrer-Policy", or_("referrer-policy", "strict-origin-when-cross-origin"))
     put("X-Content-Type-Options", or_("content-type-options", "nosniff"))
-    put("Cross-Origin-Opener-Policy", or_("cross-origin-opener-policy", "same-origin"))
-    put("Cross-Origin-Resource-Policy", or_("cross-origin-resource-policy", "same-site"))
-    put("X-Frame-Options", or_("frame-options", "SAMEORIGIN"))
+    put("Cross-Origin-Opener-Policy", or_("cross-origin-opener-policy", "same-origin-allow-popups"))
+    put("Cross-Origin-Resource-Policy", or_("cross-origin-resource-policy", ""))
+    put("X-Frame-Options", or_("frame-options", ""))  # CSP frame-ancestors covers framing
     return out
 
 

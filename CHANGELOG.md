@@ -8,18 +8,19 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
-### Changed — browser security headers by default
+### Added — browser security headers by default
 
-- Every backend now sends browser security headers on every response:
-  - a strict `Content-Security-Policy`: scripts from the app only, no `eval`, inline styles allowed, images from `'self'`/`https:`/`data:`/`blob:`, `frame-ancestors 'self'`;
-  - `X-Frame-Options: SAMEORIGIN` and `X-Content-Type-Options: nosniff`;
+- Every backend now sends browser security headers on every response. This covers Spring MVC, WebFlux, Micronaut, Quarkus, Helidon MP, TypeScript, Python and .NET. The defaults:
+  - a baseline `Content-Security-Policy`: `object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'`;
+  - `X-Content-Type-Options: nosniff`;
   - `Referrer-Policy: strict-origin-when-cross-origin`;
-  - a `Permissions-Policy` that turns off the camera, microphone, geolocation, payment, USB and motion sensors;
-  - `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-site`.
+  - a `Permissions-Policy`: camera, microphone and geolocation for the app itself only (so `@PhotoCapture` and voice input keep working); payment, USB and motion sensors for nobody;
+  - `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
 
-  This covers Spring MVC, WebFlux, Micronaut, Quarkus, Helidon MP, TypeScript, Python and .NET. A header the application sets itself (Spring Security, a controller) wins.
-- **Action needed if your UI loads anything from another origin.** Add those origins, or the browser blocks them. Examples: a REST source in direct mode, an identity provider's adapter, the Redwood renderer's Oracle CDN, or WebAssembly for offline SQLite (`'wasm-unsafe-eval'`). Use `mateu.security-headers.script-src`, `.connect-src`, `.style-src`, `.font-src`, `.img-src` or `.frame-src`. To roll the policy out first, set `mateu.security-headers.csp-report-only=true`. To replace it, set `mateu.security-headers.content-security-policy`.
-- Each header can be configured or blanked. `mateu.security-headers.enabled=false` turns them all off. Outside Java, use `MATEU_SECURITY_HEADERS_<KEY>`, `securityHeaders` (TypeScript), `security_headers=` (Python) or `MateuOptions.SecurityHeaders` (.NET).
+  These defaults break no Mateu feature: federated remotes, REST sources in direct mode, the Redwood renderer and identity providers keep working. A header the application sets itself (Spring Security, a controller) wins.
+- **The strict policy is one property away.** `mateu.security-headers.strict-csp=true` allows scripts and connections only from the app, forbids `eval`, and allows inline styles. Under it, list what the UI loads from elsewhere with `mateu.security-headers.script-src`, `.connect-src`, `.style-src`, `.font-src`, `.img-src` or `.frame-src`. `csp-report-only=true` rolls a policy out first, and `content-security-policy` replaces it entirely.
+- Each header can be configured or blanked. `X-Frame-Options` and `Cross-Origin-Resource-Policy` are available but not sent by default. `mateu.security-headers.enabled=false` turns all the headers off. Outside Java, use `MATEU_SECURITY_HEADERS_<KEY>`, `securityHeaders` (TypeScript), `security_headers=` (Python) or `MateuOptions.SecurityHeaders` (.NET).
+
 ### Fixed — a page whose collaborator holds an unbuildable library object renders again
 
 - Looking for nested forms' actions now walks below the view (3.0.25), and it instantiated every

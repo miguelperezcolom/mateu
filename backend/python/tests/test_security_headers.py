@@ -20,7 +20,7 @@ from mateu_ui.uidl import title, ui  # noqa: E402
 
 MODULE = sys.modules[__name__]
 
-JAVA_DEFAULT_CSP = (
+JAVA_STRICT_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:;"
     " font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none';"
     " base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
@@ -35,16 +35,21 @@ class HeadersProbe:
 
 def test_defaults_match_java():
     h = security_headers()
-    assert h["Content-Security-Policy"] == JAVA_DEFAULT_CSP
+    assert h["Content-Security-Policy"] == "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
     assert h["X-Content-Type-Options"] == "nosniff"
     assert h["Referrer-Policy"] == "strict-origin-when-cross-origin"
-    assert h["Cross-Origin-Opener-Policy"] == "same-origin"
-    assert h["Cross-Origin-Resource-Policy"] == "same-site"
-    assert h["X-Frame-Options"] == "SAMEORIGIN"
+    assert h["Cross-Origin-Opener-Policy"] == "same-origin-allow-popups"
+    assert "Cross-Origin-Resource-Policy" not in h
+    assert "X-Frame-Options" not in h
+    assert "camera=(self)" in h["Permissions-Policy"]
+
+
+def test_strict_policy_on_request():
+    assert security_headers({"strict-csp": "true"})["Content-Security-Policy"] == JAVA_STRICT_CSP
 
 
 def test_configurable():
-    h = security_headers(from_env({"MATEU_SECURITY_HEADERS_CONNECT_SRC": "https://api.example.com", "MATEU_SECURITY_HEADERS_FRAME_OPTIONS": ""}))
+    h = security_headers({"strict-csp": "true", **from_env({"MATEU_SECURITY_HEADERS_CONNECT_SRC": "https://api.example.com", "MATEU_SECURITY_HEADERS_FRAME_OPTIONS": ""})})
     assert "connect-src 'self' https://api.example.com;" in h["Content-Security-Policy"]
     assert "X-Frame-Options" not in h
     assert security_headers({"enabled": "false"}) == {}
@@ -52,7 +57,7 @@ def test_configurable():
 
 def test_every_response_carries_them():
     app = FastAPI()
-    add_mateu(app, MODULE, security_headers={"script-src": "https://kc.example.com"})
+    add_mateu(app, MODULE, security_headers={"strict-csp": "true", "script-src": "https://kc.example.com"})
 
     @app.get("/own")
     def own():
@@ -64,4 +69,4 @@ def test_every_response_carries_them():
     assert api.headers["x-content-type-options"] == "nosniff"
     own_rs = c.get("/own")
     assert own_rs.headers["x-frame-options"] == "DENY"  # the app's own header wins
-    assert own_rs.headers["permissions-policy"].startswith("camera=()")
+    assert own_rs.headers["permissions-policy"].startswith("camera=(self)")
