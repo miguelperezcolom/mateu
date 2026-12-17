@@ -25,7 +25,7 @@
 #   --only-wait        only wait for the registries; exit 0 when some target is servable, else 3
 #   --available-out F  write the servable targets (space-separated) to F
 #
-# Needs: JDK 21 + Maven (Java targets), .NET SDK 10 (dotnet), Python >= 3.11 (python; or $PYTHON),
+# Needs: JDK 21 + Maven (Java targets; micronaut needs JDK 25: Micronaut 5's Maven plugin is built for it), .NET SDK 10 (dotnet), Python >= 3.11 (python; or $PYTHON),
 # Node >= 20 and the Playwright Chromium (`cd e2e && npx playwright install chromium`).
 #
 # Exit codes: 0 every target passed · 1 a target failed · 2 usage · 3 no failure, but some target
@@ -217,6 +217,9 @@ start() {
 
 # The code flavours carry the Product CRUD; yaml/static carry a read-only listing over sample data.
 crud_of() { case $1 in yaml|static) ;; *) echo --crud ;; esac; }
+# home_of <target>: the Quarkus starter (the quarkus.io blog sample) opens on Hello, not on the
+# default sample's Home with its "Browse products" call to action.
+home_of() { case $1 in quarkus) echo hello ;; *) echo products ;; esac; }
 
 run_target() {
   local t=$1 p=$2 dir=$WORK/$1 logs=$WORK/logs/$1
@@ -246,7 +249,7 @@ run_target() {
     kill "$pid" 2>/dev/null; return 1
   fi
   phase=probe;    log "$t: browser probe ($url)"
-  (cd "$E2E_DIR" && node first-hour-probe.mjs --url "$url" $(crud_of "$t") --shot "$logs/failure.png") >"$logs/$phase.log" 2>&1
+  (cd "$E2E_DIR" && node first-hour-probe.mjs --url "$url" $(crud_of "$t") --home "$(home_of "$t")" --shot "$logs/failure.png") >"$logs/$phase.log" 2>&1
   local rc=$?
   sed 's/^/      /' "$logs/$phase.log"
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null

@@ -102,11 +102,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # JDK 21 for every target: Maven builds the Java projects, and the static bundle and the
-      # archetype run through Maven too (the archetype's Groovy needs a JDK <= 25).
+      # JDK 21 for every target but micronaut: Maven builds the Java projects, and the static bundle
+      # and the archetype run through Maven too (the archetype's Groovy needs a JDK <= 25). The
+      # Micronaut starter is on Micronaut 5, whose Maven plugin is compiled for Java 25 (class file
+      # 69): on 21 its build stops with UnsupportedClassVersionError before compiling anything.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          java-version: 21
+          java-version: ${{ matrix.target == 'micronaut' && '25' || '21' }}
           distribution: temurin
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
