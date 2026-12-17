@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { modifiersMatch } from '@rn/core/keyShortcuts'
 import { Button, Checkbox, IconButton, Label, Select, Text, TextInput, VisuallyHidden } from '@kit'
 import { cellText as listingCellText } from '@rn/renderer/cellText'
+import { isFreeMap, mapCellText } from '@rn/core/mapCellText'
 import { cellTone } from '@rn/renderer/crudListing'
 import { labelVariantOf } from '../looks'
 import { PlusIcon, TrashIcon } from '@kit/icons'
@@ -55,6 +56,8 @@ export function gridColumnsOf(columns: unknown, rows: Dict[]): Column[] {
 const plainText = (v: unknown, c?: Column): string => {
   if (v === null || v === undefined) return ''
   if (typeof v === 'boolean') return v ? tx('yes') : tx('no')
+  // a free-form map (a row record's Map<String, String>) reads as its entries
+  if (isFreeMap(v)) return mapCellText(v)
   if (typeof v === 'object' && ('message' in (v as Dict) || 'value' in (v as Dict))) return listingCellText(v, c?.valueLabels, c)
   if (typeof v === 'object') return String((v as Dict)['label'] ?? (v as Dict)['name'] ?? JSON.stringify(v))
   return listingCellText(v, c?.valueLabels, c)

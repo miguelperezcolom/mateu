@@ -20,6 +20,8 @@ import java.util.stream.Stream;
 
 public class ActionMapper {
 
+  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ActionMapper.class);
+
   public static List<ActionDto> mapActions(Object serverSideObject, HttpRequest httpRequest) {
     return createActions(serverSideObject, httpRequest).stream()
         .map(ActionMapper::mapAction)
@@ -332,8 +334,22 @@ public class ActionMapper {
                 if (nestedForm == null) {
                   return;
                 }
-              } else {
+              } else if (depth == 0) {
                 nestedForm = getValueOrNewInstance(field, serverSideObject, httpRequest);
+              } else {
+                // below the view, a null field whose type cannot be built (a library object the
+                // view's collaborator holds, with a constructor that refuses its defaults) is not
+                // a nested form: skip it rather than fail the whole page
+                try {
+                  nestedForm = getValueOrNewInstance(field, serverSideObject, httpRequest);
+                } catch (RuntimeException e) {
+                  log.debug(
+                      "Not a nested form: {}.{} cannot be built ({})",
+                      field.getDeclaringClass().getName(),
+                      field.getName(),
+                      e.toString());
+                  return;
+                }
               }
 
               if (nestedForm instanceof ActionSupplier hasActions) {

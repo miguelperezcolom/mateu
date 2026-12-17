@@ -49,6 +49,8 @@ object GridTables {
         val raw = when {
             value.isMissingNode || value.isNull -> return ""
             value.isValueNode -> value.asText()
+            // a free-form map (a row record's Map<String, String>) reads as its entries
+            isFreeMap(value) && dataType != "money" && stereotype != "money" -> return mapCellText(value)
             value.has("label") -> return value.text("label")
             value.has("text") -> return value.text("text")
             MoneyValues.isAmount(value) -> return MoneyValues.text(value)
@@ -60,6 +62,28 @@ object GridTables {
             else -> DateValues.cellText(raw, dataType)
         }
     }
+
+    /**
+     * A free-form map (a web component's attributes) reads "value: 4, max: 5"; a structured value (an
+     * option {value, label}, a status {type, message}, an amount {currency, value, locale}) is not one;
+     * an empty map reads as nothing. PINNED COPY of libs/mateu/.../columnRenderers/mapCellText.ts.
+     */
+    private val MAP_STRUCTURED_KEYS = setOf("value", "label", "text", "message", "name", "type", "currency", "locale")
+
+    fun isFreeMap(value: JsonNode): Boolean {
+        if (!value.isObject) return false
+        val keys = value.fieldNames().asSequence().toList()
+        return keys.isEmpty() || keys.any { it !in MAP_STRUCTURED_KEYS }
+    }
+
+    fun mapCellText(value: JsonNode): String =
+        value.fields().asSequence().joinToString(", ") { (k, v) ->
+            "$k: " + when {
+                v.isNull || v.isMissingNode -> ""
+                v.isValueNode -> v.asText()
+                else -> v.toString()
+            }
+        }
 
     private val NUMBER_TYPES = setOf("integer", "int", "long", "number", "double", "float", "decimal", "BigDecimal")
 

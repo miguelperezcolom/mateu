@@ -8,6 +8,21 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — a page whose collaborator holds an unbuildable library object renders again
+
+- Looking for nested forms' actions now walks below the view (3.0.25), and it instantiated every
+  null field it met — including the internals of a library object a view's collaborator holds. One
+  whose constructor refuses its defaults (a JSON-schema validator's `SchemaContext`: "Dialect must
+  not be null") failed the whole page with "Something went wrong". Below the view, a null field
+  that cannot be built is not a nested form: it is skipped.
+
+### Fixed — a map in a grid cell reads as its entries
+
+- A `Map<String, String>` on a row record (a list of records shown as a grid) showed
+  `[object Object]`. It now reads `value: 4, max: 5` (an empty map, nothing) on every renderer:
+  Vaadin and Aura, Primer, SAP Fiori and SLDS, Redwood, the phone app and the IntelliJ plugin.
+  Options, statuses and amounts keep their own reading.
+
 ### Added — a documented secure development lifecycle
 
 - New page [Secure development lifecycle](https://mateu.io/reference/secure-development-lifecycle/):

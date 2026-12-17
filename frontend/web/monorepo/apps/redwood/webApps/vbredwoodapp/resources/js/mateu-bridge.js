@@ -10080,7 +10080,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               const def = { headerText: c.label || c.id, field: c.id }
               if (c.dataType === 'status') def.template = 'cellStatusBadge'
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
-              if (!def.template && labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX
+              if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
               return def
             })
           if (rowEditable) {
@@ -11816,7 +11816,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (layout === 'list') return { ...out, cards }
     const row = raw[picked] || null
     const detail = row ? columns.map((c) => {
-      const shown = labelColumn(c) ? valueLabelOf(c, row[c.id]) : row[c.id]
+      const shown = labelColumn(c) || isFreeMap(row[c.id]) ? valueLabelOf(c, row[c.id]) : row[c.id]
       return { label: c.label || c.id, value: shown == null ? '' : String(typeof shown === 'object' ? (shown.value ?? shown.message ?? '') : shown) }
     }) : []
     return { ...out, cards, hasDetail: true, detail, layoutClass: 'mateu-nested-md' }
@@ -12869,7 +12869,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const text = (v) => (v == null ? '' : typeof v === 'object' ? String(v.value ?? v.message ?? v.label ?? '') : String(v))
     const imageCol = columns.find((c) => c.stereotype === 'image')
     const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
-    const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
+    const cellOf = (row, c) => text(labelColumn(c, rows) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
     const asCards = md.gridLayout === 'cards' || !!md.showCards
     // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
     const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
@@ -12891,7 +12891,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         __target: external ? '_blank' : '', __rel: external ? 'noopener noreferrer' : '' }
     })
     const tableColumns = asCards ? [] : columns.map((c, i) => {
-      const field = labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id
+      const field = labelColumn(c, rows) ? c.id + LABEL_CELL_SUFFIX : c.id
       // its first page only, as it came: no sorting (a header arrow that sorted nothing)
       const def = { headerText: c.label || c.id, field, id: c.id, sortable: 'disabled' }
       if (c.stereotype === 'image') def.template = 'cellNestedImage'
@@ -13246,7 +13246,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         def.template = 'cellClip'
       }
       // an enum is read by its label («In house», not IN_HOUSE): the cell reads <id>__labelCell
-      if (!def.template && labelColumn(c)) {
+      if (!def.template && labelColumn(c, content)) {
         def.field = c.id + LABEL_CELL_SUFFIX
       }
       // column WIDTH. A DECLARED width (@ColumnWidth: width + flexGrow "0" + tooltipPath on the
@@ -14204,6 +14204,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** What a cell shows for a raw value: the column's label for it, or the value itself. */
   function valueLabelOf(c, value) {
+    if (isFreeMap(value) && !isMoneyColumn(c)) return mapCellText(value)
     // an amount of money reads formatted: "89.50" in the UI's locale, an Amount in its own ("€89.50")
     if (isMoneyColumn(c) && value != null && value !== '') return moneyText(value)
     // a TOTALLED number column (@Aggregate) reads like its total and subtotals (1,122 beside 5,432)
@@ -14236,15 +14237,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const isTotalledNumberColumn = (c) => !!c && !!c.aggregate && ['integer', 'number', 'double', 'decimal', 'long', 'float'].indexOf(c.dataType) >= 0
 
-  function labelColumn(c) {
-    return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c))) && !c.editable
+  function labelColumn(c, rows) {
+    return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+        // a column of free-form maps (a row record's Map<String, String>) reads as their entries
+        || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
       && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
+  }
+
+  /**
+   * A free-form map (a row record's Map<String, String> — a web component's attributes) reads as its
+   * entries, "value: 4, max: 5", not "[object Object]". A structured value (an option {value, label},
+   * a status {type, message}, an amount {currency, value, locale}) is not one. An empty map reads as
+   * nothing. PINNED COPY of libs/mateu/.../columnRenderers/mapCellText.ts: keep the rule the same.
+   */
+  const MAP_STRUCTURED_KEYS = new Set(['value', 'label', 'text', 'message', 'name', 'type', 'currency', 'locale'])
+  function isFreeMap(v) {
+    if (v === null || typeof v !== 'object' || Array.isArray(v)) return false
+    const keys = Object.keys(v)
+    return keys.length === 0 || keys.some((k) => !MAP_STRUCTURED_KEYS.has(k))
+  }
+  function mapCellText(v) {
+    return Object.entries(v).map(([k, x]) => `${k}: ${x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(', ')
   }
 
   /** Each column with labels gets <id>__labelCell = the text the cell paints (VB
    *  CSP: the template cannot look up a map). The row stays intact. */
   function labelCellRows(rows, columns) {
-    const cols = (columns || []).map((c) => c.metadata || c).filter(labelColumn)
+    const cols = (columns || []).map((c) => c.metadata || c).filter((c) => labelColumn(c, rows))
     if (!cols.length) return rows
     return rows.map((row) => {
       const out = { ...row }

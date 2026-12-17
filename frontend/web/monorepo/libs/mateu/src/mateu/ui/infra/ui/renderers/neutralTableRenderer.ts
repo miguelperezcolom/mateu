@@ -2,6 +2,7 @@ import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideCompone
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { html, nothing } from "lit";
 import { uuidAwareText } from "@infra/ui/uuidCell.ts";
+import { isFreeMap, mapCellText } from "@infra/ui/renderers/columnRenderers/mapCellText.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 
@@ -31,6 +32,8 @@ export const cellText = (row: any, colId: string, money = false): string => {
     if (v == null) return ''
     // an amount of money (an Amount in its own locale/currency, a number declared money)
     if (money && v !== '') return formatMoneyValue(v)
+    // a free-form map (a row record's Map<String, String>) reads as its entries
+    if (isFreeMap(v)) return mapCellText(v)
     if (typeof v === 'object') return v.text ?? v.label ?? v.value ?? ''
     return String(v)
 }
