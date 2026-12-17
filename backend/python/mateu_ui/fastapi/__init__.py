@@ -250,6 +250,7 @@ def add_mateu(
     progress_reattach_grace_seconds: float | None = None,
     inbox_store: Any | None = None,
     sign_in: Sequence[Any] | None = None,
+    bff_session_store: Any | None = None,
     login_on_start: bool | None = None,
     logout_url: str | None = None,
     forwarded_prefix_trusted: bool | None = None,
@@ -338,6 +339,9 @@ def add_mateu(
       formatting) use it instead of the browser's ``Accept-Language``; the app's own
       ``Translator.locale()`` still wins. Default: the ``MATEU_LOCALE`` env var; unset = the browser
       decides. An invalid value is ignored with a warning. Java: ``mateu.locale``.
+    - ``bff_session_store`` — where a ``bff`` sign-in provider keeps its sessions
+      (``mateu_ui.core.bff_auth.BffSessionStore``). Default: this process's memory — with several
+      instances, pass a store they share. Java: a ``BffSessionStore`` bean.
     - ``public_base_path`` — the prefix a reverse proxy strips in front of the app (``"/crm"``: the
       proxy serves it at ``https://host/crm/`` and forwards ``/x``), so the served page writes its
       assets, its API base and its PWA links under it. Default: the ``MATEU_PUBLIC_BASE_PATH`` env
@@ -717,6 +721,36 @@ def add_mateu(
         lambda: handler.mapper.identity_provider() if handler.mapper.identity_provider else None,
     )
     app.add_api_route(f"{prefix}/mateu/v3/sync", sync, methods=["POST"])
+    # The server half of a bff sign-in provider (mateu_ui.core.bff_auth), at the ROOT like uploads.
+    from mateu_ui.core import bff_auth
+
+    bff_endpoint = bff_auth.BffAuthEndpoint(store=bff_session_store)
+    bff_trusted = (
+        ui_page.forwarded_prefix_trusted_from_env() if forwarded_prefix_trusted is None else forwarded_prefix_trusted
+    )
+
+    def bff_route(op: str, request: Request) -> Response:
+        answer = bff_endpoint.handle(
+            op,
+            bff_auth.BffRequest(
+                method=request.method,
+                query=request.query_params.get,
+                header=request.headers.get,
+                scheme=request.url.scheme,
+                base=public_base.of(
+                    request.scope.get("root_path"),
+                    public_base_path
+                    or (request.headers.get(ui_page.FORWARDED_PREFIX_HEADER) if bff_trusted else None),
+                ),
+                trust_forwarded=bool(bff_trusted),
+            ),
+        )
+        response = Response(content=answer.body, status_code=answer.status, headers=answer.headers)
+        for c in answer.cookies:
+            response.headers.append("set-cookie", c)
+        return response
+
+    app.add_api_route(f"{bff_auth.PATH}/{{op:path}}", bff_route, methods=["GET", "POST"])
 
     # Streamed actions: one text/event-stream "data:" event per increment, at the same
     # /mateu/v3/sse/{route} the Java adapters serve. The app-level `_live-updates` action is the

@@ -33,8 +33,8 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <ol>
  *   <li>the settings: {@code mateu.auth.providers=acme,github} (display order) with {@code
- *       mateu.auth.providers.<id>.type|label|icon|issuer|client-id|scopes|audience|url|platforms|
- *       continue-param|tenant};
+ *       mateu.auth.providers.<id>.type|label|icon|issuer|client-id|client-secret|scopes|audience|url|
+ *       platforms|continue-param|tenant} ({@code client-secret}: bff only, never on the wire);
  *   <li>the {@link SignInProvidersSupplier} beans;
  *   <li>the single provider of before ({@code mateu.mobile.oidc.issuer|client-id|scopes} /
  *       {@code @MobileApp(oidcIssuer, oidcClientId, scopes)}), as provider {@code default}.
@@ -127,7 +127,29 @@ public final class SignInProviders {
       String url,
       List<String> platforms,
       Boolean continueParam,
-      String tenant) {}
+      String tenant,
+      // bff only, read from the server's settings and never written to the wire
+      String clientSecret) {}
+
+  /** Where the bff endpoints live, under the app's public base ({@code BffAuthEndpoint}). */
+  public static final String BFF_PATH = "/mateu/auth/bff";
+
+  /**
+   * A {@code bff} provider as the server needs it: the confidential client Mateu's own server runs
+   * against the identity provider ({@code BffAuthEndpoint}). Never serialised.
+   */
+  public record BffProvider(
+      String id,
+      String issuer,
+      String clientId,
+      String clientSecret,
+      List<String> scopes,
+      String audience) {
+    @Override
+    public String toString() {
+      return "BffProvider[" + id + ", " + issuer + ", " + clientId + "]";
+    }
+  }
 
   /** Providers declared in code, with the two block-level members a supplier may answer. */
   record Supplied(List<SignInProvider> providers, Boolean loginOnStart, String logoutUrl) {
@@ -262,21 +284,98 @@ public final class SignInProviders {
         .replace(">", "&gt;");
   }
 
+  /** The declared inputs: the settings', else the code's, else the provider of before. */
+  static List<Input> inputs(
+      Function<String, String> settings, Supplied supplied, MobileApp declared) {
+    var ids = split(settings.apply(PROVIDERS));
+    if (!ids.isEmpty()) {
+      return ids.stream().map(id -> fromSettings(id, settings)).toList();
+    }
+    if (!supplied.providers().isEmpty()) {
+      // a secret never lives in code: a bff provider declared in code reads it from the settings
+      return supplied.providers().stream()
+          .map(SignInProviders::fromCode)
+          .map(
+              in ->
+                  in.id() == null
+                      ? in
+                      : withSecret(
+                          in, blank(settings.apply(PROVIDERS + "." + in.id() + ".client-secret"))))
+          .toList();
+    }
+    var legacy = legacy(settings, declared);
+    return legacy == null ? List.of() : List.of(legacy);
+  }
+
+  private static Input withSecret(Input in, String secret) {
+    return new Input(
+        in.id(),
+        in.type(),
+        in.label(),
+        in.icon(),
+        in.issuer(),
+        in.clientId(),
+        in.scopes(),
+        in.audience(),
+        in.url(),
+        in.platforms(),
+        in.continueParam(),
+        in.tenant(),
+        secret);
+  }
+
+  /** The {@code bff} provider {@code id} the server runs, or null when there is no usable one. */
+  public static BffProvider bffProvider(String id) {
+    return bffProvider(id, MateuSettings::get, supplied());
+  }
+
+  static BffProvider bffProvider(String id, Function<String, String> settings, Supplied supplied) {
+    if (id == null) {
+      return null;
+    }
+    for (var in : inputs(settings, supplied, null)) {
+      if (!id.equals(in.id())) continue;
+      var wire = resolve(in, message -> {});
+      if (wire == null || !"bff".equals(wire.get("type"))) {
+        return null;
+      }
+      var preset = PRESETS.get(id.toLowerCase(Locale.ROOT));
+      var scopes = in.scopes() == null ? List.<String>of() : clean(in.scopes());
+      return new BffProvider(
+          id,
+          issuerOf(in, preset),
+          blank(in.clientId()),
+          blank(in.clientSecret()),
+          scopes.isEmpty() ? DEFAULT_SCOPES : scopes,
+          blank(in.audience()));
+    }
+    return null;
+  }
+
+  /** The issuer given, else the preset's (Microsoft's by tenant). */
+  private static String issuerOf(Input in, Preset preset) {
+    var issuer = blank(in.issuer());
+    if (issuer == null && preset != null) {
+      issuer = preset.issuer();
+      // Microsoft: the issuer is the tenant's (organizations, consumers, a tenant id…);
+      // "microsoft" defaults to the multi-tenant "common", "entra" needs its tenant
+      var tenant = blank(in.tenant());
+      var lower = in.id().toLowerCase(Locale.ROOT);
+      if (lower.equals("microsoft")) {
+        issuer = String.format(MICROSOFT_ISSUER, tenant != null ? tenant : "common");
+      } else if (lower.equals("entra") && tenant != null) {
+        issuer = String.format(MICROSOFT_ISSUER, tenant);
+      }
+    }
+    return issuer;
+  }
+
   static List<Map<String, Object>> providers(
       Function<String, String> settings,
       Supplied supplied,
       MobileApp declared,
       Consumer<String> warn) {
-    List<Input> inputs;
-    var ids = split(settings.apply(PROVIDERS));
-    if (!ids.isEmpty()) {
-      inputs = ids.stream().map(id -> fromSettings(id, settings)).toList();
-    } else if (!supplied.providers().isEmpty()) {
-      inputs = supplied.providers().stream().map(SignInProviders::fromCode).toList();
-    } else {
-      var legacy = legacy(settings, declared);
-      inputs = legacy == null ? List.of() : List.of(legacy);
-    }
+    var inputs = inputs(settings, supplied, declared);
     var out = new ArrayList<Map<String, Object>>();
     var seen = new LinkedHashSet<String>();
     for (var input : inputs) {
@@ -310,13 +409,13 @@ public final class SignInProviders {
     }
     type = type.toLowerCase(Locale.ROOT);
     var key = PROVIDERS + "." + id;
-    if (!type.equals("oidc") && !type.equals("redirect")) {
+    if (!type.equals("oidc") && !type.equals("redirect") && !type.equals("bff")) {
       warn.accept(
           "Sign-in provider '"
               + id
               + "' is skipped: its type '"
               + type
-              + "' is neither oidc nor redirect ("
+              + "' is not oidc, redirect or bff ("
               + key
               + ".type).");
       return null;
@@ -328,20 +427,48 @@ public final class SignInProviders {
     p.put("label", label != null ? label : preset != null ? preset.label() : humanize(id));
     p.put("icon", icon(in.icon(), preset, id, warn));
     var platforms = platforms(in.platforms(), id, warn);
-    if (type.equals("oidc")) {
-      var issuer = blank(in.issuer());
-      if (issuer == null && preset != null) {
-        issuer = preset.issuer();
-        // Microsoft: the issuer is the tenant's (organizations, consumers, a tenant id…);
-        // "microsoft" defaults to the multi-tenant "common", "entra" needs its tenant
-        var tenant = blank(in.tenant());
-        var lower = id.toLowerCase(Locale.ROOT);
-        if (lower.equals("microsoft")) {
-          issuer = String.format(MICROSOFT_ISSUER, tenant != null ? tenant : "common");
-        } else if (lower.equals("entra") && tenant != null) {
-          issuer = String.format(MICROSOFT_ISSUER, tenant);
-        }
+    if (type.equals("bff")) {
+      // Mateu's own server is the OIDC client (BffAuthEndpoint): the wire names only where the
+      // browser goes — the issuer, the client and above all its secret stay on the server
+      var issuer = issuerOf(in, preset);
+      if (issuer == null || blank(in.clientId()) == null || blank(in.clientSecret()) == null) {
+        warn.accept(
+            "Sign-in provider '"
+                + id
+                + "' is skipped: a bff provider needs an issuer, a client id and a client secret ("
+                + key
+                + ".issuer, "
+                + key
+                + ".client-id, "
+                + key
+                + ".client-secret — the secret in the server's settings only).");
+        return null;
       }
+      if (!HTTP_URL.matcher(issuer).matches()) {
+        warn.accept(
+            "Sign-in provider '"
+                + id
+                + "' is skipped: its issuer must be an http(s) URL ("
+                + key
+                + ".issuer).");
+        return null;
+      }
+      if (url != null && !PATH_URL.matcher(url).matches()) {
+        warn.accept(
+            "Sign-in provider '"
+                + id
+                + "' is skipped: a bff url must be a path of this site ("
+                + key
+                + ".url).");
+        return null;
+      }
+      p.put("url", url != null ? url : BFF_PATH + "/" + id + "/login");
+      // an HttpOnly cookie of the web origin: never a token a native app could hold
+      p.put("platforms", WEB_ONLY);
+      return p;
+    }
+    if (type.equals("oidc")) {
+      var issuer = issuerOf(in, preset);
       var clientId = blank(in.clientId());
       if (issuer == null || clientId == null) {
         warn.accept(
@@ -419,7 +546,8 @@ public final class SignInProviders {
         s.apply("url"),
         platforms == null ? null : split(platforms),
         continueParam == null ? null : !"false".equalsIgnoreCase(continueParam),
-        s.apply("tenant"));
+        s.apply("tenant"),
+        s.apply("client-secret"));
   }
 
   static Input fromCode(SignInProvider p) {
@@ -435,6 +563,7 @@ public final class SignInProviders {
         p.url(),
         p.platforms() == null ? null : p.platforms().stream().map(SignInPlatform::name).toList(),
         p.continueParam(),
+        null,
         null);
   }
 
@@ -472,6 +601,7 @@ public final class SignInProviders {
         null,
         null,
         NATIVE_ONLY,
+        null,
         null,
         null);
   }

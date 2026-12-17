@@ -17,13 +17,14 @@ import lombok.Builder;
  * issuer or url (the presets of the sign-in guide).
  *
  * @param id a stable identifier ({@code acme}, {@code google}); also selects the preset
- * @param type {@code oidc} or {@code redirect}; null → the preset's, else oidc (redirect when a url
- *     is given)
+ * @param type {@code oidc}, {@code redirect} or {@code bff}; null → the preset's, else oidc
+ *     (redirect when a url is given)
  * @param label the text of its button ("Acme SSO"); null → the preset's, else the id
  * @param icon a brand token ({@code google|microsoft|apple|github|facebook|x|linkedin|gitlab|okta|
  *     auth0|keycloak|key}); null → the preset's, else {@code key}
  * @param issuer the OpenID Connect issuer (oidc)
- * @param clientId the public client id at that issuer (oidc)
+ * @param clientId the public client id at that issuer (oidc), or the confidential one Mateu's
+ *     server uses (bff, whose secret is read from {@code mateu.auth.providers.<id>.client-secret})
  * @param scopes the scopes to ask for (oidc); null or empty → {@code openid profile}
  * @param audience the API audience to ask for, when the provider needs one (oidc, e.g. Auth0)
  * @param url where the browser is sent (redirect): a same-origin path or an absolute http(s) URL;
@@ -62,6 +63,16 @@ public record SignInProvider(
   public static SignInProvider redirect(String id, String label, String url) {
     return new SignInProvider(
         id, SignInProviderType.redirect, label, null, null, null, null, null, url, null, null);
+  }
+
+  /**
+   * A provider whose OpenID Connect client is Mateu's own server (since 3.1): the refresh token
+   * stays on the server, the browser gets short-lived access tokens in memory. The client secret is
+   * never declared in code: it is read from {@code mateu.auth.providers.<id>.client-secret}.
+   */
+  public static SignInProvider bff(String id, String label, String issuer, String clientId) {
+    return new SignInProvider(
+        id, SignInProviderType.bff, label, null, issuer, clientId, null, null, null, null, null);
   }
 
   /** A well-known provider by id ({@code google}, {@code github}…), the rest from its preset. */

@@ -275,3 +275,11 @@ def test_concurrent_requests_never_see_each_others_identity():
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(one, roles))
     assert results == [r == "hr" for r in roles]
+
+
+def test_the_bff_endpoints_are_routed_and_every_set_cookie_written():
+    c = client()
+    res = c.post("/mateu/auth/bff/refresh", headers={"X-Mateu-Bff": "1"})
+    assert res.status_code == 401
+    assert res.headers.get_list("set-cookie") == ["mateu_bff=; Path=/mateu/auth/bff; HttpOnly; SameSite=Strict; Max-Age=0"]
+    assert c.get("/mateu/auth/bff/nope/login", follow_redirects=False).status_code == 404

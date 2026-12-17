@@ -47,6 +47,11 @@ class AdapterParityTest {
   }
 
   @Test
+  void runsTheBffSignInFlow() throws Exception {
+    contract.runsTheBffSignInFlow();
+  }
+
+  @Test
   void refusesARestrictedActionToAnAnonymousCaller() {
     contract.refusesARestrictedActionToAnAnonymousCaller();
   }
