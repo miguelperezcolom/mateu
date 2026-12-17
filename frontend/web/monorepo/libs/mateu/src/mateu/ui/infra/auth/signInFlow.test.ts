@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAuthToken, resetAuthTokenConfig, setAuthToken } from '@infra/http/authToken.ts'
-import { readAuthSession, readPendingSignIn, writeAuthSession, writePendingSignIn } from './authSession'
+import { readAuthSession, readPendingSignIn, resetAuthSessionMemory, writeAuthSession, writePendingSignIn } from './authSession'
 import { bootSignIn, reauthenticate, refresh, resetSignInFlow, setSignInEnv, signOut, SignInEnv } from './signInFlow'
 import { parseSignInConfig, SignInConfig } from './signInConfig'
 
@@ -46,6 +46,8 @@ beforeEach(() => {
 afterEach(() => {
     resetSignInFlow()
     setAuthToken(null) // the token cookie outlives a test in jsdom
+    writeAuthSession(null)
+    resetAuthSessionMemory()
     resetAuthTokenConfig()
     localStorage.clear()
     sessionStorage.clear()
@@ -197,5 +199,80 @@ describe('the built-in sign-in', () => {
         expect(env.assign).toHaveBeenLastCalledWith('https://app.example/logout')
         await signOut(parseSignInConfig({ providers: [github] })!, '')
         expect(env.assign).toHaveBeenLastCalledWith('https://app.example/')
+    })
+})
+
+describe('a bff provider (the server keeps the refresh token behind an HttpOnly cookie)', () => {
+    const bff = { id: 'sso', type: 'bff', label: 'Company SSO', url: '/mateu/auth/bff/sso/login' }
+    let refreshAnswer: () => Response
+    const calls: { url: string, init?: RequestInit }[] = []
+
+    beforeEach(() => {
+        calls.length = 0
+        refreshAnswer = () => json({ accessToken: 'bff-access-1', expiresIn: 300, provider: 'sso' })
+        env.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
+            calls.push({ url, init })
+            if (url === 'https://app.example/mateu/auth/bff/refresh') return refreshAnswer()
+            if (url === 'https://app.example/mateu/auth/bff/logout') return json({ endSessionUrl: 'https://idp.example/logout?x=1' })
+            return json({}, 404)
+        })
+    })
+
+    it('boot asks the server for a token with the cookie and keeps it only in memory', async () => {
+        expect(await bootSignIn(config(bff), '')).toBe(true)
+        expect(getAuthToken()).toBe('bff-access-1')
+        expect(calls[0].init).toMatchObject({ method: 'POST', credentials: 'include' })
+        expect((calls[0].init!.headers as Record<string, string>)['X-Mateu-Bff']).toBe('1')
+        expect(readAuthSession()).toMatchObject({ providerId: 'sso', kind: 'bff' })
+        // nothing a script could read later: no token in any storage or cookie
+        expect(JSON.stringify({ ...localStorage })).not.toContain('bff-access-1')
+        expect(JSON.stringify({ ...sessionStorage })).not.toContain('bff-access-1')
+        expect(document.cookie).not.toContain('bff-access-1')
+        expect(env.assign).not.toHaveBeenCalled()
+    })
+
+    it('no session (the refresh is refused): straight to the server login, coming back here', async () => {
+        refreshAnswer = () => json({ error: 'no session' }, 401)
+        expect(await bootSignIn(config(bff), '')).toBe(false)
+        const url = new URL(env.assign.mock.calls[0][0])
+        expect(url.origin + url.pathname).toBe('https://app.example/mateu/auth/bff/sso/login')
+        expect(url.searchParams.get('returnTo')).toBe(href)
+        expect(getAuthToken()).toBeNull()
+    })
+
+    it('an error the server callback came back with shows the chooser, never loops', async () => {
+        href = 'https://app.example/orders?mateu_auth_error=access_denied'
+        env.choose.mockResolvedValueOnce(null)
+        expect(await bootSignIn(config(bff), '')).toBe(false)
+        expect(env.choose).toHaveBeenCalledTimes(1)
+        expect(env.assign).not.toHaveBeenCalled()
+        expect(href).toBe('https://app.example/orders')
+    })
+
+    it('a 401 is answered by a bff refresh and the request is retried', async () => {
+        writeAuthSession({ providerId: 'sso', kind: 'bff' })
+        const retried = await new Promise<boolean>((resolve) =>
+            reauthenticate({ retry: () => resolve(true), giveUp: () => resolve(false) }, config(bff), ''))
+        expect(retried).toBe(true)
+        expect(getAuthToken()).toBe('bff-access-1')
+    })
+
+    it('a login url on another origin is refused (the session cookie is this origin\'s)', async () => {
+        refreshAnswer = () => json({}, 401)
+        const foreign = { ...bff, url: 'https://evil.example/mateu/auth/bff/sso/login' }
+        env.choose.mockResolvedValue(null)
+        expect(await bootSignIn(config(foreign), '')).toBe(false)
+        expect(env.assign).not.toHaveBeenCalled()
+        expect(calls.length).toBe(0)
+    })
+
+    it('sign-out posts to the server and follows the end-session url it returns', async () => {
+        setAuthToken('bff-access-1')
+        writeAuthSession({ providerId: 'sso', kind: 'bff' })
+        await signOut(config(bff), '')
+        expect(calls.at(-1)!.url).toBe('https://app.example/mateu/auth/bff/logout')
+        expect(calls.at(-1)!.init).toMatchObject({ method: 'POST', credentials: 'include' })
+        expect(getAuthToken()).toBeNull()
+        expect(env.assign).toHaveBeenLastCalledWith('https://idp.example/logout?x=1')
     })
 })

@@ -27,11 +27,12 @@ your framework does it, as for any other client of your API:
 X, Apple (a client-secret JWT), Google on the web. The secret stays in your server, never in a
 browser or an app.
 
-With an `oidc` provider the web client keeps the access token in a `SameSite=Strict` cookie it
-writes itself (its refresh token in `sessionStorage`) — [where and why](/java-user-manual/advanced/security/#where-the-browser-keeps-the-bearer-token).
-A script-written cookie cannot be HttpOnly; when no token should be readable by the page at all, use
-a `redirect` provider and let your framework keep the session:
-[HttpOnly cookie](#httponly-cookie-let-the-server-keep-the-session).
+With an `oidc` provider the web client keeps the access token and its refresh token **in memory**
+(since 3.1) — [where and why](/java-user-manual/advanced/token-storage/). A reload therefore signs in
+again, usually silently. To keep the refresh token out of the page entirely, use a `redirect`
+provider and let your framework keep the session
+([HttpOnly cookie](#httponly-cookie-let-the-server-keep-the-session)), or a `bff` provider, where
+Mateu's own server is the OIDC client ([details](/java-user-manual/advanced/token-storage/#bff-the-server-keeps-the-refresh-token)).
 
 Mateu then reads the identity your framework established — roles, groups, scopes — for
 `@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless` and YAML `access:`
@@ -551,12 +552,11 @@ route returning `authorize_redirect`, a callback that stores the user in the ses
 
 ## HttpOnly cookie: let the server keep the session
 
-With an `oidc` provider the browser holds the access token, and Mateu keeps it in a cookie the
-client writes ([details](/java-user-manual/advanced/security/#where-the-browser-keeps-the-bearer-token)).
-A cookie written by JavaScript can never be **HttpOnly** — only a server's `Set-Cookie` header can
-set that flag — so a script injected into the page could read the token. When no token may be
-readable by the page at all, move the OpenID Connect flow to the server (the "backend for
-frontend" pattern):
+With an `oidc` provider the browser holds the tokens (in memory since 3.1,
+[details](/java-user-manual/advanced/token-storage/)). When no token may be readable by the page at
+all, move the OpenID Connect flow to the server (the "backend for frontend" pattern) — Mateu's own
+`bff` provider type does that for you ([details](/java-user-manual/advanced/token-storage/#bff-the-server-keeps-the-refresh-token));
+with your framework's own login it goes like this:
 
 1. The UI declares a `redirect` provider pointing at your framework's login address.
 2. Your framework runs the OIDC Authorization Code flow **server-side**: it redirects to the

@@ -1,0 +1,133 @@
+---
+title: "Where the token lives"
+description: "Since 3.1 the browser keeps the Bearer token in memory: nothing a script injected into the page can read from localStorage or a cookie. A bff provider keeps the refresh token on the server."
+---
+
+Every request the web client sends carries `Authorization: Bearer <token>` when it has one. Where
+the browser keeps that token decides what a script injected into the page (a cross-site scripting
+bug, a compromised dependency) can steal:
+
+- a token in `localStorage`, `sessionStorage` or a cookie written by JavaScript can be read and sent
+  anywhere, and keeps working after the page is closed, until it expires;
+- a token held only in memory can be used while the injected script runs, but is not left behind
+  for it to pick up later;
+- a refresh token behind an **HttpOnly** cookie cannot be read by any script at all.
+
+**Since Mateu 3.1 the token lives in memory by default**, and the recommended setup for a browser
+app is a [`bff` sign-in provider](#bff-the-server-keeps-the-refresh-token).
+
+:::caution[Storage is not the XSS defence]
+A script running in your page can still make requests as the user while it runs, whatever the
+storage. The defence against injection is a strict Content Security Policy:
+`mateu.security-headers.strict-csp=true` (scripts and connections only from `'self'` plus the
+origins you list, no `eval`; see the [production checklist](/deploy/production-checklist/)). Keeping
+tokens out of storage limits what a successful injection takes with it.
+:::
+
+## The storages
+
+| Storage | Survives a reload | Shared by tabs | Readable by an injected script later |
+|---|---|---|---|
+| `memory` (**default since 3.1**) | no | no | no |
+| a provider (`setAuthTokenProvider`) | whatever your OIDC library does | — | whatever your library does |
+| a [`bff` provider](#bff-the-server-keeps-the-refresh-token) | yes — the page asks the server again | yes | **no** — the refresh token is HttpOnly, the access token in memory |
+| a [`redirect` provider](/deploy/sign-in/#httponly-cookie-let-the-server-keep-the-session) (your framework's session) | yes | yes | **no** — there is no token in the page |
+| `cookie` (the default before 3.1) — *deprecated* | yes | yes | yes |
+| `sessionStorage` — *deprecated* | yes (same tab) | no | yes |
+| `localStorage` — *deprecated* | yes | yes | yes |
+
+The deprecated storages still work for a couple of releases: choosing one with
+`configureAuthToken({ storage })` or `<meta name="mateu-auth-token-storage">` logs one warning in
+the console and keeps the old behaviour (the cookie's attributes and fallbacks are unchanged:
+`SameSite=Strict`, `Secure` on https, `Path` = the mount, a `Max-Age` that ends with the token).
+
+## Giving Mateu the token
+
+The built-in sign-in (a UI that declares [sign-in providers](/deploy/sign-in/)) stores the token
+itself. When your own code signs the user in, hand the token over in one of two ways — before the
+UI boots, and again whenever it changes:
+
+```ts
+import { setAuthToken, setAuthTokenProvider } from 'mateu'
+
+// 1. push it: after your login and after every refresh
+setAuthToken(oidcUser.access_token)
+
+// 2. or let Mateu ask: every request (HTTP calls, live-update streams, the chat, uploads) asks the
+//    provider, and the retry after a 401 asks it again
+setAuthTokenProvider(async () => {
+  await keycloak.updateToken(30)   // refreshes when it expires within 30 s
+  return keycloak.token
+})
+```
+
+A provider may return the token or a promise of it; a provider that throws or returns nothing
+means "no token" (the request goes out anonymous and the server answers 401). Setting a provider
+turns the built-in sign-in off: your code owns the login. `setAuthTokenProvider(null)` removes it.
+
+Every renderer uses the same store: the Vaadin (Lumo and Aura) and React renderers (Primer, SAP
+UI5, Salesforce) through `mateu`, the Redwood renderer through its own copy with the same rules.
+The React Native and desktop apps keep their tokens in the platform keychain and are not affected.
+
+### What memory changes
+
+- **A reload forgets the token.** With an `oidc` provider the page signs in again at the next
+  load; the identity provider usually still has its session, so the user sees a redirect, not a
+  password prompt. A `bff` provider survives the reload without any redirect.
+- **Tabs do not share it.** Each tab signs in (silently, as above) and opens its own live-update
+  stream, instead of electing one tab to hold the stream for all of them. Tabs that share a `bff`
+  session (one HttpOnly cookie) still share one stream.
+- What the built-in sign-in keeps beside the token — the refresh token and the id token — is in
+  memory too. Only a non-secret note (which provider, until when) goes to `sessionStorage`, so the
+  page knows to offer **Sign out** after the trip to the identity provider.
+
+### Migrating from 3.0
+
+| You had | Now |
+|---|---|
+| Nothing (the built-in sign-in, default storage) | Nothing to change. Consider a `bff` provider so a reload keeps the user signed in. |
+| Your bootstrap writes `localStorage.setItem('__mateu_auth_token', t)` | It still works, with a one-time console warning. Replace it with `setAuthToken(t)` or `setAuthTokenProvider(...)`. |
+| `configureAuthToken({ storage: 'cookie' \| 'localStorage' \| 'sessionStorage' })` or the meta | Still works, with a warning. Move to memory (drop the setting) plus a provider or a `bff` sign-in. |
+| A test that reads the token from `document.cookie` or `localStorage` | Read what the server received (the `Authorization` header), or set the storage explicitly in the test. |
+
+A token left in a cookie or web storage by an earlier version (or by your own code) is still read
+when memory holds none, so nobody is signed out by the upgrade; the first `setAuthToken` moves it
+to memory and removes the stored copies.
+
+## `bff`: the server keeps the refresh token
+
+A `bff` ("backend for frontend") provider makes **your Mateu server** the OpenID Connect client: a
+confidential client, with a client secret the browser never sees. The browser holds:
+
+- an opaque, random **handle** in a cookie `HttpOnly; Secure; SameSite=Strict; Path=<prefix>/mateu/auth/bff` —
+  it means nothing outside your server, and no script can read it;
+- a short-lived **access token** (minutes) in memory, which it sends as `Authorization: Bearer` —
+  your framework validates it exactly as with an `oidc` provider.
+
+The flow, all of it run by the web client without code of yours:
+
+1. **Sign in** — the browser goes to `<prefix>/mateu/auth/bff/<id>/login?returnTo=<this page>`. The
+   server runs Authorization Code + PKCE against the identity provider, redeems the code with its
+   secret, keeps the tokens server-side and sets the handle cookie; the browser lands back on the
+   page it came from.
+2. **Get a token** — at every page load, a minute before the token expires, and on a 401, the page
+   calls `POST <prefix>/mateu/auth/bff/refresh` with the header `X-Mateu-Bff: 1`. The server answers
+   `{ "accessToken": "…", "expiresIn": 300, "provider": "sso" }` (refreshing it at the identity
+   provider when it is about to expire) and **rotates the handle**: every answer sets a new cookie
+   and the old handle stops working.
+3. **Reuse detection** — a handle presented after it was rotated (past a grace window of a few
+   seconds, for two tabs refreshing at once) means someone kept a copy: the server revokes the
+   whole session — the current handle too — and the user signs in again.
+4. **Sign out** — `POST <prefix>/mateu/auth/bff/logout` ends the server session, clears the cookie
+   and returns the identity provider's end-session URL, which the page follows.
+
+An error at the identity provider brings the browser back with `?mateu_auth_error=<code>`: the page
+removes it from the address bar and shows the chooser with a message — never a redirect loop.
+
+**CSRF.** The cookie is `SameSite=Strict`, so a cross-site page cannot make the browser send it;
+the refresh and logout endpoints additionally require the `X-Mateu-Bff` header (which a cross-site
+page cannot add without a CORS preflight that Mateu does not grant) and check that the `Origin` is
+your own. The login endpoint only starts a sign-in, which ends at the identity provider's page.
+
+The server side — settings, the session store and multi-instance deployments — is described with
+the [sign-in providers](/deploy/sign-in/).

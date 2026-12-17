@@ -25,13 +25,30 @@ import { onSessionExpired, setAuthToken } from 'mateu';
 onSessionExpired(async ({ retry, giveUp }) => {
     const ok = await openLoginPopup();          // your flow: popup, refresh token, SSO iframe…
     if (ok) {
-        setAuthToken(ok.token);                 // Mateu's token store (a cookie by default)
+        setAuthToken(ok.token);                 // Mateu's token store: memory (since 3.1)
         retry();                                // re-runs the failed request, action completes
     } else {
         giveUp();                               // fail normally (user declined)
     }
 });
 ```
+
+If your OIDC library already keeps the token (keycloak-js, oidc-client-ts, MSAL…), hand Mateu a
+**provider** instead of copying the token around: every request asks it, so the retry after a 401
+picks up whatever the library refreshed.
+
+```ts
+import { setAuthTokenProvider } from 'mateu';
+
+setAuthTokenProvider(async () => {
+    await keycloak.updateToken(30);             // refreshes when it expires within 30 s
+    return keycloak.token;
+});
+```
+
+Do **not** write the token to `localStorage` or a cookie yourself: anything a script can read, a
+script injected into the page (XSS) can steal. Since 3.1 Mateu still reads a token left there, with
+a one-time deprecation warning; see [Where the token lives](/java-user-manual/advanced/token-storage/).
 
 Or listen to the DOM event (same contract, no imports):
 
@@ -74,9 +91,13 @@ user in themselves — no bootstrap script to write:
   goes to the IdP's authorize endpoint and comes back to the mount's root (register
   `<origin><mount>/` as the redirect URI); the code is redeemed, the URL is cleaned and put back on
   the route the user was on. The access token goes where [the Bearer token is
-  kept](/java-user-manual/advanced/security/#where-the-browser-keeps-the-bearer-token) — a
-  `SameSite=Strict` cookie by default, its refresh token in `sessionStorage`, never in the cookie —
-  and is refreshed a minute before it expires.
+  kept](/java-user-manual/advanced/token-storage/) — in memory by default, with its refresh token —
+  and is refreshed a minute before it expires. A reload therefore starts a new sign-in (usually
+  without a prompt: the IdP still has its session).
+- **A bff provider** (the server is the OIDC client, since 3.1) keeps the refresh token on the
+  server behind an HttpOnly cookie; the page asks `…/mateu/auth/bff/refresh` for a short-lived
+  access token at boot, a minute before it expires and on a 401, and keeps it only in memory. A
+  reload signs nobody out, and no token is ever readable by a script after the page is gone.
 - **A redirect provider** (the framework owns the login: Spring's `oauth2Login`, SAML, form login…)
   sends the browser to its `url` with `continue=<the current URL>`.
 - **A 401** that no `onSessionExpired` handler and no `mateu-session-expired` listener claimed is

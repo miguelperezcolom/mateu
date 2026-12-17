@@ -476,6 +476,7 @@ export default defineConfig({
 										{ slug: 'java-user-manual/advanced/custom-web-components' },
 										{ slug: 'java-user-manual/advanced/extensibility' },
 										{ slug: 'java-user-manual/advanced/security' },
+										{ slug: 'java-user-manual/advanced/token-storage' },
 										{ slug: 'java-user-manual/advanced/step-up' },
 										{ slug: 'java-user-manual/advanced/i18n' },
 										{ slug: 'java-user-manual/advanced/printing' },

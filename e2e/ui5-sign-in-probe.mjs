@@ -9,8 +9,9 @@
  *   3. the callback → the code is redeemed with a verifier whose S256 IS the challenge, the token is
  *      stored, the URL is clean and back on the route the user asked for, the sync call carries
  *      `Authorization: Bearer <token>`
- *   4. the token is revoked → the next load's 401 is answered by the refresh token and retried
+ *   4. the token is kept in memory (3.1): no script-readable copy; a reload starts the sign-in again
  *   5. one provider + loginOnStart → straight to the IdP, no chooser
+ *   7. a `bff` provider (bff-stub.mjs): HttpOnly handle, nothing script-readable, rotation, reuse revokes
  *
  * Usage (from e2e/, after `npm run copy` in apps/ui5 — it reads the mateu-ui5 jar's static/):
  *   node ui5-sign-in-probe.mjs
@@ -21,6 +22,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { createBffStub, runBffScenario, waitFor } from './bff-stub.mjs'
 
 // The page, the sync stub and the mock OpenID provider are played by intercepting the browser's
 // requests (Playwright routing) — no HTTP server is started. The renderer's files are read from
@@ -99,12 +101,20 @@ const indexHtml = () => fs.readFileSync(path.join(STATIC, '_index.html'), 'utf8'
     .replace('<!-- AQUIFAVICON -->', `<meta name="mateu-auth" content="${escapeAttr(JSON.stringify(auth))}">`)
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.txt': 'text/plain' }
 
+let bff
 const answerApp = (rq, url) => {
+    const fromBff = bff.handle({ method: rq.method(), url, headers: rq.headers() })
+    // route.fulfill cannot answer a navigation with a 302: the same hop as a page that moves on at once
+    if (fromBff && fromBff.status === 302) {
+        return { status: 200, contentType: 'text/html', headers: { 'Set-Cookie': fromBff.headers['Set-Cookie'] },
+            body: `<meta http-equiv="refresh" content="0;url=${fromBff.headers.Location.replace(/"/g, '&quot;')}">` }
+    }
+    if (fromBff) return { status: fromBff.status, headers: fromBff.headers, body: fromBff.body }
     if (rq.method() === 'POST' && url.pathname.startsWith('/mateu/')) {
         const header = rq.headers()['authorization'] ?? ''
         const token = header.replace(/^Bearer /, '')
         if (!url.pathname.startsWith('/mateu/v3/sync')) return { status: 204, body: '' }
-        syncCalls.push({ path: url.pathname, authorization: header })
+        syncCalls.push({ path: url.pathname, authorization: header, ok: idp.valid.has(token) })
         if (!idp.valid.has(token)) return json(401, { message: 'unauthorized' })
         return json(200, { commands: [], messages: [], fragments: [] })
     }
@@ -133,6 +143,7 @@ const acme = { id: 'acme', type: 'oidc', label: 'Acme SSO', icon: 'key', issuer:
 const github = { id: 'github', type: 'redirect', label: 'GitHub', icon: 'github', url: '/oauth2/authorization/github' }
 
 const browser = await chromium.launch()
+bff = createBffStub({ origin: APP, issue: () => issue() })
 try {
     // 1-4: two providers
     auth = { loginOnStart: true, providers: [acme, github], logoutUrl: '/logout' }
@@ -155,7 +166,7 @@ try {
     await buttons.first().click()
     await page.waitForURL((u) => u.pathname === '/orders', { timeout: 15000 })
     if (process.env.DEBUG) { await new Promise((r) => setTimeout(r, 4000)); console.log('DEBUG', page.url(), JSON.stringify(idp.authorizeRequests), JSON.stringify(idp.tokenRequests), await page.evaluate(() => document.cookie)) }
-    await page.waitForFunction(() => document.cookie.includes('__mateu_auth_token='), null, { timeout: 15000 })
+    await waitFor(() => syncCalls.some((c) => c.authorization === 'Bearer access-1'))
     const authorize = idp.authorizeRequests[0] ?? {}
     check('authorize: code flow + PKCE S256 + state + nonce + redirect uri = the mount root',
         authorize.response_type === 'code' && authorize.code_challenge_method === 'S256' && /^[\w-]{43}$/.test(authorize.code_challenge ?? '')
@@ -164,26 +175,25 @@ try {
     const exchange = idp.tokenRequests.find((r) => r.grant_type === 'authorization_code')
     check('the code was redeemed with the matching verifier', !!exchange && idp.issued >= 1)
     check('the URL is back on the route asked for, without code/state', new URL(page.url()).search === '?page=2', page.url())
-    // the default store is a cookie (authToken.ts): Path = the mount, SameSite=Strict, no Domain
-    const cookie = (await context.cookies(APP)).find((c) => c.name === '__mateu_auth_token')
-    check('the token is stored in the cookie authToken.ts keeps it in', cookie?.value === 'access-1', JSON.stringify(cookie))
-    check('the cookie: SameSite=Strict, host-only, Path = the mount, not HttpOnly (the client wrote it)',
-        cookie?.sameSite === 'Strict' && !cookie.domain.startsWith('.') && cookie.path === '/' && cookie.httpOnly === false, JSON.stringify(cookie))
-    const leaked = await page.evaluate(() => [localStorage.getItem('__mateu_auth_token'), document.cookie.includes('refresh-')])
-    check('nothing else keeps the token, and no refresh token in a cookie', leaked[0] === null && leaked[1] === false, JSON.stringify(leaked))
+    // the default store is memory (authToken.ts, 3.1): nothing a script injected later could read
+    const kept = await page.evaluate(() => ({ cookie: document.cookie, local: JSON.stringify({ ...localStorage }), session: JSON.stringify({ ...sessionStorage }) }))
+    check('XSS check: no token in document.cookie, localStorage or sessionStorage (memory by default)',
+        !/access-|refresh-/.test(kept.cookie + kept.local + kept.session), JSON.stringify(kept))
+    check('no __mateu_auth_token cookie is written', !(await context.cookies(APP)).some((c) => c.name === '__mateu_auth_token'))
     await page.waitForFunction(() => true)
     await new Promise((r) => setTimeout(r, 1500))
     check('the sync call carries the Bearer token', syncCalls.some((c) => c.authorization === 'Bearer access-1'), JSON.stringify(syncCalls.slice(0, 3)))
 
-    // 4: revoke the access token: the next load's 401 is refreshed and retried
+    // 4: memory keeps nothing across a reload: the page signs in again before loading anything
+    // (a `bff` provider is what survives a reload — scenario 7)
     idp.valid.delete('access-1')
     syncCalls.length = 0
+    const authorizedBefore = idp.authorizeRequests.length
     await page.reload()
     await new Promise((r) => setTimeout(r, 2500))
-    const refreshed = idp.tokenRequests.some((r) => r.grant_type === 'refresh_token')
-    check('a 401 is answered by the refresh token…', refreshed)
-    check('…and the request retried with the new token', syncCalls.some((c) => c.authorization === 'Bearer access-2'), JSON.stringify(syncCalls.map((c) => c.authorization)))
-    check('no chooser after a successful refresh', await page.locator('[data-mateu-sign-in]').count() === 0)
+    const asked = (await page.locator('[data-mateu-sign-in]').count()) > 0 || idp.authorizeRequests.length > authorizedBefore
+    check('after a reload the token is gone: the sign-in starts again', asked)
+    check('…and no request went out with the revoked token', !syncCalls.some((c) => c.authorization === 'Bearer access-1'), JSON.stringify(syncCalls.map((c) => c.authorization)))
     await context.close()
 
     // 5: one provider → straight to it
@@ -191,8 +201,9 @@ try {
     idp.authorizeRequests.length = 0
     const direct = await probeContext()
     const page2 = await direct.newPage()
+    syncCalls.length = 0
     await page2.goto(APP + '/reports')
-    await page2.waitForFunction(() => document.cookie.includes('__mateu_auth_token='), null, { timeout: 15000 })
+    await waitFor(() => syncCalls.some((c) => c.ok))
     check('one provider: straight to the IdP, no chooser', idp.authorizeRequests.length === 1 && new URL(page2.url()).pathname === '/reports', page2.url())
     await direct.close()
 
@@ -205,6 +216,9 @@ try {
     await page3.waitForURL((u) => u.pathname === '/oauth2/authorization/github', { timeout: 15000 })
     check('a redirect provider goes to its url with continue=', new URL(page3.url()).searchParams.get('continue') === APP + '/orders', page3.url())
     await redirect.close()
+
+    // 7: a bff provider — the server keeps the refresh token; the page, an access token in memory
+    await runBffScenario({ newContext: probeContext, app: APP, setAuth: (a) => { auth = a }, syncCalls, bff, check })
 } catch (error) {
     check('the probe ran to the end', false, String(error?.stack ?? error))
 } finally {

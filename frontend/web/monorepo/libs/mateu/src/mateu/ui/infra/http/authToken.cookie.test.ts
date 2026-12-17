@@ -32,6 +32,8 @@ const jwt = (claims: object) => 'h.' + Buffer.from(JSON.stringify(claims)).toStr
 
 beforeEach(() => {
     resetAuthTokenConfig()
+    // the cookie is no longer the default (3.1: memory) but still works when chosen
+    configureAuthToken({ storage: 'cookie' })
     localStorage.clear()
     sessionStorage.clear()
 })
@@ -40,7 +42,7 @@ afterEach(() => {
     resetAuthTokenConfig()
 })
 
-describe('the Bearer token in a cookie (the default)', () => {
+describe('the Bearer token in a cookie (deprecated, when configured)', () => {
     it('is written as a cookie and read back, and requests still carry the Authorization header', () => {
         setAuthToken('abc')
         expect(cookieValue(document.cookie, AUTH_TOKEN_KEY)).toBe('abc')
@@ -150,6 +152,7 @@ describe('the Bearer token in a cookie (the default)', () => {
     })
 
     it('the meta declaration still picks the storage', () => {
+        resetAuthTokenConfig() // nothing configured: the meta decides
         const meta = document.createElement('meta')
         meta.name = 'mateu-auth-token-storage'
         meta.content = 'sessionStorage'

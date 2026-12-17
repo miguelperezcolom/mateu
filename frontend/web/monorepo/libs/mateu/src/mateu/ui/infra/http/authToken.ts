@@ -11,28 +11,29 @@ import { clearTokenCookie, CookieJar, cookiePathOf, cookiePathsToClear, cookieVa
  * `onSessionExpired`) leaves the token and Mateu reads it on each request. WHERE it lives is a
  * security trade-off, so it is configurable:
  *
- *  - `cookie` (default): a cookie `__mateu_auth_token` written by the client (tokenCookie.ts):
- *    `Path` = the mount, `SameSite=Strict`, `Secure` on https, no Domain, `Max-Age` = the token's
- *    life when known (else a session cookie). Shared by the tabs of the mount. It is still the
- *    CLIENT's store: requests carry `Authorization: Bearer`, servers read the header, not the
- *    cookie. A script-written cookie cannot be HttpOnly, so an XSS can read it like localStorage.
- *  - `localStorage`: survives reloads and is shared by the tabs of the origin.
- *  - `sessionStorage`: per tab, gone when the tab closes.
- *  - `memory`: never written anywhere; the page must call `setAuthToken` (or register a
- *    `provider`) after every load. Smallest exposure, no persistence.
- *  - `provider`: a function the app supplies (e.g. `() => keycloak.token`) — replaces storage
- *    while configured (an empty answer is "no token", the storage is not consulted), so the token
- *    can stay inside the OIDC library.
+ *  - `memory` (default since 3.1): never written anywhere a script injected into the page could
+ *    read later; gone on reload. Pair it with a `bff` sign-in provider (the server keeps the
+ *    refresh token in an HttpOnly cookie and hands out a short-lived access token on every load)
+ *    or a `provider`, or call `setAuthToken` after every load.
+ *  - `provider`: a function the app supplies (e.g. `() => keycloak.token`, or an async one that
+ *    refreshes) — replaces storage while configured (an empty answer is "no token", the storage is
+ *    not consulted), so the token can stay inside the OIDC library. `setAuthTokenProvider(fn)`.
+ *  - DEPRECATED, script-readable (an XSS can steal the token): `cookie` (a cookie written by the
+ *    client: `Path` = the mount, `SameSite=Strict`, `Secure` on https — it cannot be HttpOnly),
+ *    `localStorage`, `sessionStorage`. They still work when configured, with a console warning.
  *
- * Writing never loses the token: when the cookie cannot take it (cookies disabled, the write does
- * not read back, or the token is too big for a cookie) it goes to sessionStorage, else to memory.
- * Reading looks in the cookie, then the configured storage, then sessionStorage and localStorage
- * (a fallback write, or a token an older version left), then memory. Writing a token, or clearing
- * it, removes it from every other place, so a stale copy never shadows the current one.
+ * Compatibility: in `memory` mode a token some bootstrap (or an older Mateu) left in the
+ * `__mateu_auth_token` cookie, sessionStorage or localStorage is still read — with a one-time
+ * deprecation warning — so pages that write it there keep working; move them to `setAuthToken` /
+ * a provider / a `bff` provider.
+ *
+ * Writing never loses the token: when a deprecated store cannot take it (cookies disabled, the
+ * write does not read back, or the token is too big for a cookie) it goes to sessionStorage, else
+ * to memory. Writing a token, or clearing it, removes it from every other place, so a stale copy
+ * never shadows the current one.
  *
  * Configure with `configureAuthToken({ storage, provider, cookiePath })` before `<mateu-ui>` boots,
- * or declaratively with `<meta name="mateu-auth-token-storage" content="sessionStorage">`.
- * `<mateu-ui>` scopes the cookie to its mount ({@link useMountForTokenCookie}) unless configured.
+ * or declaratively with `<meta name="mateu-auth-token-storage" content="memory">`.
  * HttpOnly framework sessions (a `redirect` sign-in provider) keep no token in the page at all.
  * Same policy as the Redwood renderer (apps/redwood/poc/authStore.mjs).
  */
@@ -45,7 +46,11 @@ export const SESSION_ID_KEY = '__mateu_sesion_id'
 const STORAGES: AuthTokenStorage[] = ['cookie', 'localStorage', 'sessionStorage', 'memory']
 
 let configuredStorage: AuthTokenStorage | undefined
-let provider: (() => string | null | undefined) | undefined
+export type AuthTokenProvider = () => string | null | undefined | Promise<string | null | undefined>
+
+let provider: AuthTokenProvider | undefined
+/** The last answer of an ASYNC provider, what sync readers get between resolutions. */
+let providerCache: string | null = null
 let memoryToken: string | null = null
 let configuredCookiePath: string | undefined
 let mountCookiePath: string | undefined
@@ -63,8 +68,29 @@ const metaStorage = (): AuthTokenStorage | undefined => {
     }
 }
 
-/** The storage in effect: the configured one, else the `<meta>` declaration, else the cookie. */
-export const authTokenStorage = (): AuthTokenStorage => configuredStorage ?? metaStorage() ?? 'cookie'
+/** The storage in effect: the configured one, else the `<meta>` declaration, else memory. */
+export const authTokenStorage = (): AuthTokenStorage => configuredStorage ?? metaStorage() ?? 'memory'
+
+const warned = new Set<string>()
+const warnOnce = (key: string, message: string) => {
+    if (warned.has(key)) return
+    warned.add(key)
+    try {
+        // eslint-disable-next-line no-console
+        console.warn(message)
+    } catch { /* no console */ }
+}
+
+const SCRIPT_READABLE_HINT = 'a script injected into the page (XSS) can read it and steal the session. '
+    + 'Keep the token in memory (the default) with a `bff` sign-in provider, configureAuthToken({ provider }) '
+    + 'or setAuthToken() — see https://mateu.io/java-user-manual/advanced/token-storage/'
+
+/** A deprecated, script-readable storage in effect: warned once. */
+const warnIfScriptReadable = (storage: AuthTokenStorage) => {
+    if (storage !== 'memory') {
+        warnOnce('storage:' + storage, `mateu: storing the Bearer token in ${storage} is deprecated: ` + SCRIPT_READABLE_HINT)
+    }
+}
 
 /** The Path the token cookie is written with: configured > the mount's > `/`. */
 export const tokenCookiePath = (): string => configuredCookiePath ?? mountCookiePath ?? '/'
@@ -94,16 +120,31 @@ const cookieToken = (): string | null => {
 
 /** Where the token is now, in read order (see the module doc), and the token. */
 const locate = (): { at: Location, token: string } | null => {
-    if (authTokenStorage() === 'memory') return memoryToken ? { at: 'memory', token: memoryToken } : null
+    if (authTokenStorage() === 'memory') {
+        if (memoryToken) return { at: 'memory', token: memoryToken }
+        const legacy = locateScriptReadable('sessionStorage')
+        if (legacy) {
+            warnOnce('legacy:' + legacy.at, `mateu: read the Bearer token from ${legacy.at} '${AUTH_TOKEN_KEY}', where `
+                + 'something outside Mateu left it. This still works but is deprecated: ' + SCRIPT_READABLE_HINT)
+        }
+        return legacy
+    }
+    warnIfScriptReadable(authTokenStorage())
+    return locateScriptReadable(authTokenStorage() === 'localStorage' ? 'localStorage' : 'sessionStorage')
+        ?? (memoryToken ? { at: 'memory', token: memoryToken } : null)
+}
+
+/** The token in the script-readable places (cookie, then the web storages, `first` first). */
+const locateScriptReadable = (first: 'localStorage' | 'sessionStorage'): { at: Location, token: string } | null => {
     const cookie = cookieToken()
     if (cookie) return { at: 'cookie', token: cookie }
-    const order: Location[] = authTokenStorage() === 'localStorage'
+    const order: Location[] = first === 'localStorage'
         ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
     for (const at of order) {
         const token = (at === 'localStorage' ? safeLocalStorage : safeSessionStorage).get(AUTH_TOKEN_KEY)
         if (token) return { at, token }
     }
-    return memoryToken ? { at: 'memory', token: memoryToken } : null
+    return null
 }
 
 /**
@@ -112,6 +153,7 @@ const locate = (): { at: Location, token: string } | null => {
  * a provider each tab holds its own identity, so nothing about the user may pass between tabs.
  */
 export const tabsShareIdentity = (): boolean => {
+    if (sharedIdentity !== undefined) return sharedIdentity
     if (provider) return false
     const found = locate()
     if (found) return found.at === 'cookie' || found.at === 'localStorage'
@@ -119,18 +161,61 @@ export const tabsShareIdentity = (): boolean => {
     return storage === 'cookie' || storage === 'localStorage'
 }
 
+let sharedIdentity: boolean | undefined
+
+/**
+ * Declares whether the tabs act as one user regardless of where the token is: a `bff` sign-in
+ * (one HttpOnly session cookie for the origin, each tab holding its own short-lived access token
+ * in memory) says yes. `undefined` goes back to deciding from the token's location.
+ */
+export const setTabsShareIdentity = (shared: boolean | undefined) => {
+    sharedIdentity = shared
+}
+
 /** Whether the app supplies the token itself (`configureAuthToken({ provider })`): then it owns sign-in too. */
 export const hasAuthTokenProvider = (): boolean => !!provider
 
 export const configureAuthToken = (options: {
     storage?: AuthTokenStorage
-    provider?: (() => string | null | undefined) | null
+    provider?: AuthTokenProvider | null
     /** The token cookie's Path (default: the mount `<mateu-ui>` is served at, else `/`). */
     cookiePath?: string
 }) => {
     if (options.storage) configuredStorage = options.storage
-    if (options.provider !== undefined) provider = options.provider ?? undefined
+    if (options.provider !== undefined) {
+        provider = options.provider ?? undefined
+        providerCache = null
+    }
     if (options.cookiePath) configuredCookiePath = options.cookiePath
+}
+
+/**
+ * The app supplies the token: `setAuthTokenProvider(() => keycloak.token)`, or an async function
+ * (`async () => { await keycloak.updateToken(30); return keycloak.token }`) — Mateu awaits it before
+ * each API call. `null` removes it. The token then never touches any storage.
+ */
+export const setAuthTokenProvider = (fn: AuthTokenProvider | null) => configureAuthToken({ provider: fn })
+
+const isThenable = (v: unknown): v is Promise<string | null | undefined> =>
+    !!v && typeof (v as { then?: unknown }).then === 'function'
+
+/**
+ * The current token, awaiting an async provider (its answer is remembered for the sync readers).
+ * Never rejects: a provider failure is "no token".
+ */
+export const resolveAuthToken = async (): Promise<string | null> => {
+    if (provider) {
+        try {
+            const answer = provider()
+            const token = (isThenable(answer) ? await answer : answer) || null
+            providerCache = token
+            return token
+        } catch {
+            providerCache = null
+            return null
+        }
+    }
+    return locate()?.token ?? null
 }
 
 /**
@@ -144,7 +229,13 @@ export const configureAuthToken = (options: {
 export const getAuthToken = (): string | null => {
     if (provider) {
         try {
-            return provider() || null
+            const answer = provider()
+            if (isThenable(answer)) {
+                // async: the last answer now, the new one remembered when it comes
+                answer.then((t) => { providerCache = t || null }, () => { providerCache = null })
+                return providerCache
+            }
+            return answer || null
         } catch {
             // a provider failure is "no token"
             return null
@@ -205,6 +296,7 @@ export const setAuthToken = (token: string | null, options: { expiresAt?: number
         return
     }
     const storage = authTokenStorage()
+    warnIfScriptReadable(storage)
     const chain: Location[] = storage === 'memory' ? ['memory']
         : storage === 'cookie' ? ['cookie', 'sessionStorage', 'memory']
             : [storage, 'memory']
@@ -239,6 +331,9 @@ export const sessionId = (create = true): string | null => {
 export const resetAuthTokenConfig = () => {
     configuredStorage = undefined
     provider = undefined
+    providerCache = null
+    sharedIdentity = undefined
+    warned.clear()
     memoryToken = null
     memorySessionId = undefined
     configuredCookiePath = undefined

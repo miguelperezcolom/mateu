@@ -114,8 +114,8 @@ menu:
 
 There is one token, and every party checks it on its own:
 
-- the **browser** sends the Bearer token it holds (`__mateu_auth_token`, or the provider you
-  configured with `configureAuthToken`) on every call — to your shell **and** to the product;
+- the **browser** sends the Bearer token it holds (in memory, set with `setAuthToken`, or the provider you
+  set with `setAuthTokenProvider`) on every call — to your shell **and** to the product;
 - your **shell** forwards the caller's `Authorization` header when it asks a product for its menu;
 - the **product** decides who the caller is with its own framework's authenticated principal
   (Spring Security resource server, Quarkus OIDC…) or its own `PrincipalResolver`. Mateu never

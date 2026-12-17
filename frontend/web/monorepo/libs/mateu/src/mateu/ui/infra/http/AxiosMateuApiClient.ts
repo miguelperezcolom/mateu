@@ -13,7 +13,7 @@ import {isIdempotentAction, retryDelayMs, shouldRetry} from "@infra/http/retryPo
 import {connectivity} from "@infra/http/connectivity.ts";
 import {reportClientError} from "@infra/http/clientErrorReporter.ts";
 import {StaleResponse} from "@infra/ui/staleViewGuard.ts";
-import { getAuthToken, sessionId } from '@infra/http/authToken.ts'
+import { getAuthToken, hasAuthTokenProvider, resolveAuthToken, sessionId } from '@infra/http/authToken.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { observeWireVersion } from '@infra/http/wireVersion.ts'
 import { mayCarryCredentials } from '@infra/http/credentialScope.ts'
@@ -51,9 +51,11 @@ export class AxiosMateuApiClient implements MateuApiClient {
     axiosInstance = axios.create({timeout: DEFAULT_TIMEOUT_MS})
 
     constructor() {
-        this.axiosInstance.interceptors.request.use(config => {
+        this.axiosInstance.interceptors.request.use(async config => {
             // the user's credentials only go to the origins trusted with them (credentialScope.ts)
             if (!mayCarryCredentials(this.axiosInstance.getUri(config))) return config
+            // an app's async token provider (refreshes before answering) is awaited on each call
+            if (hasAuthTokenProvider()) await resolveAuthToken()
             this.addAuthToken(config)
             // NOT held back for the duplicated-tab check (tabSession.ts): delaying the first
             // requests of a page by its wait let them overtake each other (a listing's search

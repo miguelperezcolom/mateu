@@ -9,7 +9,14 @@
  * poc/signIn.mjs, both held to conformance/client/sign-in-flow.json.
  */
 
-export type SignInProviderType = 'oidc' | 'redirect'
+/**
+ * `oidc`: the browser is the OIDC client (PKCE) and keeps the tokens; `redirect`: the host framework
+ * owns the login and keeps an HttpOnly session; `bff`: Mateu's server is the (confidential) OIDC
+ * client — it keeps the refresh token behind an HttpOnly cookie and hands the page a short-lived
+ * access token kept only in memory (POST `<mount>/mateu/auth/bff/refresh` on every load and before
+ * it expires).
+ */
+export type SignInProviderType = 'oidc' | 'redirect' | 'bff'
 export type SignInPlatform = 'web' | 'mobile' | 'desktop'
 
 /** Brand tokens a provider may name; renderers draw a neutral glyph for them, never artwork. */
@@ -55,12 +62,12 @@ export const normaliseProvider = (raw: unknown): SignInProvider | null => {
     const p = raw as Record<string, unknown>
     const id = text(p.id)
     const type = text(p.type)?.toLowerCase()
-    if (!id || (type !== 'oidc' && type !== 'redirect')) return null
+    if (!id || (type !== 'oidc' && type !== 'redirect' && type !== 'bff')) return null
     const issuer = text(p.issuer)
     const clientId = text(p.clientId)
     const url = text(p.url)
     if (type === 'oidc' && (!issuer || !clientId)) return null
-    if (type === 'redirect' && !url) return null
+    if ((type === 'redirect' || type === 'bff') && !url) return null
     const icon = (text(p.icon)?.toLowerCase() ?? 'key') as SignInIcon
     const declaredPlatforms = list(p.platforms)?.map((s) => s.toLowerCase())
         .filter((s): s is SignInPlatform => (PLATFORMS as string[]).includes(s))
@@ -72,7 +79,9 @@ export const normaliseProvider = (raw: unknown): SignInProvider | null => {
         ...(type === 'oidc' ? { issuer: issuer!.replace(/\/+$/, ''), clientId } : { url }),
         scopes: type === 'oidc' ? (list(p.scopes)?.length ? list(p.scopes)! : DEFAULT_SCOPES) : [],
         ...(text(p.audience) ? { audience: text(p.audience) } : {}),
-        platforms: declaredPlatforms?.length ? declaredPlatforms : (type === 'oidc' ? [...PLATFORMS] : ['web']),
+        // a bff session is an HttpOnly cookie on the web origin: there is nothing a native app could use
+        platforms: type === 'bff' ? ['web']
+            : declaredPlatforms?.length ? declaredPlatforms : (type === 'oidc' ? [...PLATFORMS] : ['web']),
         continueParam: p.continueParam !== false,
     }
 }
@@ -152,6 +161,41 @@ export const redirectProviderUrl = (provider: Pick<SignInProvider, 'url' | 'cont
         const url = new URL(provider.url, currentHref)
         if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined
         if (provider.continueParam) url.searchParams.set('continue', currentHref)
+        return url.href
+    } catch {
+        return undefined
+    }
+}
+
+/** The bff endpoints, derived from the provider's login url (`…/mateu/auth/bff/<id>/login`). */
+export type BffOperation = 'refresh' | 'logout'
+
+/**
+ * Where a BFF provider's `refresh` / `logout` is, resolved against the page: the login url's
+ * `/<id>/login` replaced by the operation. Same origin only (the session cookie is the page
+ * origin's); undefined otherwise.
+ */
+export const bffEndpoint = (provider: Pick<SignInProvider, 'url'>, operation: BffOperation, currentHref: string): string | undefined => {
+    if (!provider.url) return undefined
+    try {
+        const url = new URL(provider.url, currentHref)
+        if (url.origin !== new URL(currentHref).origin) return undefined
+        url.search = ''
+        url.hash = ''
+        url.pathname = url.pathname.replace(/\/[^/]+\/login\/?$/, '/' + operation)
+        return url.pathname.endsWith('/' + operation) ? url.href : undefined
+    } catch {
+        return undefined
+    }
+}
+
+/** Where a BFF provider's login sends the browser: its `url` + `returnTo=<the current URL>` (same origin). */
+export const bffLoginUrl = (provider: Pick<SignInProvider, 'url'>, currentHref: string): string | undefined => {
+    if (!provider.url) return undefined
+    try {
+        const url = new URL(provider.url, currentHref)
+        if (url.origin !== new URL(currentHref).origin) return undefined
+        url.searchParams.set('returnTo', currentHref)
         return url.href
     } catch {
         return undefined
