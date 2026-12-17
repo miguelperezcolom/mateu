@@ -8,6 +8,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added — a documented secure development lifecycle
+
+- New page [Secure development lifecycle](https://mateu.io/reference/secure-development-lifecycle/):
+  security requirements, a STRIDE threat model of the framework (actions, types, authorization,
+  writes, CSRF, credentials in the browser, XSS, errors, remote sources, listings, supply chain) with
+  each mitigation and what is left to the application, the review checklist for security-sensitive
+  pull requests (now a box in the pull request template), the checks CI runs and the release
+  checklist. Linked from `SECURITY.md`.
+- Every pull request runs a dependency review (high/critical vulnerabilities, licence allow-list),
+  and an OpenSSF Scorecard runs weekly (badge in the README).
+
 ### Fixed — the left-menu shell shows the app's logo and title
 
 - `@App(AppVariant.MENU_ON_LEFT)` drew no header, so an app's `@Logo`/`@Title` showed nowhere on
