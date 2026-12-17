@@ -122,6 +122,11 @@ class AdapterParityIT {
     }
 
     @Test
+    void sendsTheSecurityHeaders() {
+      contract.sendsTheSecurityHeaders();
+    }
+
+    @Test
     void answersDeepLinksWithTheIndex() {
       contract.answersDeepLinksWithTheIndex();
     }

@@ -112,6 +112,27 @@ public class MateuHelidonRoutes {
             .getBeans(io.mateu.uidl.security.PrincipalResolver.class, Any.Literal.INSTANCE)
             .isEmpty();
 
+    // the browser security headers (SecurityHeaders, mateu.security-headers.*) on every response,
+    // where the application has not set the header itself
+    var securityHeaders =
+        io.mateu.core.infra.SecurityHeaders.of(
+                name -> config.getOptionalValue(name, String.class).orElse(null))
+            .headers();
+    if (!securityHeaders.isEmpty()) {
+      routing.addFilter(
+          (chain, req, res) -> {
+            res.beforeSend(
+                () ->
+                    securityHeaders.forEach(
+                        (name, value) -> {
+                          if (!res.headers().contains(io.helidon.http.HeaderNames.create(name))) {
+                            res.header(name, value);
+                          }
+                        }));
+            chain.proceed();
+          });
+    }
+
     // the UIs' base urls, for the deployable-page guard below (a root UI keeps "/")
     var uiBaseUrls = List.copyOf(generatedUis(beanManager).keySet());
     routing.addFilter(
