@@ -39,7 +39,7 @@ jobs:
       - name: Start the demo on the latest release
         working-directory: demo/demo-spring-boot-starter
         run: |
-          release=$(curl -fsSL https://repo1.maven.org/maven2/io/mateu/mateu-spring-boot-starter/maven-metadata.xml \
+          release=$(curl --proto '=https' --tlsv1.2 -fsSL https://repo1.maven.org/maven2/io/mateu/mateu-spring-boot-starter/maven-metadata.xml \
             | sed -n 's:.*<release>\(.*\)</release>.*:\1:p')
           [ -n "$release" ] || { echo "::error::could not read the latest release"; exit 1; }
           echo "Scanning Mateu $release"
