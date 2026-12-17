@@ -7,16 +7,15 @@
 10098	FAIL	Cross-Domain Misconfiguration: CORS must stay off unless mateu.cors.allowed-origins lists origins.
 10023	FAIL	Information Disclosure - Debug Error Messages: only UserFacingException text reaches a toast.
 90022	FAIL	Application Error Disclosure: stack traces or internals in a response.
-# --- Open findings (WARN): browser security headers. The scanned demo (demo/demo-spring-boot-starter) has
-# no Spring Security, so Spring's default headers (X-Content-Type-Options, X-Frame-Options) are absent;
-# an app with a SecurityFilterChain sends them. CSP and the other policies are the application's to set
-# (Mateu's renderer works under a strict CSP: see the production checklist). Recorded as open in the SDL
-# threat model.
-10020	WARN	Missing anti-clickjacking header (no Spring Security in the demo).
-10021	WARN	X-Content-Type-Options missing (no Spring Security in the demo).
-10038	WARN	Content-Security-Policy is the application's to set; Mateu supports a strict one.
-10063	WARN	Permissions-Policy not set.
-90004	WARN	Cross-Origin-*-Policy headers not set.
+# --- Browser security headers: sent by every backend since SecurityHeaders (mateu.security-headers.*).
+# The scan runs on the LATEST RELEASE, so these stay WARN until a release ships it; then turn
+# 10020/10021/10038/10063 into FAIL (a local run on the snapshot passes all four). ---
+10020	WARN	Anti-clickjacking header: sent by SecurityHeaders (X-Frame-Options + CSP frame-ancestors); FAIL once released.
+10021	WARN	X-Content-Type-Options: sent by SecurityHeaders; FAIL once released.
+10038	WARN	Content-Security-Policy: sent by SecurityHeaders; FAIL once released.
+10063	WARN	Permissions-Policy: sent by SecurityHeaders; FAIL once released.
+10055	WARN	CSP wildcard: img-src allows https: (forms and Markdown images from anywhere) and style-src 'unsafe-inline' (web components set inline styles); scripts are 'self' only.
+90004	WARN	Cross-Origin-Resource-Policy is same-site, not same-origin, on purpose: a renderer on a sibling host (CDN) loads the backend's assets. COEP is not sent (require-corp would block https: images).
 # --- Informational findings that do not apply (IGNORE), each with its reason. ---
 10109	IGNORE	Modern Web Application: informational, the renderer is a single-page app.
 10094	IGNORE	Base64 Disclosure: base64 strings inside the bundled renderer JavaScript and fonts, not data.

@@ -785,6 +785,51 @@ public class AdapterParityITFoundation {
         .body("error", equalTo("Forbidden"));
   }
 
+  /**
+   * The browser security headers ({@code mateu.security-headers.*}, defaults): the page and the API
+   * both carry them, alike on every adapter.
+   */
+  public void sendsTheSecurityHeaders() {
+    var expected =
+        java.util.Map.of(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'"
+                + " data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self'"
+                + " blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action"
+                + " 'self'; frame-ancestors 'self'",
+            "X-Content-Type-Options",
+            "nosniff",
+            "Referrer-Policy",
+            "strict-origin-when-cross-origin",
+            "Cross-Origin-Opener-Policy",
+            "same-origin",
+            "Cross-Origin-Resource-Policy",
+            "same-site",
+            "X-Frame-Options",
+            "SAMEORIGIN",
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(),"
+                + " gyroscope=(), accelerometer=()");
+    var page = given().accept("text/html").when().get("/hello").then().statusCode(200);
+    var api =
+        given()
+            .contentType(ContentType.JSON)
+            .body(RQ)
+            .when()
+            .post("/hello/mateu/v3/sync/_no_route")
+            .then();
+    expected.forEach(
+        (name, value) -> {
+          // a header the application sets wins: Spring Security's stricter X-Frame-Options DENY
+          var matcher =
+              "X-Frame-Options".equals(name)
+                  ? org.hamcrest.Matchers.anyOf(equalTo(value), equalTo("DENY"))
+                  : equalTo(value);
+          page.header(name, matcher);
+          api.header(name, matcher);
+        });
+  }
+
   /** Without {@code mateu.cors.allowed-origins}, no origin is ever granted access. */
   public void grantsNoCrossOriginAccessByDefault() {
     for (String path : new String[] {"/hello/mateu/v3/sync/x", "/hello/mateu/v3/sse/x"}) {

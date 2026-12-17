@@ -55,6 +55,9 @@ public static partial class MateuExtensions
         // carries the build header, and its response-start callback runs after the host's CORS one.
         services.AddSingleton(new VersionSkew(options.BuildId, registry0));
         services.AddTransient<IStartupFilter, VersionSkewStartupFilter>();
+        // The browser security headers (SecurityHeaders; Java: mateu.security-headers.*) on every response.
+        services.AddTransient<IStartupFilter>(_ => new SecurityHeadersStartupFilter(
+            Mateu.Core.SecurityHeaders.Build(Mateu.Core.SecurityHeaders.Config(options.SecurityHeaders))));
         // Live UI push (phase C): ONE in-memory session registry per host, shared by every mount.
         var agentSessions = options.McpPushEffective
             ? new Mateu.Core.AgentPush.AgentSessions(options.PushRatePerMinute, options.PushMaxSessions,

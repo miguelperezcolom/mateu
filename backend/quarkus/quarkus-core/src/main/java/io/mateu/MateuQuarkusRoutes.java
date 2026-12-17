@@ -85,6 +85,7 @@ public class MateuQuarkusRoutes {
 
   void register(@Observes Router router) {
     versionHeaders(router);
+    securityHeaders(router);
     cors(router);
     jsonBodies(router);
     if (assetCachingEnabled) {
@@ -132,6 +133,36 @@ public class MateuQuarkusRoutes {
                       }
                     });
               }
+              rc.next();
+            });
+  }
+
+  /**
+   * The browser security headers ({@link io.mateu.core.infra.SecurityHeaders}, {@code
+   * mateu.security-headers.*}) on every response, where the application has not set the header.
+   */
+  private void securityHeaders(Router router) {
+    var config = org.eclipse.microprofile.config.ConfigProvider.getConfig();
+    var headers =
+        io.mateu.core.infra.SecurityHeaders.of(
+                name -> config.getOptionalValue(name, String.class).orElse(null))
+            .headers();
+    if (headers.isEmpty()) {
+      return;
+    }
+    router
+        .route()
+        .order(EARLY)
+        .handler(
+            rc -> {
+              rc.addHeadersEndHandler(
+                  v ->
+                      headers.forEach(
+                          (name, value) -> {
+                            if (!rc.response().headers().contains(name)) {
+                              rc.response().putHeader(name, value);
+                            }
+                          }));
               rc.next();
             });
   }

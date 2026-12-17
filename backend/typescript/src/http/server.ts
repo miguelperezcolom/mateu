@@ -10,6 +10,7 @@
 //
 // Mateu never authenticates: the adapter hands over the identity the HOST authenticated
 // (`principal`), anonymous otherwise. CORS is OFF unless origins are listed.
+import { applySecurityHeaders, securityHeaders, securityHeadersFromEnv, type SecurityHeadersConfig } from "./securityHeaders.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Json } from "../dtos/build.js";
@@ -148,6 +149,11 @@ export interface MateuHttpOptions extends HandlerOptions {
   baseUrl?: string;
   /** Origins allowed to call the API cross-site; CORS is OFF otherwise (env MATEU_CORS_ALLOWED_ORIGINS). */
   corsOrigins?: string[];
+  /**
+   * The browser security headers (CSP, Permissions-Policy, …) every response carries; merged over
+   * the MATEU_SECURITY_HEADERS_* environment variables. See securityHeaders.ts.
+   */
+  securityHeaders?: SecurityHeadersConfig;
   /** The id every Mateu response carries in X-Mateu-Build (env MATEU_BUILD_ID, else derived). */
   buildId?: string;
   /** A renderer jar (io.mateu:mateu-vaadin, …) or its `static/` folder to serve (env MATEU_UI). */
@@ -250,6 +256,7 @@ export class MateuHttp {
   readonly baseUrl: string;
   readonly buildId: string;
   readonly corsOrigins: string[];
+  readonly securityHeaders: Record<string, string>;
   readonly renderer?: page.RendererFiles;
   readonly logger: Logger;
   /** Whether the MCP endpoint is served. */
@@ -269,6 +276,7 @@ export class MateuHttp {
       .map((o) => o.trim())
       .filter(Boolean);
     this.corsOrigins = options.corsOrigins ?? fromEnv;
+    this.securityHeaders = securityHeaders({ ...securityHeadersFromEnv(), ...(options.securityHeaders ?? {}) });
     this.renderer = page.configuredRenderer(options.ui);
     this.mcp = options.mcp ?? truthyEnv("MATEU_MCP_ENABLED");
     // the sidecar's authoring tools call __validate__ over the sync endpoint of an MCP-enabled app
@@ -330,6 +338,8 @@ export class MateuHttp {
     const method = rq.method.toUpperCase();
     const mateuPath = path.includes("/mateu/");
     const response = await this.route(method, path, url, rq);
+    response.headers = { ...response.headers };
+    applySecurityHeaders(response.headers, this.securityHeaders);
     if (mateuPath) {
       response.headers[BUILD_HEADER] = this.buildId;
       this.cors(rq, response);
