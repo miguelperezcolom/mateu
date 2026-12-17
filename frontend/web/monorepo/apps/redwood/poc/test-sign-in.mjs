@@ -110,6 +110,21 @@ test('one oidc provider, no session: straight to the authorize endpoint (no choo
   assert.equal(pending.returnTo, 'https://app.example/orders?page=2')
 })
 
+test('loginOnStart signs in at load past a left-over token that expired; one still valid is a session', async () => {
+  reset(null)
+  const jwt = (exp) => 'h.' + Buffer.from(JSON.stringify({ sub: 'old', exp })).toString('base64url') + '.s'
+  localStorage.setItem('__mateu_auth_token', jwt(999)) // < now (1 000 000 ms)
+  const { doc, state } = page({ providers: [acme] })
+  assert.equal(await bootSignIn('', doc), false)
+  assert.equal(state.assigned.length, 1)
+  assert.equal(localStorage.getItem('__mateu_auth_token'), null)
+  reset(null)
+  localStorage.setItem('__mateu_auth_token', jwt(5000))
+  const again = page({ providers: [acme] })
+  assert.equal(await bootSignIn('', again.doc), true)
+  assert.equal(again.state.assigned.length, 0)
+})
+
 test('the callback: token stored where storedToken reads it, URL back on the route', async () => {
   reset()
   sessionStorage.setItem('__mateu_sign_in_pending', JSON.stringify({ providerId: 'acme', state: 'st', nonce: 'no', codeVerifier: 'v',

@@ -23,9 +23,10 @@ import { clearTokenCookie, CookieJar, cookiePathOf, cookiePathsToClear, cookieVa
  *    `localStorage`, `sessionStorage`. They still work when configured, with a console warning.
  *
  * Compatibility: in `memory` mode a token some bootstrap (or an older Mateu) left in the
- * `__mateu_auth_token` cookie, sessionStorage or localStorage is still read — with a one-time
- * deprecation warning — so pages that write it there keep working; move them to `setAuthToken` /
- * a provider / a `bff` provider.
+ * `__mateu_auth_token` cookie, sessionStorage or localStorage is still picked up — MOVED to memory
+ * and deleted from where it was, with a one-time deprecation warning — so pages that write it
+ * there keep working and an old browser keeps no stealable copy; move them to `setAuthToken` / a
+ * provider / a `bff` provider.
  *
  * Writing never loses the token: when a deprecated store cannot take it (cookies disabled, the
  * write does not read back, or the token is too big for a cookie) it goes to sessionStorage, else
@@ -121,13 +122,20 @@ const cookieToken = (): string | null => {
 /** Where the token is now, in read order (see the module doc), and the token. */
 const locate = (): { at: Location, token: string } | null => {
     if (authTokenStorage() === 'memory') {
-        if (memoryToken) return { at: 'memory', token: memoryToken }
+        // a copy left (or written again, e.g. by a page refreshing it there) in a script-readable place wins
+        // over memory: it is the newest, and it is moved to memory at once
         const legacy = locateScriptReadable('sessionStorage')
         if (legacy) {
-            warnOnce('legacy:' + legacy.at, `mateu: read the Bearer token from ${legacy.at} '${AUTH_TOKEN_KEY}', where `
-                + 'something outside Mateu left it. This still works but is deprecated: ' + SCRIPT_READABLE_HINT)
+            // migrate: the token moves to memory and the script-readable copy is DELETED, so an old
+            // browser does not keep a stealable token around
+            warnOnce('legacy:' + legacy.at, `mateu: moved the Bearer token from ${legacy.at} '${AUTH_TOKEN_KEY}', where `
+                + 'something outside Mateu (or an older Mateu) left it, to memory and deleted it there. Writing it '
+                + 'there is deprecated: ' + SCRIPT_READABLE_HINT)
+            memoryToken = legacy.token
+            clearEverywhere('memory')
+            return { at: 'memory', token: legacy.token }
         }
-        return legacy
+        return memoryToken ? { at: 'memory', token: memoryToken } : null
     }
     warnIfScriptReadable(authTokenStorage())
     return locateScriptReadable(authTokenStorage() === 'localStorage' ? 'localStorage' : 'sessionStorage')

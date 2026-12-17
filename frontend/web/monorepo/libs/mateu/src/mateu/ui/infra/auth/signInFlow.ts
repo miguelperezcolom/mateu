@@ -15,6 +15,7 @@ import {
     bffEndpoint, bffLoginUrl, oidcRedirectUri, redirectProviderUrl, SignInConfig, SignInProvider, signInPlan,
     signInRequiredAtBoot,
 } from './signInConfig.ts'
+import { jwtExpiresAt } from '@infra/http/tokenCookie.ts'
 
 /**
  * The built-in sign-in, loaded only when the page declares providers (signIn.ts imports it on
@@ -308,7 +309,15 @@ const usableSession = async (config: SignInConfig): Promise<boolean> => {
         if (await refresh(config)) return true
         if (session?.kind === 'bff' || !getAuthToken()) return false
     }
-    if (!getAuthToken()) return false
+    const token = getAuthToken()
+    if (!token) return false
+    // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a
+    // session — unless it is a JWT that has already expired: then loginOnStart signs in again
+    const leftExpiresAt = session ? undefined : jwtExpiresAt(token)
+    if (leftExpiresAt !== undefined && leftExpiresAt <= e().now()) {
+        setAuthToken(null)
+        return false
+    }
     if (session?.kind === 'oidc' && !tokenFresh(session.expiresAt, e().now())) {
         if (await refresh(config)) return true
         setAuthToken(null)

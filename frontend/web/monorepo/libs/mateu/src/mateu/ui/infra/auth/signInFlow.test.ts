@@ -128,6 +128,19 @@ describe('the built-in sign-in', () => {
         expect(readAuthSession()?.refreshToken).toBe('r0')
     })
 
+    it('loginOnStart signs in at load, without waiting for a 401, also past a left-over token that expired', async () => {
+        const jwt = (exp: number) => 'h.' + Buffer.from(JSON.stringify({ sub: 'old', exp })).toString('base64url') + '.s'
+        localStorage.setItem('__mateu_auth_token', jwt(999)) // exp 999 s < now (1 000 000 ms = 1 000 s)
+        expect(await bootSignIn(config(acme), '')).toBe(false)
+        expect(env.assign).toHaveBeenCalledTimes(1)
+        expect(localStorage.getItem('__mateu_auth_token')).toBeNull()
+        expect(getAuthToken()).toBeNull()
+        // one still valid counts as a session the page brought
+        localStorage.setItem('__mateu_auth_token', jwt(5_000))
+        expect(await bootSignIn(config(acme), '')).toBe(true)
+        expect(env.assign).toHaveBeenCalledTimes(1)
+    })
+
     it('an expired token that cannot be refreshed means signing in again', async () => {
         setAuthToken('t')
         writeAuthSession({ providerId: 'acme', kind: 'oidc', refreshToken: 'r0', expiresAt: 1 })

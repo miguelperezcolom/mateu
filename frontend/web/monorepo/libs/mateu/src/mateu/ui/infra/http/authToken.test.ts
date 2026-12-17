@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AUTH_TOKEN_KEY, authHeaders, authTokenLocation, authTokenStorage, configureAuthToken, getAuthToken,
-    resetAuthTokenConfig, resolveAuthToken, SESSION_ID_KEY, sessionId, setAuthToken, setAuthTokenProvider } from './authToken'
+    resetAuthTokenConfig, setTokenCookieJar, resolveAuthToken, SESSION_ID_KEY, sessionId, setAuthToken, setAuthTokenProvider } from './authToken'
 
 const memoryStorage = (): Storage => {
     const m = new Map<string, string>()
@@ -35,6 +35,25 @@ describe('the Bearer token', () => {
         expect(authHeaders()).toEqual({ Authorization: 'Bearer abc' })
         expect(warn).toHaveBeenCalledTimes(1)
         expect(String(warn.mock.calls[0][0])).toContain('deprecated')
+        warn.mockRestore()
+    })
+
+    it('moves a leftover script-readable token to memory and DELETES it there', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        const jar = { value: `${AUTH_TOKEN_KEY}=from-cookie`, read() { return this.value },
+            write(c: string) { if (/Max-Age=0|expires=Thu, 01 Jan 1970/i.test(c)) this.value = '' }, enabled: () => true, secure: () => false }
+        setTokenCookieJar(jar)
+        session.setItem(AUTH_TOKEN_KEY, 'stale-session')
+        expect(getAuthToken()).toBe('from-cookie')
+        expect(jar.value).toBe('')
+        expect(session.getItem(AUTH_TOKEN_KEY)).toBeNull()
+        expect(authTokenLocation()).toBe('memory')
+        expect(getAuthToken()).toBe('from-cookie')
+        // a page that writes it there again (its own refresh) wins, and is moved again
+        local.setItem(AUTH_TOKEN_KEY, 'refreshed')
+        expect(getAuthToken()).toBe('refreshed')
+        expect(local.getItem(AUTH_TOKEN_KEY)).toBeNull()
+        expect(warn).toHaveBeenCalledTimes(2)
         warn.mockRestore()
     })
 

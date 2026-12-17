@@ -19,7 +19,7 @@
 
 import { chromeText } from './i18n.mjs'
 import { setBuiltInReauthentication } from './resilience.mjs'
-import { readStoredSession, readStoredToken, writeStoredSession, writeStoredToken } from './authStore.mjs'
+import { jwtExpiresAtOf, readStoredSession, readStoredToken, writeStoredSession, writeStoredToken } from './authStore.mjs'
 
 export const SIGN_IN_ICONS = ['google', 'microsoft', 'apple', 'github', 'facebook', 'x', 'linkedin', 'gitlab', 'okta', 'auth0', 'keycloak', 'key']
 const SIGN_IN_PLATFORMS = ['web', 'mobile', 'desktop']
@@ -486,7 +486,12 @@ async function usableSignInSession(config) {
     if (await refreshSignIn(config)) return true
     if ((s && s.kind === 'bff') || !storedSignInToken()) return false
   }
-  if (!storedSignInToken()) return false
+  const token = storedSignInToken()
+  if (!token) return false
+  // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a session —
+  // unless it is a JWT that already expired: then loginOnStart signs in again (libs/mateu signInFlow.ts)
+  const leftExpiresAt = s ? undefined : jwtExpiresAtOf(token)
+  if (leftExpiresAt !== undefined && leftExpiresAt <= sie().now()) { writeSignInToken(null); return false }
   if (s && s.kind === 'oidc' && s.expiresAt != null && s.expiresAt - 30000 <= sie().now()) {
     if (await refreshSignIn(config)) return true
     writeSignInToken(null)
