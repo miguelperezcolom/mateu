@@ -785,6 +785,39 @@ public class AdapterParityITFoundation {
         .body("error", equalTo("Forbidden"));
   }
 
+  /**
+   * The browser security headers ({@code mateu.security-headers.*}, defaults): the page and the API
+   * both carry them, alike on every adapter.
+   */
+  public void sendsTheSecurityHeaders() {
+    var expected =
+        java.util.Map.of(
+            "Content-Security-Policy",
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+            "X-Content-Type-Options",
+            "nosniff",
+            "Referrer-Policy",
+            "strict-origin-when-cross-origin",
+            "Cross-Origin-Opener-Policy",
+            "same-origin-allow-popups",
+            "Permissions-Policy",
+            "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(),"
+                + " magnetometer=(), gyroscope=(), accelerometer=()");
+    var page = given().accept("text/html").when().get("/hello").then().statusCode(200);
+    var api =
+        given()
+            .contentType(ContentType.JSON)
+            .body(RQ)
+            .when()
+            .post("/hello/mateu/v3/sync/_no_route")
+            .then();
+    expected.forEach(
+        (name, value) -> {
+          page.header(name, equalTo(value));
+          api.header(name, equalTo(value));
+        });
+  }
+
   /** Without {@code mateu.cors.allowed-origins}, no origin is ever granted access. */
   public void grantsNoCrossOriginAccessByDefault() {
     for (String path : new String[] {"/hello/mateu/v3/sync/x", "/hello/mateu/v3/sse/x"}) {

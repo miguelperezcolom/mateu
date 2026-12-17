@@ -16,7 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import ModuleType
 from typing import Any
 
@@ -215,6 +215,7 @@ def add_mateu(
     translator=None,
     base_url: str = "",
     cors_origins: Sequence[str] | None = None,
+    security_headers: Mapping[str, str] | None = None,
     cors: bool | None = None,
     identity_provider: Callable[[], Identity | None] | None = None,
     secrets_provider: Callable[[str], str | None] | None = None,
@@ -317,6 +318,11 @@ def add_mateu(
       ``mcp_push_answer_timeout_ms`` (``MATEU_MCP_PUSH_ANSWER_TIMEOUT_MS``, default 10000) is how
       long ``mateu_get_session_screen`` / ``mateu_set_session_fields`` / ``mateu_run_session_action``
       wait for the tab's answer (``_agent-screen``).
+    - ``security_headers`` — the browser security headers every response of the app carries (CSP,
+      Permissions-Policy, Referrer-Policy, X-Content-Type-Options, COOP, CORP, X-Frame-Options), keys
+      as in Java's ``mateu.security-headers.*`` (``{"connect-src": "https://api.example.com"}``),
+      over the ``MATEU_SECURITY_HEADERS_<KEY>`` env vars; ``{"enabled": "false"}`` turns them off.
+      See :mod:`mateu_ui.core.security_headers`.
     - ``build_id`` — the id every response of a Mateu endpoint carries in ``X-Mateu-Build`` (how a
       renderer tells the app was redeployed). Default: the ``MATEU_BUILD_ID`` env var, else a
       fingerprint computed once of the package version, the source of the modules defining the
@@ -552,6 +558,13 @@ def add_mateu(
     pinned_locale.configure(locale)
     pinned_locale.pinned()
     app.add_middleware(version_skew.VersionSkewMiddleware, skew=skew)
+    # The browser security headers, outermost: every response of the app, CORS answers included.
+    from mateu_ui.core import security_headers as _security_headers
+
+    app.add_middleware(
+        _security_headers.SecurityHeadersMiddleware,
+        headers=_security_headers.security_headers({**_security_headers.from_env(), **(security_headers or {})}),
+    )
     # an offline pack names the build its templates were drawn by
     handler.build_id_provider = lambda: skew.build_id
     # the offline manifest of the app is resolved now: its startup checks (keys that cannot create
