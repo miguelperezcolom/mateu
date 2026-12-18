@@ -1957,7 +1957,7 @@ public sealed record Tooltip(string Text) : ComponentBase
 }
 
 /// <summary>A confirmation dialog: <see cref="Header"/> over optional <see cref="Content"/>, a
-/// confirm button (<see cref="ConfirmText"/>, default "Save") running <see cref="ConfirmActionId"/>
+/// confirm button (<see cref="ConfirmText"/>, default "OK") running <see cref="ConfirmActionId"/>
 /// and, when enabled, reject/cancel buttons running their own actions. Shown while
 /// <see cref="OpenedCondition"/> (a client expression, default "true") holds. (C# analogue of
 /// io.mateu.uidl.data.ConfirmDialog.)</summary>
