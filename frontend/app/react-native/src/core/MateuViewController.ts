@@ -1,4 +1,5 @@
 import { defaultOrigin, type ActionOrigin } from './actionOrigin.ts';
+import { saneWireTree } from './wireTree.ts';
 import { recordTiming, timed } from './timing.ts';
 import { embeddedAppExtrasOf, type EmbeddedAppExtras } from './embeddedAppExtras.ts';
 import { evaluateExpression, interpolate, interpolateUrl } from './expressions.ts';
@@ -1276,7 +1277,8 @@ export class MateuViewController {
   private applyFragment(fragment: Json): void {
     const targetId = str(fragment['targetComponentId']);
     const action = str(fragment['action']) || 'Replace';
-    const component = fragment['component'] as Json | null;
+    // a null child or non-list children anywhere in the tree are made safe once, here (core/wireTree)
+    const component = saneWireTree(fragment['component']) as Json | null;
     const state = (fragment['state'] as Json) ?? null;
     const data = fragment['data'];
 
