@@ -1,0 +1,70 @@
+# matrix-group: Page templates
+# Redwood's Multimedia content page (ux-patterns/multimedia-content.md): a welcome-style banner
+# (overline, title, description, calls to action, backgroundColor) over SECTIONS rich in media —
+# images, rich text, a card gallery — with the vertical anchor navigator between them. The house
+# guide of Hotel Miramar, with an Arabic and a Chinese section and a very long unbroken word.
+type: Form
+title: Multimedia content
+overline: House guide · Hotel Miramar
+subtitle: Everything a new member of the front desk needs on day one — the building, the pool, the rules and who to call.
+toolbar:
+  - {type: Button, label: Start the tour, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-welcome}}
+  - {type: Button, label: Print, actionable: {type: RouteLink, route: tpl-message}}
+template:
+  type: MultimediaContentPage
+  backgroundColor: dark-teal
+content:
+  - type: VerticalLayout
+    horizontalAlignment: STRETCH
+    content:
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: The building}
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Image, src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'><rect width='640' height='360' fill='rgb(31,78,121)'/><rect y='240' width='640' height='120' fill='rgb(222,199,150)'/><circle cx='520' cy='80' r='40' fill='rgb(255,210,90)'/></svg>", alt: "The hotel's beach front", style: "width: 100%; max-height: 24rem; object-fit: cover; border-radius: 8px"}
+            - {type: Text, text: "Beach front at dawn — illustration", size: s}
+            - type: Markdown
+              markdown: >-
+                Five floors, 120 rooms, the **restaurant** on the ground floor and the **spa** in the basement.
+                The service lift is behind the laundry; guests never use it.
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Pool and spa}
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Image, src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'><rect width='640' height='360' fill='rgb(45,90,61)'/><rect x='80' y='170' width='480' height='140' rx='18' fill='rgb(70,170,210)'/><circle cx='540' cy='80' r='40' fill='rgb(255,220,120)'/></svg>", alt: "The pool", style: "width: 100%; max-height: 24rem; object-fit: cover; border-radius: 8px"}
+            - {type: Markdown, markdown: "Open 08:00–20:00. Towels at the spa desk; children under 12 with an adult. Lifeguard: ext. 4410."}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: House rules}
+        content:
+          type: Markdown
+          markdown: |
+            1. Check-in from 15:00, check-out until 12:00.
+            2. Late check-out until 14:00 costs €40; after that, a night.
+            3. Quiet hours 23:00–07:00.
+            4. The laundry contractor is Wäschereidienstleistungsunternehmensgesellschaftmitbeschränkterhaftung — call them for any linen shortage.
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: "قواعد الفندق"}
+        content: {type: Text, text: "تسجيل الوصول من الساعة الثالثة عصرًا، والمغادرة حتى الساعة الثانية عشرة ظهرًا. ساعات الهدوء من الحادية عشرة ليلًا حتى السابعة صباحًا."}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: "酒店规定"}
+        content: {type: Text, text: "入住时间为下午三点以后，退房时间为中午十二点以前。安静时间为晚上十一点至早上七点。"}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Who to call}
+        content:
+          type: Listing
+          gridLayout: cards
+          pageSize: 6
+          rowsSource:
+            url: 'data:application/json,[{"name":"Marta Gil","role":"Front office manager","ext":"4401"},{"name":"Kenji Watanabe","role":"Night auditor","ext":"4403"},{"name":"Amira Haddad","role":"Head of housekeeping","ext":"4420"},{"name":"Tomás Silva","role":"Chief engineer","ext":"4430"}]'
+          columns:
+            - {type: GridColumn, id: name, label: Name, identifier: true}
+            - {type: GridColumn, id: role, label: Role}
+            - {type: GridColumn, id: ext, label: Extension}

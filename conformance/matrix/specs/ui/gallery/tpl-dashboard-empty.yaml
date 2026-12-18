@@ -1,0 +1,38 @@
+# matrix-group: Page templates
+# The dashboard's EMPTY variant: a hotel that opened today — every metric is zero or unknown and every
+# panel is an empty state with the next action, not an empty chart.
+type: Form
+title: Dashboard (empty)
+subtitle: Hotel Miramar at a glance — no data yet
+template:
+  type: DashboardLandingPage
+  kpi:
+    - {type: MetricCard, title: Occupancy, value: "0", unit: "%", description: No rooms sold yet}
+    - {type: MetricCard, title: ADR, value: "—", description: Needs a first booking}
+    - {type: MetricCard, title: Arrivals today, value: "0"}
+content:
+  - type: DashboardPanel
+    title: Occupancy per day
+    colSpan: 2
+    content:
+      type: EmptyState
+      icon: "📊"
+      title: No bookings yet
+      description: The chart fills in as soon as the first booking is made.
+      actionId: first-booking
+      actionLabel: Create the first booking
+  - type: DashboardPanel
+    title: Bookings by channel
+    content:
+      type: EmptyState
+      icon: "🔌"
+      title: No channel connected
+      description: Connect Booking.com or Expedia to see where your guests come from.
+  - type: DashboardPanel
+    title: Revenue
+    content:
+      type: Chart
+      chartType: line
+      chartData: {labels: [], datasets: []}
+actions:
+  - {id: first-booking, steps: [{type: Navigate, route: tpl-guided-process}]}

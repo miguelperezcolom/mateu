@@ -1,0 +1,44 @@
+# matrix-group: Layouts
+# Container: wraps one component; styled, nested, empty, long texts, many children through a nested layout.
+type: Form
+title: Container
+content:
+  - {type: Text, text: "Basic (wrapping a Text)", container: h3}
+  - {type: Container, content: {type: Text, text: Wrapped text}}
+  - {type: Text, text: "Styled (style + cssClasses)", container: h3}
+  - type: Container
+    style: "padding: 1rem; border: 1px dashed #888; border-radius: 8px; max-width: 30rem;"
+    cssClasses: gallery-container
+    content: {type: Text, text: A container with padding, a dashed border and a max width}
+  - {type: Text, text: "Nested containers", container: h3}
+  - type: Container
+    style: "padding: 0.5rem; border: 1px solid #aaa;"
+    content:
+      type: Container
+      style: "padding: 0.5rem; border: 1px solid #666;"
+      content: {type: Container, style: "padding: 0.5rem; border: 1px solid #222;", content: {type: Text, text: Three levels deep}}
+  - {type: Text, text: "Wrapping a layout", container: h3}
+  - type: Container
+    content:
+      type: HorizontalLayout
+      content:
+        - {type: Badge, text: One}
+        - {type: Badge, text: Two, color: success}
+        - {type: Badge, text: Three, color: error}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Container}
+  - {type: Container, content: {type: Text, text: ""}}
+  - {type: Text, text: "(two empty containers above: nothing should be drawn)", size: xs}
+  - {type: Text, text: "Long texts (narrow 12rem container)", container: h3}
+  - type: Container
+    style: "width: 12rem; border: 1px solid #ccc;"
+    content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+  - type: Container
+    style: "width: 12rem; border: 1px solid #ccc;"
+    content: {type: Text, text: "A deliberately long sentence inside a narrow container that must wrap across many lines."}
+  - type: Container
+    style: "width: 12rem; border: 1px solid #ccc;"
+    content: {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}
+  - type: Container
+    style: "width: 12rem; border: 1px solid #ccc;"
+    content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}

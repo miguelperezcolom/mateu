@@ -1,0 +1,23 @@
+# matrix-group: Page templates
+# Skeletons (ux-patterns/empty-states-and-skeletons.md): shimmering placeholders shaped like the
+# content that is coming — text (lines), card (tiles), grid (table rows), form (label + field
+# pairs), each with a count, side by side as a loading dashboard and alone.
+type: Form
+title: Skeletons
+subtitle: Hotel Miramar — the shapes shown while a screen loads
+content:
+  - {type: Text, container: h3, text: Text (count 4)}
+  - {type: Skeleton, variant: text, count: 4}
+  - {type: Text, container: h3, text: Cards (count 3)}
+  - {type: Skeleton, variant: card, count: 3}
+  - {type: Text, container: h3, text: Grid (count 6)}
+  - {type: Skeleton, variant: grid, count: 6}
+  - {type: Text, container: h3, text: Form (count 3)}
+  - {type: Skeleton, variant: form, count: 3}
+  - {type: Text, container: h3, text: A loading page — a form beside a grid}
+  - type: HorizontalLayout
+    content:
+      - {type: Skeleton, variant: form, count: 3}
+      - {type: Skeleton, variant: grid, count: 5}
+  - {type: Text, container: h3, text: No variant and no count (the defaults)}
+  - {type: Skeleton}

@@ -1,0 +1,86 @@
+# matrix-group: Layouts
+# BoardLayout: rows of BoardLayoutItems, boardCols spans, mixed contents, empty board/row, long texts, many items.
+type: Form
+title: Board layout
+content:
+  - {type: Text, text: "Dashboard (3 KPIs, then a 2-col chart + a cell)", container: h3}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, content: {type: KPI, title: Revenue, text: "€ 42,000"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: Orders, text: "1,234"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: Customers, text: "567"}}
+      - type: BoardLayoutRow
+        content:
+          - type: BoardLayoutItem
+            boardCols: 2
+            content:
+              type: Chart
+              chartType: bar
+              chartData: {labels: [Q1, Q2, Q3, Q4], datasets: [{label: Sales, data: [10, 20, 15, 30]}]}
+          - {type: BoardLayoutItem, content: {type: Text, text: A single-column cell next to a 2-column one}}
+  - {type: Text, text: "boardCols spans 1 / 2 / 3", container: h3}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, boardCols: 3, content: {type: Text, text: "boardCols: 3 — full row"}}
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, boardCols: 1, content: {type: Text, text: "boardCols: 1"}}
+          - {type: BoardLayoutItem, boardCols: 2, content: {type: Text, text: "boardCols: 2"}}
+  - {type: Text, text: "Row children that are not BoardLayoutItems", container: h3}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: Text, text: Plain Text in a row}
+          - {type: Badge, text: A badge in a row, color: success}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: BoardLayout, rows: []}
+  - type: BoardLayout
+    rows:
+      - {type: BoardLayoutRow, content: []}
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem}
+          - {type: BoardLayoutItem, content: {type: Text, text: Next to an item with no content}}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, content: {type: KPI, title: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", text: "1,000,000,000,000 €"}}
+          - {type: BoardLayoutItem, content: {type: Text, text: "A deliberately long sentence placed in a narrow board cell so it must wrap across several lines without spilling into the neighbouring cell."}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: "الإيرادات السنوية", text: "٤٢٬٠٠٠"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: "年度收入", text: "四万二千"}}
+  - {type: Text, text: "Many items (12 in one row, 3 rows of 4)", container: h3}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, content: {type: KPI, title: M1, text: "1"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M2, text: "2"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M3, text: "3"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M4, text: "4"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M5, text: "5"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M6, text: "6"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M7, text: "7"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M8, text: "8"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M9, text: "9"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M10, text: "10"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M11, text: "11"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: M12, text: "12"}}
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, content: {type: Text, text: A1}}
+          - {type: BoardLayoutItem, content: {type: Text, text: A2}}
+          - {type: BoardLayoutItem, content: {type: Text, text: A3}}
+          - {type: BoardLayoutItem, content: {type: Text, text: A4}}
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, content: {type: Text, text: B1}}
+          - {type: BoardLayoutItem, content: {type: Text, text: B2}}
+          - {type: BoardLayoutItem, content: {type: Text, text: B3}}
+          - {type: BoardLayoutItem, content: {type: Text, text: B4}}

@@ -1,0 +1,54 @@
+# matrix-group: Display
+# Details: closed / opened, rich summary and content, nested, empty, long texts, many details.
+type: Form
+title: Details
+content:
+  - {type: Text, text: "Closed (default)", container: h3}
+  - {type: Details, summary: {type: Text, text: More information}, content: {type: Text, text: Here is the hidden content.}}
+  - {type: Text, text: "opened: true", container: h3}
+  - {type: Details, opened: true, summary: {type: Text, text: Invoices}, content: {type: Text, text: Invoice list goes here}}
+  - {type: Text, text: "Rich summary and content", container: h3}
+  - type: Details
+    opened: true
+    summary:
+      type: HorizontalLayout
+      content: [{type: Icon, icon: Invoice}, {type: Text, text: Invoices}, {type: Badge, text: "3", color: error, pill: true}]
+    content:
+      type: VerticalLayout
+      spacing: true
+      content:
+        - {type: Text, text: "INV-001 — 120 €"}
+        - {type: Text, text: "INV-002 — 80 €"}
+        - {type: Text, text: "INV-003 — 42 €"}
+  - {type: Text, text: "Nested details", container: h3}
+  - type: Details
+    opened: true
+    summary: {type: Text, text: Outer}
+    content: {type: Details, opened: true, summary: {type: Text, text: Inner}, content: {type: Text, text: Inner content}}
+  - {type: Text, text: "Holding a form", container: h3}
+  - type: Details
+    opened: true
+    summary: {type: Text, text: Address}
+    content: {type: FormLayout, content: [{type: FormField, id: dtStreet, label: Street}, {type: FormField, id: dtCity, label: City}]}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Details, opened: true, summary: {type: Text, text: Opened but no content}}
+  - {type: Details, content: {type: Text, text: No summary}}
+  - {type: Details}
+  - {type: Text, text: "Long texts", container: h3}
+  - {type: Details, opened: true, summary: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}, content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}}
+  - {type: Details, summary: {type: Text, text: "A deliberately long summary sentence that keeps going past the width of a phone screen so it must wrap or truncate gracefully"}, content: {type: Text, text: Long summary body}}
+  - {type: Details, opened: true, summary: {type: Text, text: "مرحبا بالعالم"}, content: {type: Text, text: "هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}}
+  - {type: Details, opened: true, summary: {type: Text, text: "中文摘要"}, content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}}
+  - {type: Text, text: "Many details (12)", container: h3}
+  - {type: Details, summary: {type: Text, text: Details 1}, content: {type: Text, text: Content 1}}
+  - {type: Details, summary: {type: Text, text: Details 2}, content: {type: Text, text: Content 2}}
+  - {type: Details, summary: {type: Text, text: Details 3}, content: {type: Text, text: Content 3}}
+  - {type: Details, summary: {type: Text, text: Details 4}, content: {type: Text, text: Content 4}}
+  - {type: Details, summary: {type: Text, text: Details 5}, content: {type: Text, text: Content 5}}
+  - {type: Details, summary: {type: Text, text: Details 6}, content: {type: Text, text: Content 6}}
+  - {type: Details, summary: {type: Text, text: Details 7}, content: {type: Text, text: Content 7}}
+  - {type: Details, summary: {type: Text, text: Details 8}, content: {type: Text, text: Content 8}}
+  - {type: Details, summary: {type: Text, text: Details 9}, content: {type: Text, text: Content 9}}
+  - {type: Details, summary: {type: Text, text: Details 10}, content: {type: Text, text: Content 10}}
+  - {type: Details, summary: {type: Text, text: Details 11}, content: {type: Text, text: Content 11}}
+  - {type: Details, summary: {type: Text, text: Details 12}, content: {type: Text, text: Content 12}}

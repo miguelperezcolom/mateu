@@ -1,0 +1,69 @@
+# matrix-group: Overlays
+# Popover: a wrapped trigger + rich content; trigger click (default, modal) and hover (also on
+# keyboard focus). Triggers: Button, Badge, Text, Icon; content: text, VerticalLayout, image
+# (data: URI), a form field, long texts.
+# matrix-task: open-overlay  — click the "Click me" button: a popover with "Why is this field
+#   required?" must appear below it; Esc closes it. Hover (or focus) "Hover me": a popover appears.
+type: Form
+title: Popover
+content:
+  - {type: Text, text: "Triggers", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - type: Popover
+        id: clickPopover
+        wrapped: {type: Button, label: Click me}
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Text, text: "Why is this field required?", variants: [b]}
+            - {type: Text, text: "This value is used to calculate VAT. Without it, the invoice cannot be generated."}
+      - type: Popover
+        id: hoverPopover
+        trigger: hover
+        wrapped: {type: Text, text: "Hover me"}
+        content: {type: Text, text: "Opened on hover (and on keyboard focus)."}
+      - type: Popover
+        trigger: click
+        wrapped: {type: Badge, text: "?", pill: true}
+        content: {type: Text, text: "A badge as the trigger (trigger: click explicitly)."}
+      - type: Popover
+        wrapped: {type: Icon, icon: InfoCircle}
+        content: {type: Text, text: "An icon as the trigger."}
+  - {type: Text, text: "Rich content", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - type: Popover
+        wrapped: {type: Button, label: Image preview}
+        content: {type: Image, src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iOTAiPjxyZWN0IHdpZHRoPSIxNjAiIGhlaWdodD0iOTAiIGZpbGw9IiMyNTYzZWIiLz48L3N2Zz4=", style: "width: 160px; height: 90px;"}
+      - type: Popover
+        wrapped: {type: Button, label: With a form field}
+        content:
+          type: FormLayout
+          content:
+            - {type: FormField, id: popoverField, label: Inside the popover, placeholder: Type here}
+      - type: Popover
+        style: "--gallery-marker: styled;"
+        cssClasses: gallery-popover
+        wrapped: {type: Button, label: Styled popover}
+        content: {type: Text, text: "style + cssClasses set on the Popover."}
+      - type: Popover
+        wrapped: {type: Button, label: Empty content}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - type: Popover
+        wrapped: {type: Button, label: Long word}
+        content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - type: Popover
+        wrapped: {type: Button, label: Long sentence}
+        content: {type: Text, text: "This is a deliberately long sentence inside a popover that keeps going well past the width of the popover so that wrapping, truncation and overflow behaviour all become visible at a glance."}
+      - type: Popover
+        wrapped: {type: Button, label: "عربي"}
+        content: {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}
+      - type: Popover
+        wrapped: {type: Button, label: "中文"}
+        content: {type: Text, text: "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串"}

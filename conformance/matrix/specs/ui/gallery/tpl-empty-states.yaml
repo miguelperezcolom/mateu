@@ -1,0 +1,83 @@
+# matrix-group: Page templates
+# matrix-task: tpl-empty-states-cta
+# Empty states (ux-patterns/empty-states-and-skeletons.md): "nothing here yet" in its variants —
+# with an icon and a next action, without an action, with a long description, an RTL and a CJK one,
+# one inside a card, one with an icon key instead of an emoji, and one with a very long word. Every
+# call to action dispatches a page action (Navigate).
+type: Form
+title: Empty states
+subtitle: Hotel Miramar — what the back office says when there is nothing to show
+content:
+  - type: DashboardLayout
+    columns: 3
+    items:
+      - type: DashboardPanel
+        title: With a next action
+        content:
+          type: EmptyState
+          icon: "📭"
+          title: No bookings yet
+          description: When you create a booking it will show up here.
+          actionId: create-booking
+          actionLabel: Create your first booking
+      - type: DashboardPanel
+        title: Without an action
+        content:
+          type: EmptyState
+          icon: "✅"
+          title: All rooms are clean
+          description: Housekeeping finished every room on the list. New check-outs appear here.
+      - type: DashboardPanel
+        title: Filtered to nothing
+        content:
+          type: EmptyState
+          icon: "🔍"
+          title: No guest matches “Zyxw”
+          description: Check the spelling, search by booking reference or email, or clear the filters to see every guest in house.
+          actionId: clear-filters
+          actionLabel: Clear the filters
+      - type: DashboardPanel
+        title: Icon key
+        content:
+          type: EmptyState
+          icon: vaadin:calendar
+          title: No events this week
+          description: Weddings and conferences booked in the ballroom show up here.
+          actionId: create-booking
+          actionLabel: Book the ballroom
+      - type: DashboardPanel
+        title: "العربية"
+        content:
+          type: EmptyState
+          icon: "🛎️"
+          title: "لا توجد طلبات"
+          description: "عندما يطلب الضيف خدمة، ستظهر هنا."
+          actionId: create-booking
+          actionLabel: "إنشاء طلب"
+      - type: DashboardPanel
+        title: "中文"
+        content:
+          type: EmptyState
+          icon: "🧳"
+          title: "今天没有入住"
+          description: "新的预订将显示在这里。"
+      - type: DashboardPanel
+        title: Long word
+        colSpan: 3
+        content:
+          type: EmptyState
+          icon: "📄"
+          title: "No invoices for Wäschereidienstleistungsunternehmensgesellschaftmitbeschränkterhaftung"
+          description: "Invoices from Wäschereidienstleistungsunternehmensgesellschaftmitbeschränkterhaftung arrive on the first working day of the month."
+  - type: Card
+    title: {type: Text, container: h3, text: Inside a card, full width}
+    content:
+      type: EmptyState
+      title: No reviews to answer
+      description: New reviews from Booking.com, Google and TripAdvisor land here; answer within 48 hours.
+      actionId: open-reviews
+      actionLabel: Open the review settings
+actions:
+  - {id: create-booking, steps: [{type: Navigate, route: tpl-guided-process}]}
+  - {id: clear-filters, steps: [{type: Navigate, route: tpl-listing}]}
+  - {id: open-reviews, steps: [{type: Navigate, route: tpl-advanced-create-edit}]}

@@ -8,7 +8,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 export interface Finding { check: string; rule: string; sample: string }
 
 /** Texts the framework shows when a screen did not render. */
-const FAILURE_TEXTS = ['Not found.', 'Unsupported component', 'is not supported by', 'Something went wrong', 'Page not found'];
+const FAILURE_TEXTS = ['Not found.', 'Unsupported component', 'is not supported by', 'Something went wrong', 'Page not found', 'Route not found'];
 
 /**
  * Everything measured inside the page in one pass (walks open shadow roots). The probe runs in the

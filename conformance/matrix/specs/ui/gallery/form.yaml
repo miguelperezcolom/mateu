@@ -1,0 +1,68 @@
+# matrix-group: Forms and fields
+# Form: the page component — header (overline, title, subtitle, avatar, badges, KPIs, timestamp,
+# peer navigation, record switcher, banners), toolbar, header/content/footer, buttons, FABs; a
+# required field + a validating button.
+# matrix-task: validation  — click "Save (validates)" with the form empty: the required fields
+#   "Guest name" and "Email" must show their error and no success happens; fill them, click again:
+#   the errors go away.
+type: Form
+id: galleryForm
+overline: Reservations
+title: Form
+subtitle: "A form authored as data — every header property, toolbar, header, content, footer and buttons"
+timestamp: Last updated 18 Dec 2026, 10:42
+titlePlaceholder: Untitled booking
+avatar: {type: Avatar, name: Ada Lovelace}
+badges:
+  - {label: Confirmed, color: success}
+  - {label: Prepaid, color: contrast}
+  - {label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+kpis:
+  - {label: Arrival, value: 14 Nov 2026}
+  - {label: Departure, value: 17 Nov 2026, icon: "vaadin:calendar"}
+  - {label: Total, value: "€ 1,284.00", actionId: clicked, actionLabel: Details}
+peerNav: {prevLabel: Badge, prevRoute: /badge, nextLabel: Form field, nextRoute: /form-field}
+recordSwitcher:
+  label: Booking
+  value: HB-20431
+  options:
+    - {value: HB-20430, label: HB-20430}
+    - {value: HB-20431, label: HB-20431}
+    - {value: HB-20432, label: HB-20432}
+banners:
+  - {theme: INFO, title: Info banner, description: "An informational banner on the page header."}
+  - {theme: WARNING, title: Warning banner, description: "Closeable warning.", closeable: true}
+  - {theme: DANGER, title: Danger banner, description: "This is a deliberately long banner description that keeps going well past the width of the page so wrapping becomes visible — مرحبا بالعالم — 这是中文。"}
+  - {theme: SUCCESS, title: Success banner}
+fabs:
+  - {icon: "vaadin:plus", label: New booking, actionId: clicked}
+confirmOnNavigationIfDirty: true
+toolbar:
+  - {type: Button, label: Toolbar action, actionId: clicked}
+  - {type: Button, label: Primary toolbar action, buttonStyle: primary, actionId: clicked}
+header:
+  - {type: Text, text: "Header area: components between the toolbar and the content"}
+content:
+  - {type: Text, text: "Fields (required, placeholder, description, read-only)", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: guestName, label: Guest name, required: true, placeholder: "e.g. Lucía Fernández", description: "As written on the passport"}
+      - {type: FormField, id: email, label: Email, stereotype: email, required: true}
+      - {type: FormField, id: nights, label: Nights, dataType: integer, min: 1, max: 30}
+      - {type: FormField, id: reference, label: Reference (read-only), readOnly: true, initialValue: HB-20431}
+      - {type: FormField, id: notes, label: Notes, stereotype: textarea, colspan: 2}
+  - {type: Text, text: "Long texts in the content", container: h3}
+  - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+  - {type: Text, text: "هذا نموذج باللغة العربية لاختبار الاتجاه من اليمين إلى اليسار"}
+  - {type: Text, text: "这是一个表单 · これはフォームです · 이것은 양식입니다"}
+footer:
+  - {type: Text, text: "Footer area: components between the content and the buttons"}
+buttons:
+  - {type: Button, label: Cancel, actionId: clicked}
+  - {type: Button, label: Save (validates), buttonStyle: primary, actionId: save}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-form-clicked}]}
+  - id: save
+    validationRequired: true
+    steps:
+      - {type: Emit, event: gallery-form-saved}

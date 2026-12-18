@@ -1,0 +1,54 @@
+# matrix-group: Display
+# KPI: title + value, in a row and on a board, numeric/currency/percent formats, empty title/value, long texts, many KPIs.
+type: Form
+title: KPI
+content:
+  - {type: Text, text: "Single", container: h3}
+  - {type: KPI, title: Revenue, text: "€ 42,000"}
+  - {type: Text, text: "Dashboard row", container: h3}
+  - type: HorizontalLayout
+    spacing: true
+    content:
+      - {type: KPI, title: Revenue, text: "€ 42,000"}
+      - {type: KPI, title: Orders, text: "1,234"}
+      - {type: KPI, title: Conversion, text: "3.4 %"}
+      - {type: KPI, title: Active users, text: "567"}
+  - {type: Text, text: "On a board", container: h3}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, content: {type: KPI, title: Revenue, text: "€ 42,000"}}
+          - {type: BoardLayoutItem, content: {type: KPI, title: Orders, text: "1,234"}}
+  - {type: Text, text: "Styled (style)", container: h3}
+  - {type: KPI, title: Styled, text: "99", style: "max-width: 12rem; border-color: #3a3;"}
+  - {type: Text, text: "Empty states", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: KPI, title: No value}
+      - {type: KPI, text: "No title"}
+      - {type: KPI, title: "", text: ""}
+      - {type: KPI}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: KPI, title: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", text: "1,000,000,000,000,000 €"}
+      - {type: KPI, title: "A deliberately long KPI title sentence that keeps going", text: "12"}
+      - {type: KPI, title: "الإيرادات السنوية", text: "٤٢٬٠٠٠ €"}
+      - {type: KPI, title: "年度收入", text: "¥ 4,200,000"}
+  - {type: Text, text: "Many KPIs (12, wrapping)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: KPI, title: "Metric 1", text: "137"}
+      - {type: KPI, title: "Metric 2", text: "274"}
+      - {type: KPI, title: "Metric 3", text: "411"}
+      - {type: KPI, title: "Metric 4", text: "548"}
+      - {type: KPI, title: "Metric 5", text: "685"}
+      - {type: KPI, title: "Metric 6", text: "822"}
+      - {type: KPI, title: "Metric 7", text: "959"}
+      - {type: KPI, title: "Metric 8", text: "1096"}
+      - {type: KPI, title: "Metric 9", text: "1233"}
+      - {type: KPI, title: "Metric 10", text: "1370"}
+      - {type: KPI, title: "Metric 11", text: "1507"}
+      - {type: KPI, title: "Metric 12", text: "1644"}

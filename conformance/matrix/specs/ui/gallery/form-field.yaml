@@ -1,0 +1,172 @@
+# matrix-group: Forms and fields
+# FormField: one field per FieldStereotype and per FieldDataType (schema enums), each seeded with a
+# value (matrix-state) and followed by a read-only copy; then the field states: empty,
+# placeholder, description, required, autofocus, colspan, numeric limits, field actions, link,
+# long texts. FormField has no `disabled` (only readOnly, or disabledUnless by role).
+# matrix-task: validation  — click "Validate" with the 'Required (empty)' fields empty: each must
+#   show its required error; type into them and click again: the errors clear.
+# matrix-state: {"st_regular": "Hello", "st_regular_ro": "Hello", "st_radio": "b", "st_radio_ro": "b", "st_checkbox": true, "st_checkbox_ro": true, "st_textarea": "Line one\nLine two\nLine three", "st_textarea_ro": "Line one\nLine two\nLine three", "st_toggle": true, "st_toggle_ro": true, "st_combobox": "b", "st_combobox_ro": "b", "st_select": "b", "st_select_ro": "b", "st_email": "ada@example.com", "st_email_ro": "ada@example.com", "st_masked": "sample-only", "st_masked_ro": "sample-only", "st_richText": "<p><b>Bold</b> and <i>italic</i> rich text</p>", "st_richText_ro": "<p><b>Bold</b> and <i>italic</i> rich text</p>", "st_listBox": "b", "st_listBox_ro": "b", "st_html": "<b>Bold</b> <i>HTML</i> content", "st_html_ro": "<b>Bold</b> <i>HTML</i> content", "st_markdown": "**Bold** and _italic_ markdown", "st_markdown_ro": "**Bold** and _italic_ markdown", "st_image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_image_ro": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_uploadableImage": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_uploadableImage_ro": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_fileUpload": [{"id": "f1", "name": "contract.pdf"}], "st_fileUpload_ro": [{"id": "f1", "name": "contract.pdf"}], "st_icon": "vaadin:star", "st_icon_ro": "vaadin:star", "st_link": "https://mateu.io", "st_link_ro": "https://mateu.io", "st_money": {"currency": "EUR", "value": 1234.5}, "st_money_ro": {"currency": "EUR", "value": 1234.5}, "st_grid": [{"name": "Apples", "qty": 3}, {"name": "Pears", "qty": 5}], "st_grid_ro": [{"name": "Apples", "qty": 3}, {"name": "Pears", "qty": 5}], "st_color": "#2563eb", "st_color_ro": "#2563eb", "st_choice": "b", "st_choice_ro": "b", "st_popover": "Popover value", "st_popover_ro": "Popover value", "st_slider": 40, "st_slider_ro": 40, "st_button": "Button value", "st_button_ro": "Button value", "st_stars": 4, "st_stars_ro": 4, "st_searchable": "b", "st_searchable_ro": "b", "st_badge": "Active", "st_badge_ro": "Active", "st_plainText": "Plain text value", "st_plainText_ro": "Plain text value", "st_bulletedList": ["First item", "Second item", "Third item"], "st_bulletedList_ro": ["First item", "Second item", "Third item"], "st_dateRange": {"from": "2026-12-01", "to": "2026-12-05"}, "st_dateRange_ro": {"from": "2026-12-01", "to": "2026-12-05"}, "st_numberRange": {"from": 10, "to": 60}, "st_numberRange_ro": {"from": 10, "to": 60}, "st_treeSelect": "es", "st_treeSelect_ro": "es", "st_signature": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_signature_ro": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_camera": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_camera_ro": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", "st_multiSelect": ["a", "c"], "st_multiSelect_ro": ["a", "c"], "st_primary": "Primary value", "st_primary_ro": "Primary value", "st_multilingual": {"en": "Hello", "es": "Hola", "fr": "Bonjour"}, "st_multilingual_ro": {"en": "Hello", "es": "Hola", "fr": "Bonjour"}, "dt_integer": 42, "dt_integer_ro": 42, "dt_string": "Some text", "dt_string_ro": "Some text", "dt_number": 3.14159, "dt_number_ro": 3.14159, "dt_date": "2026-12-18", "dt_date_ro": "2026-12-18", "dt_time": "10:30", "dt_time_ro": "10:30", "dt_dateTime": "2026-12-18T10:30", "dt_dateTime_ro": "2026-12-18T10:30", "dt_bool": true, "dt_bool_ro": true, "dt_array": ["a", "b"], "dt_array_ro": ["a", "b"], "dt_file": [{"id": "f1", "name": "contract.pdf"}, {"id": "f2", "name": "invoice.pdf"}], "dt_file_ro": [{"id": "f1", "name": "contract.pdf"}, {"id": "f2", "name": "invoice.pdf"}], "dt_status": {"type": "SUCCESS", "message": "Paid"}, "dt_status_ro": {"type": "SUCCESS", "message": "Paid"}, "dt_money": {"currency": "EUR", "value": 99.9}, "dt_money_ro": {"currency": "EUR", "value": 99.9}, "dt_range": {"from": 20, "to": 80}, "dt_range_ro": {"from": 20, "to": 80}, "dt_dateRange": {"from": "2026-12-20", "to": "2026-12-27"}, "dt_dateRange_ro": {"from": "2026-12-20", "to": "2026-12-27"}, "long0": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", "long0_ro": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", "long1": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance.", "long1_ro": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance.", "long2": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", "long2_ro": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", "long3": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串", "long3_ro": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串", "longOpts": "w"}
+type: Form
+title: Form field
+content:
+  - {type: Text, text: "Stereotypes", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {"type": "FormField", "id": "st_regular", "label": "stereotype: regular", "stereotype": "regular"}
+      - {"type": "FormField", "id": "st_regular_ro", "label": "stereotype: regular (read-only)", "stereotype": "regular", "readOnly": true}
+      - {"type": "FormField", "id": "st_radio", "label": "stereotype: radio", "stereotype": "radio", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_radio_ro", "label": "stereotype: radio (read-only)", "stereotype": "radio", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_checkbox", "label": "stereotype: checkbox", "stereotype": "checkbox", "dataType": "bool"}
+      - {"type": "FormField", "id": "st_checkbox_ro", "label": "stereotype: checkbox (read-only)", "stereotype": "checkbox", "dataType": "bool", "readOnly": true}
+      - {"type": "FormField", "id": "st_textarea", "label": "stereotype: textarea", "stereotype": "textarea"}
+      - {"type": "FormField", "id": "st_textarea_ro", "label": "stereotype: textarea (read-only)", "stereotype": "textarea", "readOnly": true}
+      - {"type": "FormField", "id": "st_toggle", "label": "stereotype: toggle", "stereotype": "toggle", "dataType": "bool"}
+      - {"type": "FormField", "id": "st_toggle_ro", "label": "stereotype: toggle (read-only)", "stereotype": "toggle", "dataType": "bool", "readOnly": true}
+      - {"type": "FormField", "id": "st_combobox", "label": "stereotype: combobox", "stereotype": "combobox", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_combobox_ro", "label": "stereotype: combobox (read-only)", "stereotype": "combobox", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_select", "label": "stereotype: select", "stereotype": "select", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_select_ro", "label": "stereotype: select (read-only)", "stereotype": "select", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_email", "label": "stereotype: email", "stereotype": "email"}
+      - {"type": "FormField", "id": "st_email_ro", "label": "stereotype: email (read-only)", "stereotype": "email", "readOnly": true}
+      - {"type": "FormField", "id": "st_masked", "label": "stereotype: password", "stereotype": "password"}
+      - {"type": "FormField", "id": "st_masked_ro", "label": "stereotype: password (read-only)", "stereotype": "password", "readOnly": true}
+      - {"type": "FormField", "id": "st_richText", "label": "stereotype: richText", "stereotype": "richText"}
+      - {"type": "FormField", "id": "st_richText_ro", "label": "stereotype: richText (read-only)", "stereotype": "richText", "readOnly": true}
+      - {"type": "FormField", "id": "st_listBox", "label": "stereotype: listBox", "stereotype": "listBox", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_listBox_ro", "label": "stereotype: listBox (read-only)", "stereotype": "listBox", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_html", "label": "stereotype: html", "stereotype": "html"}
+      - {"type": "FormField", "id": "st_html_ro", "label": "stereotype: html (read-only)", "stereotype": "html", "readOnly": true}
+      - {"type": "FormField", "id": "st_markdown", "label": "stereotype: markdown", "stereotype": "markdown"}
+      - {"type": "FormField", "id": "st_markdown_ro", "label": "stereotype: markdown (read-only)", "stereotype": "markdown", "readOnly": true}
+      - {"type": "FormField", "id": "st_image", "label": "stereotype: image", "stereotype": "image"}
+      - {"type": "FormField", "id": "st_image_ro", "label": "stereotype: image (read-only)", "stereotype": "image", "readOnly": true}
+      - {"type": "FormField", "id": "st_uploadableImage", "label": "stereotype: uploadableImage", "stereotype": "uploadableImage"}
+      - {"type": "FormField", "id": "st_uploadableImage_ro", "label": "stereotype: uploadableImage (read-only)", "stereotype": "uploadableImage", "readOnly": true}
+      - {"type": "FormField", "id": "st_fileUpload", "label": "stereotype: fileUpload", "stereotype": "fileUpload", "dataType": "file"}
+      - {"type": "FormField", "id": "st_fileUpload_ro", "label": "stereotype: fileUpload (read-only)", "stereotype": "fileUpload", "dataType": "file", "readOnly": true}
+      - {"type": "FormField", "id": "st_icon", "label": "stereotype: icon", "stereotype": "icon"}
+      - {"type": "FormField", "id": "st_icon_ro", "label": "stereotype: icon (read-only)", "stereotype": "icon", "readOnly": true}
+      - {"type": "FormField", "id": "st_link", "label": "stereotype: link", "stereotype": "link"}
+      - {"type": "FormField", "id": "st_link_ro", "label": "stereotype: link (read-only)", "stereotype": "link", "readOnly": true}
+      - {"type": "FormField", "id": "st_money", "label": "stereotype: money", "stereotype": "money", "dataType": "money"}
+      - {"type": "FormField", "id": "st_money_ro", "label": "stereotype: money (read-only)", "stereotype": "money", "dataType": "money", "readOnly": true}
+      - {"type": "FormField", "id": "st_grid", "label": "stereotype: grid", "stereotype": "grid", "dataType": "array", "columns": [{"type": "GridColumn", "id": "name", "label": "Name"}, {"type": "GridColumn", "id": "qty", "label": "Qty", "dataType": "integer"}]}
+      - {"type": "FormField", "id": "st_grid_ro", "label": "stereotype: grid (read-only)", "stereotype": "grid", "dataType": "array", "columns": [{"type": "GridColumn", "id": "name", "label": "Name"}, {"type": "GridColumn", "id": "qty", "label": "Qty", "dataType": "integer"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_color", "label": "stereotype: color", "stereotype": "color"}
+      - {"type": "FormField", "id": "st_color_ro", "label": "stereotype: color (read-only)", "stereotype": "color", "readOnly": true}
+      - {"type": "FormField", "id": "st_choice", "label": "stereotype: choice", "stereotype": "choice", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_choice_ro", "label": "stereotype: choice (read-only)", "stereotype": "choice", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_popover", "label": "stereotype: popover", "stereotype": "popover"}
+      - {"type": "FormField", "id": "st_popover_ro", "label": "stereotype: popover (read-only)", "stereotype": "popover", "readOnly": true}
+      - {"type": "FormField", "id": "st_slider", "label": "stereotype: slider", "stereotype": "slider", "dataType": "integer", "sliderMin": 0, "sliderMax": 100}
+      - {"type": "FormField", "id": "st_slider_ro", "label": "stereotype: slider (read-only)", "stereotype": "slider", "dataType": "integer", "sliderMin": 0, "sliderMax": 100, "readOnly": true}
+      - {"type": "FormField", "id": "st_button", "label": "stereotype: button", "stereotype": "button"}
+      - {"type": "FormField", "id": "st_button_ro", "label": "stereotype: button (read-only)", "stereotype": "button", "readOnly": true}
+      - {"type": "FormField", "id": "st_stars", "label": "stereotype: stars", "stereotype": "stars", "dataType": "integer"}
+      - {"type": "FormField", "id": "st_stars_ro", "label": "stereotype: stars (read-only)", "stereotype": "stars", "dataType": "integer", "readOnly": true}
+      - {"type": "FormField", "id": "st_searchable", "label": "stereotype: searchable", "stereotype": "searchable", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_searchable_ro", "label": "stereotype: searchable (read-only)", "stereotype": "searchable", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_badge", "label": "stereotype: badge", "stereotype": "badge"}
+      - {"type": "FormField", "id": "st_badge_ro", "label": "stereotype: badge (read-only)", "stereotype": "badge", "readOnly": true}
+      - {"type": "FormField", "id": "st_plainText", "label": "stereotype: plainText", "stereotype": "plainText"}
+      - {"type": "FormField", "id": "st_plainText_ro", "label": "stereotype: plainText (read-only)", "stereotype": "plainText", "readOnly": true}
+      - {"type": "FormField", "id": "st_bulletedList", "label": "stereotype: bulletedList", "stereotype": "bulletedList", "dataType": "array"}
+      - {"type": "FormField", "id": "st_bulletedList_ro", "label": "stereotype: bulletedList (read-only)", "stereotype": "bulletedList", "dataType": "array", "readOnly": true}
+      - {"type": "FormField", "id": "st_dateRange", "label": "stereotype: dateRange", "stereotype": "dateRange", "dataType": "dateRange"}
+      - {"type": "FormField", "id": "st_dateRange_ro", "label": "stereotype: dateRange (read-only)", "stereotype": "dateRange", "dataType": "dateRange", "readOnly": true}
+      - {"type": "FormField", "id": "st_numberRange", "label": "stereotype: numberRange", "stereotype": "numberRange", "dataType": "range"}
+      - {"type": "FormField", "id": "st_numberRange_ro", "label": "stereotype: numberRange (read-only)", "stereotype": "numberRange", "dataType": "range", "readOnly": true}
+      - {"type": "FormField", "id": "st_treeSelect", "label": "stereotype: treeSelect", "stereotype": "treeSelect", "options": [{"value": "eu", "label": "Europe", "children": [{"value": "es", "label": "Spain"}, {"value": "fr", "label": "France"}]}, {"value": "as", "label": "Asia", "children": [{"value": "jp", "label": "Japan"}]}]}
+      - {"type": "FormField", "id": "st_treeSelect_ro", "label": "stereotype: treeSelect (read-only)", "stereotype": "treeSelect", "options": [{"value": "eu", "label": "Europe", "children": [{"value": "es", "label": "Spain"}, {"value": "fr", "label": "France"}]}, {"value": "as", "label": "Asia", "children": [{"value": "jp", "label": "Japan"}]}], "readOnly": true}
+      - {"type": "FormField", "id": "st_signature", "label": "stereotype: signature", "stereotype": "signature"}
+      - {"type": "FormField", "id": "st_signature_ro", "label": "stereotype: signature (read-only)", "stereotype": "signature", "readOnly": true}
+      - {"type": "FormField", "id": "st_camera", "label": "stereotype: camera", "stereotype": "camera"}
+      - {"type": "FormField", "id": "st_camera_ro", "label": "stereotype: camera (read-only)", "stereotype": "camera", "readOnly": true}
+      - {"type": "FormField", "id": "st_multiSelect", "label": "stereotype: multiSelect", "stereotype": "multiSelect", "dataType": "array", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "st_multiSelect_ro", "label": "stereotype: multiSelect (read-only)", "stereotype": "multiSelect", "dataType": "array", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "st_primary", "label": "stereotype: primary", "stereotype": "primary"}
+      - {"type": "FormField", "id": "st_primary_ro", "label": "stereotype: primary (read-only)", "stereotype": "primary", "readOnly": true}
+      - {"type": "FormField", "id": "st_multilingual", "label": "stereotype: multilingual", "stereotype": "multilingual"}
+      - {"type": "FormField", "id": "st_multilingual_ro", "label": "stereotype: multilingual (read-only)", "stereotype": "multilingual", "readOnly": true}
+  - {type: Text, text: "Data types", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {"type": "FormField", "id": "dt_integer", "label": "dataType: integer", "dataType": "integer"}
+      - {"type": "FormField", "id": "dt_integer_ro", "label": "dataType: integer (read-only)", "dataType": "integer", "readOnly": true}
+      - {"type": "FormField", "id": "dt_string", "label": "dataType: string", "dataType": "string"}
+      - {"type": "FormField", "id": "dt_string_ro", "label": "dataType: string (read-only)", "dataType": "string", "readOnly": true}
+      - {"type": "FormField", "id": "dt_number", "label": "dataType: number", "dataType": "number"}
+      - {"type": "FormField", "id": "dt_number_ro", "label": "dataType: number (read-only)", "dataType": "number", "readOnly": true}
+      - {"type": "FormField", "id": "dt_date", "label": "dataType: date", "dataType": "date"}
+      - {"type": "FormField", "id": "dt_date_ro", "label": "dataType: date (read-only)", "dataType": "date", "readOnly": true}
+      - {"type": "FormField", "id": "dt_time", "label": "dataType: time", "dataType": "time"}
+      - {"type": "FormField", "id": "dt_time_ro", "label": "dataType: time (read-only)", "dataType": "time", "readOnly": true}
+      - {"type": "FormField", "id": "dt_dateTime", "label": "dataType: dateTime", "dataType": "dateTime"}
+      - {"type": "FormField", "id": "dt_dateTime_ro", "label": "dataType: dateTime (read-only)", "dataType": "dateTime", "readOnly": true}
+      - {"type": "FormField", "id": "dt_bool", "label": "dataType: bool", "dataType": "bool"}
+      - {"type": "FormField", "id": "dt_bool_ro", "label": "dataType: bool (read-only)", "dataType": "bool", "readOnly": true}
+      - {"type": "FormField", "id": "dt_array", "label": "dataType: array", "dataType": "array", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "dt_array_ro", "label": "dataType: array (read-only)", "dataType": "array", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}], "readOnly": true}
+      - {"type": "FormField", "id": "dt_file", "label": "dataType: file", "dataType": "file"}
+      - {"type": "FormField", "id": "dt_file_ro", "label": "dataType: file (read-only)", "dataType": "file", "readOnly": true}
+      - {"type": "FormField", "id": "dt_status", "label": "dataType: status", "dataType": "status"}
+      - {"type": "FormField", "id": "dt_status_ro", "label": "dataType: status (read-only)", "dataType": "status", "readOnly": true}
+      - {"type": "FormField", "id": "dt_money", "label": "dataType: money", "dataType": "money"}
+      - {"type": "FormField", "id": "dt_money_ro", "label": "dataType: money (read-only)", "dataType": "money", "readOnly": true}
+      - {"type": "FormField", "id": "dt_component", "label": "dataType: component", "dataType": "component"}
+      - {"type": "FormField", "id": "dt_component_ro", "label": "dataType: component (read-only)", "dataType": "component", "readOnly": true}
+      - {"type": "FormField", "id": "dt_menu", "label": "dataType: menu", "dataType": "menu"}
+      - {"type": "FormField", "id": "dt_menu_ro", "label": "dataType: menu (read-only)", "dataType": "menu", "readOnly": true}
+      - {"type": "FormField", "id": "dt_range", "label": "dataType: range", "dataType": "range"}
+      - {"type": "FormField", "id": "dt_range_ro", "label": "dataType: range (read-only)", "dataType": "range", "readOnly": true}
+      - {"type": "FormField", "id": "dt_action", "label": "dataType: action", "dataType": "action"}
+      - {"type": "FormField", "id": "dt_action_ro", "label": "dataType: action (read-only)", "dataType": "action", "readOnly": true}
+      - {"type": "FormField", "id": "dt_actionGroup", "label": "dataType: actionGroup", "dataType": "actionGroup"}
+      - {"type": "FormField", "id": "dt_actionGroup_ro", "label": "dataType: actionGroup (read-only)", "dataType": "actionGroup", "readOnly": true}
+      - {"type": "FormField", "id": "dt_dateRange", "label": "dataType: dateRange", "dataType": "dateRange"}
+      - {"type": "FormField", "id": "dt_dateRange_ro", "label": "dataType: dateRange (read-only)", "dataType": "dateRange", "readOnly": true}
+  - {type: Text, text: "States", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {"type": "FormField", "id": "empty", "label": "Empty (no value)"}
+      - {"type": "FormField", "id": "emptyRo", "label": "Empty read-only", "readOnly": true}
+      - {"type": "FormField", "id": "withPlaceholder", "label": "With placeholder", "placeholder": "Type something here…"}
+      - {"type": "FormField", "id": "withDescription", "label": "With description (helper text)", "description": "A helper text shown under the field"}
+      - {"type": "FormField", "id": "withAll", "label": "Placeholder + description + required", "placeholder": "Placeholder", "description": "Description", "required": true}
+      - {"type": "FormField", "id": "initial", "label": "initialValue", "initialValue": "From initialValue"}
+      - {"type": "FormField", "id": "wide", "label": "colspan: 2", "colspan": 2, "placeholder": "Spans both columns"}
+      - {"type": "FormField", "id": "autofocused", "label": "autofocus", "autofocus": true}
+      - {"type": "FormField", "id": "limits", "label": "integer min 1 max 10 step 2 + step buttons", "dataType": "integer", "min": 1, "max": 10, "step": 2, "stepButtonsVisible": true}
+      - {"type": "FormField", "id": "withActions", "label": "With field actions", "fieldActions": [{"actionId": "clicked", "label": "Look up", "icon": "vaadin:search"}, {"actionId": "clicked", "label": "Clear"}]}
+      - {"type": "FormField", "id": "withLink", "label": "With link", "link": {"href": "https://mateu.io", "title": "Open mateu.io", "icon": "vaadin:external-link", "target": "_blank"}}
+      - {"type": "FormField", "id": "styled", "label": "Inline style + css classes", "style": "max-width: 12rem;", "cssClasses": "gallery-field"}
+      - {"type": "FormField", "id": "optsDesc", "label": "Options with descriptions and icons", "stereotype": "radio", "options": [{"value": "x", "label": "Express", "description": "Arrives tomorrow", "icon": "vaadin:truck"}, {"value": "y", "label": "Standard", "description": "3–5 days"}], "optionsColumns": 2}
+  - {type: Text, text: "Validation", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {"type": "FormField", "id": "reqText", "label": "Required (empty) text", "required": true}
+      - {"type": "FormField", "id": "reqSelect", "label": "Required (empty) select", "required": true, "stereotype": "select", "options": [{"value": "a", "label": "Alpha"}, {"value": "b", "label": "Bravo"}, {"value": "c", "label": "Charlie"}]}
+      - {"type": "FormField", "id": "reqDate", "label": "Required (empty) date", "required": true, "dataType": "date"}
+      - {"type": "FormField", "id": "reqBool", "label": "Required (empty) checkbox", "required": true, "dataType": "bool"}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {"type": "FormField", "id": "long0", "label": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", "description": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", "placeholder": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {"type": "FormField", "id": "long0_ro", "label": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung (read-only)", "readOnly": true}
+      - {"type": "FormField", "id": "long1", "label": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance.", "description": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance.", "placeholder": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance."}
+      - {"type": "FormField", "id": "long1_ro", "label": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance. (read-only)", "readOnly": true}
+      - {"type": "FormField", "id": "long2", "label": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", "description": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", "placeholder": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}
+      - {"type": "FormField", "id": "long2_ro", "label": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار (read-only)", "readOnly": true}
+      - {"type": "FormField", "id": "long3", "label": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串", "description": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串", "placeholder": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串"}
+      - {"type": "FormField", "id": "long3_ro", "label": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串 (read-only)", "readOnly": true}
+      - {"type": "FormField", "id": "longOpts", "label": "Select with long options", "stereotype": "select", "options": [{"value": "w", "label": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}, {"value": "s", "label": "This is a deliberately long sentence that keeps going well past the width of any reasonable field so that wrapping, truncation and overflow behaviour all become visible at a glance."}, {"value": "a", "label": "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}, {"value": "c", "label": "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串"}]}
+buttons:
+  - {type: Button, label: Validate, buttonStyle: primary, actionId: validate}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-field-action}]}
+  - {id: validate, validationRequired: true, steps: [{type: Emit, event: gallery-field-validated}]}

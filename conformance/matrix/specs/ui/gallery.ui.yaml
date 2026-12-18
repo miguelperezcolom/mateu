@@ -1,0 +1,9 @@
+# The conformance matrix's component gallery (conformance/matrix/README.md): every documented
+# component in its variants and states, authored as data so EVERY backend serves the same screens —
+# the Java adapters through sample1 (classpath specs/ui), .NET/Python/TypeScript through
+# MATEU_SPECS_DIR=conformance/matrix/specs/ui, and the static bundle exporters.
+type: UI
+basePath: gallery
+home: overview
+routes:
+  - gallery-routes.yaml

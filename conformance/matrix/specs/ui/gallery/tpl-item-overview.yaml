@@ -1,0 +1,80 @@
+# matrix-group: Page templates
+# matrix-state: {"id":77,"name":"Sofia Rossi","tier":"Gold","nationality":"Italian","stays":14,"nights":51,"lifetime":18420.5,"email":"sofia.rossi@example.com","phone":"+39 333 123 4567","language":"Italiano, English","allergies":"Shellfish — the kitchen keeps a note","preferences":"High floor, far from the lift; feather-free pillows; sparkling water at turndown","notes":"Celebrated her 40th with us in 2025. Prefers to be addressed as Dr. Rossi. يفضل الطابق العلوي。 喜欢安静的房间。"}
+# matrix-task: tpl-item-overview-tabs
+# Redwood's Item overview page (ux-patterns/item-overview.md): the overview panel pinned beside the
+# main area — the avatar (initials: no photo), key facts as property rows, a footer — and the rest in
+# TABS. Badges and previous/next in the header. A second variant with a photo:
+# tpl-item-overview-photo.
+type: Form
+title: Item overview
+subtitle: ${state.name} — guest, ${state.tier} member since 2019
+badges:
+  - {label: "${state.tier}", color: success}
+  - {label: In house, color: contrast}
+peerNav:
+  prevLabel: Previous guest
+  prevRoute: tpl-general-overview
+  nextLabel: Next guest
+  nextRoute: tpl-item-overview-photo
+toolbar:
+  - {type: Button, label: Back to guests, actionable: {type: RouteLink, route: tpl-listing}}
+  - {type: Button, label: Edit, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-advanced-create-edit}}
+template:
+  type: ItemOverviewPage
+  avatar: {initials: SR, alt: Sofia Rossi}
+  body:
+    - {type: FormField, id: nationality, label: Nationality, readOnly: true, propertyRow: true}
+    - {type: FormField, id: stays, label: Stays, dataType: integer, readOnly: true, propertyRow: true}
+    - {type: FormField, id: nights, label: Nights, dataType: integer, readOnly: true, propertyRow: true}
+    - {type: FormField, id: lifetime, label: Lifetime spend (EUR), dataType: money, readOnly: true, propertyRow: true}
+  footer:
+    - {type: Text, text: "Profile merged from 3 duplicates on 12 March 2026", size: xs}
+content:
+  - type: TabLayout
+    tabs:
+      - type: Tab
+        label: Profile
+        content:
+          type: VerticalLayout
+          horizontalAlignment: STRETCH
+          content:
+            - type: Card
+              cssClasses: mateu-section
+              title: {type: Text, container: h3, text: Contact}
+              content:
+                type: FormLayout
+                maxColumns: 2
+                content:
+                  - {type: FormField, id: email, label: Email, stereotype: email, readOnly: true}
+                  - {type: FormField, id: phone, label: Phone, readOnly: true}
+                  - {type: FormField, id: language, label: Languages, readOnly: true}
+            - type: Card
+              cssClasses: mateu-section
+              title: {type: Text, container: h3, text: Preferences}
+              content:
+                type: FormLayout
+                maxColumns: 1
+                content:
+                  - {type: FormField, id: preferences, label: Room, readOnly: true}
+                  - {type: FormField, id: allergies, label: Allergies, readOnly: true}
+                  - {type: FormField, id: notes, label: Notes from the team, readOnly: true}
+      - type: Tab
+        label: Stays
+        content:
+          type: Listing
+          pageSize: 10
+          rowsSource:
+            url: 'data:application/json,[{"ref":"BK-24121","room":"Suite 397","from":"2027-01-11","nights":3,"total":1017},{"ref":"BK-21004","room":"Junior suite 303","from":"2026-08-14","nights":7,"total":2954},{"ref":"BK-18832","room":"Double 212","from":"2025-10-02","nights":2,"total":418}]'
+          columns:
+            - {type: GridColumn, id: ref, label: Booking, identifier: true}
+            - {type: GridColumn, id: room, label: Room}
+            - {type: GridColumn, id: from, label: Arrived, dataType: date}
+            - {type: GridColumn, id: nights, label: Nights, dataType: integer}
+            - {type: GridColumn, id: total, label: Total (EUR), dataType: money}
+      - type: Tab
+        label: Requests
+        content:
+          type: EmptyState
+          icon: "🛎️"
+          title: No open requests
+          description: Requests the guest makes during the stay (extra towels, a late check-out) show up here.

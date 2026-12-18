@@ -660,6 +660,7 @@ export default defineConfig({
 						{ slug: 'ux-patterns/accessibility', label: 'Accessibility' },
 						{ slug: 'quality/accessibility-conformance', label: 'Accessibility conformance (WCAG 2.2)' },
 						{ slug: 'java-user-manual/advanced/accessibility', label: 'Accessibility in your code' },
+						{ slug: 'quality/conformance-matrix', label: 'Quality and testing: the conformance matrix' },
 						{ slug: 'quality/testing-your-uis', label: 'Testing your UIs' },
 						{ slug: 'java-user-manual/advanced/testing', label: 'Unit-testing view models' },
 						{ slug: 'reference/parity', label: 'Feature parity matrix' },
