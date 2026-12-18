@@ -50,6 +50,8 @@ const CONSOLE_NOISE: RegExp[] = [
   /favicon\.ico/, // the SUT has no favicon on every mount
   /tile\.openstreetmap\.org|basemaps\.cartocdn/, // map tiles: network, not the renderer
   /static\.oracle\.com/, // Redwood's runtime CDN hiccups are network, the renderer reports them itself
-  /net::ERR_INTERNET_DISCONNECTED/,
+  // a third-party resource (map tiles, CDN) the runner cannot reach: network, not the renderer —
+  // a failing Mateu request is caught separately (mateu-request-failed)
+  /net::ERR_(INTERNET_DISCONNECTED|TIMED_OUT|NAME_NOT_RESOLVED|CONNECTION_TIMED_OUT)/,
 ];
 export const isNoise = (text: string) => CONSOLE_NOISE.some((r) => r.test(text));
