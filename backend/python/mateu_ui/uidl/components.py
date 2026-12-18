@@ -2701,7 +2701,7 @@ class Tooltip(Component):
 @dataclass(frozen=True)
 class ConfirmDialog(Component):
     """A confirmation dialog: ``header`` over optional ``content``, a confirm button
-    (``confirm_text``, default "Save") running ``confirm_action_id`` and, when enabled,
+    (``confirm_text``, default "OK") running ``confirm_action_id`` and, when enabled,
     reject/cancel buttons running their own actions; shown while ``opened_condition`` (a client
     expression, default "true") holds. The Python analogue of ``io.mateu.uidl.data.ConfirmDialog``."""
 
