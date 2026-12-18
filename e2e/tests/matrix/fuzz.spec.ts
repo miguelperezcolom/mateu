@@ -42,11 +42,16 @@ for (const c of CASES) {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
     let served = false;
+    // the CONTENT load is replaced (the shell load, consumedRoute "_empty", goes through): every
+    // renderer draws content where the page goes, while some ignore a shell answer that is no App
     await page.route('**/mateu/v3/sync/**', async (route) => {
-      if (served) return route.continue();
+      let body: { initiatorComponentId?: string; consumedRoute?: string; actionId?: string } = {};
+      try { body = JSON.parse(route.request().postData() ?? '{}'); } catch { /* none */ }
+      // shell loads: consumedRoute "_empty" (Vaadin, React renderers), actionId "__load__" (Redwood)
+      const shell = body.consumedRoute === '_empty' || body.actionId === '__load__' || /\/_no_route$/.test(new URL(route.request().url()).pathname);
+      if (served || shell) return route.continue();
       served = true;
-      let initiator: string | null = null;
-      try { initiator = JSON.parse(route.request().postData() ?? '{}').initiatorComponentId ?? null; } catch { /* none */ }
+      const initiator = body.initiatorComponentId ?? null;
       await route.fulfill({
         status: 200,
         contentType: 'application/json',

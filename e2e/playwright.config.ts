@@ -33,6 +33,8 @@ const MATRIX_PROJECTS = (process.env.MATRIX ?? '').split(',').filter(Boolean).ma
     name: `matrix-${target}`,
     use: { ...devices['Desktop Chrome'], locale: 'en-US', baseURL: url.replace(/\/$/, '') },
     testMatch: ['**/matrix/**/*.spec.ts'],
+    // findings are deterministic and ratcheted: a retry only multiplies the time of a red run
+    retries: 0,
   };
 });
 

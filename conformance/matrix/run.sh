@@ -146,10 +146,12 @@ rn_web() { # backend → the React Native web build in front of a port backend (
   case "$b" in python|ts|dotnet) ;; *) echo "✗ rn runs against a port backend (python, ts, dotnet): the Java SUT mounts the gallery under /gallery"; exit 2 ;; esac
   port_app "$b" vaadin; backend_url=$(geturl "$b" vaadin)
   rn_port=$port; port=$((port + 1))
-  if [ "$BUILD" = 1 ] || [ ! -f conformance/matrix/results/rn-web/index.html ]; then
+  # the backend URL is baked into the export (EXPO_PUBLIC_*): export again when the port changes
+  if [ "$BUILD" = 1 ] || [ "$(cat conformance/matrix/results/rn-web/.port 2>/dev/null)" != "$rn_port" ]; then
     echo "▸ exporting the React Native web build"
     (cd frontend/app/react-native && npm ci --ignore-scripts --no-audit --no-fund && \
-      EXPO_PUBLIC_MATEU_BACKEND_URL="http://localhost:$rn_port" npx expo export -p web --output-dir "$ROOT/conformance/matrix/results/rn-web")
+      EXPO_PUBLIC_MATEU_BACKEND_URL="http://localhost:$rn_port" npx expo export -p web --clear --output-dir "$ROOT/conformance/matrix/results/rn-web") && \
+      echo "$rn_port" > conformance/matrix/results/rn-web/.port
   fi
   node e2e/cdn-static-server.mjs --dir conformance/matrix/results/rn-web --port "$rn_port" --proxy "$backend_url" > "$LOGS/rn-$b.log" 2>&1 & PIDS+=($!)
   seturl "$b" rn "http://localhost:$rn_port"
@@ -175,6 +177,19 @@ for r in "${RS[@]}"; do
   done
 done
 echo "▸ starting ${#PAIRS[@]} servers: ${PAIRS[*]}"
+# MATRIX_BROWSER_BACKENDS=a,b: the browser checks only these backends (the others still answer the
+# contract diff) — what the per-PR job uses to stay fast
+if [ -n "${MATRIX_BROWSER_BACKENDS:-}" ]; then
+  KEEP=()
+  for p in "${PAIRS[@]}"; do case ",$MATRIX_BROWSER_BACKENDS," in *",${p%@*},"*) KEEP+=("$p") ;; esac; done
+  BROWSER_PAIRS=("${KEEP[@]}")
+else
+  BROWSER_PAIRS=("${PAIRS[@]}")
+fi
+# the contract diff needs every backend up, with the first renderer
+for b in "${BS[@]}"; do
+  case " ${PAIRS[*]} " in *" $b@"*) ;; *) [ "$b" != static ] && PAIRS+=("$b@${RS[0]}") ;; esac
+done
 for p in "${PAIRS[@]}"; do start "${p%@*}" "${p#*@}"; done
 for p in "${PAIRS[@]}"; do wait_up "$(geturl "${p%@*}" "${p#*@}")/gallery/overview"; done
 
@@ -188,7 +203,7 @@ if [ "${#WIRE_ARGS[@]}" -ge 4 ]; then node conformance/matrix/wire-diff.mjs "${W
 
 # ── browser matrix ──────────────────────────────────────────────────────────────────────────
 MATRIX=""
-for p in "${PAIRS[@]}"; do MATRIX="$MATRIX,${p#*@}@${p%@*}=$(geturl "${p%@*}" "${p#*@}")"; done
+for p in "${BROWSER_PAIRS[@]}"; do MATRIX="$MATRIX,${p#*@}@${p%@*}=$(geturl "${p%@*}" "${p#*@}")"; done
 export MATRIX=${MATRIX#,}
 [ -n "$ROUTES" ] && export MATRIX_ROUTES=$ROUTES
 [ "$FULL" = 1 ] && export MATRIX_VIEWS=full MATRIX_FUZZ=${MATRIX_FUZZ:-100}
