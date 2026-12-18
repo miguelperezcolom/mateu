@@ -21268,7 +21268,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //    picks another store; the script-readable ones (`cookie` — `Path` = the mount, `SameSite=Strict`,
   //    `Secure` on https, `Max-Age` = the token's life — localStorage, sessionStorage) are DEPRECATED
   //    and warn once. In memory mode a token some bootstrap left in the cookie or a web storage is
-  //    still read, with one deprecation warning. Writing never loses it: cookies disabled, a write that does not read
+  //    moved to memory and deleted there, with one deprecation warning. Writing never loses it: cookies disabled, a write that does not read
   //    back, or a token too big for a cookie → sessionStorage, else memory. Reading: cookie →
   //    the declared storage → sessionStorage → localStorage → memory. Writing or clearing removes
   //    every other copy.
@@ -21422,13 +21422,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   function locateToken() {
     if (tokenStorage() === 'memory') {
-      if (memoryStoredToken) return { at: 'memory', token: memoryStoredToken }
+      // a copy left (or written again, e.g. by a page refreshing it there) in a script-readable place wins
+      // over memory: it is the newest, and it is moved to memory at once
       const legacy = locateScriptReadable('sessionStorage')
       if (legacy) {
-        warnOnce('legacy:' + legacy.at, `mateu: read the Bearer token from ${legacy.at} '${TOKEN_KEY}', where something outside Mateu left it. `
-          + 'This still works but is deprecated: ' + SCRIPT_READABLE_HINT)
+        // migrate: moved to memory, the script-readable copy DELETED (an old browser keeps nothing stealable)
+        warnOnce('legacy:' + legacy.at, `mateu: moved the Bearer token from ${legacy.at} '${TOKEN_KEY}', where something outside Mateu `
+          + '(or an older Mateu) left it, to memory and deleted it there. Writing it there is deprecated: ' + SCRIPT_READABLE_HINT)
+        memoryStoredToken = legacy.token
+        clearTokenEverywhere('memory')
+        return { at: 'memory', token: legacy.token }
       }
-      return legacy
+      return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
     }
     warnIfScriptReadable(tokenStorage())
     return locateScriptReadable(tokenStorage() === 'localStorage' ? 'localStorage' : 'sessionStorage')
@@ -22706,7 +22711,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (await refreshSignIn(config)) return true
       if ((s && s.kind === 'bff') || !storedSignInToken()) return false
     }
-    if (!storedSignInToken()) return false
+    const token = storedSignInToken()
+    if (!token) return false
+    // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a session —
+    // unless it is a JWT that already expired: then loginOnStart signs in again (libs/mateu signInFlow.ts)
+    const leftExpiresAt = s ? undefined : jwtExpiresAtOf(token)
+    if (leftExpiresAt !== undefined && leftExpiresAt <= sie().now()) { writeSignInToken(null); return false }
     if (s && s.kind === 'oidc' && s.expiresAt != null && s.expiresAt - 30000 <= sie().now()) {
       if (await refreshSignIn(config)) return true
       writeSignInToken(null)
