@@ -1107,3 +1107,18 @@ test('OnLoad `times`: once by default across in-place re-renders; 0 re-fires on 
   assert.equal(count('refresh'), 1, 'times = 1 means once for the screen');
   assert.ok(count('poll') > pollBefore, 'times = 0 fires on every render');
 });
+
+test('a fuzzed tree (a null child, non-list children) renders its siblings instead of throwing', async () => {
+  // a ServerSide whose first child is null threw "Cannot read properties of null (reading 'type')"
+  // and the render boundary replaced the whole screen
+  const marker = { type: 'ClientSide', metadata: { type: 'Text', text: 'fuzz-marker' }, children: [] };
+  const stat = { type: 'ClientSide', metadata: { type: 'Stat', label: '0' }, children: 'oops' };
+  const { c, renders } = harness([fragment(ssc({}, [null as unknown as Json, marker, stat]))]);
+  await c.initialLoad('/orders');
+  const last = renders.at(-1)!;
+  assert.equal(last.loading, false);
+  assert.equal(last.error ?? null, null);
+  const kids = last.component.children as Json[];
+  assert.deepEqual(kids.map((k) => k.metadata.type), ['Text', 'Stat']);
+  assert.deepEqual(kids[1].children, []);
+});
