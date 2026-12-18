@@ -177,7 +177,7 @@ export class MateuApp extends ComponentElement {
 
     toggleLeftMenu = () => {
         if (this.leftMenuOpen) this.closeLeftMenu(true)
-        else this.openLeftMenu()
+        else void this.openLeftMenu()
     }
 
     @state()
