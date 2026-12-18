@@ -17,6 +17,7 @@ import io.mateu.uidl.data.Button;
 import io.mateu.uidl.data.ButtonColor;
 import io.mateu.uidl.data.ButtonGroup;
 import io.mateu.uidl.data.ButtonSize;
+import io.mateu.uidl.data.ButtonStyle;
 import io.mateu.uidl.fluent.Form;
 import io.mateu.uidl.fluent.UserTrigger;
 import io.mateu.uidl.interfaces.ComponentTreeSupplier;
@@ -213,7 +214,7 @@ public class FormMapper {
     if (button.color() != null
         && button.color() != ButtonColor.normal
         && button.color() != ButtonColor.none) {
-      return ButtonColorDto.valueOf(button.color().name());
+      return WireEnums.toWire(button.color(), ButtonColorDto.class);
     }
     String id = button.resolvedActionId();
     if (id != null
@@ -225,14 +226,15 @@ public class FormMapper {
 
   private static ButtonSizeDto resolveSize(Button button) {
     if (button.size() != null && button.size() != ButtonSize.none) {
-      return ButtonSizeDto.valueOf(button.size().name());
+      return WireEnums.toWire(button.size(), ButtonSizeDto.class);
     }
     return null;
   }
 
   private static ButtonStyleDto resolveStyle(Button button) {
-    if (button.buttonStyle() != null) {
-      return ButtonStyleDto.valueOf(button.buttonStyle().name());
+    // none = not set, like a color or size of none: the inference below decides
+    if (button.buttonStyle() != null && button.buttonStyle() != ButtonStyle.none) {
+      return WireEnums.toWire(button.buttonStyle(), ButtonStyleDto.class);
     }
     String id = button.resolvedActionId();
     if (id == null) return null;
