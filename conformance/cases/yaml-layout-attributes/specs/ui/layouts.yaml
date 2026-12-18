@@ -21,7 +21,7 @@ content:
     verticalAlignment: START
     flexGrows: [2, 1]
     content:
-      - {type: Text, text: true}
+      - {type: Text, text: "true"}
       - {type: Text, text: Wide}
   - type: FormLayout
     maxColumns: 2

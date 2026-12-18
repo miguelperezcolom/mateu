@@ -9,6 +9,6 @@ as written. YAML case: no port code beyond the loader.
 - `FormLayout`: `expandFields`, `itemLabelWidth`, `columnSpacing`, `itemRowSpacing`,
   `itemLabelSpacing`;
 - `TabLayout` `orientation`/`variant`, a `Tab`'s `badge` and `lazy`;
-- `Text` `variants` and `attributes`, and a YAML boolean read as text (`text: true` is `"true"`).
+- `Text` `variants` and `attributes`.
 
 Found by the conformance matrix's backend contract diff: the Python port dropped all of these.
