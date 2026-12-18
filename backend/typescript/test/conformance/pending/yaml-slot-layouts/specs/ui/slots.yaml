@@ -1,0 +1,33 @@
+type: Form
+title: Slots
+content:
+  - {type: FormField, id: price, label: Price, dataType: money}
+  - {type: Container, content: {type: Text, text: Wrapped}}
+  - {type: FullWidth, style: "border: 1px solid;", content: {type: Text, text: Wide}}
+  - {type: Scroller}
+  - {type: SplitLayout, orientation: vertical, master: {type: Text, text: Master}}
+  - {type: MasterDetailLayout, orientation: horizontal, detail: {type: Text, text: Detail with no master}}
+  - type: AccordionLayout
+    variant: filled
+    panels:
+      - {type: AccordionPanel, label: First, active: true, content: {type: Text, text: One}}
+      - {type: AccordionPanel, label: Empty}
+  - type: BoardLayout
+    rows:
+      - type: BoardLayoutRow
+        content:
+          - {type: BoardLayoutItem, boardCols: 2, content: {type: KPI, title: Revenue, text: "€ 42"}}
+          - {type: BoardLayoutItem}
+  - {type: KPI, title: Orders, text: "12", style: "max-width: 8rem;"}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: With content, badge: "3", content: {type: Text, text: Tab body}}
+      - {type: Tab, label: No content, lazy: true}
+  - {type: ConfirmDialog, header: "Sure?", confirmText: "Yes"}
+  - {type: ConfirmDialog, header: "Really?", confirmText: "Go ahead", content: {type: Text, text: Body}}
+  - {type: Details, summary: {type: Text, text: Summary}, content: {type: Text, text: Hidden}}
+  - {type: CarouselLayout, content: [{type: Text, text: Slide}]}
+  - {type: Skeleton}
+  - {type: VirtualList, page: {pageSize: 2, pageNumber: 0, totalElements: 2, content: [{type: Text, text: Row 1}, {type: HorizontalLayout, content: [{type: Badge, text: B, color: success}]}]}}
+  - {type: HorizontalLayout, flexGrows: [2, 1], content: [{type: Text, text: Grows, style: "color: red;"}, {type: Text, text: "true"}]}
+  - {type: VerticalLayout, hiddenOverflow: true, flexGrows: [1], content: [{type: Icon, icon: Invoice}, {type: Icon, icon: Chart3d}]}

@@ -29,6 +29,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 _NONE: list[Any] = []
 
 
@@ -136,7 +137,7 @@ class PartialRegistry:
             return _NONE
         path = self._dir / relative
         try:
-            root = yaml.safe_load(path.read_text())
+            root = _yaml_safe_load(path.read_text())
         except (OSError, yaml.YAMLError) as e:
             # a partial that cannot be read is left out — but said, with its file and the reason
             logging.getLogger("mateu_ui.partials").warning(

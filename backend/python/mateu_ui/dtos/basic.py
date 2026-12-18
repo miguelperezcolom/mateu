@@ -110,6 +110,10 @@ class TextMetadata(Wire):
     size: str | None = None
     #: Drops the container's block margins (margin-block-start/end: 0).
     no_margins: bool = False
+    #: Extra HTML attributes of the element (TextDto.attributes).
+    attributes: dict[str, str] | None = None
+    #: Inline emphasis: b | i | u | s | sub | sup | mark | code… (TextDto.variants).
+    variants: list[str] | None = None
 
 
 class NoticeMetadata(Wire):
@@ -162,6 +166,9 @@ class ButtonMetadata(Wire):
     action_id: str
     disabled: bool = False
     button_style: str | None = None
+    #: An icon drawn before / after the label (ButtonDto.iconOnLeft / iconOnRight).
+    icon_on_left: str | None = None
+    icon_on_right: str | None = None
     #: Extra parameters merged into the dispatched action request (e.g. the optimistic-lock
     #: conflict dialog's _forceOverwrite; mirrors ButtonDto.parameters).
     parameters: Any | None = None
@@ -199,6 +206,10 @@ class TabLayoutMetadata(Wire):
     viewports) as long as the disclosure semantics are preserved."""
 
     type: Literal["TabLayout"] = "TabLayout"
+    #: horizontal | vertical (TabLayoutDto.orientation).
+    orientation: str | None = None
+    #: The tab bar's look (TabLayoutDto.variant).
+    variant: str | None = None
     group_relationship: str | None = None
     adaptable: bool = False
 

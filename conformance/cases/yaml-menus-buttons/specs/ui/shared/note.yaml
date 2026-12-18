@@ -1,0 +1,3 @@
+# a partial named by its FILE (not under partials/): its content is spliced where it is named
+content:
+  - {type: Text, text: From a partial file}

@@ -1,0 +1,362 @@
+{
+  "commands" : [ {
+    "data" : "Slots",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "colspan" : 1,
+            "dataType" : "money",
+            "fieldId" : "price",
+            "label" : "Price",
+            "stereotype" : "regular",
+            "type" : "FormField"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Wrapped",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "Container"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Wide",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "FullWidth"
+          },
+          "style" : "border: 1px solid;",
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "type" : "Div"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "Scroller"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Master",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "type" : "Div"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "orientation" : "vertical",
+            "type" : "SplitLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ null, {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Detail with no master",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "orientation" : "horizontal",
+            "type" : "MasterDetailLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "children" : [ {
+              "metadata" : {
+                "container" : "div",
+                "text" : "One",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "active" : true,
+              "label" : "First",
+              "type" : "AccordionPanel"
+            },
+            "type" : "ClientSide"
+          }, {
+            "children" : [ {
+              "metadata" : {
+                "type" : "Div"
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "label" : "Empty",
+              "type" : "AccordionPanel"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "AccordionLayout",
+            "variant" : "filled"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "children" : [ {
+              "children" : [ {
+                "metadata" : {
+                  "label" : "Revenue",
+                  "type" : "Stat",
+                  "value" : "€ 42"
+                },
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "boardCols" : 2,
+                "type" : "BoardLayoutItem"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "type" : "BoardLayoutItem"
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "type" : "BoardLayoutRow"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "BoardLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "label" : "Orders",
+            "type" : "Stat",
+            "value" : "12"
+          },
+          "style" : "max-width: 8rem;",
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "children" : [ {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Tab body",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "badge" : "3",
+              "label" : "With content",
+              "type" : "Tab"
+            },
+            "type" : "ClientSide"
+          }, {
+            "children" : [ {
+              "metadata" : {
+                "type" : "Div"
+              },
+              "type" : "ClientSide"
+            } ],
+            "metadata" : {
+              "label" : "No content",
+              "lazy" : true,
+              "type" : "Tab"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "type" : "TabLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "confirmText" : "Yes",
+            "header" : "Sure?",
+            "openedCondition" : "true",
+            "type" : "ConfirmDialog"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Body",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "confirmText" : "Go ahead",
+            "header" : "Really?",
+            "openedCondition" : "true",
+            "type" : "ConfirmDialog"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "content" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Hidden",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "opened" : false,
+            "summary" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Summary",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "type" : "Details"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Slide",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "duration" : 0,
+            "type" : "CarouselLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "type" : "Skeleton",
+            "variant" : "text"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "page" : {
+              "content" : [ {
+                "metadata" : {
+                  "container" : "div",
+                  "text" : "Row 1",
+                  "type" : "Text"
+                }
+              }, {
+                "children" : [ {
+                  "metadata" : {
+                    "color" : "success",
+                    "text" : "B",
+                    "type" : "Badge"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "spacing" : true,
+                  "type" : "HorizontalLayout"
+                }
+              } ],
+              "totalElements" : 2
+            },
+            "type" : "VirtualList"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Grows",
+              "type" : "Text"
+            },
+            "style" : "color: red;flex-grow: 2;",
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "container" : "div",
+              "text" : "true",
+              "type" : "Text"
+            },
+            "style" : "flex-grow: 1;",
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "flexGrows" : [ 2, 1 ],
+            "spacing" : true,
+            "type" : "HorizontalLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "icon" : "vaadin:invoice",
+              "type" : "Icon"
+            },
+            "style" : "flex-grow: 1;",
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "icon" : "vaadin:chart-3d",
+              "type" : "Icon"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "flexGrows" : [ 1 ],
+            "type" : "VerticalLayout"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Slots",
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "price" : {
+          "currency" : "EUR",
+          "value" : 9.5
+        }
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "price" : {
+        "currency" : "EUR",
+        "value" : 9.5
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}
