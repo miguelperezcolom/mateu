@@ -30,6 +30,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.uidl.field_types import ATTRIBUTE_KEYS, FieldTypeCatalogSupplier, FieldTypeEntry
 
 log = logging.getLogger("mateu.field_types")
@@ -140,7 +141,7 @@ class FieldTypeRegistry:
         if not path.is_file():
             return []
         try:
-            root = yaml.safe_load(path.read_text(encoding="utf-8"))
+            root = _yaml_safe_load(path.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001 - a broken file must not take the app down
             log.warning("Failed to read %s (%s)", path, e)
             return []
@@ -250,6 +251,6 @@ __all__ = [
 
 def _load(path: Path) -> Any:
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
+        return _yaml_safe_load(path.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001 - an unreadable file is simply not a Types file
         return None

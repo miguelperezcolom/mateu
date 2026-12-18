@@ -46,6 +46,7 @@ class FieldWidgetsRenderTest : RenderTestCase() {
         assertEquals("a non-number keeps the old number", 7, rows(ctx, "lines")[0]["qty"])
 
         val add = buttons(rendered).first { it.toolTipText == "Add row" }
+        assertEquals("an icon-only tool button is named", "Add row", add.accessibleContext.accessibleName)
         add.doClick()
         assertEquals(3, rows(ctx, "lines").size)
         assertEquals(false, rows(ctx, "lines")[2]["vip"])

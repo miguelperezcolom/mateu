@@ -1,0 +1,58 @@
+# What a definition's form, fields, buttons and columns carry.
+type: Form
+title: Fields
+avatar: {type: Avatar, name: Ada Lovelace}
+toolbar:
+  - {type: Button, label: Export, actionId: export, iconOnLeft: "vaadin:download"}
+header:
+  - {type: Text, text: Header area}
+footer:
+  - {type: Text, text: Footer area}
+content:
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {type: FormField, id: money, label: Money, dataType: money, stereotype: money}
+      - {type: FormField, id: period, label: Period, dataType: dateRange, stereotype: dateRange}
+      - {type: FormField, id: described, label: Described, description: A helper text, autofocus: true}
+      - {type: FormField, id: initial, label: Initial, initialValue: From initialValue, colspan: 2}
+      - {type: FormField, id: limits, label: Limits, dataType: integer, min: 1, max: 10, step: 2, stepButtonsVisible: true}
+      - {type: FormField, id: styled, label: Styled, style: "max-width: 12rem;", cssClasses: gallery-field}
+      - {type: FormField, id: tagged, label: Tagged, attributes: {data-test: tagged}}
+      - type: FormField
+        id: linked
+        label: Linked
+        link: {href: "https://mateu.io", icon: "vaadin:external-link", title: Open, target: _blank}
+        fieldActions:
+          - {actionId: lookUp, label: Look up, icon: "vaadin:search"}
+          - {actionId: clear, label: Clear}
+      - type: FormField
+        id: shipping
+        label: Shipping
+        stereotype: radio
+        options:
+          - {value: x, label: Express, description: Arrives tomorrow, icon: "vaadin:truck"}
+          - {value: y, label: Standard}
+      - type: FormField
+        id: region
+        label: Region
+        stereotype: treeSelect
+        options:
+          - {value: eu, label: Europe, children: [{value: es, label: Spain}]}
+      - type: FormField
+        id: lines
+        label: Lines
+        stereotype: grid
+        dataType: array
+        columns:
+          - {type: GridColumn, id: name, label: Name}
+          - {type: GridColumn, id: qty, label: Qty, dataType: integer}
+      - {type: FormField, id: greeting, label: Greeting, stereotype: multilingual}
+  - {type: Button, label: Options, actionId: options, iconOnLeft: "vaadin:cog", iconOnRight: "vaadin:chevron-down"}
+  - type: Listing
+    title: Bookings
+    columns:
+      - {type: GridColumn, id: ref, label: Booking, identifier: true, frozen: true}
+      - {type: GridColumn, id: nights, label: Nights, dataType: integer}
+      - {type: GridColumn, id: paid, label: Paid, dataType: bool}
+      - {type: GridColumn, id: status, label: Status, dataType: status, valueLabels: {NO_SHOW: No-show}}

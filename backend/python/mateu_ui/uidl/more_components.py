@@ -178,6 +178,9 @@ class MenuEntry:
     component: Component | None = None
     separator: bool = False
     action_id: str | None = None
+    #: Where a link leads when it is not its ``path`` (Java's ``RouteLink.route``: the path stays
+    #: the camelCased label).
+    route: str | None = None
 
     def __post_init__(self):
         _tuple(self, "submenu")

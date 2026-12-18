@@ -8,6 +8,30 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — Python serves definition-only (YAML) pages like Java does
+
+Found by the conformance matrix's backend contract diff over the component gallery; pinned by the
+new YAML corpus cases `yaml-layout-attributes`, `yaml-display-components` and
+`yaml-form-field-attributes`.
+
+- `AccordionLayout`/`AccordionPanel`, `FormSection`, `Div` and `KPI` (as a `Stat`) no longer render
+  "Unsupported component"; a `Grid`/`VirtualList` with a `page:` no longer fails the page.
+- Layouts keep `padding`, `margin`, `spacingVariant`, `justification`, `verticalAlignment`, `wrap`,
+  `flexGrows` (also appended to each child's style); `FormLayout` its spacings and `expandFields`;
+  `TabLayout` `orientation`/`variant`; `Tab` `badge`/`lazy`; an empty tab and a missing split pane
+  travel as an empty `Div`.
+- `FormField` keeps `description`, `autofocus`, `initialValue`, `step`, `stepButtonsVisible`,
+  `colspan`, `style`, `attributes`, `link`, `fieldActions`, grid `columns`, rich and tree options; a
+  multilingual field gets its `languages`. `Text` keeps `variants`/`attributes`; `Button` and
+  `ButtonGroup` `iconOnLeft`/`iconOnRight`; `Form` its `header`, `footer` and `avatar`; listing
+  columns `frozen`, `valueLabels` and the default alignment; a `Directory`'s links their `route` and
+  separators.
+- The record defaults of a definition apply (`ProgressBar.max` 0, `Dialog.closeButtonOnHeader`
+  false, `MasterDetailLayout.orientation` none); `Icon` maps an `IconKey` constant to its icon name;
+  a YAML mapping key such as `on:` stays text; `text: true` reads `"true"`.
+- A route's `state:` seeds the page as is (no `<field>-<key>` flattening), the page wrapper echoes
+  the consumed route (`""` for a mounted page's content load) and a `MessagePage` is edge to edge.
+
 ### Changed — the browser keeps the Bearer token in memory (3.1)
 
 - **The web client's default token storage is now memory**, not a cookie written by JavaScript.

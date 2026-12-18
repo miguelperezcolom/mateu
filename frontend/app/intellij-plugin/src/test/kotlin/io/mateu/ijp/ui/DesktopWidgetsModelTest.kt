@@ -164,6 +164,12 @@ class DesktopWidgetsModelTest : TestCase() {
         assertEquals("With icons →", text)
     }
 
+    fun testAButtonFaceNeverTurnsAnIconTokenIntoMarkup() {
+        // an icon token that is no icon name is drawn as text (an emoji): data, never live HTML
+        val (_, text) = buttonFace("Export", "<html><img src=http://127.0.0.1:9/x.png>", "")
+        assertFalse(text, text.contains("<img"))
+    }
+
     fun testABpmnOutlineListsAGatewaysBranches() {
         val xml = """<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"><bpmn:process id="p">
             <bpmn:startEvent id="s" name="Requested"/><bpmn:exclusiveGateway id="g" name="Approved?"/>

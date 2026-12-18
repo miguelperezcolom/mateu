@@ -9,6 +9,9 @@ server that serves no renderer (API only) has nothing to compare.
 
 from __future__ import annotations
 
+
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
+
 import logging
 import os
 from pathlib import Path
@@ -48,7 +51,7 @@ def parse(text: str) -> str | None:
     import yaml
 
     try:
-        root = yaml.safe_load(text)
+        root = _yaml_safe_load(text)
     except Exception as e:  # noqa: BLE001 - an unreadable descriptor is reported, not fatal
         log.warning("Could not parse the project descriptor: %s", e)
         return None

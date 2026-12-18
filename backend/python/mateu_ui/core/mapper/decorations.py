@@ -201,7 +201,9 @@ class DecorationMapperMixin(MixinBase):
         else:
             value = getattr(o, "value", o)
             label = getattr(o, "label", value)
-        return Option(value=str(value), label=str(label))
+        # a number keeps its type, as Java's OptionDto.value (an Object) does
+        keep = isinstance(value, (int, float)) and not isinstance(value, bool)
+        return Option(value=value if keep else str(value), label=str(label))
 
     def timestamp_of(self, cls, instance) -> str | None:
         """The page's "last updated" timestamp from the first ``Timestamp()`` field (an optional
