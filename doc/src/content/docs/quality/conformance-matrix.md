@@ -35,7 +35,7 @@ is what a desktop at 400 % zoom shows):
 | Fuzzing | generated component trees — valid ones, and ones with a deliberate defect such as an unknown type, wrong value types, a 20 000-character text, 120 levels of nesting or an HTML/script payload — must never crash the renderer, run the payload or leave a blank screen |
 
 Known findings are listed per renderer and may only shrink: a new finding fails the run, and a
-fixed one has to be removed from the list, so every fix is recorded. All backends are held to the
+fixed one is reported so the list is trimmed at the next refresh. All backends are held to the
 same list, because a backend must never change what a renderer draws.
 
 The parts of user experience that need judgement — Nielsen's heuristics per page template,

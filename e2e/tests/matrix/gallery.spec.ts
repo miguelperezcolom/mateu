@@ -114,7 +114,9 @@ for (const pageDef of GALLERY.filter((p) => !only || only.includes(p.route))) {
     const fresh = Object.keys(seen).filter((k) => !(k in baseline)).map((k) => `${k} — ${seen[k]}`);
     const stale = known.filter((k) => !(k in seen));
     expect(fresh, `new findings on ${renderer.id}@${target.backend} (fix them, or — reviewed — MATRIX_BASELINE_WRITE=true)`).toEqual([]);
-    expect(stale, `fixed on ${renderer.id}@${target.backend}: remove from e2e/tests/matrix/baseline/${renderer.id}.json`).toEqual([]);
+    // a fixed finding does not fail the run (fixes land in their own PRs, often before the baseline
+    // is refreshed): it is annotated and listed in the report, and `baseline.mjs` drops it
+    if (stale.length) testInfo.annotations.push({ type: 'fixed', description: `${stale.length} known finding(s) gone — refresh the baseline: ${stale.slice(0, 5).join('; ')}` });
   });
 }
 

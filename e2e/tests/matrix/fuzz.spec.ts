@@ -37,7 +37,7 @@ for (const c of CASES) {
     // known failures (baseline/fuzz-<renderer>.json): expected to fail — one that passes fails the
     // run, so a fix is recorded by removing its entry
     const known = loadBaseline(`fuzz-${target.renderer.id}`)[String(c.seed)];
-    if (known && !writing()) test.fail(true, known);
+
     testInfo.setTimeout(90000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
@@ -83,6 +83,12 @@ for (const c of CASES) {
     if (!state.marker) await page.screenshot({ path: path.join(dir, `seed-${c.seed}.png`), fullPage: true }).catch(() => {});
 
     if (writing()) return;
+    const ok = !state.xss && errors.length === 0 && (state.marker || (c.kind === 'invalid' && verdict.readableError));
+    if (known) {
+      // known failure: expected; if it now passes, it is annotated (baseline.mjs drops it), not failed
+      if (ok) testInfo.annotations.push({ type: 'fixed', description: `known fuzz failure gone: ${known}` });
+      return;
+    }
     const repro = `node conformance/matrix/fuzz-gen.mjs --seed ${c.seed}${c.kind === 'invalid' ? ' --invalid' : ''}`;
     expect(state.xss, `the HTML payload RAN (${repro})`).toBe(false);
     expect(errors, `uncaught errors (${repro})`).toEqual([]);
