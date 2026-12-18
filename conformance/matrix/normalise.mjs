@@ -15,7 +15,7 @@ export function normalise(node, inActions = false) {
   if (Array.isArray(node)) return node.map((v) => normalise(v, inActions));
   if (node && typeof node === 'object') {
     const out = {};
-    for (const key of Object.keys(node).sort()) {
+    for (const key of Object.keys(node).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
       if (VOLATILE.has(key) && !(key === 'id' && inActions)) continue;
       const value = normalise(node[key], key === 'actions');
       if (isDefault(value) && !(MEANINGFUL_ZERO.has(key) && isZero(value))) continue;

@@ -17,6 +17,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { safePath } from './safe-path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -33,6 +34,7 @@ const { values } = parseArgs({
     threshold: { type: 'string', default: '0.002' },
   },
 });
+for (const k of ['results', 'wire', 'baseline-shots', 'out']) values[k] = safePath(values[k], `--${k}`);
 const threshold = Number(values.threshold);
 const out = values.out;
 rmSync(out, { recursive: true, force: true });

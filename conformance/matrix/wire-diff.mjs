@@ -17,6 +17,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { safePath } from './safe-path.mjs';
 import { galleryPages } from './gallery.mjs';
 import { normalise } from './normalise.mjs';
 
@@ -41,6 +42,7 @@ if (backends.length < 2) {
   process.exit(2);
 }
 const reference = values.reference ?? backends[0].name;
+for (const k of ['out', 'known']) values[k] = safePath(values[k], `--${k}`);
 const wanted = values.routes?.split(',');
 const pages = galleryPages().filter((p) => !wanted || wanted.includes(p.route));
 
@@ -174,7 +176,7 @@ if (values['write-known']) {
   const next = { ...known };
   for (const r of fresh) next[`${r.route}|${r.step}|${r.backend}`] = 'TODO: why (reviewed) — ' + r.diffs[0];
   for (const k of stale) delete next[k];
-  writeFileSync(values.known, JSON.stringify(Object.fromEntries(Object.entries(next).sort()), null, 1) + '\n');
+  writeFileSync(values.known, JSON.stringify(Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b))), null, 1) + '\n');
 }
 
 const by = (v) => results.filter((r) => r.verdict === v).length;

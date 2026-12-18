@@ -126,11 +126,12 @@ port_app() { # backend renderer
       MATEU_SPECS_DIR=$specs MATEU_UI=$ui PORT=$port node conformance/matrix/servers/ts_gallery.mjs > "$LOGS/ts-$r.log" 2>&1 & PIDS+=($!) ;;
     dotnet)
       if command -v "${DOTNET:-dotnet}" > /dev/null; then
-        MATEU_SPECS_DIR=$specs MATEU_UI=$ui GALLERY_URL="http://0.0.0.0:$port" "${DOTNET:-dotnet}" run --project conformance/matrix/servers/dotnet > "$LOGS/dotnet-$r.log" 2>&1 & PIDS+=($!)
+        MATEU_SPECS_DIR=$specs MATEU_UI=$ui GALLERY_URL="http://0.0.0.0:$port" "${DOTNET:-dotnet}"  # NOSONAR local test server, plain http on purpose run --project conformance/matrix/servers/dotnet > "$LOGS/dotnet-$r.log" 2>&1 & PIDS+=($!)
       else
         docker rm -f mateu-matrix-dotnet >/dev/null 2>&1 || true
+        gurl="http://0.0.0.0:$port"  # NOSONAR local test server, plain http on purpose
         docker run -d --name mateu-matrix-dotnet -p "$port:$port" -v "$ROOT:/repo" -v "$ui:/ui/renderer.jar" -e MATEU_SPECS_DIR=/repo/conformance/matrix/specs/ui \
-          -e MATEU_UI=/ui/renderer.jar -e GALLERY_URL="http://0.0.0.0:$port" -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -w /repo mcr.microsoft.com/dotnet/sdk:10.0 \
+          -e MATEU_UI=/ui/renderer.jar -e GALLERY_URL="$gurl" -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -w /repo mcr.microsoft.com/dotnet/sdk:10.0 \
           dotnet run --project conformance/matrix/servers/dotnet > /dev/null
       fi ;;
     static)
