@@ -101,7 +101,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        renderer: [vaadin, aura, redwood, primer, ui5, slds]
+        # rn = React Native's web build, against a port backend (README: natives)
+        renderer: [vaadin, aura, redwood, primer, ui5, slds, rn]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,8 +110,8 @@ jobs:
       - uses: ./.github/actions/conformance-matrix-setup
         with:
           renderer: ${{ matrix.renderer }}
-      - name: Full matrix — ${{ matrix.renderer }} on Spring MVC
-        run: conformance/matrix/run.sh --no-build --full --renderers ${{ matrix.renderer }} --backends mvc
+      - name: Full matrix — ${{ matrix.renderer }}
+        run: conformance/matrix/run.sh --no-build --full --renderers ${{ matrix.renderer }} --backends ${{ matrix.renderer == 'rn' && 'python' || 'mvc' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
