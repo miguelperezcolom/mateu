@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import Card from "@mateu/shared/apiClients/dtos/componentmetadata/Card";
 import { html, LitElement, nothing } from "lit";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
@@ -19,7 +20,7 @@ export const renderCard = (container: LitElement, component: ClientSideComponent
     const r = (c: unknown) => c ? renderComponent(container, c as ClientSideComponent, baseUrl, state, data, appState, appData, false) : nothing
     const hasHead = metadata.header || metadata.headerPrefix || metadata.headerSuffix || metadata.title || metadata.subtitle
     return html`
-        <div id="${component.id ?? nothing}" style="${SURFACE}${component.style}" class="${component.cssClasses}" slot="${component.slot??nothing}">
+        <div id="${domIdOf(component.id)}" style="${SURFACE}${component.style}" class="${component.cssClasses}" slot="${component.slot??nothing}">
             ${metadata.media ? r(metadata.media) : nothing}
             ${hasHead ? html`<div style="display:flex; align-items:flex-start; gap:.75rem; padding:1rem 1.25rem ${metadata.content||metadata.footer ? '0' : '1rem'};">
                 ${metadata.headerPrefix ? r(metadata.headerPrefix) : nothing}

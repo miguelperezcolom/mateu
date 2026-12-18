@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button";
 import { html, nothing } from "lit";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
@@ -35,7 +36,7 @@ const renderButtonGroup = (component: ClientSideComponent, scope: ActionScope, s
         children: actionMenuItems(metadata.children, scope),
     }]
     return html`<vaadin-menu-bar
-            id="${component.id}"
+            id="${domIdOf(component.id)}"
             class="mateu-button-group ${component.cssClasses ?? ''}"
             style="${component.style ?? nothing}"
             theme="${[metadata.buttonStyle, 'dropdown-indicators'].filter(Boolean).join(' ')}"
@@ -106,7 +107,7 @@ const renderSplitButton = (component: ClientSideComponent, scope: ActionScope, s
         },
     ]
     return html`<vaadin-menu-bar
-            id="${component.id}"
+            id="${domIdOf(component.id)}"
             class="mateu-split-button ${component.cssClasses ?? ''}"
             style="${component.style ?? nothing}"
             theme="${vaadinButtonTheme(metadata) || nothing}"
@@ -141,7 +142,7 @@ export const renderButton = (component: ClientSideComponent, state?: ComponentSt
         theme += ' ' + metadata.size
     }
     return html`<vaadin-button
-            id="${component.id}"
+            id="${domIdOf(component.id)}"
             data-action-id="${metadata.actionId}"
             data-route="${resolvedRoute(metadata, state, data) ?? nothing}"
             @click="${(e: Event) => {

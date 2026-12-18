@@ -1,4 +1,5 @@
 import Component from "@mateu/shared/apiClients/dtos/Component";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import FormLayout from "@mateu/shared/apiClients/dtos/componentmetadata/FormLayout";
 import { html, LitElement, nothing, TemplateResult } from "lit";
 import { nodeIdAttr } from "@infra/ui/renderers/nodeIdStamp.ts";
@@ -41,7 +42,7 @@ export const renderFormLayout = (container: LitElement, component: ClientSideCom
     if (metadata.fullWidth) style += ' width: 100%;'
     style += component.style ?? ''
     return html`
-        <div id="${component.id ?? nothing}" style="${style}" class="${component.cssClasses}" slot="${component.slot || nothing}">
+        <div id="${domIdOf(component.id)}" style="${style}" class="${component.cssClasses}" slot="${component.slot || nothing}">
             ${component.children?.map(child => renderFormComponent(metadata, container, child, baseUrl, state, data, appState, appData))}
         </div>
     `
@@ -144,7 +145,7 @@ const flexLayout = (direction: 'row' | 'column', container: LitElement, componen
     if (crossAlign) style += ` align-items: ${crossAlign};`
     style += component.style ?? ''
     return html`
-        <div id="${component.id ?? nothing}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
+        <div id="${domIdOf(component.id)}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
             ${component.children?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData))}
         </div>
     `
@@ -163,7 +164,7 @@ export const renderSplitLayout = (container: LitElement, component: Component, b
     if (metadata.fullWidth) style += ' width: 100%;'
     style += component.style ?? ''
     return html`
-        <div id="${component.id ?? nothing}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
+        <div id="${domIdOf(component.id)}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
             <div style="flex: 1; min-width: 0; min-height: 0;">${renderComponent(container, component.children![0], baseUrl, state, data, appState, appData)}</div>
             <div style="flex: 1; min-width: 0; min-height: 0;">${renderComponent(container, component.children![1], baseUrl, state, data, appState, appData)}</div>
         </div>
@@ -178,7 +179,7 @@ export const renderMasterDetailLayout = (container: LitElement, component: Compo
     // orientation vertical: the detail sits BELOW the master
     const direction = ((component as ClientSideComponent).metadata as MasterDetailLayout)?.orientation === 'vertical' ? 'column' : 'row'
     return html`
-        <div id="${component.id ?? nothing}" style="display: flex; flex-direction: ${direction}; gap: var(--lumo-space-m, 1rem); align-self: stretch; min-width: 0; ${component.style ?? ''}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
+        <div id="${domIdOf(component.id)}" style="display: flex; flex-direction: ${direction}; gap: var(--lumo-space-m, 1rem); align-self: stretch; min-width: 0; ${component.style ?? ''}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
             <div style="flex: 1; min-width: 0;">${renderComponent(container, component.children![0], baseUrl, state, data, appState, appData)}</div>
             ${hasDetail && detailContent
                 ? html`<div style="flex: 1; min-width: 0;">${renderComponent(container, detailContent, baseUrl, state, data, appState, appData)}</div>`
@@ -193,7 +194,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
     if ((component.metadata as TabLayout).fullWidth) style += ' width: 100%;'
     const activeIndex = Math.max(0, (component.children ?? []).findIndex(child => ((child as ClientSideComponent).metadata as Tab).active))
     return html`
-        <div id="${component.id ?? nothing}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
+        <div id="${domIdOf(component.id)}" style="${style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
             ${component.children?.map((child, index) => {
                 const cs = child as ClientSideComponent
                 const rawLabel = (cs.metadata as Tab).label
