@@ -8,9 +8,6 @@ import { fixtures } from "./conformance/fixtures.js";
  * it is removed (the list may only shrink); an unlisted case must match.
  */
 export const KNOWN_GAPS = new Map<string, string>([
-  ["yaml-layout-attributes", "the TypeScript port's YAML parity is the next PR (conformance matrix wire diff): slot components, form-field and layout members"],
-  ["yaml-display-components", "the TypeScript port's YAML parity is the next PR (conformance matrix wire diff): slot components, form-field and layout members"],
-  ["yaml-form-field-attributes", "the TypeScript port's YAML parity is the next PR (conformance matrix wire diff): slot components, form-field and layout members"],
 ]);
 
 describe("wire conformance corpus", () => {
