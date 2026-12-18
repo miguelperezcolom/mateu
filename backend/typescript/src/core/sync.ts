@@ -186,6 +186,10 @@ export class SyncHandler {
     // the islands taking part in the host's save: a lazy level's posted state joins the host's
     // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
     rq = mergeLevels(rq, this.registry.byTypeName(rq.serverSideType));
+    // a content load relative to the type: UI mount it consumed (route /badge, consumedRoute
+    // /gallery) resolves the mount's own route (gallery/badge) — RouteRegistry.mountRelativeRoute
+    const absolute = this.routes?.mountRelativeRoute(rq.route, rq.consumedRoute);
+    if (absolute !== undefined) rq = { ...rq, route: absolute };
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };

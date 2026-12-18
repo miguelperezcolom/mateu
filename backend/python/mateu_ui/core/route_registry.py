@@ -33,6 +33,34 @@ def _normalize(route: str | None) -> str:
     return "" if r in ("_empty", "_no_route", "_no_home_route") else r
 
 
+def mount_relative_route(routes, route: str | None, consumed_route: str | None) -> str | None:
+    """MOUNT-RELATIVE CONTENT LOAD: the absolute route a content load names relative to the base
+    path of the ``type: UI`` mount it consumed, or None when ``route`` resolves as it is.
+
+    The shell of a mount at ``basePath: gallery`` aims its content slot at ``homeRoute: /badge`` with
+    ``homeConsumedRoute: /gallery`` (a deep link, the mount's ``home:``), so the renderer loads route
+    ``/badge`` with consumedRoute ``/gallery``; the mount's pages are registered under the base path
+    (``gallery/badge``), so the consumed route is put back in front — what the shell told the
+    renderer, and what Java resolves (it serves the YAML UI at its own base url, routes relative).
+    Only when ``route`` matches no entry and the prefixed one does. Mirrors TypeScript's
+    ``mountRelativeRoute`` and .NET's ``RouteRegistry.MountRelativeRoute``."""
+    consumed = _normalize(consumed_route)
+    relative = _normalize(route)
+    if routes is None or not consumed or not relative:
+        return None
+    if relative == consumed or relative.startswith(consumed + "/"):
+        return None
+    if routes.match(relative) is not None:
+        return None
+    joined = consumed + "/" + relative
+    if routes.match(joined) is None:
+        return None
+    scan = getattr(routes, "_scan_mount_descriptors", None)
+    if scan is None or not any(_normalize(d.get("base_path")) == consumed for d in scan()):
+        return None
+    return "/" + joined
+
+
 def has_unsafe_segments(route: str | None) -> bool:
     """Whether ``route`` (its path, before any query) has a ``.`` or ``..`` segment — also
     percent-encoded — or a backslash: a spelling that names another file than the route says (GA

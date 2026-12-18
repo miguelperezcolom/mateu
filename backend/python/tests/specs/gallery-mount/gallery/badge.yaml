@@ -1,0 +1,5 @@
+type: Form
+title: Badge
+content:
+  - type: Badge
+    text: Active
