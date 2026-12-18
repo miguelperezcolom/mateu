@@ -1031,7 +1031,9 @@ class ComponentMapperMixin(MixinBase):
             return self._fluent_client(
                 BadgeMetadata(
                     text=c.text, icon_on_left=c.icon_on_left, icon_on_right=c.icon_on_right,
-                    color=c.color, primary=c.primary, small=c.small, pill=c.pill,
+                    # an unset colour is "normal", as Java's Badge.color() answers (and as the
+                    # header badges here already send — the page-suppliers corpus case)
+                    color=c.color or "normal", primary=c.primary, small=c.small, pill=c.pill,
                 ),
                 c,
             )

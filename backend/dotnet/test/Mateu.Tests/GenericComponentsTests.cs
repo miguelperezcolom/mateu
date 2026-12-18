@@ -22,6 +22,18 @@ public class GenericComponentsTests
         Assert.Equal("fieldId", dto.Id);
     }
 
+    /// <summary>A Badge with no colour travels with color "normal" — what Java's Badge.color()
+    /// answers and what the header badges already send (the page-suppliers corpus case).</summary>
+    [Fact]
+    public void A_badge_with_no_colour_is_normal()
+    {
+        var plain = Assert.IsType<BadgeMetadataDto>(ComponentMapper.Map(new Badge { Text = "New" }).Metadata);
+        Assert.Equal("normal", plain.Color);
+        var paid = Assert.IsType<BadgeMetadataDto>(
+            ComponentMapper.Map(new Badge { Text = "Paid", Color = "success" }).Metadata);
+        Assert.Equal("success", paid.Color);
+    }
+
     /// <summary>An image carries its text alternative to the wire (Java's ImageDto.alt).</summary>
     [Fact]
     public void An_image_carries_its_alt_text()
