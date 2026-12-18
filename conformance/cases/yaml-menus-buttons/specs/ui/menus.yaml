@@ -2,7 +2,7 @@ type: Form
 title: Menus and buttons
 recordSwitcher:
   label: Room
-  value: 501
+  value: "501"
   options: [{value: 501, label: Suite 501}, {value: 502, label: Suite 502}]
 content:
   - {type: Partial, ref: specs/ui/shared/note.yaml}

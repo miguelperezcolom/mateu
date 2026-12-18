@@ -29,5 +29,5 @@ content:
   - {type: CarouselLayout, content: [{type: Text, text: Slide}]}
   - {type: Skeleton}
   - {type: VirtualList, page: {pageSize: 2, pageNumber: 0, totalElements: 2, content: [{type: Text, text: Row 1}, {type: HorizontalLayout, content: [{type: Badge, text: B, color: success}]}]}}
-  - {type: HorizontalLayout, flexGrows: [2, 1], content: [{type: Text, text: Grows, style: "color: red;"}, {type: Text, text: true}]}
+  - {type: HorizontalLayout, flexGrows: [2, 1], content: [{type: Text, text: Grows, style: "color: red;"}, {type: Text, text: "true"}]}
   - {type: VerticalLayout, hiddenOverflow: true, flexGrows: [1], content: [{type: Icon, icon: Invoice}, {type: Icon, icon: Chart3d}]}

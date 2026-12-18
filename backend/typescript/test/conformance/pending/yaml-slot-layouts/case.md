@@ -15,7 +15,6 @@ them (found by the conformance matrix's backend contract diff, conformance/matri
   discriminator) and `totalElements`;
 - `flexGrows` appended to the children's styles; `VerticalLayout` has no `hiddenOverflow`;
 - an `Icon`'s IconKey name as its icon (`Invoice` → `vaadin:invoice`, `Chart3d` → `vaadin:chart-3d`);
-  a `Text` authored as a boolean is a string;
 - a definition's seeded state travels as authored: a nested map is NOT repeated flattened under
   `<field>-<key>` (that is a view model's nested form).
 
