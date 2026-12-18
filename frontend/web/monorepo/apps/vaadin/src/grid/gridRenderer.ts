@@ -41,7 +41,10 @@ export const renderGrid = (
                 managerId: params.parentItem ? params.parentItem.id : null,
             });
              */
-            const items = params.parentItem?params.parentItem.children:metadata.page.content
+            // a tree without rows (no page, or rows that are not a list) is an empty grid, never
+            // an exception inside vaadin-grid's data request
+            const level = params.parentItem ? params.parentItem.children : metadata.page?.content
+            const items = Array.isArray(level) ? level : []
 
             callback(items, items.length);
         }

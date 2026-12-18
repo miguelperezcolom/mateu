@@ -438,6 +438,8 @@ const en = {
     // accessibility gaps of the WCAG 2.2 report (2026-11)
     chartUntitled: 'Chart',
     chartDataOf: 'Data of {name}',
+    // a component of the page that could not be drawn (a malformed node): shown in its place
+    cannotDisplay: 'Cannot display {type}',
     chartSeries: 'Series',
     chartTrend: '{name}: {count} values from {first} to {last}; lowest {min}, highest {max}',
     appContextReloads: 'Choosing another one reloads the app',
@@ -869,6 +871,7 @@ const es: Catalogue = {
     orgHierarchy: 'Jerarquía',
     chartUntitled: 'Gráfico',
     chartDataOf: 'Datos de {name}',
+    cannotDisplay: 'No se puede mostrar {type}',
     chartSeries: 'Serie',
     chartTrend: '{name}: {count} valores de {first} a {last}; mínimo {min}, máximo {max}',
     appContextReloads: 'Elegir otro recarga la aplicación',
@@ -1276,6 +1279,7 @@ const fr: Catalogue = {
     // accessibility gaps of the WCAG 2.2 report (2026-11)
     chartUntitled: 'Graphique',
     chartDataOf: 'Données de {name}',
+    cannotDisplay: 'Impossible d’afficher {type}',
     chartSeries: 'Série',
     chartTrend: '{name} : {count} valeurs de {first} à {last} ; minimum {min}, maximum {max}',
     appContextReloads: "En choisir un autre recharge l'application",
@@ -1708,6 +1712,7 @@ const de: Catalogue = {
     // accessibility gaps of the WCAG 2.2 report (2026-11)
     chartUntitled: 'Diagramm',
     chartDataOf: 'Daten von {name}',
+    cannotDisplay: '{type} kann nicht angezeigt werden',
     chartSeries: 'Reihe',
     chartTrend: '{name}: {count} Werte von {first} bis {last}; niedrigster {min}, höchster {max}',
     appContextReloads: 'Eine andere Auswahl lädt die Anwendung neu',
@@ -2140,6 +2145,7 @@ const pt: Catalogue = {
     // accessibility gaps of the WCAG 2.2 report (2026-11)
     chartUntitled: 'Gráfico',
     chartDataOf: 'Dados de {name}',
+    cannotDisplay: 'Não é possível mostrar {type}',
     chartSeries: 'Série',
     chartTrend: '{name}: {count} valores de {first} a {last}; mínimo {min}, máximo {max}',
     appContextReloads: 'Escolher outro recarrega o aplicativo',
@@ -2572,6 +2578,7 @@ const it: Catalogue = {
     // accessibility gaps of the WCAG 2.2 report (2026-11)
     chartUntitled: 'Grafico',
     chartDataOf: 'Dati di {name}',
+    cannotDisplay: 'Impossibile mostrare {type}',
     chartSeries: 'Serie',
     chartTrend: '{name}: {count} valori da {first} a {last}; minimo {min}, massimo {max}',
     appContextReloads: "Sceglierne un altro ricarica l'applicazione",
