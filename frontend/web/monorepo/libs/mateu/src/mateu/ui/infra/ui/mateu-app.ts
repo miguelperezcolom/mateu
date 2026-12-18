@@ -143,6 +143,43 @@ export class MateuApp extends ComponentElement {
     @state()
     sectionsOpen = false
 
+    // MENU_ON_LEFT on a narrow viewport (NARROW_LEFT_MENU): the side menu is an overlay drawer that
+    // starts closed, opened by the ☰ toggle, closed by a navigation, Escape or the backdrop — as
+    // vaadin-app-layout does in its overlay mode. On a wide viewport the menu is always shown and
+    // this flag changes nothing (the CSS ignores it).
+    @state()
+    leftMenuOpen = false
+
+    /** Opens the narrow viewport's left menu and moves the focus to its first entry. */
+    openLeftMenu = async () => {
+        this.leftMenuOpen = true
+        await this.updateComplete
+        const first = this.shadowRoot?.querySelector<HTMLElement>(
+            '#mateu-left-menu button, #mateu-left-menu summary, #mateu-left-menu [href], #mateu-left-menu input')
+        first?.focus()
+    }
+
+    /**
+     * Closes the narrow viewport's left menu. The focus goes back to the ☰ toggle when it was inside
+     * the menu (the menu is hidden: the focus would otherwise fall to the page's body) or when asked.
+     */
+    closeLeftMenu = (refocus = false) => {
+        if (!this.leftMenuOpen) return
+        const menu = this.shadowRoot?.querySelector('#mateu-left-menu')
+        const active = this.shadowRoot?.activeElement
+        const focusWasInside = !!(menu && active && menu.contains(active))
+        this.leftMenuOpen = false
+        if (refocus || focusWasInside) {
+            this.updateComplete.then(() =>
+                this.shadowRoot?.querySelector<HTMLElement>('.mateu-left-menu-toggle')?.focus())
+        }
+    }
+
+    toggleLeftMenu = () => {
+        if (this.leftMenuOpen) this.closeLeftMenu(true)
+        else this.openLeftMenu()
+    }
+
     @state()
     commandPaletteOpen = false
 
@@ -232,6 +269,8 @@ export class MateuApp extends ComponentElement {
         this._commandPaletteHandler = (e: KeyboardEvent) => {
             // HAMBURGER_SECTIONS: Escape closes the hamburger's sections, wherever the focus is
             if (e.key === 'Escape' && this.sectionsOpen) this.sectionsOpen = false
+            // MENU_ON_LEFT (narrow): Escape closes the overlay menu, the focus back on its toggle
+            if (e.key === 'Escape' && this.leftMenuOpen) this.closeLeftMenu(true)
             // When the command center is on it owns ⌘K and the full-screen palette; stand down.
             if (((this.component as ClientSideComponent)?.metadata as App)?.commandCenterEnabled) return
             if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -748,6 +787,7 @@ export class MateuApp extends ComponentElement {
         }
         // the root of THIS app's mount: on a non-root mount (@UI("/back-office")) '/' is another
         // app altogether — clicking the title used to leave the app
+        this.closeLeftMenu()
         window.history.pushState(null, '', mountRootPath(this.baseUrl))
         window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
     }
@@ -760,6 +800,8 @@ export class MateuApp extends ComponentElement {
         if (!dirtyGuard.confirmLeave()) {
             return
         }
+        // a navigation closes the narrow viewport's overlay menu (MENU_ON_LEFT)
+        this.closeLeftMenu()
         this._selectRoute(consumedRoute, route, _actionId, _baseUrl, serverSideType, uriPrefix)
     }
 
@@ -1389,6 +1431,21 @@ export class MateuApp extends ComponentElement {
         .left-menu-item { display: block; width: 100%; text-align: left; border: none; background: transparent; font: inherit; padding: .5rem .75rem; cursor: pointer; border-radius: var(--lumo-border-radius-m, 6px); color: inherit; }
         .left-menu-item:hover { background: var(--lumo-contrast-5pct, rgba(0,0,0,.05)); }
         .left-menu-group > summary { cursor: pointer; padding: .5rem .75rem; font-weight: 600; }
+
+        /* MENU_ON_LEFT on a narrow viewport (NARROW_LEFT_MENU, appRenderer): a fixed 16em column
+           left a phone's page ~150px. Under vaadin-app-layout's own overlay breakpoint the menu
+           becomes an overlay drawer, closed until the ☰ toggle of a top bar opens it. */
+        .mateu-left-menu-bar, .mateu-left-menu-backdrop { display: none; }
+        @media (max-width: 800px), (max-height: 600px) {
+            .mateu-left-shell { flex-direction: column; }
+            .mateu-left-menu-bar { display: flex; align-items: center; gap: .25rem; flex-shrink: 0; min-height: 3rem; padding: 0 .5rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); background: var(--lumo-base-color, #fff); }
+            .mateu-left-menu-toggle > vaadin-icon { width: var(--lumo-icon-size-m, 1.5rem); height: var(--lumo-icon-size-m, 1.5rem); }
+            .mateu-left-menu-bar .mateu-left-menu-title { margin: 0; font-size: var(--lumo-font-size-l, 1.125rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+            .mateu-left-shell > .mateu-app-left-menu { display: none; position: fixed; inset: 0 auto 0 0; z-index: 1001; width: min(16em, 85vw) !important; max-width: 85vw; background: var(--lumo-base-color, #fff); box-shadow: var(--lumo-box-shadow-l, 0 0 24px rgba(0,0,0,.25)); }
+            .mateu-left-shell.left-menu-open > .mateu-app-left-menu { display: block; }
+            .mateu-left-shell.left-menu-open > .mateu-left-menu-backdrop { display: block; position: fixed; inset: 0; z-index: 1000; background: var(--lumo-shade-20pct, rgba(0,0,0,.3)); }
+            .mateu-left-shell > .app-content { width: auto; flex: 1; min-height: 0; padding-left: 1rem; padding-right: 1rem; }
+        }
 
         .app-content {
             --mateu-content-gutter: 0px;

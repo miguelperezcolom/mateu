@@ -843,8 +843,18 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
 
             ${metadata.variant == AppVariant.MENU_ON_LEFT?html`
 
-                <div class="m-hl">
-                    <div class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
+                <div class="m-hl mateu-left-shell ${container.leftMenuOpen ? 'left-menu-open' : ''}">
+                    <!-- NARROW_LEFT_MENU: on a narrow viewport (mateu-app styles) the menu is an
+                         overlay drawer, closed until this bar's toggle opens it -->
+                    <div class="mateu-left-menu-bar">
+                        <button type="button" class="drawer-toggle mateu-left-menu-toggle"
+                                aria-label="${chromeText('menu')}" title="${chromeText('menu')}"
+                                aria-controls="mateu-left-menu" aria-expanded="${container.leftMenuOpen ? 'true' : 'false'}"
+                                @click="${() => container.toggleLeftMenu()}">${icon('vaadin:menu')}</button>
+                        ${metadata.title ? html`<h2 class="mateu-left-menu-title">${metadata.title}</h2>` : nothing}
+                    </div>
+                    <div class="mateu-left-menu-backdrop" @click="${() => container.closeLeftMenu(true)}"></div>
+                    <div id="mateu-left-menu" class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
                             ${showsLeftMenuBrand(metadata)?html`
