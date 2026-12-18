@@ -157,6 +157,13 @@ export const renderFormRow = (form: FormLayout, container: LitElement, tab: Clie
             `
 }
 
+/** `style` with the wire's justification as a CSS justify-content in front (unchanged when it has none). */
+const withJustifyContent = (style: string, justification: string | undefined): string => {
+    const justifyContent = justifyContentOf(justification)
+    if (!justifyContent) return style
+    return 'justify-content: ' + justifyContent + ';' + style
+}
+
 export const renderHorizontalLayout = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = (component as ClientSideComponent).metadata as HorizontalLayout
     const theme = ''
@@ -168,10 +175,7 @@ export const renderHorizontalLayout = (container: LitElement, component: Compone
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
     }
-    const justifyContent = justifyContentOf(metadata.justification)
-    if (justifyContent) {
-        style = style?'justify-content: ' + justifyContent + ';' + style:'justify-content: ' + justifyContent + ';'
-    }
+    style = withJustifyContent(style, metadata.justification)
     if (metadata.verticalAlignment) {
         style = style?'align-items: ' + metadata.verticalAlignment + ';' + style:'align-items: ' + metadata.verticalAlignment + ';'
     }
@@ -198,10 +202,7 @@ export const renderVerticalLayout = (container: LitElement, component: Component
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
     }
-    const justifyContent = justifyContentOf(metadata.justification)
-    if (justifyContent) {
-        style = style?'justify-content: ' + justifyContent + ';' + style:'justify-content: ' + justifyContent + ';'
-    }
+    style = withJustifyContent(style, metadata.justification)
     if (metadata.horizontalAlignment) {
         style = style?'align-items: ' + metadata.horizontalAlignment + ';' + style:'align-items: ' + metadata.horizontalAlignment + ';'
     }
