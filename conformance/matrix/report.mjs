@@ -7,9 +7,9 @@
  *   - the backend contract diff (wire-diff.json), the fuzz verdicts, and every finding.
  * It also writes summary.md (for $GITHUB_STEP_SUMMARY / the nightly issue) and summary.json.
  *
- *   node conformance/matrix/report.mjs [--results e2e/matrix-results] [--wire conformance/matrix/results/wire-diff.json]
- *        [--baseline-shots <dir with <renderer>/<backend>/<route>__<view>.png>] [--out conformance/matrix/report]
- *        [--threshold 0.002]
+ *   node conformance/matrix/report.mjs [--threshold 0.002]
+ *   reads e2e/matrix-results, results/wire-diff.json and (if present) visual-baseline/<renderer>/<backend>/
+ *   <route>__<view>.png; writes report/
  * Runs from the e2e/ directory's node_modules (pngjs, pixelmatch).
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -17,7 +17,6 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { safePath } from './safe-path.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -25,16 +24,17 @@ const require = createRequire(join(repo, 'e2e', 'package.json'));
 const { PNG } = require('pngjs');
 const pixelmatch = require('pixelmatch').default ?? require('pixelmatch');
 
-const { values } = parseArgs({
-  options: {
-    results: { type: 'string', default: join(repo, 'e2e', 'matrix-results') },
-    wire: { type: 'string', default: join(here, 'results', 'wire-diff.json') },
-    'baseline-shots': { type: 'string' },
-    out: { type: 'string', default: join(here, 'report') },
-    threshold: { type: 'string', default: '0.002' },
-  },
-});
-for (const k of ['results', 'wire', 'baseline-shots', 'out']) values[k] = safePath(values[k], `--${k}`);
+// Fixed locations (no paths on the command line): the runs write e2e/matrix-results, wire-diff.mjs
+// writes results/wire-diff.json, CI drops the last nightly's screenshots in visual-baseline/.
+const { values: opts } = parseArgs({ options: { threshold: { type: 'string', default: '0.002' } } });
+const visualBaseline = join(here, 'visual-baseline');
+const values = {
+  results: join(repo, 'e2e', 'matrix-results'),
+  wire: join(here, 'results', 'wire-diff.json'),
+  'baseline-shots': existsSync(visualBaseline) ? visualBaseline : undefined,
+  out: join(here, 'report'),
+  threshold: opts.threshold,
+};
 const threshold = Number(values.threshold);
 const out = values.out;
 rmSync(out, { recursive: true, force: true });

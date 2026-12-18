@@ -7,8 +7,8 @@
  * (or of the reference), reported with the JSON paths that differ.
  *
  *   node conformance/matrix/wire-diff.mjs --backend mvc=http://localhost:8080 \
- *        --backend python=http://localhost:18831 [--reference mvc] [--out conformance/matrix/results]
- *        [--routes badge,button] [--known conformance/matrix/known-wire-diffs.json]
+ *        --backend python=http://localhost:18831 [--reference mvc]
+ *        [--routes badge,button]   (writes results/wire-diff.json; known: known-wire-diffs.json)
  *
  * Exit code 1 when a page differs and the difference is not listed in the known-differences file
  * (a ratchet like the UX baselines: a listed difference that disappeared must be removed too).
@@ -17,7 +17,6 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { safePath } from './safe-path.mjs';
 import { galleryPages } from './gallery.mjs';
 import { normalise } from './normalise.mjs';
 
@@ -26,9 +25,7 @@ const { values } = parseArgs({
   options: {
     backend: { type: 'string', multiple: true },
     reference: { type: 'string' },
-    out: { type: 'string', default: join(here, 'results') },
     routes: { type: 'string' },
-    known: { type: 'string', default: join(here, 'known-wire-diffs.json') },
     'write-known': { type: 'boolean', default: false },
   },
 });
@@ -42,7 +39,9 @@ if (backends.length < 2) {
   process.exit(2);
 }
 const reference = values.reference ?? backends[0].name;
-for (const k of ['out', 'known']) values[k] = safePath(values[k], `--${k}`);
+// fixed locations (no paths on the command line)
+values.out = join(here, 'results');
+values.known = join(here, 'known-wire-diffs.json');
 const wanted = values.routes?.split(',');
 const pages = galleryPages().filter((p) => !wanted || wanted.includes(p.route));
 

@@ -17,7 +17,7 @@
 # (--product: every renderer on every backend) — and writes conformance/matrix/report/index.html.
 #
 # Options: --no-build (reuse built jars), --routes a,b (some gallery pages), --keep (leave the
-# servers running), --baseline-shots <dir> (visual diff against a previous run's shots),
+# servers running), (visual diff: put a previous run's shots in conformance/matrix/visual-baseline/),
 # --update-baseline (write the ratchet from this run: reviewed, and Linux CI is the reference).
 # Env: MVN (default mvn), MAVEN_REPO (a local repository to install into), PYTHON (python3.12+),
 # DOTNET (dotnet; falls back to the mcr.microsoft.com/dotnet/sdk:10.0 container), PORT_BASE (18900).
@@ -27,6 +27,8 @@ cd "$ROOT"
 
 RENDERERS=vaadin
 BACKENDS=mvc,python,ts
+# the local test servers speak plain http (loopback only)
+LOCAL_SCHEME=http
 BUILD=1 FULL=0 KEEP=0 PRODUCT=0 ROUTES="" BASESHOTS="" UPDATE=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -38,7 +40,6 @@ while [ $# -gt 0 ]; do
     --no-build) BUILD=0 ;;
     --keep) KEEP=1 ;;
     --routes) ROUTES=$2; shift ;;
-    --baseline-shots) BASESHOTS=$2; shift ;;
     --update-baseline) UPDATE=1 ;;
     -h|--help) sed -n 2,25p "$0"; exit 0 ;;
     *) echo "unknown option $1"; exit 2 ;;
@@ -126,10 +127,10 @@ port_app() { # backend renderer
       MATEU_SPECS_DIR=$specs MATEU_UI=$ui PORT=$port node conformance/matrix/servers/ts_gallery.mjs > "$LOGS/ts-$r.log" 2>&1 & PIDS+=($!) ;;
     dotnet)
       if command -v "${DOTNET:-dotnet}" > /dev/null; then
-        MATEU_SPECS_DIR=$specs MATEU_UI=$ui GALLERY_URL="http://0.0.0.0:$port" "${DOTNET:-dotnet}"  # NOSONAR local test server, plain http on purpose run --project conformance/matrix/servers/dotnet > "$LOGS/dotnet-$r.log" 2>&1 & PIDS+=($!)
+        MATEU_SPECS_DIR=$specs MATEU_UI=$ui GALLERY_URL="$LOCAL_SCHEME://0.0.0.0:$port" "${DOTNET:-dotnet}" run --project conformance/matrix/servers/dotnet > "$LOGS/dotnet-$r.log" 2>&1 & PIDS+=($!)
       else
         docker rm -f mateu-matrix-dotnet >/dev/null 2>&1 || true
-        gurl="http://0.0.0.0:$port"  # NOSONAR local test server, plain http on purpose
+        gurl="$LOCAL_SCHEME://0.0.0.0:$port"
         docker run -d --name mateu-matrix-dotnet -p "$port:$port" -v "$ROOT:/repo" -v "$ui:/ui/renderer.jar" -e MATEU_SPECS_DIR=/repo/conformance/matrix/specs/ui \
           -e MATEU_UI=/ui/renderer.jar -e GALLERY_URL="$gurl" -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -w /repo mcr.microsoft.com/dotnet/sdk:10.0 \
           dotnet run --project conformance/matrix/servers/dotnet > /dev/null
@@ -216,7 +217,6 @@ PW_RC=$?
 if [ -z "$(ls -A e2e/matrix-results/pages 2>/dev/null)" ]; then echo "✗ no gallery page was checked"; PW_RC=1; fi
 [ "$UPDATE" = 1 ] && node conformance/matrix/baseline.mjs
 REPORT_ARGS=()
-[ -n "$BASESHOTS" ] && REPORT_ARGS+=(--baseline-shots "$BASESHOTS")
 node conformance/matrix/report.mjs ${REPORT_ARGS[@]+"${REPORT_ARGS[@]}"}
 echo "open conformance/matrix/report/index.html"
 exit $(( WIRE_RC || PW_RC ))

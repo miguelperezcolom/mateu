@@ -17,13 +17,13 @@ kpis:
   - {label: In house, value: "${state.guest}"}
 recordSwitcher:
   label: Room
-  value: 501
+  value: "501"
   searchable: true
   options:
-    - {value: 501, label: Suite 501 · Sea view}
-    - {value: 502, label: Suite 502 · Sea view}
-    - {value: 104, label: Suite 104 · Pool}
-    - {value: 212, label: Double 212 · City}
+    - {value: "501", label: Suite 501 · Sea view}
+    - {value: "502", label: Suite 502 · Sea view}
+    - {value: "104", label: Suite 104 · Pool}
+    - {value: "212", label: Double 212 · City}
   route: tpl-general-overview
 peerNav:
   prevLabel: Previous room

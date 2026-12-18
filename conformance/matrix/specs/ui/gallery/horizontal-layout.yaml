@@ -17,8 +17,8 @@ content:
   - {type: HorizontalLayout, spacingVariant: l, content: [{type: Badge, text: l}, {type: Badge, text: l}, {type: Badge, text: l}]}
   - {type: HorizontalLayout, spacingVariant: xl, content: [{type: Badge, text: xl}, {type: Badge, text: xl}, {type: Badge, text: xl}]}
   - {type: Text, text: "padding + margin (bordered)", container: h3}
-  - {type: HorizontalLayout, padding: true, style: "border: 1px solid #888;", content: [{type: Text, text: padding}, {type: Text, text: true}]}
-  - {type: HorizontalLayout, margin: true, style: "border: 1px solid #888;", content: [{type: Text, text: margin}, {type: Text, text: true}]}
+  - {type: HorizontalLayout, padding: true, style: "border: 1px solid #888;", content: [{type: Text, text: padding}, {type: Text, text: "true"}]}
+  - {type: HorizontalLayout, margin: true, style: "border: 1px solid #888;", content: [{type: Text, text: margin}, {type: Text, text: "true"}]}
   - {type: Text, text: "verticalAlignment START / CENTER / END / BASELINE (tall first child)", container: h3}
   - type: HorizontalLayout
     verticalAlignment: START

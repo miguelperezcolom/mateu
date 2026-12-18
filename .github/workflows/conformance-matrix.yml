@@ -70,14 +70,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow conformance-matrix.yml --branch master --event schedule --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
-          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n matrix-shots-vaadin -D visual-baseline || true; fi
-          ls visual-baseline 2>/dev/null | head || echo "no nightly baseline yet"
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n matrix-shots-vaadin -D conformance/matrix/visual-baseline || true; fi
+          ls conformance/matrix/visual-baseline 2>/dev/null | head || echo "no nightly baseline yet"
       - name: Fast matrix (Vaadin on Spring MVC; contract diff MVC ↔ Python ↔ TypeScript)
         # the browser runs on MVC only: the contract diff proves Python and TypeScript answer the
         # same wire (each backend gets its browser run nightly)
         run: |
           MATRIX_FUZZ=16 MATRIX_BROWSER_BACKENDS=mvc conformance/matrix/run.sh --no-build --renderers vaadin \
-            --backends mvc,python,ts --baseline-shots "$PWD/visual-baseline"
+            --backends mvc,python,ts
       - name: Summary
         if: always()
         run: cat conformance/matrix/report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
@@ -190,7 +190,8 @@ jobs:
             cp -r "$src"/. e2e/matrix-results/ 2>/dev/null || true
           done
           wire=$(ls all/matrix-results-backends-ports/conformance/matrix/results/wire-diff.json 2>/dev/null || true)
-          node conformance/matrix/report.mjs ${wire:+--wire "$wire"}
+          if [ -n "$wire" ]; then mkdir -p conformance/matrix/results && cp "$wire" conformance/matrix/results/; fi
+          node conformance/matrix/report.mjs
           cat conformance/matrix/report/summary.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
