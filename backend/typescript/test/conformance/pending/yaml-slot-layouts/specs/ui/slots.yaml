@@ -6,7 +6,7 @@ content:
   - {type: FullWidth, style: "border: 1px solid;", content: {type: Text, text: Wide}}
   - {type: Scroller}
   - {type: SplitLayout, orientation: vertical, master: {type: Text, text: Master}}
-  - {type: MasterDetailLayout, orientation: horizontal, variant: small, detail: {type: Text, text: Detail with no master}}
+  - {type: MasterDetailLayout, orientation: horizontal, detail: {type: Text, text: Detail with no master}}
   - type: AccordionLayout
     variant: filled
     panels:

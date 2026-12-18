@@ -11,7 +11,7 @@ content:
       - type: Menu
         label: Data
         submenu:
-          - {type: RouteLink, label: Grid, route: /grid, description: ignored, icon: "vaadin:table"}
+          - {type: RouteLink, label: Grid, route: /grid}
           - {type: MenuSeparator}
           - {type: RouteLink, label: Tree grid, route: /tree-grid, selected: true}
       - {type: RouteLink, label: A top-level link, route: /badge, disabled: true}

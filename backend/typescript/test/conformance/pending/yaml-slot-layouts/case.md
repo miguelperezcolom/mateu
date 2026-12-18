@@ -7,7 +7,7 @@ them (found by the conformance matrix's backend contract diff, conformance/matri
   `SplitLayout` (`master`, `detail`), `MasterDetailLayout`, `AccordionLayout` (its `panels`, each
   panel's `content`), `BoardLayout` (`rows` → items → `content`), `Tab` (`content`), `ConfirmDialog`
   (`content`); an absent slot of a fixed-slot layout is an empty `Div` (Java's `Children.orEmptySlot`),
-  an absent master of a MasterDetailLayout a `null` child, `MasterDetailLayout` has no `variant`;
+  an absent master of a MasterDetailLayout a `null` child;
 - a `KPI` on its own travels as a `Stat` (`label` + `value`);
 - the members whose zero/default Java always sends: `Details.opened` (false), `CarouselLayout.duration`
   (0), `Skeleton.variant` (text), `ConfirmDialog.confirmText`/`openedCondition`;

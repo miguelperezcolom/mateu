@@ -5,7 +5,8 @@ a definition-only page serves them (found by the conformance matrix's backend co
 
 - a `Directory`'s menu as Java's `ContextMenuMapper.buildMenu` writes it: `label`, a `path` (the
   label's camelCase when none is declared), `visible`, a RouteLink's `route`, a Menu's `submenus`, a
-  MenuSeparator as `separator`; the option's `description`/`icon` do not travel;
+  MenuSeparator as `separator` (an option's `hidden`/`icon`/`description` are left out of the case:
+  Java's handling of them is being changed separately);
 - a `ButtonGroup` in content is a `Button` whose `children` are the group's buttons (button
   metadata); a split group is its primary with `split`; `items` nest groups, an ActionSection's items
   carry its label as `section`, a MenuSeparator sets `separatorBefore` on the next item;
