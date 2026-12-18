@@ -1,10 +1,14 @@
+Mateu.Core.BffPendingLogin
+Mateu.Core.BffSession
 Mateu.Core.Bundle.MateuBundle
 Mateu.Core.DevSpecs
 Mateu.Core.DocumentStore
 Mateu.Core.DocumentStore+Parked
 Mateu.Core.Export.BuiltInCsvExporter
+Mateu.Core.IBffSessionStore
 Mateu.Core.ISpecsCache
 Mateu.Core.IdempotencyKeys
+Mateu.Core.InMemoryBffSessionStore
 Mateu.Core.InMemoryInboxStore
 Mateu.Core.InMemoryPresenceStore
 Mateu.Core.InMemorySavedViewStore

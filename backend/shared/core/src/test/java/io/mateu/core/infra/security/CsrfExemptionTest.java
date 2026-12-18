@@ -47,4 +47,15 @@ class CsrfExemptionTest {
     assertThat(CsrfExemption.isMateuJsonCall("/mateu/dev/%2e%2e/%2e%2e/admin", null)).isFalse();
     assertThat(CsrfExemption.isMateuJsonCall("/mateu/dev/..;/../admin", null)).isFalse();
   }
+
+  @Test
+  void aBffRefreshOrLogoutWithItsHeaderIsLeftToTheEndpoint() {
+    assertThat(CsrfExemption.isBffCall("/mateu/auth/bff/refresh", "1")).isTrue();
+    assertThat(CsrfExemption.isBffCall("/crm/mateu/auth/bff/logout", "1")).isTrue();
+    assertThat(CsrfExemption.isBffCall("/mateu/auth/bff/refresh", null)).isFalse();
+    assertThat(CsrfExemption.isBffCall("/mateu/auth/bff/refresh", "yes")).isFalse();
+    assertThat(CsrfExemption.isBffCall("/mateu/auth/bff/sso/login", "1")).isFalse();
+    assertThat(CsrfExemption.isBffCall("/admin/x/../../mateu/auth/bff/refresh", "1")).isFalse();
+    assertThat(CsrfExemption.isBffCall(null, "1")).isFalse();
+  }
 }

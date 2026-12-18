@@ -141,6 +141,21 @@ interface Input {
   platforms?: string[];
   continueParam?: boolean;
   tenant?: string;
+  /** bff only: read from the server's settings, never written to the wire. */
+  clientSecret?: string;
+}
+
+/** Where the bff endpoints live, under the app's public base (bffAuth.ts). */
+export const BFF_PATH = "/mateu/auth/bff";
+
+/** A bff provider as the server needs it (bffAuth.ts): the confidential client. Never serialised. */
+export interface BffProvider {
+  id: string;
+  issuer: string;
+  clientId: string;
+  clientSecret: string;
+  scopes: string[];
+  audience?: string;
 }
 
 function fromSettings(id: string, settings: Settings): Input {
@@ -161,6 +176,7 @@ function fromSettings(id: string, settings: Settings): Input {
     platforms: platforms === undefined ? undefined : split(platforms),
     continueParam: continueParam === undefined ? undefined : continueParam.toLowerCase() !== "false",
     tenant: s("tenant"),
+    clientSecret: s("client-secret"),
   };
 }
 
@@ -215,6 +231,18 @@ function platformsOf(given: string[] | undefined, id: string, warn: Warn): strin
 
 type Provider = Record<string, unknown>;
 
+function issuerOf(i: Input, preset: Preset | undefined): string | undefined {
+  let issuer = blank(i.issuer);
+  const lowerId = i.id!.toLowerCase();
+  if (issuer === undefined && preset) {
+    issuer = preset[3] ?? undefined;
+    const tenant = blank(i.tenant);
+    if (lowerId === "microsoft") issuer = MICROSOFT_ISSUER(tenant ?? "common");
+    else if (lowerId === "entra" && tenant !== undefined) issuer = MICROSOFT_ISSUER(tenant);
+  }
+  return issuer;
+}
+
 function resolve(i: Input, warn: Warn): Provider | undefined {
   const id = i.id!;
   const lowerId = id.toLowerCase();
@@ -223,22 +251,37 @@ function resolve(i: Input, warn: Warn): Provider | undefined {
   let type = blank(i.type) ?? (preset ? preset[0] : url !== undefined ? "redirect" : "oidc");
   type = type.toLowerCase();
   const key = `${PROVIDERS}.${id}`;
-  if (type !== "oidc" && type !== "redirect") {
-    warn(`Sign-in provider '${id}' is skipped: its type '${type}' is neither oidc nor redirect (${key}.type).`);
+  if (type !== "oidc" && type !== "redirect" && type !== "bff") {
+    warn(`Sign-in provider '${id}' is skipped: its type '${type}' is not oidc, redirect or bff (${key}.type).`);
     return undefined;
   }
   const p: Provider = { id, type };
   p["label"] = blank(i.label) ?? (preset ? preset[1] : humanizeId(id));
   p["icon"] = iconOf(i.icon, preset, id, warn);
   const platforms = platformsOf(i.platforms, id, warn);
-  if (type === "oidc") {
-    let issuer = blank(i.issuer);
-    if (issuer === undefined && preset) {
-      issuer = preset[3] ?? undefined;
-      const tenant = blank(i.tenant);
-      if (lowerId === "microsoft") issuer = MICROSOFT_ISSUER(tenant ?? "common");
-      else if (lowerId === "entra" && tenant !== undefined) issuer = MICROSOFT_ISSUER(tenant);
+  if (type === "bff") {
+    // Mateu's own server is the OIDC client: the wire names only where the browser goes
+    const issuer = issuerOf(i, preset);
+    if (issuer === undefined || blank(i.clientId) === undefined || blank(i.clientSecret) === undefined) {
+      warn(
+        `Sign-in provider '${id}' is skipped: a bff provider needs an issuer, a client id and a client secret (${key}.issuer, ${key}.client-id, ${key}.client-secret — the secret in the server's settings only).`,
+      );
+      return undefined;
     }
+    if (!HTTP_URL.test(issuer)) {
+      warn(`Sign-in provider '${id}' is skipped: its issuer must be an http(s) URL (${key}.issuer).`);
+      return undefined;
+    }
+    if (url !== undefined && !PATH_URL.test(url)) {
+      warn(`Sign-in provider '${id}' is skipped: a bff url must be a path of this site (${key}.url).`);
+      return undefined;
+    }
+    p["url"] = url ?? `${BFF_PATH}/${id}/login`;
+    p["platforms"] = [...WEB_ONLY];
+    return p;
+  }
+  if (type === "oidc") {
+    const issuer = issuerOf(i, preset);
     const clientId = blank(i.clientId);
     if (issuer === undefined || clientId === undefined) {
       warn(`Sign-in provider '${id}' is skipped: an oidc provider needs an issuer and a client id (${key}.issuer, ${key}.client-id).`);
@@ -269,18 +312,46 @@ function resolve(i: Input, warn: Warn): Provider | undefined {
   return p;
 }
 
-export function providers(settings: Settings, supplied: SignInSupplied, declared: LegacyDeclared | undefined, warn: Warn): Provider[] {
+function inputs(settings: Settings, supplied: SignInSupplied, declared: LegacyDeclared | undefined): Input[] {
   const ids = split(settings(PROVIDERS));
-  let inputs: Input[];
-  if (ids.length) inputs = ids.map((id) => fromSettings(id, settings));
-  else if (supplied.providers?.length) inputs = supplied.providers.map(fromCode);
-  else {
-    const l = legacy(settings, declared);
-    inputs = l ? [l] : [];
+  if (ids.length) return ids.map((id) => fromSettings(id, settings));
+  if (supplied.providers?.length) {
+    // a secret never lives in code: a bff provider declared in code reads it from the settings
+    return supplied.providers.map(fromCode).map((i) =>
+      i.id === undefined ? i : { ...i, clientSecret: blank(settings(`${PROVIDERS}.${i.id}.client-secret`)) },
+    );
   }
+  const l = legacy(settings, declared);
+  return l ? [l] : [];
+}
+
+/** The bff provider `id` the server runs, or undefined when there is no usable one. */
+export function bffProvider(id: string, settings: Settings = envSettings, supplied: SignInSupplied = configured): BffProvider | undefined {
+  for (const i of inputs(settings, supplied, undefined)) {
+    if (i.id !== id) continue;
+    const wire = resolve(i, () => {});
+    if (!wire || wire["type"] !== "bff") return undefined;
+    const lowerId = id.toLowerCase();
+    const preset = Object.prototype.hasOwnProperty.call(PRESETS, lowerId) ? PRESETS[lowerId] : undefined;
+    const scopes: string[] = [];
+    for (const scope of i.scopes ?? []) for (const s of split(scope)) if (!scopes.includes(s)) scopes.push(s);
+    const audience = blank(i.audience);
+    return {
+      id,
+      issuer: issuerOf(i, preset)!,
+      clientId: blank(i.clientId)!,
+      clientSecret: blank(i.clientSecret)!,
+      scopes: scopes.length ? scopes : [...DEFAULT_SCOPES],
+      ...(audience !== undefined ? { audience } : {}),
+    };
+  }
+  return undefined;
+}
+
+export function providers(settings: Settings, supplied: SignInSupplied, declared: LegacyDeclared | undefined, warn: Warn): Provider[] {
   const out: Provider[] = [];
   const seen = new Set<string>();
-  for (const i of inputs) {
+  for (const i of inputs(settings, supplied, declared)) {
     if (i.id === undefined || !ID.test(i.id)) {
       warn(`Sign-in provider '${i.id === undefined ? "None" : i.id}' is skipped: an id is letters, digits, '-' and '_' only.`);
       continue;

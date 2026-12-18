@@ -22,6 +22,7 @@ your framework does it, as for any other client of your API:
 |---|---|---|
 | `oidc` | runs OpenID Connect Authorization Code + PKCE against the issuer (a public client, no secret), keeps the tokens, refreshes them, and sends `Authorization: Bearer <access token>` on every Mateu request | validates the token as a **resource server** (Spring `oauth2ResourceServer`, Quarkus OIDC `service`, Micronaut JWT, MicroProfile JWT, ASP.NET `AddJwtBearer`, your FastAPI dependency) |
 | `redirect` | sends the browser to the provider's `url` (adding `continue=<the current address>`) | owns the whole login — Spring `oauth2Login`, Quarkus OIDC `web-app`, ASP.NET `Challenge`, SAML, form login… — and sets a **session cookie** |
+| `bff` (3.1, web only) | goes to `<base>/mateu/auth/bff/<id>/login`, then asks `…/refresh` for a short-lived access token it keeps in memory and sends as `Authorization: Bearer` | **Mateu's server** is the OIDC client (confidential, with a secret) and keeps the refresh token; your framework validates the access token as a resource server, as for `oidc` — [details](#bff-mateus-server-is-the-oidc-client) |
 
 `redirect` is how providers whose login needs a **client secret** are supported: GitHub, Facebook,
 X, Apple (a client-secret JWT), Google on the web. The secret stays in your server, never in a
@@ -106,23 +107,24 @@ Per provider, `mateu.auth.providers.<id>.<member>`:
 
 | Member | Values | Default |
 |---|---|---|
-| `type` | `oidc` \| `redirect` | the preset's; else `redirect` when a `url` is given, else `oidc` |
+| `type` | `oidc` \| `redirect` \| `bff` | the preset's; else `redirect` when a `url` is given, else `oidc` |
 | `label` | the button's text | the preset's; else the id (`acme-sso` → "Acme sso") |
 | `icon` | `google` `microsoft` `apple` `github` `facebook` `x` `linkedin` `gitlab` `okta` `auth0` `keycloak` `key` | the preset's; else `key` |
 | `issuer` | the OpenID Connect issuer (oidc) | the preset's |
-| `client-id` | the **public** client id at that issuer (oidc) | — required for oidc |
+| `client-id` | the **public** client id at that issuer (oidc), or the confidential one Mateu's server uses (bff) | — required for oidc and bff |
+| `client-secret` | the client secret (bff only) — read by the server, **never** written to the page or the manifest; prefer the environment variable | — required for bff |
 | `scopes` | comma- or space-separated (oidc) | `openid profile` |
 | `audience` | the API audience to ask for (oidc; Auth0 needs it) | none |
 | `tenant` | Microsoft tenant (`microsoft`, `entra`): an id, a domain, `organizations`, `consumers` | `common` for `microsoft` |
-| `url` | where the browser goes (redirect): a path of this site or an `http(s)` URL | the preset's: `/oauth2/authorization/<id>` |
-| `platforms` | a subset of `web`, `mobile`, `desktop` | all three for oidc; `web` for redirect |
+| `url` | where the browser goes (redirect): a path of this site or an `http(s)` URL; for bff, a path of this site (set it when a proxy adds a prefix) | the preset's: `/oauth2/authorization/<id>`; bff: `/mateu/auth/bff/<id>/login` |
+| `platforms` | a subset of `web`, `mobile`, `desktop` | all three for oidc; `web` for redirect; always `web` for bff |
 | `continue-param` | `false` = the client adds no `continue=` to the url | `true` |
 
 For the whole UI:
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `mateu.auth.login-on-start` | `true`: sign in before the first screen; `false`: only when a call answers 401 | `true` |
+| `mateu.auth.login-on-start` | `true`: sign in before the first screen — at load, whether or not the server would answer 401 (see below); `false`: only when a call answers 401 | `true` |
 | `mateu.auth.logout-url` | where **Sign out** sends the browser for a framework-owned session (oidc providers end the provider's session themselves) | none |
 
 The icon tokens are drawn as a neutral glyph or initial with the label beside it — no trademark
@@ -405,6 +407,16 @@ while the Mateu API (`<baseUrl>/mateu/v3/**`) requires an authenticated caller a
 (not a redirect) to one that is not: that 401 is what makes a client sign in (and, with
 `login-on-start=false`, the only thing that does).
 
+**What `login-on-start` does exactly.** At load, with no session, the client starts the sign-in
+before showing anything — it does not wait for a 401, so it works with a server that lets
+anonymous callers in. "A session" is: a sign-in of the built-in client (for `bff`: the refresh call
+answers a token), a `setAuthTokenProvider` / `setAuthToken` your page set up, or a token found in
+the legacy `__mateu_auth_token` cookie / storage (moved to memory, see
+[Where the token lives](/java-user-manual/advanced/token-storage/)) that is not an expired JWT.
+Any of those skips the sign-in, so a stale test token left in a developer's browser does — clear
+the site's data if the sign-in does not start. This has been the behaviour since sign-in providers
+exist; the `bff` type did not change it.
+
 ### Spring Boot
 
 **`oidc` providers — a resource server:**
@@ -549,6 +561,69 @@ request.state.mateu_identity = identity_from_claims(claims)
 route returning `authorize_redirect`, a callback that stores the user in the session
 (`SessionMiddleware`), and a middleware that turns the session's user into
 `request.state.mateu_identity`. Then `MATEU_AUTH_PROVIDERS_GITHUB_URL=/login/github`.
+
+## bff: Mateu's server is the OIDC client
+
+Since 3.1 Mateu can run the "backend for frontend" pattern itself, on every backend (Spring MVC,
+WebFlux, Micronaut, Quarkus, Helidon MP, and the TypeScript, Python and .NET servers): the refresh
+token stays on the server, the browser holds an opaque `HttpOnly; SameSite=Strict` cookie that
+rotates on every use, and the page keeps only a short-lived access token in memory. Why and how
+the browser side works: [Where the token lives](/java-user-manual/advanced/token-storage/#bff-the-server-keeps-the-refresh-token).
+
+```properties
+mateu.auth.providers=sso
+mateu.auth.providers.sso.type=bff
+mateu.auth.providers.sso.label=Company SSO
+mateu.auth.providers.sso.issuer=https://sso.acme.com/realms/acme
+mateu.auth.providers.sso.client-id=mateu-web
+# the secret: from the environment, never committed
+mateu.auth.providers.sso.client-secret=${SSO_CLIENT_SECRET}
+```
+
+**At the identity provider** register a *confidential* client (Keycloak: "Client authentication"
+on, standard flow) with the redirect URI `https://<your host><base>/mateu/auth/bff/callback` and
+the post-logout redirect URI `https://<your host><base>/`. Keep access tokens short (5–15 minutes):
+the page asks for a new one a minute before it expires. The server authenticates with
+`client_secret_basic` and uses PKCE as well.
+
+**Your framework** validates the access token exactly as for an `oidc` provider (a resource
+server). Leave `<base>/mateu/auth/bff/**` open to anonymous callers (it is how they sign in), e.g.
+Spring Security `requestMatchers("/mateu/auth/bff/**").permitAll()`. Mateu exempts the refresh and
+logout calls from Spring's CSRF filter itself.
+
+| Setting | Meaning | Default |
+|---|---|---|
+| `mateu.auth.bff.secure-cookies` | `true`/`false`: the `Secure` flag of the cookies; `false` is the explicit development switch for plain http on a non-loopback host | on, except for plain http on a loopback host (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`). Behind a TLS-terminating proxy the cookie is Secure anyway; over plain http on any other name the browser refuses it — use https |
+| `mateu.auth.bff.redirect-uri` | the callback URI sent to the provider, when the one derived from the request is not the public one | `<origin><base>/mateu/auth/bff/callback` |
+| `mateu.auth.bff.allowed-origins` | extra origins allowed to call refresh/logout (comma-separated) | only the site's own |
+| `mateu.auth.bff.session-max-age` | seconds a sign-in lasts at most, whatever the refreshes | `43200` (12 h) |
+| `mateu.auth.bff.grace-seconds` | how long a just-replaced handle still answers (two tabs refreshing at once) | `10` |
+
+**What the endpoints guard against:**
+
+- **A stolen cookie** — every refresh rotates the handle. A handle used again after it was replaced
+  (past the grace window) means a copy exists: the whole session is revoked, the legitimate holder
+  signs in again, the refresh token is revoked at the provider (RFC 7009, where it supports it),
+  and a WARN is logged. The store keeps only the SHA-256 of each handle.
+- **CSRF** — the handle is `SameSite=Strict` and scoped to `<base>/mateu/auth/bff`; refresh and
+  logout are `POST`s that need `X-Mateu-Bff: 1` and an `Origin` of this site; the callback must
+  come back to the browser that started the sign-in (an HttpOnly `SameSite=Lax` state cookie,
+  ten minutes) with the state and nonce it sent.
+- **Open redirects** — `returnTo` is followed only to this site.
+
+**Several instances.** The sessions live in the instance's memory by default, so a refresh that a
+load balancer sends to another instance finds nothing and the user signs in again. Declare a bean
+of `io.mateu.core.infra.security.bff.BffSessionStore` backed by Redis or a database table (five
+methods: save and take a pending login, save a session, find it by any handle it has had, delete
+it), or keep sessions sticky. The other servers take the same five methods: TypeScript
+`createMateu(classes, { bffSessionStore })` (`BffSessionStore` from `@mateu/server`), Python
+`add_mateu(app, …, bff_session_store=…)` (`mateu_ui.core.bff_auth.BffSessionStore`), .NET a
+singleton `IBffSessionStore` in the services.
+
+**Settings on the TypeScript, Python and .NET servers** are the same keys read from environment
+variables, upper-cased with `.` and `-` as `_` (`MATEU_AUTH_PROVIDERS_SSO_CLIENT_SECRET`,
+`MATEU_AUTH_BFF_SECURE_COOKIES`). Every server makes the cookies `Secure` by default — the same
+rule as the Java backends, whatever scheme its adapter reports.
 
 ## HttpOnly cookie: let the server keep the session
 

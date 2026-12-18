@@ -84,6 +84,24 @@ class _Input:
     platforms: list[str] | None = None
     continue_param: bool | None = None
     tenant: str | None = None
+    # bff only: read from the server's settings, never written to the wire
+    client_secret: str | None = None
+
+
+BFF_PATH = "/mateu/auth/bff"
+"""Where the bff endpoints live, under the app's public base (bff_auth.py)."""
+
+
+@dataclass(frozen=True)
+class BffProvider:
+    """A bff provider as the server needs it (bff_auth.py): the confidential client. Never serialised."""
+
+    id: str
+    issuer: str
+    client_id: str
+    client_secret: str = field(repr=False)
+    scopes: list[str] = field(default_factory=list)
+    audience: str | None = None
 
 
 @dataclass
@@ -176,6 +194,7 @@ def _from_settings(id_: str, settings: Callable[[str], str | None]) -> _Input:
         platforms=None if platforms is None else _split(platforms),
         continue_param=None if continue_param is None else continue_param.lower() != "false",
         tenant=s("tenant"),
+        client_secret=s("client-secret"),
     )
 
 
@@ -252,6 +271,19 @@ def _platforms(given: list[str] | None, id_: str, warn: Callable[[str], None]) -
     return ordered or None
 
 
+def _issuer_of(i: _Input, preset) -> str | None:
+    issuer = _blank(i.issuer)
+    lower_id = (i.id or "").lower()
+    if issuer is None and preset:
+        issuer = preset[3]
+        tenant = _blank(i.tenant)
+        if lower_id == "microsoft":
+            issuer = MICROSOFT_ISSUER.format(tenant if tenant is not None else "common")
+        elif lower_id == "entra" and tenant is not None:
+            issuer = MICROSOFT_ISSUER.format(tenant)
+    return issuer
+
+
 def _resolve(i: _Input, warn: Callable[[str], None]) -> dict[str, Any] | None:
     id_ = i.id
     assert id_ is not None
@@ -263,23 +295,34 @@ def _resolve(i: _Input, warn: Callable[[str], None]) -> dict[str, Any] | None:
         type_ = preset[0] if preset else ("redirect" if url is not None else "oidc")
     type_ = type_.lower()
     key = f"{PROVIDERS}.{id_}"
-    if type_ not in ("oidc", "redirect"):
-        warn(f"Sign-in provider '{id_}' is skipped: its type '{type_}' is neither oidc nor redirect ({key}.type).")
+    if type_ not in ("oidc", "redirect", "bff"):
+        warn(f"Sign-in provider '{id_}' is skipped: its type '{type_}' is not oidc, redirect or bff ({key}.type).")
         return None
     p: dict[str, Any] = {"id": id_, "type": type_}
     label = _blank(i.label)
     p["label"] = label if label is not None else (preset[1] if preset else humanize(id_))
     p["icon"] = _icon(i.icon, preset, id_, warn)
     platforms = _platforms(i.platforms, id_, warn)
+    if type_ == "bff":
+        # Mateu's own server is the OIDC client: the wire names only where the browser goes
+        issuer = _issuer_of(i, preset)
+        if issuer is None or _blank(i.client_id) is None or _blank(i.client_secret) is None:
+            warn(
+                f"Sign-in provider '{id_}' is skipped: a bff provider needs an issuer, a client id and a client "
+                f"secret ({key}.issuer, {key}.client-id, {key}.client-secret — the secret in the server's settings only)."
+            )
+            return None
+        if not _HTTP_URL.match(issuer):
+            warn(f"Sign-in provider '{id_}' is skipped: its issuer must be an http(s) URL ({key}.issuer).")
+            return None
+        if url is not None and not _PATH_URL.match(url):
+            warn(f"Sign-in provider '{id_}' is skipped: a bff url must be a path of this site ({key}.url).")
+            return None
+        p["url"] = url if url is not None else f"{BFF_PATH}/{id_}/login"
+        p["platforms"] = list(_WEB_ONLY)
+        return p
     if type_ == "oidc":
-        issuer = _blank(i.issuer)
-        if issuer is None and preset:
-            issuer = preset[3]
-            tenant = _blank(i.tenant)
-            if lower_id == "microsoft":
-                issuer = MICROSOFT_ISSUER.format(tenant if tenant is not None else "common")
-            elif lower_id == "entra" and tenant is not None:
-                issuer = MICROSOFT_ISSUER.format(tenant)
+        issuer = _issuer_of(i, preset)
         client_id = _blank(i.client_id)
         if issuer is None or client_id is None:
             warn(
@@ -320,20 +363,60 @@ def _resolve(i: _Input, warn: Callable[[str], None]) -> dict[str, Any] | None:
     return p
 
 
+def _inputs(settings, supplied: Supplied, declared) -> list[_Input]:
+    ids = _split(settings(PROVIDERS))
+    if ids:
+        return [_from_settings(id_, settings) for id_ in ids]
+    if supplied.providers:
+        # a secret never lives in code: a bff provider declared in code reads it from the settings
+        out = []
+        for p in supplied.providers:
+            i = _from_code(p)
+            if i.id is not None:
+                i.client_secret = _blank(settings(f"{PROVIDERS}.{i.id}.client-secret"))
+            out.append(i)
+        return out
+    legacy = _legacy(settings, declared)
+    return [legacy] if legacy else []
+
+
+def bff_provider(
+    id_: str,
+    settings: Callable[[str], str | None] | None = None,
+    supplied: Supplied | None = None,
+) -> BffProvider | None:
+    """The bff provider ``id_`` the server runs, or None when there is no usable one."""
+    settings = settings or env_settings
+    supplied = supplied if supplied is not None else _configured
+    for i in _inputs(settings, supplied, None):
+        if i.id != id_:
+            continue
+        wire = _resolve(i, lambda _m: None)
+        if wire is None or wire["type"] != "bff":
+            return None
+        scopes: list[str] = []
+        for scope in i.scopes or []:
+            for s in _split(scope):
+                if s not in scopes:
+                    scopes.append(s)
+        return BffProvider(
+            id=id_,
+            issuer=_issuer_of(i, PRESETS.get(id_.lower())) or "",
+            client_id=_blank(i.client_id) or "",
+            client_secret=_blank(i.client_secret) or "",
+            scopes=scopes or list(DEFAULT_SCOPES),
+            audience=_blank(i.audience),
+        )
+    return None
+
+
 def providers(
     settings: Callable[[str], str | None],
     supplied: Supplied,
     declared: Mapping[str, Any] | None,
     warn: Callable[[str], None],
 ) -> list[dict[str, Any]]:
-    ids = _split(settings(PROVIDERS))
-    if ids:
-        inputs = [_from_settings(id_, settings) for id_ in ids]
-    elif supplied.providers:
-        inputs = [_from_code(p) for p in supplied.providers]
-    else:
-        legacy = _legacy(settings, declared)
-        inputs = [legacy] if legacy else []
+    inputs = _inputs(settings, supplied, declared)
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for i in inputs:

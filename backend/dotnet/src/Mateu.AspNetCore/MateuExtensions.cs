@@ -260,6 +260,7 @@ public static partial class MateuExtensions
         // behind a TLS-terminating or Host-rewriting reverse proxy — an origin built from the
         // request the app SAW made the shell load its home from an address the browser can't reach.
         app.MapPost(prefix + "/mateu/v3/sync/{**route}", SyncEndpoint).JsonBodiesOnly();
+        MapBff(app, signIn);
 
         async Task SyncEndpoint(HttpContext ctx, SyncHandler handler)
         {
@@ -629,6 +630,35 @@ public static partial class MateuExtensions
     }
 
     /// <summary>The sign-in providers declared in <see cref="MateuOptions"/> (none when no options).</summary>
+    /// <summary>The server half of a bff sign-in provider (<see cref="BffAuth"/>), at the ROOT like
+    /// the uploads: <c>/mateu/auth/bff/{op}</c>, GET and POST.</summary>
+    private static void MapBff(WebApplication app, SignInDeclared signIn)
+    {
+        SignInProviders.Declared = signIn;
+        // once per app, however many mounts MapMateu maps
+        if (((IApplicationBuilder)app).Properties.ContainsKey(BffAuth.Path)) return;
+        ((IApplicationBuilder)app).Properties[BffAuth.Path] = true;
+        var options = app.Services.GetService<MateuOptions>();
+        var trusted = options?.ForwardedPrefixTrusted ?? UiPage.ForwardedPrefixTrustedByEnvironment();
+        var endpoint = new BffAuth(store: app.Services.GetService<IBffSessionStore>());
+        app.MapMethods(BffAuth.Path + "/{**op}", ["GET", "POST"], async (HttpContext ctx) =>
+        {
+            var rq = ctx.Request;
+            var forwarded = trusted ? rq.Headers[UiPage.ForwardedPrefixHeader].FirstOrDefault() : null;
+            var answer = await endpoint.Handle(BffAuth.OpOf(rq.Path.Value), new BffRequest(
+                rq.Method,
+                name => rq.Query.TryGetValue(name, out var v) ? v.FirstOrDefault() : null,
+                name => rq.Headers.TryGetValue(name, out var v) ? v.ToString() : null,
+                rq.Scheme,
+                PublicBase.Of(rq.PathBase.Value, options?.PublicBasePath ?? forwarded),
+                trusted));
+            ctx.Response.StatusCode = answer.Status;
+            foreach (var (k, v) in answer.Headers) ctx.Response.Headers[k] = v;
+            if (answer.Cookies.Count > 0) ctx.Response.Headers.SetCookie = answer.Cookies.ToArray();
+            if (answer.Body.Length > 0) await ctx.Response.WriteAsync(answer.Body);
+        });
+    }
+
     private static SignInDeclared SignInOf(MateuOptions? options) =>
         options is null ? SignInDeclared.None : new SignInDeclared(options.SignIn, options.LoginOnStart, options.LogoutUrl);
 

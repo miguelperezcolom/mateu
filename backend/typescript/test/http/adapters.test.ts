@@ -65,6 +65,14 @@ function contract(name: string, start: () => Promise<Caller>) {
       });
       expect((await res.json()).messages[0].text).toMatch(/^An unexpected error occurred\. Reference: /);
     });
+    test("the bff endpoints are routed and every Set-Cookie is written", async () => {
+      const call = await start();
+      const res = await call("/mateu/auth/bff/refresh", { method: "POST", headers: { "x-mateu-bff": "1" } });
+      expect(res.status).toBe(401);
+      expect(res.headers.getSetCookie()).toEqual(["mateu_bff=; Path=/mateu/auth/bff; HttpOnly; SameSite=Strict; Max-Age=0"]);
+      const unknown = await call("/mateu/auth/bff/nope/login", { method: "GET" });
+      expect(unknown.status).toBe(404);
+    });
     test("an unknown action is 403", async () => {
       const call = await start();
       const res = await call("/mateu/v3/sync/hello", {

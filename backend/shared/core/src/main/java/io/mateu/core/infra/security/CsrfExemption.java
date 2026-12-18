@@ -50,6 +50,24 @@ public final class CsrfExemption {
     return raw.equals("/mateu/v3/upload") && JsonBodyGuard.canonicalPath(raw).equals(raw);
   }
 
+  /**
+   * Whether a request is a {@code bff} refresh or logout ({@code <base>/mateu/auth/bff/refresh|
+   * logout}) carrying {@code X-Mateu-Bff: 1}: the header cannot be sent cross-site without a CORS
+   * preflight, the handle cookie is {@code SameSite=Strict}, and the endpoint checks the Origin
+   * itself ({@code BffAuthEndpoint}).
+   */
+  public static boolean isBffCall(String path, String bffHeader) {
+    if (path == null || !"1".equals(bffHeader)) {
+      return false;
+    }
+    int query = path.indexOf('?');
+    var raw = query >= 0 ? path.substring(0, query) : path;
+    if (!JsonBodyGuard.canonicalPath(raw).equals(raw)) {
+      return false;
+    }
+    return raw.endsWith("/mateu/auth/bff/refresh") || raw.endsWith("/mateu/auth/bff/logout");
+  }
+
   private static boolean isDevEndpoint(String path) {
     return path.contains("/mateu/dev/")
         && JsonBodyGuard.canonicalPath(path).contains("/mateu/dev/");

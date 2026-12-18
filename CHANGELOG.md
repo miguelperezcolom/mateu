@@ -26,6 +26,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and `<meta name="mateu-auth-token-storage">` still work, with a warning. See
   [Where the token lives](https://mateu.io/java-user-manual/advanced/token-storage/) for the
   migration.
+- A token an older Mateu (or the page) left in the readable `__mateu_auth_token` cookie,
+  sessionStorage or localStorage is moved to memory and **deleted** there at once (one console
+  warning), so an upgraded browser keeps no stealable copy; a leftover JWT that already expired is
+  dropped, and `loginOnStart` signs in. `loginOnStart` starts the sign-in at load without waiting
+  for a 401 (as before); any token the page holds counts as a session — documented in
+  [Sign-in](https://mateu.io/deploy/sign-in/).
 - New sign-in provider type `bff` on the web clients: the server is the OIDC client and keeps the
   refresh token behind an HttpOnly `SameSite=Strict` cookie; the page asks
   `…/mateu/auth/bff/refresh` (header `X-Mateu-Bff: 1`) for a short-lived access token at boot,
@@ -34,6 +40,25 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - The sign-in probes of every web renderer check that no token is readable from `document.cookie`
   or web storage, and run the `bff` flow (rotation on every refresh, a replayed handle revoking the
   session) against a stub of the server.
+
+### Added — the `bff` sign-in provider on every backend (3.1)
+
+- `mateu.auth.providers.<id>.type=bff` (+ `issuer`, `client-id`, `client-secret`) makes Mateu's own
+  server the OpenID Connect confidential client, on Spring MVC, WebFlux, Micronaut, Quarkus,
+  Helidon MP and the TypeScript, Python and .NET servers, with the same endpoints under
+  `<base>/mateu/auth/bff/` (`<id>/login`, `callback`, `refresh`, `logout`): authorization code with
+  PKCE + state + nonce, id token checked (issuer, audience, nonce), the refresh token kept on the
+  server, the browser holding an opaque `HttpOnly; SameSite=Strict` handle scoped to that path and
+  rotated on every refresh. A replayed handle (past a 10 s grace window for two tabs) revokes the
+  whole sign-in and the refresh token at the provider; refresh/logout need `X-Mateu-Bff: 1` and an
+  `Origin` of this site. The client secret never reaches the manifest or the page. Sessions live
+  in memory by default; several instances need a shared `BffSessionStore` (Java bean, TypeScript
+  `bffSessionStore`, Python `bff_session_store`, .NET `IBffSessionStore`). Settings
+  `mateu.auth.bff.*`. The cookies are `Secure` by default on every server; only plain http on a
+  loopback host (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) goes without, or
+  `mateu.auth.bff.secure-cookies=false` set explicitly. Parity pinned by `AdapterParityITFoundation.runsTheBffSignInFlow` (5
+  adapters), `conformance/client/sign-in.json` and each port's endpoint tests.
+  [Docs](https://mateu.io/deploy/sign-in/#bff-mateus-server-is-the-oidc-client).
 
 ### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
 

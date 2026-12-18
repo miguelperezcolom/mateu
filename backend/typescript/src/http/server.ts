@@ -41,6 +41,7 @@ import { MANIFEST_HEADERS, MANIFEST_PATH, mobileManifestJson, type MobileAppOpti
 import { FORWARDED_PREFIX_HEADER, publicBaseOf, trustsForwardedPrefix } from "../core/publicBase.js";
 import { configureSignIn, warnSignInOnStartup, withSignInMeta, type SignInProvider } from "../core/signInProviders.js";
 import { pwaAsset, withPwa } from "./pwa.js";
+import { BffAuthEndpoint, type BffSessionStore, opOf as bffOpOf, PATH as BFF_PATH } from "../core/bffAuth.js";
 
 export const CORRELATION_HEADER = "X-Mateu-Correlation-Id";
 export const BUILD_HEADER = "X-Mateu-Build";
@@ -83,6 +84,8 @@ export interface MateuHttpResponse {
    * streamed body chunk by chunk and calls its iterator's `return()` when the client goes away.
    */
   body: string | Uint8Array | AsyncIterable<string>;
+  /** Every `Set-Cookie` of the answer (an adapter writes each one; there may be several). */
+  setCookies?: string[];
 }
 
 function flatHeadersOf(headers: MateuHttpRequest["headers"]): Record<string, string> {
@@ -197,6 +200,11 @@ export interface MateuHttpOptions extends HandlerOptions {
   publicBasePath?: string;
   /** Honour X-Forwarded-Prefix (env MATEU_FORWARDED_PREFIX_TRUSTED=true); off by default. */
   forwardedPrefixTrusted?: boolean;
+  /**
+   * Where a `bff` sign-in provider keeps its sessions (core/bffAuth.ts). Default: this process's
+   * memory — with several instances, pass a store they share.
+   */
+  bffSessionStore?: BffSessionStore;
 }
 
 function intFromEnv(name: string): number | undefined {
@@ -361,9 +369,27 @@ export class MateuHttp {
     response.headers["Access-Control-Expose-Headers"] = `${CORRELATION_HEADER}, ${BUILD_HEADER}`;
   }
 
+  private bffEndpoint: BffAuthEndpoint | undefined;
+
+  /** The server half of a `bff` sign-in provider (core/bffAuth.ts), at the root like the uploads. */
+  private async bff(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
+    this.bffEndpoint ??= new BffAuthEndpoint({ store: this.options.bffSessionStore });
+    const trusted = trustsForwardedPrefix(this.options.forwardedPrefixTrusted);
+    const answer = await this.bffEndpoint.handle(bffOpOf(path), {
+      method,
+      query: (name) => url.searchParams.get(name),
+      header: (name) => header(rq.headers, name.toLowerCase()),
+      scheme: "http",
+      base: this.publicBase(rq),
+      trustForwarded: trusted,
+    });
+    return { status: answer.status, headers: answer.headers, body: answer.body, setCookies: answer.cookies };
+  }
+
   private async route(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
     const base = this.baseUrl;
     const api = base + "/mateu/v3/";
+    if (path.startsWith(BFF_PATH + "/") && (method === "GET" || method === "POST")) return this.bff(method, path, url, rq);
     if (this.mcp && (path === base + "/mateu/mcp" || path === "/mateu/mcp")) {
       if (method === "OPTIONS") return this.preflight(rq);
       if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
