@@ -295,6 +295,11 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
     }
 
     const tabs = (component.children ?? []).map(child => child as ClientSideComponent)
+    // No tab at all (tabs: [], or every tab hidden): nothing to choose and nothing to show. An empty
+    // vaadin-tabsheet waits for a panel that never comes — it spun its loading indicator forever.
+    if (tabs.length === 0) {
+        return html``
+    }
     // A single visible tab is not a choice: draw its content without the strip. It keeps its route
     // key (the URL that opens it), so nothing moves when a flag shows the others again.
     if (tabs.length === 1) {
