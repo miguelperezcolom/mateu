@@ -32,6 +32,28 @@ new YAML corpus cases `yaml-layout-attributes`, `yaml-display-components` and
 - A route's `state:` seeds the page as is (no `<field>-<key>` flattening), the page wrapper echoes
   the consumed route (`""` for a mounted page's content load) and a `MessagePage` is edge to edge.
 
+### Fixed — TypeScript serves definition-only (YAML) pages like Java does
+
+Found by the same gallery diff; pinned by the corpus case `yaml-menus-buttons` (and the three cases
+above, which the TypeScript port now passes) plus a TypeScript-only pending case,
+`yaml-slot-layouts`, until .NET and Python render it.
+
+- Slot components send their slots as children, not metadata (`Container`, `FullWidth`,
+  `Scroller`, `SplitLayout`, `MasterDetailLayout`, `AccordionLayout` panels, `BoardLayout` rows and
+  items, `Tab`, `ConfirmDialog`); an absent fixed slot is an empty `Div`.
+- A `ButtonGroup` is a `Button` with `children` (split, `items`, sections, separators), in content
+  and in toolbars; a `Directory` sends menu options, not components; `KPI` is a `Stat`;
+  `AvatarGroup` avatars are `Avatar` records; a `Grid`/`VirtualList` page is `content` +
+  `totalElements`; grid columns take their implied data type, stereotype, auto width and alignment.
+- `Details.opened`, `CarouselLayout.duration`, `Skeleton.variant`, `Popover.trigger` defaults;
+  `IconKey` names; `flexGrows`; no `VerticalLayout.hiddenOverflow` nor `FormField` `min`/`max`;
+  `FormField` `style`/`cssClasses` in its metadata and a multilingual field's `languages`; an
+  `Element`'s `attributes` never read as a component.
+- Action steps `Emit` → `DispatchEvent`, `CloseOverlay` → `CloseModal`, `MarkClean`/`MarkDirty`.
+- A route's `state:` is not flattened, the wrapper echoes the consumed route, a `MessagePage` is
+  edge to edge, a `Partial` can be named by its file, the record switcher's `value` is a string and
+  a navigating button's id is its label's camelCase as Java writes it.
+
 ### Changed — the browser keeps the Bearer token in memory (3.1)
 
 - **The web client's default token storage is now memory**, not a cookie written by JavaScript.
