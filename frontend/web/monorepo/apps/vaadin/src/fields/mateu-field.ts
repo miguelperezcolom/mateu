@@ -798,7 +798,8 @@ export class MateuField extends LitElement {
         // a multi-valued @Searchable (List / Set / array of ids): chips + «Add» — read-only too
         if (isSearchableMulti(this.field)) return renderSearchableMultiField(this, fieldId, value, label)
         if (readOnlyAsPlainText(this.field, this.inFoldout)) return renderFoldoutReadOnlyField(this, value, label)
-        if (this.field?.readOnly && (this.field.stereotype == 'markdown' || this.field.stereotype == 'html')) return renderReadOnlyMarkupField(this, value, label)
+        // rich text is HTML: read-only it shows the formatted text, not its source
+        if (this.field?.readOnly && (this.field.stereotype == 'markdown' || this.field.stereotype == 'html' || this.field.stereotype == 'richText')) return renderReadOnlyMarkupField(this, value, label)
         // link, icon and color draw their own read-only form (a link, the icon, a swatch) in their
         // branch below: the generic read-only text field showed the raw url / icon name / hex
         if (this.field?.readOnly && !('grid' == this.field.stereotype) && !('status' == this.field.dataType) && !(this.field?.dataType == 'money')

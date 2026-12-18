@@ -15,11 +15,59 @@ export type { AmountLike } from '@infra/ui/moneyFormat.ts'
  */
 export const formatMoney = (raw: unknown): string => formatMoneyValue(raw)
 
-/** The LABEL of the option `value` names (a select / radio / enum field read-only), else undefined. */
+type OptionNode = { value?: unknown, label?: unknown, children?: unknown }
+
+/**
+ * The LABEL of the option `value` names (a select / radio / enum field read-only), else undefined.
+ * Options nest (a treeSelect's `children`): the option is looked for at every level.
+ */
 export const optionLabel = (options: unknown, value: unknown): string | undefined => {
     if (!Array.isArray(options) || value === null || value === undefined || value === '') return undefined
-    const option = (options as { value?: unknown, label?: unknown }[]).find((o) => o && o.value == value)
-    return option && option.label !== null && option.label !== undefined ? String(option.label) : undefined
+    for (const o of options as OptionNode[]) {
+        if (!o) continue
+        if (o.value == value && o.label !== null && o.label !== undefined) return String(o.label)
+        const nested = optionLabel(o.children, value)
+        if (nested !== undefined) return nested
+    }
+    return undefined
+}
+
+const text = (v: unknown): string | undefined =>
+    typeof v === 'string' && v !== '' ? v : typeof v === 'number' ? String(v) : undefined
+
+/** A range value ({from, to}, also {min, max} / {start, end}) as its two ends, else undefined. */
+const rangeEnds = (v: object): [unknown, unknown] | undefined => {
+    const o = v as Record<string, unknown>
+    for (const [a, b] of [['from', 'to'], ['min', 'max'], ['start', 'end']]) {
+        if (a in o || b in o) return [o[a], o[b]]
+    }
+    return undefined
+}
+
+/**
+ * The human text of a value a read-only field cannot print as is — never "[object Object]":
+ * a list (multiSelect, files…) as its items' texts joined by commas, each option's LABEL; a range
+ * (dateRange, range / numberRange: {from, to}) as "from – to", dates in the UI's locale; a file
+ * ({id, name}) as its name; anything else carrying a label/name/title/value as that. A plain value
+ * comes back as it is.
+ */
+export const humanValue = (v: unknown, field: { dataType?: string, options?: unknown } | undefined): unknown => {
+    if (Array.isArray(v)) {
+        return v.filter(item => item !== null && item !== undefined && item !== '')
+            .map(item => String(humanValue(item, field) ?? '')).filter(Boolean).join(', ')
+    }
+    if (v && typeof v === 'object') {
+        const ends = rangeEnds(v)
+        if (ends) {
+            const endType = field?.dataType === 'dateRange' ? 'date' : field?.dataType === 'dateTimeRange' ? 'dateTime' : undefined
+            const end = (e: unknown) => e === null || e === undefined || e === ''
+                ? '…' : String(formatTemporalCell(e, endType, uiLocale()))
+            return `${end(ends[0])} – ${end(ends[1])}`
+        }
+        const o = v as Record<string, unknown>
+        return text(o.label) ?? text(o.name) ?? text(o.fileName) ?? text(o.title) ?? text(o.value) ?? text(o.id) ?? ''
+    }
+    return optionLabel(field?.options, v) ?? v
 }
 
 /** `{value: label}` of a field's options — what a status chip reads its label from. */
@@ -42,6 +90,8 @@ export const readOnlyText = (raw: unknown, field: { dataType?: string, stereotyp
     const money = field?.dataType === 'money' || field?.stereotype === 'money'
     if (money && v !== null && v !== undefined && v !== '') return formatMoney(v)
     if (isAmount(v)) v = (v as { value: unknown }).value
+    // a list, a range, a file: its human text (labels, "from – to", names) — never "[object Object]"
+    if (v && typeof v === 'object') return humanValue(v, field)
     // a date / date-time / time reads in the UI's locale, like the listing column next to it
     return optionLabel(field?.options, v) ?? formatTemporalCell(v, field?.dataType, uiLocale())
 }
@@ -69,8 +119,9 @@ export const displayedValue = (raw: unknown, dataType?: string, stereotype?: str
     // money is said either way: dataType money (an Amount, or a number in plain-text context) or
     // the money stereotype on a plain number (a read-only view of an editable money field)
     const isMoney = dataType === 'money' || stereotype === 'money'
-    const hasValue = v !== null && v !== undefined && v !== ''
-    let display = hasValue ? String(v) : '—'
+    const hasValue = v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && v.length === 0)
+    // a list, a range, a file: its human text, never "[object Object]"
+    let display = hasValue ? (String(v && typeof v === 'object' && !amount ? humanValue(v, { dataType, options }) : v) || '—') : '—'
     if (isMoney && hasValue) {
         const num = typeof v === 'number' ? v : parseFloat(String(v))
         if (!isNaN(num)) display = formatMoney(amount ? { ...amount, value: num } : num)
