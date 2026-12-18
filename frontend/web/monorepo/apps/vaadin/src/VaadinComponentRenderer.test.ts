@@ -71,6 +71,18 @@ describe('Button', () => {
         expect(actions).toEqual([{ actionId: 'save', parameters: { x: 1 } }])
     })
 
+    it('variant danger/error → Lumo error, warning → warning; tertiaryInline → tertiary-inline', () => {
+        const themeOf = (metadata: Record<string, unknown>) =>
+            paint(client('Button', { label: 'Go', actionId: 'go', ...metadata })).out.querySelector('vaadin-button')!.getAttribute('theme')!.trim().split(/\s+/)
+        expect(themeOf({ variant: 'danger' })).toEqual(['error'])
+        expect(themeOf({ variant: 'error' })).toEqual(['error'])
+        expect(themeOf({ variant: 'warning' })).toEqual(['warning'])
+        expect(themeOf({ variant: 'danger', buttonStyle: 'primary' })).toEqual(['primary', 'error'])
+        // a colour that already says it is not repeated
+        expect(themeOf({ variant: 'error', color: 'error' })).toEqual(['error'])
+        expect(themeOf({ buttonStyle: 'tertiaryInline' })).toEqual(['tertiary-inline'])
+    })
+
     it('a "normal"/"none" colour and size add no theme', () => {
         const { out } = paint(client('Button', { label: 'Go', actionId: 'go', color: 'normal', size: 'none' }))
         expect(out.querySelector('vaadin-button')!.getAttribute('theme')!.trim()).toBe('')
