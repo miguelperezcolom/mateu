@@ -85,7 +85,11 @@ class MoreComponentsMapperMixin(MixinBase):
         if isinstance(c, mc.MasterDetailLayout):
             children = [self.map_component(x) for x in (c.master, c.detail) if x is not None]
             orientation = getattr(c.orientation, "value", c.orientation)
-            return _client(MasterDetailLayoutMetadata(orientation=orientation), c.id, children, c)
+            variant = getattr(c.variant, "value", c.variant)
+            return _client(
+                MasterDetailLayoutMetadata(orientation=orientation, variant=variant),
+                c.id, children, c,
+            )
         if isinstance(c, mc.ContextMenu):
             return _client(
                 ContextMenuMetadata(

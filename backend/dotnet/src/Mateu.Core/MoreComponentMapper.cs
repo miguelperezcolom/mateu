@@ -33,6 +33,7 @@ internal static class MoreComponentMapper
         MasterDetailLayout md => Client(new MasterDetailLayoutMetadataDto
             {
                 Orientation = md.Orientation.ToString().ToLowerInvariant(),
+                Variant = md.Variant?.ToString().ToLowerInvariant(),
             }, md.Id,
             md.Detail is null ? [Map(md.Master)] : [Map(md.Master), Map(md.Detail)], md),
         ContextMenu cm => Client(new ContextMenuMetadataDto(Menu(cm.Menu),
