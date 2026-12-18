@@ -99,7 +99,7 @@ public sealed record MasterDetailLayout(IComponent Master) : ComponentBase
 
     /// <summary>How master and detail are laid out (Java's MasterDetailLayout.orientation; default
     /// horizontal: side by side).</summary>
-    public Orientation Orientation { get; init; } = Orientation.Horizontal;
+    public Orientation? Orientation { get; init; } = Mateu.Uidl.Orientation.Horizontal;
 }
 
 /// <summary>One entry of a <see cref="ContextMenu"/>, <see cref="DirectoryMenu"/> or
@@ -121,6 +121,9 @@ public sealed record MenuOption(string Label)
 
     /// <summary>Picking the entry runs this action instead of navigating (Java's MethodLink).</summary>
     public string? ActionId { get; init; }
+
+    /// <summary>Where picking the entry goes (Java's RouteLink.route); null = <see cref="Path"/>.</summary>
+    public string? Route { get; init; }
 
     /// <summary>A visual divider between entries.</summary>
     public static MenuOption Divider() => new("") { Path = "", ClassName = "", Separator = true };
@@ -206,6 +209,9 @@ public sealed record MessageInput(string? ActionId) : ComponentBase;
 public sealed record VirtualList : ComponentBase
 {
     public IReadOnlyList<IComponent> Content { get; init; } = [];
+    /// <summary>The page of components (YAML <c>page: {content, totalElements}</c>); wins over
+    /// <see cref="Content"/>.</summary>
+    public VirtualListPage? Page { get; init; }
     public long? TotalElements { get; init; }
 }
 
@@ -266,6 +272,9 @@ public sealed record GridGroupColumn(string? Label) : ComponentBase, IGridConten
 public sealed record Grid : ComponentBase
 {
     public IReadOnlyList<IGridContent> Content { get; init; } = [];
+    /// <summary>The page of rows (YAML <c>page: {content, totalElements}</c>); wins over
+    /// <see cref="Rows"/>.</summary>
+    public GridPage? Page { get; init; }
     public IReadOnlyList<object>? Rows { get; init; }
     public long? TotalElements { get; init; }
     public bool Tree { get; init; }
@@ -278,4 +287,18 @@ public sealed record Grid : ComponentBase
     public bool RowStripes { get; init; }
     public string? VaadinGridCellBackground { get; init; }
     public string? VaadinGridCellPadding { get; init; }
+}
+
+/// <summary>A page of a <see cref="Grid"/>'s rows.</summary>
+public sealed record GridPage
+{
+    public IReadOnlyList<object> Content { get; init; } = [];
+    public long TotalElements { get; init; }
+}
+
+/// <summary>A page of a <see cref="VirtualList"/>'s components.</summary>
+public sealed record VirtualListPage
+{
+    public IReadOnlyList<IComponent> Content { get; init; } = [];
+    public long TotalElements { get; init; }
 }

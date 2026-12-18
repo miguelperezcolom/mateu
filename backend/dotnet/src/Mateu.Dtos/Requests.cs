@@ -6,15 +6,32 @@ namespace Mateu.Dtos;
 /// as raw <c>${...}</c> templates — the renderer interpolates them against the live state.</summary>
 public record NavLinkDto(string Href, string? Icon, string? Title, string? Target);
 
-public record OptionDto(string Value, string Label)
+/// <summary>An option: its value keeps its type (a number stays a number, as Java's OptionDto.value is
+/// an Object) and its label.</summary>
+public record OptionDto(object Value, string Label)
 {
     /// <summary>Sub-options of a hierarchical option set (tree selects); empty on flat lists.</summary>
     public IReadOnlyList<OptionDto> Children { get; init; } = [];
+
+    /// <summary>A rich option's extras (Java's OptionDto); omitted when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Description { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Image { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ImageStyle { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Icon { get; init; }
 }
 
 // A button (ButtonDto in Java) — a flat record carrying its own "type":"Button".
 public record ButtonDto(string Label, string ActionId)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? IconOnLeft { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? IconOnRight { get; init; }
+
     public string Type { get; init; } = "Button";
     public bool Disabled { get; init; }
     public string? ButtonStyle { get; init; }

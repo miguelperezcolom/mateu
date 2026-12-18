@@ -22,14 +22,8 @@ public class YamlPageTemplatesTests(ITestOutputHelper output)
 
     /// <summary>The ONLY wire paths allowed to differ, each with its reason. None is a template gap;
     /// a listed path that starts to match fails, so the list can only shrink.</summary>
-    private static readonly Dictionary<string, (string Reason, string[] Paths)> Allowed = new()
-    {
-        ["multimedia-page"] = (
-            "the page's content is a `type: Card` with a COMPONENT title (`title: {type: Text, container: h3}`) "
-            + "and no variants: the .NET fluent Card has a string title and always-outlined variants — a Card gap, "
-            + "not a template one (the banner and every template part match)",
-            ["$.component.children[1].metadata.title", "$.component.children[1].metadata.variants"]),
-    };
+    // every templated page matches its golden: the Card gap that kept multimedia-page listed is fixed
+    private static readonly Dictionary<string, (string Reason, string[] Paths)> Allowed = new();
 
     [Theory, MemberData(nameof(Pages))]
     public void The_templated_page_matches_the_java_golden(string page)

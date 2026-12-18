@@ -8,6 +8,33 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — .NET serves definition-only (YAML) pages like Java does
+
+Found by the conformance matrix's backend contract diff over the component gallery (about 1000
+differences, now down to the few listed in the PR); pinned by the YAML corpus cases
+`yaml-layout-attributes`, `yaml-display-components` and `yaml-form-field-attributes`.
+
+- `AccordionLayout`/`AccordionPanel`, `FormSection`, `Div` and `KPI` (as a `Stat`) no longer render
+  "Unsupported component"; a `Grid`/`VirtualList` with a `page:` sends its rows.
+- A `Card` carries its component `title`, `subtitle`, `media`, `header`, `headerPrefix`,
+  `headerSuffix`, `footer` and the `variants` it declares (a text title travels as a `Text`).
+- Layouts keep `id`/`style`/`cssClasses`, `padding`, `margin`, `spacingVariant`, `justification`,
+  alignments, `wrap`, `fullWidth`, `flexGrows`; `FormLayout` its spacings, `autoResponsive`,
+  `labelsAside`, `columnWidth`, `expandColumns`/`expandFields`; `TabLayout` `orientation`/`variant`;
+  `Tab` `badge`/`lazy`/`shortcut`. An empty tab or split pane travels as an empty `Div` instead of
+  failing the page, and a master-detail layout without a master no longer fails it either.
+- `FormField` keeps `initialValue`, `autofocus`, `step`, `stepButtonsVisible`, `colspan`, `style`,
+  `cssClasses`, `attributes` (a multilingual field gets its `languages`), `link`, `fieldActions`,
+  grid `columns` and rich/tree options; `Text` `variants`/`attributes`; buttons and groups
+  `iconOnLeft`/`iconOnRight`/`color`; `Form` `header`/`footer`/`avatar`; listing columns `frozen`,
+  `valueLabels` and the default alignment; `Breadcrumbs` their `breadcrumbs`; `Icon` maps an
+  `IconKey` constant; directory links their `route` and separators.
+- An unquoted YAML scalar keeps its type (a number or boolean `initialValue`, chart options);
+  record defaults follow Java's (`ProgressBar.max` 0, `Dialog.closeButtonOnHeader` false,
+  `Skeleton.count` 0, `MasterDetailLayout.orientation` none — now nullable).
+- A seeded page echoes the consumed route (`""` for a mounted page's content load) and a
+  `MessagePage` is edge to edge.
+
 ### Fixed — Python serves definition-only (YAML) pages like Java does
 
 Found by the conformance matrix's backend contract diff over the component gallery; pinned by the

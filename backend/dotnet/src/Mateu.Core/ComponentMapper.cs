@@ -79,7 +79,7 @@ internal static class ComponentMapper
             Required = ff.Required,
             ReadOnly = ff.ReadOnly,
             InitialValue = ff.InitialValue,
-            Options = ff.Options.Select(o => new OptionDto(o.Value, o.Label)).ToList(),
+            Options = ff.Options.Select(OptionOf).ToList(),
             Placeholder = ff.Placeholder,
             Description = ff.Description,
             Autofocus = ff.Autofocus,
@@ -90,6 +90,18 @@ internal static class ComponentMapper
             OptionsSource = ff.OptionsSource is null ? null : MateuCatalogs.ToDto(ff.OptionsSource),
             PropertyRow = ff.PropertyRow,
             Autocomplete = InputPurpose.Of(ff.Autocomplete, ff.Stereotype, ff.ReadOnly),
+            Colspan = ff.Colspan > 0 ? ff.Colspan : 1,
+            StepButtonsVisible = ff.StepButtonsVisible,
+            Style = ff.Style,
+            CssClasses = ff.CssClasses,
+            Attributes = FieldAttributes(ff),
+            Link = ff.Link is { } link ? new NavLinkDto(link.Href, link.Icon, link.Title, link.Target) : null,
+            FieldActions = ff.FieldActions is { Count: > 0 } actions
+                ? actions.Select(a => new FieldActionDto(a.ActionId, a.Label) { Icon = a.Icon }).ToList()
+                : null,
+            Columns = ff.Columns is { Count: > 0 } columns
+                ? columns.Select(c => new GridColumnDto(MoreComponentMapper.ColumnMetaOf(c))).ToList()
+                : null,
         }) with { Id = ff.Id ?? ff.FieldId },
 
         ProgressSteps ps => Dto(ps, new ProgressStepsMetadataDto(ps.Steps.Select(st => new StepDto(
@@ -218,7 +230,12 @@ internal static class ComponentMapper
         // A named business component: the catalogue entry's composition is mapped in its place.
         ComponentRef r => MateuCatalogs.MapRef(r),
 
-        Text t => Dto(t, new TextMetadataDto(t.Content) { Size = t.Size, NoMargins = t.NoMargins, Container = t.Container ?? "div" }),
+        Text t => Dto(t, new TextMetadataDto(t.Content)
+        {
+            Size = t.Size, NoMargins = t.NoMargins, Container = t.Container ?? "div",
+            Variants = t.Variants is { Count: > 0 } variants ? variants : null,
+            Attributes = t.Attributes is { Count: > 0 } attributes ? attributes : null,
+        }),
 
         Separator sep => Dto(sep, new SeparatorMetadataDto()),
         Markdown md => Dto(md, new MarkdownMetadataDto(md.MarkdownText)),
@@ -254,12 +271,14 @@ internal static class ComponentMapper
                 Identifier = c.Identifier,
                 Width = c.Width,
                 AutoWidth = string.IsNullOrEmpty(c.Width),
-                Align = c.Align,
+                Align = c.Align ?? MoreComponentMapper.DefaultAlign(c.DataType, c.Stereotype),
                 Tones = c.Tones,
                 Icons = MoreComponentMapper.Icons(c.Icons),
                 ToneWhen = MoreComponentMapper.ToneRules(c.ToneWhen),
                 Priority = c.Priority,
                 ActionId = c.ActionId,
+                Frozen = c.Frozen,
+                ValueLabels = c.ValueLabels is { Count: > 0 } labels ? labels : null,
             })).ToList(), [])
         {
             Subtitle = l.Subtitle,
@@ -315,20 +334,60 @@ internal static class ComponentMapper
         }) with { Id = l.Id ?? "crud", Sizing = "fill" },
         // a form that fills a page template carries its slots laid out (PageTemplateLayout)
         Form f => Dto(f, MapFormHeader(f), PageTemplateLayout.ContentOf(f, MapContent)),
-        Card c => Dto(c, new CardMetadataDto(c.Content is null ? null! : Map(c.Content)) { Title = c.Title }),
-        HorizontalLayout hl => Dto(hl, new HorizontalLayoutMetadataDto { Spacing = hl.Spacing }, hl.Content.Select(Map)),
-        VerticalLayout vl => Dto(vl, new VerticalLayoutMetadataDto { Spacing = vl.Spacing }, vl.Content.Select(Map)),
+        Card c => Dto(c, new CardMetadataDto(c.Content is null ? null! : Map(c.Content))
+        {
+            // a text title travels as the Text component Java's CardDto.title carries
+            Title = c.TitleContent is { } title ? Map(title) : c.Title is { } text ? Map(new Text(text)) : null,
+            Subtitle = MapOrNull(c.Subtitle),
+            Media = MapOrNull(c.Media),
+            Header = MapOrNull(c.Header),
+            HeaderPrefix = MapOrNull(c.HeaderPrefix),
+            HeaderSuffix = MapOrNull(c.HeaderSuffix),
+            Footer = MapOrNull(c.Footer),
+            Variants = c.Variants ?? ["outlined"],
+        }),
+        HorizontalLayout hl => Dto(hl, new HorizontalLayoutMetadataDto
+        {
+            Spacing = hl.Spacing, Wrap = hl.Wrap, Justification = hl.Justification, Padding = hl.Padding,
+            Margin = hl.Margin, SpacingVariant = hl.SpacingVariant, VerticalAlignment = hl.VerticalAlignment,
+            FullWidth = hl.FullWidth, FlexGrows = hl.FlexGrows is { Count: > 0 } grows ? grows : null,
+        }, WithFlexGrows(hl.Content.Select(Map), hl.FlexGrows)),
+        VerticalLayout vl => Dto(vl, new VerticalLayoutMetadataDto
+        {
+            Spacing = vl.Spacing, Wrap = vl.Wrap, Justification = vl.Justification, Padding = vl.Padding,
+            Margin = vl.Margin, SpacingVariant = vl.SpacingVariant, HorizontalAlignment = vl.HorizontalAlignment,
+            FullWidth = vl.FullWidth, FlexGrows = vl.FlexGrows is { Count: > 0 } grows ? grows : null,
+        }, WithFlexGrows(vl.Content.Select(Map), vl.FlexGrows)),
         // Java's fluent FormLayout: no declared max = 100 (auto-responsive off, columns not expanded)
         FormLayout fl => Dto(fl, new FormLayoutMetadataDto
         {
-            MaxColumns = fl.MaxColumns > 0 ? fl.MaxColumns : 100, AutoResponsive = false, ExpandColumns = false,
+            MaxColumns = fl.MaxColumns > 0 ? fl.MaxColumns : 100, AutoResponsive = fl.AutoResponsive,
+            ExpandColumns = fl.ExpandColumns, LabelsAside = fl.LabelsAside, ColumnWidth = fl.ColumnWidth,
+            ExpandFields = fl.ExpandFields, ItemLabelWidth = fl.ItemLabelWidth, ColumnSpacing = fl.ColumnSpacing,
+            ItemRowSpacing = fl.ItemRowSpacing, ItemLabelSpacing = fl.ItemLabelSpacing,
         }, fl.Content.Select(Map)),
         TabLayout tl => Dto(tl,
-            new TabLayoutMetadataDto { GroupRelationship = LowerName(tl.GroupRelationship), Adaptable = tl.Adaptable },
+            new TabLayoutMetadataDto
+            {
+                GroupRelationship = LowerName(tl.GroupRelationship), Adaptable = tl.Adaptable,
+                Orientation = tl.Orientation, Variant = tl.Variant,
+            },
             // The tab selected on first render is the first one flagged Active, else the first tab.
+            // An empty tab keeps its panel: an empty Div (Java's Children.orEmptySlot).
             tl.Tabs.Select((tab, i) =>
                 new ClientSideComponentDto(
-                    new TabMetadataDto(tab.Label) { Active = i == TabActiveIndex(tl.Tabs) }, null, [Map(tab.Content)], null, null, null))),
+                    new TabMetadataDto(tab.Label) { Active = i == TabActiveIndex(tl.Tabs), Badge = tab.Badge, Lazy = tab.Lazy, Shortcut = tab.Shortcut },
+                    null, [SlotOrEmpty(tab.Content)], null, null, null))),
+        AccordionLayout al => Dto(al, new AccordionLayoutMetadataDto { Variant = al.Variant },
+            al.Panels.Select(p => (ComponentDto)Dto(p, new AccordionPanelMetadataDto(p.Label)
+            {
+                Active = p.Active, Disabled = p.Disabled,
+            }, [SlotOrEmpty(p.Content)]))),
+        AccordionPanel ap => Dto(ap, new AccordionPanelMetadataDto(ap.Label) { Active = ap.Active, Disabled = ap.Disabled },
+            [SlotOrEmpty(ap.Content)]),
+        FormSection fs => new ClientSideComponentDto(new FormSectionMetadataDto(fs.Title ?? ""),
+            FieldIdOr(fs.Id), fs.Content.Select(c => (ComponentDto)Map(c)).ToList(), fs.Style, fs.CssClasses, null),
+        Div dv => Dto(dv, new DivMetadataDto { Content = string.IsNullOrEmpty(dv.Content) ? null : dv.Content }, dv.Children.Select(Map)),
 
         // Federation — a remote Mateu UI mounted as an island inside this page.
         MicroFrontend mf => Dto(mf, MicroFrontends.MicroFrontendMapping.Metadata(mf)),
@@ -393,9 +452,10 @@ internal static class ComponentMapper
             new DetailsMetadataDto(dt.Summary is null ? null : MapContent(dt.Summary),
                 dt.Content is null ? null : MapContent(dt.Content), dt.Opened),
             FieldIdOr(dt.Id), [], dt.Style, dt.CssClasses, null),
+        // a missing pane still travels, as an empty Div (Java's Children.orEmptySlot)
         SplitLayout sp => Dto(sp,
             new SplitLayoutMetadataDto(LowerName(sp.Orientation), LowerName(sp.Variant), sp.FullWidth),
-            [Map(sp.Master), Map(sp.Detail)]),
+            [SlotOrEmpty(sp.Master), SlotOrEmpty(sp.Detail)]),
         Breadcrumbs bc => new ClientSideComponentDto(
             new BreadcrumbsMetadataDto(bc.CurrentItemText,
                 bc.Items.Select(b => new BreadcrumbDto(b.Text, b.Link)).ToList()),
@@ -455,6 +515,11 @@ internal static class ComponentMapper
             ButtonStyle = x.ButtonStyle ?? "primary",
         }).ToList(),
         PeerNav = f.PeerNav is { } p ? new PeerNavDto(p.PrevLabel, p.PrevRoute, p.NextLabel, p.NextRoute) : null,
+        Header = f.Header.Count == 0 ? null : f.Header.Select(c => (ComponentDto)Map(c)).ToList(),
+        Footer = f.Footer.Count == 0 ? null : f.Footer.Select(c => (ComponentDto)Map(c)).ToList(),
+        // the avatar is drawn 4rem square (Java's FormMapper: addStyle)
+        Avatar = f.Avatar is null ? null : Map(f.Avatar) is var avatar
+            ? avatar with { Style = (avatar.Style ?? "") + ";width: 4rem;height: 4rem;" } : null,
         Switcher = f.RecordSwitcher is { } s
             ? new RecordSwitcherDto(
                 (s.Options ?? []).Select(ReflectionMapper.MapOption).ToList(), s.Value,
@@ -475,12 +540,14 @@ internal static class ComponentMapper
     {
         var children = b.Buttons.Count > 0 ? b.Buttons.Select(c => (ComponentMetadataDto)ContentButton(c)).ToList() : null;
         if (children is not null && string.IsNullOrEmpty(b.ActionId))
-            return WithTree(new ButtonMetadataDto(b.Label, "") { Children = children }, b);
+            return WithTree(new ButtonMetadataDto(b.Label, "") { Children = children, IconOnLeft = b.IconOnLeft, IconOnRight = b.IconOnRight }, b);
+        // a group with nothing behind it is still a group: no colour (Java's ButtonGroup)
+        if (b.Color == "") return WithTree(new ButtonMetadataDto(b.Label, b.ActionId) { IconOnLeft = b.IconOnLeft, IconOnRight = b.IconOnRight }, b);
         return WithTree(new ButtonMetadataDto(b.Label, b.ActionId)
         {
             ButtonStyle = b.ButtonStyle ?? (b.Primary ? "primary" : null), Disabled = b.Disabled, Parameters = b.Parameters,
             Route = b.Route,
-            Color = "normal",
+            Color = b.Color ?? "normal",
             Children = children,
             Split = children is not null,
         }, b);
@@ -489,6 +556,8 @@ internal static class ComponentMapper
     /// <summary>The hierarchical-action members of a fluent button (design §B contract).</summary>
     private static ButtonMetadataDto WithTree(ButtonMetadataDto dto, Button b) => dto with
     {
+        IconOnLeft = b.IconOnLeft,
+        IconOnRight = b.IconOnRight,
         SeparatorBefore = b.SeparatorBefore,
         Section = Blank(b.Section),
         EnabledWhen = Blank(b.EnabledWhen),
@@ -499,6 +568,8 @@ internal static class ComponentMapper
 
     private static ButtonDto WithTree(ButtonDto dto, Button b) => dto with
     {
+        IconOnLeft = b.IconOnLeft,
+        IconOnRight = b.IconOnRight,
         SeparatorBefore = b.SeparatorBefore,
         Section = Blank(b.Section),
         EnabledWhen = Blank(b.EnabledWhen),
@@ -772,6 +843,41 @@ internal static class ComponentMapper
 
     private static ClientSideComponentDto Dto(IComponent c, ComponentMetadataDto meta, IEnumerable<ComponentDto>? children = null) =>
         new(meta, c.Id, children?.ToList() ?? [], c.Style, c.CssClasses, null);
+
+    private static ComponentDto? MapOrNull(IComponent? c) => c is null ? null : Map(c);
+
+    /// <summary>A slot that always travels: its component, or an empty Div (Java's Children.orEmptySlot).</summary>
+    internal static ComponentDto SlotOrEmpty(IComponent? c) =>
+        c is null ? new ClientSideComponentDto(new DivMetadataDto(), "fieldId", [], null, null, null) : Map(c);
+
+    /// <summary>Each child's style followed by its flex-grow (Java's HorizontalLayoutMapper.applyFlowGrows).</summary>
+    private static IEnumerable<ComponentDto> WithFlexGrows(IEnumerable<ClientSideComponentDto> children, IReadOnlyList<int>? grows)
+    {
+        var list = children.ToList();
+        for (var i = 0; grows is not null && i < grows.Count && i < list.Count; i++)
+            list[i] = list[i] with { Style = (list[i].Style ?? "") + $"flex-grow: {grows[i]};" };
+        return list;
+    }
+
+    /// <summary>A fluent option on the wire, with its rich extras and children.</summary>
+    internal static OptionDto OptionOf(Option o) => new(o.TypedValue ?? o.Value, o.Label)
+    {
+        Description = o.Description, Image = o.Image, ImageStyle = o.ImageStyle, Icon = o.Icon,
+        Children = (o.Children ?? []).Select(OptionOf).ToList(),
+    };
+
+    /// <summary>A fluent field's attributes as declared and, on a multilingual field, its languages
+    /// — the declared ones, else the app's (Java's FieldMapper.mapAttributes + MultilingualAttributes).</summary>
+    private static IReadOnlyList<PairDto> FieldAttributes(FormField ff)
+    {
+        var attributes = new Dictionary<string, string>(ff.Attributes ?? new Dictionary<string, string>());
+        if (ff.Stereotype == "multilingual")
+        {
+            var declared = attributes.TryGetValue("languages", out var l) ? l.Split(',') : null;
+            attributes["languages"] = string.Join(",", MultilingualSupport.Current.Resolve(declared));
+        }
+        return attributes.Select(kv => new PairDto(kv.Key, kv.Value)).ToList();
+    }
 
     private static string? LowerName<T>(T? value) where T : struct, Enum =>
         value?.ToString().ToLowerInvariant();

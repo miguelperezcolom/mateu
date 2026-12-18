@@ -6,8 +6,9 @@ them (found by the conformance matrix's backend contract diff, conformance/matri
 - a SLOT travels as a CHILD, never in metadata: `Container`/`FullWidth`/`Scroller` (`content`),
   `SplitLayout` (`master`, `detail`), `MasterDetailLayout`, `AccordionLayout` (its `panels`, each
   panel's `content`), `BoardLayout` (`rows` → items → `content`), `Tab` (`content`), `ConfirmDialog`
-  (`content`); an absent slot of a fixed-slot layout is an empty `Div` (Java's `Children.orEmptySlot`),
-  an absent master of a MasterDetailLayout a `null` child;
+  (`content`); an absent slot of a fixed-slot layout is an empty `Div` (Java's `Children.orEmptySlot`).
+  (A MasterDetailLayout WITHOUT a master is left out: Java sends a `null` child for it, which the
+  ports do not copy — an open question, not a pinned behaviour);
 - a `KPI` on its own travels as a `Stat` (`label` + `value`);
 - the members whose zero/default Java always sends: `Details.opened` (false), `CarouselLayout.duration`
   (0), `Skeleton.variant` (text), `ConfirmDialog.openedCondition` (its `confirmText` is declared: Java's default is changing);
