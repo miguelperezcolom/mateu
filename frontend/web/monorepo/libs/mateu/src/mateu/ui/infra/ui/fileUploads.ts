@@ -168,6 +168,29 @@ export function valuesOf(value: unknown): string[] {
   return [String(value)];
 }
 
+const textOf = (v: unknown): string | undefined =>
+  typeof v === 'string' && v !== '' ? v : typeof v === 'number' ? String(v) : undefined;
+
+/**
+ * The entries a file field DISPLAYS: as {@link valuesOf}, but a file given as an object
+ * (`{id, name, url, size, type}` — a YAML page's state, a REST source) becomes its reference value,
+ * so it shows its name instead of "[object Object]".
+ */
+export function displayValuesOf(value: unknown): string[] {
+  const items = Array.isArray(value) ? value : [value];
+  return items.flatMap((v): string[] => {
+    if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      const name = textOf(o.name) ?? textOf(o.fileName);
+      const id = textOf(o.id) ?? name;
+      if (!id) return [];
+      return [toFileRef({ id, name, contentType: textOf(o.contentType) ?? textOf(o.type),
+        size: typeof o.size === 'number' ? o.size : undefined, url: textOf(o.url) })];
+    }
+    return valuesOf(v);
+  });
+}
+
 /** The value after a file was committed: appended for a `multiple` field, replaced otherwise. */
 export function withFile(current: unknown, added: string, multiple: boolean): unknown {
   return multiple ? [...valuesOf(current), added] : added;
