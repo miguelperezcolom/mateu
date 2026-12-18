@@ -182,6 +182,7 @@
     "yaml-layout-attributes" : 6921,
     "yaml-menus-buttons" : 22492,
     "yaml-partial" : 5348,
+    "yaml-slot-layouts" : 13721,
     "yaml-template" : 7016,
     "zones" : 8631,
     "zones-band" : 15122
@@ -364,6 +365,7 @@
     "yaml-field-types" : 6493,
     "yaml-menus-buttons" : 20447,
     "yaml-partial" : 4861,
+    "yaml-slot-layouts" : 12473,
     "yaml-template" : 6378,
     "zones" : 7846,
     "zones-band" : 13747

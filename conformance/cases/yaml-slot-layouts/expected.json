@@ -75,10 +75,17 @@
           },
           "type" : "ClientSide"
         }, {
-          "children" : [ null, {
+          "children" : [ {
             "metadata" : {
               "container" : "div",
-              "text" : "Detail with no master",
+              "text" : "Master",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Detail",
               "type" : "Text"
             },
             "type" : "ClientSide"

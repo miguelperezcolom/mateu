@@ -1165,12 +1165,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var route = (rq.Route ?? "").Split('?')[0].Trim('/');
         return new ServerSideComponentDto(
             "page_" + System.Text.RegularExpressions.Regex.Replace(route == "" ? "root" : route, "[^A-Za-z0-9_-]", "_"),
-            "", string.IsNullOrEmpty(rq.ConsumedRoute) ? "_empty" : rq.ConsumedRoute!, [layout],
+            // the consumed route echoed: none is "_empty", an EMPTY one (a mounted page's content
+            // load) stays "" (Java's DefaultMateuService)
+            "", rq.ConsumedRoute ?? "_empty", [layout],
             new Dictionary<string, object?>(state ?? new Dictionary<string, object?>()), actions, triggers.ToList(),
             // ComponentTreeSupplier.style()'s default: the page's reading measure
             "max-width:900px;margin: auto;", null, null)
         {
             PageType = pageType,
+            // a message page (sign-in, not found…) spans the viewport (Java's MessagePage template)
+            PageWidth = bare is Form { Template: MessagePage } ? "edgeToEdge" : null,
             Validations = YamlDeclaredActions.Validations(bare),
             ConfirmOnNavigationIfDirty = spec?.ConfirmOnNavigationIfDirty ?? false,
         };

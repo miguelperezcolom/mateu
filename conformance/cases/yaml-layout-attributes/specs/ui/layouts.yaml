@@ -38,4 +38,7 @@ content:
     tabs:
       - {type: Tab, label: Inbox, badge: "12", content: {type: Text, text: Inbox}}
       - {type: Tab, label: Later, lazy: true, content: {type: Text, text: Later}}
+      - {type: Tab, label: Empty}
+  - type: SplitLayout
+    master: {type: Text, text: Master only}
   - {type: Text, text: Emphasis, variants: [b, i], attributes: {title: A tooltip, data-test: x}}
