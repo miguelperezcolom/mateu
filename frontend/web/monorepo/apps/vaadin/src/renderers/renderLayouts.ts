@@ -1,4 +1,5 @@
 import Component from "@mateu/shared/apiClients/dtos/Component";
+import { justifyContentOf } from "@infra/ui/layout/justifyContent.ts";
 import FormLayout from "@mateu/shared/apiClients/dtos/componentmetadata/FormLayout";
 import {html, LitElement, nothing, TemplateResult} from "lit";
 import { nodeIdAttr } from "@infra/ui/renderers/nodeIdStamp.ts";
@@ -167,8 +168,9 @@ export const renderHorizontalLayout = (container: LitElement, component: Compone
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
     }
-    if (metadata.justification) {
-        style = style?'justify-content: ' + metadata.justification + ';' + style:'justify-content: ' + metadata.justification + ';'
+    const justifyContent = justifyContentOf(metadata.justification)
+    if (justifyContent) {
+        style = style?'justify-content: ' + justifyContent + ';' + style:'justify-content: ' + justifyContent + ';'
     }
     if (metadata.verticalAlignment) {
         style = style?'align-items: ' + metadata.verticalAlignment + ';' + style:'align-items: ' + metadata.verticalAlignment + ';'
@@ -196,8 +198,9 @@ export const renderVerticalLayout = (container: LitElement, component: Component
     if (metadata.fullWidth) {
         style = style?'width: 100%;' + style:'width: 100%;'
     }
-    if (metadata.justification) {
-        style = style?'justify-content: ' + metadata.justification + ';' + style:'justify-content: ' + metadata.justification + ';'
+    const justifyContent = justifyContentOf(metadata.justification)
+    if (justifyContent) {
+        style = style?'justify-content: ' + justifyContent + ';' + style:'justify-content: ' + justifyContent + ';'
     }
     if (metadata.horizontalAlignment) {
         style = style?'align-items: ' + metadata.horizontalAlignment + ';' + style:'align-items: ' + metadata.horizontalAlignment + ';'

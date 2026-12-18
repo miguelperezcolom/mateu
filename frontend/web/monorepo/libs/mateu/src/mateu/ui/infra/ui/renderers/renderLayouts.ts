@@ -1,4 +1,5 @@
 import Component from "@mateu/shared/apiClients/dtos/Component";
+import { justifyContentOf } from "@infra/ui/layout/justifyContent.ts";
 import FormLayout from "@mateu/shared/apiClients/dtos/componentmetadata/FormLayout";
 import { html, LitElement, nothing, TemplateResult } from "lit";
 import { nodeIdAttr } from "@infra/ui/renderers/nodeIdStamp.ts";
@@ -137,7 +138,8 @@ const flexLayout = (direction: 'row' | 'column', container: LitElement, componen
     if (metadata.padding) style += ' padding: var(--lumo-space-m, 1rem);'
     if (metadata.wrap) style += ' flex-wrap: wrap;'
     if (metadata.fullWidth) style += ' width: 100%;'
-    if (metadata.justification) style += ` justify-content: ${metadata.justification};`
+    const justifyContent = justifyContentOf(metadata.justification)
+    if (justifyContent) style += ` justify-content: ${justifyContent};`
     const crossAlign = direction === 'row'
         ? (metadata as HorizontalLayout).verticalAlignment
         : (metadata as VerticalLayout).horizontalAlignment
