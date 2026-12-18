@@ -1627,6 +1627,10 @@ export class Mapper {
       }
       case "TaskQueue":
         return { metadata: meta("TaskQueue", props), children };
+      case "Badge":
+        // an unset colour is "normal", as Java's Badge.color() answers (and as the header badges
+        // already send — the page-suppliers corpus case)
+        return { metadata: meta("Badge", { ...props, color: props["color"] || "normal" }), children };
       case "ConfirmDialog":
         return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
       case "Text":
