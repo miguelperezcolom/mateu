@@ -100,6 +100,10 @@ public sealed record MasterDetailLayout(IComponent Master) : ComponentBase
     /// <summary>How master and detail are laid out (Java's MasterDetailLayout.orientation; default
     /// horizontal: side by side).</summary>
     public Orientation Orientation { get; init; } = Orientation.Horizontal;
+
+    /// <summary>The divider's look (Java's MasterDetailLayout.variant, as on a SplitLayout); null =
+    /// the renderer's default.</summary>
+    public SplitLayoutVariant? Variant { get; init; }
 }
 
 /// <summary>One entry of a <see cref="ContextMenu"/>, <see cref="DirectoryMenu"/> or

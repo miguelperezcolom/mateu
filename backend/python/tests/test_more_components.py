@@ -64,8 +64,16 @@ def test_form_item_and_form_sub_section():
 
 def test_master_detail_layout_master_then_detail_as_children():
     w = wire(fl.MasterDetailLayout(id="md", master=t("M"), detail=t("D")))
-    assert w["metadata"] == {"type": "MasterDetailLayout", "orientation": "horizontal"} and texts(w["children"]) == ["M", "D"]
+    # the variant defaults to minimal, like Java's MasterDetailLayout(master, detail)
+    assert w["metadata"] == {"type": "MasterDetailLayout", "orientation": "horizontal", "variant": "minimal"}
+    assert texts(w["children"]) == ["M", "D"]
     assert texts(wire(fl.MasterDetailLayout(master=t("M")))["children"]) == ["M"]
+
+
+def test_master_detail_layout_carries_its_variant():
+    w = wire(fl.MasterDetailLayout(master=t("M"), variant=fl.SplitLayoutVariant.small))
+    assert w["metadata"]["variant"] == "small"
+    assert wire(fl.MasterDetailLayout(master=t("M"), variant=None))["metadata"].get("variant") is None
 
 
 def test_context_menu_carries_the_menu_and_the_wrapped_component():

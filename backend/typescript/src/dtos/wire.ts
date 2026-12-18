@@ -1221,6 +1221,7 @@ export interface MarkdownDto {
 export interface MasterDetailLayoutDto {
   type: "MasterDetailLayout";
   orientation?: OrientationDto;
+  variant?: SplitLayoutVariantDto;
 }
 
 export interface MatrixCellDto {

@@ -82,10 +82,12 @@ class FormSubSectionMetadata(Wire):
 
 class MasterDetailLayoutMetadata(Wire):
     """Mirrors ``MasterDetailLayoutDto``: master and detail are the children; ``orientation``
-    (horizontal | vertical) says how they are laid out."""
+    (horizontal | vertical) says how they are laid out; ``variant`` (small | minimal) the divider's
+    look, as on a SplitLayout."""
 
     type: Literal["MasterDetailLayout"] = "MasterDetailLayout"
     orientation: str | None = None
+    variant: str | None = None
 
 
 class MenuOptionRecord(Wire):
