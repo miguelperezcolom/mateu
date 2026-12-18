@@ -135,11 +135,24 @@ public final class ComponentRecords {
     }
   }
 
-  /** True when a value is a non-empty collection of components — the only lists worth walking. */
+  /**
+   * True when a value is a non-empty collection of components — the only lists worth walking.
+   *
+   * <p>EVERY element must be one: some lists mix components with other records (a {@code
+   * ButtonGroup}'s {@code items} holds buttons next to {@code ActionSection}s and {@code
+   * MenuSeparator}s), and judging by the first element made the walkers cast an {@code
+   * ActionSection} to {@code Component} — the partial expansion of the whole page was then skipped.
+   */
   public static boolean isComponentList(Object value) {
-    return value instanceof Collection<?> collection
-        && !collection.isEmpty()
-        && collection.iterator().next() instanceof Component;
+    if (!(value instanceof Collection<?> collection) || collection.isEmpty()) {
+      return false;
+    }
+    for (var element : collection) {
+      if (!(element instanceof Component)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /** The components of a list value, in order. */
