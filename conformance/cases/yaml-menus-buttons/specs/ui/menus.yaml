@@ -1,0 +1,50 @@
+type: Form
+title: Menus and buttons
+recordSwitcher:
+  label: Room
+  value: 501
+  options: [{value: 501, label: Suite 501}, {value: 502, label: Suite 502}]
+content:
+  - {type: Partial, ref: specs/ui/shared/note.yaml}
+  - type: Directory
+    menu:
+      - type: Menu
+        label: Data
+        submenu:
+          - {type: RouteLink, label: Grid, route: /grid, description: ignored, icon: "vaadin:table"}
+          - {type: MenuSeparator}
+          - {type: RouteLink, label: Tree grid, route: /tree-grid, selected: true}
+      - {type: RouteLink, label: A top-level link, route: /badge, disabled: true}
+  - type: HorizontalLayout
+    content:
+      - {type: ButtonGroup, label: Export, buttons: [{type: Button, label: CSV, actionId: clicked}, {type: Button, label: PDF, actionId: clicked}]}
+      - {type: ButtonGroup, primary: {type: Button, label: Save, actionId: clicked, buttonStyle: primary}, buttons: [{type: Button, label: Save as draft, actionId: clicked}]}
+      - type: ButtonGroup
+        label: More
+        items:
+          - {type: Button, label: Invoice, actionId: clicked}
+          - {type: MenuSeparator}
+          - {type: ActionSection, label: Export, items: [{type: Button, label: Excel, actionId: clicked}]}
+          - {type: ButtonGroup, label: Print, items: [{type: Button, label: Labels, actionId: clicked}]}
+      - {type: Button, label: Today's arrivals, actionable: {type: RouteLink, route: listing}}
+  - {type: AvatarGroup, maxItemsVisible: 2, avatars: [{type: Avatar, name: Ada Lovelace}, {type: Avatar, name: Alan Turing, abbreviation: AT}]}
+  - type: Grid
+    columnBorders: true
+    content:
+      - {type: GridColumn, id: name, label: Name}
+      - {type: GridColumn, id: qty, label: Qty, dataType: integer, width: 5rem}
+      - {type: GridColumn, id: paid, label: Paid, dataType: bool}
+    page: {pageSize: 10, pageNumber: 0, totalElements: 1, content: [{name: Apples, qty: 3, paid: true}]}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: limits, label: Limits, dataType: integer, min: 1, max: 10, step: 2, stepButtonsVisible: true}
+      - {type: FormField, id: styled, label: Styled, style: "max-width: 12rem;", cssClasses: gallery-field}
+      - {type: FormField, id: greeting, label: Greeting, stereotype: multilingual}
+      - {type: FormField, id: lines, label: Lines, stereotype: grid, dataType: array, columns: [{type: GridColumn, id: item, label: Item}, {type: GridColumn, id: amount, label: Amount, dataType: money}]}
+  - {type: Element, name: button, attributes: {type: button, aria-label: A native button}, content: "A native button"}
+  - {type: Popover, wrapped: {type: Text, text: Hover me}, content: {type: Text, text: Popover body}}
+  - {type: Button, label: Notify, actionId: notify}
+  - {type: Button, label: Close, actionId: close}
+actions:
+  - {id: notify, steps: [{type: Emit, event: gallery-clicked}]}
+  - {id: close, steps: [{type: CloseOverlay}, {type: CloseOverlay, event: closed}]}

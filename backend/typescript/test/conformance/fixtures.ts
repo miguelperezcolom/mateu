@@ -1792,9 +1792,13 @@ const cases: Record<string, Function> = {
   "yaml-eyes-only": YamlCase,
   "yaml-field-types": YamlCase,
   "yaml-environment": YamlCase,
+<<<<<<< HEAD
   "yaml-layout-attributes": YamlCase,
   "yaml-display-components": YamlCase,
   "yaml-form-field-attributes": YamlCase,
+=======
+  "yaml-menus-buttons": YamlCase,
+>>>>>>> 7fe1eee124 (fix(typescript): YAML definition pages answer Java's wire (slots, menus, button groups, KPI…))
   "yaml-template": YamlCase,
   "definition-proxied-listing": YamlCase,
   "definition-proxied-bulk": YamlCase,

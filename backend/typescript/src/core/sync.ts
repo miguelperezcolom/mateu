@@ -373,10 +373,10 @@ export class SyncHandler {
     return out;
   }
 
-  fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
+  fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true, flatten = true): Increment {
     const t = this.target(rq);
     const initial = component["initialData"] as Json | undefined;
-    const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? flattenState({ ...initial }) : undefined;
+    const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? (flatten ? flattenState({ ...initial }) : { ...initial }) : undefined;
     return increment({
       commands: withTitleCommand ? [{ targetComponentId: t, type: "SetWindowTitle", data: title }] : [],
       fragments: [stripUndefined({ targetComponentId: t, component, state, data, action: "Replace" })],

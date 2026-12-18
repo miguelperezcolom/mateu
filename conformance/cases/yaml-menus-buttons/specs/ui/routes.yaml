@@ -1,0 +1,3 @@
+routes:
+  - route: menus
+    layout: menus.yaml

@@ -440,6 +440,7 @@ public class WireConformanceTests
         { "yaml-layout-attributes", typeof(YamlCase) },
         { "yaml-display-components", typeof(YamlCase) },
         { "yaml-form-field-attributes", typeof(YamlCase) },
+        { "yaml-menus-buttons", typeof(YamlCase) },
         // wave 2 (date matrices), MatrixConformanceFixtures in Java
         { "matrix-selection", typeof(Wire.InventoryStripPage) },
         { "matrix-selection-action", typeof(Wire.InventoryStripPage) },
@@ -498,6 +499,7 @@ public class WireConformanceTests
         ["yaml-layout-attributes"] = ["$"],
         ["yaml-display-components"] = ["$"],
         ["yaml-form-field-attributes"] = ["$"],
+        ["yaml-menus-buttons"] = ["$"],
     };
 
     private static readonly IReadOnlyDictionary<string, string> KnownDivergences = new Dictionary<string, string>
@@ -505,6 +507,7 @@ public class WireConformanceTests
         ["yaml-layout-attributes"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): layout, display and form-field members of definition-only pages",
         ["yaml-display-components"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): layout, display and form-field members of definition-only pages",
         ["yaml-form-field-attributes"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): layout, display and form-field members of definition-only pages",
+        ["yaml-menus-buttons"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): menus, button groups and data components of definition-only pages",
     };
 
     [Theory, MemberData(nameof(Cases))]

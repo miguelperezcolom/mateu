@@ -1553,6 +1553,8 @@ export class Mapper {
               dataType: col["dataType"] ?? "string",
               stereotype: col["stereotype"] ?? "regular",
               autoWidth: !col["width"],
+              // the alignment the data type implies (Java's GridColumnMapper.getAlignment)
+              align: col["align"] ?? impliedAlign(col),
               // icons by value / tone rules: blank tone/label/rules dropped, none = absent (3.0.23)
               icons: fluentIcons(col["icons"]),
               toneWhen: fluentToneRules(col["toneWhen"]),
@@ -1739,6 +1741,13 @@ export function triggeredActionIds(cls: Function): string[] {
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────
 
 /** The fluent members that travel as the component's CHILDREN rather than as metadata. */
+/** A column's alignment when it declares none: numbers and money at the end, booleans centred. */
+function impliedAlign(col: Json): string | undefined {
+  const dataType = (col["dataType"] as string) ?? "string";
+  if (["integer", "number", "money"].includes(dataType) || col["stereotype"] === "money") return "end";
+  return dataType === "bool" ? "center" : undefined;
+}
+
 /** ContextMenu / Directory / MenuBar entries: a route entry also names its `route`. */
 function menuEntries(entries: unknown): Json[] | undefined {
   if (!Array.isArray(entries)) return undefined;
