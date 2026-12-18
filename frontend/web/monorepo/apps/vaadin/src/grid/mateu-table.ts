@@ -1,4 +1,5 @@
 import { customElement, property, query, state } from "lit/decorators.js";
+import { gridThemeOf } from "./gridTheme.ts";
 import { leaveToRoute } from '@infra/ui/rowRoute.ts'
 import { rowClickTarget, rowOpenOf, RowOpen, RowOpenTarget } from '@infra/ui/rowOpen.ts'
 import { emptyStateTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
@@ -527,26 +528,8 @@ export class MateuTable extends LitElement {
                 ${hasDetail && this.isDetailOpen(item) ? this.renderRowDetail(item[this.metadata?.detailPath!]) : nothing}`,
                 [extraLineColumns, this.detailsOpenedItems, this.state, this.data])
             : hasDetail ? gridRowDetailsRenderer<any>((item) => this.renderRowDetail(item[this.metadata?.detailPath!])) : undefined
-        let theme = '';
-        if (this.metadata?.wrapCellContent) {
-            theme += ' wrap-cell-content';
-        }
         // a @Compact listing, or a whole app drawn compact (@App(density), the "Compact view" switch)
-        if (this.metadata?.compact || isAppCompact()) {
-            theme += ' compact';
-        }
-        if (this.metadata?.noBorder) {
-            theme += ' no-border';
-        }
-        if (this.metadata?.noRowBorder) {
-            theme += ' no-row-borders';
-        }
-        if (this.metadata?.columnBorders) {
-            theme += ' column-borders';
-        }
-        if (this.metadata?.rowStripes) {
-            theme += ' row-stripes';
-        }
+        const theme = gridThemeOf(this.metadata, isAppCompact())
         /*
         vaadinGridCellBackground: string
         vaadinGridCellPadding: string
