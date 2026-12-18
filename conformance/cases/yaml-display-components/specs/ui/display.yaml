@@ -1,0 +1,42 @@
+# Display components a definition names, once each.
+type: Form
+title: Display
+content:
+  - {type: KPI, title: Revenue, text: "€ 42,000", style: "max-width: 12rem;"}
+  - type: AccordionLayout
+    variant: filled
+    panels:
+      - {type: AccordionPanel, label: First, active: true, content: {type: Text, text: First body}}
+      - {type: AccordionPanel, label: Disabled panel, disabled: true}
+  - type: FormSection
+    title: Preferences
+    content:
+      - {type: FormField, id: newsletter, label: Newsletter, dataType: bool, stereotype: toggle}
+  - {type: Div, content: A block}
+  - {type: Icon, icon: Invoice}
+  - {type: Icon, icon: ChevronDown}
+  - {type: Icon, icon: None}
+  - {type: ProgressBar, value: 0.4}
+  - type: Dialog
+    headerTitle: A dialog
+    content: {type: Text, text: Dialog body}
+  - type: MasterDetailLayout
+    master: {type: Text, text: Master}
+    detail: {type: Text, text: Detail}
+  - {type: Element, name: button, attributes: {type: button}, on: {click: clicked}, content: Native}
+  - type: Directory
+    menu:
+      - type: Menu
+        label: Navigation
+        submenu:
+          - {type: RouteLink, label: Anchor, route: /anchor}
+          - {type: MenuSeparator}
+          - {type: RouteLink, label: Tree grid, route: /tree-grid}
+      - {type: RouteLink, label: Top level, route: /badge}
+  - type: Grid
+    content:
+      - {type: GridColumn, id: name, label: Name}
+      - {type: GridColumn, id: qty, label: Qty, dataType: integer}
+    page: {pageSize: 2, pageNumber: 0, totalElements: 2, content: [{name: Apples, qty: 3}, {name: Pears, qty: 5}]}
+  - type: VirtualList
+    page: {pageSize: 2, pageNumber: 0, totalElements: 2, content: [{type: Text, text: Row 1}, {type: Text, text: Row 2}]}

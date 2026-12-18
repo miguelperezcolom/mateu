@@ -1,0 +1,4 @@
+routes:
+  - route: fields
+    layout: fields.yaml
+    state: {money: {currency: EUR, value: 99.9}, period: {from: "2026-12-01", to: "2026-12-05"}}

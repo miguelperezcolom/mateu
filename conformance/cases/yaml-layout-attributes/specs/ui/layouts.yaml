@@ -1,0 +1,41 @@
+# Every layout member a definition-only page can set, set once.
+type: Form
+title: Layouts
+content:
+  - type: VerticalLayout
+    padding: true
+    margin: true
+    spacing: true
+    spacingVariant: xs
+    justification: CENTER
+    wrap: true
+    flexGrows: [1, 3]
+    content:
+      - {type: Text, text: One, style: "color: red;"}
+      - {type: Text, text: Two}
+  - type: HorizontalLayout
+    padding: true
+    margin: true
+    spacingVariant: l
+    justification: BETWEEN
+    verticalAlignment: START
+    flexGrows: [2, 1]
+    content:
+      - {type: Text, text: true}
+      - {type: Text, text: Wide}
+  - type: FormLayout
+    maxColumns: 2
+    expandFields: true
+    itemLabelWidth: 120px
+    columnSpacing: 3rem
+    itemRowSpacing: 2rem
+    itemLabelSpacing: 1rem
+    content:
+      - {type: FormField, id: name, label: Name}
+  - type: TabLayout
+    orientation: vertical
+    variant: small
+    tabs:
+      - {type: Tab, label: Inbox, badge: "12", content: {type: Text, text: Inbox}}
+      - {type: Tab, label: Later, lazy: true, content: {type: Text, text: Later}}
+  - {type: Text, text: Emphasis, variants: [b, i], attributes: {title: A tooltip, data-test: x}}

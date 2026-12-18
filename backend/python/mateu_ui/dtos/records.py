@@ -21,6 +21,9 @@ class Button(Wire):
     type: str = "Button"
     disabled: bool = False
     button_style: str | None = None
+    #: An icon drawn before / after the label (ButtonDto.iconOnLeft / iconOnRight).
+    icon_on_left: str | None = None
+    icon_on_right: str | None = None
     #: The button's colour theme (e.g. "error" on a crud's Delete) — mirrors ButtonDto.color.
     color: str | None = None
     #: The button's size (small | large…; None = the default) — mirrors ButtonDto.size.
@@ -53,8 +56,12 @@ class Button(Wire):
 
 
 class Option(Wire):
-    value: str
+    value: Any
     label: str
+    description: str | None = None
+    image: str | None = None
+    image_style: str | None = None
+    icon: str | None = None
     # sub-options of a hierarchical option set (tree selects); empty on flat lists
     children: list["Option"] = Field(default_factory=list)
 
@@ -123,6 +130,8 @@ class GridColumnMeta(Wire):
     #: A fixed column width (e.g. "3rem"); None shares the remaining space.
     width: str | None = None
     #: flex-grow of the column ("0" for fixed/auto columns).
+    #: The column stays put while the grid scrolls sideways (GridColumnDto.frozen).
+    frozen: bool = False
     flex_grow: str | None = None
     #: The column's priority (lower = more important) — Priority() on the row field (mirrors
     #: GridColumnDto.priority).

@@ -18,6 +18,7 @@ from typing import Any, ClassVar
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.core.partial_registry import PartialRegistry
 from mateu_ui.uidl import components as fluent
 
@@ -68,7 +69,7 @@ def build_from_yaml(
 ) -> fluent.Component | None:
     """Parse YAML page text and build a fluent component tree (or ``None`` on failure)."""
     try:
-        data = yaml.safe_load(text)
+        data = _yaml_safe_load(text)
     except yaml.YAMLError:
         return None
     if isinstance(data, dict) and "layout" in data:
@@ -109,7 +110,7 @@ def parse_text_reporting(
     if text is None or not text.strip():
         return None, None
     try:
-        data = yaml.safe_load(text)
+        data = _yaml_safe_load(text)
     except yaml.YAMLError as e:
         return None, _yaml_problem(e)
     from .authoring.validator import MAX_NODES
@@ -186,7 +187,7 @@ def parse_spec_with_delta(text: str, partials: PartialRegistry | None = None, fi
     from .layout_delta import LayoutDelta
 
     try:
-        data = yaml.safe_load(text)
+        data = _yaml_safe_load(text)
     except yaml.YAMLError:
         return None, None, None
     return parse_spec_tree(data, partials, field_types)
@@ -252,6 +253,9 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             spacing=bool(node.get("spacing", False)),
             full_width=bool(node.get("fullWidth", False)),
             horizontal_alignment=_str(node.get("horizontalAlignment")),
+            justification=_str(node.get("justification")),
+            wrap=bool(node.get("wrap", False)),
+            **_flex_box(node),
             **_box(node),
         )
     if kind == "HorizontalLayout":
@@ -260,6 +264,9 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             spacing=bool(node.get("spacing", True)),
             wrap=bool(node.get("wrap", False)),
             full_width=bool(node.get("fullWidth", False)),
+            vertical_alignment=_str(node.get("verticalAlignment")),
+            justification=_str(node.get("justification")),
+            **_flex_box(node),
             **_box(node),
         )
     if kind == "FormLayout":
@@ -270,6 +277,12 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             labels_aside=bool(node.get("labelsAside", False)),
             column_width=_str(node.get("columnWidth")),
             expand_columns=bool(node.get("expandColumns", False)),
+            expand_fields=bool(node.get("expandFields", False)),
+            responsive_steps=node.get("responsiveSteps"),
+            item_label_width=_str(node.get("itemLabelWidth")),
+            column_spacing=_str(node.get("columnSpacing")),
+            item_row_spacing=_str(node.get("itemRowSpacing")),
+            item_label_spacing=_str(node.get("itemLabelSpacing")),
             **_box(node),
         )
     if kind == "FormField":
@@ -292,6 +305,20 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             slider_max=_int(node.get("sliderMax")),
             options_columns=_int(node.get("optionsColumns")),
             options_source=_rest_source_of(node, "optionsSource"),
+            description=_str(node.get("description")),
+            autofocus=bool(node.get("autofocus", False)),
+            initial_value=node.get("initialValue"),
+            step=_float(node.get("step")),
+            step_buttons_visible=bool(node.get("stepButtonsVisible", False)),
+            colspan=_int(node.get("colspan")),
+            attributes=_string_map(node.get("attributes")),
+            link=_field_link(node.get("link")),
+            field_actions=tuple(
+                fluent.FieldButton(action_id=str(a.get("actionId") or ""), label=_str(a.get("label")),
+                                   icon=_str(a.get("icon")))
+                for a in _maps(node, "fieldActions")
+            ),
+            columns=_columns(node, partials, chain),
         )
     if kind == "Button":
         return _button(node)
@@ -304,11 +331,20 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
         return _listing(node, partials, chain)
     if kind == "Text":
         return fluent.Text(
-            text=str(node.get("text") or ""),
+            text=_scalar(node.get("text")),
             size=_str(node.get("size")),
             no_margins=bool(node.get("noMargins", False)),
             container=_str(node.get("container")),
+            variants=tuple(str(v) for v in (node.get("variants") or ()) if v is not None)
+            if isinstance(node.get("variants"), list) else (),
+            attributes=_string_map(node.get("attributes")),
             **_box(node),
+        )
+    if kind == "KPI":
+        # Java's KPIMapper: a KPI on its own travels as a Stat — label + value
+        return fluent.Stat(
+            label=_str(node.get("title")), value=_str(node.get("text")),
+            style=_str(node.get("style")), css_classes=_str(node.get("cssClasses")),
         )
     if kind == "ComponentRef":
         return fluent.ComponentRef(ref=str(node.get("ref") or ""))
@@ -319,6 +355,8 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
         from . import yaml_app_shell
 
         return yaml_app_shell.parse(node, lambda w: _single(w, partials, chain))
+    if kind in ("Grid", "VirtualList") and isinstance(node.get("page"), dict):
+        return _with_page(kind, node, partials, chain)
     generic = _generic(kind, _record_defaults(kind, node), partials, chain)
     if generic is not None:
         return generic
@@ -346,6 +384,23 @@ def _component_classes() -> dict[str, type]:
 
     walk(fluent.Component)
     return out
+
+
+def _with_page(kind: str, node: dict, partials: PartialRegistry, chain: list[str]):
+    """A Grid / VirtualList authored with its ``page:`` (Java's Page record: content +
+    totalElements): a Grid's rows are data, a VirtualList's are components."""
+    import dataclasses
+
+    from mateu_ui.uidl.listing import PageResult
+
+    built = _generic(kind, {k: v for k, v in node.items() if k != "page"}, partials, chain)
+    if built is None:
+        return None
+    page = node["page"]
+    rows = page.get("content") if isinstance(page.get("content"), list) else []
+    if kind == "VirtualList":
+        rows = [c for c in (_single(r, partials, chain) for r in rows) if c is not None]
+    return dataclasses.replace(built, page=PageResult(content=list(rows), total_elements=_int(page.get("totalElements"))))
 
 
 def _generic(kind: Any, node: dict, partials: PartialRegistry, chain: list[str]):
@@ -441,7 +496,53 @@ def _value_of(hint: Any, raw: Any, partials: PartialRegistry, chain: list[str]) 
 
 
 def _str(value: Any) -> str | None:
-    return None if value is None else str(value)
+    return None if value is None else _scalar(value)
+
+
+def _scalar(value: Any) -> str:
+    """A YAML scalar read into a Java String: ``true`` is "true" (not Python's "True")."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def _float(value: Any) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _string_map(raw: Any) -> dict | None:
+    """A ``Map<String, String>`` key (attributes): None when absent or not a map."""
+    if not isinstance(raw, dict):
+        return None
+    return {str(k): _scalar(v) for k, v in raw.items()}
+
+
+def _flex_box(node: dict) -> dict:
+    """The box keys Vertical/HorizontalLayout share: padding, margin, spacingVariant, flexGrows."""
+    grows = node.get("flexGrows")
+    return {
+        "padding": bool(node.get("padding", False)),
+        "margin": bool(node.get("margin", False)),
+        "spacing_variant": _str(node.get("spacingVariant")),
+        "flex_grows": tuple(_int(g) for g in grows) if isinstance(grows, list) else (),
+    }
+
+
+def _field_link(raw: Any):
+    if not isinstance(raw, dict):
+        return None
+    return fluent.FieldLink(href=_str(raw.get("href")), icon=_str(raw.get("icon")),
+                            title=_str(raw.get("title")), target=_str(raw.get("target")))
+
+
+def _columns(node: dict, partials: PartialRegistry, chain: list[str]) -> tuple:
+    built = (_single(c, partials, chain) for c in _maps(node, "columns"))
+    return tuple(c for c in built if c is not None)
 
 
 def _record_defaults(kind: Any, node: dict) -> dict:
@@ -455,7 +556,50 @@ def _record_defaults(kind: Any, node: dict) -> dict:
         return {"colSpan": 0, "rowSpan": 0, **node}
     if kind == "Card" and "variants" not in node:
         return {**node, "variants": []}
+    if kind == "MasterDetailLayout":
+        # the record's components are null when absent (the code API's horizontal/minimal are
+        # builder defaults)
+        return {"orientation": None, "variant": None, **node}
+    if kind == "ProgressBar":
+        return {"max": 0, **node}
+    if kind in ("Directory", "ContextMenu", "MenuBar"):
+        return {k: _menu_entries(v) if k in ("menu", "options") else v for k, v in node.items()}
+    if kind == "Dialog":
+        return {"closeButtonOnHeader": False, **node}
+    if kind == "Icon" and "icon" in node:
+        return {**node, "icon": icon_key_name(node.get("icon"))}
     return node
+
+
+def _menu_entries(raw: Any) -> Any:
+    """A menu's YAML entries as the menu entry dataclass reads them: a ``MenuSeparator`` is a
+    separator entry, a ``Menu``'s ``submenu`` likewise, recursively."""
+    if not isinstance(raw, list):
+        return raw
+    out = []
+    for e in raw:
+        if not isinstance(e, dict):
+            continue
+        if e.get("type") == "MenuSeparator":
+            out.append({"separator": True})
+            continue
+        out.append({**e, "submenu": _menu_entries(e.get("submenu"))} if "submenu" in e else e)
+    return out
+
+
+def icon_key_name(value: Any) -> str:
+    """A YAML ``Icon.icon`` — a Java ``IconKey`` constant (``Invoice``, ``ChevronDown``…) — as the
+    icon name it serializes to (``vaadin:invoice``): ``None`` is no icon, a value that is already
+    a name (``vaadin:star``) is kept."""
+    import re
+
+    text = _scalar(value).strip()
+    if text == "None":
+        return ""
+    if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", text):
+        return text
+    kebab = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z])(?=[0-9])", "-", text)
+    return "vaadin:" + kebab.lower()
 
 
 @_dataclass(frozen=True)
@@ -490,6 +634,8 @@ def _button(node: dict) -> fluent.Button:
         color=str(node.get("color") or "normal"),
         **_action_look(node),
         separator_before=bool(node.get("separatorBefore", False)),
+        icon_on_left=_str(node.get("iconOnLeft")),
+        icon_on_right=_str(node.get("iconOnRight")),
         **_box(node),
     )
 
@@ -516,8 +662,12 @@ def _button_group(node: dict, button) -> fluent.Button:
     primary = node.get("primary")
     if isinstance(primary, dict):
         return fluent.Button.split(button(primary), *members)
+    import dataclasses
+
     look = _action_look(node)
-    return fluent.Button.group(str(node.get("label") or ""), *members, **look)
+    group = fluent.Button.group(str(node.get("label") or ""), *members, **look)
+    return dataclasses.replace(
+        group, icon_on_left=_str(node.get("iconOnLeft")), icon_on_right=_str(node.get("iconOnRight")))
 
 
 def _action_item(node: dict, button):
@@ -637,6 +787,8 @@ def _listing(node: dict, partials: PartialRegistry, chain: list[str]) -> fluent.
             tones={str(k): str(v) for k, v in tones.items()} if isinstance(tones, dict) else None,
             icons=dict(c["icons"]) if isinstance(c.get("icons"), dict) else None,
             tone_when=tuple(_maps(c, "toneWhen")),
+            frozen=bool(c.get("frozen", False)),
+            value_labels=_string_map(c.get("valueLabels")),
         )
 
     def components(key: str) -> tuple:
@@ -762,6 +914,9 @@ def _form(node: dict, partials: PartialRegistry, chain: list[str]) -> fluent.For
         else None,
         record_switcher=switcher,
         template=_template(node.get("template"), partials, chain),
+        avatar=_single(node.get("avatar"), partials, chain) if isinstance(node.get("avatar"), dict) else None,
+        header=_children({"content": node.get("header")}, partials, chain),
+        footer=_children({"content": node.get("footer")}, partials, chain),
         banners=tuple(
             PageBanner(
                 theme=theme(b.get("theme")),
@@ -815,11 +970,20 @@ def _options(raw: Any) -> tuple:
     """YAML ``options`` ({value, label} maps, or bare values) as the fluent (value, label) pairs."""
     if not isinstance(raw, list):
         return ()
-    out = []
+    out: list[Any] = []
     for o in raw:
         if isinstance(o, dict):
             value = o.get("value")
-            out.append((value, str(o.get("label") if o.get("label") is not None else value)))
+            label = str(o.get("label") if o.get("label") is not None else value)
+            if any(o.get(k) for k in ("description", "image", "imageStyle", "icon", "children")):
+                # a rich option (Java's Option): kept whole, its sub-options too (a tree select)
+                out.append(fluent.OptionItem(
+                    value=value, label=label, description=_str(o.get("description")),
+                    image=_str(o.get("image")), image_style=_str(o.get("imageStyle")),
+                    icon=_str(o.get("icon")), children=_options(o.get("children")),
+                ))
+            else:
+                out.append((value, label))
         elif o is not None:
             out.append((o, str(o)))
     return tuple(out)
