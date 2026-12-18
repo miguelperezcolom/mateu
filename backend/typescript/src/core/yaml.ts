@@ -186,6 +186,29 @@ export class RouteRegistry {
     return best;
   }
 
+  /**
+   * MOUNT-RELATIVE CONTENT LOAD: the absolute route a content load names relative to the base path
+   * of the `type: UI` mount it consumed, or undefined when `route` resolves as it is.
+   *
+   * The shell of a mount at `basePath: gallery` aims its content slot at `homeRoute: /badge` with
+   * `homeConsumedRoute: /gallery` (a deep link, the mount's `home:`), so the renderer loads route
+   * `/badge` with consumedRoute `/gallery`; the mount's pages are registered under the base path
+   * (`gallery/badge`), so the consumed route is put back in front — what the shell told the renderer,
+   * and what Java resolves (it serves the YAML UI at its own base url, routes relative). Only when
+   * `route` matches no entry and the prefixed one does. Mirrors Python's `mount_relative_route` and
+   * .NET's `RouteRegistry.MountRelativeRoute`.
+   */
+  mountRelativeRoute(route: string | null | undefined, consumedRoute: string | null | undefined): string | undefined {
+    const consumed = norm(consumedRoute);
+    const relative = norm(route);
+    if (!consumed || !relative || consumed === "_empty" || ["_empty", "_no_route", "_no_home_route"].includes(relative)) return undefined;
+    if (relative === consumed || relative.startsWith(consumed + "/")) return undefined;
+    if (this.match(relative)) return undefined;
+    const joined = consumed + "/" + relative;
+    if (!this.match(joined) || !this.mounts.some((m) => m.basePath === consumed)) return undefined;
+    return "/" + consumed + "/" + trimSlashes(route ?? "");
+  }
+
   /** The entry answering `path` preceded by its `parent` ancestors, outermost first. */
   chain(path: string | null | undefined): RouteEntry[] {
     const m = this.match(path);

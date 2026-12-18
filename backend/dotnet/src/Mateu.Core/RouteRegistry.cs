@@ -370,6 +370,29 @@ internal sealed class RouteRegistry : ISpecsCache
             .FirstOrDefault();
     }
 
+    /// <summary>MOUNT-RELATIVE CONTENT LOAD: the absolute route a content load names relative to the
+    /// base path of the <c>type: UI</c> mount it consumed, or null when <paramref name="route"/>
+    /// resolves as it is.
+    /// <para>The shell of a mount at <c>basePath: gallery</c> aims its content slot at
+    /// <c>homeRoute: /badge</c> with <c>homeConsumedRoute: /gallery</c> (a deep link, the mount's
+    /// <c>home:</c>), so the renderer loads route <c>/badge</c> with consumedRoute <c>/gallery</c>; the
+    /// mount's pages are registered under the base path (<c>gallery/badge</c>), so the consumed route
+    /// is put back in front — what the shell told the renderer, and what Java resolves (it serves the
+    /// YAML UI at its own base url, routes relative). Only when <paramref name="route"/> matches no
+    /// entry and the prefixed one does. Mirrors Python's <c>mount_relative_route</c> and TypeScript's
+    /// <c>RouteRegistry.mountRelativeRoute</c>.</para></summary>
+    public string? MountRelativeRoute(string? route, string? consumedRoute)
+    {
+        var consumed = Normalize(consumedRoute);
+        var relative = Normalize(route);
+        if (consumed.Length == 0 || relative.Length == 0) return null;
+        if (relative == consumed || relative.StartsWith(consumed + "/", StringComparison.Ordinal)) return null;
+        if (Match(relative) is not null) return null;
+        if (Match(consumed + "/" + relative) is null) return null;
+        if (!ScanMounts().Any(m => m.BasePath == consumed)) return null;
+        return "/" + consumed + "/" + (route ?? "").Trim('/');
+    }
+
     /// <summary>A DSL mount discovered by content: a base path and the route files that make it up.</summary>
     private sealed record MountDescriptor(
         string BasePath, IReadOnlyList<string> RouteFiles, string? Home = null, string? File = null);

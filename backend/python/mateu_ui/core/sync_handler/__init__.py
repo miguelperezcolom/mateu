@@ -466,7 +466,13 @@ class SyncHandler(
 
         request = current_request()
         from .. import action_enablement
+        from ..route_registry import mount_relative_route
 
+        # a content load relative to the type: UI mount it consumed (route /badge, consumedRoute
+        # /gallery) resolves the mount's own route (gallery/badge) — mount_relative_route
+        absolute = mount_relative_route(getattr(self, "routes", None), rq.route, rq.consumed_route)
+        if absolute is not None:
+            rq = rq.model_copy(update={"route": absolute})
         action_enablement.begin(rq)
         step_up.begin(
             rq,

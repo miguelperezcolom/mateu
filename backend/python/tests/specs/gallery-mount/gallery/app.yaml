@@ -1,0 +1,13 @@
+type: AppShell
+title: Component gallery
+variant: MENU_ON_LEFT
+menu:
+  - type: Menu
+    label: Components
+    submenu:
+      - type: RouteLink
+        label: Overview
+        route: overview
+      - type: RouteLink
+        label: Badge
+        route: badge

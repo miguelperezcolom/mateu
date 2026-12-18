@@ -78,7 +78,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     public async Task<UIIncrementDto> HandleAsync(
         RunActionRqDto rq, string? requestBaseUrl = null, CancellationToken cancellationToken = default)
     {
-        rq = LoadActionNormalised(rq);
+        rq = MountRelativeLoad(LoadActionNormalised(rq));
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         if (rq.ActionId is "__restfetch__" or AppSourceAction)
         {
@@ -118,8 +118,15 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private static RunActionRqDto LoadActionNormalised(RunActionRqDto rq) =>
         rq.ActionId == "__load__" ? rq with { ActionId = "" } : rq;
 
+    /// <summary>A content load relative to the <c>type: UI</c> mount it consumed (route <c>/badge</c>,
+    /// consumedRoute <c>/gallery</c>) resolves the mount's own route (<c>gallery/badge</c>) —
+    /// <see cref="RouteRegistry.MountRelativeRoute"/>.</summary>
+    private RunActionRqDto MountRelativeLoad(RunActionRqDto rq) =>
+        _routes.MountRelativeRoute(rq.Route, rq.ConsumedRoute) is { } absolute ? rq with { Route = absolute } : rq;
+
     public UIIncrementDto Handle(RunActionRqDto rq, string? requestBaseUrl = null)
     {
+        rq = MountRelativeLoad(rq);
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = StoreInbox(WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl)), Principal?.Invoke());
