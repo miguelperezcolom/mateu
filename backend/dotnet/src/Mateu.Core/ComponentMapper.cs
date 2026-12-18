@@ -174,8 +174,11 @@ internal static class ComponentMapper
         Mateu.Uidl.Map m => Dto(m with { Id = m.Id ?? "map" }, new MapMetadataDto(
             m.Position,
             m.Zoom,
-            (m.Markers ?? []).Select(k => new MapMarkerDto(
-                k.Id, k.Latitude, k.Longitude, k.Label, k.Description, k.Color)).ToList(),
+            // a marker with no id gets a stable one from its position (Java's
+            // MapComponentMapper.markersOf): the renderer keys its features by id
+            (m.Markers ?? []).Select((k, i) => new MapMarkerDto(
+                string.IsNullOrWhiteSpace(k.Id) ? $"marker-{i}" : k.Id,
+                k.Latitude, k.Longitude, k.Label, k.Description, k.Color)).ToList(),
             m.MarkerActionId,
             m.TileUrl,
             m.Attribution)),

@@ -126,3 +126,19 @@ def test_a_marker_click_runs_the_action_with_the_marker_id():
         )
     )
     assert [m.text for m in inc.messages] == ["Opened port"]
+
+
+def test_markers_without_an_id_get_a_stable_one_from_their_position():
+    # every marker used to travel with "id": None and the renderer, which keys features by id,
+    # kept only one of them (Java's MapComponentMapper.markersOf)
+    m = ReflectionMapper().map_component(
+        fluent.Map(
+            markers=(
+                fluent.MapMarker(latitude=1, longitude=1, label="A"),
+                fluent.MapMarker(id="b", latitude=2, longitude=2, label="B"),
+                fluent.MapMarker(latitude=3, longitude=3, label="C"),
+            )
+        )
+    )
+    markers = m.model_dump(by_alias=True)["metadata"]["markers"]
+    assert [k["id"] for k in markers] == ["marker-0", "b", "marker-2"]
