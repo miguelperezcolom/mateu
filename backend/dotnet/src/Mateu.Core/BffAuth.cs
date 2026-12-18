@@ -414,21 +414,36 @@ internal sealed class BffAuth
 
     private static Dictionary<string, string> Error(string code) => new() { ["error"] = code };
 
+    private enum Route { NotFound, Start, Callback, Refresh, Logout, WrongMethod }
+
+    /// <summary>Which endpoint a request names (every one is open to anonymous callers: the
+    /// protections live in each endpoint — state/PKCE/nonce, the Origin check, the handle).</summary>
+    private static (Route Route, string? ProviderId) RouteOf(string method, string op) => (method, op) switch
+    {
+        ("GET", "callback") => (Route.Callback, null),
+        ("GET", _) when op.EndsWith("/login", StringComparison.Ordinal) => (Route.Start, op[..^"/login".Length]),
+        ("POST", "refresh") => (Route.Refresh, null),
+        ("POST", "logout") => (Route.Logout, null),
+        (_, "refresh" or "logout") => (Route.WrongMethod, null),
+        _ => (Route.NotFound, null),
+    };
+
     public async Task<BffAnswer> Handle(string? op, BffRequest rq)
     {
         if (op is null) return Json(404, Error("not_found"));
         try
         {
-            var method = (rq.Method ?? "").ToUpperInvariant();
-            if (method == "GET" && op.EndsWith("/login", StringComparison.Ordinal)) return await Login(op[..^"/login".Length], rq);
-            if (method == "GET" && op == "callback") return await Callback(rq);
-            if (op is "refresh" or "logout")
+            var (route, providerId) = RouteOf((rq.Method ?? "").ToUpperInvariant(), op);
+            if (route is Route.Refresh or Route.Logout && CsrfRefusal(rq) is { } refused) return refused;
+            return route switch
             {
-                if (method != "POST") return Json(405, Error("method_not_allowed"));
-                if (CsrfRefusal(rq) is { } refused) return refused;
-                return op == "refresh" ? await RefreshOp(rq) : await Logout(rq);
-            }
-            return Json(404, Error("not_found"));
+                Route.Start => await StartAuthorization(providerId!, rq),
+                Route.Callback => await Callback(rq),
+                Route.Refresh => await RefreshOp(rq),
+                Route.Logout => await Logout(rq),
+                Route.WrongMethod => Json(405, Error("method_not_allowed")),
+                _ => Json(404, Error("not_found")),
+            };
         }
         catch (BffFailure e)
         {
@@ -436,7 +451,7 @@ internal sealed class BffAuth
         }
     }
 
-    private async Task<BffAnswer> Login(string id, BffRequest rq)
+    private async Task<BffAnswer> StartAuthorization(string id, BffRequest rq)
     {
         var provider = Id.IsMatch(id) ? _providers(id) : null;
         if (provider is null) return Json(404, Error("unknown_provider"));

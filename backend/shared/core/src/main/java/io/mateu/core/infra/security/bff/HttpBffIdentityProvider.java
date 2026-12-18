@@ -43,7 +43,7 @@ public final class HttpBffIdentityProvider implements BffIdentityProvider {
     if (cached != null && System.currentTimeMillis() - cached.at() < DISCOVERY_TTL_MS) {
       return cached.discovery();
     }
-    var trimmed = issuer.replaceAll("/+$", "");
+    var trimmed = BffAuthEndpoint.withoutTrailingSlashes(issuer);
     var json = get(trimmed + "/.well-known/openid-configuration");
     var discovery =
         new Discovery(
@@ -55,7 +55,8 @@ public final class HttpBffIdentityProvider implements BffIdentityProvider {
     if (discovery.authorizationEndpoint() == null || discovery.tokenEndpoint() == null) {
       throw new Failure("discovery", "the discovery document of " + issuer + " lacks endpoints");
     }
-    if (discovery.issuer() != null && !discovery.issuer().replaceAll("/+$", "").equals(trimmed)) {
+    if (discovery.issuer() != null
+        && !BffAuthEndpoint.withoutTrailingSlashes(discovery.issuer()).equals(trimmed)) {
       throw new Failure("discovery", "the discovery document names another issuer");
     }
     discoveries.put(issuer, new Cached(discovery, System.currentTimeMillis()));

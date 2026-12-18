@@ -162,7 +162,7 @@ export class HttpBffIdentityProvider implements BffIdentityProvider {
   async discover(issuer: string): Promise<Discovery> {
     const cached = this.cache.get(issuer);
     if (cached && Date.now() - cached.at < 3_600_000) return cached.discovery;
-    const trimmed = issuer.replace(/\/+$/, "");
+    const trimmed = withoutTrailingSlashes(issuer);
     const json = await this.json(trimmed + "/.well-known/openid-configuration", { headers: { Accept: "application/json" } }, "discovery");
     const text = (k: string) => (typeof json[k] === "string" && (json[k] as string).trim() ? (json[k] as string) : null);
     const discovery: Discovery = {
@@ -173,7 +173,7 @@ export class HttpBffIdentityProvider implements BffIdentityProvider {
       revocationEndpoint: text("revocation_endpoint"),
     };
     if (!discovery.authorizationEndpoint || !discovery.tokenEndpoint) throw new BffFailure("discovery", `the discovery document of ${issuer} lacks endpoints`);
-    if (discovery.issuer && discovery.issuer.replace(/\/+$/, "") !== trimmed) throw new BffFailure("discovery", "the discovery document names another issuer");
+    if (discovery.issuer && withoutTrailingSlashes(discovery.issuer) !== trimmed) throw new BffFailure("discovery", "the discovery document names another issuer");
     this.cache.set(issuer, { discovery, at: Date.now() });
     return discovery;
   }
@@ -316,6 +316,13 @@ export function opOf(path: string | null | undefined): string | null {
   return path.slice(at + PATH.length + 1).split("?", 1)[0];
 }
 
+/** `s` without its trailing slashes (a loop, not a regex: linear on any input). */
+export const withoutTrailingSlashes = (s: string): string => {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
+  return s.slice(0, end);
+};
+
 /** `localhost`, `*.localhost`, `127.x.x.x` or `[::1]`, any port. */
 export const isLoopback = (hostAndPort: string): boolean => {
   const h = hostAndPort.toLowerCase();
@@ -366,8 +373,8 @@ export function idTokenProblem(idToken: string | null, p: BffProvider, d: Discov
   } catch {
     return "unreadable claims";
   }
-  const expected = (d.issuer ?? p.issuer).replace(/\/+$/, "");
-  if (expected !== String(claims["iss"] ?? "").replace(/\/+$/, "")) return "another issuer";
+  const expected = withoutTrailingSlashes(d.issuer ?? p.issuer);
+  if (expected !== withoutTrailingSlashes(String(claims["iss"] ?? ""))) return "another issuer";
   const aud = claims["aud"];
   const audiences = Array.isArray(aud) ? aud.map(String) : aud === undefined ? [] : [String(aud)];
   if (!audiences.includes(p.clientId)) return "another audience";

@@ -394,8 +394,8 @@ public final class BffAuthEndpoint {
       return "unreadable claims";
     }
     var expectedIssuer =
-        (discovery.issuer() != null ? discovery.issuer() : provider.issuer()).replaceAll("/+$", "");
-    if (!expectedIssuer.equals(claims.path("iss").asText("").replaceAll("/+$", ""))) {
+        withoutTrailingSlashes(discovery.issuer() != null ? discovery.issuer() : provider.issuer());
+    if (!expectedIssuer.equals(withoutTrailingSlashes(claims.path("iss").asText("")))) {
       return "another issuer";
     }
     var aud = claims.get("aud");
@@ -574,6 +574,15 @@ public final class BffAuthEndpoint {
 
   /** The browser-facing origin and public base of the app. */
   record Site(String origin, String base, boolean secure) {}
+
+  /** {@code s} without its trailing slashes (a loop, not a regex: linear on any input). */
+  static String withoutTrailingSlashes(String s) {
+    var end = s.length();
+    while (end > 0 && s.charAt(end - 1) == '/') {
+      end--;
+    }
+    return s.substring(0, end);
+  }
 
   /** {@code localhost}, {@code *.localhost}, {@code 127.x.x.x} or {@code [::1]}, any port. */
   static boolean isLoopback(String hostAndPort) {
