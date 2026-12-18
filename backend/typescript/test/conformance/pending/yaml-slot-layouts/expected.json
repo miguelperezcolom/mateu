@@ -197,7 +197,7 @@
           "type" : "ClientSide"
         }, {
           "metadata" : {
-            "confirmText" : "Save",
+            "confirmText" : "Yes",
             "header" : "Sure?",
             "openedCondition" : "true",
             "type" : "ConfirmDialog"

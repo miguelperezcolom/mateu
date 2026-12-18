@@ -10,7 +10,7 @@ them (found by the conformance matrix's backend contract diff, conformance/matri
   an absent master of a MasterDetailLayout a `null` child;
 - a `KPI` on its own travels as a `Stat` (`label` + `value`);
 - the members whose zero/default Java always sends: `Details.opened` (false), `CarouselLayout.duration`
-  (0), `Skeleton.variant` (text), `ConfirmDialog.confirmText`/`openedCondition`;
+  (0), `Skeleton.variant` (text), `ConfirmDialog.openedCondition` (its `confirmText` is declared: Java's default is changing);
 - a `VirtualList`'s page as Java's `DataPageDto`: `content` (components without the ClientSide
   discriminator) and `totalElements`;
 - `flexGrows` appended to the children's styles; `VerticalLayout` has no `hiddenOverflow`;

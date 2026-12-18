@@ -23,7 +23,7 @@ content:
     tabs:
       - {type: Tab, label: With content, badge: "3", content: {type: Text, text: Tab body}}
       - {type: Tab, label: No content, lazy: true}
-  - {type: ConfirmDialog, header: "Sure?"}
+  - {type: ConfirmDialog, header: "Sure?", confirmText: "Yes"}
   - {type: ConfirmDialog, header: "Really?", confirmText: "Go ahead", content: {type: Text, text: Body}}
   - {type: Details, summary: {type: Text, text: Summary}, content: {type: Text, text: Hidden}}
   - {type: CarouselLayout, content: [{type: Text, text: Slide}]}
