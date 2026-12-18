@@ -224,6 +224,30 @@ describe('Messages, notifications, popovers, virtual lists, menus', () => {
         expect(named.out.querySelector('#mateu-popover-rate')!.getAttribute('tabindex')).toBe('0')
     })
 
+    it('a tooltip is a vaadin-tooltip (hover and focus), not a native title', async () => {
+        const { out } = paint(client('Tooltip', { text: 'Saves the booking', wrapped: client('Button', { label: 'Save', actionId: 'save' }, { id: undefined }) }, { id: 'save-tip' }))
+        const tooltip = out.querySelector('vaadin-tooltip') as HTMLElement & { ariaTarget?: HTMLElement, text?: string }
+        expect(tooltip).not.toBeNull()
+        expect(tooltip.getAttribute('text')).toBe('Saves the booking')
+        expect(tooltip.getAttribute('for')).toBe('mateu-tooltip-save-tip')
+        expect(out.querySelector('[title="Saves the booking"]')).toBeNull()
+        await new Promise((r) => setTimeout(r, 0))
+        // it describes the button, which takes the focus — the wrapper is no extra tab stop
+        expect(tooltip.ariaTarget).toBe(out.querySelector('vaadin-button'))
+        expect(out.querySelector('#mateu-tooltip-save-tip')!.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('an icon-only button is named by its tooltip; a badge under a tooltip is a tab stop; no text, no tooltip', async () => {
+        const icon = paint(client('Tooltip', { text: 'Edit', wrapped: client('Button', { iconOnLeft: 'vaadin:edit', actionId: 'edit' }, { id: undefined }) }))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(icon.out.querySelector('vaadin-button')!.getAttribute('aria-label')).toBe('Edit')
+        const badge = paint(client('Tooltip', { text: 'Three new messages', wrapped: client('Badge', { text: '3' }, { id: undefined }) }, { id: 'b' }))
+        expect(badge.out.querySelector('#mateu-tooltip-b')!.getAttribute('tabindex')).toBe('0')
+        const empty = paint(client('Tooltip', { text: '', wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }) }))
+        expect(empty.out.querySelector('vaadin-tooltip')).toBeNull()
+        expect(empty.out.querySelector('vaadin-button')).not.toBeNull()
+    })
+
     it('a virtual list virtualizes the page content', () => {
         const { out } = paint(client('VirtualList', { page: { content: [text('one'), text('two')] } }))
         expect((out.querySelector('vaadin-virtual-list') as any).items.length).toBe(2)

@@ -19,6 +19,7 @@ import { renderGrid } from "./grid/gridRenderer"
 import { renderTableElement, renderCrudTable } from "./grid/renderTable"
 import { MateuTableCrud } from "@infra/ui/mateu-table-crud"
 import { renderPopover } from "./renderers/renderPopover"
+import { renderTooltip } from "./renderers/renderTooltip"
 import { renderVaadinToolbarButton, renderVaadinPeerNav } from "./renderers/renderToolbarButton"
 import { renderVaadinIcon } from "./renderers/renderIcon"
 import { renderVaadinHeaderIconButton } from "./renderers/renderHeaderIconButton"
@@ -81,6 +82,7 @@ const VAADIN_WIDGETS: Partial<Record<ComponentMetadataType, WidgetRenderer>> = {
     [ComponentMetadataType.Table]: (c, comp, b, s, d, as, ad) => renderTableElement(c, comp, b, s, d, as, ad),
     // Overlay widgets
     [ComponentMetadataType.Popover]: (c, comp, b, s, d, as, ad) => renderPopover(c, comp, b, s, d, as, ad),
+    [ComponentMetadataType.Tooltip]: (c, comp, b, s, d, as, ad) => renderTooltip(c, comp, b, s, d, as, ad),
     // Foldout → Vaadin carousel variant (always-expanded sections + sticky-first overview)
     [ComponentMetadataType.FoldoutLayout]: (c, comp, b, s, d, as, ad) => renderVaadinFoldout(c, comp, b, s, d, as, ad),
 }
