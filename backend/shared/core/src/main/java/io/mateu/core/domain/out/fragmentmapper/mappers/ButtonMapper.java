@@ -20,16 +20,12 @@ public class ButtonMapper {
   public static ClientSideComponentDto mapButtonToDto(Button button) {
     return new ClientSideComponentDto(
         ButtonDto.builder()
-            .buttonStyle(
-                button.buttonStyle() != null
-                    ? ButtonStyleDto.valueOf(button.buttonStyle().name())
-                    : null)
-            .color(button.color() != null ? ButtonColorDto.valueOf(button.color().name()) : null)
+            .buttonStyle(WireEnums.toWire(button.buttonStyle(), ButtonStyleDto.class))
+            .color(WireEnums.toWire(button.color(), ButtonColorDto.class))
             .label(button.label())
             .actionId(io.mateu.core.domain.act.FluentHandlerButtons.actionIdOf(button))
-            .size(button.size() != null ? ButtonSizeDto.valueOf(button.size().name()) : null)
-            .variant(
-                button.variant() != null ? ButtonVariantDto.valueOf(button.variant().name()) : null)
+            .size(WireEnums.toWire(button.size(), ButtonSizeDto.class))
+            .variant(WireEnums.toWire(button.variant(), ButtonVariantDto.class))
             .image(button.image())
             .autofocus(button.autofocus())
             .iconOnLeft(button.iconOnLeft())
