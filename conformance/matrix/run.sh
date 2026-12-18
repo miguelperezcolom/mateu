@@ -196,6 +196,8 @@ export MATRIX=${MATRIX#,}
 rm -rf e2e/matrix-results
 (cd e2e && npx --no -- playwright test tests/matrix --reporter=line --workers="${MATRIX_WORKERS:-4}")
 PW_RC=$?
+# a run that checked no page is a broken run, not a green one
+if [ -z "$(ls -A e2e/matrix-results/pages 2>/dev/null)" ]; then echo "✗ no gallery page was checked"; PW_RC=1; fi
 [ "$UPDATE" = 1 ] && node conformance/matrix/baseline.mjs
 REPORT_ARGS=()
 [ -n "$BASESHOTS" ] && REPORT_ARGS+=(--baseline-shots "$BASESHOTS")

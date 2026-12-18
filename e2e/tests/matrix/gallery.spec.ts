@@ -20,7 +20,8 @@ import { GALLERY, keyOf, loadBaseline, record, shotPath, targetOf, UNSTABLE, vie
  */
 test.describe.configure({ mode: 'parallel' });
 
-const only = process.env.MATRIX_ROUTES?.split(',');
+// an empty MATRIX_ROUTES (a workflow_dispatch without pages) means every page
+const only = process.env.MATRIX_ROUTES ? process.env.MATRIX_ROUTES.split(',').map((r) => r.trim()).filter(Boolean) : undefined;
 
 for (const pageDef of GALLERY.filter((p) => !only || only.includes(p.route))) {
   test(`gallery ${pageDef.route}`, async ({ browser }, testInfo) => {
