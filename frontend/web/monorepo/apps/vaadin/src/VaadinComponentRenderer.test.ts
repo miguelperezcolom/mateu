@@ -224,6 +224,39 @@ describe('Messages, notifications, popovers, virtual lists, menus', () => {
         expect(named.out.querySelector('#mateu-popover-rate')!.getAttribute('tabindex')).toBe('0')
     })
 
+    it('a click popover on a badge / icon / text is a keyboard button that opens on Enter and Space', () => {
+        const { out } = paint(client('Popover', { wrapped: client('Badge', { text: '?' }, { id: undefined }), content: text('a') }, { id: 'badge' }))
+        const trigger = out.querySelector('#mateu-popover-badge') as HTMLElement
+        expect(trigger.getAttribute('tabindex')).toBe('0')
+        expect(trigger.getAttribute('role')).toBe('button')
+        expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+        const clicks = vi.fn()
+        trigger.addEventListener('click', clicks)
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+        expect(clicks).toHaveBeenCalledTimes(2)
+        // a wrapped button takes focus itself: its wrapper is no extra tab stop
+        const button = paint(client('Popover', { wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }), content: text('a') }, { id: 'btn' }))
+        expect(button.out.querySelector('#mateu-popover-btn')!.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('a closed popover gives focus back to its trigger, not to <body>', async () => {
+        const { out } = paint(client('Popover', { wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }), content: text('a') }, { id: 'back' }))
+        const popover = out.querySelector('vaadin-popover') as HTMLElement
+        const button = out.querySelector('#mateu-popover-back vaadin-button') as HTMLElement
+        ;(document.activeElement as HTMLElement | null)?.blur()
+        expect(document.activeElement).toBe(document.body)
+        popover.dispatchEvent(new CustomEvent('closed'))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(document.activeElement).toBe(button)
+        // a badge trigger: the (focusable) wrapper itself
+        const badge = paint(client('Popover', { wrapped: client('Badge', { text: '?' }, { id: undefined }), content: text('a') }, { id: 'bdg' }))
+        ;(document.activeElement as HTMLElement | null)?.blur()
+        badge.out.querySelector('vaadin-popover')!.dispatchEvent(new CustomEvent('closed'))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(document.activeElement).toBe(badge.out.querySelector('#mateu-popover-bdg'))
+    })
+
     it('a virtual list virtualizes the page content', () => {
         const { out } = paint(client('VirtualList', { page: { content: [text('one'), text('two')] } }))
         expect((out.querySelector('vaadin-virtual-list') as any).items.length).toBe(2)
