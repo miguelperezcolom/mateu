@@ -8,6 +8,33 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed — the browser keeps the Bearer token in memory (3.1)
+
+- **The web client's default token storage is now memory**, not a cookie written by JavaScript.
+  Nothing a script injected into the page could read later is left in `document.cookie`,
+  `localStorage` or `sessionStorage`. This covers every web renderer: Vaadin (Lumo and Aura), the
+  React renderers (Primer, SAP UI5, Salesforce) and Redwood. The built-in `oidc` sign-in keeps its
+  refresh and id tokens in memory too; only a non-secret note (provider, expiry) goes to
+  `sessionStorage`. A reload therefore signs in again (usually silently at the IdP), and tabs no
+  longer share one token.
+- New `setAuthTokenProvider(() => token | Promise<token>)` in `mateu`: every request (HTTP, SSE,
+  chat, uploads) asks it, and the retry after a 401 asks it again. `resolveAuthToken()` reads the
+  current token.
+- **Compatibility, for a couple of releases**: a token left in `localStorage`, `sessionStorage` or
+  the `__mateu_auth_token` cookie is still read when memory holds none, with one console
+  deprecation warning; `configureAuthToken({ storage: 'cookie' | 'localStorage' | 'sessionStorage' })`
+  and `<meta name="mateu-auth-token-storage">` still work, with a warning. See
+  [Where the token lives](https://mateu.io/java-user-manual/advanced/token-storage/) for the
+  migration.
+- New sign-in provider type `bff` on the web clients: the server is the OIDC client and keeps the
+  refresh token behind an HttpOnly `SameSite=Strict` cookie; the page asks
+  `…/mateu/auth/bff/refresh` (header `X-Mateu-Bff: 1`) for a short-lived access token at boot,
+  before it expires and on a 401, keeps it only in memory, and follows `…/logout`'s end-session
+  URL. Native apps never offer it (it is a cookie of the web origin).
+- The sign-in probes of every web renderer check that no token is readable from `document.cookie`
+  or web storage, and run the `bff` flow (rotation on every refresh, a replayed handle revoking the
+  session) against a stub of the server.
+
 ### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
 
 - The Quarkus starter (and every project the generator makes from it) imports `io.mateu:mateu-bom`

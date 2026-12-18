@@ -21261,13 +21261,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // same policy as the web renderers (libs/mateu infra/http/authToken.ts + tokenCookie.ts and
   // infra/auth/authSession.ts), ported because this renderer shares no code with them.
   //
-  //  - The token: a COOKIE `__mateu_auth_token` by default (`Path` = the mount, `SameSite=Strict`,
-  //    `Secure` on https, no Domain, `Max-Age` = the token's life when known, else a session cookie).
-  //    It is the client's STORE, not the credential the server reads: requests keep carrying
-  //    `Authorization: Bearer` (resilience.mjs). A script-written cookie cannot be HttpOnly, so an XSS
-  //    reads it as it would read localStorage.
+  //  - The token: in MEMORY by default (since 3.1) — nothing a script injected into the page could
+  //    read later; pair it with a `bff` sign-in provider (the server keeps the refresh token behind an
+  //    HttpOnly cookie). Requests carry `Authorization: Bearer` (resilience.mjs).
   //    `<meta name="mateu-auth-token-storage" content="localStorage|sessionStorage|memory|cookie">`
-  //    picks another store. Writing never loses it: cookies disabled, a write that does not read
+  //    picks another store; the script-readable ones (`cookie` — `Path` = the mount, `SameSite=Strict`,
+  //    `Secure` on https, `Max-Age` = the token's life — localStorage, sessionStorage) are DEPRECATED
+  //    and warn once. In memory mode a token some bootstrap left in the cookie or a web storage is
+  //    moved to memory and deleted there, with one deprecation warning. Writing never loses it: cookies disabled, a write that does not read
   //    back, or a token too big for a cookie → sessionStorage, else memory. Reading: cookie →
   //    the declared storage → sessionStorage → localStorage → memory. Writing or clearing removes
   //    every other copy.
@@ -21275,7 +21276,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //    request and the refresh + id tokens overflow 4 KB). Split: the descriptor (no secrets) in
   //    localStorage, the refresh/id tokens (`__mateu_auth_session_secrets`) in sessionStorage, both
   //    tagged with one random key so an earlier sign-in's secrets never merge into a newer
-  //    descriptor; with a declared web storage both halves go there, with `memory` in memory.
+  //    descriptor; with a declared web storage both halves go there; with `memory` (the default) the
+  //    descriptor goes to sessionStorage (no secret; it must survive the trip to a redirect/bff
+  //    login) and the secrets stay in memory.
 
   const TOKEN_KEY = '__mateu_auth_token'
   const SESSION_KEY = '__mateu_auth_session'
@@ -21309,7 +21312,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const tokenStoreSet = (name, key, value) => { try { const s = tokenWebStore(name); if (!s) return false; s.setItem(key, value); return true } catch (e) { return false } }
   const tokenStoreRemove = (name, key) => { try { const s = tokenWebStore(name); if (s) s.removeItem(key) } catch (e) { /* nothing to do */ } }
 
-  /** The store in effect: declared (configureTokenStore / the meta), else the cookie. */
+  /** The store in effect: declared (configureTokenStore / the meta), else memory. */
   function tokenStorage() {
     if (declaredTokenStorage) return declaredTokenStorage
     try {
@@ -21318,7 +21321,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const content = meta ? meta.getAttribute('content') : null
       if (TOKEN_STORAGES.includes(content)) return content
     } catch (e) { /* no document: the default */ }
-    return 'cookie'
+    return 'memory'
+  }
+
+  const warnedOnce = new Set()
+  function warnOnce(key, message) {
+    if (warnedOnce.has(key)) return
+    warnedOnce.add(key)
+    try { console.warn(message) } catch (e) { /* no console */ }
+  }
+  const SCRIPT_READABLE_HINT = 'a script injected into the page (XSS) can read it and steal the session. '
+    + 'Keep the token in memory (the default) with a `bff` sign-in provider — see https://mateu.io/java-user-manual/advanced/token-storage/'
+  const warnIfScriptReadable = (storage) => {
+    if (storage !== 'memory') warnOnce('storage:' + storage, `mateu: storing the Bearer token in ${storage} is deprecated: ` + SCRIPT_READABLE_HINT)
   }
 
   /** Test hook / explicit setting: `{ storage, cookiePath, jar }` (null jar = the document's). */
@@ -21394,16 +21409,35 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ok
   }
 
-  function locateToken() {
-    if (tokenStorage() === 'memory') return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+  function locateScriptReadable(first) {
     const cookie = cookieValueOf(tokenJar.read(), TOKEN_KEY)
     if (cookie) return { at: 'cookie', token: cookie }
-    const order = tokenStorage() === 'localStorage' ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
+    const order = first === 'localStorage' ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
     for (const at of order) {
       const token = tokenStoreGet(at, TOKEN_KEY)
       if (token) return { at, token }
     }
-    return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+    return null
+  }
+
+  function locateToken() {
+    if (tokenStorage() === 'memory') {
+      // a copy left (or written again, e.g. by a page refreshing it there) in a script-readable place wins
+      // over memory: it is the newest, and it is moved to memory at once
+      const legacy = locateScriptReadable('sessionStorage')
+      if (legacy) {
+        // migrate: moved to memory, the script-readable copy DELETED (an old browser keeps nothing stealable)
+        warnOnce('legacy:' + legacy.at, `mateu: moved the Bearer token from ${legacy.at} '${TOKEN_KEY}', where something outside Mateu `
+          + '(or an older Mateu) left it, to memory and deleted it there. Writing it there is deprecated: ' + SCRIPT_READABLE_HINT)
+        memoryStoredToken = legacy.token
+        clearTokenEverywhere('memory')
+        return { at: 'memory', token: legacy.token }
+      }
+      return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+    }
+    warnIfScriptReadable(tokenStorage())
+    return locateScriptReadable(tokenStorage() === 'localStorage' ? 'localStorage' : 'sessionStorage')
+      || (memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null)
   }
 
   /** The token (cookie first, see the header), or null. Never throws. */
@@ -21437,6 +21471,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function writeStoredToken(token, { expiresAt } = {}) {
     if (!token) { clearTokenEverywhere(); return }
     const storage = tokenStorage()
+    warnIfScriptReadable(storage)
     const chain = storage === 'memory' ? ['memory'] : storage === 'cookie' ? ['cookie', 'sessionStorage', 'memory'] : [storage, 'memory']
     for (const at of chain) {
       let ok
@@ -21451,7 +21486,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const sessionStoresOf = () => {
     switch (tokenStorage()) {
-      case 'memory': return { descriptor: null, secrets: null }
+      case 'memory': return { descriptor: 'sessionStorage', secrets: null }
       case 'sessionStorage': return { descriptor: 'sessionStorage', secrets: 'sessionStorage' }
       case 'localStorage': return { descriptor: 'localStorage', secrets: 'localStorage' }
       default: return { descriptor: 'localStorage', secrets: 'sessionStorage' }
@@ -21506,6 +21541,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     memoryDescriptor = null
     memorySecrets = null
     tokenWrittenPaths.clear()
+    warnedOnce.clear()
   }
 
 
@@ -22226,19 +22262,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!raw || typeof raw !== 'object') return null
     const id = signInText(raw.id)
     const type = (signInText(raw.type) || '').toLowerCase()
-    if (!id || (type !== 'oidc' && type !== 'redirect')) return null
+    if (!id || (type !== 'oidc' && type !== 'redirect' && type !== 'bff')) return null
     const issuer = signInText(raw.issuer)
     const clientId = signInText(raw.clientId)
     const url = signInText(raw.url)
     if (type === 'oidc' && (!issuer || !clientId)) return null
-    if (type === 'redirect' && !url) return null
+    if ((type === 'redirect' || type === 'bff') && !url) return null
     const icon = (signInText(raw.icon) || 'key').toLowerCase()
     const platforms = (signInList(raw.platforms) || []).map((s) => s.toLowerCase()).filter((s) => SIGN_IN_PLATFORMS.includes(s))
     const scopes = signInList(raw.scopes)
     const provider = {
       id, type, label: signInText(raw.label) || id, icon: SIGN_IN_ICONS.includes(icon) ? icon : 'key',
       scopes: type === 'oidc' ? (scopes && scopes.length ? scopes : ['openid', 'profile']) : [],
-      platforms: platforms.length ? platforms : (type === 'oidc' ? SIGN_IN_PLATFORMS.slice() : ['web']),
+      // a bff session is an HttpOnly cookie of the web origin: web only, whatever it declares
+      platforms: type === 'bff' ? ['web'] : platforms.length ? platforms : (type === 'oidc' ? SIGN_IN_PLATFORMS.slice() : ['web']),
       continueParam: raw.continueParam !== false,
     }
     if (type === 'oidc') { provider.issuer = issuer.replace(/\/+$/, ''); provider.clientId = clientId } else provider.url = url
@@ -22502,9 +22539,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (signInRefreshTimer) clearTimeout(signInRefreshTimer)
     signInRefreshTimer = null
     const s = readSignInSession()
-    if (!s || s.kind !== 'oidc' || !s.refreshToken || s.expiresAt == null) return
+    if (!s || !(s.kind === 'bff' || (s.kind === 'oidc' && s.refreshToken)) || s.expiresAt == null) return
     const delay = Math.max(5000, s.expiresAt - 60000 - sie().now())
     signInRefreshTimer = setTimeout(() => { refreshSignIn(config).catch(() => undefined) }, delay)
+  }
+
+  // ── bff providers: the server is the OIDC client; the page holds only a short-lived access token in
+  // memory, obtained with POST …/mateu/auth/bff/refresh (credentials included, X-Mateu-Bff: 1) — the
+  // same flow as libs/mateu infra/auth/signInFlow.ts
+  const BFF_ERROR_PARAM = 'mateu_auth_error'
+  const bffProvidersOf = (config) => config.providers.filter((p) => p.type === 'bff')
+
+  /** `…/<id>/login` → `…/<op>` on the page's origin; undefined for another origin. */
+  function bffEndpointOf(provider, operation, currentHref) {
+    if (!provider || !provider.url) return undefined
+    try {
+      const url = new URL(provider.url, currentHref)
+      if (url.origin !== new URL(currentHref).origin) return undefined
+      url.search = ''
+      url.hash = ''
+      url.pathname = url.pathname.replace(/\/[^/]+\/login\/?$/, '/' + operation)
+      return url.pathname.endsWith('/' + operation) ? url.href : undefined
+    } catch (e) { return undefined }
+  }
+
+  /** The bff login url + `returnTo=<the current URL>`, same origin only. */
+  function bffLoginUrlOf(provider, currentHref) {
+    if (!provider || !provider.url) return undefined
+    try {
+      const url = new URL(provider.url, currentHref)
+      if (url.origin !== new URL(currentHref).origin) return undefined
+      url.searchParams.set('returnTo', currentHref)
+      return url.href
+    } catch (e) { return undefined }
+  }
+
+  async function bffRefreshSignIn(config) {
+    const s = readSignInSession()
+    const declared = s && signInProviderById(config, s.providerId)
+    const provider = declared && declared.type === 'bff' ? declared : bffProvidersOf(config)[0]
+    const url = provider && bffEndpointOf(provider, 'refresh', sie().href())
+    if (!url) return false
+    try {
+      const response = await sie().fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', Accept: 'application/json' } })
+      if (!response.ok) {
+        if (s && s.kind === 'bff') writeSignInSession(null)
+        return false
+      }
+      const tokens = await response.json()
+      if (!tokens || !tokens.accessToken) return false
+      const expiresAt = typeof tokens.expiresIn === 'number' ? sie().now() + tokens.expiresIn * 1000 : undefined
+      const named = signInProviderById(config, tokens.provider)
+      writeSignInToken(tokens.accessToken, expiresAt)
+      writeSignInSession({ providerId: named && named.type === 'bff' ? named.id : provider.id, kind: 'bff', expiresAt })
+      return true
+    } catch (e) {
+      console.warn('mateu: the bff session could not be refreshed', e)
+      return false
+    }
   }
 
   let signInRefreshing = null
@@ -22513,6 +22605,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (signInRefreshing) return signInRefreshing
     signInRefreshing = (async () => {
       const s = readSignInSession()
+      if ((s && s.kind === 'bff') || (!s && bffProvidersOf(config).length > 0)) {
+        const renewed = await bffRefreshSignIn(config)
+        if (renewed) scheduleSignInRefresh(config)
+        return renewed
+      }
       const provider = s && signInProviderById(config, s.providerId)
       if (!s || s.kind !== 'oidc' || !s.refreshToken || !provider) return false
       try {
@@ -22532,6 +22629,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Sends the browser to a provider; false when it could not start. */
   async function startSignIn(provider, baseUrl, returnTo = sie().href()) {
+    if (provider.type === 'bff') {
+      const target = bffLoginUrlOf(provider, returnTo)
+      if (!target) return false
+      writeSignInSession({ providerId: provider.id, kind: 'bff' })
+      return signInGo(target)
+    }
     if (provider.type === 'redirect') {
       const target = redirectProviderUrlOf(provider, returnTo)
       if (!target) return false
@@ -22559,7 +22662,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Completes OUR callback on the URL: 'none' | 'signed-in' | 'failed'. */
   async function completeSignInCallback(config) {
     const env = sie()
-    const params = oidcCallbackOf(new URL(env.href()).search)
+    const here = new URL(env.href())
+    if (here.searchParams.has(BFF_ERROR_PARAM) && bffProvidersOf(config).length > 0) {
+      console.warn('mateu: sign-in failed', here.searchParams.get(BFF_ERROR_PARAM))
+      here.searchParams.delete(BFF_ERROR_PARAM)
+      env.replaceUrl(here.href)
+      writeSignInSession(null)
+      return 'failed'
+    }
+    const params = oidcCallbackOf(here.search)
     if (!params) return 'none'
     const pending = readSignInPending()
     if (!pending || pending.state !== params.state) return 'none'
@@ -22595,7 +22706,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   async function usableSignInSession(config) {
     const s = readSignInSession()
     if (s && s.kind === 'redirect') return true
-    if (!storedSignInToken()) return false
+    // a bff session is an HttpOnly cookie: every load asks the server for a token
+    if (bffProvidersOf(config).length > 0 && ((s && s.kind === 'bff') || !storedSignInToken())) {
+      if (await refreshSignIn(config)) return true
+      if ((s && s.kind === 'bff') || !storedSignInToken()) return false
+    }
+    const token = storedSignInToken()
+    if (!token) return false
+    // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a session —
+    // unless it is a JWT that already expired: then loginOnStart signs in again (libs/mateu signInFlow.ts)
+    const leftExpiresAt = s ? undefined : jwtExpiresAtOf(token)
+    if (leftExpiresAt !== undefined && leftExpiresAt <= sie().now()) { writeSignInToken(null); return false }
     if (s && s.kind === 'oidc' && s.expiresAt != null && s.expiresAt - 30000 <= sie().now()) {
       if (await refreshSignIn(config)) return true
       writeSignInToken(null)
@@ -22687,6 +22808,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     const home = oidcRedirectUriOf(active.baseUrl, sie().href())
     const provider = s && signInProviderById(active.config, s.providerId)
+    if (s && s.kind === 'bff' && provider) {
+      const url = bffEndpointOf(provider, 'logout', sie().href())
+      if (url) {
+        try {
+          const response = await sie().fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', Accept: 'application/json' } })
+          const answer = response.ok ? await response.json() : {}
+          if (answer && answer.endSessionUrl && signInGo(answer.endSessionUrl)) return
+        } catch (e) { /* leave anyway */ }
+      }
+    }
     if (s && s.kind === 'oidc' && provider) {
       try {
         const discovery = await discoverIssuer(provider.issuer)

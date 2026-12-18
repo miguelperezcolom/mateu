@@ -43,6 +43,8 @@ const flush = async () => {
 beforeEach(async () => {
     vi.resetModules()
     localStorage.clear()
+    // the tabs act as one user (a session shared across tabs, like a bff sign-in): one leads the stream
+    ;(await import('@infra/http/authToken.ts')).setTabsShareIdentity(true)
     live = await import('./liveUpdates')
     values = await import('./headerValues')
 })
@@ -227,7 +229,8 @@ describe('the live-updates stream', () => {
     })
 
     it('tabs with a token each: every tab holds its own stream, relays nothing and broadcasts nothing', async () => {
-        const { configureAuthToken, resetAuthTokenConfig } = await import('@infra/http/authToken.ts')
+        const { configureAuthToken, resetAuthTokenConfig, setTabsShareIdentity } = await import('@infra/http/authToken.ts')
+        setTabsShareIdentity(undefined)
         configureAuthToken({ storage: 'sessionStorage' })
         try {
             const setItem = vi.spyOn(Storage.prototype, 'setItem')

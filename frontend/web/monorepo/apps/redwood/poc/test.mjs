@@ -3,6 +3,7 @@
 // capture.mjs against demo/demo-vb :9005) — these are wire CONTRACT tests, not synthetic ones.
 // Regenerate fixtures: start demo/demo-vb (mvn spring-boot:run, :9005) and `node capture.mjs`.
 
+import { resetTokenStore } from './authStore.mjs'
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
 import { ORACLE_CDN, oracleCdnBase, oracleCdnUrl } from './oracleCdn.mjs'
@@ -81,14 +82,15 @@ const fieldIds = (tree) => [...new Set(collectFields(tree).map((f) => f.fieldId)
 let pass = 0
 // the renderer's interface, in English unless a test asks for another language (Node ships navigator.language)
 setChromeLanguage('en')
-const test = (name, fn) => { fn(); console.log(`  ✓ ${name}`); pass++ }
+// a token a test leaves is moved to memory (3.1): every test starts without one
+const test = (name, fn) => { resetTokenStore(); fn(); console.log(`  ✓ ${name}`); pass++ }
 
 // The transport tests are async and REPLACE globalThis.fetch with a double. They have to
 // run in SERIES: launched together, one test's double replaces the previous one's while that one
 // is still in flight, and the first one's retry ends up talking to the second one's double (it happened to me).
 let queue = Promise.resolve()
 const atest = (name, fn) => {
-  queue = queue.then(async () => { await fn(); console.log(`  ✓ ${name}`); pass++ })
+  queue = queue.then(async () => { resetTokenStore(); await fn(); console.log(`  ✓ ${name}`); pass++ })
 }
 
 // 1) Bootstrap: the App configures the shell (menu→navigator) and creates no content context.
@@ -3200,11 +3202,16 @@ test('chat: el cuerpo lleva la ruta de la pantalla (el plano de control elige el
 })
 
 test('chat: el stream presenta el token de la sesión; sin token, sin cabecera', () => {
+  resetTokenStore()
   const original = globalThis.localStorage
   try {
-    globalThis.localStorage = { getItem: (k) => (k === '__mateu_auth_token' ? 'tk' : null) }
+    // a leftover copy is moved to memory and deleted from localStorage (3.1)
+    const left = new Map([['__mateu_auth_token', 'tk']])
+    globalThis.localStorage = { getItem: (k) => left.get(k) ?? null, setItem: (k, v) => left.set(k, v), removeItem: (k) => left.delete(k) }
     assert.deepEqual(authHeadersOf(), { Authorization: 'Bearer tk' })
-    globalThis.localStorage = { getItem: () => null }
+    assert.equal(left.has('__mateu_auth_token'), false)
+    resetTokenStore()
+    globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     assert.deepEqual(authHeadersOf(), {})
   } finally {
     globalThis.localStorage = original

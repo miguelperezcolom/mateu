@@ -8,10 +8,10 @@ import {
   bootSignIn, completeSignInCallback, oidcAuthorizeUrlOf, oidcCallbackOf, oidcEndpointAllowed, oidcJwtClaims,
   pkceChallengeOf, readSignInConfig, readSignInSession, redirectProviderUrlOf, refreshSignIn, resetSignIn,
   setSignInEnv, showSignInChooser, signInConfigOf, signInGlyphOf, signOut, signOutAvailable, storedSignInToken,
-  withSignOutAction, withoutOidcCallback, oidcRedirectUriOf, SIGN_OUT_ACTION,
+  withSignOutAction, withoutOidcCallback, oidcRedirectUriOf, SIGN_OUT_ACTION, bffEndpointOf, bffLoginUrlOf,
 } from './signIn.mjs'
 import { askForReauthentication } from './resilience.mjs'
-import { resetTokenStore } from './authStore.mjs'
+import { configureTokenStore, resetTokenStore } from './authStore.mjs'
 import { accountMenuOf, headerAccountControl, userInitialsOf, userPictureOf } from './userMenu.mjs'
 import { reduceContexts } from './reduceContexts.mjs'
 import { chromeText, FULL_LANGUAGES } from './i18n.mjs'
@@ -62,9 +62,11 @@ const page = (auth, { href = 'https://app.example/orders?page=2', choose, tokenA
   })
   return { doc, state }
 }
-const reset = () => {
+const reset = (storage = 'cookie') => {
   resetSignIn()
   resetTokenStore()
+  // these pin the oidc/redirect flows over the (deprecated) cookie layout; the bff ones run on the default, memory
+  if (storage) configureTokenStore({ storage })
   localStorage.clear()
   sessionStorage.clear()
 }
@@ -106,6 +108,21 @@ test('one oidc provider, no session: straight to the authorize endpoint (no choo
   assert.equal(url.searchParams.get('state'), pending.state)
   assert.equal(url.searchParams.get('code_challenge'), createHash('sha256').update(pending.codeVerifier).digest('base64url'))
   assert.equal(pending.returnTo, 'https://app.example/orders?page=2')
+})
+
+test('loginOnStart signs in at load past a left-over token that expired; one still valid is a session', async () => {
+  reset(null)
+  const jwt = (exp) => 'h.' + Buffer.from(JSON.stringify({ sub: 'old', exp })).toString('base64url') + '.s'
+  localStorage.setItem('__mateu_auth_token', jwt(999)) // < now (1 000 000 ms)
+  const { doc, state } = page({ providers: [acme] })
+  assert.equal(await bootSignIn('', doc), false)
+  assert.equal(state.assigned.length, 1)
+  assert.equal(localStorage.getItem('__mateu_auth_token'), null)
+  reset(null)
+  localStorage.setItem('__mateu_auth_token', jwt(5000))
+  const again = page({ providers: [acme] })
+  assert.equal(await bootSignIn('', again.doc), true)
+  assert.equal(again.state.assigned.length, 0)
 })
 
 test('the callback: token stored where storedToken reads it, URL back on the route', async () => {
@@ -289,6 +306,77 @@ test('user menu: AppDto.user reaches the shell and its projection (Sign out insi
 test('user menu: its label in the six chrome languages', () => {
   const expected = { en: 'Account: Ana', es: 'Cuenta: Ana', fr: 'Compte : Ana', de: 'Konto: Ana', pt: 'Conta: Ana', it: 'Account: Ana' }
   for (const lang of FULL_LANGUAGES) assert.equal(chromeText('userMenuOf', { name: 'Ana' }, lang), expected[lang])
+})
+
+// ── bff providers: the server keeps the refresh token behind an HttpOnly cookie (signInFlow.ts twin) ──
+const sso = { id: 'sso', type: 'bff', label: 'Company SSO', url: '/mateu/auth/bff/sso/login' }
+const bffPage = (auth, { href = 'https://app.example/orders?page=2', refresh = () => json({ accessToken: 'bff-1', expiresIn: 300, provider: 'sso' }), choose } = {}) => {
+  const { doc } = makeDom()
+  const meta = doc.createElement('meta')
+  meta.setAttribute('name', 'mateu-auth')
+  meta.setAttribute('content', JSON.stringify(auth))
+  doc.head.appendChild(meta)
+  const state = { href, assigned: [], replaced: [], calls: [] }
+  setSignInEnv({
+    href: () => state.href,
+    assign: (url) => state.assigned.push(url),
+    replaceUrl: (url) => { state.replaced.push(url); state.href = new URL(url, state.href).href },
+    fetch: async (url, init) => {
+      state.calls.push({ url, init })
+      if (url === 'https://app.example/mateu/auth/bff/refresh') return refresh()
+      if (url === 'https://app.example/mateu/auth/bff/logout') return json({ endSessionUrl: 'https://idp.example/logout?x=1' })
+      return json({}, 404)
+    },
+    now: () => 1000000,
+    choose: choose || (async () => null),
+  })
+  return { doc, state }
+}
+
+test('bff: endpoints derive from the login url, same origin only', () => {
+  assert.equal(bffEndpointOf(sso, 'refresh', 'https://app.example/x'), 'https://app.example/mateu/auth/bff/refresh')
+  assert.equal(bffEndpointOf({ url: '/console/mateu/auth/bff/sso/login' }, 'logout', 'https://app.example/console/'), 'https://app.example/console/mateu/auth/bff/logout')
+  assert.equal(bffEndpointOf({ url: 'https://evil.example/mateu/auth/bff/sso/login' }, 'refresh', 'https://app.example/'), undefined)
+  assert.equal(new URL(bffLoginUrlOf(sso, 'https://app.example/o?p=1')).searchParams.get('returnTo'), 'https://app.example/o?p=1')
+})
+
+test('bff: boot asks the server for a token with the cookie and keeps it only in memory', async () => {
+  reset(null)
+  const { doc, state } = bffPage({ providers: [sso] })
+  assert.equal(await bootSignIn('', doc), true)
+  assert.equal(storedSignInToken(), 'bff-1')
+  assert.equal(state.calls[0].init.method, 'POST')
+  assert.equal(state.calls[0].init.credentials, 'include')
+  assert.equal(state.calls[0].init.headers['X-Mateu-Bff'], '1')
+  assert.ok(!JSON.stringify([...localStorage.map.values(), ...sessionStorage.map.values()]).includes('bff-1'))
+  assert.equal(readSignInSession().kind, 'bff')
+  assert.equal(state.assigned.length, 0)
+})
+
+test('bff: no session → straight to the server login with returnTo; an error coming back → the chooser', async () => {
+  reset(null)
+  const first = bffPage({ providers: [sso] }, { refresh: () => json({}, 401) })
+  assert.equal(await bootSignIn('', first.doc), false)
+  const url = new URL(first.state.assigned[0])
+  assert.equal(url.pathname, '/mateu/auth/bff/sso/login')
+  assert.equal(url.searchParams.get('returnTo'), 'https://app.example/orders?page=2')
+  reset(null)
+  const shown = []
+  const back = bffPage({ providers: [sso] }, { href: 'https://app.example/orders?mateu_auth_error=access_denied', choose: async (o) => { shown.push(o); return null } })
+  assert.equal(await bootSignIn('', back.doc), false)
+  assert.equal(shown.length, 1)
+  assert.equal(back.state.href, 'https://app.example/orders')
+  assert.equal(back.state.assigned.length, 0)
+})
+
+test('bff: sign-out posts to the server and follows the end-session url it returns', async () => {
+  reset(null)
+  const { doc, state } = bffPage({ providers: [sso] })
+  assert.equal(await bootSignIn('', doc), true)
+  await signOut()
+  assert.equal(state.calls.at(-1).url, 'https://app.example/mateu/auth/bff/logout')
+  assert.equal(storedSignInToken(), null)
+  assert.equal(state.assigned.at(-1), 'https://idp.example/logout?x=1')
 })
 
 for (const { name, fn } of queue) {

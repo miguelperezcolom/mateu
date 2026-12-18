@@ -1,5 +1,5 @@
 {
-  "description": "Sign-in providers on the CLIENT: a UI's `auth` block (the manifest's, or the web page's mateu-auth meta) and a platform -> the providers that platform offers, in order, and whether it goes straight to one (direct), asks (chooser) or signs in nowhere (none). Native apps (mobile, desktop) offer only `oidc` providers listing their platform: a `redirect` provider ends in a browser cookie, never a token the app could send. Without `providers`, the legacy single keys (issuer/clientId) are provider `default`, for the native apps only. An oidc provider without issuer or clientId is skipped; a duplicate id keeps the first. Run by React Native (src/core/signInFlow.conformance.test.ts) and the IntelliJ/desktop plugin (SignInFlowConformanceTest).",
+  "description": "Sign-in providers on the CLIENT: a UI's `auth` block (the manifest's, or the web page's mateu-auth meta) and a platform -> the providers that platform offers, in order, and whether it goes straight to one (direct), asks (chooser) or signs in nowhere (none). Native apps (mobile, desktop) offer only `oidc` providers listing their platform: a `redirect` or `bff` provider ends in a browser cookie, never a token the app could send. Without `providers`, the legacy single keys (issuer/clientId) are provider `default`, for the native apps only. An oidc provider without issuer or clientId is skipped; a duplicate id keeps the first. Run by React Native (src/core/signInFlow.conformance.test.ts) and the IntelliJ/desktop plugin (SignInFlowConformanceTest).",
   "cases": [
     {
       "name": "no auth block",
@@ -51,6 +51,17 @@
       },
       "platform": "desktop",
       "expect": { "providers": [], "mode": "none" }
+    },
+    {
+      "name": "a bff provider (an HttpOnly cookie of the web origin) is never offered natively",
+      "auth": {
+        "providers": [
+          { "id": "sso", "type": "bff", "url": "/mateu/auth/bff/sso/login", "platforms": ["web", "mobile", "desktop"] },
+          { "id": "acme", "type": "oidc", "issuer": "https://id.acme.com/realms/acme", "clientId": "mateu-mobile" }
+        ]
+      },
+      "platform": "mobile",
+      "expect": { "providers": ["acme"], "mode": "direct" }
     },
     {
       "name": "several oidc providers: chooser, in the declared order",

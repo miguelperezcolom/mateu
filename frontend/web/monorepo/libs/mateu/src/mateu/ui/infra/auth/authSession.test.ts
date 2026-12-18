@@ -11,6 +11,8 @@ const session = {
 
 beforeEach(() => {
     resetAuthTokenConfig()
+    // these pin the split record of the (deprecated) cookie storage; memory, the default, keeps it all in memory
+    configureAuthToken({ storage: 'cookie' })
     resetAuthSessionMemory()
     localStorage.clear()
     sessionStorage.clear()
@@ -50,7 +52,7 @@ describe('the built-in sign-in session record', () => {
         expect(readAuthSession()?.refreshToken).toBeUndefined()
     })
 
-    it('with a configured storage both halves live there; memory keeps them in memory', () => {
+    it('with a configured storage both halves live there; memory keeps the secrets in memory', () => {
         configureAuthToken({ storage: 'sessionStorage' })
         writeAuthSession(session)
         expect(localStorage.getItem(AUTH_SESSION_KEY)).toBeNull()
@@ -61,7 +63,11 @@ describe('the built-in sign-in session record', () => {
 
         configureAuthToken({ storage: 'memory' })
         writeAuthSession(session)
-        expect(localStorage.length + sessionStorage.length).toBe(0)
+        // only the non-secret descriptor, per tab (it must survive the trip to a redirect/bff login)
+        expect(localStorage.length).toBe(0)
+        expect(sessionStorage.getItem(AUTH_SESSION_SECRETS_KEY)).toBeNull()
+        expect(sessionStorage.getItem(AUTH_SESSION_KEY)).not.toContain('refresh-1')
+        expect(sessionStorage.getItem(AUTH_SESSION_KEY)).not.toContain('id-1')
         expect(readAuthSession()).toEqual(session)
         expect(localStorage.getItem(AUTH_TOKEN_KEY)).toBeNull()
     })
