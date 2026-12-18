@@ -1,0 +1,83 @@
+# matrix-group: Page templates
+# matrix-task: tpl-advanced-create-edit-anchor
+# Redwood's Advanced create and edit page (ux-patterns/advanced-create-and-edit.md): a transactional
+# page for an object with many attributes — a room's setup — in SECTIONS (Card + mateu-section)
+# with the vertical anchor navigator beside them; the header's toolbar is Cancel + the primary
+# action. The variant with a `detail` slot instead of the navigator: tpl-advanced-create-edit-detail.
+type: Form
+title: Advanced create and edit
+subtitle: New room — every attribute the booking engine and housekeeping need
+toolbar:
+  - {type: Button, actionId: cancel-new, label: Cancel, actionable: {type: RouteLink, route: tpl-collection-detail}}
+  - {type: Button, actionId: create, label: Create room, buttonStyle: primary}
+template:
+  type: AdvancedCreateEditPage
+content:
+  - type: VerticalLayout
+    horizontalAlignment: STRETCH
+    content:
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Identity}
+        content:
+          type: FormLayout
+          maxColumns: 2
+          content:
+            - {type: FormField, id: number, label: Room number, required: true, autofocus: true, placeholder: "e.g. 501"}
+            - {type: FormField, id: floor, label: Floor, dataType: integer, required: true, min: 0, max: 5}
+            - {type: FormField, id: name, label: Marketing name, colspan: 2, placeholder: "e.g. Presidential suite «Sultana»"}
+            - {type: FormField, id: type, label: Type, stereotype: select, required: true, options: [{value: SINGLE, label: Single}, {value: DOUBLE, label: Double}, {value: JUNIOR, label: Junior suite}, {value: SUITE, label: Suite}, {value: FAMILY, label: Family}]}
+            - {type: FormField, id: view, label: View, stereotype: radio, options: [{value: SEA, label: Sea}, {value: GARDEN, label: Garden}, {value: CITY, label: City}, {value: POOL, label: Pool}]}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Capacity and beds}
+        content:
+          type: FormLayout
+          maxColumns: 3
+          content:
+            - {type: FormField, id: adults, label: Max adults, dataType: integer, initialValue: 2}
+            - {type: FormField, id: children, label: Max children, dataType: integer, initialValue: 1}
+            - {type: FormField, id: size, label: Size (m²), dataType: number}
+            - {type: FormField, id: beds, label: Beds, stereotype: multiSelect, colspan: 3, options: [{value: KING, label: King}, {value: QUEEN, label: Queen}, {value: TWIN, label: Twin}, {value: SOFA, label: Sofa bed}, {value: CRIB, label: Crib}]}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Rates}
+        content:
+          type: FormLayout
+          maxColumns: 2
+          content:
+            - {type: FormField, id: rackRate, label: Rack rate (EUR/night), dataType: money, required: true}
+            - {type: FormField, id: weekendSupplement, label: Weekend supplement (EUR), dataType: money}
+            - {type: FormField, id: sellable, label: Sellable online, dataType: bool, stereotype: toggle}
+            - {type: FormField, id: minStay, label: Minimum stay (nights), dataType: integer}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Amenities}
+        content:
+          type: FormLayout
+          maxColumns: 1
+          content:
+            - {type: FormField, id: amenities, label: Amenities, stereotype: multiSelect, options: [{value: TERRACE, label: Terrace}, {value: BATH, label: Bathtub}, {value: COFFEE, label: Nespresso}, {value: MINIBAR, label: Minibar}, {value: SAFE, label: Safe}]}
+            - {type: FormField, id: description, label: Description for the website, stereotype: richText}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: "Translations — الترجمات — 翻译"}
+        content:
+          type: FormLayout
+          maxColumns: 1
+          content:
+            - {type: FormField, id: nameAr, label: "الاسم بالعربية", placeholder: "جناح السلطانة"}
+            - {type: FormField, id: nameZh, label: "中文名称", placeholder: "苏丹娜套房"}
+            - {type: FormField, id: nameDe, label: Name (Deutsch), placeholder: "Präsidentensuitemitmeerblickundprivatterrasse"}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Housekeeping}
+        content:
+          type: FormLayout
+          maxColumns: 2
+          content:
+            - {type: FormField, id: cleaningMinutes, label: Cleaning time (minutes), dataType: integer, initialValue: 35}
+            - {type: FormField, id: section, label: Housekeeping section, stereotype: select, options: [{value: A, label: Section A (floors 1–2)}, {value: B, label: Section B (floors 3–5)}]}
+            - {type: FormField, id: notes, label: Notes, stereotype: textarea, colspan: 2}
+actions:
+  - {id: create, validationRequired: true, steps: [{type: Navigate, route: tpl-collection-detail-selected}]}

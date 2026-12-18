@@ -1,0 +1,46 @@
+# matrix-group: Display
+# ProgressBar: indeterminate, determinate values (0, 25, 50, 100), min/max, value bound from state (valueKey),
+# text label, themes, width via style, out-of-range values, long texts, many bars.
+# matrix-state: {"upload": 0.65}
+type: Form
+title: Progress bar
+content:
+  - {type: Text, text: "Indeterminate (no value)", container: h3}
+  - {type: ProgressBar}
+  - {type: ProgressBar, indeterminate: true, style: "width: 100%;"}
+  - {type: Text, text: "Determinate values 0 / 0.25 / 0.5 / 1 (default min 0, max 1)", container: h3}
+  - {type: ProgressBar, value: 0}
+  - {type: ProgressBar, value: 0.25}
+  - {type: ProgressBar, value: 0.5}
+  - {type: ProgressBar, value: 1}
+  - {type: Text, text: "min 0, max 200, value 50 (25%)", container: h3}
+  - {type: ProgressBar, min: 0, max: 200, value: 50}
+  - {type: Text, text: "valueKey bound to state (upload = 0.65)", container: h3}
+  - {type: ProgressBar, valueKey: upload}
+  - {type: Text, text: "With text", container: h3}
+  - {type: ProgressBar, value: 0.4, text: "Uploading… 40%"}
+  - {type: Text, text: "Themes: success / error / contrast", container: h3}
+  - {type: ProgressBar, value: 0.7, theme: success}
+  - {type: ProgressBar, value: 0.7, theme: error}
+  - {type: ProgressBar, value: 0.7, theme: contrast}
+  - {type: Text, text: "Width via style (10rem)", container: h3}
+  - {type: ProgressBar, value: 0.5, style: "width: 10rem;"}
+  - {type: Text, text: "Out of range (value -1 and 5 with max 1)", container: h3}
+  - {type: ProgressBar, value: -1}
+  - {type: ProgressBar, value: 5}
+  - {type: Text, text: "Long texts", container: h3}
+  - {type: ProgressBar, value: 0.3, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+  - {type: ProgressBar, value: 0.6, text: "A deliberately long progress label sentence that keeps going well past the width of a phone screen"}
+  - {type: ProgressBar, value: 0.8, text: "جارٍ التحميل… ٨٠٪"}
+  - {type: ProgressBar, value: 0.9, text: "正在上传… 90%"}
+  - {type: Text, text: "Many bars (10)", container: h3}
+  - {type: ProgressBar, value: 0.05}
+  - {type: ProgressBar, value: 0.15}
+  - {type: ProgressBar, value: 0.25}
+  - {type: ProgressBar, value: 0.35}
+  - {type: ProgressBar, value: 0.45}
+  - {type: ProgressBar, value: 0.55}
+  - {type: ProgressBar, value: 0.65}
+  - {type: ProgressBar, value: 0.75}
+  - {type: ProgressBar, value: 0.85}
+  - {type: ProgressBar, value: 0.95}

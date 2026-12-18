@@ -1,0 +1,79 @@
+# matrix-group: Display
+# Avatar: initials from name, abbreviation override, image (data URI), sized via style, empty; AvatarGroup with overflow;
+# long / RTL / CJK names; many avatars.
+type: Form
+title: Avatar
+content:
+  - {type: Text, text: "Name only (initials generated)", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Avatar, name: Miguel Pérez}
+      - {type: Avatar, name: Ada Lovelace}
+      - {type: Avatar, name: Grace}
+  - {type: Text, text: "abbreviation override", container: h3}
+  - {type: HorizontalLayout, content: [{type: Avatar, name: Miguel Pérez, abbreviation: MP}, {type: Avatar, name: Antònia Galmés, abbreviation: XYZ}]}
+  - {type: Text, text: "image (data URI)", container: h3}
+  - {type: HorizontalLayout, content: [{type: Avatar, name: Ada Lovelace, image: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIGZpbGw9IiNhYTMzNjYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPkFMPC90ZXh0Pjwvc3ZnPg=="}, {type: Avatar, image: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIGZpbGw9IiNhYTMzNjYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPkFMPC90ZXh0Pjwvc3ZnPg=="}]}
+  - {type: Text, text: "Sized via style (64px)", container: h3}
+  - {type: Avatar, name: Big Avatar, style: "width: 64px; height: 64px;"}
+  - {type: Text, text: "AvatarGroup (maxItemsVisible: 3 of 6)", container: h3}
+  - type: AvatarGroup
+    maxItemsVisible: 3
+    avatars:
+      - {type: Avatar, name: Mateu Pérez}
+      - {type: Avatar, name: Antònia Galmés}
+      - {type: Avatar, name: Miguel Pérez}
+      - {type: Avatar, name: Grace Hopper}
+      - {type: Avatar, name: Alan Turing}
+      - {type: Avatar, name: Ada Lovelace}
+  - {type: Text, text: "AvatarGroup without a limit", container: h3}
+  - type: AvatarGroup
+    avatars:
+      - {type: Avatar, name: Mateu Pérez}
+      - {type: Avatar, name: Antònia Galmés, image: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIGZpbGw9IiNhYTMzNjYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPkFMPC90ZXh0Pjwvc3ZnPg=="}
+      - {type: Avatar, name: Miguel Pérez, abbreviation: MP}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: HorizontalLayout, content: [{type: Avatar}, {type: Avatar, name: ""}, {type: Avatar, name: "", abbreviation: ""}]}
+  - {type: AvatarGroup, avatars: []}
+  - {type: Text, text: "Long / RTL / CJK names", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Avatar, name: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {type: Avatar, name: "Pablo Diego José Francisco de Paula Juan Nepomuceno María de los Remedios Cipriano de la Santísima Trinidad Ruiz y Picasso"}
+      - {type: Avatar, name: "محمد عبد الله"}
+      - {type: Avatar, name: "王小明"}
+      - {type: Avatar, name: "山田 太郎"}
+  - {type: Text, text: "Many avatars (30, wrapping)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Avatar, name: "User 1 Person"}
+      - {type: Avatar, name: "User 2 Person"}
+      - {type: Avatar, name: "User 3 Person"}
+      - {type: Avatar, name: "User 4 Person"}
+      - {type: Avatar, name: "User 5 Person"}
+      - {type: Avatar, name: "User 6 Person"}
+      - {type: Avatar, name: "User 7 Person"}
+      - {type: Avatar, name: "User 8 Person"}
+      - {type: Avatar, name: "User 9 Person"}
+      - {type: Avatar, name: "User 10 Person"}
+      - {type: Avatar, name: "User 11 Person"}
+      - {type: Avatar, name: "User 12 Person"}
+      - {type: Avatar, name: "User 13 Person"}
+      - {type: Avatar, name: "User 14 Person"}
+      - {type: Avatar, name: "User 15 Person"}
+      - {type: Avatar, name: "User 16 Person"}
+      - {type: Avatar, name: "User 17 Person"}
+      - {type: Avatar, name: "User 18 Person"}
+      - {type: Avatar, name: "User 19 Person"}
+      - {type: Avatar, name: "User 20 Person"}
+      - {type: Avatar, name: "User 21 Person"}
+      - {type: Avatar, name: "User 22 Person"}
+      - {type: Avatar, name: "User 23 Person"}
+      - {type: Avatar, name: "User 24 Person"}
+      - {type: Avatar, name: "User 25 Person"}
+      - {type: Avatar, name: "User 26 Person"}
+      - {type: Avatar, name: "User 27 Person"}
+      - {type: Avatar, name: "User 28 Person"}
+      - {type: Avatar, name: "User 29 Person"}
+      - {type: Avatar, name: "User 30 Person"}

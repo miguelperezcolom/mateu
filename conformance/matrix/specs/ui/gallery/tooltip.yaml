@@ -1,0 +1,38 @@
+# matrix-group: Overlays
+# Tooltip: a text shown on hover over the wrapped component. Wrapping a Button, a disabled Button,
+# a Badge, a Text, an Icon, an icon-only Button, a FormField; empty text; long texts.
+# matrix-task: open-overlay  — hover (and keyboard-focus) the "Hover for a tooltip" button: the
+#   text "Saves the booking" must appear.
+type: Form
+title: Tooltip
+content:
+  - {type: Text, text: "Wrapped components", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Tooltip, text: "Saves the booking", wrapped: {type: Button, label: Hover for a tooltip, actionId: clicked}}
+      - {type: Tooltip, text: "Disabled: you need the approver role", wrapped: {type: Button, label: Disabled button, disabled: true, actionId: clicked}}
+      - {type: Tooltip, text: "Edit", wrapped: {type: Button, iconOnLeft: "vaadin:edit", actionId: clicked}}
+      - {type: Tooltip, text: "Three new messages", wrapped: {type: Badge, text: "3", color: error, pill: true}}
+      - {type: Tooltip, text: "A tooltip on plain text", wrapped: {type: Text, text: "Plain text"}}
+      - {type: Tooltip, text: "Information", wrapped: {type: Icon, icon: InfoCircle}}
+  - type: FormLayout
+    content:
+      - {type: Tooltip, text: "The guest's name as on the passport", wrapped: {type: FormField, id: guest, label: Field wrapped in a tooltip}}
+  - {type: Text, text: "Edge cases", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Tooltip, text: "", wrapped: {type: Button, label: Empty tooltip text, actionId: clicked}}
+      - {type: Tooltip, wrapped: {type: Button, label: No tooltip text, actionId: clicked}}
+      - {type: Tooltip, text: "Styled", style: "outline: 1px dashed #94a3b8;", cssClasses: gallery-tooltip, wrapped: {type: Button, label: Styled tooltip wrapper, actionId: clicked}}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Tooltip, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", wrapped: {type: Button, label: Long word, actionId: clicked}}
+      - {type: Tooltip, text: "This is a deliberately long sentence inside a tooltip that keeps going well past any reasonable width so that wrapping and truncation become visible at a glance.", wrapped: {type: Button, label: Long sentence, actionId: clicked}}
+      - {type: Tooltip, text: "مرحبا بالعالم، هذا تلميح باللغة العربية", wrapped: {type: Button, label: "عربي", actionId: clicked}}
+      - {type: Tooltip, text: "这是一个工具提示 · ツールチップ · 툴팁", wrapped: {type: Button, label: "中文", actionId: clicked}}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-tooltip-clicked}]}

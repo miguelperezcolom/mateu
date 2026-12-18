@@ -1,0 +1,79 @@
+# matrix-group: Forms and fields
+# Subform: a Form nested in a Form's content — its own title, toolbar, buttons and fields; nested in
+# a FormSection and in a Card; two levels deep; an empty one; a required field validated by the
+# subform's own button; long texts.
+# matrix-task: validation  — click the subform's "Confirm (validates)" with "Street" empty: Street
+#   must show its required error.
+type: Form
+title: Subform
+toolbar:
+  - {type: Button, label: Save page, buttonStyle: primary, actionId: clicked}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: name, label: Name, initialValue: Ada Lovelace}
+      - {type: FormField, id: age, label: Age, dataType: integer, initialValue: 36}
+  - {type: Text, text: "Subform with toolbar (address)", container: h3}
+  - type: Form
+    id: addressSubform
+    title: Address
+    subtitle: A nested form with its own toolbar
+    toolbar:
+      - {type: Button, label: Save address, actionId: clicked}
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: street, label: Street, required: true, placeholder: "Calle Mayor 1"}
+          - {type: FormField, id: city, label: City, initialValue: Palma}
+          - {type: FormField, id: zip, label: Zip, description: "5 digits"}
+    buttons:
+      - {type: Button, label: Confirm (validates), buttonStyle: primary, actionId: validate}
+  - {type: Text, text: "Subform inside a FormSection, with buttons (preferences)", container: h3}
+  - type: FormSection
+    title: Preferences
+    content:
+      - type: Form
+        id: prefsSubform
+        title: Preferences
+        content:
+          - type: FormLayout
+            content:
+              - {type: FormField, id: sex, label: Sex, stereotype: radio, options: [{value: F, label: Female}, {value: M, label: Male}, {value: X, label: Other}]}
+              - {type: FormField, id: religion, label: Religion, stereotype: select, options: [{value: none, label: None}, {value: other, label: Other}]}
+              - {type: FormField, id: newsletter, label: Newsletter, dataType: bool, stereotype: toggle}
+        buttons:
+          - {type: Button, label: Confirm preferences, actionId: clicked}
+  - {type: Text, text: "Read-only subform without header (noHeader)", container: h3}
+  - type: Form
+    noHeader: true
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: roA, label: Read-only A, readOnly: true, initialValue: Locked value}
+          - {type: FormField, id: roB, label: Read-only B, readOnly: true, initialValue: Another locked value}
+  - {type: Text, text: "Two levels deep", container: h3}
+  - type: Form
+    title: Level 1
+    content:
+      - {type: FormLayout, content: [{type: FormField, id: lvl1, label: Level 1 field}]}
+      - type: Form
+        title: Level 2
+        toolbar:
+          - {type: Button, label: Level 2 action, actionId: clicked}
+        content:
+          - {type: FormLayout, content: [{type: FormField, id: lvl2, label: Level 2 field}]}
+  - {type: Text, text: "Empty subform", container: h3}
+  - {type: Form, title: Empty subform, content: []}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: Form
+    title: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"
+    subtitle: "This is a deliberately long subtitle that keeps going well past the width of the subform so wrapping becomes visible — مرحبا بالعالم — 这是中文。"
+    toolbar:
+      - {type: Button, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", actionId: clicked}
+    content:
+      - {type: FormLayout, content: [{type: FormField, id: longSub, label: "عنوان الحقل باللغة العربية", placeholder: "这是一个占位符文本"}]}
+buttons:
+  - {type: Button, label: Page button, actionId: clicked}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-subform-clicked}]}
+  - {id: validate, validationRequired: true, steps: [{type: Emit, event: gallery-subform-validated}]}

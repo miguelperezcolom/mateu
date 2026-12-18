@@ -1,0 +1,122 @@
+# matrix-group: Layouts
+# TabLayout: horizontal/vertical, every variant, badges, shortcuts, active, lazy tab, groupRelationship, adaptable,
+# empty (no tabs / tab without content), long labels, many tabs (12).
+type: Form
+title: Tab layout
+content:
+  - {type: Text, text: "Default (second tab active)", container: h3}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: General, content: {type: Text, text: General content}}
+      - {type: Tab, label: Settings, active: true, content: {type: Text, text: Settings content (active)}}
+      - {type: Tab, label: Advanced, content: {type: Text, text: Advanced content}}
+  - {type: Text, text: "orientation: vertical", container: h3}
+  - type: TabLayout
+    orientation: vertical
+    tabs:
+      - {type: Tab, label: Profile, content: {type: FormLayout, content: [{type: FormField, id: tProfileName, label: Name}]}}
+      - {type: Tab, label: Security, content: {type: Text, text: Security content}}
+      - {type: Tab, label: Notifications, content: {type: Text, text: Notifications content}}
+  - {type: Text, text: "variant: small", container: h3}
+  - type: TabLayout
+    variant: small
+    tabs:
+      - {type: Tab, label: One, content: {type: Text, text: "small — tab one"}}
+      - {type: Tab, label: Two, content: {type: Text, text: "small — tab two"}}
+      - {type: Tab, label: Three, content: {type: Text, text: "small — tab three"}}
+  - {type: Text, text: "variant: minimal", container: h3}
+  - type: TabLayout
+    variant: minimal
+    tabs:
+      - {type: Tab, label: One, content: {type: Text, text: "minimal — tab one"}}
+      - {type: Tab, label: Two, content: {type: Text, text: "minimal — tab two"}}
+      - {type: Tab, label: Three, content: {type: Text, text: "minimal — tab three"}}
+  - {type: Text, text: "variant: centered", container: h3}
+  - type: TabLayout
+    variant: centered
+    tabs:
+      - {type: Tab, label: One, content: {type: Text, text: "centered — tab one"}}
+      - {type: Tab, label: Two, content: {type: Text, text: "centered — tab two"}}
+      - {type: Tab, label: Three, content: {type: Text, text: "centered — tab three"}}
+  - {type: Text, text: "variant: bordered", container: h3}
+  - type: TabLayout
+    variant: bordered
+    tabs:
+      - {type: Tab, label: One, content: {type: Text, text: "bordered — tab one"}}
+      - {type: Tab, label: Two, content: {type: Text, text: "bordered — tab two"}}
+      - {type: Tab, label: Three, content: {type: Text, text: "bordered — tab three"}}
+  - {type: Text, text: "variant: equalWidth", container: h3}
+  - type: TabLayout
+    variant: equalWidth
+    tabs:
+      - {type: Tab, label: One, content: {type: Text, text: "equalWidth — tab one"}}
+      - {type: Tab, label: Two, content: {type: Text, text: "equalWidth — tab two"}}
+      - {type: Tab, label: Three, content: {type: Text, text: "equalWidth — tab three"}}
+  - {type: Text, text: "Badges and shortcuts", container: h3}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: Inbox, badge: "12", shortcut: "alt+1", content: {type: Text, text: "Inbox (alt+1)"}}
+      - {type: Tab, label: Errors, badge: "3", shortcut: "alt+2", content: {type: Text, text: "Errors (alt+2)"}}
+      - {type: Tab, label: Status, badge: "New", content: {type: Text, text: Status with a text badge}}
+      - {type: Tab, label: Empty badge, badge: "", content: {type: Text, text: An empty badge string}}
+  - {type: Text, text: "Lazy tab (content drawn when opened)", container: h3}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: Eager, content: {type: Text, text: Eager content}}
+      - {type: Tab, label: Lazy, lazy: true, content: {type: Text, text: Lazy content}}
+  - {type: Text, text: "groupRelationship: sequential / simultaneous, adaptable", container: h3}
+  - type: TabLayout
+    groupRelationship: sequential
+    tabs:
+      - {type: Tab, label: Step 1, content: {type: Text, text: First step}}
+      - {type: Tab, label: Step 2, content: {type: Text, text: Second step}}
+  - type: TabLayout
+    groupRelationship: simultaneous
+    adaptable: true
+    tabs:
+      - {type: Tab, label: Pane A, content: {type: Text, text: Pane A}}
+      - {type: Tab, label: Pane B, content: {type: Text, text: Pane B}}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: TabLayout, tabs: []}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: No content}
+      - {type: Tab, label: "", content: {type: Text, text: Tab with an empty label}}
+  - {type: Text, text: "Long labels", container: h3}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}}
+      - {type: Tab, label: "A deliberately long tab label sentence", content: {type: Text, text: Long label}}
+      - {type: Tab, label: "مرحبا بالعالم", content: {type: Text, text: "هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}}
+      - {type: Tab, label: "中文标签", content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格"}}
+  - {type: Text, text: "Many tabs (12, horizontal)", container: h3}
+  - type: TabLayout
+    tabs:
+      - {type: Tab, label: Tab 1, content: {type: Text, text: Content 1}}
+      - {type: Tab, label: Tab 2, content: {type: Text, text: Content 2}}
+      - {type: Tab, label: Tab 3, content: {type: Text, text: Content 3}}
+      - {type: Tab, label: Tab 4, content: {type: Text, text: Content 4}}
+      - {type: Tab, label: Tab 5, content: {type: Text, text: Content 5}}
+      - {type: Tab, label: Tab 6, content: {type: Text, text: Content 6}}
+      - {type: Tab, label: Tab 7, content: {type: Text, text: Content 7}}
+      - {type: Tab, label: Tab 8, content: {type: Text, text: Content 8}}
+      - {type: Tab, label: Tab 9, content: {type: Text, text: Content 9}}
+      - {type: Tab, label: Tab 10, content: {type: Text, text: Content 10}}
+      - {type: Tab, label: Tab 11, content: {type: Text, text: Content 11}}
+      - {type: Tab, label: Tab 12, content: {type: Text, text: Content 12}}
+  - {type: Text, text: "Many tabs (12, vertical)", container: h3}
+  - type: TabLayout
+    orientation: vertical
+    tabs:
+      - {type: Tab, label: Tab 1, content: {type: Text, text: Vertical content 1}}
+      - {type: Tab, label: Tab 2, content: {type: Text, text: Vertical content 2}}
+      - {type: Tab, label: Tab 3, content: {type: Text, text: Vertical content 3}}
+      - {type: Tab, label: Tab 4, content: {type: Text, text: Vertical content 4}}
+      - {type: Tab, label: Tab 5, content: {type: Text, text: Vertical content 5}}
+      - {type: Tab, label: Tab 6, content: {type: Text, text: Vertical content 6}}
+      - {type: Tab, label: Tab 7, content: {type: Text, text: Vertical content 7}}
+      - {type: Tab, label: Tab 8, content: {type: Text, text: Vertical content 8}}
+      - {type: Tab, label: Tab 9, content: {type: Text, text: Vertical content 9}}
+      - {type: Tab, label: Tab 10, content: {type: Text, text: Vertical content 10}}
+      - {type: Tab, label: Tab 11, content: {type: Text, text: Vertical content 11}}
+      - {type: Tab, label: Tab 12, content: {type: Text, text: Vertical content 12}}

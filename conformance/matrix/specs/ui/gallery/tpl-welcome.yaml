@@ -1,0 +1,78 @@
+# matrix-group: Page templates
+# matrix-task: tpl-welcome-cta
+# Redwood's Welcome page (ux-patterns/welcome-page.md): the banner is the form's overline, title,
+# subtitle and toolbar (primary call to action first, then more actions than fit — Redwood folds the
+# rest into its overflow menu), the template's backgroundColor, and the tiles below are panels. One
+# tile holds an empty state, one an RTL Arabic + CJK text, one a very long unbroken word.
+type: Form
+title: Welcome page
+overline: Good morning, Front desk
+subtitle: >-
+  Hotel Miramar back office — 42 arrivals and 38 departures today, 6 rooms waiting for housekeeping
+  and 3 bookings that need a decision.
+toolbar:
+  - {type: Button, label: Check in a guest, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-guided-process}}
+  - {type: Button, label: Today's arrivals, actionable: {type: RouteLink, route: tpl-listing}}
+  - {type: Button, label: Rooms, actionable: {type: RouteLink, route: tpl-collection-detail}}
+  - {type: Button, label: Dashboard, actionable: {type: RouteLink, route: tpl-dashboard}}
+  - {type: Button, label: Search, actionable: {type: RouteLink, route: tpl-hero-search}}
+  - {type: Button, label: Night audit, actionable: {type: RouteLink, route: tpl-data-management}}
+  - {type: Button, label: Rate plans, actionable: {type: RouteLink, route: tpl-advanced-create-edit}}
+  - {type: Button, label: House rules, actionable: {type: RouteLink, route: tpl-multimedia}}
+template:
+  type: WelcomePage
+  backgroundColor: dark-pine
+content:
+  - type: DashboardLayout
+    columns: 3
+    items:
+      - type: DashboardPanel
+        title: Reservations
+        subtitle: 1,284 this season
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Text, text: "Search, filter and page through every booking; open one to change dates, rooms or the guest's requests."}
+            - {type: Button, label: Open reservations, actionable: {type: RouteLink, route: tpl-listing}}
+      - type: DashboardPanel
+        title: Rooms
+        subtitle: 120 rooms on 5 floors
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Text, text: "Housekeeping status, rates, views and the next guest of every room."}
+            - {type: Button, label: Open rooms, actionable: {type: RouteLink, route: tpl-collection-detail}}
+      - type: DashboardPanel
+        title: Guests
+        subtitle: Profiles and preferences
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Text, text: "Loyalty tier, past stays, allergies and the notes the team left."}
+            - {type: Button, label: Open a guest, actionable: {type: RouteLink, route: tpl-item-overview}}
+      - type: DashboardPanel
+        title: Group requests
+        subtitle: Nothing waiting
+        content:
+          type: EmptyState
+          icon: "📭"
+          title: No group requests
+          description: When a tour operator asks for ten rooms or more, the request lands here for a quote.
+          actionId: new-group
+          actionLabel: Quote a group
+      - type: DashboardPanel
+        title: "مرحبا بكم في فندق ميرامار"
+        subtitle: "欢迎光临米拉马尔酒店"
+        content:
+          type: VerticalLayout
+          content:
+            - {type: Text, text: "يرجى تسجيل وصول الضيوف قبل الساعة الثالثة عصرًا وتأكيد طريقة الدفع عند الوصول."}
+            - {type: Text, text: "请在下午三点前为客人办理入住手续，并在抵达时确认付款方式。"}
+      - type: DashboardPanel
+        title: Supplier
+        subtitle: Linen and laundry
+        content:
+          type: Text
+          text: "Contract with Wäschereidienstleistungsunternehmensgesellschaftmitbeschränkterhaftung renews on 1 March."
+actions:
+  - {id: new-group, steps: [{type: Navigate, route: tpl-advanced-create-edit}]}

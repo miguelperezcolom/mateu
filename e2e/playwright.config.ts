@@ -23,6 +23,19 @@ const UX_PROJECTS = UX_RENDERERS
     testMatch: ['**/ux/**/*.spec.ts', '**/renderer/**/*.spec.ts', '**/shared/yaml-actions.spec.ts'],
   }));
 
+// The conformance matrix (conformance/matrix/README.md): one project per renderer × backend,
+// `matrix-<renderer>@<backend>`, listed ONLY when MATRIX names them —
+// MATRIX="vaadin@mvc=http://localhost:8080,vaadin@python=http://localhost:18831,primer@mvc=…".
+// conformance/matrix/run.sh builds, starts and lists them for you.
+const MATRIX_PROJECTS = (process.env.MATRIX ?? '').split(',').filter(Boolean).map((entry) => {
+  const [target, url] = entry.split('=');
+  return {
+    name: `matrix-${target}`,
+    use: { ...devices['Desktop Chrome'], locale: 'en-US', baseURL: url.replace(/\/$/, '') },
+    testMatch: ['**/matrix/**/*.spec.ts'],
+  };
+});
+
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
@@ -218,5 +231,6 @@ export default defineConfig({
     // renderer. Listed under CI only for the renderer the job serves (UX_RENDERER=<id>); locally
     // all six, each URL overridable with UX_<ID>_URL.
     ...UX_PROJECTS,
+    ...MATRIX_PROJECTS,
   ],
 });

@@ -1,0 +1,84 @@
+# matrix-group: Page templates
+# matrix-state: {"id":501,"name":"Suite 501 · Sea view","type":"Presidential suite","floor":5,"size":96,"beds":"1 king + sofa bed","rate":640,"status":"Occupied","guest":"عبد الرحمن الهاشمي","checkOut":"2027-01-09","lastInspection":"2027-01-02","description":"Corner suite with a wrap-around terrace over the bay, a separate living room, a dining table for six and a marble bathroom with a soaking tub. Connects to 502 for families.","amenities":"Terrace, Nespresso, minibar, bathtub, rain shower, smart TV, safe, crib on request","_record":501}
+# matrix-task: tpl-general-overview-switch
+# Redwood's General overview page (ux-patterns/general-overview.md): the header's facts (kpis),
+# record switcher (jump to another room without going back), previous/next, back + Edit; the main
+# slot holds property sections and a related listing; `info` is the complementary panel.
+type: Form
+title: General overview
+overline: Room · ${state.type}
+subtitle: ${state.name}
+badges:
+  - {label: "${state.status}", color: warning}
+kpis:
+  - {label: Floor, value: "${state.floor}"}
+  - {label: Size, value: "${state.size} m²"}
+  - {label: Rack rate, value: "€${state.rate}"}
+  - {label: In house, value: "${state.guest}"}
+recordSwitcher:
+  label: Room
+  value: 501
+  searchable: true
+  options:
+    - {value: 501, label: Suite 501 · Sea view}
+    - {value: 502, label: Suite 502 · Sea view}
+    - {value: 104, label: Suite 104 · Pool}
+    - {value: 212, label: Double 212 · City}
+  route: tpl-general-overview
+peerNav:
+  prevLabel: Previous room
+  prevRoute: tpl-collection-detail-selected
+  nextLabel: Next room
+  nextRoute: tpl-item-overview
+toolbar:
+  - {type: Button, label: Back to rooms, actionable: {type: RouteLink, route: tpl-collection-detail}}
+  - {type: Button, label: Edit, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-advanced-create-edit}}
+template:
+  type: GeneralOverviewPage
+  info:
+    - type: Card
+      cssClasses: mateu-section
+      title: {type: Text, container: h3, text: Photograph}
+      content:
+        type: VerticalLayout
+        content:
+          - {type: Image, src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='rgb(31,78,121)'/><rect y='200' width='400' height='100' fill='rgb(222,199,150)'/><circle cx='320' cy='70' r='34' fill='rgb(255,210,90)'/><path d='M0 190 Q100 170 200 190 T400 190 V200 H0Z' fill='rgb(90,150,200)'/></svg>", alt: "Terrace of suite 501 over the bay", style: "width: 100%; aspect-ratio: 4/3; object-fit: cover"}
+          - {type: Text, text: "Terrace at sunset — photo: Housekeeping, 2 January", size: xs}
+    - type: Card
+      cssClasses: mateu-section
+      title: {type: Text, container: h3, text: Housekeeping}
+      content:
+        type: FormLayout
+        maxColumns: 1
+        content:
+          - {type: FormField, id: lastInspection, label: Last inspection, dataType: date, readOnly: true}
+          - {type: FormField, id: checkOut, label: Guest leaves, dataType: date, readOnly: true}
+content:
+  - type: VerticalLayout
+    horizontalAlignment: STRETCH
+    content:
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: The room}
+        content:
+          type: FormLayout
+          maxColumns: 3
+          content:
+            - {type: FormField, id: type, label: Type, readOnly: true}
+            - {type: FormField, id: beds, label: Beds, readOnly: true}
+            - {type: FormField, id: rate, label: Rack rate (EUR), dataType: money, readOnly: true}
+            - {type: FormField, id: description, label: About, readOnly: true, colspan: 3}
+            - {type: FormField, id: amenities, label: Amenities, readOnly: true, colspan: 3}
+      - type: Card
+        cssClasses: mateu-section
+        title: {type: Text, container: h3, text: Next bookings}
+        content:
+          type: Listing
+          pageSize: 5
+          rowsSource:
+            url: 'data:application/json,[{"ref":"BK-24056","guest":"عبد الرحمن الهاشمي","from":"2027-01-06","to":"2027-01-09"},{"ref":"BK-24311","guest":"Emma Johansson","from":"2027-01-12","to":"2027-01-15"},{"ref":"BK-24390","guest":"山田 太郎","from":"2027-01-20","to":"2027-01-27"}]'
+          columns:
+            - {type: GridColumn, id: ref, label: Booking, identifier: true}
+            - {type: GridColumn, id: guest, label: Guest}
+            - {type: GridColumn, id: from, label: Arrives, dataType: date}
+            - {type: GridColumn, id: to, label: Leaves, dataType: date}

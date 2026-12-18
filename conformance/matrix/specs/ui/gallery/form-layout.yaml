@@ -1,0 +1,113 @@
+# matrix-group: Layouts
+# FormLayout: auto-responsive, maxColumns, columnWidth, expandColumns/expandFields, labelsAside + itemLabelWidth,
+# spacings, colspan, read-only fields, empty, long labels, many fields.
+# matrix-state: {"flRo1": "Read-only value", "flRo2": 42}
+type: Form
+title: Form layout
+content:
+  - {type: Text, text: "Default", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: flName, label: Name}
+      - {type: FormField, id: flAge, label: Age, dataType: integer}
+      - {type: FormField, id: flEmail, label: Email}
+  - {type: Text, text: "autoResponsive", container: h3}
+  - type: FormLayout
+    autoResponsive: true
+    content:
+      - {type: FormField, id: arA, label: Field A}
+      - {type: FormField, id: arB, label: Field B}
+      - {type: FormField, id: arC, label: Field C}
+      - {type: FormField, id: arD, label: Field D}
+  - {type: Text, text: "maxColumns: 2", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {type: FormField, id: mcA, label: Field A}
+      - {type: FormField, id: mcB, label: Field B}
+      - {type: FormField, id: mcC, label: Field C}
+      - {type: FormField, id: mcD, label: Field D}
+  - {type: Text, text: "autoResponsive + columnWidth 10rem + maxColumns 4 + expandColumns + expandFields", container: h3}
+  - type: FormLayout
+    autoResponsive: true
+    columnWidth: 10rem
+    maxColumns: 4
+    expandColumns: true
+    expandFields: true
+    content:
+      - {type: FormField, id: ecA, label: Field A}
+      - {type: FormField, id: ecB, label: Field B}
+      - {type: FormField, id: ecC, label: Field C}
+      - {type: FormField, id: ecD, label: Field D}
+  - {type: Text, text: "labelsAside + itemLabelWidth 120px", container: h3}
+  - type: FormLayout
+    autoResponsive: true
+    labelsAside: true
+    itemLabelWidth: 120px
+    content:
+      - {type: FormField, id: laName, label: Name}
+      - {type: FormField, id: laCity, label: City}
+  - {type: Text, text: "Spacings: columnSpacing 3rem, itemRowSpacing 2rem, itemLabelSpacing 1rem (labels aside)", container: h3}
+  - type: FormLayout
+    autoResponsive: true
+    labelsAside: true
+    columnSpacing: 3rem
+    itemRowSpacing: 2rem
+    itemLabelSpacing: 1rem
+    content:
+      - {type: FormField, id: spA, label: Field A}
+      - {type: FormField, id: spB, label: Field B}
+      - {type: FormField, id: spC, label: Field C}
+  - {type: Text, text: "colspan (a field spanning 2 of 3 columns)", container: h3}
+  - type: FormLayout
+    maxColumns: 3
+    content:
+      - {type: FormField, id: csWide, label: Spans 2, colspan: 2}
+      - {type: FormField, id: csOne, label: Spans 1}
+      - {type: FormField, id: csNotes, label: Notes (spans 3), stereotype: textarea, colspan: 3}
+  - {type: Text, text: "Read-only fields (seeded values)", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: flRo1, label: Read-only text, readOnly: true}
+      - {type: FormField, id: flRo2, label: Read-only number, dataType: integer, readOnly: true}
+  - {type: Text, text: "Non-field children (Text, Badge) in the grid", container: h3}
+  - type: FormLayout
+    content:
+      - {type: Text, text: A text in a form layout}
+      - {type: Badge, text: A badge, color: success}
+      - {type: FormField, id: mxField, label: A field}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: FormLayout, content: []}
+  - {type: Text, text: "Long labels", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: llWord, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {type: FormField, id: llSentence, label: "A deliberately long label sentence that keeps going well past the width of its column and must wrap"}
+      - {type: FormField, id: llArabic, label: "الاسم الكامل للمستخدم"}
+      - {type: FormField, id: llCjk, label: "用户的完整姓名和地址"}
+  - {type: Text, text: "Long labels aside", container: h3}
+  - type: FormLayout
+    autoResponsive: true
+    labelsAside: true
+    content:
+      - {type: FormField, id: lla1, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {type: FormField, id: lla2, label: "A deliberately long label sentence placed aside its field"}
+  - {type: Text, text: "Many fields (16)", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: m01, label: Field 1}
+      - {type: FormField, id: m02, label: Field 2}
+      - {type: FormField, id: m03, label: Field 3}
+      - {type: FormField, id: m04, label: Field 4}
+      - {type: FormField, id: m05, label: Field 5}
+      - {type: FormField, id: m06, label: Field 6}
+      - {type: FormField, id: m07, label: Field 7}
+      - {type: FormField, id: m08, label: Field 8}
+      - {type: FormField, id: m09, label: Field 9}
+      - {type: FormField, id: m10, label: Field 10}
+      - {type: FormField, id: m11, label: Field 11}
+      - {type: FormField, id: m12, label: Field 12}
+      - {type: FormField, id: m13, label: Field 13}
+      - {type: FormField, id: m14, label: Field 14}
+      - {type: FormField, id: m15, label: Field 15}
+      - {type: FormField, id: m16, label: Field 16}

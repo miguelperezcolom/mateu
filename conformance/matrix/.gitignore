@@ -1,0 +1,6 @@
+# outputs of the matrix runners (conformance/matrix/README.md)
+results/
+report/
+servers/dotnet/bin/
+servers/dotnet/obj/
+__pycache__/
