@@ -13,8 +13,8 @@
     "a11y": "node a11y-audit.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
     "@axe-core/playwright": "^4.14.1",
     "axe-core": "^4.12.1"
   }
