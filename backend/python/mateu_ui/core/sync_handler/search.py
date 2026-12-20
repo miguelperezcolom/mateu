@@ -52,6 +52,7 @@ from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
 from ..validation import editable, violations
 from ..mapper.crud_modes import hidden_in_current_form
+from ..awaiting import awaited
 from ._base import MixinBase
 from ._common import (
     _by_attr,
@@ -360,9 +361,9 @@ class SearchHandlerMixin(MixinBase):
 
         if filter_criteria.accepts_criteria(crud.find):
             criteria, example = filter_criteria.extract(element, state)
-            found = crud.find(self.search_text(rq), example, pageable, criteria=criteria)
+            found = awaited(crud.find(self.search_text(rq), example, pageable, criteria=criteria))
         else:
-            found = crud.find(self.search_text(rq), state, pageable)
+            found = awaited(crud.find(self.search_text(rq), state, pageable))
         if found is not None:
             rows = _numbered(
                 [self._row_dict(item, props) for item in found.content], pageable.page, pageable.size
@@ -428,7 +429,7 @@ class SearchHandlerMixin(MixinBase):
         state = rq.component_state or {}
         return [
             item
-            for item in crud.fetch(self.search_text(rq))
+            for item in awaited(crud.fetch(self.search_text(rq)))
             if self._matches_filters(item, props, state)
         ]
 
@@ -665,11 +666,11 @@ class SearchHandlerMixin(MixinBase):
             except Exception:  # noqa: BLE001 - a record with no settable id
                 pass
             return template
-        return (crud.get(id_) if id_ is not None else None) or element()
+        return (awaited(crud.get(id_)) if id_ is not None else None) or element()
 
     @staticmethod
     def delete(crud, id_) -> str:
-        crud.delete(id_)
+        awaited(crud.delete(id_))
         # the audit trail's "on what" (never the record's values)
         observability.record_id(id_)
         return "Deleted"

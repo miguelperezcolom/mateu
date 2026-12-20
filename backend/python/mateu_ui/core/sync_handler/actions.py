@@ -31,6 +31,7 @@ from ..validation import editable
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..request_context import current_request
+from ..awaiting import awaited
 from ._base import MixinBase
 from ._common import RunActionRq
 
@@ -66,7 +67,7 @@ class ActionHandlerMixin(MixinBase):
             # the islands taking part in this save are saved first, with what they posted
             self.save_host_islands(type_, rq)
         method = fn.__get__(instance, type_)
-        result = method(*self._build_arguments(method, rq))
+        result = awaited(method(*self._build_arguments(method, rq)))
         if result is instance:
             # returning the view itself re-renders it in place with its new state (Java's
             # `return this`)
@@ -145,7 +146,7 @@ class ActionHandlerMixin(MixinBase):
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
             self.save_host_islands(type_, rq)
         method = fn.__get__(nested, nested_type)
-        result = method(*self._build_arguments(method, rq))
+        result = awaited(method(*self._build_arguments(method, rq)))
         if result is nested or result is instance:
             return self.render(type_, instance, rq, layout_override)
         if isinstance(result, (list, tuple)) and any(item is nested or item is instance for item in result):
@@ -259,7 +260,7 @@ class ActionHandlerMixin(MixinBase):
             action_guard.no_such_action(type(instance), rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, target_type, fn, rq.action_id)
         method = fn.__get__(target, target_type)
-        result = method(*self._build_arguments(method, rq))
+        result = awaited(method(*self._build_arguments(method, rq)))
         type_ = type(instance)
         if result is None or result is target or result is instance:
             return self.render(type_, instance, rq, layout_override)
@@ -357,6 +358,7 @@ class ActionHandlerMixin(MixinBase):
         return next(increments)
 
     def map_result(self, result, rq: RunActionRq | None = None) -> UIIncrement:
+        result = awaited(result)  # an ``async def`` handler's answer, on whichever path ran it
         if result is None:
             return UIIncrement.of()
         # A Document is shown or downloaded: a DownloadFile command, the bytes inline when small,

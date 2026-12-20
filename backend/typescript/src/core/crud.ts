@@ -20,7 +20,7 @@ import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, violations } from "./validation.js";
-import { rowCell } from "./values.js";
+import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
@@ -658,7 +658,9 @@ function inRange(value: unknown, t: FieldType, from: unknown, to: unknown): bool
   if (blank(from) && blank(to)) return true;
   if (value === null || value === undefined) return false;
   if (t.kind === "date" || t.kind === "dateTime") {
-    const day = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+    // the day the row SHOWS (rowCell / toWire write a Date's local day): its UTC day is the day
+    // before for a local midnight east of Greenwich, and the row fell out of its own date
+    const day = value instanceof Date ? isoDate(value) : String(value).slice(0, 10);
     if (!blank(from) && day < String(from).trim().slice(0, 10)) return false;
     if (!blank(to) && day > String(to).trim().slice(0, 10)) return false;
     return true;
