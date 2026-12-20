@@ -14,6 +14,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   every side-menu shell: `HAMBURGER_MENU` (what `AUTO` picks for a menu of more than 7 entries) and
   `RAIL` now do what `MENU_ON_LEFT` already did. On Redwood the navigator no longer covers the page
   when a phone opens the app. Wide screens are unchanged.
+- **The "There are validation errors" toast** (web renderers on `libs/mateu`) goes when the next
+  action succeeds, the corrected form is sent, the form closes or the user moves to another screen; a
+  second refusal replaces it. It used to stay above "Item saved successfully". Every other error still
+  stays until it is dismissed, and the toast is announced as before.
 
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
 
