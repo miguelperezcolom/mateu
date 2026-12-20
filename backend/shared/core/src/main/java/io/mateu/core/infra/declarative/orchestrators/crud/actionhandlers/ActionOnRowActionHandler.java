@@ -23,6 +23,8 @@ public class ActionOnRowActionHandler implements CrudOrchestratorActionHandler {
   public Object handleAction(String actionId, HttpRequest httpRequest, Crud orchestrator) {
     String methodName = actionId.substring("action-on-row-".length());
     var behaviour = orchestrator.behaviourSource();
+    // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+    httpRequest = StoredSelection.apply(orchestrator, httpRequest);
     for (Method method : getAllMethods(behaviour.getClass()).reversed()) {
       if (methodName.equals(method.getName())) {
         if (!ActionMethods.isInvocable(method, behaviour, httpRequest)) {
