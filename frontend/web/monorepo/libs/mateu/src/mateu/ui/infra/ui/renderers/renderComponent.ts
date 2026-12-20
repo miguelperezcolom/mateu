@@ -8,6 +8,10 @@ import { componentRenderer } from "@infra/ui/renderers/ComponentRenderer.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { isNodeIdStamping, stampNodeId } from "@infra/ui/renderers/nodeIdStamp.ts";
 import { guard } from "lit/directives/guard.js";
+import { installRenderErrorBoundary, isNode, nodeTypeOf, renderFailure, reportRenderFailure, saneNode } from "@infra/ui/renderers/renderSafety.ts";
+
+// what a mateu-* element throws while updating is drawn as a readable error in it (renderSafety)
+installRenderErrorBoundary()
 
 interface RoutedContainer extends LitElement {
     route: string
@@ -15,7 +19,7 @@ interface RoutedContainer extends LitElement {
 }
 
 export const renderComponentInSlot = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData, slot: string, labelAlreadyRendered: boolean | undefined): TemplateResult => {
-    component.slot = slot
+    if (isNode(component)) component.slot = slot
     return renderComponent(container, component, baseUrl, state, data, appState, appData, labelAlreadyRendered)
 }
 
@@ -86,10 +90,27 @@ export const islandDataOf = (component: Component, data: ComponentData): Compone
     return own && typeof own === 'object' ? { ...data, ...(own as ComponentData) } : { ...data }
 }
 
+/**
+ * Every node of a tree is drawn through here, which makes it the one place where a malformed node is
+ * contained (renderSafety): a missing/null/non-object node draws nothing, a node's children are made
+ * a list of nodes before its renderer iterates them, and a renderer that throws draws "Cannot display
+ * <type>" in place of its node — its siblings are drawn as usual.
+ */
 export const renderComponent = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData, labelAlreadyRendered?: boolean | undefined): TemplateResult => {
-    if (!component) {
+    if (!isNode(component)) {
         return html``;
     }
+    saneNode(component)
+    try {
+        return renderNode(container, component, baseUrl, state, data, appState, appData, labelAlreadyRendered)
+    } catch (error) {
+        const type = nodeTypeOf(component)
+        reportRenderFailure(type ?? 'a component', error)
+        return renderFailure(type, typeof component.slot === 'string' ? component.slot : undefined)
+    }
+}
+
+const renderNode = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData, labelAlreadyRendered?: boolean | undefined): TemplateResult => {
     if (component.type == ComponentType.ClientSide ) {
         const painted = componentRenderer.get()!.renderClientSideComponent(container, component as ClientSideComponent, baseUrl, state, data, appState, appData, labelAlreadyRendered)
         // the visual editor maps a canvas click back to its node through this id (editor only)

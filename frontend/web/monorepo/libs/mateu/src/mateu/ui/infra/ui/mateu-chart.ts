@@ -1,8 +1,9 @@
 import {css, html, LitElement, PropertyValues} from "lit";
-import {customElement, property, query} from 'lit/decorators.js';
+import {customElement, property, query, state} from 'lit/decorators.js';
 import type {Chart, ChartConfiguration, ChartTypeRegistry, ChartData, ChartOptions} from 'chart.js';
 import {chartAlternativeOf} from '@infra/a11y/chartAlternative.ts';
 import {chromeTextf} from '@infra/ui/chromeTexts.ts';
+import {renderFailure, reportRenderFailure} from '@infra/ui/renderers/renderSafety.ts';
 
 
 @customElement('mateu-chart')
@@ -23,12 +24,21 @@ export class MateuChart extends LitElement {
 
     private chart: Chart | undefined;
 
+    // Chart.js refused the configuration: the chart is replaced by a readable error
+    @state()
+    private failed = false
+
     protected updated(_changedProperties: PropertyValues) {
         super.updated(_changedProperties);
+        // the failure display came in: nothing to draw
+        if (_changedProperties.has('failed') && _changedProperties.size === 1) {
+            return
+        }
         if (this.chart) {
             this.chart.destroy();
             this.chart = undefined;
         }
+        this.failed = false
         if (this.data) {
             this.createChart(this.data)
         }
@@ -41,6 +51,8 @@ export class MateuChart extends LitElement {
             // @ts-ignore side-effect module (registers the date adapter on chart.js); ships no types
             import('chartjs-adapter-date-fns'),
         ])
+        // the canvas is back if a failure display was replaced
+        await this.updateComplete
         // the data may have changed (or been cleared) while the module was loading
         if (data !== this.data) {
             return
@@ -53,7 +65,13 @@ export class MateuChart extends LitElement {
             data: this.data,
             options: this.options
         }
-        this.chart = new LoadedChart(this.chartElement, config);
+        try {
+            this.chart = new LoadedChart(this.chartElement, config);
+        } catch (error) {
+            // options Chart.js refuses (an axis it cannot type…): a readable error, never an uncaught one
+            reportRenderFailure('Chart', error)
+            this.failed = true
+        }
     }
 
     private handleSlotChange() {
@@ -63,6 +81,9 @@ export class MateuChart extends LitElement {
         // WCAG 1.1.1: the canvas is an image named by the chart's title, and the numbers it draws
         // travel as a visually-hidden table next to it
         const alt = chartAlternativeOf(this.data, this.options, this.type)
+        if (this.failed) {
+            return renderFailure('Chart')
+        }
         return html`
             <div class="container">
                 <canvas id="chart" role="img" aria-label="${alt.name}"></canvas>
