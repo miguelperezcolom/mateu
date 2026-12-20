@@ -163,6 +163,28 @@ micronaut:
               url: https://idp.example.com/realms/acme/protocol/openid-connect/certs
 ```
 
+…and say who may reach Mateu's routes. Micronaut Security refuses every route no rule allows —
+**401** to an anonymous caller and **403** to a signed-in one — and Mateu's controllers carry no
+`@Secured`: with the lines above alone the app serves nothing, not even its page. An
+`intercept-url-map` (the first match wins) opens them; Mateu still applies `@EyesOnly` / `access:`
+to every call:
+
+```yaml
+micronaut:
+  security:
+    intercept-url-map:
+      - pattern: /**/mateu/v3/sync/**   # the actions: signed-in callers only
+        access: isAuthenticated()
+      - pattern: /**/mateu/v3/sse/**    # the streamed ones
+        access: isAuthenticated()
+      - pattern: /**                    # the page and its deep links, the assets, the manifest,
+        access: isAnonymous()           # the sign-in (/mateu/auth/bff/**), one-time document links
+```
+
+A UI with public screens uses `isAnonymous()` for the first two as well. The last line also opens
+any controller **of yours** that has no `@Secured` of its own (an annotation is read before the
+map): annotate them, or list their paths above it.
+
 **Helidon MP** — `helidon-microprofile-jwt-auth`, with `@LoginConfig(authMethod = "MP-JWT")` on
 your JAX-RS `Application` and `mp.jwt.verify.publickey.location` /
 `mp.jwt.verify.issuer` in `microprofile-config.properties`. Mateu hands the calls that bring
