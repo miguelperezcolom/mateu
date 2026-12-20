@@ -603,11 +603,13 @@ export class MateuField extends LitElement {
 
     fileUploaded = (e:CustomEvent) => {
         const fieldId = this.field?.fieldId??''
-        const value = this.state[fieldId] as any[]
-        value.push({
+        // A NEW list: the field may hold nothing yet (a null File[] — `.push` on it threw, and the
+        // file just uploaded never reached the form), and the state handed down is not ours to edit.
+        const held = this.state?.[fieldId]
+        const value = [...(Array.isArray(held) ? held : []), {
             id: e.detail.xhr.responseText,
             name: e.detail.file.name
-        })
+        }]
 
         this.dispatchEvent(new CustomEvent<ValueChangedDetail>('value-changed', {
             detail: {
