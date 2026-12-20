@@ -18,8 +18,9 @@
         }, {
           "metadata" : {
             "max" : 3,
-            "text" : "Account",
-            "type" : "ProgressBar"
+            "text" : "Step 1 of 2 · Account",
+            "type" : "ProgressBar",
+            "value" : 1.0
           },
           "style" : "width: 100%;",
           "type" : "ClientSide"

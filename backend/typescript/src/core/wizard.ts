@@ -93,11 +93,15 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
       style: "width: 100%;",
     });
   } else {
+    // Java's ProgressBar: the current step over every step and the result; "Step 1 of 3 · Guest" as
+    // its text (on the result step, its title alone)
+    const stepName = stepTitle(current);
+    const where = mapper.T("Step {0} of {1}").replace("{0}", String(position + 1)).replace("{1}", String(plainTotal));
     progress = client(
       meta("ProgressBar", {
-        value: resultStep ? (hasResult ? plainTotal + 1 : plainTotal) : position,
+        value: resultStep ? (hasResult ? plainTotal + 1 : plainTotal) : position + 1,
         max: hasResult ? plainTotal + 1 : plainTotal,
-        text: stepTitle(current),
+        text: resultStep ? stepName : stepName?.trim() ? `${where} · ${stepName}` : where,
       }),
       { style: "width: 100%;" },
     );

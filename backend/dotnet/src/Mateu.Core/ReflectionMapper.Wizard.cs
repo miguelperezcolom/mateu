@@ -41,16 +41,24 @@ internal sealed partial class ReflectionMapper
         var plainTotal = shownSteps.Count;
         var barMax = hasResult ? plainTotal + 1 : plainTotal;
         var resultTitle = hasResult ? wizard?.StepTitle(total) ?? $"Step {total}" : null;
+        // "Step 1 of 3 · Guest" (Java's Wizard.progressText); on the result step, its name alone.
+        string? ProgressText()
+        {
+            var stepName = wizard?.StepTitle(current);
+            if (onResult && hasResult) return stepName;
+            var step = T("Step {0} of {1}").Replace("{0}", $"{position + 1}").Replace("{1}", $"{plainTotal}");
+            return string.IsNullOrWhiteSpace(stepName) ? step : $"{step} · {stepName}";
+        }
         // [WizardProgress("steps")]: connected step bullets instead of the progress bar
         // (mirrors Java's @WizardProgress(WizardProgressStyle.STEPS)).
         var progress = progressStyle == "steps"
             ? Client(new ProgressStepsMetadataDto(shownSteps.Select(Bullet).ToList())
                 { ResultTitle = resultTitle }, "fieldId", [])
                 with { Style = "width: 100%;" }
-            // Java's ProgressBar: value = the steps already done (0 on the first one), max = every
-            // step, full on the result step; the current step's title as its text.
-            : Client(new ProgressBarMetadataDto(onResult ? barMax : position)
-                { Max = barMax, Text = wizard?.StepTitle(current) }, null, []) with { Style = "width: 100%;" };
+            // Java's ProgressBar: value = the current step (1 on the first one), max = every step
+            // and the result, full on the result step; which step of how many and its title as text.
+            : Client(new ProgressBarMetadataDto(onResult ? barMax : position + 1)
+                { Max = barMax, Text = ProgressText() }, null, []) with { Style = "width: 100%;" };
         // The current step's form: the regular section card of a form (Java's stepForm), under a
         // spacer Div.
         var card = Client(new DivMetadataDto(), null,

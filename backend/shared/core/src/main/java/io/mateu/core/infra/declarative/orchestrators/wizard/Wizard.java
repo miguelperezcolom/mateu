@@ -164,7 +164,7 @@ public abstract class Wizard
               .build());
     }
     if (!rail) {
-      content.add(progressIndicator());
+      content.add(progressIndicator(httpRequest));
     }
 
     var mode = layoutMode();
@@ -302,7 +302,7 @@ public abstract class Wizard
     return stepFields.size() > 1 ? getLabel(stepFields.get(stepFields.size() - 1)) : null;
   }
 
-  private Component progressIndicator() {
+  private Component progressIndicator(HttpRequest httpRequest) {
     if (progressStyle() == io.mateu.uidl.annotations.WizardProgressStyle.STEPS) {
       return ProgressSteps.builder()
           .steps(stepItems())
@@ -311,11 +311,26 @@ public abstract class Wizard
           .build();
     }
     return ProgressBar.builder()
-        .value(position == numberOfSteps() - 1 ? applicableSteps() : applicablePosition())
+        // the step being filled in counts: an empty bar on the first one said nothing
+        .value(applicablePosition() + 1)
         .max(applicableSteps())
-        .text(getLabel(currentStepField()))
+        .text(progressText(httpRequest))
         .style("width: 100%;")
         .build();
+  }
+
+  /** "Step 1 of 3 · Guest": which step of how many, and its name; on the result step, its name. */
+  private String progressText(HttpRequest httpRequest) {
+    var title = getLabel(currentStepField());
+    if (position == numberOfSteps() - 1) {
+      return title;
+    }
+    var step =
+        translate("Step {0} of {1}", httpRequest)
+            .replace("{0}", String.valueOf(applicablePosition() + 1))
+            // real steps only, like the step list: the result screen is none
+            .replace("{1}", String.valueOf(applicableSteps() - 1));
+    return title == null || title.isBlank() ? step : step + " · " + title;
   }
 
   /**

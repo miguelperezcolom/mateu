@@ -58,6 +58,8 @@ public final class BuiltInTexts {
               Map.entry("{0} records deleted", "{0} registros eliminados"),
               Map.entry("1 record restored", "1 registro restaurado"),
               Map.entry("{0} records restored", "{0} registros restaurados"),
+              // where a wizard is (its progress bar's text)
+              Map.entry("Step {0} of {1}", "Paso {0} de {1}"),
               // hierarchical actions: the default reasons and the server refusal
               Map.entry("Select one row", "Selecciona una fila"),
               Map.entry("Select at least one row", "Selecciona al menos una fila"),
@@ -86,6 +88,7 @@ public final class BuiltInTexts {
               Map.entry("{0} records deleted", "{0} enregistrements supprimés"),
               Map.entry("1 record restored", "1 enregistrement restauré"),
               Map.entry("{0} records restored", "{0} enregistrements restaurés"),
+              Map.entry("Step {0} of {1}", "Étape {0} sur {1}"),
               // hierarchical actions: the default reasons and the server refusal
               Map.entry("Select one row", "Sélectionnez une ligne"),
               Map.entry("Select at least one row", "Sélectionnez au moins une ligne"),
@@ -114,6 +117,7 @@ public final class BuiltInTexts {
               Map.entry("{0} records deleted", "{0} Datensätze gelöscht"),
               Map.entry("1 record restored", "1 Datensatz wiederhergestellt"),
               Map.entry("{0} records restored", "{0} Datensätze wiederhergestellt"),
+              Map.entry("Step {0} of {1}", "Schritt {0} von {1}"),
               // hierarchical actions: the default reasons and the server refusal
               Map.entry("Select one row", "Wählen Sie eine Zeile aus"),
               Map.entry("Select at least one row", "Wählen Sie mindestens eine Zeile aus"),
@@ -142,6 +146,7 @@ public final class BuiltInTexts {
               Map.entry("{0} records deleted", "{0} registros excluídos"),
               Map.entry("1 record restored", "1 registro restaurado"),
               Map.entry("{0} records restored", "{0} registros restaurados"),
+              Map.entry("Step {0} of {1}", "Etapa {0} de {1}"),
               // hierarchical actions: the default reasons and the server refusal
               Map.entry("Select one row", "Selecione uma linha"),
               Map.entry("Select at least one row", "Selecione pelo menos uma linha"),
@@ -170,6 +175,7 @@ public final class BuiltInTexts {
               Map.entry("{0} records deleted", "{0} record eliminati"),
               Map.entry("1 record restored", "1 record ripristinato"),
               Map.entry("{0} records restored", "{0} record ripristinati"),
+              Map.entry("Step {0} of {1}", "Passaggio {0} di {1}"),
               // hierarchical actions: the default reasons and the server refusal
               Map.entry("Select one row", "Seleziona una riga"),
               Map.entry("Select at least one row", "Seleziona almeno una riga"),

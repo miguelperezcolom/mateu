@@ -319,13 +319,19 @@ class WizardMapperMixin(MixinBase):
                 [],
             ).model_copy(update={"style": "width: 100%;"})
         else:
-            # Java's ProgressBar: value = the steps already done (0 on the first one), max = every
-            # step, full on the result step; the current step's title as its text.
+            # Java's ProgressBar: value = the current step (1 on the first one), max = every step and
+            # the result, full on the result step; "Step 1 of 3 · Guest" as its text (on the result
+            # step, its title alone).
+            bar_text = step_title(current)
+            if not (result_step and has_result):
+                where = (self.T("Step {0} of {1}").replace("{0}", str(position + 1))
+                         .replace("{1}", str(plain_total)))
+                bar_text = f"{where} · {bar_text}" if bar_text and bar_text.strip() else where
             progress = ClientSideComponent(
                 metadata=ProgressBarMetadata(
-                    value=(plain_total + 1 if has_result else plain_total) if result_step else position,
+                    value=(plain_total + 1 if has_result else plain_total) if result_step else position + 1,
                     max=plain_total + 1 if has_result else plain_total,
-                    text=step_title(current),
+                    text=bar_text,
                 ),
                 style="width: 100%;",
             )

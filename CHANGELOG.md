@@ -31,6 +31,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   wide as its text; the buttons under the grid say "Add row" and "Remove row" instead of a bare + and −
   with no accessible name. Redwood: the row's edit and remove icons stay on screen when the table
   scrolls sideways.
+- **A wizard's progress bar** says which step of how many: "Step 1 of 3 · Guest" (Java, .NET, Python
+  and TypeScript; every renderer). The step being filled in counts, so the first one no longer shows an
+  empty bar. On the wire only the bar's `text` and `value` change. `@WizardProgress` STEPS and RAIL are
+  unchanged.
 
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
 
