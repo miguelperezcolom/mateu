@@ -424,7 +424,7 @@ class CrudHandlerMixin(MixinBase):
             stored = []
             for id_, row in by_id.items():
                 try:
-                    found = awaited(crud.get(id_))
+                    found = crud.get(id_)
                 except (ValueError, LookupError):
                     found = None  # an id this crud rejects is a row it does not have
                 if found is None:
