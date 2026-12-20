@@ -7,6 +7,8 @@ from .. import action_enablement
 from mateu_ui.dtos import FieldActionRecord
 from .. import field_actions
 from .. import multilingual
+from .. import row_editing
+from .. import validation
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.suppliers import (
     ColspanSupplier,
@@ -305,10 +307,11 @@ class FieldMapperMixin(MixinBase):
         column count and the grid's min height while it shows. Mirrors Java's
         GridColumnBuilder.createCrudForField."""
         field_id = nested_forms.field_prefix() + camel_case(f.name)
-        # InlineEditing() on the grid field: cells edit in place, commits accumulate in the form
-        # state (the frontend's renderEditableCell form-grid path) and save with the form; it
-        # replaces the row editor.
-        inline = not read_only and f.has(InlineEditing)
+        # Cells edit in place — declared (InlineEditing()) or, with nothing declared, because the row
+        # is small (row_editing): commits accumulate in the form state (the frontend's
+        # renderEditableCell form-grid path) and save with the form; it replaces the row editor.
+        inline = not read_only and row_editing.in_place(self, f)
+        row_checks = validation.row_validations(self, row_type) if inline else []
         columns = []
         for c in view_fields(row_type):
             if not self.visible(c):
@@ -340,6 +343,8 @@ class FieldMapperMixin(MixinBase):
                     if editable else None
                 ),
                 stereotype=self.column_stereotype_of(c) or "regular",
+                align=("end" if self.column_stereotype_of(c) == "money"
+                       else "center" if c.type is bool else None),
                 caption_path=self.caption_path_of(c),
                 leading_path=self.leading_path_of(c),
                 # no fixed width → the column sizes to its content (Java's GridColumnMapper)
@@ -373,6 +378,12 @@ class FieldMapperMixin(MixinBase):
             columns=columns,
             item_id_path="_rowNumber",
             inline_editing=inline,
+            # the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
+            attributes=(
+                [PairRecord(key=row_editing.VALIDATIONS_ATTRIBUTE,
+                            value=[v.model_dump(by_alias=True) for v in row_checks])]
+                if row_checks else []
+            ),
             colspan=self._colspan_of(f, instance),
             style=style,
             slider_max=0,

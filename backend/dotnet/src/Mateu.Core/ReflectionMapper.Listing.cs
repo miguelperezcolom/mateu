@@ -856,11 +856,14 @@ internal sealed partial class ReflectionMapper
     private ClientSideComponentDto MapGridField(PropertyInfo p, Type rowType, object instance, bool readOnly)
     {
         var fieldId = PrefixedFieldId(p);
-        // [InlineEditing] on the grid property: cells edit in place, commits accumulate in the
-        // form state (the frontend's renderEditableCell form-grid path) and save with the form.
-        var inline = !readOnly && p.Find<InlineEditingAttribute>() != null;
+        // Cells edit in place — declared ([InlineEditing]) or, with nothing declared, because the row
+        // is small (RowEditing): commits accumulate in the form state (the frontend's
+        // renderEditableCell form-grid path) and save with the form.
+        var inline = !readOnly && RowEditing.InPlace(p);
         var columns = EditableProperties(rowType)
-            .Where(c => Visible(c) && !HiddenInList(c))
+            .Where(c => Visible(c) && !HiddenInList(c)
+                        // an unconditional [Hidden] column is not a column at all (as in Java and Python)
+                        && !(c.Find<HiddenAttribute>() is { } hidden && string.IsNullOrEmpty(hidden.Value)))
             .Select(c =>
             {
                 var editable = inline && c.Find<ReadOnlyAttribute>() == null;
@@ -878,6 +881,7 @@ internal sealed partial class ReflectionMapper
                     // status, else string) — the cell shows the row value as is.
                     DataType = GridColumnDataType(c),
                     Stereotype = ColumnStereotypeOf(c) ?? "regular",
+                    Align = ColumnStereotypeOf(c) == "money" ? "end" : GridColumnDataType(c) == "bool" ? "center" : null,
                     AutoWidth = true,
                     Editable = editable,
                     EditorType = editable
@@ -919,6 +923,10 @@ internal sealed partial class ReflectionMapper
             Columns = columns,
             ItemIdPath = "_rowNumber",
             InlineEditing = inline,
+            // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
+            Attributes = inline && RowValidations(rowType) is { Count: > 0 } checks
+                ? [new PairDto(RowEditing.ValidationsAttribute, checks)]
+                : [],
             OnItemSelectionActionId = onRow is not null
                 // inside a nested object the row click runs the nested object's method
                 ? FieldPrefix.Length > 0
@@ -1172,16 +1180,18 @@ internal sealed partial class ReflectionMapper
     {
         var rows = new List<Dictionary<string, object?>>();
         if (p.GetValue(instance) is System.Collections.IEnumerable items)
-            foreach (var item in items)
-            {
-                var row = new Dictionary<string, object?>();
-                // a cell the caller may not read is not in the row, and a nested object in a cell
-                // leaves out what it may not read either (GA review 2, D3)
-                foreach (var c in EditableProperties(rowType).Where(ReadableValues.MayRead))
-                    row[Naming.CamelCase(c.Name)] = CellValueOf(ReadableValues.Of(c.GetValue(item)));
-                rows.Add(row);
-            }
+            foreach (var item in items) rows.Add(GridRow(rowType, item));
         return rows;
+    }
+
+    internal static Dictionary<string, object?> GridRow(Type rowType, object item)
+    {
+        var row = new Dictionary<string, object?>();
+        // a cell the caller may not read is not in the row, and a nested object in a cell
+        // leaves out what it may not read either (GA review 2, D3)
+        foreach (var c in EditableProperties(rowType).Where(ReadableValues.MayRead))
+            row[Naming.CamelCase(c.Name)] = CellValueOf(ReadableValues.Of(c.GetValue(item)));
+        return row;
     }
 
     private static object? CellValueOf(object? value) => value switch

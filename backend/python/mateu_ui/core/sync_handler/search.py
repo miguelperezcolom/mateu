@@ -50,7 +50,7 @@ from ..reflection import methods_with, view_fields
 from .. import multilingual
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
-from ..validation import editable, violations
+from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
 from ._base import MixinBase
@@ -771,6 +771,10 @@ class SearchHandlerMixin(MixinBase):
             f"{label}: {message}"
             for label, message in violations(entity, element, fields)
             if message != "Cannot be empty"
+        ] + [
+            # the rows of the grids edited in place are this form's input too
+            broken for f in fields if mapper is not None
+            for broken in row_violations(mapper, f, getattr(entity, f.name, None))
         ]
 
 

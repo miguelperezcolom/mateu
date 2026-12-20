@@ -19,7 +19,7 @@ import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } 
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
-import { clientValidations, editable, violations } from "./validation.js";
+import { clientValidations, editable, rowViolations, violations } from "./validation.js";
 import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
@@ -1128,7 +1128,9 @@ export class CrudHandler {
         .map((f) => f.marker<string>("label") ?? humanize(f.name));
       const br = violations(entity, element, fields)
         .filter(([, msg]) => msg !== "Cannot be empty")
-        .map(([l, msg]) => `${l}: ${msg}`);
+        .map(([l, msg]) => `${l}: ${msg}`)
+        // the rows of the grids edited in place are this form's input too
+        .concat(fields.flatMap((f) => rowViolations(this.mapper, f, (entity as Json)[f.name])));
       return [miss, br];
     });
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
