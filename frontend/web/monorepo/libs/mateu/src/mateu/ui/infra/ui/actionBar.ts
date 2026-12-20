@@ -100,7 +100,8 @@ export const runActionItem = (node: ActionNode, scope: ActionScope, run: (confir
         run(false)
         return
     }
-    const texts = confirmationDialogTexts({ id: node.actionId ?? '', confirmationTexts: { message: st.confirm } } as unknown as Action)
+    const texts = confirmationDialogTexts({ id: node.actionId ?? '', confirmationTexts: { message: st.confirm } } as unknown as Action,
+        { label: node.label, color: node.color === 'error' ? 'error' : undefined })
     openConfirmDialog(texts, () => run(true), signal)
 }
 

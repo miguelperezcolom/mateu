@@ -76,7 +76,7 @@ import {getCatalogueAction} from "@infra/ui/actionCatalogue.ts";
 import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
 import {applySizing, SizableHost} from "@infra/ui/sizing.ts";
-import { confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
+import { confirmationAskedOf, confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
 import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
@@ -712,7 +712,8 @@ export class MateuComponent extends ComponentElement {
                 }
                 // an action-tree item that declared its own `confirm` already asked (actionBar.ts)
                 if (action && action.confirmationRequired && !detail._confirmed) {
-                    this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin))
+                    this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin),
+                        detail.actionId, detail.parameters)
                 } else {
                     this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin)
                 }
@@ -1034,10 +1035,12 @@ export class MateuComponent extends ComponentElement {
         crud?.search?.()
     }
 
-    callAfterConfirmation = (action: Action, callback: Function) => {
+    callAfterConfirmation = (action: Action, callback: Function, actionId: string = action.id, parameters?: Record<string, unknown>) => {
         // The modal lives in <body>: it goes away with this component (a navigation while it is
         // open), and so do its listeners.
-        openConfirmDialog(confirmationDialogTexts(action), () => callback(), this.connection.signal)
+        // The id asked for, not the declared one: a wildcard (`action-on-row-*`) names no action.
+        const asked = confirmationAskedOf(action, actionId, this.component, this.state, parameters)
+        openConfirmDialog(confirmationDialogTexts({ ...action, id: actionId }, asked), () => callback(), this.connection.signal)
     }
 
     /**

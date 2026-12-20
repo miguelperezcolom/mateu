@@ -35,6 +35,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and TypeScript; every renderer). The step being filled in counts, so the first one no longer shows an
   empty bar. On the wire only the bar's `text` and `value` change. `@WizardProgress` STEPS and RAIL are
   unchanged.
+- **Confirmations** that declare no texts say what will happen and to what, instead of "One moment,
+  please / Are you sure? / Yes / No" and "Delete the selected items?": the title and the confirm button
+  carry the action's own verb, the message names the record ("“BK-7 · Ann Lee” will be deleted. This
+  cannot be undone.") or says how many, and the other button says Cancel. The confirm button of a
+  delete, or of an action with `color = ERROR`, looks destructive (Redwood too). An action-tree item's
+  `confirm` question gets the same title and buttons. Declared texts win as before, each on its own.
+  Every renderer, six languages; nothing changes on the wire. A test that clicks "Yes" has to click the
+  action's name now.
 
 ## [3.1.1] - 2026-12-20
 

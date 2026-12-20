@@ -154,7 +154,8 @@
         "title": "",
         "message": "",
         "confirmText": "",
-        "denyText": ""
+        "denyText": "",
+        "destructive": false
       },
       "description": "el diálogo de confirmación de una acción (bridge.confirmationOf)"
     },

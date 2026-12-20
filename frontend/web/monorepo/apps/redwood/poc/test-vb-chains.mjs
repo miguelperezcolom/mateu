@@ -1165,6 +1165,19 @@ test('runMateuAction: an error message goes to the shell notification banner, no
   assert.deepEqual(ctx.$page.variables.mateuDraft, { name: 'typed' }, 'a messages-only answer keeps what the user typed')
 })
 
+test('runMateuAction: a confirmation with no texts of its own names the clicked row, and a delete is destructive', async () => {
+  const p = page('pq', 'x.Rows', 'Rows', [text('rows')], { actions: [{ id: 'action-on-row-delete', confirmationRequired: true }] })
+  answer(byRoute('/rows'), replace(p))
+  const ctx = newContext()
+  await navigate(ctx, '/rows')
+  confirmAnswer = false
+  await act(ctx, 'action-on-row-delete', { _clickedRow: { id: 7, name: 'Ann' } })
+  const asked = ctx.$page.variables.mateuConfirm
+  assert.deepEqual([asked.title, asked.message, asked.confirmText, asked.denyText, asked.destructive],
+    ['Delete', '“Ann” will be deleted. This cannot be undone.', 'Delete', 'Cancel', true])
+  confirmAnswer = true
+})
+
 test('runMateuAction: confirmationRequired asks first — No sends nothing, Yes sends it', async () => {
   const p = page('pc', 'x.Danger', 'Danger zone', [text('careful')], { actions: [
     { id: 'purge', confirmationRequired: true, confirmationTexts: { title: 'Purge?', message: 'All rows go', confirmationText: 'Purge', denialText: 'Keep' } }] })

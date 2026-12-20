@@ -56,11 +56,13 @@ test('the confirmation dialog shows the texts the @Action declares', async ({ pa
     await expect(page).toHaveURL(/\/bulk-actions\/?$/);
 });
 
-test('a bulk button declaring no texts still gets the generic dialog', async ({ page }) => {
+test('a bulk button declaring no texts asks with its own verb and names the record', async ({ page }) => {
     await selectFirstRow(page);
     await toolbarButton(page, 'Retry from failure').click();
-    await expect(page.getByText('Are you sure?')).toBeVisible();
-    await page.getByRole('button', { name: 'Yes' }).click();
+    const dialog = page.getByRole('alertdialog', { name: 'Retry from failure' });
+    await expect(dialog).toContainText('This applies to “');
+    await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Retry from failure' }).click();
     await expect(page.getByText('1 retried').first()).toBeVisible();
 });
 

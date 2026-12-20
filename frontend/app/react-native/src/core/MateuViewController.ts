@@ -22,7 +22,7 @@ import { isTimedOnLoad, PollingScheduler } from './polling.ts';
 import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
-import type { ConfirmationDialogTexts } from './actionConfirmation.ts';
+import { confirmationAskedOf, confirmationOf } from './actionConfirmation.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
 import { inboxChangeOf } from './inbox.ts';
 import { classifyFailure, describeFailure, ExternalServiceError, isIdempotentAction } from './requestPolicy.ts';
@@ -111,7 +111,7 @@ export class MateuViewController {
   private flowDepth = 0;
   private actionValidationRequired: Record<string, boolean> = {};
   private actionRowsSelectedRequired: Record<string, boolean> = {};
-  private actionConfirmation: Record<string, ConfirmationDialogTexts> = {};
+  private actionConfirmation: Record<string, Json> = {};
   /**
    * What an action sends as its state: the view's own, over what its mediator's host seeded (an
    * island's `stayId`) — the server rebuilds the mediator from it, and without it answered as if no
@@ -600,7 +600,8 @@ export class MateuViewController {
 
     // @Action(confirmationRequired): ask first, with the declared texts — same order as the web's
     // mateu-component (selection guard, validation, then the question).
-    const confirmation = this.actionConfirmation[actionId];
+    const asking = this.actionConfirmation[actionId];
+    const confirmation = asking && confirmationOf(asking, confirmationAskedOf(asking, actionId, this.view.component, this.currentComponentState, parameters), uiLocale());
     if (confirmation && !(await this.session.confirmAction(confirmation))) return false;
 
     // @Action(js = …) runs in the CLIENT and never reaches the server method. The web runs it only

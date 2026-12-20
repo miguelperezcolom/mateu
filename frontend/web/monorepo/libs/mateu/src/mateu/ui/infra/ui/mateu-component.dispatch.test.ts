@@ -171,6 +171,25 @@ describe('a claimed action', () => {
         expect(document.querySelector('[role="alertdialog"]')).toBeNull()
     })
 
+    it('an undeclared confirmation says what will happen and to which record', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'action-on-row-*', confirmationRequired: true }] }))
+        request(el, 'action-on-row-checkIn', { parameters: { _clickedRow: { id: 'BK-7', name: 'Ann', actions: [{ methodNameInCrud: 'checkIn', label: 'Check in' }] } } })
+        const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement
+        expect(dialog.querySelector('h3')!.textContent).toBe('Check in')
+        expect(dialog.textContent).toContain('“Ann”')
+        expect([...dialog.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Cancel', 'Check in'])
+        ;(dialog.querySelector('.mateu-confirm-deny') as HTMLButtonElement).click()
+
+        // several selected rows: how many
+        el.component = serverSide({ actions: [{ id: 'delete', confirmationRequired: true, rowsSelectedRequired: true }] }) as never
+        el.state = { crud_selected_items: [{ id: 1 }, { id: 2 }, { id: 3 }] }
+        await el.updateComplete
+        request(el, 'delete')
+        expect(document.querySelector('[role="alertdialog"]')!.textContent).toContain('3 records will be deleted.')
+        ;(document.querySelector('.mateu-confirm-deny') as HTMLButtonElement).click()
+        expect(sent).toHaveLength(0)
+    })
+
     it('the confirmation closes on Escape, on the backdrop, and when the component goes away', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'delete', confirmationRequired: true }] }))
         request(el, 'delete')

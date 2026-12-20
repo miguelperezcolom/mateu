@@ -3461,7 +3461,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
          title and message and the two buttons blank. Same for the selector's «Añadir». -->
     <oj-button id="mateuConfirmDeny" chroming="outlined" class="oj-sm-margin-1x-start"
       on-oj-action="[[ $listeners.mateuConfirmDeny ]]" label="[[ $variables.mateuConfirm.denyText ]]"></oj-button>
-    <oj-button id="mateuConfirmAccept" chroming="callToAction" class="oj-sm-margin-1x-start"
+    <oj-button id="mateuConfirmAccept" chroming="[[ $variables.mateuConfirm.destructive ? 'danger' : 'callToAction' ]]" class="oj-sm-margin-1x-start"
       on-oj-action="[[ $listeners.mateuConfirmAccept ]]" label="[[ $variables.mateuConfirm.confirmText ]]"></oj-button>
   </div>
 </oj-dialog>

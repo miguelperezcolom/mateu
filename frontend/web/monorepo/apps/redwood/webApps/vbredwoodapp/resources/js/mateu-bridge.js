@@ -122,10 +122,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idsFew: 'Selection: ',
       idsMany: '{n} selected items',
       // ── confirmation dialog ──
-      confirmTitle: 'One moment, please',
-      confirmMessage: 'Are you sure?',
+      confirmDeleteOne: '“{name}” will be deleted. This cannot be undone.',
+      confirmDeleteSelected: 'The selected record will be deleted. This cannot be undone.',
+      confirmDeleteMany: '{count} records will be deleted. This cannot be undone.',
+      confirmDeleteMessage: 'This cannot be undone.',
+      confirmApplyOne: 'This applies to “{name}”.',
+      confirmApplySelected: 'This applies to the selected record.',
+      confirmApplyMany: 'This applies to {count} records.',
+      confirmContinue: 'Do you want to continue?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Yes',
       confirmNo: 'No',
+      delete: 'Delete',
       // ── not found ──
       notFoundTitle: 'Not found',
       notFoundMessage: 'It may have been deleted, or the link is wrong.',
@@ -502,10 +510,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Última página',
       idsFew: 'Selección: ',
       idsMany: '{n} elementos seleccionados',
-      confirmTitle: 'Un momento, por favor',
-      confirmMessage: '¿Estás seguro?',
+      confirmDeleteOne: 'Se eliminará «{name}». No se puede deshacer.',
+      confirmDeleteSelected: 'Se eliminará el registro seleccionado. No se puede deshacer.',
+      confirmDeleteMany: 'Se eliminarán {count} registros. No se puede deshacer.',
+      confirmDeleteMessage: 'No se puede deshacer.',
+      confirmApplyOne: 'Se aplicará a «{name}».',
+      confirmApplySelected: 'Se aplicará al registro seleccionado.',
+      confirmApplyMany: 'Se aplicará a {count} registros.',
+      confirmContinue: '¿Quieres continuar?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Sí',
       confirmNo: 'No',
+      delete: 'Eliminar',
       notFoundTitle: 'No encontrado',
       notFoundMessage: 'Puede que se haya borrado o que el enlace no sea correcto.',
       goBack: 'Volver',
@@ -870,10 +886,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Dernière page',
       idsFew: 'Sélection : ',
       idsMany: '{n} éléments sélectionnés',
-      confirmTitle: 'Un instant',
-      confirmMessage: 'Êtes-vous sûr ?',
+      confirmDeleteOne: '« {name} » sera supprimé. Cette action est irréversible.',
+      confirmDeleteSelected: "L'enregistrement sélectionné sera supprimé. Cette action est irréversible.",
+      confirmDeleteMany: '{count} enregistrements seront supprimés. Cette action est irréversible.',
+      confirmDeleteMessage: 'Cette action est irréversible.',
+      confirmApplyOne: "S'applique à « {name} ».",
+      confirmApplySelected: "S'applique à l'enregistrement sélectionné.",
+      confirmApplyMany: "S'applique à {count} enregistrements.",
+      confirmContinue: 'Voulez-vous continuer ?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Oui',
       confirmNo: 'Non',
+      delete: 'Supprimer',
       notFoundTitle: 'Introuvable',
       notFoundMessage: 'Il a peut-être été supprimé, ou le lien est incorrect.',
       goBack: 'Revenir',
@@ -1246,10 +1270,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Letzte Seite',
       idsFew: 'Auswahl: ',
       idsMany: '{n} Elemente ausgewählt',
-      confirmTitle: 'Einen Moment, bitte',
-      confirmMessage: 'Sind Sie sicher?',
+      confirmDeleteOne: '„{name}“ wird gelöscht. Dies kann nicht rückgängig gemacht werden.',
+      confirmDeleteSelected: 'Der ausgewählte Datensatz wird gelöscht. Dies kann nicht rückgängig gemacht werden.',
+      confirmDeleteMany: '{count} Datensätze werden gelöscht. Dies kann nicht rückgängig gemacht werden.',
+      confirmDeleteMessage: 'Dies kann nicht rückgängig gemacht werden.',
+      confirmApplyOne: 'Dies gilt für „{name}“.',
+      confirmApplySelected: 'Dies gilt für den ausgewählten Datensatz.',
+      confirmApplyMany: 'Dies gilt für {count} Datensätze.',
+      confirmContinue: 'Möchten Sie fortfahren?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Ja',
       confirmNo: 'Nein',
+      delete: 'Löschen',
       notFoundTitle: 'Nicht gefunden',
       notFoundMessage: 'Möglicherweise wurde es gelöscht oder der Link ist falsch.',
       goBack: 'Zurück',
@@ -1622,10 +1654,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Última página',
       idsFew: 'Seleção: ',
       idsMany: '{n} itens selecionados',
-      confirmTitle: 'Um momento',
-      confirmMessage: 'Tem certeza?',
+      confirmDeleteOne: '“{name}” será excluído. Esta ação não pode ser desfeita.',
+      confirmDeleteSelected: 'O registro selecionado será excluído. Esta ação não pode ser desfeita.',
+      confirmDeleteMany: '{count} registros serão excluídos. Esta ação não pode ser desfeita.',
+      confirmDeleteMessage: 'Esta ação não pode ser desfeita.',
+      confirmApplyOne: 'Aplica-se a “{name}”.',
+      confirmApplySelected: 'Aplica-se ao registro selecionado.',
+      confirmApplyMany: 'Aplica-se a {count} registros.',
+      confirmContinue: 'Deseja continuar?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Sim',
       confirmNo: 'Não',
+      delete: 'Excluir',
       notFoundTitle: 'Não encontrado',
       notFoundMessage: 'Pode ter sido excluído, ou o link está errado.',
       goBack: 'Voltar',
@@ -1998,10 +2038,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Ultima pagina',
       idsFew: 'Selezione: ',
       idsMany: '{n} elementi selezionati',
-      confirmTitle: 'Un momento',
-      confirmMessage: 'Sei sicuro?',
+      confirmDeleteOne: "«{name}» verrà eliminato. L'operazione non può essere annullata.",
+      confirmDeleteSelected: "Il record selezionato verrà eliminato. L'operazione non può essere annullata.",
+      confirmDeleteMany: "{count} record verranno eliminati. L'operazione non può essere annullata.",
+      confirmDeleteMessage: "L'operazione non può essere annullata.",
+      confirmApplyOne: 'Si applica a «{name}».',
+      confirmApplySelected: 'Si applica al record selezionato.',
+      confirmApplyMany: 'Si applica a {count} record.',
+      confirmContinue: 'Vuoi continuare?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Sì',
       confirmNo: 'No',
+      delete: 'Elimina',
       notFoundTitle: 'Non trovato',
       notFoundMessage: 'Potrebbe essere stato eliminato, oppure il link non è corretto.',
       goBack: 'Torna indietro',
@@ -15960,6 +16008,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -17075,41 +17124,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
-  // The generic texts of the confirmation dialog, in the interface language (the document's
-  // lang, which copy.mjs sets to the browser's — like pagingLangOf): a console in Spanish doesn't
-  // ask «Yes / No».
-  function confirmationDefaultsOf(lang) {
-    const l = chromeLanguage(lang)
-    return { title: chromeText('confirmTitle', null, l), message: chromeText('confirmMessage', null, l),
-      confirmText: chromeText('confirmYes', null, l), denyText: chromeText('confirmNo', null, l) }
-  }
-
   /**
    * The confirmation dialog the action asks for before leaving (`confirmationRequired`), or null
-   * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
-   * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
+   * if it asks for none. Each text falls back on its own to the framework's (confirmation.mjs), worded
+   * from what the screen knows: the action's button, the clicked or selected rows, the record's page.
    */
-  function confirmationOf(ctx, actionId, lang, state) {
+  function confirmationOf(ctx, actionId, lang, state, parameters) {
     const action = declaredActionOf(ctx, actionId)
-    const defaults = confirmationDefaultsOf(lang)
+    const tree = ctx && ctx.tree
+    // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
+    const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
+    const st = state || (ctx && ctx.state) || {}
+    const own = bulkField ? withGridFieldSelections(st) : st
+    const asked = confirmationAskedOf(action, String(actionId || ''), tree,
+      bulkField ? { crud_selected_items: selectionOf(own, bulkField) } : own, parameters)
     if (!action || !action.confirmationRequired) {
       // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
       // without an Action entry of its own), interpolated with the state and the selected rows
-      const st = state || (ctx && ctx.state) || {}
-      // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
-      const bulkField = ctx && ctx.tree ? bulkFieldOfAction(ctx.tree, actionId) : ''
-      const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
-        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(bulkField ? withGridFieldSelections(st) : st, bulkField) }) : null
-      return question ? { ...defaults, message: question } : null
+      const question = tree ? confirmOfActionIn(tree, actionId,
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
+      return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
-    const texts = action.confirmationTexts || {}
-    const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
-    return {
-      title: pick(texts.title, defaults.title),
-      message: pick(texts.message, defaults.message),
-      confirmText: pick(texts.confirmationText, defaults.confirmText),
-      denyText: pick(texts.denialText, defaults.denyText),
-    }
+    return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  }
+
+  /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */
+  function rowConfirmationOf(reg, actionId, row, question, lang) {
+    const host = reg && reg.contexts && reg.contexts[HOST_ID]
+    return confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } },
+      confirmationAskedOf(null, actionId, host && host.tree, null, { _clickedRow: row }), lang)
+  }
+
+  /** An app HEADER action's own question (`confirm`): `label` is a menu pick's, else its button's. */
+  function headerConfirmationOf(headerActions, actionId, label, question, lang) {
+    const asked = label ? { label } : confirmationAskedOf(null, String(actionId || ''), headerActions, null)
+    return confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang)
   }
 
   // The pending answer of the confirmation dialog: the chain that launches the action awaits the
@@ -27420,7 +27469,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function actionMenuChoiceOf(items, value) {
     const v = String(value)
     for (const item of items || []) {
-      if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, confirm: item.confirm || '' } : null
+      if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, label: item.label, confirm: item.confirm || '' } : null
       if (item.hasSubmenu && v.startsWith(item.value + '.')) return actionMenuChoiceOf(item.submenu, value)
     }
     return null
@@ -27590,6 +27639,154 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     walk(root, 0)
     return found
+  }
+
+
+  // The question before an action that demands a confirmation: the title says the action, the text the
+  // record (or how many), the confirm button carries the action's verb and the other says Cancel; each
+  // text the app declares wins on its own. Port of libs/mateu confirmationTexts.ts, held to the same
+  // corpus (conformance/client/confirmation-texts.json, poc/test-conformance.mjs). Pure.
+
+
+  const isDeleteAction = (actionId) =>
+    actionId === 'delete' || actionId === 'action-on-row-delete' || actionId === 'deleteSelected'
+
+  const dictOf = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined)
+  /** A text to show as it comes: blank, or a template only the renderer's scope can resolve, is none. */
+  const plainText = (v) => (typeof v === 'string' && !v.includes('${') ? v.trim() : '')
+
+  /** The nodes of a component tree, depth first, until `visit` answers something. */
+  const findIn = (root, visit) => {
+    const seen = new Set()
+    const walk = (v, depth) => {
+      if (!v || typeof v !== 'object' || depth > 40 || seen.has(v)) return undefined
+      seen.add(v)
+      if (!Array.isArray(v)) {
+        const found = visit(v)
+        if (found !== undefined) return found
+      }
+      for (const child of Object.values(v)) {
+        const found = walk(child, depth + 1)
+        if (found !== undefined) return found
+      }
+      return undefined
+    }
+    return walk(root, 0)
+  }
+
+  const ROW_ACTION = 'action-on-row-'
+
+  /** The button (toolbar, menu item, row action, action column) that runs `actionId`: its words. */
+  const buttonOf = (root, actionId) =>
+    findIn(root, (node) => {
+      const metadata = dictOf(node['metadata'])
+      if (metadata?.['dataType'] === 'action' && ROW_ACTION + String(node['id'] ?? metadata['id'] ?? '') === actionId) {
+        const label = plainText(metadata['label'])
+        return label ? { label } : undefined
+      }
+      const id = node['actionId'] ?? (node['methodNameInCrud'] ? ROW_ACTION + String(node['methodNameInCrud']) : undefined)
+      const label = plainText(node['label'])
+      return label && (id === actionId || (id && ROW_ACTION + String(id) === actionId)) ? { label, color: node['color'] } : undefined
+    })
+
+  const ACTION_COLUMNS = ['action', 'actionGroup', 'menu']
+
+  const namingColumnsOf = (columns) => {
+    const out = columns.map(dictOf).filter(Boolean).map((c) => ({ c, m: dictOf(c['metadata']) ?? c }))
+      .filter(({ m }) => !ACTION_COLUMNS.includes(String(m['dataType'])))
+      .map(({ c, m }) => ({ id: String(m['id'] ?? c['id'] ?? ''), identifier: m['identifier'] === true,
+        text: m['dataType'] === 'string', labels: dictOf(m['valueLabels']) }))
+      .filter((c) => c.id)
+    return [...out.filter((c) => c.identifier), ...out.filter((c) => !c.identifier)]
+  }
+
+  /**
+   * What a row is called: the text of its identifier column, else of the first column that has one —
+   * followed by the next text column when that first one is only a key or a number («BK-7 · Ann»).
+   * With no columns to go by, the row's name / title / label / description, else its id.
+   */
+  const rowNameOf = (row, tree) => {
+    const named = findIn(tree, (node) => {
+      if (!Array.isArray(node['columns'])) return undefined
+      const columns = namingColumnsOf(node['columns'])
+      const textOf = (c) => {
+        const v = row[c.id]
+        if (typeof v === 'number') return String(v)
+        return typeof v === 'string' ? plainText(c.labels?.[v]) || v.trim() : ''
+      }
+      const first = columns.findIndex((c) => textOf(c))
+      if (first < 0) return undefined
+      const c = columns[first]
+      if (!c.identifier && c.id !== 'id' && typeof row[c.id] !== 'number') return textOf(c)
+      const next = columns.slice(first + 1).find((n) => n.text && typeof row[n.id] === 'string' && textOf(n))
+      return next ? textOf(c) + ' · ' + textOf(next) : textOf(c)
+    })
+    if (named) return named
+    for (const field of ['name', 'title', 'label', 'description', 'id']) {
+      const v = row[field]
+      if (typeof v === 'number') return String(v)
+      if (typeof v === 'string' && v.trim()) return v.trim()
+    }
+    return ''
+  }
+
+  /**
+   * What the screen knows of the question: what the action is called (its button in `tree`, or in the
+   * clicked row's menu) and which records it applies to — the clicked row, the selected ones when the
+   * action works on the selection, or the record whose page this is (a crud's view action). The same
+   * rules in every renderer (conformance/client/confirmation-texts.json).
+   */
+  const confirmationAskedOf = (action, actionId, tree, state, parameters) => {
+    const clicked = dictOf(parameters?.['_clickedRow'])
+    const button = buttonOf(clicked, actionId) ?? buttonOf(tree, actionId)
+    const asked = {}
+    if (button) asked.label = button.label
+    if (button?.color === 'error') asked.color = 'error'
+    const onSelection = action?.rowsSelectedRequired === true || isDeleteAction(actionId)
+    const rows = clicked ? [clicked] : onSelection ? selectionOf(state) : []
+    if (rows.length) {
+      asked.count = rows.length
+      const row = rows.length === 1 ? dictOf(rows[0]) : undefined
+      const name = row ? rowNameOf(row, tree) : ''
+      if (name) asked.name = name
+    } else if (actionId.startsWith('action-on-view-') || isDeleteAction(actionId)) {
+      const name = findIn(tree, (node) => node['type'] === 'Page' || node['type'] === 'Form'
+        ? plainText(node['title']) || undefined : undefined)
+      if (name) asked.name = name
+    }
+    return asked
+  }
+
+  /** An action id in words, for the rare action with no button on screen: `action-on-row-checkIn` → «Check in». */
+  const actionIdWords = (actionId) => {
+    const words = actionId.replace(/^action-on-(row|view)-/, '').replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').trim().toLowerCase()
+    return words.charAt(0).toUpperCase() + words.slice(1)
+  }
+
+  /** The dialog's texts: { title, message, confirmText, denyText, destructive }. */
+  function confirmationTextsOf(action, asked = {}, lang) {
+    const l = chromeLanguage(lang)
+    const say = (key, vars) => chromeText(key, vars || null, l)
+    const id = String((action && action.id) || '')
+    const isDelete = isDeleteAction(id)
+    const texts = (action && action.confirmationTexts) || {}
+    const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
+    const count = asked.count || 0
+    const message = count > 1 ? say(isDelete ? 'confirmDeleteMany' : 'confirmApplyMany', { count })
+      : asked.name ? say(isDelete ? 'confirmDeleteOne' : 'confirmApplyOne', { name: asked.name })
+        : count === 1 ? say(isDelete ? 'confirmDeleteSelected' : 'confirmApplySelected')
+          : say(isDelete ? 'confirmDeleteMessage' : 'confirmContinue')
+    const verb = pick(asked.label, isDelete ? say('delete') : id ? actionIdWords(id) : say('ok'))
+    const confirmText = pick(texts.confirmationText, verb)
+    const cancel = say('cancel')
+    return {
+      title: pick(texts.title, verb),
+      message: pick(texts.message, message),
+      confirmText,
+      // an action called Cancel cannot be turned down with another Cancel
+      denyText: pick(texts.denialText, confirmText.trim().toLowerCase() === cancel.toLowerCase() ? say('goBack') : cancel),
+      destructive: isDelete || asked.color === 'error',
+    }
   }
 
 
@@ -48228,8 +48425,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     actionTransportOf,
     overlayTransportOf,
     confirmationOf,
+    rowConfirmationOf,
+    headerConfirmationOf,
     awaitConfirmation,
-    confirmationDefaultsOf,
     rowActionChoiceOf,
     actionMenuChoiceOf,
     listingToolbarOf,
