@@ -40,6 +40,28 @@ export function rowCell(type: FieldType | undefined, value: unknown, declaredDat
   return value;
 }
 
+/**
+ * The Date a wire text names, in local time like the values written (isoDate / isoDateTime):
+ * a date at its midnight, a date-time as it reads, a time on the day the field held (else
+ * 1970-01-01). Undefined for a text that names none.
+ */
+function temporal(kind: "date" | "dateTime" | "time", raw: string, held: Date | undefined): Date | undefined {
+  let d: Date;
+  if (kind === "time") {
+    const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(raw);
+    if (!m || +m[1]! > 23 || +m[2]! > 59 || +(m[3] ?? 0) > 59) return undefined;
+    d = held ? new Date(held.getTime()) : new Date(1970, 0, 1);
+    d.setHours(+m[1]!, +m[2]!, +(m[3] ?? 0), 0);
+  } else if (kind === "date") {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+    if (!m) return undefined;
+    d = new Date(+m[1]!, +m[2]! - 1, +m[3]!);
+    // 2026-02-31 is no date (the Date constructor would roll it over into March)
+    if (d.getMonth() !== +m[2]! - 1 || d.getDate() !== +m[3]!) return undefined;
+  } else d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
 /** A value the client sent, converted to the field's type. */
 export function fromWire(type: FieldType, raw: unknown, current?: unknown): unknown {
   if (raw === undefined) return current;
@@ -65,11 +87,12 @@ export function fromWire(type: FieldType, raw: unknown, current?: unknown): unkn
     case "dateTime":
     case "time":
       if (raw === "") return null;
-      if (current instanceof Date && typeof raw === "string") {
-        const d = new Date(type.kind === "date" ? `${raw}T00:00:00` : raw);
-        return Number.isNaN(d.getTime()) ? current : d;
-      }
-      return raw;
+      if (raw instanceof Date) return raw;
+      // a field that holds its date as TEXT (`@date() day = "2026-03-10"`) keeps the wire's text
+      if (typeof current === "string" || typeof raw !== "string") return raw;
+      // …any other is a Date, whether it held one or nothing yet (`@date() day: Date | null = null`
+      // used to be handed the wire's string, and a `@time()` holding a Date never took a value)
+      return temporal(type.kind, raw.trim(), current instanceof Date ? current : undefined) ?? current;
     case "list":
       if (!Array.isArray(raw)) {
         if (typeof raw === "string" && type.of.kind !== "class") {
