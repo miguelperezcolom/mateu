@@ -597,8 +597,7 @@ internal static class YamlComponentBuilder
     private static Button FormButton(IDictionary<object, object> b) =>
         Str(b, "type") == "ButtonGroup" ? GroupOf(b, FormButton) : TreeMembers(new(Str(b, "label") ?? "", ActionIdOf(b))
         {
-            // none = not set (Java's WireEnums.toWire)
-            ButtonStyle = Str(b, "buttonStyle") is { } style and not "none" ? style : null,
+            ButtonStyle = ButtonStyleOf(b),
             Disabled = Bool(b, "disabled"),
             Route = RouteLinkOf(b),
             IconOnLeft = Str(b, "iconOnLeft"),
@@ -606,10 +605,15 @@ internal static class YamlComponentBuilder
             Color = Str(b, "color"),
         }, b);
 
+    /// <summary>A button's declared style; <c>none</c> = not set (Java's WireEnums.toWire).</summary>
+    private static string? ButtonStyleOf(IDictionary<object, object> button) =>
+        Str(button, "buttonStyle") is { } style and not "none" ? style : null;
+
     private static Button ContentYamlButton(IDictionary<object, object> map) =>
         Str(map, "type") == "ButtonGroup" ? GroupOf(map, ContentYamlButton) : TreeMembers(new(Str(map, "label") ?? "", ActionIdOf(map))
         {
-            Primary = Str(map, "buttonStyle") == "primary",
+            Primary = Str(map, "buttonStyle") == "primary", ButtonStyle = ButtonStyleOf(map),
+            Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
             Disabled = Bool(map, "disabled"),
             Route = RouteLinkOf(map),
             IconOnLeft = Str(map, "iconOnLeft"),
