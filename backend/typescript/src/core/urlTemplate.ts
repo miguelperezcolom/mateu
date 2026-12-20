@@ -142,18 +142,39 @@ export function clientChosenOrigin(template: string | null | undefined): string 
 export function interpolateUrl(template: string | null | undefined, valueOf: (expr: string) => string): string {
   if (!template || !template.includes("${")) return template ?? "";
   const origin = originEnd(template);
-  return template.replace(/\$\{([^}]+)\}/g, (_m, raw: string, offset: number) => {
+  let written = ""; // the url as resolved so far
+  let lastEnd = 0;
+  const place = (m: string, raw: string, offset: number): string => {
     const expr = raw.trim();
     const inner = encodeCallArgument(expr);
     const value = valueOf(expr) ?? "";
+    const configured = SECRET_REF.test((inner ?? expr).trim());
+    written += template.slice(lastEnd, offset);
+    lastEnd = offset + m.length;
     if (offset < origin) {
-      if (!SECRET_REF.test((inner ?? expr).trim())) throw new Error(`A client state value cannot choose the origin of a URL: ${template}`);
+      if (!configured) throw new Error(`A client state value cannot choose the origin of a URL: ${template}`);
       return value;
     }
+    // a configured base that names a host and no path (`${secret.HOST}${state.x}`,
+    // `${secret.HOST}:${state.port}`): what follows it without a "/" is still the authority, and
+    // path encoding keeps `.evil.example` whole — the client would pick the host
+    if (!configured && authorityOpen(written)) throw new Error(`A client state value cannot choose the origin of a URL: ${template}`);
     const before = template.slice(0, offset).replace(/\$\{[^}]*\}/g, "");
     if (!before.includes("?") && !before.includes("#") && (value === "." || value === "..")) throw new Error(`A dot segment is not a valid path value: ${value}`);
     return inner !== undefined ? value : urlEncode(value);
+  };
+  return template.replace(/\$\{([^}]+)\}/g, (m, raw: string, offset: number) => {
+    const placed = place(m, raw, offset);
+    written += placed;
+    return placed;
   });
+}
+
+/** Whether `resolved` — the url as written so far, placeholders substituted — is an absolute url
+ *  still inside its authority: `scheme://host` with no `/`, `?` or `#` after it yet. */
+function authorityOpen(resolved: string): boolean {
+  const scheme = resolved.indexOf("://");
+  return scheme >= 0 && !/[/?#]/.test(resolved.slice(scheme + 3));
 }
 
 /** Each `${expr}` of a header / body template resolved (`escape` applied to each VALUE). */
