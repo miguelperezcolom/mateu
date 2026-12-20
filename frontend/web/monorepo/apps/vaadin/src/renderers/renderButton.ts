@@ -39,7 +39,7 @@ const renderButtonGroup = (component: ClientSideComponent, scope: ActionScope, s
             id="${domIdOf(component.id)}"
             class="mateu-button-group ${component.cssClasses ?? ''}"
             style="${component.style ?? nothing}"
-            theme="${[metadata.buttonStyle, 'dropdown-indicators'].filter(Boolean).join(' ')}"
+            theme="${[vaadinButtonStyle(metadata.buttonStyle), 'dropdown-indicators'].filter(Boolean).join(' ')}"
             slot="${component.slot ?? nothing}"
             .items=${items}
             @item-selected=${groupSelected(scope, state, data)}
@@ -52,13 +52,23 @@ const groupSelected = (scope: ActionScope, state?: ComponentState, data?: Compon
     onMenuItemSelected(scope, (node, confirmed) => runGroupMember(el, node as Button, state, data, confirmed))(e)
 }
 
-/** The theme of a vaadin-button / menu bar from a Mateu button's style, colour and size. */
+/** The wire's buttonStyle as a Lumo theme variant (tertiaryInline is Lumo's tertiary-inline). */
+export const vaadinButtonStyle = (buttonStyle: string | undefined): string | undefined =>
+    buttonStyle === 'tertiaryInline' ? 'tertiary-inline' : buttonStyle || undefined
+
+/** The wire's variant (danger, warning, error) as a Lumo colour variant: danger and error are Lumo's error. */
+const VARIANT_THEME: Record<string, string> = { danger: 'error', error: 'error', warning: 'warning' }
+
+/** The theme of a vaadin-button / menu bar from a Mateu button's style, colour, variant and size. */
 export const vaadinButtonTheme = (metadata: Button): string => {
-    let theme = ''
-    if (metadata.buttonStyle) theme += ' ' + metadata.buttonStyle
-    if (metadata.color && metadata.color !== 'none' && metadata.color !== 'normal') theme += ' ' + metadata.color
-    if (metadata.size && metadata.size !== 'none' && metadata.size !== 'normal') theme += ' ' + metadata.size
-    return theme.trim()
+    const theme: string[] = []
+    const style = vaadinButtonStyle(metadata.buttonStyle)
+    if (style) theme.push(style)
+    if (metadata.color && metadata.color !== 'none' && metadata.color !== 'normal') theme.push(metadata.color)
+    const variant = metadata.variant ? VARIANT_THEME[metadata.variant] : undefined
+    if (variant && !theme.includes(variant)) theme.push(variant)
+    if (metadata.size && metadata.size !== 'none' && metadata.size !== 'normal') theme.push(metadata.size)
+    return theme.join(' ')
 }
 
 /** The ▾ of a split button: an icon plus its name for assistive technology ("More actions"). */
@@ -131,16 +141,7 @@ export const renderButton = (component: ClientSideComponent, state?: ComponentSt
     const own = actionState(metadata, scope)
     // a built-in archetype button whose English label came back untranslated → the UI's language
     const label = builtInButtonLabel(metadata, interpolate(metadata.label, state, data))
-    let theme = '';
-    if (metadata.buttonStyle) {
-        theme += ' ' + metadata.buttonStyle
-    }
-    if (metadata.color && metadata.color !== 'none' && metadata.color !== 'normal') {
-        theme += ' ' + metadata.color
-    }
-    if (metadata.size && metadata.size !== 'none' && metadata.size !== 'normal') {
-        theme += ' ' + metadata.size
-    }
+    const theme = vaadinButtonTheme(metadata)
     return html`<vaadin-button
             id="${domIdOf(component.id)}"
             data-action-id="${metadata.actionId}"
