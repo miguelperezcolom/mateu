@@ -309,8 +309,11 @@ define([
       bridge.watchNarrowViewport((narrow) => {
         if ($application.variables.mateuNarrow === narrow) return;
         $application.variables.mateuNarrow = narrow;
-        // the navigator a phone opened over a MENU_ON_TOP / TABS shell has no place once it is wide
-        if (!narrow && !$application.variables.mateuMenuDrawerMode && !$application.variables.mateuMenuSections) $application.variables.mateuNavDrawerOpen = false;
+        // the navigator: beside the page when wide, an overlay that waits for the hamburger on a phone
+        // (HAMBURGER_SECTIONS' floating panel is the same at any width: left as it is)
+        if (!$application.variables.mateuMenuSections) {
+          $application.variables.mateuNavDrawerOpen = bridge.navigatorOpensAt(narrow, $application.variables.mateuMenuDrawerMode);
+        }
       });
       // The page declares sign-in providers (<meta name="mateu-auth">): complete a callback / sign
       // in BEFORE the first load (bridge signIn.mjs). False while the user is sent to a provider
@@ -362,7 +365,7 @@ define([
       // there) and RAIL (docked, narrow) — bridge.shellChromeOf
       const chrome = bridge.shellChromeOf(nav, reg.shell, window.self !== window.top);
       $application.variables.mateuMenuDrawerMode = chrome.drawer;
-      $application.variables.mateuNavDrawerOpen = chrome.drawer; // open from the start
+      $application.variables.mateuNavDrawerOpen = bridge.navigatorOpensAt($application.variables.mateuNarrow, chrome.drawer); // open from the start, but on a phone
       $application.variables.mateuMenuDocked = chrome.docked;
       $application.variables.mateuMenuRail = chrome.rail;
       $application.variables.mateuChromeless = chrome.chromeless;

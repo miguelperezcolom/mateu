@@ -23823,6 +23823,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return () => mq.removeEventListener('change', onChange)
   }
 
+  /**
+   * Whether the shell's navigator is open when the shell loads, and after every crossing of the
+   * breakpoint. Wide: a navigator drawer (HAMBURGER_MENU, MENU_ON_LEFT, RAIL — `chrome.drawer`) is
+   * beside the page, open from the start. Narrow: JET turns it into an overlay over the whole page, so it
+   * starts closed and the hamburger opens it (like the web renderers' side menu, NARROW_LEFT_MENU); the
+   * menu strip a phone folds into it (MENU_ON_TOP / TABS) has no navigator once it is wide.
+   */
+  function navigatorOpensAt(narrow, drawer) {
+    return !narrow && !!drawer
+  }
+
 
   // Mounting of third-party WEB COMPONENTS (isElement atom): the wire carries the tag, its
   // attributes and the URL of the module that defines it. It lives outside the reducer because it touches the DOM.
@@ -48363,6 +48374,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    navigatorOpensAt,
     pendingActions,
     // a dropped double press answers this: the chain that asked stops (R-4)
     isDuplicateAnswer,

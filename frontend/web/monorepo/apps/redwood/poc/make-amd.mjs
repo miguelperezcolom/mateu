@@ -693,6 +693,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    navigatorOpensAt,
     pendingActions,
     // a dropped double press answers this: the chain that asked stops (R-4)
     isDuplicateAnswer,

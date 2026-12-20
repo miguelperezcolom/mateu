@@ -8,6 +8,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed — what a UX review of the generated screens found
+
+- **The side menu on a phone** starts closed, opens over the page and closes on a navigation in
+  every side-menu shell: `HAMBURGER_MENU` (what `AUTO` picks for a menu of more than 7 entries) and
+  `RAIL` now do what `MENU_ON_LEFT` already did. On Redwood the navigator no longer covers the page
+  when a phone opens the app. Wide screens are unchanged.
+
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
 
 Found by the conformance matrix's backend contract diff over the component gallery (about 1000
