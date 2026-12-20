@@ -19,7 +19,14 @@ import java.util.Map;
  * rule and reached the method as if it were the record. For a crud whose store finds a row by its
  * id ({@link FilteredAutoCrud}) each selected row is read again here, by the id it names, and the
  * stored row takes the posted one's place — as the caller may read it, the shape a listing sends. A
- * row the store does not have is not selected.
+ * row the store does not have is not selected, a row named twice is selected once, and a selection
+ * of more than {@value #MAX_ROWS} rows is refused before the store is asked (one {@code findById}
+ * per row).
+ *
+ * <p>Only {@code findById} throwing {@link UnsupportedOperationException} means "this store cannot
+ * find by id". An id the store rejects ({@link IllegalArgumentException}, {@link
+ * java.util.NoSuchElementException}) is a row it does not have; any other failure stops the action
+ * — it never falls back to the posted rows.
  *
  * <p>A listing with no store to ask (a hand-written {@code Listing}, a {@code Crud} over an
  * adapter) keeps the posted rows: its action must load what it acts on by id.
@@ -27,6 +34,16 @@ import java.util.Map;
 final class StoredSelection {
 
   static final String KEY = "crud_selected_items";
+
+  /** The most rows one bulk action reads again — the bound an export already has. */
+  static final int MAX_ROWS = 10_000;
+
+  /** The store has no {@code findById}: the selection stays as posted (documented limit). */
+  private static final class NoFindById extends RuntimeException {
+    NoFindById() {
+      super(null, null, false, false);
+    }
+  }
 
   private StoredSelection() {}
 
@@ -58,7 +75,7 @@ final class StoredSelection {
       }
       return RequestOverride.withRunActionRq(
           httpRequest, RequestOverride.copy(rq, state, parameters));
-    } catch (UnsupportedOperationException noFindById) {
+    } catch (NoFindById noFindById) {
       return httpRequest; // a store that cannot find by id: the action must load its rows itself
     }
   }
@@ -69,27 +86,48 @@ final class StoredSelection {
     if (state == null || !(state.get(KEY) instanceof List<?> posted) || posted.isEmpty()) {
       return null;
     }
-    var stored = new ArrayList<Object>();
+    // each row once, in the order it was first named: a row posted twice is not acted on twice
+    var byId = new LinkedHashMap<String, Map<?, ?>>();
     for (var row : posted) {
-      if (!(row instanceof Map<?, ?> map) || map.get(idField) == null) {
-        continue;
+      if (row instanceof Map<?, ?> map && map.get(idField) != null) {
+        byId.putIfAbsent(String.valueOf(map.get(idField)), map);
       }
-      var found = crud.store().findById(String.valueOf(map.get(idField)));
+    }
+    if (byId.size() > MAX_ROWS) {
+      throw new io.mateu.uidl.UserFacingException(
+          "Too many rows selected: at most " + MAX_ROWS + " at a time.");
+    }
+    var stored = new ArrayList<Object>();
+    for (var entry : byId.entrySet()) {
+      var found = find(crud, entry.getKey());
       if (found != null && found.isPresent()) {
         var wire = new LinkedHashMap<>(asWire(DataMapper.mapPojo(found.get(), rq)));
-        // what the client keeps beside the row's own values (its position, its marks)
-        map.forEach(
-            (key, value) -> {
-              if (String.valueOf(key).startsWith("_")) {
-                wire.put(String.valueOf(key), value);
-              }
-            });
+        // what the client keeps beside the row's own values (its position, its marks) — never in
+        // the place of a value of the row
+        entry
+            .getValue()
+            .forEach(
+                (key, value) -> {
+                  if (String.valueOf(key).startsWith("_")) {
+                    wire.putIfAbsent(String.valueOf(key), value);
+                  }
+                });
         stored.add(wire);
       }
     }
     var out = new LinkedHashMap<>(state);
     out.put(KEY, stored);
     return out;
+  }
+
+  private static java.util.Optional<?> find(FilteredAutoCrud<?, ?> crud, String id) {
+    try {
+      return crud.store().findById(id);
+    } catch (UnsupportedOperationException cannot) {
+      throw new NoFindById();
+    } catch (IllegalArgumentException | java.util.NoSuchElementException notAnId) {
+      return java.util.Optional.empty(); // an id this store rejects is a row it does not have
+    }
   }
 
   @SuppressWarnings("unchecked")
