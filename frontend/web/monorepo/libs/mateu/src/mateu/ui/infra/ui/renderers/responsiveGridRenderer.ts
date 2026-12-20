@@ -3,6 +3,7 @@ import ResponsiveGrid from "@mateu/shared/apiClients/dtos/componentmetadata/Resp
 import { html, LitElement, nothing } from "lit";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
+import { dashboardDefaultLayout } from "@infra/ui/renderers/dashboardDefaultLayout.ts";
 import { gridCell } from "@infra/ui/renderers/gridPrimitive.ts";
 import { moveTile, moveTileBy, orderedTileIndices, readTileOrder, tileGridStyle, tileKeyOf, writeTileOrder } from "@infra/tileOrderStore.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
@@ -87,22 +88,26 @@ export const renderResponsiveGrid = (
     const metadata = component.metadata as ResponsiveGrid
     const areas = metadata.gridTemplateAreas
     const explicitCols = metadata.gridTemplateColumns && metadata.gridTemplateColumns.trim().length
+    const named = !!(areas && areas.trim().length)
+    const reorderable = !!metadata.reorderable && !named
+    // a dashboard with no geometry of its own (its viewer may order the tiles: then no tile leads)
+    const dashboard = explicitCols || named || reorderable || metadata.colSpans?.length
+        ? undefined : dashboardDefaultLayout(component.children)
     // In areas mode without explicit tracks, the named areas define the grid (columns default to
     // auto) — forcing an auto-fit template here would conflict with the areas and void them.
     const columns = explicitCols
         ? metadata.gridTemplateColumns
-        : (areas && areas.trim().length ? null : 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))')
+        : (named ? null : dashboard?.columns ?? 'repeat(auto-fit, minmax(min(100%, 16rem), 1fr))')
     const gap = metadata.gap ?? 'var(--lumo-space-m, 1rem)'
     const spans = metadata.colSpans ?? []
     const stickyAreas = metadata.stickyAreas ?? []
     const colStyle = columns ? ` grid-template-columns: ${columns};` : ''
     const areaStyle = areas && areas.trim().length ? ` grid-template-areas: ${areas};` : ''
     const gridStyle = `display: grid;${colStyle} gap: ${gap}; align-items: start;${areaStyle} ${component.style ?? ''}`
-    const reorderable = !!metadata.reorderable && !(areas && areas.trim().length)
     const children = reorderable
         ? reorderableChildren(container, component,
             (i) => renderComponent(container, component.children![i], baseUrl, state, data, appState, appData), spans)
-        : component.children?.map((child, i) => {
+        : (dashboard?.children ?? component.children)?.map((child, i) => {
         const rendered = renderComponent(container, child, baseUrl, state, data, appState, appData)
         // Named-slot template (coherence-plan #7): a child whose slot matches a grid area is placed
         // there; a child with no slot flows into the implicit overflow. Otherwise the shared

@@ -33,7 +33,7 @@ const mount = async (state: Record<string, unknown>, over: Record<string, unknow
     await el.updateComplete
     // the opening hydrates the conditions from the URL; here they are what a search left in the state
     el.state = { ...el.state, ...state }
-    el.endLoading()
+    ;(el as unknown as { endLoading(): void }).endLoading()
     await el.updateComplete
     return { el, events, root: (el.shadowRoot ?? el) as ParentNode & Node }
 }

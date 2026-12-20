@@ -22,6 +22,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   "Clear search and filters" (every web renderer, six languages). It used to say "Nothing here yet."
   ("No data" in Redwood and the React renderers), which is still what a listing with nothing in it and
   no condition set says. A listing's own `emptyStateMessage` wins in both cases.
+- **Dashboards** (Vaadin and the neutral web renderer): a long KPI value steps down in size and widens
+  its tile instead of running over the next one. A dashboard that declares no `columns()` nor spans no
+  longer squeezes every panel into one row: a leading chart takes a full row and the other panels share
+  rows of up to three, as Redwood draws it. Declared columns, spans and `reorderable()` are unchanged.
 
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
 
