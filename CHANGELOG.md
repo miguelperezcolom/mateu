@@ -6,6 +6,112 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
+## [3.0.28] — backport, not released
+
+Security fixes of 3.1.1 for the 3.0 line (`SECURITY.md`: critical and high severity fixes reach
+the previous minor for 6 months). Built from 3.0.27 plus these fixes only: no feature and no other
+fix of 3.1. If you can, move to 3.1.1 instead; it has all of these and more.
+
+### Changed — behaviour to check when upgrading
+
+1. **Urls of REST sources (every backend and renderer).** A template that places a client value
+   (`${state.…}`, `${route.…}`) directly after a configured base that has a host and no path is
+   refused. Write `${base}/${state.x}`, or give the base a path.
+2. **Bulk actions (every backend, cruds).** The selected rows a `@ListToolbarButton` method
+   receives are read again from the store by id (one lookup per row): the method gets the stored
+   rows as the caller may read them, not the posted ones. A row the store does not have is left
+   out, a row selected twice counts once, more than 10 000 selected rows are refused, and if the
+   lookup fails the action does not run. `enabledWhen` over `selection` is checked against the
+   stored rows; TypeScript did not check it on the server for a bulk button and now does. Not
+   changed: a hand-written listing, and a store that cannot find by id, keep the posted rows.
+3. **Sorting.** `CrudStore`'s default `find` (Java) sorts by a field or a bean property of the
+   row; a sort field naming a bare method is ignored. On every backend a sort by a path into a
+   field the caller may not read (`badge.code`) is dropped.
+4. **Summaries of restricted columns (every backend).** `@Aggregate` totals, `@GroupBy` groups
+   and the `@Summary` band of an `@EyesOnly` column are sent only to callers who may read it. A
+   band that totals or is keyed by a restricted column is left out whole for the others.
+5. **Page header (every backend).** A `@KPI`, `@Timestamp` or header badge on an `@EyesOnly`
+   field is shown only to callers who may read the field.
+6. **Uploads (every backend).** The content type handed to `FileStorage` for a file accepted by
+   an extension entry of `accept` (`.png`) is the extension's (`application/octet-stream` when
+   unknown), not the request's `Content-Type`.
+7. **Wizards (.NET, Python, TypeScript).** Moving on from a step, or completing the wizard, with
+   a required field empty answers "Fill in the required fields: …" and stays on the step.
+8. **Crud save (Python, TypeScript).** Saving the editor of a record that is no longer stored
+   answers "This record no longer exists. Reload the list to see the current records." It used
+   to insert the record. A refused save no longer changes the stored record.
+9. **TypeScript (source only, not on npm).** A method's `eyesOnly` / `disabledUnless` is enforced
+   on row, view, field and wizard-completion actions (403); a YAML page route with a dot segment
+   is refused.
+
+### Security
+
+Affected: 3.0.0 – 3.0.27 of the Java artifacts (`io.mateu`), of the NuGet packages (`Mateu.*`) and
+of `mateu-ui` on PyPI unless a line says otherwise. Each line says who is affected.
+
+**You declare REST sources whose url puts a client value right after a configured base with no
+path between them** (`${base}${state.x}`; every backend, the web renderers, React Native, the
+IntelliJ plugin's preview):
+
+- The value could change the host the request goes to. For a proxied source the request carries
+  the source's configured headers. The usual shape, `${base}/${state.x}`, was not affected.
+
+**You have bulk actions (`@ListToolbarButton`) that use the values of the selected rows** (every
+backend):
+
+- The method, and the server's check of the button's `enabledWhen`, saw the selected rows as the
+  browser sent them rather than as stored. Still the case, and now documented, for hand-written
+  listings and stores that cannot find by id: use only the ids there.
+
+**You restrict fields with `@EyesOnly` and show them in listings or page headers:**
+
+- The default text search of a `CrudStore` could match on a restricted value when the row class
+  has a generated `toString()` (Java).
+- A listing sent the total, the groups and the summary band computed over a restricted column,
+  and named a restricted group column, to callers who may not read it (every backend; the summary
+  band since 3.0.23).
+- A sort by a path into a restricted field reached the listing's search (every backend).
+- The page header showed the KPI and timestamp of a restricted field (every backend; in .NET,
+  Python and TypeScript the header badge too).
+
+**You have listings served by `CrudStore`'s default `find`** (Java):
+
+- The sort field sent by the client could name a public no-argument method of the row class,
+  which was then called on each row.
+
+**You use step-up authentication** (3.0.17 and later; Java, .NET, Python):
+
+- The limit of five failed confirmations per five minutes did not hold for confirmations sent at
+  the same time.
+
+**You use file uploads with an `accept` that lists extensions:**
+
+- The file was stored under the content type the client declared. Affected if your `FileStorage`
+  later serves stored files under that type.
+
+**You use wizards on .NET, Python or TypeScript:**
+
+- A step's required fields were checked only in the browser.
+
+**You use cruds on Python or TypeScript:**
+
+- A save at an id that is not stored created the record, also where creating is not offered.
+- A save that was refused could still change the record when the store hands out its live objects.
+
+**You run the TypeScript server from source** (3.0.22 and later; not published on npm):
+
+- A YAML page route could name a definition file outside the configured folder, and one route
+  listed the catalogue, without signing in.
+- `eyesOnly` / `disabledUnless` on a method were not enforced for row, view, field and
+  wizard-completion actions.
+
+### Not in this backport
+
+Fixed in 3.1.1 only: a step-up proof or an upload ticket accepted again in another spelling (low
+severity); an export running on a listing that does not offer it and a search with no page size
+returning every row (both change the behaviour of working applications); the `bff` sign-in fixes
+(the provider is new in 3.1).
+
 ## [Unreleased]
 
 ### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
