@@ -1745,6 +1745,7 @@ Mateu.Uidl.MasterDetailLayout ctor(Mateu.Uidl.IComponent)
 Mateu.Uidl.MasterDetailLayout property Mateu.Uidl.IComponent Detail { get;init; }
 Mateu.Uidl.MasterDetailLayout property Mateu.Uidl.IComponent Master { get;init; }
 Mateu.Uidl.MasterDetailLayout property Mateu.Uidl.Orientation Orientation { get;init; }
+Mateu.Uidl.MasterDetailLayout property Mateu.Uidl.SplitLayoutVariant? Variant { get;init; }
 Mateu.Uidl.MasterDetailView abstract method System.Void Load()
 Mateu.Uidl.MasterDetailView ctor()
 Mateu.Uidl.MasterDetailView property Mateu.Uidl.NoSelection NoSelection { get; }
