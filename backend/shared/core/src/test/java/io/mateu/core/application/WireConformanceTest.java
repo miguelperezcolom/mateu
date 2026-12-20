@@ -3676,7 +3676,8 @@ class WireConformanceTest {
           "yaml-layout-attributes",
           "yaml-display-components",
           "yaml-form-field-attributes",
-          "yaml-menus-buttons");
+          "yaml-menus-buttons",
+          "yaml-slot-layouts");
 
   static TestMateu mateu;
 

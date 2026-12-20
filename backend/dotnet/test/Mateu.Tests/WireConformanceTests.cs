@@ -441,6 +441,7 @@ public class WireConformanceTests
         { "yaml-display-components", typeof(YamlCase) },
         { "yaml-form-field-attributes", typeof(YamlCase) },
         { "yaml-menus-buttons", typeof(YamlCase) },
+        { "yaml-slot-layouts", typeof(YamlCase) },
         // wave 2 (date matrices), MatrixConformanceFixtures in Java
         { "matrix-selection", typeof(Wire.InventoryStripPage) },
         { "matrix-selection-action", typeof(Wire.InventoryStripPage) },
@@ -494,21 +495,9 @@ public class WireConformanceTests
     /// harness leak), never a .NET gap: a .NET gap is fixed, not allow-listed. Each entry is scoped
     /// to the wire paths the reason explains: a difference ANYWHERE else in a listed case still
     /// fails.</summary>
-    private static readonly IReadOnlyDictionary<string, string[]> AllowedPaths = new Dictionary<string, string[]>
-    {
-        ["yaml-layout-attributes"] = ["$"],
-        ["yaml-display-components"] = ["$"],
-        ["yaml-form-field-attributes"] = ["$"],
-        ["yaml-menus-buttons"] = ["$"],
-    };
+    private static readonly IReadOnlyDictionary<string, string[]> AllowedPaths = new Dictionary<string, string[]>();
 
-    private static readonly IReadOnlyDictionary<string, string> KnownDivergences = new Dictionary<string, string>
-    {
-        ["yaml-layout-attributes"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): layout, display and form-field members of definition-only pages",
-        ["yaml-display-components"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): layout, display and form-field members of definition-only pages",
-        ["yaml-form-field-attributes"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): layout, display and form-field members of definition-only pages",
-        ["yaml-menus-buttons"] = "the .NET port's YAML parity is the next PR (conformance matrix wire diff): menus, button groups and data components of definition-only pages",
-    };
+    private static readonly IReadOnlyDictionary<string, string> KnownDivergences = new Dictionary<string, string>();
 
     [Theory, MemberData(nameof(Cases))]
     public void Dotnet_matches_the_corpus(string @case, Type view)

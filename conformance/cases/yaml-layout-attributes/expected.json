@@ -117,11 +117,41 @@
             "type" : "Tab"
           },
           "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "type" : "Div"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "label" : "Empty",
+            "type" : "Tab"
+          },
+          "type" : "ClientSide"
         } ],
         "metadata" : {
           "orientation" : "vertical",
           "type" : "TabLayout",
           "variant" : "small"
+        },
+        "type" : "ClientSide"
+      }, {
+        "children" : [ {
+          "metadata" : {
+            "container" : "div",
+            "text" : "Master only",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "type" : "Div"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "type" : "SplitLayout"
         },
         "type" : "ClientSide"
       }, {

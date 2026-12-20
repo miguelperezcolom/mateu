@@ -112,6 +112,10 @@ public record FormFieldMetadataDto(string FieldId, string DataType, string Label
     /// "min-width: 10rem; width: 100%;").</summary>
     public string? Style { get; init; }
 
+    /// <summary>The field's own CSS classes (mirrors FormFieldDto.cssClasses); omitted when none.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CssClasses { get; init; }
+
     /// <summary>Grid fields: where the row detail form opens (right | bottom…), its column count and
     /// the grid's minimum height while it is open (mirrors FormFieldDto.formPosition/formColumns/
     /// minHeightWhenDetailVisible).</summary>

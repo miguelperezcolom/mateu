@@ -199,6 +199,11 @@ public record GridColumnMetaDto(string Id, string Label)
     /// <summary>The column sizes to its content (Java: true unless a fixed width is set).</summary>
     public bool AutoWidth { get; init; }
 
+    /// <summary>The column stays in view while scrolling sideways; omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Frozen { get; init; }
+
+
     /// <summary>A fixed CSS width (e.g. the "3rem" of a grid field's Edit column).</summary>
     public string? Width { get; init; }
 
