@@ -43,6 +43,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `confirm` question gets the same title and buttons. Declared texts win as before, each on its own.
   Every renderer, six languages; nothing changes on the wire. A test that clicks "Yes" has to click the
   action's name now.
+- **A wizard's buttons** keep 1rem from the last field instead of sitting against it (four backends:
+  the bar's `style` on the wire; the React renderers and React Native now honour `margin-top`).
+- **An editable grid field** says "Edit" through the app's translator in every backend (Java also in the
+  user's language from its own catalogue), and "No lines added yet." in six languages.
 
 ## [3.1.1] - 2026-12-20
 

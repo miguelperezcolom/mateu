@@ -54,6 +54,22 @@ describe('mateu-grid row selection', () => {
         expect(grid.getAttribute('style')).toContain('cursor: pointer;')
     })
 
+    it('says in the page language that there are no rows yet', async () => {
+        const empty = async (lang: string, field: Record<string, unknown>) => {
+            document.documentElement.lang = lang
+            const { g } = await mount({ columns: [], ...field })
+            return g.shadowRoot!.querySelector('[slot="empty-state"]')!.textContent
+        }
+        try {
+            expect(await empty('en', { label: 'Lines' })).toBe('No lines added yet.')
+            expect(await empty('es', { label: 'Líneas' })).toBe('Aún no hay líneas.')
+            // a German noun keeps its capital
+            expect(await empty('de', { label: 'Zeilen' })).toBe('Noch keine Zeilen.')
+            expect(await empty('en', { label: undefined })).toBe('No items added yet.')
+            expect(await empty('it', { label: undefined })).toBe('Non ci sono ancora elementi.')
+        } finally { document.documentElement.lang = '' }
+    })
+
     it('a row click runs the @OnRowSelected action with the row, and marks it selected', async () => {
         const { g, grid, actions } = await mount()
         grid.nextItem = ROWS[1]

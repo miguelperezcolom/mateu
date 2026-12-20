@@ -353,7 +353,7 @@ class FieldMapperMixin(MixinBase):
                 label="",
                 data_type="string",
                 stereotype="button",
-                text="Edit",
+                text=self.T("Edit"),
                 action_id=f"{field_id}_select",
                 width="3rem",
             )))

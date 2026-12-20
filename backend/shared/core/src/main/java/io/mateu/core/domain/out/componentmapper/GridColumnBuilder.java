@@ -77,7 +77,7 @@ public class GridColumnBuilder {
               .stereotype(FieldStereotype.button)
               .id("_select")
               .label("")
-              .text("Edit")
+              .text(io.mateu.core.infra.declarative.BuiltInTexts.translate("Edit", httpRequest))
               .actionId(getFieldId(field, prefix, readOnly) + "_select")
               .width("3rem")
               .build());

@@ -151,6 +151,9 @@ const en = {
     moveColumnUp: 'Move {column} up',
     moveColumnDown: 'Move {column} down',
     addRow: 'Add row',
+    /** An editable grid field with no rows yet ({name}: its label — see emptyGridText.ts). */
+    noRowsAddedYet: 'No {name} added yet.',
+    noItemsAddedYet: 'No items added yet.',
     removeRow: 'Remove row',
     toggleDetails: 'Toggle details',
     noData: 'No data.',
@@ -614,6 +617,9 @@ const es: Catalogue = {
     moveColumnUp: 'Subir {column}',
     moveColumnDown: 'Bajar {column}',
     addRow: 'Añadir fila',
+    /** An editable grid field with no rows yet ({name}: its label — see emptyGridText.ts). */
+    noRowsAddedYet: 'Aún no hay {name}.',
+    noItemsAddedYet: 'Aún no hay elementos.',
     removeRow: 'Quitar fila',
     toggleDetails: 'Mostrar u ocultar el detalle',
     noData: 'Sin datos.',
@@ -1049,6 +1055,9 @@ const fr: Catalogue = {
     moveColumnUp: 'Monter {column}',
     moveColumnDown: 'Descendre {column}',
     addRow: 'Ajouter une ligne',
+    /** An editable grid field with no rows yet ({name}: its label — see emptyGridText.ts). */
+    noRowsAddedYet: 'Rien dans « {name} » pour le moment.',
+    noItemsAddedYet: 'Aucun élément pour le moment.',
     removeRow: 'Retirer la ligne',
     toggleDetails: 'Afficher ou masquer le détail',
     noData: 'Aucune donnée.',
@@ -1487,6 +1496,9 @@ const de: Catalogue = {
     moveColumnUp: '{column} nach oben',
     moveColumnDown: '{column} nach unten',
     addRow: 'Zeile hinzufügen',
+    /** An editable grid field with no rows yet ({name}: its label — see emptyGridText.ts). */
+    noRowsAddedYet: 'Noch keine {name}.',
+    noItemsAddedYet: 'Noch keine Einträge.',
     removeRow: 'Zeile entfernen',
     toggleDetails: 'Details ein- oder ausblenden',
     noData: 'Keine Daten.',
@@ -1925,6 +1937,9 @@ const pt: Catalogue = {
     moveColumnUp: 'Subir {column}',
     moveColumnDown: 'Descer {column}',
     addRow: 'Adicionar linha',
+    /** An editable grid field with no rows yet ({name}: its label — see emptyGridText.ts). */
+    noRowsAddedYet: 'Ainda não há {name}.',
+    noItemsAddedYet: 'Ainda não há itens.',
     removeRow: 'Remover linha',
     toggleDetails: 'Mostrar ou ocultar o detalhe',
     noData: 'Sem dados.',
@@ -2363,6 +2378,9 @@ const it: Catalogue = {
     moveColumnUp: 'Sposta su {column}',
     moveColumnDown: 'Sposta giù {column}',
     addRow: 'Aggiungi riga',
+    /** An editable grid field with no rows yet ({name}: its label — see emptyGridText.ts). */
+    noRowsAddedYet: 'Non ci sono ancora {name}.',
+    noItemsAddedYet: 'Non ci sono ancora elementi.',
     removeRow: 'Rimuovi riga',
     toggleDetails: 'Mostra o nascondi il dettaglio',
     noData: 'Nessun dato.',

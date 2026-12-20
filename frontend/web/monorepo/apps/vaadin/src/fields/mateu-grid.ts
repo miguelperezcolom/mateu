@@ -27,6 +27,7 @@ import {dialogRenderer} from "@vaadin/dialog/lit";
 import {nanoid} from "nanoid";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { emptyGridText } from '@infra/ui/emptyGridText.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import '@infra/ui/mateu-bulk-bar.ts'
 import { actionScopeOf } from '@infra/ui/actionBar.ts'
@@ -431,7 +432,7 @@ export class MateuGrid extends MetadataDrivenElement {
         )}`):undefined)}
                     ?all-rows-visible=${layout.allRowsVisible}
             >
-                <span slot="empty-state">${this.field?.label ? `No ${this.field.label.toLowerCase()} added yet.` : 'No items added yet.'}</span>
+                <span slot="empty-state">${emptyGridText(this.field?.label)}</span>
                 ${((this.field?.readOnly || this.field?.inlineEditing) && !gridHasBulkBar(this.field))?nothing:html`
                     <vaadin-grid-selection-column drag-select></vaadin-grid-selection-column>
                 `}

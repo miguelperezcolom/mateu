@@ -898,7 +898,7 @@ internal sealed partial class ReflectionMapper
             {
                 DataType = "string",
                 Stereotype = "button",
-                Text = "Edit",
+                Text = T("Edit"),
                 ActionId = fieldId + "_select",
                 Width = "3rem",
             }));

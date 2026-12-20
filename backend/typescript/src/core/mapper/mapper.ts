@@ -723,7 +723,7 @@ export class Mapper {
     }
     if (!readOnly && !inline) {
       columns.push(
-        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: "Edit", actionId: `${fieldId}_select`, width: "3rem" }), {
+        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: this.T("Edit"), actionId: `${fieldId}_select`, width: "3rem" }), {
           id: "_select",
         }),
       );
