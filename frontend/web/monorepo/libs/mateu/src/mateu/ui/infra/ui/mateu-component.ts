@@ -82,6 +82,7 @@ import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
 import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
@@ -333,6 +334,19 @@ export class MateuComponent extends ComponentElement {
                 }
             }
         }
+        // The cells of the grids edited in place: each shows the first rule of its column it breaks
+        // (gridRows.ts); the rows the user added and left empty are not checked — the server drops them.
+        const cellErrors: Record<string, RowErrors> = {}
+        for (const grid of rowGridsOf(this.component)) {
+            if (fieldsToValidate && !fieldsToValidate.includes(grid.fieldId)) continue
+            const found = rowErrors(this.state?.[grid.fieldId], rowValidationsOf(grid), rowColumnsOf(grid),
+                (condition, row) => evaluateExpression(condition, row, data, { appState: this.appState, appData: this.appData, component: this.component }))
+            if (found.texts.length === 0) continue
+            valid = false
+            cellErrors[grid.fieldId] = found
+            newData['errors'][grid.fieldId] = [...(newData['errors'][grid.fieldId] ?? []), ...found.texts]
+        }
+        newData['rowErrors'] = cellErrors
         // A field a client-side RULE makes required (`<field>.required`, e.g. the VAT number of a
         // company): refused empty like a declared @NotEmpty. The rule used to reach the browser and
         // change nothing — the empty value was sent and saved.

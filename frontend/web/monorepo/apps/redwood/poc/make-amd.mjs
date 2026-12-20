@@ -278,6 +278,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     setListingTones,
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
+    // a grid edited in its rows: stacking, focus after "+", Enter / Escape (core/gridRows.mjs)
+    installRowsInPlace,
     setRowSelectSink,
     // a grid's / a listing's bulk bar (design/backoffice-components.md §4): shown while rows are checked
     installBulkBars,
@@ -502,6 +504,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     rowValueChangeActionOf,
     // a nested list in the row editor (a block's links): a cell's edit and its add/remove/up/down
     rowNestedEditOf,
+    // a grid edited in its rows (core/gridRows.mjs): a cell's edit as the list's new value
+    hostCellEditOf,
     rowNestedOpOf,
     rowStateOf,
     rowFieldsOf,

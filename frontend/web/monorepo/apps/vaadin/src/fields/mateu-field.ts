@@ -509,7 +509,9 @@ export class MateuField extends LitElement {
     private fieldErrors(): string[] {
         const fieldId = this.field?.fieldId ?? ''
         const errors = this.data?.errors?.[fieldId]
-        return Array.isArray(errors) ? errors.filter((e: unknown) => !!e) : []
+        // a grid's broken cells show in their cells (gridRows.ts): not again under the grid
+        const inCells: unknown[] = this.data?.rowErrors?.[fieldId]?.texts ?? []
+        return Array.isArray(errors) ? errors.filter((e: unknown) => !!e && !inCells.includes(e)) : []
     }
 
     /**

@@ -10,6 +10,7 @@ import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
 import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf } from './listing.mjs'
+import { editedInRows, rowsInPlaceAtomOf } from './gridRows.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
 import { ganttAtomOf, planningAtomOf } from './boards.mjs'
 import { wizardOf } from './archetypes.mjs'
@@ -1386,6 +1387,12 @@ export function islandContentOf(ctx, opts = {}) {
       // GRID embedded in a form (a list with columns: the Steps/Messages of a
       // process). It is not a crud's listing —that one has its own branch and its search
       // header—, it is one more table of the content.
+      // a grid of few plain columns edited in its rows (the server's inlineEditing): an editor per
+      // cell, a remove button per row, "+" under them; stacked forms where the cells do not fit
+      if (editedInRows(m)) {
+        atom(rowsInPlaceAtomOf(m, state[fieldId], interp), container)
+        return
+      }
       if ((m.columns || []).length) {
         // the field's column groups flattened, the group label prefixing its columns' (leafColumnsOf)
         const leafCols = leafColumnsOf(m.columns, interp)

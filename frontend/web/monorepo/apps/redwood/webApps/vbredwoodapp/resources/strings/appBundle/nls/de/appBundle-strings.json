@@ -1,4 +1,6 @@
 {
+  "addRow": "Zeile hinzufügen",
+  "noRowsAddedYet": "Noch keine {name}.",
   "close": "Schließen",
   "retry": "Erneut versuchen",
   "reload": "Neu laden",

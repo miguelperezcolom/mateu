@@ -1,4 +1,6 @@
 {
+  "addRow": "Añadir fila",
+  "noRowsAddedYet": "Aún no hay {name}.",
   "close": "Cerrar",
   "retry": "Reintentar",
   "reload": "Recargar",

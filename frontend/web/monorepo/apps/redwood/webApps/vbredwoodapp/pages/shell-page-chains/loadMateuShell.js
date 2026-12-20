@@ -208,6 +208,7 @@ define([
       bridge.setRowSelectSink(runPageAction);
       // bulk bars over a grid / a listing: shown while rows are checked, rules re-read with them
       bridge.installBulkBars();
+      bridge.installRowsInPlace();
       // app shortcuts + «?» + quick launch, live header values, the idle warning (appExtras.mjs)
       bridge.installAppExtras();
 

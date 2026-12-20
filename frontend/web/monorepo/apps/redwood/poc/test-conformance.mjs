@@ -17,6 +17,7 @@ import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from 
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
 import { confirmationAskedOf, confirmationTextsOf } from './confirmation.mjs'
+import { isBlankRow, rowErrors, rowsStacked } from './core/gridRows.mjs'
 import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
 import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
@@ -452,3 +453,15 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, confirmations, tab paths, density, tone rules, group span, matrix selection/editing)`)
+
+// ── the rows of a grid edited in its cells (grid-rows.json) ─────────────────────────────────────
+{
+  const gridRowsCorpus = JSON.parse(readFileSync(corpusFile('grid-rows.json'), 'utf8'))
+  // the conditions are the servers' own, read with the row as `state` (Redwood's CSP-safe evaluator)
+  const evaluateRow = (condition, row) => evaluateExpression(condition, { state: row, data: {} })
+  let n = 0
+  for (const c of gridRowsCorpus.blank) { assert.equal(isBlankRow(c.row), c.blank, `grid rows, blank — ${c.name}`); n++ }
+  for (const c of gridRowsCorpus.errors) { assert.deepEqual(rowErrors(c.rows, c.validations, c.columns, evaluateRow), c.expected, `grid rows, errors — ${c.name}`); n++ }
+  for (const c of gridRowsCorpus.stacked) { assert.equal(rowsStacked(c.width, c.columns), c.stacked, `grid rows, stacked — ${c.name}`); n++ }
+  console.log(`grid rows: ${n} corpus cases`)
+}

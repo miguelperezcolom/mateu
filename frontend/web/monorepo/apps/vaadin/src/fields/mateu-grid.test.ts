@@ -239,7 +239,7 @@ describe('mateu-grid editing in a form', () => {
 
     it('says it inline too', async () => {
         const { buttons } = await mount({ inlineEditing: true })
-        expect(buttons.map(b => b.textContent!.trim())).toEqual(['Add row'])
+        expect(buttons.map(nameOf)).toEqual(['Add row', 'Move up', 'Move down'])
     })
 
     it('puts the editor beside the grid only where its own width allows, else below it', async () => {

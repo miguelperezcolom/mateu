@@ -1,4 +1,6 @@
 {
+  "addRow": "Aggiungi riga",
+  "noRowsAddedYet": "Non ci sono ancora {name}.",
   "close": "Chiudi",
   "retry": "Riprova",
   "reload": "Ricarica",

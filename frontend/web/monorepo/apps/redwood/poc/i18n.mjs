@@ -16,6 +16,9 @@
 
 export const CHROME_TEXTS = {
   en: {
+    // a grid edited in its rows (core/gridRows.mjs)
+    addRow: 'Add row',
+    noRowsAddedYet: 'No {name} added yet.',
     // ── generic ──
     close: 'Close',
     retry: 'Retry',
@@ -413,6 +416,9 @@ export const CHROME_TEXTS = {
     inboxNew: 'New notification: {title}',
   },
   es: {
+    // a grid edited in its rows (core/gridRows.mjs)
+    addRow: 'Añadir fila',
+    noRowsAddedYet: 'Aún no hay {name}.',
     close: 'Cerrar',
     retry: 'Reintentar',
     reload: 'Recargar',
@@ -789,6 +795,9 @@ export const CHROME_TEXTS = {
   },
   // full languages, like the web's chromeTexts: fr, de, pt, it (every key, pinned by the i18n test in test.mjs)
   fr: {
+    // a grid edited in its rows (core/gridRows.mjs)
+    addRow: 'Ajouter une ligne',
+    noRowsAddedYet: 'Rien dans « {name} » pour le moment.',
     close: 'Fermer',
     retry: 'Réessayer',
     reload: 'Recharger',
@@ -1173,6 +1182,9 @@ export const CHROME_TEXTS = {
     userMenuOf: 'Compte : {name}',
   },
   de: {
+    // a grid edited in its rows (core/gridRows.mjs)
+    addRow: 'Zeile hinzufügen',
+    noRowsAddedYet: 'Noch keine {name}.',
     close: 'Schließen',
     retry: 'Erneut versuchen',
     reload: 'Neu laden',
@@ -1557,6 +1569,9 @@ export const CHROME_TEXTS = {
     userMenuOf: 'Konto: {name}',
   },
   pt: {
+    // a grid edited in its rows (core/gridRows.mjs)
+    addRow: 'Adicionar linha',
+    noRowsAddedYet: 'Ainda não há {name}.',
     close: 'Fechar',
     retry: 'Tentar novamente',
     reload: 'Recarregar',
@@ -1941,6 +1956,9 @@ export const CHROME_TEXTS = {
     userMenuOf: 'Conta: {name}',
   },
   it: {
+    // a grid edited in its rows (core/gridRows.mjs)
+    addRow: 'Aggiungi riga',
+    noRowsAddedYet: 'Non ci sono ancora {name}.',
     close: 'Chiudi',
     retry: 'Riprova',
     reload: 'Ricarica',

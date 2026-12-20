@@ -3,6 +3,7 @@ import { saneWireTree } from './wireTree.ts';
 import { recordTiming, timed } from './timing.ts';
 import { embeddedAppExtrasOf, type EmbeddedAppExtras } from './embeddedAppExtras.ts';
 import { evaluateExpression, interpolate, interpolateUrl } from './expressions.ts';
+import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from './gridRows.ts';
 import { applyClientRules, ruleRequiredErrorsOf } from './clientRules.ts';
 import { isStaleScreenError } from './buildSkew.ts';
 import { isLeaveAction } from './leaveActions.ts';
@@ -321,6 +322,10 @@ export class MateuViewController {
 
   /** Inline field validation errors (fieldId → message), consumed by the field renderers. */
   fieldErrors: Record<string, string> = {};
+  /** A grid edited in its rows: its broken cells (row key → column → message), shown in the cells. */
+  rowErrors: Record<string, RowErrors> = {};
+  /** The grids of this view edited in their rows that carry cell constraints. */
+  private currentRowGrids: ReturnType<typeof rowGridsOf> = [];
 
   /** Unsaved-changes tracking (@ConfirmOnNavigationIfDirty). */
   trackDirty = false;
@@ -571,12 +576,14 @@ export class MateuViewController {
       const errors = onlyFields(this.collectFieldErrors(), this.actionFieldsToValidate[actionId]);
       const hadErrors = Object.keys(this.fieldErrors).length > 0;
       this.fieldErrors = {};
+      this.rowErrors = {};
       // fixed since the last attempt: the old messages go (they stayed under a now-valid field)
       if (hadErrors && Object.keys(errors).length === 0) {
         this.publish({ ...this.view, state: { ...this.currentComponentState }, version: this.view.version + 1 });
       }
       if (Object.keys(errors).length > 0) {
         this.fieldErrors = errors;
+        this.rowErrors = Object.fromEntries(Object.entries(this.collectRowErrors()).filter(([fieldId]) => fieldId in errors));
         // the focus goes to the first rejected field (the web's focusFirstInvalidField), drawn anew
         // by the publish below
         this.requestFocus(Object.keys(errors)[0] ?? null);
@@ -1046,6 +1053,7 @@ export class MateuViewController {
     this.actionFieldsToValidate = flags.fieldsToValidate;
     this.actionCustomEvent = flags.customEvent;
     this.currentValidations = asArray(sscNode['validations']);
+    this.currentRowGrids = rowGridsOf(sscNode);
     this.currentRules = asArray(sscNode['rules']);
     this.fieldAttributes = {};
 
@@ -1182,11 +1190,25 @@ export class MateuViewController {
   }
 
   private collectFieldErrors(): Record<string, string> {
+    const rows = Object.fromEntries(Object.entries(this.collectRowErrors()).map(([fieldId, e]) => [fieldId, e.texts.join('\n')]));
     return {
       // a field a client-side rule makes required (SetDataValue <field>.required) is checked too
       ...ruleRequiredErrorsOf(this.fieldAttributes, this.currentComponentState),
       ...fieldErrorsOf(this.currentValidations, (condition) => this.evalValidationCondition(condition)),
+      // the broken cells of the grids edited in their rows (gridRows.ts)
+      ...rows,
     };
+  }
+
+  /** The broken cells of each grid edited in its rows, the conditions read with the row as `state`. */
+  private collectRowErrors(): Record<string, RowErrors> {
+    const found: Record<string, RowErrors> = {};
+    for (const grid of this.currentRowGrids) {
+      const errors = rowErrors(this.currentComponentState[grid.fieldId], rowValidationsOf(grid), rowColumnsOf(grid),
+        (condition, row) => evaluateExpression(condition, { state: row, data: this.view.data, appState: this.session.appState }));
+      if (errors.texts.length > 0) found[grid.fieldId] = errors;
+    }
+    return found;
   }
 
   private evalValidationCondition(condition: string): boolean {
@@ -1350,8 +1372,14 @@ export class MateuViewController {
         const move = mediatorMove(routeSuffix, this.currentInnerRoute, !!this.detailOpener);
         if (move === 'stay') {
           // Same inner route (the listing answers to "" and "list"): stay put — a RunAction command
-          // in the same increment refreshes the data.
+          // in the same increment refreshes the data. A value the answer changed (a row the server
+          // added to a grid edited in its rows) is drawn.
+          const changed = Object.keys(state).some((k) => !k.startsWith('_')
+            && JSON.stringify(this.currentComponentState[k]) !== JSON.stringify(state[k]));
           Object.assign(this.currentComponentState, state);
+          if (changed && this.view.component) {
+            this.publish({ ...this.view, state: { ...this.currentComponentState }, loading: false, version: this.view.version + 1 });
+          }
           return;
         }
         if (move === 'backToList' && this.stackNavigator) {

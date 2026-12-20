@@ -8,6 +8,28 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed — a default that changes
+
+- **A list of few plain columns inside a form is edited in its rows.** An editable `List<Row>` field
+  whose app declares nothing about how its rows are edited used to open a detail form beside the grid
+  (an "Edit" button per row). Now, when the row has 1 to 5 fields to fill in and each is text, a
+  number, a boolean, a date or a choice (no multi-line text, upload, lookup, date-time, nested list or
+  object, nor a field hidden in the list or the editor), the cells are its editors: "+" adds a row and
+  puts the focus in its first cell, Enter goes down the column, Escape puts back what the cell held, a
+  broken cell shows its message in the cell and the save is refused, and a row added and left empty is
+  dropped on save. Where the cells do not fit (a phone) every row is a small stacked form. Rows with
+  more fields keep the form. **To keep the form**, declare it: `@DetailFormCustomisation` (or
+  `@MasterDetail`, `@OnRowSelected`); `[DetailForm]`, `DetailForm()` and `@detailForm()` in .NET, Python
+  and TypeScript. The rule is decided in one place per backend and documented in
+  [Grids](https://mateu.io/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form).
+  Vaadin, Redwood, Primer, UI5, SLDS and IntelliJ edit in the row; React Native keeps its row form.
+- A list with `@InlineEditing` now also checks its cells' constraints on save (`@NotEmpty`, `@Min`…,
+  in the cell and on the server) and drops a row added and left empty.
+- The TypeScript server answers "+", remove, move up/down of a list edited in its rows (it answered none).
+- .NET: a list edited in its rows keeps the other rows when one cell is cleared or holds text in a
+  number column (the whole list used to be dropped silently); a new row's enum is its name, and a
+  `[Hidden]` field is no column.
+
 ### Fixed — what a UX review of the generated screens found
 
 - **The side menu on a phone** starts closed, opens over the page and closes on a navigation in

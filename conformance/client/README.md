@@ -27,6 +27,13 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   expected }]`: the dialog worded from it, in six languages. Run by `confirmationTexts.conformance.test.ts`
   (libs/mateu), `poc/test-conformance.mjs` (Redwood), `actionConfirmation.conformance.test.ts` (React
   Native, also Primer, UI5 and SLDS) and `ActionConfirmationConformanceTest.kt` (IntelliJ).
+- `grid-rows.json` — the rows of a grid field edited in its cells (`inlineEditing`): which row is a
+  row the user added and left empty (`blank`: it is not checked and the server drops it), the first
+  broken rule of each cell when a form action is refused (`errors`, the field attribute
+  `rowValidations` read with the row as `state`, and the "2 · Concept: …" texts), and from which width
+  the rows stack as forms (`stacked`). Run by `gridRows.conformance.test.ts` (libs/mateu),
+  `poc/test-conformance.mjs` (Redwood) and `gridRows.conformance.test.ts` (React Native, also Primer,
+  UI5 and SLDS). IntelliJ edits in its cells but leaves the cell checks to the server.
 - `route-params.json` — registry entries + a pre-rendered increment + a sync path → the state,
   data, appState and initialData a statically served load must carry. Run by the web and Redwood
   suites; React Native opens a static bundle too (`src/core/staticBundle.ts`) and runs the corpus'

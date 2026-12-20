@@ -146,6 +146,10 @@ Sections (`@section`), tabs (`@tab`), zones (`@zones`), stereotypes (`@stereotyp
 `@password`, `@multiline`), validation (`@required`, `@min`, `@max`, `@length`, `@pattern` — on the
 client AND re-checked on the server), client rules (`@hidden(expr)`, `@disabled()`), nested forms
 (an object field, `@inline()` to expand it into the section) and grid fields (`@listOf(Row)`).
+A grid field of rows with at most five plain fields to fill in is edited in its cells, as on every
+Mateu server (`+` adds a row, a broken cell refuses the save, an empty added row is dropped; see
+[Grids](/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form));
+`@inlineEditing()` forces it, `@detailForm()` asks for the row form (see *Not in yet*).
 
 ## Actions
 
@@ -193,5 +197,6 @@ The REST source catalogue is `sources.yaml` (or `type: Sources` files) over the 
 Compared with the [parity matrix](/reference/parity/): the static bundle exporter, MCP (authoring
 plane and live push), micro frontends, the offline send queue and idempotency keys, large file
 uploads, record presence, observability, the PWA / mobile manifest and the public test harness. A
-streamed (SSE) action answers a single event. All 142 cases of the wire conformance corpus match the
+streamed (SSE) action answers a single event. The row form of a grid field (`@detailForm()`, or a row of more than five fields) is drawn but its
+`+` / Edit / Save are not answered yet; a grid edited in its cells is. All 142 cases of the wire conformance corpus match the
 Java goldens exactly (`backend/typescript/test/conformance.test.ts`).

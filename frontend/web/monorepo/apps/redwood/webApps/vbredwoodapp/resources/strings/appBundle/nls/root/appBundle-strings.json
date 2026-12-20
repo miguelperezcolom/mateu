@@ -1,4 +1,6 @@
 {
+  "addRow": "Add row",
+  "noRowsAddedYet": "No {name} added yet.",
   "close": "Close",
   "retry": "Retry",
   "reload": "Reload",

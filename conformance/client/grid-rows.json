@@ -1,0 +1,105 @@
+{
+  "description": "A grid field whose rows are edited in their cells (inlineEditing): which rows the user added and left empty (dropped, never checked), the error each cell shows when a form action is refused (the field attribute rowValidations, their conditions read on the ROW as state; the first broken one per cell), and when the cells no longer fit side by side and every row becomes a stacked form instead. Run by libs/mateu gridRows.ts, Redwood poc/core/gridRows.mjs, React Native gridRows.ts (also Primer, UI5, SLDS and the React renderer) and the IntelliJ plugin's GridRows.kt.",
+  "blank": [
+    { "name": "an added row nobody touched", "row": { "_rowNumber": "a1", "_initial": {}, "concept": null, "quantity": 0, "invoiced": false }, "blank": true },
+    { "name": "an added row still with the defaults it came with", "row": { "_rowNumber": "a1", "_initial": { "kind": "ROOM", "quantity": 1 }, "kind": "ROOM", "quantity": 1, "concept": "" }, "blank": true },
+    { "name": "an added row whose default was changed", "row": { "_rowNumber": "a1", "_initial": { "kind": "ROOM" }, "kind": "MINIBAR", "concept": "" }, "blank": false },
+    { "name": "an added row with a number typed in, even as text", "row": { "_rowNumber": "a1", "_initial": {}, "concept": "", "quantity": "3" }, "blank": false },
+    { "name": "an added row with only blanks typed", "row": { "_rowNumber": "a1", "_initial": {}, "concept": "   " }, "blank": true },
+    { "name": "a row that was already there, however empty", "row": { "_rowNumber": 0, "concept": null, "quantity": 0 }, "blank": false },
+    { "name": "not a row", "row": null, "blank": false }
+  ],
+  "errors": [
+    {
+      "name": "the first broken rule of each cell, rows the user added and left empty skipped",
+      "columns": [
+        { "id": "concept", "label": "Concept", "editable": true, "editorType": "text" },
+        { "id": "quantity", "label": "Quantity", "editable": true, "editorType": "integer" }
+      ],
+      "validations": [
+        { "fieldId": "concept", "condition": "state['concept'] != null && state['concept'] !== '' && (state['concept'].length === undefined || state['concept'].length > 0)", "message": "Cannot be empty" },
+        { "fieldId": "concept", "condition": "state['concept'] == null || state['concept'] === '' || state['concept'].length === undefined || state['concept'].length <= 12", "message": "Size must be between 0 and 12" },
+        { "fieldId": "quantity", "condition": "state['quantity'] == null || state['quantity'] === '' || state['quantity'] >= 1", "message": "Must be at least 1" },
+        { "fieldId": "quantity", "condition": "state['quantity'] == null || state['quantity'] === '' || state['quantity'] <= 99", "message": "Must be at most 99" }
+      ],
+      "rows": [
+        { "_rowNumber": 0, "concept": "Double room", "quantity": 2 },
+        { "_rowNumber": 1, "concept": "", "quantity": 0 },
+        { "_rowNumber": "a1", "_initial": {}, "concept": null, "quantity": 0 },
+        { "_rowNumber": "a2", "_initial": {}, "concept": "Minibar and a long text", "quantity": 120 }
+      ],
+      "expected": {
+        "cells": {
+          "1": { "concept": "Cannot be empty", "quantity": "Must be at least 1" },
+          "a2": { "concept": "Size must be between 0 and 12", "quantity": "Must be at most 99" }
+        },
+        "texts": [
+          "2 · Concept: Cannot be empty",
+          "2 · Quantity: Must be at least 1",
+          "4 · Concept: Size must be between 0 and 12",
+          "4 · Quantity: Must be at most 99"
+        ]
+      }
+    },
+    {
+      "name": "a rule for no column of the grid is left to the server",
+      "columns": [{ "id": "concept", "label": "Concept", "editable": true, "editorType": "text" }],
+      "validations": [{ "fieldId": "secret", "condition": "false", "message": "Never shown" }],
+      "rows": [{ "_rowNumber": 0, "concept": "x" }],
+      "expected": { "cells": {}, "texts": [] }
+    },
+    {
+      "name": "no rows, no errors",
+      "columns": [{ "id": "concept", "label": "Concept", "editable": true, "editorType": "text" }],
+      "validations": [{ "fieldId": "concept", "condition": "false", "message": "Never shown" }],
+      "rows": [],
+      "expected": { "cells": {}, "texts": [] }
+    }
+  ],
+  "stacked": [
+    {
+      "name": "two text cells fit a phone",
+      "width": 350,
+      "columns": [{ "id": "a", "editable": true, "editorType": "text" }, { "id": "b", "editable": true, "editorType": "integer" }],
+      "stacked": false
+    },
+    {
+      "name": "four cells do not fit a phone",
+      "width": 350,
+      "columns": [
+        { "id": "a", "editable": true, "editorType": "text" },
+        { "id": "b", "editable": true, "editorType": "select" },
+        { "id": "c", "editable": true, "editorType": "integer" },
+        { "id": "d", "editable": true, "editorType": "boolean" }
+      ],
+      "stacked": true
+    },
+    {
+      "name": "five cells and a read-only one fit a desktop form",
+      "width": 900,
+      "columns": [
+        { "id": "a", "editable": true, "editorType": "text" },
+        { "id": "b", "editable": true, "editorType": "select" },
+        { "id": "c", "editable": true, "editorType": "integer" },
+        { "id": "d", "editable": true, "editorType": "date" },
+        { "id": "e", "editable": true, "editorType": "boolean" },
+        { "id": "f" }
+      ],
+      "stacked": false
+    },
+    {
+      "name": "the same five cells in a narrow drawer",
+      "width": 560,
+      "columns": [
+        { "id": "a", "editable": true, "editorType": "text" },
+        { "id": "b", "editable": true, "editorType": "select" },
+        { "id": "c", "editable": true, "editorType": "integer" },
+        { "id": "d", "editable": true, "editorType": "date" },
+        { "id": "e", "editable": true, "editorType": "boolean" },
+        { "id": "f" }
+      ],
+      "stacked": true
+    },
+    { "name": "not measured yet", "width": 0, "columns": [{ "id": "a", "editable": true, "editorType": "text" }], "stacked": false }
+  ]
+}
