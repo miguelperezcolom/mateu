@@ -28,6 +28,8 @@ public class TypeCoercionHelper {
     if (value == null) {
       if (int.class.equals(targetType)) return 0;
       if (long.class.equals(targetType)) return 0L;
+      if (short.class.equals(targetType)) return (short) 0;
+      if (byte.class.equals(targetType)) return (byte) 0;
       if (float.class.equals(targetType)) return 0f;
       if (double.class.equals(targetType)) return 0.0;
       if (boolean.class.equals(targetType)) return false;
@@ -42,6 +44,9 @@ public class TypeCoercionHelper {
       if (int.class.equals(targetType) || Integer.class.equals(targetType))
         return number.intValue();
       if (long.class.equals(targetType) || Long.class.equals(targetType)) return number.longValue();
+      if (short.class.equals(targetType) || Short.class.equals(targetType))
+        return number.shortValue();
+      if (byte.class.equals(targetType) || Byte.class.equals(targetType)) return number.byteValue();
       if (double.class.equals(targetType) || Double.class.equals(targetType))
         return number.doubleValue();
       if (float.class.equals(targetType) || Float.class.equals(targetType))
@@ -54,6 +59,10 @@ public class TypeCoercionHelper {
       return io.mateu.core.infra.reflection.LegacyDateTimes.parse(value, targetType);
     }
     if (int.class.equals(targetType)) return Integer.parseInt("" + value);
+    if (short.class.equals(targetType) || Short.class.equals(targetType))
+      return Short.parseShort(("" + value).trim());
+    if (byte.class.equals(targetType) || Byte.class.equals(targetType))
+      return Byte.parseByte(("" + value).trim());
     if (long.class.equals(targetType)) return Long.parseLong("" + value);
     if (double.class.equals(targetType)) return Double.parseDouble("" + value);
     if (float.class.equals(targetType)) return Float.parseFloat("" + value);

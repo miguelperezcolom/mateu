@@ -129,6 +129,12 @@ final class FieldValueConverter {
       if (long.class.equals(targetType) || Long.class.equals(targetType)) {
         return number.longValue();
       }
+      if (short.class.equals(targetType) || Short.class.equals(targetType)) {
+        return number.shortValue();
+      }
+      if (byte.class.equals(targetType) || Byte.class.equals(targetType)) {
+        return number.byteValue();
+      }
       if (BigDecimal.class.equals(targetType)) {
         return new BigDecimal(number.toString());
       }
@@ -157,6 +163,12 @@ final class FieldValueConverter {
         return Double.valueOf(string).doubleValue();
       }
 
+      if (short.class.equals(targetType) || Short.class.equals(targetType)) {
+        return Short.valueOf(string.trim());
+      }
+      if (byte.class.equals(targetType) || Byte.class.equals(targetType)) {
+        return Byte.valueOf(string.trim());
+      }
       if (Integer.class.equals(targetType)) {
         return Integer.valueOf(string);
       }
