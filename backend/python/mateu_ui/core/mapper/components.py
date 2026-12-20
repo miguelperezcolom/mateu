@@ -780,14 +780,17 @@ class ComponentMapperMixin(MixinBase):
                     zoom=c.zoom,
                     markers=[
                         MapMarkerRecord(
-                            id=m.id,
+                            # a marker with no id gets a stable one from its position (Java's
+                            # MapComponentMapper.markersOf): the renderer keys features by id
+                            id=m.id if m.id else f"marker-{i}",
                             latitude=m.latitude,
                             longitude=m.longitude,
                             label=m.label,
                             description=m.description,
                             color=m.color,
                         )
-                        for m in c.markers
+                        for i, m in enumerate(c.markers)
+                        if m is not None
                     ],
                     marker_action_id=c.marker_action_id,
                     tile_url=c.tile_url,
