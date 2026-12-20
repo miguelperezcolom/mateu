@@ -60,8 +60,10 @@ mvn package                  # target/*.jar
   menu rule) — strict action mode, the default. A method only an undo toast, a test or another
   backend dispatches needs `@Action`; a plain public helper is not reachable from the browser.
 - **Security is Micronaut's.** Mateu does not authenticate: add `micronaut-security-jwt` and Mateu reads the
-  principal it authenticated (https://mateu.io/java-user-manual/advanced/security/). Mateu's calls
-  are JSON, so no CSRF configuration is needed for them.
+  principal it authenticated (https://mateu.io/java-user-manual/advanced/security/). Micronaut Security
+  refuses every route no rule allows (401, and 403 once signed in) and Mateu's controllers carry no
+  `@Secured`: add the `micronaut.security.intercept-url-map` that guide shows, or the app serves nothing.
+  Mateu's calls are JSON, so no CSRF configuration is needed for them.
 - `mateu.*` settings (`mateu.actions.strict`, `mateu.errors.detailed`…) go in the `application.properties` / `application.yml` like any
   other.
 - Prefer annotations and capability interfaces over custom components; check the docs before
