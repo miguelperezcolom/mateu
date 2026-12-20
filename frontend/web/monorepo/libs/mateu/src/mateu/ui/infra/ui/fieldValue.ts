@@ -30,11 +30,16 @@ export const numericCommitValue = (raw: unknown, integer: boolean): number | nul
  *
  * Blank and absent are the same fact, so a control reporting `''` over a state that never had the
  * key is announcing nothing — and treating it as a change is how an untouched form starts writing
- * to itself. Everything else keeps the loose comparison the fields have always used, so `'5'` from
+ * to itself. Blank against a VALUE — a zero and a false included — is a change. Everything else keeps the loose comparison the fields have always used, so `'5'` from
  * an input and a numeric `5` in state still count as equal.
  */
 export const isNoOpCommit = (raw: unknown, current: unknown): boolean => {
-    if (isBlank(raw) && isBlank(current)) return true
+    const rawBlank = isBlank(raw)
+    const currentBlank = isBlank(current)
+    // Blank against a value is always a change, and never left to `==`: '' == 0 and '' == false,
+    // so clearing a field that held 0 was taken for "nothing changed" — the control went empty
+    // while the state (and the next save) kept the zero.
+    if (rawBlank || currentBlank) return rawBlank && currentBlank
     // eslint-disable-next-line eqeqeq
     return raw == current
 }

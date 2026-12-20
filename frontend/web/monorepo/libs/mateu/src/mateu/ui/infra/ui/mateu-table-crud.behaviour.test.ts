@@ -583,6 +583,29 @@ describe('listings fed by an external endpoint', () => {
         expect(root.querySelectorAll('.m-item')).toHaveLength(2)
     })
 
+    it('a slow answer to an EARLIER search does not overwrite the rows of the latest one', async () => {
+        // type "ma", then "madrid": the broader search is the slower one, and its answer — landing
+        // last — used to replace the rows of the search the box still shows
+        const pending: Record<string, (rows: unknown) => void> = {}
+        registerExternalJsonMock(({ url }) => new Promise((resolve) => { pending[new URL(url).searchParams.get('q') ?? ''] = resolve }))
+        setRestSourceCatalogue([{ name: 'orders', source: { url: 'https://api.test/orders?q=${state.searchText}', itemsPath: 'items' }, totalPath: 'total' } as never])
+        const { el } = await mount(external({ rowsSource: { ref: 'orders' } }), undefined)
+        await settle()
+        el.state = { ...el.state, searchText: 'ma' }
+        el.search()
+        await settle()
+        el.state = { ...el.state, searchText: 'madrid' }
+        el.search()
+        await settle()
+        expect(Object.keys(pending)).toEqual(expect.arrayContaining(['ma', 'madrid']))
+        pending['madrid']({ items: [{ id: 'M1', customer: 'Madrid SA' }], total: 1 })
+        await settle()
+        pending['ma']({ items: [{ id: 'X1', customer: 'Mallorca SL' }, { id: 'X2', customer: 'Malaga SL' }], total: 2 })
+        await settle()
+        expect(el.data.crud.page.content.map((r: any) => r.id)).toEqual(['M1'])
+        expect(el.data.crud.page.totalElements).toBe(1)
+    })
+
     it('search() filters the fetched rows here, since the endpoint cannot', async () => {
         registerExternalJsonMock(() => remote)
         const { el } = await mount(external(), undefined)

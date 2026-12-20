@@ -89,6 +89,7 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
 import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
+import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
 
@@ -532,8 +533,15 @@ export class MateuComponent extends ComponentElement {
                         const timerId = trigger.actionId
                         const existing = this._autoSaveTimers.get(timerId)
                         if (existing !== undefined) clearTimeout(existing)
+                        // The save is of the view the user was typing in. Lit reuses this element
+                        // across a route change, and the timer used to fire on whatever view held
+                        // it by then: the NEXT screen's `save` ran, unasked, with that screen's
+                        // type and state. A form that left the page fires nothing either.
+                        const view = viewKeyOf(serverSideComponent)
                         this._autoSaveTimers.set(timerId, setTimeout(() => {
                             this._autoSaveTimers.delete(timerId)
+                            if (!this.isConnected
+                                || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' } },
                                 bubbles: true,
@@ -712,18 +720,28 @@ export class MateuComponent extends ComponentElement {
                 if (!parameters['initiatorState']) {
                     parameters['initiatorState'] = this.state
                 }
-                if (!_pendingInitiatorComponent) {
+                // The initiator is remembered only WHILE the action bubbles (the dispatch is
+                // synchronous, re-dispatches by an event interceptor included). It used to stay
+                // until an owner ran the action — so a bubble the owner refused ("select some rows
+                // first", a leave the user declined) or that nobody claimed left it behind, and the
+                // next validated action of any other component checked this one instead of itself.
+                const outermost = !_pendingInitiatorComponent
+                if (outermost) {
                     _pendingInitiatorComponent = this
                 }
-                this.dispatchEvent(new CustomEvent(e.type, {
-                    detail: {
-                        ...e.detail,
-                        _originElement: origin,
-                        parameters
-                    },
-                    bubbles: true,
-                    composed: true
-                }))
+                try {
+                    this.dispatchEvent(new CustomEvent(e.type, {
+                        detail: {
+                            ...e.detail,
+                            _originElement: origin,
+                            parameters
+                        },
+                        bubbles: true,
+                        composed: true
+                    }))
+                } finally {
+                    if (outermost) _pendingInitiatorComponent = null
+                }
             }
 
         }
@@ -1210,6 +1228,20 @@ export class MateuComponent extends ComponentElement {
         // action has no initiatorState and keeps its own state.
         // One Save across levels: a validated action (the host's Save) carries the state of every
         // loaded island inside this component that takes part in its save (hostSaveIslands.ts).
+        // A listing's search is a READ whose latest request is the only one wanted: type "ma",
+        // then "madrid", and the broader — slower — search answers last. Applied in arrival order
+        // its rows replaced the ones the search box still describes. Each search of a listing (or
+        // of this component, when it names none) supersedes the previous one still in flight, whose
+        // answer the transport then drops like that of a view no longer on screen. An infinite
+        // listing's page fetches (they carry a callback each) are all wanted.
+        let superseded: (() => boolean) | undefined
+        if (detail.actionId === 'search' && !detail.callback) {
+            const key = String((detail.parameters as { crudId?: unknown } | undefined)?.crudId ?? '')
+            const turn = (this._searchTurns.get(key) ?? 0) + 1
+            this._searchTurns.set(key, turn)
+            superseded = () => this._searchTurns.get(key) !== turn
+        }
+
         const ownState = resolveComponentState(this.state, detail.parameters, detail.actionId)
         const componentState = action?.validationRequired
             ? withIslands(ownState, collectHostSaveIslands(this))
@@ -1233,6 +1265,8 @@ export class MateuComponent extends ComponentElement {
                 callback: detail.callback,
                 callbackonly: detail.callbackonly,
                 callbackToken: detail.callbackToken??this.callbackToken,
+                // a newer search of the same listing was sent since (see above)
+                superseded,
                 // where it came from: the detail's own _origin (triggers, events), an agent scope or
                 // the user's last click/key, with the control and its field (actionOrigin.ts)
                 origin: actionOriginOf(detail as never, origin)
@@ -1255,7 +1289,11 @@ export class MateuComponent extends ComponentElement {
                         e.stopPropagation()
                         if (trigger.timeoutMillis > 0) {
                             const callbackToken = this.callbackToken
+                            // (a tick of the view that scheduled it only — see the AutoSave timer)
+                            const view = viewKeyOf(serverSideComponent)
                             setTimeout(() => {
+                                if (!this.isConnected
+                                    || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                     detail: {
                                         actionId: trigger.actionId,
@@ -1358,6 +1396,9 @@ export class MateuComponent extends ComponentElement {
         }
         return null
     }
+
+    /** The latest search sent per listing id ('' = this component's own): see requestActionCallToServer. */
+    private _searchTurns = new Map<string, number>()
 
     /** Controls decorated as busy by this component, by action id, so each can be un-decorated. */
     private _pendingOrigins = new Map<string, Element | undefined>()

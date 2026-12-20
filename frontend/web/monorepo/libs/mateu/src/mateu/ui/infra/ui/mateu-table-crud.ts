@@ -957,6 +957,8 @@ export class MateuTableCrud extends LitElement {
      *   through `${state.…}` interpolation, and the total it reports is what the pager needs, since
      *   a page of rows cannot say how many rows matched.
      */
+    private _restFetchTurn = 0
+
     private _fetchRowsFromRest = (metadata: Crud, callback: (() => void) | undefined) => {
         // The visible columns, plus whatever the rowRoute needs to identify the record — an id
         // column nobody wants to see is still the thing a detail route is addressed by — and the
@@ -1023,8 +1025,14 @@ export class MateuTableCrud extends LitElement {
                 ? fetchExternalPage(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
                 : fetchExternalRows(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
                     .then((rows) => ({ rows, total: null }))
+        // The latest fetch is the only one wanted: a slower answer to an EARLIER search (the
+        // broader "ma" answering after "madrid") used to replace the rows of the one the search
+        // box still describes. An infinite listing's page fetches (a callback each) are all wanted.
+        const turn = ++this._restFetchTurn
+        const supersededFetch = () => !callback && turn !== this._restFetchTurn
         pagePromise
             .then(({ rows: fetched, total }) => {
+                if (supersededFetch()) return
                 // A grid tells its rows apart by `_rowNumber` — the identity the SERVER stamps on the
                 // rows it produces. Rows fetched from an external endpoint never had one, so every
                 // row's id was `undefined`, the grid read them all as the SAME row, and selecting one
@@ -1060,6 +1068,8 @@ export class MateuTableCrud extends LitElement {
             })
             .catch((e) => {
                 console.warn('mateu: external rows fetch failed', e)
+                // (the failure of a search the user has already replaced is not news)
+                if (supersededFetch()) return
                 // The user is told — a 404/401 on the FIRST load left an empty grid and nothing
                 // else, indistinguishable from a listing with no rows. What the service said wins.
                 showToast({ text: restFailureText(e), variant: 'error', position: 'bottomEnd', duration: restFailureDuration(e) }, this)

@@ -306,6 +306,24 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
     })
 })
 
+describe('a listing search is latest-wins', () => {
+    it('a newer search of the same listing supersedes the one still in flight; another listing is not touched', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { searchText: 'ma' } } })
+        request(el, 'search', { parameters: { crudId: 'lines', _searchState: {} } })
+        expect(sent[0].detail.superseded()).toBe(false)
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { searchText: 'madrid' } } })
+        expect(sent.map(e => e.detail.superseded())).toEqual([true, false, false])
+    })
+
+    it('the page fetches of an infinite listing (a callback each) are all wanted', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { page: 1 } }, callback: () => {} })
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { page: 2 } }, callback: () => {} })
+        expect(sent.map(e => e.detail.superseded)).toEqual([undefined, undefined])
+    })
+})
+
 describe('the double-submit guard', () => {
     it('drops a second run of a write while the first is in flight, and lets it through once settled', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'save' }] }))
@@ -410,6 +428,41 @@ describe('an action this component does not own', () => {
         expect(sent).toHaveLength(1)
         // the server sees the form the button lives on
         expect(sent[0].detail.componentState).toEqual({ name: 'Ana' })
+    })
+
+    it('a bubble that was refused on the way leaves nothing behind: the next Save validates ITS form', async () => {
+        // The initiator of a bubbling action was remembered in a module variable and only forgotten
+        // when the owner ran the action. A bubble the owner REFUSED ("select some rows first", a
+        // leave the user declined) or that nobody claimed left it there, and the next validated
+        // action of ANY component checked that stale component instead of its own form: an invalid
+        // form was sent to the server.
+        const page = await mount(serverSide({ id: 'page', actions: [{ id: 'bulkDelete', rowsSelectedRequired: true }] }))
+        const holder = document.createElement('div')
+        document.body.appendChild(holder)
+        const listing = await mount(serverSide({ id: 'listing', serverSideType: 'x.Listing' }), {}, holder)
+        holder.addEventListener('action-requested', (e) => page.manageActionRequestedEvent(e as CustomEvent))
+        request(listing, 'bulkDelete')
+        expect(sent).toHaveLength(0)
+
+        const form = await mount(serverSide({
+            id: 'form', actions: [{ id: 'save', validationRequired: true }],
+            validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }],
+        }), { name: '' })
+        request(form, 'save')
+        expect(sent).toHaveLength(0)
+        expect(form.data.errors.name).toEqual(['Required'])
+    })
+
+    it('an action nobody claims leaves nothing behind either', async () => {
+        const stray = await mount(serverSide({ id: 'stray', serverSideType: 'x.Stray' }))
+        request(stray, 'nobodys')
+        const form = await mount(serverSide({
+            id: 'form', actions: [{ id: 'save', validationRequired: true }],
+            validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }],
+        }), { name: '' })
+        request(form, 'save')
+        expect(sent).toHaveLength(0)
+        expect(form.data.errors.name).toEqual(['Required'])
     })
 
     it('a declared bubble action is handed to the parent instead of the server', async () => {
@@ -556,6 +609,32 @@ describe('what the fields tell the component', () => {
         expect(saves[0].detail.componentState.a).toBe('12')
     })
 
+    it('a pending AutoSave never fires on ANOTHER view that took the element over', async () => {
+        // Lit reuses the element across a route change. The debounce timer of the form the user
+        // just left then fired on the next screen: its `save` ran — unasked — with that screen's
+        // type and state.
+        vi.useFakeTimers()
+        const el = await mount(serverSide({ triggers: [{ type: TriggerType.AutoSave, actionId: 'save', debounceMillis: 500 }],
+            actions: [{ id: 'save' }] }))
+        fire(el, 'valueChangedListener', 'value-changed', { fieldId: 'a', value: '1' })
+        el.component = serverSide({ id: 'c2', serverSideType: 'x.Other', route: '/other', actions: [{ id: 'save' }] }) as any
+        el.route = '/other'
+        el.state = { b: 2 }
+        await el.updateComplete
+        vi.advanceTimersByTime(600)
+        expect(sent.filter(e => e.detail.actionId == 'save')).toHaveLength(0)
+    })
+
+    it('…nor after the form left the page', async () => {
+        vi.useFakeTimers()
+        const el = await mount(serverSide({ triggers: [{ type: TriggerType.AutoSave, actionId: 'save', debounceMillis: 500 }],
+            actions: [{ id: 'save' }] }))
+        fire(el, 'valueChangedListener', 'value-changed', { fieldId: 'a', value: '1' })
+        el.remove()
+        vi.advanceTimersByTime(600)
+        expect(pendingActions.isPending('c1::save')).toBe(false)
+    })
+
     it('after a refused submit, the errors follow the typing', async () => {
         const el = await mount(serverSide({ validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }] }), { name: '' })
         el.checkValidations()
@@ -627,6 +706,21 @@ describe('triggers', () => {
         el.dispatchEvent(new CustomEvent('backend-call-failed', { detail: { actionId: 'save' } }))
         el.dispatchEvent(new CustomEvent('backend-call-failed', { detail: { actionId: 'other' } }))
         expect(sent.map(e => e.detail.actionId)).toEqual(['refresh', 'later', 'recover'])
+    })
+
+    it('a delayed OnSuccess (a poll) of the previous view does not fire on the view that took the element over', async () => {
+        // two screens that both poll `refresh`: the first one's pending tick ran on the second,
+        // which from then on polled twice as often (each success reschedules itself)
+        vi.useFakeTimers()
+        const poll = { type: TriggerType.OnSuccess, calledActionId: 'refresh', actionId: 'refresh', timeoutMillis: 200 }
+        const el = await mount(serverSide({ triggers: [poll], actions: [{ id: 'refresh' }] }))
+        vi.advanceTimersByTime(0)
+        el.dispatchEvent(new CustomEvent('backend-call-succeeded', { detail: { actionId: 'refresh' } }))
+        el.component = serverSide({ id: 'c2', serverSideType: 'x.Other', triggers: [poll], actions: [{ id: 'refresh' }] }) as any
+        await el.updateComplete
+        sent.length = 0
+        vi.advanceTimersByTime(200)
+        expect(sent.map(e => e.detail.actionId)).toEqual([])
     })
 
     it('OnCustomEvent subscriptions: the document bus, a named source, and the component itself', async () => {
