@@ -1,0 +1,19 @@
+# matrix-group: Page templates
+# matrix-task: tpl-collection-detail-select
+# Redwood's Collection detail page with NOTHING selected: the rooms list in the `list` slot and the
+# `noSelection` empty state beside it (ux-patterns/collection-detail.md). A row opens
+# tpl-collection-detail-selected — the same list with a room's detail.
+type: Form
+title: Collection detail
+subtitle: Rooms of Hotel Miramar — pick one to see its rate, its view and what is booked in it
+toolbar:
+  - {type: Button, label: Add a room, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-advanced-create-edit}}
+template:
+  type: CollectionDetailPage
+  list:
+    - {type: Partial, ref: specs/ui/gallery/tpl/rooms-list.yaml}
+  noSelection:
+    - type: EmptyState
+      icon: "🛏️"
+      title: Pick a room
+      description: Choose one in the list to see its rate, its view, its housekeeping status and the next bookings.

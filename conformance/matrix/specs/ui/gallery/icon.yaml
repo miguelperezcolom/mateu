@@ -1,0 +1,65 @@
+# matrix-group: Display
+# Icon: a spread of IconKeys, sized and coloured via style, None, inside buttons/badges, many icons.
+type: Form
+title: Icon
+content:
+  - {type: Text, text: "Default size", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Icon, icon: User}
+      - {type: Icon, icon: Home}
+      - {type: Icon, icon: Trash}
+      - {type: Icon, icon: Check}
+      - {type: Icon, icon: Warning}
+      - {type: Icon, icon: Calendar}
+      - {type: Icon, icon: Envelope}
+      - {type: Icon, icon: Cog}
+  - {type: Text, text: "Sized and coloured via style", container: h3}
+  - type: HorizontalLayout
+    verticalAlignment: CENTER
+    content:
+      - {type: Icon, icon: User, style: "width: 16px; height: 16px;"}
+      - {type: Icon, icon: User, style: "width: 32px; height: 32px; color: var(--lumo-primary-color, #1676f3);"}
+      - {type: Icon, icon: Heart, style: "width: 48px; height: 48px; color: #c33;"}
+      - {type: Icon, icon: Star, style: "width: 64px; height: 64px; color: #e0a800;"}
+  - {type: Text, text: "Icons in other components", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: Verified, iconOnLeft: vaadin:check, color: success}
+      - {type: Button, label: Delete, iconOnLeft: vaadin:trash}
+  - {type: Text, text: "Empty states (None, and no icon)", container: h3}
+  - {type: HorizontalLayout, content: [{type: Text, text: "["}, {type: Icon, icon: None}, {type: Icon}, {type: Text, text: "]"}]}
+  - {type: Text, text: "Many icons (30)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Icon, icon: Abacus}
+      - {type: Icon, icon: Airplane}
+      - {type: Icon, icon: Alarm}
+      - {type: Icon, icon: Anchor}
+      - {type: Icon, icon: Archive}
+      - {type: Icon, icon: ArrowDown}
+      - {type: Icon, icon: ArrowUp}
+      - {type: Icon, icon: Bell}
+      - {type: Icon, icon: Bolt}
+      - {type: Icon, icon: Book}
+      - {type: Icon, icon: Briefcase}
+      - {type: Icon, icon: Bug}
+      - {type: Icon, icon: Building}
+      - {type: Icon, icon: Camera}
+      - {type: Icon, icon: Car}
+      - {type: Icon, icon: Cart}
+      - {type: Icon, icon: Chart}
+      - {type: Icon, icon: Clock}
+      - {type: Icon, icon: Cloud}
+      - {type: Icon, icon: Code}
+      - {type: Icon, icon: Coffee}
+      - {type: Icon, icon: Database}
+      - {type: Icon, icon: Download}
+      - {type: Icon, icon: Edit}
+      - {type: Icon, icon: Eye}
+      - {type: Icon, icon: File}
+      - {type: Icon, icon: Flag}
+      - {type: Icon, icon: Folder}
+      - {type: Icon, icon: Gift}
+      - {type: Icon, icon: Globe}

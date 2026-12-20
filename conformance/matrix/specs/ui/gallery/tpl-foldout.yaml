@@ -1,0 +1,59 @@
+# matrix-group: Page templates
+# matrix-state: {"ref":"BK-24056","guest":"عبد الرحمن الهاشمي","room":"Suite 501","checkIn":"2027-01-06","checkOut":"2027-01-09","nights":3,"adults":2,"children":1,"total":1920,"paid":960,"balance":960,"status":"CONFIRMED","requests":"Airport transfer at 14:20, crib in the room, halal breakfast, quiet room far from the lift.","channel":"Direct"}
+# matrix-task: tpl-foldout-toggle
+# Redwood's Foldout layout (ux-patterns/foldout.md): the booking's overview always in view, and
+# panels beside it that fold out — one open: true, one open: false (starts folded), and two with no
+# open: (open while they fit, folded otherwise). A folded panel shows its summary.
+type: Form
+title: Foldout
+subtitle: Booking ${state.ref} · ${state.room}
+toolbar:
+  - {type: Button, label: Back to reservations, actionable: {type: RouteLink, route: tpl-listing}}
+  - {type: Button, label: Check in, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-message}}
+template:
+  type: FoldoutPage
+  overview:
+    - {type: Avatar, name: "${state.guest}"}
+    - type: FormLayout
+      maxColumns: 1
+      content:
+        - {type: FormField, id: guest, label: Guest, readOnly: true}
+        - {type: FormField, id: checkIn, label: Arrives, dataType: date, readOnly: true}
+        - {type: FormField, id: checkOut, label: Leaves, dataType: date, readOnly: true}
+        - {type: FormField, id: status, label: Status, readOnly: true}
+content:
+  - type: FoldoutPanel
+    title: Stay
+    open: true
+    content:
+      type: FormLayout
+      maxColumns: 1
+      content:
+        - {type: FormField, id: room, label: Room, readOnly: true}
+        - {type: FormField, id: nights, label: Nights, dataType: integer, readOnly: true}
+        - {type: FormField, id: adults, label: Adults, dataType: integer, readOnly: true}
+        - {type: FormField, id: children, label: Children, dataType: integer, readOnly: true}
+  - type: FoldoutPanel
+    title: Payments
+    summary: {type: Text, text: "Balance €${state.balance}"}
+    content:
+      type: FormLayout
+      maxColumns: 1
+      content:
+        - {type: FormField, id: total, label: Total (EUR), dataType: money, readOnly: true}
+        - {type: FormField, id: paid, label: Paid (EUR), dataType: money, readOnly: true}
+        - {type: FormField, id: balance, label: Balance (EUR), dataType: money, readOnly: true}
+  - type: FoldoutPanel
+    title: Requests
+    summary: {type: Text, text: "4 requests"}
+    content: {type: FormField, id: requests, label: Requests, readOnly: true}
+  - type: FoldoutPanel
+    title: History
+    open: false
+    summary: {type: Text, text: "Created by the website on 2 December"}
+    content:
+      type: Timeline
+      items:
+        - {title: Booked on the website, timestamp: "2 Dec 2026, 21:14"}
+        - {title: Deposit paid, description: "€960 by card", timestamp: "2 Dec 2026, 21:16"}
+        - {title: Transfer requested, timestamp: "4 Jan 2027, 09:02"}

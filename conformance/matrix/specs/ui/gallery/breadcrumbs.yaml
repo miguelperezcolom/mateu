@@ -1,0 +1,74 @@
+# matrix-group: Navigation
+# Breadcrumbs: ancestor links (text + link) then the current item. Variants, empty, many, long texts.
+type: Form
+title: Breadcrumbs
+content:
+  - {type: Text, text: "Basic trail", container: h3}
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: Home, link: /gallery}
+      - {text: Components, link: /gallery/badge}
+      - {text: Navigation, link: /gallery/anchor}
+    currentItemText: Breadcrumbs
+  - {type: Text, text: "One ancestor", container: h3}
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: Home, link: /gallery}
+    currentItemText: Current page
+  - {type: Text, text: "Only the current item (no ancestors)", container: h3}
+  - {type: Breadcrumbs, currentItemText: Only the current item}
+  - {type: Text, text: "Ancestors without a current item", container: h3}
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: Home, link: /gallery}
+      - {text: Components, link: /gallery/badge}
+  - {type: Text, text: "Disabled crumb (empty link) and crumb without link", container: h3}
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: Home, link: /gallery}
+      - {text: Disabled (empty link), link: ""}
+      - {text: No link at all}
+    currentItemText: Here
+  - {type: Text, text: "Empty", container: h3}
+  - {type: Breadcrumbs}
+  - {type: Text, text: "Many items", container: h3}
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: Level 1, link: /gallery}
+      - {text: Level 2, link: /gallery}
+      - {text: Level 3, link: /gallery}
+      - {text: Level 4, link: /gallery}
+      - {text: Level 5, link: /gallery}
+      - {text: Level 6, link: /gallery}
+      - {text: Level 7, link: /gallery}
+      - {text: Level 8, link: /gallery}
+      - {text: Level 9, link: /gallery}
+      - {text: Level 10, link: /gallery}
+      - {text: Level 11, link: /gallery}
+      - {text: Level 12, link: /gallery}
+      - {text: Level 13, link: /gallery}
+      - {text: Level 14, link: /gallery}
+    currentItemText: Level 15
+  - {type: Text, text: "Long texts", container: h3}
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", link: /gallery}
+      - {text: "This is a deliberately long sentence used as a breadcrumb so that wrapping and truncation become visible", link: /gallery}
+    currentItemText: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: "الرئيسية", link: /gallery}
+      - {text: "المكونات", link: /gallery}
+    currentItemText: "مسار التنقل باللغة العربية"
+  - type: Breadcrumbs
+    breadcrumbs:
+      - {text: "首页", link: /gallery}
+      - {text: "コンポーネント", link: /gallery}
+    currentItemText: "탐색 경로 面包屑"
+  - {type: Text, text: "Styled", container: h3}
+  - type: Breadcrumbs
+    style: "background: #f1f5f9; padding: .5rem; border-radius: 6px;"
+    cssClasses: gallery-breadcrumbs
+    breadcrumbs:
+      - {text: Home, link: /gallery}
+    currentItemText: Styled trail

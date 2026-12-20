@@ -1,0 +1,179 @@
+# matrix-group: Display
+# Markdown: headings, emphasis, lists, links, code (inline + fenced), blockquote, table, horizontal rule, image (data URI),
+# raw HTML (must be sanitised), empty, long texts, a long document.
+type: Form
+title: Markdown
+content:
+  - {type: Text, text: "Simple", container: h3}
+  - {type: Markdown, markdown: "This is a **simple** example with _italic_, ~~strikethrough~~ and `inline code`."}
+  - {type: Text, text: "Headings", container: h3}
+  - type: Markdown
+    markdown: |
+      # Heading 1
+      ## Heading 2
+      ### Heading 3
+      #### Heading 4
+      ##### Heading 5
+      ###### Heading 6
+  - {type: Text, text: "Lists, links, quote, rule", container: h3}
+  - type: Markdown
+    markdown: |
+      - Unordered one
+      - Unordered two
+        - Nested
+      1. Ordered one
+      2. Ordered two
+
+      - [x] Done task
+      - [ ] Open task
+
+      A [link](https://example.com) and an autolink <https://example.com>.
+
+      > A blockquote
+      > on two lines
+
+      ---
+      After the rule.
+  - {type: Text, text: "Code block", container: h3}
+  - type: Markdown
+    markdown: |
+      ```java
+      public record Greeting(String text) {
+        String shout() { return text.toUpperCase(); }
+      }
+      ```
+  - {type: Text, text: "Table", container: h3}
+  - type: Markdown
+    markdown: |
+      | Name | Role | Since |
+      |------|------|------:|
+      | Ada | Analyst | 1843 |
+      | Grace | Admiral | 1952 |
+  - {type: Text, text: "Image (data URI)", container: h3}
+  - {type: Markdown, markdown: "![A small square](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIGZpbGw9IiNhYTMzNjYiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTEiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPkFMPC90ZXh0Pjwvc3ZnPg==)"}
+  - {type: Text, text: "Raw HTML (script must not run, onerror must not fire)", container: h3}
+  - {type: Markdown, markdown: "Before <b>bold html</b> <script>console.error('markdown script ran')</script><img src=\"data:image/png;base64,AAAA\" onerror=\"console.error('markdown onerror ran')\"> after."}
+  - {type: Text, text: "Styled (style)", container: h3}
+  - {type: Markdown, markdown: "A **styled** markdown block", style: "background: #f5f5dc; padding: 0.5rem; border-radius: 4px;"}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Markdown, markdown: ""}
+  - {type: Markdown}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: Markdown
+    markdown: |
+      **Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung**
+
+      A deliberately long paragraph that keeps going well past the width of a typical column so that the renderer has to wrap it across several lines without overflowing its container.
+
+      `averyveryverylonginlinecodetokenwithoutanyspacesatallthatmightoverflowthecolumnwidthaveryveryverylong`
+
+      ```
+      a_very_long_line_of_code_in_a_fenced_block_that_should_scroll_horizontally_inside_its_own_box_rather_than_widen_the_page = 1
+      ```
+
+      مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار
+
+      这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します
+  - {type: Text, text: "Long document (20 sections)", container: h3}
+  - type: Markdown
+    markdown: |
+      ### Section 1
+      Paragraph 1 with some **bold** words and a list:
+      - point 1.a
+      - point 1.b
+
+      ### Section 2
+      Paragraph 2 with some **bold** words and a list:
+      - point 2.a
+      - point 2.b
+
+      ### Section 3
+      Paragraph 3 with some **bold** words and a list:
+      - point 3.a
+      - point 3.b
+
+      ### Section 4
+      Paragraph 4 with some **bold** words and a list:
+      - point 4.a
+      - point 4.b
+
+      ### Section 5
+      Paragraph 5 with some **bold** words and a list:
+      - point 5.a
+      - point 5.b
+
+      ### Section 6
+      Paragraph 6 with some **bold** words and a list:
+      - point 6.a
+      - point 6.b
+
+      ### Section 7
+      Paragraph 7 with some **bold** words and a list:
+      - point 7.a
+      - point 7.b
+
+      ### Section 8
+      Paragraph 8 with some **bold** words and a list:
+      - point 8.a
+      - point 8.b
+
+      ### Section 9
+      Paragraph 9 with some **bold** words and a list:
+      - point 9.a
+      - point 9.b
+
+      ### Section 10
+      Paragraph 10 with some **bold** words and a list:
+      - point 10.a
+      - point 10.b
+
+      ### Section 11
+      Paragraph 11 with some **bold** words and a list:
+      - point 11.a
+      - point 11.b
+
+      ### Section 12
+      Paragraph 12 with some **bold** words and a list:
+      - point 12.a
+      - point 12.b
+
+      ### Section 13
+      Paragraph 13 with some **bold** words and a list:
+      - point 13.a
+      - point 13.b
+
+      ### Section 14
+      Paragraph 14 with some **bold** words and a list:
+      - point 14.a
+      - point 14.b
+
+      ### Section 15
+      Paragraph 15 with some **bold** words and a list:
+      - point 15.a
+      - point 15.b
+
+      ### Section 16
+      Paragraph 16 with some **bold** words and a list:
+      - point 16.a
+      - point 16.b
+
+      ### Section 17
+      Paragraph 17 with some **bold** words and a list:
+      - point 17.a
+      - point 17.b
+
+      ### Section 18
+      Paragraph 18 with some **bold** words and a list:
+      - point 18.a
+      - point 18.b
+
+      ### Section 19
+      Paragraph 19 with some **bold** words and a list:
+      - point 19.a
+      - point 19.b
+
+      ### Section 20
+      Paragraph 20 with some **bold** words and a list:
+      - point 20.a
+      - point 20.b
+

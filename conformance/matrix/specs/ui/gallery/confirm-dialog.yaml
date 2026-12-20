@@ -1,0 +1,78 @@
+# matrix-group: Overlays
+# ConfirmDialog: opened by its openedCondition over the page state. One opens on load (seeded
+# openOnLoad = true); each checkbox below opens another variant: basic (confirm only), with
+# cancel, with reject + cancel and custom texts, rich content, long texts. Every button runs an
+# Emit action and closes the dialog.
+# matrix-task: open-overlay  — tick "Open: with all buttons": a dialog headed "Discard changes?"
+#   with Save / Discard / Cancel must appear; click "Discard": it closes.
+# matrix-state: {"openOnLoad": true}
+type: Form
+title: Confirm dialog
+content:
+  - {type: Text, text: "Openers (each checkbox drives one dialog's openedCondition)", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {type: FormField, id: openOnLoad, label: "Open: on load (seeded true)", dataType: bool}
+      - {type: FormField, id: openBasic, label: "Open: basic", dataType: bool}
+      - {type: FormField, id: openCancel, label: "Open: with cancel", dataType: bool}
+      - {type: FormField, id: openAll, label: "Open: with all buttons", dataType: bool}
+      - {type: FormField, id: openRich, label: "Open: rich content", dataType: bool}
+      - {type: FormField, id: openLong, label: "Open: long texts", dataType: bool}
+  - type: ConfirmDialog
+    header: Opened on load
+    openedCondition: "state.openOnLoad === true"
+    confirmText: OK
+    confirmActionId: confirmed
+    content: {type: Text, text: "This confirm dialog is open because the seeded state says openOnLoad = true."}
+  - type: ConfirmDialog
+    header: Basic confirmation
+    openedCondition: "${state.openBasic === true}"
+    confirmActionId: confirmed
+    content: {type: Text, text: "Only a confirm button, with its default text."}
+  - type: ConfirmDialog
+    header: Archive 3 orders?
+    openedCondition: "state.openCancel === true"
+    canCancel: true
+    confirmText: Archive
+    confirmActionId: confirmed
+    cancelActionId: cancelled
+    content: {type: Text, text: "They leave the active list."}
+  - type: ConfirmDialog
+    header: Discard changes?
+    openedCondition: "state.openAll === true"
+    canCancel: true
+    canReject: true
+    confirmText: Save
+    rejectText: Discard
+    confirmActionId: confirmed
+    rejectActionId: rejected
+    cancelActionId: cancelled
+    style: "--gallery-marker: confirm-all;"
+    cssClasses: gallery-confirm-all
+    content: {type: Text, text: "You have unsaved changes. Save them, discard them, or keep editing."}
+  - type: ConfirmDialog
+    header: Rich content
+    openedCondition: "state.openRich === true"
+    canCancel: true
+    confirmActionId: confirmed
+    content:
+      type: VerticalLayout
+      content:
+        - {type: Badge, text: Important, color: error}
+        - {type: Text, text: "A VerticalLayout with a badge, a text and a field."}
+        - {type: FormField, id: reason, label: Reason, placeholder: "Why?"}
+  - type: ConfirmDialog
+    header: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"
+    openedCondition: "state.openLong === true"
+    canCancel: true
+    canReject: true
+    confirmText: "تأكيد العملية"
+    rejectText: "拒绝 · 却下"
+    confirmActionId: confirmed
+    rejectActionId: rejected
+    content: {type: Text, text: "This is a deliberately long sentence inside a confirm dialog that keeps going well past the width of the dialog so that wrapping, truncation and overflow behaviour all become visible at a glance. مرحبا بالعالم. 这是中文。"}
+actions:
+  - {id: confirmed, steps: [{type: Emit, event: gallery-confirmed}]}
+  - {id: rejected, steps: [{type: Emit, event: gallery-rejected}]}
+  - {id: cancelled, steps: [{type: Emit, event: gallery-cancelled}]}

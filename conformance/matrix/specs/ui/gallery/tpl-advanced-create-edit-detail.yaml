@@ -1,0 +1,34 @@
+# matrix-group: Page templates
+# matrix-state: {"guest":"Sofia Rossi","tier":"Gold","stays":14,"lastStay":"2027-01-11","balance":0,"ref":"BK-24121","checkIn":"2027-01-11","checkOut":"2027-01-14","requests":"High floor"}
+# Advanced create and edit with a DETAIL slot: contextual data (the guest's profile) beside the form,
+# instead of the anchor navigator — editing a booking.
+type: Form
+title: Advanced create and edit (detail)
+subtitle: Edit booking BK-24121
+toolbar:
+  - {type: Button, actionId: cancel-edit, label: Cancel, actionable: {type: RouteLink, route: tpl-listing}}
+  - {type: Button, actionId: save, label: Save, buttonStyle: primary}
+template:
+  type: AdvancedCreateEditPage
+  detail:
+    - {type: Text, container: h3, text: "${state.guest}"}
+    - type: FormLayout
+      maxColumns: 1
+      content:
+        - {type: FormField, id: tier, label: Loyalty tier, readOnly: true}
+        - {type: FormField, id: stays, label: Stays, dataType: integer, readOnly: true}
+        - {type: FormField, id: lastStay, label: Last stay, dataType: date, readOnly: true}
+        - {type: FormField, id: balance, label: Open balance (EUR), dataType: money, readOnly: true}
+content:
+  - type: Card
+    cssClasses: mateu-section
+    title: {type: Text, container: h3, text: Stay}
+    content:
+      type: FormLayout
+      maxColumns: 2
+      content:
+        - {type: FormField, id: checkIn, label: Arrives, dataType: date, required: true}
+        - {type: FormField, id: checkOut, label: Leaves, dataType: date, required: true}
+        - {type: FormField, id: requests, label: Requests, stereotype: textarea, colspan: 2}
+actions:
+  - {id: save, validationRequired: true, steps: [{type: Navigate, route: tpl-foldout}]}

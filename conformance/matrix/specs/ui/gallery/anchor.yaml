@@ -1,0 +1,35 @@
+# matrix-group: Navigation
+# Anchor: a plain hyperlink (text + url + target). Every documented property, plus long texts.
+type: Form
+title: Anchor
+content:
+  - {type: Text, text: "Variants", container: h3}
+  - type: VerticalLayout
+    content:
+      - {type: Anchor, text: "Same-tab relative link", url: "/gallery/badge"}
+      - {type: Anchor, text: "Absolute link opening in a new tab (_blank → rel=noopener)", url: "https://mateu.io", target: "_blank"}
+      - {type: Anchor, text: "Named target window", url: "/gallery/button", target: "mateu-gallery"}
+      - {type: Anchor, text: "Fragment link", url: "#top"}
+      - {type: Anchor, text: "mailto: link", url: "mailto:someone@example.com"}
+      - {type: Anchor, text: "Styled anchor (inline style)", url: "/gallery/badge", style: "font-weight: bold; color: #b91c1c;"}
+      - {type: Anchor, text: "Anchor with css classes", url: "/gallery/badge", cssClasses: "gallery-anchor highlighted"}
+  - {type: Text, text: "Edge cases", container: h3}
+  - type: VerticalLayout
+    content:
+      - {type: Anchor, text: "Anchor without url"}
+      - {type: Anchor, url: "/gallery/badge"}
+      - {type: Anchor, text: "", url: "/gallery/badge"}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: VerticalLayout
+    content:
+      - {type: Anchor, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", url: "/gallery/badge"}
+      - {type: Anchor, text: "This is a deliberately long sentence that keeps going well past the width of any reasonable container so that wrapping, truncation and overflow behaviour all become visible at a glance.", url: "/gallery/badge"}
+      - {type: Anchor, text: "مرحبا بالعالم، هذا رابط عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", url: "/gallery/badge"}
+      - {type: Anchor, text: "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长链接", url: "/gallery/badge"}
+  - {type: Text, text: "Inside other components", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Text, text: "Inline in a row:"}
+      - {type: Anchor, text: "first", url: "/gallery/badge"}
+      - {type: Anchor, text: "second", url: "/gallery/button"}
+      - {type: Anchor, text: "third", url: "/gallery/grid"}

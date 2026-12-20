@@ -1,0 +1,58 @@
+# What every job of conformance-matrix.yml needs before conformance/matrix/run.sh --no-build: JDK,
+# Node, Python (the port and the static exporter), the backend + sample1 installed, the renderer's
+# jar (built from source for the React renderers), the TypeScript port built, the e2e
+# dependencies and Chromium.
+name: Conformance matrix setup
+description: Toolchains, backend, renderer jar and Playwright for conformance/matrix/run.sh
+inputs:
+  renderer:
+    description: The web renderer the job runs (vaadin, aura and redwood ship in the backend build)
+    required: false
+    default: vaadin
+  dotnet:
+    description: Install the .NET SDK (the .NET port)
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        java-version: 21
+        distribution: zulu
+    - uses: ./.github/actions/restore-maven-repo
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+    - if: inputs.dotnet == 'true'
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Build the backend and the SUT module (sample1 carries the gallery)
+      shell: bash
+      run: |
+        mvn -B -q install -DskipTests -Dgpg.skip=true --file backend/pom.xml
+        mvn -B -q install -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl modules/sample1
+    - name: Build the ${{ inputs.renderer }} renderer from source into its jar
+      if: inputs.renderer == 'primer' || inputs.renderer == 'ui5' || inputs.renderer == 'slds'
+      shell: bash
+      run: |
+        (cd frontend/web/monorepo/apps/${{ inputs.renderer }} && npm ci --ignore-scripts --no-audit --no-fund && npm run copy)
+        mvn -B -q install -DskipTests -Dgpg.skip=true --file backend/pom.xml -pl shared/frontend/${{ inputs.renderer }}
+    - name: Build the TypeScript port
+      shell: bash
+      run: cd backend/typescript && npm ci --ignore-scripts --no-audit --no-fund && npm run build
+    - name: e2e dependencies
+      shell: bash
+      run: cd e2e && npm ci --ignore-scripts
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-playwright-${{ hashFiles('e2e/package-lock.json') }}
+        restore-keys: ${{ runner.os }}-playwright-
+    - name: Chromium
+      shell: bash
+      run: cd e2e && npx --no -- playwright install --with-deps chromium

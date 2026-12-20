@@ -1,0 +1,75 @@
+# matrix-group: Navigation
+# Directory: sections (Menu) of links (RouteLink) for a landing page. Variants, empty, many, long texts.
+type: Form
+title: Directory
+content:
+  - {type: Text, text: "Sections of links", container: h3}
+  - type: Directory
+    menu:
+      - type: Menu
+        label: Navigation
+        submenu:
+          - {type: RouteLink, label: Anchor, route: /anchor}
+          - {type: RouteLink, label: Breadcrumbs, route: /breadcrumbs}
+          - {type: RouteLink, label: Badge, route: /badge}
+      - type: Menu
+        label: Data
+        submenu:
+          - {type: RouteLink, label: Grid, route: /grid, description: "Columns, groups and 40 rows"}
+          - {type: RouteLink, label: Tree grid, route: /tree-grid, icon: "vaadin:file-tree"}
+          - {type: MenuSeparator}
+          - {type: RouteLink, label: Virtual list, route: /virtual-list}
+      - type: Menu
+        label: States
+        submenu:
+          - {type: RouteLink, label: Disabled link, route: /badge, disabled: true}
+          - {type: RouteLink, label: Selected link, route: /badge, selected: true}
+          - {type: RouteLink, label: Hidden link (must not show), route: /badge, hidden: true}
+      - {type: RouteLink, label: A top-level link outside any section, route: /badge}
+  - {type: Text, text: "Empty section and empty directory", container: h3}
+  - type: Directory
+    menu:
+      - {type: Menu, label: Empty section, submenu: []}
+  - {type: Directory, menu: []}
+  - {type: Text, text: "Many sections and links", container: h3}
+  - type: Directory
+    menu:
+      - type: Menu
+        label: Section A
+        submenu:
+          - {type: RouteLink, label: Link A1, route: /badge}
+          - {type: RouteLink, label: Link A2, route: /badge}
+          - {type: RouteLink, label: Link A3, route: /badge}
+          - {type: RouteLink, label: Link A4, route: /badge}
+          - {type: RouteLink, label: Link A5, route: /badge}
+          - {type: RouteLink, label: Link A6, route: /badge}
+          - {type: RouteLink, label: Link A7, route: /badge}
+          - {type: RouteLink, label: Link A8, route: /badge}
+          - {type: RouteLink, label: Link A9, route: /badge}
+          - {type: RouteLink, label: Link A10, route: /badge}
+          - {type: RouteLink, label: Link A11, route: /badge}
+          - {type: RouteLink, label: Link A12, route: /badge}
+      - {type: Menu, label: Section B, submenu: [{type: RouteLink, label: Link B1, route: /badge}, {type: RouteLink, label: Link B2, route: /badge}]}
+      - {type: Menu, label: Section C, submenu: [{type: RouteLink, label: Link C1, route: /badge}]}
+      - {type: Menu, label: Section D, submenu: [{type: RouteLink, label: Link D1, route: /badge}]}
+      - {type: Menu, label: Section E, submenu: [{type: RouteLink, label: Link E1, route: /badge}]}
+      - {type: Menu, label: Section F, submenu: [{type: RouteLink, label: Link F1, route: /badge}]}
+      - {type: Menu, label: Section G, submenu: [{type: RouteLink, label: Link G1, route: /badge}]}
+      - {type: Menu, label: Section H, submenu: [{type: RouteLink, label: Link H1, route: /badge}]}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: Directory
+    style: "border: 1px dashed #94a3b8; padding: .5rem;"
+    menu:
+      - type: Menu
+        label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"
+        submenu:
+          - {type: RouteLink, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", route: /badge}
+          - {type: RouteLink, label: "This is a deliberately long sentence used as a directory link so that wrapping and truncation become visible at a glance.", route: /badge}
+      - type: Menu
+        label: "قسم باللغة العربية"
+        submenu:
+          - {type: RouteLink, label: "رابط عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", route: /badge}
+      - type: Menu
+        label: "中文 · 日本語 · 한국어"
+        submenu:
+          - {type: RouteLink, label: "这是一个用于测试中文的长链接文本", route: /badge}

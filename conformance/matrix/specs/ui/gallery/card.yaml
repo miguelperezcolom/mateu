@@ -1,0 +1,68 @@
+# matrix-group: Display
+# Card: every slot (media, headerPrefix, header, title, subtitle, headerSuffix, content, footer), every variant
+# and combinations, empty card, long texts, many cards.
+type: Form
+title: Card
+content:
+  - {type: Text, text: "Basic (title, subtitle, content)", container: h3}
+  - type: Card
+    title: {type: Text, text: Title}
+    subtitle: {type: Text, text: Subtitle}
+    content: {type: Text, text: Body content goes here.}
+  - {type: Text, text: "All slots", container: h3}
+  - type: Card
+    variants: [outlined]
+    media: {type: Image, alt: Blue placeholder, src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMzIwIDE4MCI+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIxODAiIGZpbGw9IiMzMzY2OTkiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPjMyMHgxODA8L3RleHQ+PC9zdmc+"}
+    headerPrefix: {type: Avatar, name: Ada Lovelace}
+    title: {type: Text, text: Widget A}
+    subtitle: {type: Text, text: In stock}
+    headerSuffix: {type: Badge, text: New, color: success}
+    content: {type: Text, text: "€ 9.99"}
+    footer: {type: HorizontalLayout, content: [{type: Badge, text: Footer badge}, {type: Text, text: Footer text}]}
+  - {type: Text, text: "Custom header (replaces title/subtitle)", container: h3}
+  - type: Card
+    variants: [outlined]
+    header: {type: Text, text: A custom header component, container: h4}
+    content: {type: Text, text: Body below a custom header}
+  - {type: Text, text: "Variants: outlined / elevated / outlined+elevated", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Card, variants: [outlined], title: {type: Text, text: outlined}, content: {type: Text, text: Visible border}}
+      - {type: Card, variants: [elevated], title: {type: Text, text: elevated}, content: {type: Text, text: Drop shadow}}
+      - {type: Card, variants: [outlined, elevated], title: {type: Text, text: outlined + elevated}, content: {type: Text, text: Both}}
+      - {type: Card, title: {type: Text, text: no variant}, content: {type: Text, text: Plain}}
+  - {type: Text, text: "Media variants: stretchMedia / coverMedia / horizontal", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Card, variants: [outlined, stretchMedia], style: "width: 18rem;", media: {type: Image, alt: Placeholder, src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMzIwIDE4MCI+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIxODAiIGZpbGw9IiMzMzY2OTkiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPjMyMHgxODA8L3RleHQ+PC9zdmc+"}, title: {type: Text, text: stretchMedia}, content: {type: Text, text: Media edge to edge}}
+      - {type: Card, variants: [coverMedia], style: "width: 18rem;", media: {type: Image, alt: Placeholder, src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMzIwIDE4MCI+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIxODAiIGZpbGw9IiMzMzY2OTkiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPjMyMHgxODA8L3RleHQ+PC9zdmc+"}, title: {type: Text, text: coverMedia}, content: {type: Text, text: Media as background}}
+      - {type: Card, variants: [outlined, horizontal], style: "width: 26rem;", media: {type: Image, alt: Placeholder, src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMzIwIDE4MCI+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIxODAiIGZpbGw9IiMzMzY2OTkiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPjMyMHgxODA8L3RleHQ+PC9zdmc+", style: "width: 120px;"}, title: {type: Text, text: horizontal}, content: {type: Text, text: Media beside the content}}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Card, variants: [outlined]}
+  - {type: Card, variants: [outlined], title: {type: Text, text: ""}, content: {type: Text, text: ""}}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Card, variants: [outlined], style: "width: 16rem;", title: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}, subtitle: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}, content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}}
+      - {type: Card, variants: [outlined], style: "width: 16rem;", title: {type: Text, text: "A deliberately long card title sentence that wraps"}, content: {type: Text, text: "A deliberately long body sentence that keeps going well past the width of the card so it has to wrap across several lines."}}
+      - {type: Card, variants: [outlined], style: "width: 16rem;", title: {type: Text, text: "مرحبا بالعالم"}, content: {type: Text, text: "هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}}
+      - {type: Card, variants: [outlined], style: "width: 16rem;", title: {type: Text, text: "中文标题"}, content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}}
+  - {type: Text, text: "Many cards (12)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 1}, content: {type: Text, text: Body 1}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 2}, content: {type: Text, text: Body 2}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 3}, content: {type: Text, text: Body 3}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 4}, content: {type: Text, text: Body 4}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 5}, content: {type: Text, text: Body 5}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 6}, content: {type: Text, text: Body 6}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 7}, content: {type: Text, text: Body 7}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 8}, content: {type: Text, text: Body 8}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 9}, content: {type: Text, text: Body 9}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 10}, content: {type: Text, text: Body 10}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 11}, content: {type: Text, text: Body 11}}
+      - {type: Card, variants: [outlined], title: {type: Text, text: Card 12}, content: {type: Text, text: Body 12}}

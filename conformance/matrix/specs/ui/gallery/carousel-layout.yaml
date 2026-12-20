@@ -1,0 +1,111 @@
+# matrix-group: Layouts
+# CarouselLayout: auto-play off (stable screenshots) except one block, dots/nav/loop/alt, vertical, disabled, selected slide, empty, long texts, many slides.
+type: Form
+title: Carousel layout
+content:
+  - {type: Text, text: "Manual navigation (auto off, nav + dots)", container: h3}
+  - type: CarouselLayout
+    auto: false
+    nav: true
+    dots: true
+    style: "height: 160px;"
+    content:
+      - {type: Text, text: Slide 1, container: h2}
+      - {type: Text, text: Slide 2, container: h2}
+      - {type: Text, text: Slide 3, container: h2}
+  - {type: Text, text: "Auto-play with dots, loop, duration 3000", container: h3}
+  - type: CarouselLayout
+    auto: true
+    dots: true
+    loop: true
+    duration: 3000
+    style: "height: 160px;"
+    content:
+      - {type: Text, text: Auto A, container: h2}
+      - {type: Text, text: Auto B, container: h2}
+      - {type: Text, text: Auto C, container: h2}
+  - {type: Text, text: "selected: 2 (third slide shown first), alt (nav flipped)", container: h3}
+  - type: CarouselLayout
+    auto: false
+    selected: 2
+    alt: true
+    dots: true
+    style: "height: 160px;"
+    content:
+      - {type: Text, text: First, container: h2}
+      - {type: Text, text: Second, container: h2}
+      - {type: Text, text: Third (should be the one visible), container: h2}
+  - {type: Text, text: "Vertical direction", container: h3}
+  - type: CarouselLayout
+    auto: false
+    direction: vertical
+    nav: true
+    dots: true
+    style: "height: 200px;"
+    content:
+      - {type: Text, text: Up, container: h2}
+      - {type: Text, text: Down, container: h2}
+  - {type: Text, text: "No nav buttons, no dots, swipe and keys disabled", container: h3}
+  - type: CarouselLayout
+    auto: false
+    nav: false
+    dots: false
+    disableSwipe: true
+    disableKeys: true
+    style: "height: 120px;"
+    content:
+      - {type: Text, text: Only slide reachable, container: h2}
+      - {type: Text, text: Unreachable slide, container: h2}
+  - {type: Text, text: "Disabled", container: h3}
+  - type: CarouselLayout
+    auto: false
+    disabled: true
+    dots: true
+    style: "height: 120px;"
+    content:
+      - {type: Text, text: Disabled carousel slide 1, container: h2}
+      - {type: Text, text: Disabled carousel slide 2, container: h2}
+  - {type: Text, text: "Rich slides (cards with images)", container: h3}
+  - type: CarouselLayout
+    auto: false
+    dots: true
+    style: "height: 320px;"
+    content:
+      - type: Card
+        variants: [outlined]
+        media: {type: Image, alt: Blue placeholder, src: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTgwIiB2aWV3Qm94PSIwIDAgMzIwIDE4MCI+PHJlY3Qgd2lkdGg9IjMyMCIgaGVpZ2h0PSIxODAiIGZpbGw9IiMzMzY2OTkiLz48dGV4dCB4PSI1MCUiIHk9IjUwJSIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPjMyMHgxODA8L3RleHQ+PC9zdmc+"}
+        title: {type: Text, text: Card slide}
+        content: {type: Text, text: A card inside a carousel slide}
+      - {type: Text, text: Plain slide after the card, container: h2}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: CarouselLayout, auto: false, content: []}
+  - {type: CarouselLayout, auto: false, dots: true, content: [{type: Text, text: A single slide}]}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: CarouselLayout
+    auto: false
+    dots: true
+    style: "height: 200px;"
+    content:
+      - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", container: h2}
+      - {type: Text, text: "A deliberately long sentence on a slide that keeps going well past the width of the carousel so it has to wrap across several lines."}
+      - {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار", container: h2}
+      - {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します", container: h2}
+  - {type: Text, text: "Many slides (12)", container: h3}
+  - type: CarouselLayout
+    auto: false
+    dots: true
+    nav: true
+    style: "height: 120px;"
+    content:
+      - {type: Text, text: "Slide 1 of 12", container: h2}
+      - {type: Text, text: "Slide 2 of 12", container: h2}
+      - {type: Text, text: "Slide 3 of 12", container: h2}
+      - {type: Text, text: "Slide 4 of 12", container: h2}
+      - {type: Text, text: "Slide 5 of 12", container: h2}
+      - {type: Text, text: "Slide 6 of 12", container: h2}
+      - {type: Text, text: "Slide 7 of 12", container: h2}
+      - {type: Text, text: "Slide 8 of 12", container: h2}
+      - {type: Text, text: "Slide 9 of 12", container: h2}
+      - {type: Text, text: "Slide 10 of 12", container: h2}
+      - {type: Text, text: "Slide 11 of 12", container: h2}
+      - {type: Text, text: "Slide 12 of 12", container: h2}

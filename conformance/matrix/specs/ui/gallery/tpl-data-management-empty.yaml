@@ -1,0 +1,20 @@
+# matrix-group: Page templates
+# The data management page's EMPTY variant: no bookings to audit, the docked panels closed
+# (open: false), the grid showing its empty-state message.
+type: Form
+title: Data management (empty)
+subtitle: Night audit — nothing to review
+template:
+  type: DataManagementPage
+  end: {id: audit-summary, title: Today, open: false, content: {type: Text, text: No revenue posted.}}
+content:
+  - type: Listing
+    compact: true
+    searchable: true
+    emptyStateMessage: Nothing to audit — every booking of the day is closed. Run the night audit again after midnight.
+    rowsSource:
+      url: 'data:application/json,[]'
+    columns:
+      - {type: GridColumn, id: ref, label: Booking, identifier: true}
+      - {type: GridColumn, id: guest, label: Guest}
+      - {type: GridColumn, id: status, label: Status, dataType: status}

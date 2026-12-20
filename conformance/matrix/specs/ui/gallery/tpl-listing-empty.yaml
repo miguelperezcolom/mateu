@@ -1,0 +1,23 @@
+# matrix-group: Page templates
+# The listing's EMPTY variant: the source answers [] — the grid must show its empty-state message
+# (emptyStateMessage) with the next step, not a blank box.
+type: Form
+title: Listing (empty)
+subtitle: Reservations at Hotel Miramar
+toolbar:
+  - {type: Button, label: New booking, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-guided-process}}
+content:
+  - type: Listing
+    title: Reservations
+    searchable: true
+    pageSize: 10
+    emptyStateMessage: No reservations for January yet. Create the first booking with New booking.
+    filters:
+      - {type: FormField, id: status, label: Status, stereotype: multiSelect, options: [{value: CONFIRMED, label: Confirmed}, {value: PENDING, label: Pending}]}
+    rowsSource:
+      url: 'data:application/json,[]'
+    columns:
+      - {type: GridColumn, id: ref, label: Booking, identifier: true}
+      - {type: GridColumn, id: guest, label: Guest}
+      - {type: GridColumn, id: checkIn, label: Check-in, dataType: date}
+      - {type: GridColumn, id: status, label: Status, dataType: status}
