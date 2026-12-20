@@ -137,6 +137,49 @@ class UploadEndpointTest {
     }
   }
 
+  /**
+   * A field that accepts by EXTENSION accepts on the name alone, so the Content-Type the client
+   * declares is unchecked there: it does not reach the store as the file's type.
+   */
+  @Test
+  void aFileAcceptedByItsExtensionIsNotStoredUnderTheTypeTheClientDeclares() {
+    UploadTickets.clearUses();
+    var types = new java.util.ArrayList<String>();
+    FileStorage disk =
+        (file, httpRequest) -> {
+          types.add(file.contentType());
+          return StoredFile.builder()
+              .id("f" + types.size())
+              .name(file.name())
+              .contentType(file.contentType())
+              .size(1)
+              .build();
+        };
+    var endpoint = new UploadEndpoint(() -> List.of(disk));
+    try {
+      var body = new java.io.ByteArrayInputStream("<script>1</script>".getBytes());
+      var byExtension = UploadTickets.issue("", "photo", 0, ".png,.heic", true, ANONYMOUS);
+      assertThat(endpoint.upload(byExtension, "a.png", "text/html", 18, body, ANONYMOUS).status())
+          .isEqualTo(200);
+      // an extension the server knows no type for: bytes, not what the client says they are
+      assertThat(endpoint.upload(byExtension, "a.heic", "text/html", 18, body, ANONYMOUS).status())
+          .isEqualTo(200);
+      // accepted by its TYPE: the declared type is the one the field allowed, and it is kept
+      var byType = UploadTickets.issue("", "doc", 0, ".png,application/pdf", true, ANONYMOUS);
+      assertThat(endpoint.upload(byType, "a.bin", "application/pdf", 18, body, ANONYMOUS).status())
+          .isEqualTo(200);
+      // a field that accepts anything declares nothing to hold the client to
+      var anything = UploadTickets.issue("", "any", 0, "", true, ANONYMOUS);
+      assertThat(endpoint.upload(anything, "a.png", "text/x-own", 18, body, ANONYMOUS).status())
+          .isEqualTo(200);
+      assertThat(types)
+          .containsExactly(
+              "image/png", "application/octet-stream", "application/pdf", "text/x-own");
+    } finally {
+      UploadTickets.clearUses();
+    }
+  }
+
   /** The share is the TICKET's: another spelling of its signature is the same ticket. */
   @Test
   void aTicketsShareIsNotRenewedBySpellingItsSignatureAnotherWay() {
