@@ -72,17 +72,21 @@ public final class ListingQueryGuard {
       changed = true;
     }
     var hiddenInRows = rowClass != null ? FieldAccess.unreadable(rowClass, rq) : List.<String>of();
-    if (!hiddenInRows.isEmpty() && out.get("sort") instanceof List<?> sorts) {
+    if (rowClass != null
+        && (!hiddenInRows.isEmpty() || FieldAccess.restrictsReading(rowClass))
+        && out.get("sort") instanceof List<?> sorts) {
       var kept =
           sorts.stream()
               .filter(
                   sort ->
                       !(sort instanceof Map<?, ?> map)
-                          || !hiddenInRows.contains(
+                          || !namesWhatTheCallerMayNotRead(
+                              rowClass,
                               String.valueOf(
                                   map.get("fieldId") != null
                                       ? map.get("fieldId")
-                                      : map.get("field"))))
+                                      : map.get("field")),
+                              rq))
               .toList();
       if (kept.size() != sorts.size()) {
         out.put("sort", kept);
@@ -102,6 +106,43 @@ public final class ListingQueryGuard {
       }
     }
     return changed ? out : state;
+  }
+
+  /**
+   * Whether a sort field — a column, or a PATH into the row ({@code badge.code}, what a search
+   * backed by a database sorts by) — goes through or ends in a field the caller may not read. A
+   * segment that names no field ends the walk: there is nothing known to refuse.
+   */
+  static boolean namesWhatTheCallerMayNotRead(Class<?> rowClass, String path, HttpRequest rq) {
+    Class<?> type = rowClass;
+    for (var segment : path.split("\\.")) {
+      var field = fieldNamed(type, segment);
+      if (field == null) {
+        return false;
+      }
+      if (!FieldAccess.mayRead(field, rq)) {
+        return true;
+      }
+      type = field.getType();
+      if (java.util.Collection.class.isAssignableFrom(type)
+          && field.getGenericType() instanceof java.lang.reflect.ParameterizedType parameterized
+          && parameterized.getActualTypeArguments().length == 1
+          && parameterized.getActualTypeArguments()[0] instanceof Class<?> element) {
+        type = element;
+      }
+    }
+    return false;
+  }
+
+  private static java.lang.reflect.Field fieldNamed(Class<?> type, String name) {
+    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+      try {
+        return c.getDeclaredField(name);
+      } catch (NoSuchFieldException e) {
+        // inherited, perhaps
+      }
+    }
+    return null;
   }
 
   static int maxSize() {
