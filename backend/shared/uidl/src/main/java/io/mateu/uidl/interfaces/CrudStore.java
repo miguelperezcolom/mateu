@@ -193,7 +193,10 @@ public interface CrudStore<T extends Identifiable> {
     var haystack =
         (item instanceof SearchableText searchable
                 ? searchable.searchableText()
-                : item.toString() + " " + plainValuesOf(item))
+                // toString() is searched only when no field of the row is restricted: a generated
+                // one (a record's, Lombok's) prints every field, the restricted ones included
+                : (hasRestrictedField(item.getClass()) ? "" : item.toString() + " ")
+                    + plainValuesOf(item))
             .toLowerCase();
     for (String word : searchText.trim().split("\\s+")) {
       if (!haystack.contains(word.toLowerCase())) {
@@ -239,6 +242,25 @@ public interface CrudStore<T extends Identifiable> {
       }
     }
     return out.toString();
+  }
+
+  /**
+   * Whether a row class has a field restricted to some callers ({@code @EyesOnly}). Such a row's
+   * {@code toString()} is not searched: nothing says it leaves the restricted values out, and the
+   * generated ones — a record's, Lombok's {@code @Data}/{@code @Value}/{@code @ToString} — print
+   * every field, which brought the restricted column back into the match the field walk keeps it
+   * out of. The row is still found by every value it shows; one that must also be found by text of
+   * its own implements {@link SearchableText}.
+   */
+  private static boolean hasRestrictedField(Class<?> type) {
+    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+      for (var f : c.getDeclaredFields()) {
+        if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && isEyesOnly(f)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
