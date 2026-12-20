@@ -50,7 +50,8 @@ public class ValueWriter {
           io.mateu.core.infra.reflection.OptionalFields.wrap(
               content == null
                   ? null
-                  : convert(content, io.mateu.core.infra.reflection.OptionalFields.valueType(f)));
+                  : convertOptionalContent(
+                      content, io.mateu.core.infra.reflection.OptionalFields.valueType(f)));
     } else {
       v = convert(v, f.getType());
     }
@@ -65,6 +66,25 @@ public class ValueWriter {
     } catch (NoSuchMethodException ignored) {
       FallbackFieldSetter.set(f, o, v);
     }
+  }
+
+  /**
+   * The content of an {@code Optional<X>} field as an X. The reader coerces a plain field's value
+   * to the field type before the writer sees it (a constant's name into the enum, a string into a
+   * time or a UUID); for an Optional the field type is {@code Optional}, so nothing was coerced and
+   * the writer's own conversions — which know none of those — refused the value.
+   */
+  private static Object convertOptionalContent(Object content, Class<?> valueType)
+      throws Exception {
+    if (!valueType.isInstance(content) && content instanceof String) {
+      content =
+          io.mateu.core.infra.reflection.read.TypeCoercionHelper.getActualValue(
+              valueType, content, null, null);
+      if (content == null) {
+        return null;
+      }
+    }
+    return convert(content, valueType);
   }
 
   private static Object getInstance(Object o, String fn)
