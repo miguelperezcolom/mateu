@@ -10,7 +10,8 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
   static final long PENDING_TTL_MS = 10 * 60 * 1000L;
   private static final int MAX_PENDING = 10_000;
 
-  private final Map<String, BffPendingLogin> pending = new ConcurrentHashMap<>();
+  // in the order they started (guarded by itself): the oldest are the first to go
+  private final Map<String, BffPendingLogin> pending = new java.util.LinkedHashMap<>();
   private final Map<String, BffSession> families = new ConcurrentHashMap<>();
   // every handle a family has had → the family (retired ones too: presenting one is a reuse)
   private final Map<String, String> handles = new ConcurrentHashMap<>();
@@ -28,12 +29,20 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
   @Override
   public void savePending(String state, BffPendingLogin login) {
     var now = clock.getAsLong();
-    pending.values().removeIf(p -> now - p.createdAt() > PENDING_TTL_MS);
-    if (pending.size() >= MAX_PENDING) {
-      // a flood of abandoned logins must not grow the heap without bound
-      return;
+    synchronized (pending) {
+      pending.values().removeIf(p -> now - p.createdAt() > PENDING_TTL_MS);
+      // a flood of abandoned logins must not grow the heap without bound — and must not lock
+      // everyone out either: the OLDEST make room. Refusing the new one, as this did, let anyone
+      // who started 10 000 sign-ins (a plain GET) answer "expired" to every real one for the next
+      // ten minutes; now a sign-in is lost only if 10 000 others start while the user is at the
+      // identity provider
+      var oldest = pending.keySet().iterator();
+      while (pending.size() >= MAX_PENDING && oldest.hasNext()) {
+        oldest.next();
+        oldest.remove();
+      }
+      pending.put(state, login);
     }
-    pending.put(state, login);
   }
 
   @Override
@@ -41,7 +50,10 @@ public final class InMemoryBffSessionStore implements BffSessionStore {
     if (state == null) {
       return null;
     }
-    var login = pending.remove(state);
+    BffPendingLogin login;
+    synchronized (pending) {
+      login = pending.remove(state);
+    }
     return login == null || clock.getAsLong() - login.createdAt() > PENDING_TTL_MS ? null : login;
   }
 

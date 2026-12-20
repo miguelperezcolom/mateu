@@ -202,6 +202,16 @@ class BffAuthEndpointTest {
   }
 
   @Test
+  void aFloodOfAbandonedLoginsDoesNotLockEveryoneOut() {
+    // anyone can start a sign-in (a plain GET, no session): 10 000 of them never finished used to
+    // fill the store, and for the next ten minutes every real sign-in came back "expired"
+    for (int i = 0; i < 10_000; i++) {
+      endpoint.handle("sso/login", new Rq());
+    }
+    assertThat(signIn()).isNotNull();
+  }
+
+  @Test
   void anUnknownProviderIsNotFound() {
     assertThat(endpoint.handle("nope/login", new Rq()).status()).isEqualTo(404);
     assertThat(endpoint.handle("../x/login", new Rq()).status()).isEqualTo(404);
