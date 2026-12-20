@@ -19,6 +19,7 @@ from ..mapper.wizard import (
 )
 from ..naming import camel_case, humanize
 from ..validation import editable
+from ..awaiting import awaited
 from ._base import MixinBase
 from ._common import RunActionRq
 
@@ -66,7 +67,7 @@ class WizardHandlerMixin(MixinBase):
                 return self.map_result(veto, rq)
             fn = getattr(wizard, completion[0])
             action_guard.ensure_may_invoke(self.mapper, type_, fn, rq.action_id)
-            outcome = fn()
+            outcome = awaited(fn())
             if isinstance(outcome, LongTaskRun):
                 # A streamed completion (a LongTask's progress) is not the answer, it is the way
                 # to it: once the task is over the wizard lands on its result step — built then,
