@@ -25,7 +25,7 @@ vi.mock('@infra/ui/renderers/renderComponent.ts', async () => {
 
 import { render } from 'lit'
 import type { LitElement } from 'lit'
-import { renderAccordionLayout, renderFormLayout, renderFullWidth, renderMasterDetailLayout, renderTabLayout } from './renderLayouts'
+import { renderAccordionLayout, renderFormLayout, renderFullWidth, renderHorizontalLayout, renderMasterDetailLayout, renderTabLayout, renderVerticalLayout } from './renderLayouts'
 
 /**
  * The Vaadin layouts' wire-driven details a user notices: labels beside the fields when the server
@@ -228,5 +228,28 @@ describe('explorer findings: form rows, form items, master/detail, full width', 
             type: 'ClientSide', id: 'fw', metadata: { type: 'FullWidth' }, children: [text('b', 'Confirm')],
         } as never, '', {}, {}, {}, {}))
         expect((host.firstElementChild as HTMLElement).getAttribute('style')).toContain('align-items: stretch')
+    })
+})
+
+describe('justification (justify-content)', () => {
+    // `justify-content: BETWEEN` is not CSS — the browser dropped it and BETWEEN/AROUND/EVENLY did nothing
+    const cases: [string, string][] = [
+        ['START', 'flex-start'], ['CENTER', 'center'], ['END', 'flex-end'],
+        ['BETWEEN', 'space-between'], ['AROUND', 'space-around'], ['EVENLY', 'space-evenly'],
+    ]
+    for (const [justification, css] of cases) {
+        it(`${justification} → justify-content: ${css} on both flex layouts`, () => {
+            const h = mountTemplate(renderHorizontalLayout(container, { type: 'ClientSide', id: 'h', children: [], metadata: { type: 'HorizontalLayout', justification } } as never, '', {}, {}, {}, {}))
+            const hl = h.querySelector('vaadin-horizontal-layout') as HTMLElement
+            expect(hl.getAttribute('style')).toContain(`justify-content: ${css};`)
+            expect(hl.style.justifyContent).toBe(css)
+            const v = mountTemplate(renderVerticalLayout(container, { type: 'ClientSide', id: 'v', children: [], metadata: { type: 'VerticalLayout', justification } } as never, '', {}, {}, {}, {}))
+            expect((v.querySelector('vaadin-vertical-layout') as HTMLElement).style.justifyContent).toBe(css)
+        })
+    }
+
+    it('an unknown value writes no declaration', () => {
+        const h = mountTemplate(renderHorizontalLayout(container, { type: 'ClientSide', id: 'h', children: [], metadata: { type: 'HorizontalLayout', justification: 'x; color: red' } } as never, '', {}, {}, {}, {}))
+        expect(h.querySelector('vaadin-horizontal-layout')!.getAttribute('style') ?? '').not.toContain('justify-content')
     })
 })
