@@ -24,6 +24,9 @@ Logs carry dataset names, keys and counts only, never values.
 
 from __future__ import annotations
 
+
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
+
 import copy
 import hashlib
 import logging
@@ -460,7 +463,7 @@ def offline_files(directory: Path | None = None) -> list[tuple[str, dict]]:
         if "Offline" not in text and relative not in ("offline.yaml", "offline.yml"):
             continue
         try:
-            doc = yaml.safe_load(text)
+            doc = _yaml_safe_load(text)
         except Exception as e:  # noqa: BLE001 - logged once, not fatal
             warn_once("yaml:" + relative, "Failed to read %s: %s", relative, e)
             continue

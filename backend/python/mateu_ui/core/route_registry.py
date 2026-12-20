@@ -21,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 _log = logging.getLogger("mateu.route_registry")
 
 # Mount homes already warned about (file#home), so a bad home is logged once per process.
@@ -659,7 +660,7 @@ class RouteRegistry:
             if file.suffix not in (".yaml", ".yml"):
                 continue
             try:
-                root = yaml.safe_load(file.read_text())
+                root = _yaml_safe_load(file.read_text())
             except Exception as e:  # noqa: BLE001 - logged, not fatal
                 _log.warning("Skipping unreadable UI descriptor %s (%s)", file, e)
                 continue  # a broken descriptor must not take app enumeration down
@@ -694,7 +695,7 @@ class RouteRegistry:
             if not path.is_file():
                 continue
             try:
-                root = yaml.safe_load(path.read_text())
+                root = _yaml_safe_load(path.read_text())
             except Exception as e:  # noqa: BLE001 - logged, not fatal
                 _log.warning("Skipping unreadable route file %s (%s)", path, e)
                 continue
@@ -740,7 +741,7 @@ class RouteRegistry:
     @staticmethod
     def _declares_routes(file: Path) -> bool:
         try:
-            root = yaml.safe_load(file.read_text())
+            root = _yaml_safe_load(file.read_text())
         except Exception:  # noqa: BLE001 - not a route file then
             return False
         return isinstance(root, dict) and root.get("type") == "Routes"
@@ -749,7 +750,7 @@ class RouteRegistry:
         if not path.is_file():
             return []
         try:
-            root = yaml.safe_load(path.read_text())
+            root = _yaml_safe_load(path.read_text())
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("Ignoring unreadable %s: only the code-declared routes apply (%s)", path, e)
             # A broken route file must not take the app down: the decorator-declared routes still

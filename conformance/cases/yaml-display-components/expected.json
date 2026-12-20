@@ -1,0 +1,239 @@
+{
+  "commands" : [ {
+    "data" : "Display",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "metadata" : {
+          "label" : "Revenue",
+          "type" : "Stat",
+          "value" : "€ 42,000"
+        },
+        "style" : "max-width: 12rem;",
+        "type" : "ClientSide"
+      }, {
+        "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "First body",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "active" : true,
+            "label" : "First",
+            "type" : "AccordionPanel"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "type" : "Div"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "disabled" : true,
+            "label" : "Disabled panel",
+            "type" : "AccordionPanel"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "type" : "AccordionLayout",
+          "variant" : "filled"
+        },
+        "type" : "ClientSide"
+      }, {
+        "children" : [ {
+          "metadata" : {
+            "colspan" : 1,
+            "dataType" : "bool",
+            "fieldId" : "newsletter",
+            "label" : "Newsletter",
+            "stereotype" : "toggle",
+            "type" : "FormField"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Preferences",
+          "type" : "FormSection"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "content" : "A block",
+          "type" : "Div"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "icon" : "vaadin:invoice",
+          "type" : "Icon"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "icon" : "vaadin:chevron-down",
+          "type" : "Icon"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "type" : "Icon"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "type" : "ProgressBar",
+          "value" : 0.4
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "content" : {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Dialog body",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          },
+          "headerTitle" : "A dialog",
+          "type" : "Dialog"
+        },
+        "type" : "ClientSide"
+      }, {
+        "children" : [ {
+          "metadata" : {
+            "container" : "div",
+            "text" : "Master",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "container" : "div",
+            "text" : "Detail",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "type" : "MasterDetailLayout"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "attributes" : {
+            "type" : "button"
+          },
+          "content" : "Native",
+          "name" : "button",
+          "on" : {
+            "click" : "clicked"
+          },
+          "type" : "Element"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "menu" : [ {
+            "label" : "Navigation",
+            "path" : "navigation",
+            "submenus" : [ {
+              "label" : "Anchor",
+              "path" : "anchor",
+              "route" : "/anchor",
+              "visible" : true
+            }, {
+              "separator" : true,
+              "visible" : true
+            }, {
+              "label" : "Tree grid",
+              "path" : "treeGrid",
+              "route" : "/tree-grid",
+              "visible" : true
+            } ],
+            "visible" : true
+          }, {
+            "label" : "Top level",
+            "path" : "topLevel",
+            "route" : "/badge",
+            "visible" : true
+          } ],
+          "type" : "Directory"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "content" : [ {
+            "metadata" : {
+              "autoWidth" : true,
+              "dataType" : "string",
+              "label" : "Name",
+              "stereotype" : "regular",
+              "type" : "GridColumn"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "align" : "end",
+              "autoWidth" : true,
+              "dataType" : "integer",
+              "label" : "Qty",
+              "stereotype" : "regular",
+              "type" : "GridColumn"
+            },
+            "type" : "ClientSide"
+          } ],
+          "page" : {
+            "content" : [ {
+              "name" : "Apples",
+              "qty" : 3
+            }, {
+              "name" : "Pears",
+              "qty" : 5
+            } ],
+            "totalElements" : 2
+          },
+          "type" : "Grid"
+        },
+        "type" : "ClientSide"
+      }, {
+        "metadata" : {
+          "page" : {
+            "content" : [ {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Row 1",
+                "type" : "Text"
+              }
+            }, {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Row 2",
+                "type" : "Text"
+              }
+            } ],
+            "totalElements" : 2
+          },
+          "type" : "VirtualList"
+        },
+        "type" : "ClientSide"
+      } ],
+      "metadata" : {
+        "title" : "Display",
+        "type" : "Form"
+      },
+      "type" : "ClientSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

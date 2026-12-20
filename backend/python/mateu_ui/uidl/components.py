@@ -51,6 +51,10 @@ class Text(Component):
     style: str | None = None
     css_classes: str | None = None
     container: str | None = None
+    #: Inline emphasis variants (b, i, u, s, sub, sup, mark, code…; Java's TextVariant names).
+    variants: tuple[str, ...] = ()
+    #: Extra HTML attributes of the element.
+    attributes: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -251,6 +255,9 @@ class Button(Component):
     confirm: str | None = None
     #: Draws a separator before the button inside its menu.
     separator_before: bool = False
+    #: An icon drawn before / after the label (e.g. "vaadin:cog").
+    icon_on_left: str | None = None
+    icon_on_right: str | None = None
 
     @staticmethod
     def group(
@@ -356,6 +363,10 @@ class ListingColumn:
     icons: dict | None = None
     #: Cell tones by rule: ``(expression, tone)`` pairs, in order (Java's ``GridColumn.toneWhen``).
     tone_when: tuple = ()
+    #: The column stays put while the grid scrolls sideways.
+    frozen: bool = False
+    #: What each raw value reads as (``IN_HOUSE`` → "In house"; Java's ``GridColumn.valueLabels``).
+    value_labels: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -607,6 +618,8 @@ class Tab(Component):
     css_classes: str | None = None
     #: The tab's panel is drawn only once the tab is shown (Java's Tab.lazy).
     lazy: bool = False
+    #: A count or short text drawn on the tab.
+    badge: str | None = None
 
 
 @dataclass(frozen=True)
@@ -622,6 +635,10 @@ class TabLayout(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    #: horizontal | vertical
+    orientation: str | None = None
+    #: The tab bar's look (Java's TabLayoutVariant name).
+    variant: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "tabs", tuple(self.tabs or ()))
@@ -940,6 +957,15 @@ class VerticalLayout(Component):
     css_classes: str | None = None
     full_width: bool = False
     horizontal_alignment: str | None = None
+    padding: bool = False
+    margin: bool = False
+    #: xs | s | m | l | xl
+    spacing_variant: str | None = None
+    #: START/CENTER/END/BETWEEN/AROUND/EVENLY
+    justification: str | None = None
+    wrap: bool = False
+    #: The flex-grow of each child, in order.
+    flex_grows: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -957,6 +983,12 @@ class FormLayout(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    expand_fields: bool = False
+    responsive_steps: object | None = None
+    item_label_width: str | None = None
+    column_spacing: str | None = None
+    item_row_spacing: str | None = None
+    item_label_spacing: str | None = None
 
 
 @dataclass(frozen=True)
@@ -971,6 +1003,16 @@ class HorizontalLayout(Component):
     css_classes: str | None = None
     wrap: bool = False
     full_width: bool = False
+    padding: bool = False
+    margin: bool = False
+    #: xs | s | m | l | xl
+    spacing_variant: str | None = None
+    #: START/CENTER/END/STRETCH/BASELINE
+    vertical_alignment: str | None = None
+    #: START/CENTER/END/BETWEEN/AROUND/EVENLY
+    justification: str | None = None
+    #: The flex-grow of each child, in order.
+    flex_grows: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1014,6 +1056,52 @@ class FormField(Component):
     #: The HTML autocomplete token naming the input's purpose (WCAG 1.3.5): "email",
     #: "given-name", "tel"… (Java's FormField.autocomplete).
     autocomplete: str | None = None
+    #: How many columns of its form grid the field spans (0 = one).
+    colspan: int = 0
+    #: Show the +/- buttons of a number control.
+    step_buttons_visible: bool = False
+    #: Extra attributes the renderer reads (key → value).
+    attributes: dict | None = None
+    #: A link drawn with the field: a :class:`FieldLink`.
+    link: "FieldLink | None" = None
+    #: The field's own buttons: :class:`FieldButton` items.
+    field_actions: tuple = ()
+    #: A grid field's columns (``GridColumn`` components).
+    columns: tuple = ()
+
+
+@dataclass(frozen=True)
+class FieldLink:
+    """A link drawn with a :class:`FormField` (Java's ``NavLink``)."""
+
+    href: str | None = None
+    icon: str | None = None
+    title: str | None = None
+    target: str | None = None
+
+
+@dataclass(frozen=True)
+class FieldButton:
+    """One of a :class:`FormField`'s own buttons (Java's ``FormFieldAction``)."""
+
+    action_id: str = ""
+    label: str | None = None
+    icon: str | None = None
+
+
+@dataclass(frozen=True)
+class OptionItem:
+    """A rich option of a :class:`FormField` (Java's ``Option``): beside value and label, a
+    description, an image or icon, and sub-options (a tree select). A plain ``(value, label)``
+    pair is the short form."""
+
+    value: object = None
+    label: str = ""
+    description: str | None = None
+    image: str | None = None
+    image_style: str | None = None
+    icon: str | None = None
+    children: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -2657,9 +2745,14 @@ class Form(Component):
     #: The page template the form fills (a ``mateu_ui.uidl.page_templates`` ``FormTemplate``):
     #: its slots are laid out around the content; None = a free page, its content as written.
     template: Any = None
+    #: The page header's avatar (an ``Avatar`` component), drawn 4rem square.
+    avatar: Any = None
+    #: Components between the toolbar and the content / between the content and the buttons.
+    header: tuple = ()
+    footer: tuple = ()
 
     def __post_init__(self):
-        for name in ("content", "toolbar", "buttons", "badges", "kpis", "banners", "fabs"):
+        for name in ("content", "toolbar", "buttons", "badges", "kpis", "banners", "fabs", "header", "footer"):
             object.__setattr__(self, name, tuple(getattr(self, name) or ()))
 
 
@@ -2756,6 +2849,62 @@ class SplitLayout(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+
+
+@dataclass(frozen=True)
+class AccordionPanel(Component):
+    """One panel of an :class:`AccordionLayout`: a ``label`` header over its ``content``;
+    ``active`` opens it on first render. The Python analogue of ``io.mateu.uidl.data.AccordionPanel``."""
+
+    label: str = ""
+    content: Component | None = None
+    active: bool = False
+    disabled: bool = False
+    style: str | None = None
+    css_classes: str | None = None
+
+
+@dataclass(frozen=True)
+class AccordionLayout(Component):
+    """Collapsible panels, one open at a time (``variant``: filled | small | reverse). The Python
+    analogue of ``io.mateu.uidl.data.AccordionLayout``."""
+
+    panels: tuple[AccordionPanel, ...] = ()
+    variant: str | None = None
+    id: str | None = None
+    style: str | None = None
+    css_classes: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "panels", tuple(self.panels or ()))
+
+
+@dataclass(frozen=True)
+class FormSection(Component):
+    """A titled section of a form holding components. The Python analogue of
+    ``io.mateu.uidl.data.FormSection``."""
+
+    title: str = ""
+    content: tuple[Component, ...] = ()
+    style: str | None = None
+    css_classes: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "content", tuple(self.content or ()))
+
+
+@dataclass(frozen=True)
+class Div(Component):
+    """A generic block holding a text (``content``) or ``children``. The Python analogue of
+    ``io.mateu.uidl.data.Div``."""
+
+    content: str | None = None
+    children: tuple[Component, ...] = ()
+    style: str | None = None
+    css_classes: str | None = None
+
+    def __post_init__(self):
+        object.__setattr__(self, "children", tuple(self.children or ()))
 
 
 @dataclass(frozen=True)
@@ -2925,6 +3074,13 @@ __all__ = [
     "SplitLayoutVariant",
     "SplitLayout",
     "Breadcrumb",
+    "AccordionLayout",
+    "AccordionPanel",
+    "Div",
+    "FieldButton",
+    "FieldLink",
+    "FormSection",
+    "OptionItem",
     "Breadcrumbs",
     "Icon",
     "Notification",

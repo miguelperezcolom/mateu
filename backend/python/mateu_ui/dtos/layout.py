@@ -111,6 +111,8 @@ class FormMetadata(Wire):
     buttons: list["Button"] = Field(default_factory=list)
     header: list["Component"] = Field(default_factory=list)
     footer: list["Component"] = Field(default_factory=list)
+    #: The page header's avatar component (FormDto.avatar).
+    avatar: "Component | None" = None
     # The page-header elements of a fluent/YAML `type: Form` page, with the PageDto field names.
     # Absent ones stay null / empty.
     overline: str | None = None
@@ -166,6 +168,15 @@ class VerticalLayoutMetadata(Wire):
     horizontal_alignment: str | None = None
     #: Whether the layout takes the full width of its container (VerticalLayoutDto.fullWidth).
     full_width: bool = False
+    padding: bool = False
+    margin: bool = False
+    #: xs | s | m | l | xl (VerticalLayoutDto.spacingVariant).
+    spacing_variant: str | None = None
+    #: Main-axis placement (START/CENTER/END/BETWEEN/AROUND/EVENLY; VerticalLayoutDto.justification).
+    justification: str | None = None
+    wrap: bool = False
+    #: The flex-grow of each child, in order (also appended to each child's style, as Java does).
+    flex_grows: list[int] | None = None
 
 
 class HorizontalLayoutMetadata(Wire):
@@ -178,6 +189,14 @@ class HorizontalLayoutMetadata(Wire):
     justification: str | None = None
     #: Whether the layout takes the full width of its container (HorizontalLayoutDto.fullWidth).
     full_width: bool = False
+    padding: bool = False
+    margin: bool = False
+    #: xs | s | m | l | xl (HorizontalLayoutDto.spacingVariant).
+    spacing_variant: str | None = None
+    #: Cross-axis alignment (START/CENTER/END/STRETCH/BASELINE; HorizontalLayoutDto.verticalAlignment).
+    vertical_alignment: str | None = None
+    #: The flex-grow of each child, in order (also appended to each child's style, as Java does).
+    flex_grows: list[int] | None = None
 
 
 class FormLayoutMetadata(Wire):
@@ -193,6 +212,16 @@ class FormLayoutMetadata(Wire):
     #: of labels on top (mirrors FormLayoutDto.labelsAside). An explicit
     #: ``@form_layout(labels_aside=...)`` wins; otherwise inferred from the form's shape.
     labels_aside: bool = False
+    #: Fields stretch to the column width (FormLayoutDto.expandFields).
+    expand_fields: bool = False
+    #: The renderer's responsive steps, as authored (FormLayoutDto.responsiveSteps).
+    responsive_steps: Any | None = None
+    #: CSS lengths of the aside label column and the gaps (FormLayoutDto.itemLabelWidth,
+    #: columnSpacing, itemRowSpacing, itemLabelSpacing).
+    item_label_width: str | None = None
+    column_spacing: str | None = None
+    item_row_spacing: str | None = None
+    item_label_spacing: str | None = None
 
 
 class FormRowMetadata(Wire):

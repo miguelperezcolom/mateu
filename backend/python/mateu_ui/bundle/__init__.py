@@ -35,6 +35,7 @@ from typing import Any, Iterator
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 log = logging.getLogger("mateu.bundle")
 
 #: A ``:name`` route segment (the param marker).
@@ -435,7 +436,7 @@ class BundleExporter:
                 log.warning("bundle: definition %s not found at %s — omitted", d, path)
                 continue
             try:
-                tree = yaml.safe_load(path.read_text())
+                tree = _yaml_safe_load(path.read_text())
             except Exception as e:  # noqa: BLE001
                 log.warning("bundle: could not read definition %s: %s", d, e)
                 continue

@@ -22,6 +22,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.dtos import Action, RestAction, UICommand
 from mateu_ui.uidl.action_catalog import ActionCatalogSupplier, CatalogAction, CatalogRestAction
 from mateu_ui.uidl.flow import CloseOverlay, Emit, FlowStep, MarkClean, MarkDirty, Navigate, RunAction
@@ -183,7 +184,7 @@ def client_runnable_only(actions: Iterable[CatalogAction], origin: Any) -> list[
 
 def _load(path: Path) -> Any:
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
+        return _yaml_safe_load(path.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return None
 

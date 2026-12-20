@@ -22,6 +22,7 @@ from typing import Any, Callable
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.core import yaml_access
 from mateu_ui.core.partial_registry import PartialRegistry
 from mateu_ui.core.route_registry import RouteRegistry, has_unsafe_segments
@@ -142,7 +143,7 @@ class YamlSpecLoader:
         for path in files:
             try:
                 rel = path.relative_to(root).as_posix()
-                data = yaml.safe_load(path.read_text())
+                data = _yaml_safe_load(path.read_text())
             except (OSError, ValueError, yaml.YAMLError):
                 continue
             view_model = data.get("viewModel") if isinstance(data, dict) else None
@@ -255,7 +256,7 @@ class YamlSpecLoader:
             path = self._dir / str(definition).strip().lstrip("/")
             if not _is_under(self._dir, path) or not path.is_file():
                 return None
-            data = yaml.safe_load(path.read_text())
+            data = _yaml_safe_load(path.read_text())
         except Exception:  # noqa: BLE001 - no say
             return None
         title = data.get("title") if isinstance(data, dict) else None
@@ -295,7 +296,7 @@ class YamlSpecLoader:
                 )
             return None
         try:
-            data = yaml.safe_load(path.read_text())
+            data = _yaml_safe_load(path.read_text())
         except yaml.YAMLError as e:
             _log.warning("Could not read the definition %s", describe_yaml_error(path, e))
             return None
