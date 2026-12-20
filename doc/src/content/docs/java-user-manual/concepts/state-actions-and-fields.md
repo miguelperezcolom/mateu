@@ -40,6 +40,17 @@ The field value is hydrated from request data before any action runs and seriali
 | `enum` | Combobox |
 | `List<String>` | Multi-select |
 
+Not input types yet: a value posted for one of these is not read back into the field, which keeps
+what the server had (null on a new form). Use the alternative, or a `String` you parse yourself.
+
+| Java type | Posted value | Use instead |
+|---|---|---|
+| `java.time.Instant` | dropped | `LocalDateTime` or `ZonedDateTime` |
+| `java.time.OffsetDateTime` | dropped | `ZonedDateTime` |
+| `java.sql.Timestamp` | dropped | `LocalDateTime` or `java.util.Date` |
+| `java.time.Duration` | dropped | a number of minutes or seconds |
+| `java.time.YearMonth` / `java.time.Year` | dropped | `LocalDate`, or an `int` for the year |
+
 ### Overriding the inferred control with @Stereotype
 
 Use `@Stereotype` when the inferred control is not what you want.
