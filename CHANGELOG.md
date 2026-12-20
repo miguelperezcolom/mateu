@@ -6,6 +6,107 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
+## [3.1.1] — release candidate, not released
+
+A security and correctness release. Assembled locally on `release-3.1.1-local`; this section is
+written before the release and the entries under **Security** are deliberately brief — the
+advisories are published after the artifacts are available. Everything listed under
+[Unreleased] below that is newer than 3.1.0 ships with it too.
+
+### Security
+
+Java (`io.mateu`), 3.0.0 – 3.1.0 unless said otherwise:
+
+- Step-up (3.0.17+): a used proof is accepted once, in the one spelling the server writes; failed
+  confirmations sent in parallel share the caller's five attempts.
+- Uploads: a spent upload ticket is not accepted again in another spelling; a file accepted by its
+  extension is stored under the type of that extension, not the one the client declares.
+- `bff` sign-in (3.1.0): abandoned sign-ins no longer keep new ones out — the oldest unfinished one
+  makes room; a session refreshed past 10 000 handles is revoked whole.
+- Urls of REST sources: a client value (`${state.…}`, `${route.…}`) cannot extend the host of a
+  configured base — on the server's proxied call, in the web renderers, React Native and the
+  IntelliJ plugin's preview.
+- Listings: the default store search no longer matches `@EyesOnly` values through `toString()`; a
+  sort field is a property of the row, never a method name; an export runs only on a listing that
+  offers it; a search that names no page size answers a page, not every row; a listing sends no
+  total, group or summary band of a column the caller may not read, does not name it in its
+  metadata, and is not sorted by a path into one.
+
+.NET (`Mateu.*` on NuGet) and Python (`mateu-ui` on PyPI), 3.0.0 – 3.1.0, and the TypeScript
+server (`@mateu/server`, a preview that is **not published on npm**):
+
+- The same step-up, upload, `bff`, url and listing fixes, wherever the backend has the feature.
+- A wizard step's required fields are checked by the server, not only in the browser.
+- Python, TypeScript: a crud save at a record that is not stored is refused, never inserted; a
+  refused save changes nothing in the store.
+- TypeScript: a YAML page is the file its route names (no dot segments, nothing outside the
+  definitions folder, no catalogue listing); a method's `eyesOnly`/`disabledUnless` hold on every
+  path that runs it; the Node and Express adapters read a request body only up to `maxBodyBytes`
+  (default 30 000 000 bytes, the limit the .NET server runs under) and answer 413 above it.
+
+### Changed — behaviour to check when upgrading
+
+- **Exports** (Java): a listing that exported without offering it (`csvExportable()` and its
+  siblings false) now answers 403. An export has the listing's columns: inherited fields in,
+  static members out.
+- **Page size** (Java): a search that sends no `size` gets the listing's declared default, else
+  20. It used to reach a plain `Listing` as "every row".
+- **Sorting** (Java): `CrudStore`'s default `find` sorts by a field or a bean property of the row.
+  A sort field that named a bare method is ignored.
+- **Uploads** (every backend): the content type handed to `FileStorage` for a file accepted by an
+  extension entry of `accept` is the extension's (`application/octet-stream` when unknown), not
+  the request's `Content-Type`. A field accepting a media type, or anything, is unchanged.
+- **`bff` sessions** (every backend): a session that has had more than 10 000 handles is revoked
+  and the user signs in again; when 10 000 sign-ins are pending, the oldest is dropped.
+- **Proxied and direct urls** (every backend and renderer): a template that places a client value
+  directly after a configured base with a host and no path is refused. Write `${base}/${state.x}`
+  or give the base a path.
+- **Summaries of restricted columns** (every backend): `@Aggregate` totals, `@GroupBy` groups and
+  the `@Summary` band of an `@EyesOnly` column are sent only to callers who may read it. A band
+  that totals or is keyed by a restricted column is left out whole for the others.
+- **Wizards** (.NET, Python, TypeScript): moving on from a step, or completing the wizard, with a
+  required field empty answers "Fill in the required fields: …" and stays on the step.
+- **Crud save** (Python, TypeScript): saving the editor of a record that is no longer stored
+  answers "This record no longer exists. Reload the list to see the current records." It used to
+  insert the record.
+- **Async handlers**: a Python `async def` action, and a .NET action returning `Task`/`ValueTask`,
+  has run when the answer is written and its result is the action's answer. It used to be sent as
+  an unawaited coroutine/task.
+- **.NET binding**: a number typed as text is read the way JSON writes one, in any server culture
+  (`"1,5"` is no longer read as 15); an enum binds by the name of one of its members.
+- **Python**: a `page` or `size` that is not a number is the default page, not an error.
+- **TypeScript**: a `date` / `dateTime` / `time` field holds a `Date` after binding; a crud's date
+  range filter compares the local day the listing shows.
+- **ConfirmDialog** (Java and the YAML path of every backend): the default confirm text is a
+  neutral "OK", not "Save".
+
+### Fixed
+
+- Java core: `Optional<enum|time|UUID>` and `short`/`byte` fields take what the user entered; a
+  `List`/`Set`/array of plain values is hydrated as the type it declares; a record is built from
+  its state whatever its components are; `MasterDetailLayout` carries its variant,
+  `VerticalLayout.hiddenOverflow` is mapped, an `AvatarGroup` with no limit sends none, map markers
+  without an id get a stable one, mixed `ButtonGroup` items no longer break partial expansion, null
+  chart scales are not sent.
+- Web renderers: a listing shows the rows of its latest search; a pending AutoSave or poll tick
+  never fires on the view that took the element over; a refused bubbling action no longer hijacks
+  the next Save's validation; clearing a field that holds 0 is an edit; the first attachment
+  uploaded into an empty File field is recorded; a read-only Amount of zero reads as money;
+  read-only fields show human-readable values; one malformed wire node never blanks the renderer;
+  an empty TabLayout draws nothing; a popover gives focus back to its trigger; `MENU_ON_LEFT` on a
+  phone is an overlay drawer that starts closed; Button and Grid variants reach the Lumo theme;
+  layout justification BETWEEN/AROUND/EVENLY is valid CSS; every map marker is drawn; a choice or
+  grid field with remote options and none to offer asks once.
+- .NET, Python and TypeScript serve definition-only (YAML) pages like Java does (see the three
+  entries below).
+- Docs: the Micronaut wiring for `micronaut-security` needs an intercept-url-map, or the app
+  answers 401/403 on every Mateu route.
+
+### Added
+
+- The cross-renderer × backend conformance matrix, with baselines for Vaadin, Aura, Redwood,
+  Primer, UI5, SLDS and React Native (a quality gate of the repository, not a runtime feature).
+
 ## [Unreleased]
 
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
