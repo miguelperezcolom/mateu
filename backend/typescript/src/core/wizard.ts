@@ -12,7 +12,7 @@ import { methodMarkers, methodsWith, viewFields, type FieldInfo } from "./reflec
 import { typeName } from "./registry.js";
 import type { RunActionRq } from "./request.js";
 import { merge, type Increment, type SyncHandler } from "./sync.js";
-import { clientValidations } from "./validation.js";
+import { clientValidations, editable } from "./validation.js";
 import { toWire } from "./values.js";
 
 function completionMethod(cls: Function): [string, string, number | undefined] | undefined {
@@ -291,8 +291,23 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
   const aid = rq.actionId ?? "";
   const completion = steps.completion;
+  // A step is left forward only with its required fields filled in: the browser checks them first
+  // (Next and the completion are validationRequired) and the server checks them again — it is
+  // neither trusted nor the only client (Java's WizardActionDispatcher.requiredMissing).
+  const requiredMissing = (): Increment | undefined => {
+    const missing = viewFields(cls)
+      .filter((f) => stepOf(f) === step && f.has("required") && handler.mapper.visible(f) && editable(handler.mapper, cls, f))
+      .filter((f) => {
+        const v = (wizard as unknown as Json)[f.name];
+        return v === null || v === undefined || (typeof v === "string" && v.trim() === "") || (Array.isArray(v) && !v.length);
+      })
+      .map((f) => handler.mapper.T(f.marker<string>("label") ?? humanize(f.name)));
+    return missing.length ? handler.error(`${handler.mapper.T("Fill in the required fields")}: ${missing.join(", ")}`) : undefined;
+  };
   if (completion && aid === camelCase(completion[0])) {
     if (step !== steps.completing() && !steps.offeredEarly(step)) return handler.error("The wizard cannot complete from this step");
+    const refused = requiredMissing();
+    if (refused) return refused;
     const veto = wizard.beforeStepNavigate(step, steps.total);
     if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
@@ -321,6 +336,8 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
       if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
       step = target;
     }
+  } else if (aid === "next" && requiredMissing()) {
+    return requiredMissing()!;
   } else if (aid === "next" && steps.next(step) === undefined) {
     return handler.mapResult(await wizard.complete(), rq);
   } else if (aid === "next") {
