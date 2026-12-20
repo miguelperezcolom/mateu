@@ -1,7 +1,7 @@
 // CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
-import { lookMembers, lookOf } from "./actionEnablement.js";
+import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
@@ -727,6 +727,9 @@ function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
 
 const RECORD_NO_LONGER_EXISTS = "This record no longer exists. Reload the list to see the current records.";
 
+/** The most rows one bulk action reads again — the bound an export has (Java's StoredSelection). */
+const MAX_SELECTED_ROWS = 10_000;
+
 export class CrudHandler {
   readonly crudMapper: CrudMapper;
 
@@ -1012,6 +1015,51 @@ export class CrudHandler {
     throw new MateuForbiddenException(`no such action '${aid}' on ${crudType.name}`);
   }
 
+  /** `rq` with its selection read again from the crud (Java's StoredSelection). The browser posts
+   *  the selected rows whole (`crud_selected_items`); the `enabledWhen` re-check over `selection`
+   *  and the rows handed to the method both read them, so a row with a real id and values of the
+   *  caller's choosing satisfied the rule and reached the method as the record. Each row is read
+   *  again with `get(id)` and the stored one takes its place, as the caller may read it (the shape
+   *  a listing sends). A row the crud does not have is not selected, a row named twice counts once,
+   *  more than MAX_SELECTED_ROWS are refused before the crud is asked, and a failure of `get`
+   *  stops the action.
+   *
+   *  The limit: a view with no `get` (a plain Listing) has no store to ask and keeps the posted
+   *  rows; its action must use only their ids and load what it acts on. */
+  private async withStoredSelection(view: object, element: Function, rq: RunActionRq): Promise<RunActionRq> {
+    const get = (view as { get?: (id: string) => unknown }).get;
+    if (typeof get !== "function") return rq;
+    const reread = async (state: unknown): Promise<Json | undefined> => {
+      const posted = (state as Json | null | undefined)?.["crud_selected_items"];
+      if (!Array.isArray(posted) || !posted.length) return undefined;
+      const byId = new Map<string, Json>();
+      for (const row of posted as Json[]) {
+        const id = row && typeof row === "object" ? row["id"] : undefined;
+        if (id !== undefined && id !== null && !byId.has(String(id))) byId.set(String(id), row);
+      }
+      if (byId.size > MAX_SELECTED_ROWS) throw new UserFacingException(`Too many rows selected: at most ${MAX_SELECTED_ROWS} at a time.`);
+      const props = this.rowProps(element);
+      const stored: Json[] = [];
+      for (const [id, row] of byId) {
+        const found = await get.call(view, id);
+        if (found === null || found === undefined) continue;
+        const wire = this.rowDict(found, props);
+        // what the client keeps beside the row's own values (its position, its marks)
+        for (const [key, value] of Object.entries(row)) if (key.startsWith("_") && !(key in wire)) wire[key] = value;
+        stored.push(wire);
+      }
+      return { ...(state as Json), crud_selected_items: stored };
+    };
+    const state = await reread(rq.componentState);
+    const initiator = await reread((rq.parameters as Json | undefined)?.["initiatorState"]);
+    if (!state && !initiator) return rq;
+    return {
+      ...rq,
+      ...(state ? { componentState: state } : {}),
+      ...(initiator ? { parameters: { ...(rq.parameters as Json), initiatorState: initiator } } : {}),
+    };
+  }
+
   private selectedRows(element: Function, rq: RunActionRq): object[] {
     const raw = (rq.componentState?.["crud_selected_items"] as Json[]) ?? [];
     return raw
@@ -1027,6 +1075,9 @@ export class CrudHandler {
     const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
     this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
+    // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+    rq = await this.withStoredSelection(view, element, rq);
+    ensureEnabled(view, m.markers, `action-on-row-${name}`, rq);
     idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);

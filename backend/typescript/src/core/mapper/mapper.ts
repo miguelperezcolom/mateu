@@ -1304,7 +1304,9 @@ export class Mapper {
     }
     for (const f of viewFields(cls)) {
       const k = f.marker<Json>("kpi");
-      if (!k) continue;
+      // a field the caller may not read says nothing in the header either: its KPI, badge and
+      // timestamp are its value (Java's PageMetadataExtractor)
+      if (!k || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
       out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)) });
     }
@@ -1323,7 +1325,7 @@ export class Mapper {
     const out: Json[] = [];
     for (const f of viewFields(cls)) {
       const hb = f.marker<{ label?: string; color?: string }>("headerBadge");
-      if (!hb) continue;
+      if (!hb || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
       let text: string | undefined;
       if (f.type.kind === "bool") text = value === true ? hb.label || f.marker<string>("label") || humanize(f.name) : undefined;
@@ -1356,6 +1358,7 @@ export class Mapper {
     for (const f of viewFields(cls)) {
       const prefix = f.marker<string>("timestamp");
       if (prefix === undefined) continue;
+      if (!this.permitted(f)) return undefined;
       const value = (instance as Json)[f.name];
       if (value === null || value === undefined) return undefined;
       const text = String(toWire(f.type, value));
