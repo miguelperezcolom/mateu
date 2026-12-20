@@ -70,7 +70,10 @@ public class StepUpVerifyActionRunner implements ActionRunner {
     if (challenge == null || !challenge.binding().caller().equals(caller)) {
       return answer(Map.of("error", EXPIRED));
     }
-    if (tooMany(caller)) {
+    // the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
+    // counted afterwards, every guess sent while another was being checked passed the limit
+    var attempt = attempt(caller);
+    if (attempt == null) {
       log.warn("Refused a step-up confirmation: too many failed attempts by the caller");
       return answer(Map.of("error", TOO_MANY));
     }
@@ -80,9 +83,9 @@ public class StepUpVerifyActionRunner implements ActionRunner {
         || response == null
         || response.length() > 1024
         || !provider.verify(response, identity, httpRequest)) {
-      fail(caller);
       return answer(Map.of("error", WRONG));
     }
+    confirmed(caller, attempt);
     // never logs the response or the proof
     log.info("Step-up confirmed for action {}", challenge.binding().actionId());
     return answer(Map.of("proof", StepUpTokens.proof(challenge)));
@@ -96,23 +99,34 @@ public class StepUpVerifyActionRunner implements ActionRunner {
     return value instanceof String s && !s.isBlank() ? s : null;
   }
 
-  private static boolean tooMany(String caller) {
+  /**
+   * Counts one attempt of {@code caller} — failed until {@link #confirmed} says otherwise — and
+   * answers it; null when the caller has no attempt left in the window.
+   */
+  private static Long attempt(String caller) {
     var now = System.currentTimeMillis() / 1000;
     synchronized (FAILURES) {
-      var times = FAILURES.get(caller);
-      if (times == null) {
-        return false;
-      }
+      var times = FAILURES.computeIfAbsent(caller, k -> new ArrayDeque<>());
       times.removeIf(t -> t < now - WINDOW_SECONDS);
-      return times.size() >= MAX_FAILURES;
+      if (times.size() >= MAX_FAILURES) {
+        return null;
+      }
+      Long attempt = now;
+      times.add(attempt);
+      return attempt;
     }
   }
 
-  private static void fail(String caller) {
+  /** The attempt was the right answer: it does not count as a failure. */
+  private static void confirmed(String caller, Long attempt) {
     synchronized (FAILURES) {
-      FAILURES
-          .computeIfAbsent(caller, k -> new ArrayDeque<>())
-          .add(System.currentTimeMillis() / 1000);
+      var times = FAILURES.get(caller);
+      if (times != null) {
+        times.removeFirstOccurrence(attempt);
+        if (times.isEmpty()) {
+          FAILURES.remove(caller);
+        }
+      }
     }
   }
 
