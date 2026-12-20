@@ -193,6 +193,8 @@ public abstract class Wizard
         HorizontalLayout.builder()
             .justification(HorizontalLayoutJustification.END)
             .spacing(true)
+            // the same distance the step's form keeps from the progress above it
+            .style("margin-top: 1rem;")
             .content(WizardButtonBuilder.createButtons(this, httpRequest))
             .build());
 

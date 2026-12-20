@@ -138,7 +138,7 @@ internal sealed partial class ReflectionMapper
             }
         }
         barButtons.Add(next);
-        var bar = Client(new HorizontalLayoutMetadataDto { Justification = "END" }, null, onResult ? [] : barButtons);
+        var bar = Client(new HorizontalLayoutMetadataDto { Justification = "END" }, null, onResult ? [] : barButtons) with { Style = "margin-top: 1rem;" };
         ComponentDto layout;
         if (progressStyle == "rail")
         {

@@ -158,6 +158,7 @@
             "spacing" : true,
             "type" : "HorizontalLayout"
           },
+          "style" : "margin-top: 1rem;",
           "type" : "ClientSide"
         } ],
         "metadata" : {

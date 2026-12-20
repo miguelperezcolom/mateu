@@ -135,6 +135,7 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     if (steps.offeredEarly(current)) extras.push(client(meta("Button", { label: mapper.T(completion![1]), actionId: camelCase(completion![0]) })));
   }
   const bar = client(meta("HorizontalLayout", { justification: "END" }), {
+    style: "margin-top: 1rem;",
     children: resultStep ? [] : [back, ...extras, nxt].filter((b): b is ComponentDto => b !== undefined),
   });
   // @wizardLayout: the step body — the current step alone (default), under a read-only recap of

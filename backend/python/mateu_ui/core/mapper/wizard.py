@@ -402,9 +402,12 @@ class WizardMapperMixin(MixinBase):
         # Draftable wizard, the completion action offered early — each honouring display().
         extras = [] if result_step else self._wizard_extras(cls, instance, current, total)
         # the result step has no navigation at all
-        bar = self.client(
-            HorizontalLayoutMetadata(justification="END"), None,
-            [] if result_step else [b for b in (back, *extras, nxt) if b is not None],
+        bar = ClientSideComponent(
+            metadata=HorizontalLayoutMetadata(justification="END"),
+            id=None,
+            children=[] if result_step else [b for b in (back, *extras, nxt) if b is not None],
+            # the same distance the step's form keeps from the progress above it
+            style="margin-top: 1rem;",
         )
         if getattr(cls, "__mateu_wizard_progress__", "bar") == "rail":
             # wizard_progress("rail"): the Redwood Guided Process rail — the step form on the
