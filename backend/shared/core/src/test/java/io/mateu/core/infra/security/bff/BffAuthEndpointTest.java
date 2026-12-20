@@ -389,6 +389,27 @@ class BffAuthEndpointTest {
   }
 
   @Test
+  void aSessionRefreshedWithoutEndDoesNotGrowTheStoreWithoutBound() {
+    // every refresh rotates the handle and the store remembers the retired one (presenting it is
+    // a reuse): a signed-in client refreshing in a loop made the store hold one more per request
+    var handle = signIn();
+    for (int i = 0; i < InMemoryBffSessionStore.MAX_HANDLES_PER_SESSION + 50; i++) {
+      var answer = endpoint.handle("refresh", post(handle));
+      if (answer.status() != 200) {
+        break;
+      }
+      handle = cookieValue(answer, "mateu_bff");
+    }
+    assertThat(store.handleCount())
+        .isLessThanOrEqualTo(InMemoryBffSessionStore.MAX_HANDLES_PER_SESSION);
+    // past the cap the session is revoked whole — never trimmed, which would let an old handle
+    // pass for an unknown one: the user signs in again
+    assertThat(store.size()).isZero();
+    assertThat(endpoint.handle("refresh", post(handle)).status()).isEqualTo(401);
+    assertThat(signIn()).isNotNull();
+  }
+
+  @Test
   void refreshAndLogoutNeedTheHeaderAndOurOrigin() {
     var h1 = signIn();
     var noHeader = post(h1);
