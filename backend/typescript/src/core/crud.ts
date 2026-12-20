@@ -986,7 +986,8 @@ export class CrudHandler {
   private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string): Promise<Increment> {
     const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
-    if (!this.mapper.authorized(m.markers["eyesOnly"] as AccessGate)) throw new MateuForbiddenException("Forbidden");
+    this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
+    idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);
     return this.handler.mapResult(result, rq);
@@ -995,7 +996,11 @@ export class CrudHandler {
   private async actionOnView(crud: CrudBase<unknown>, cls: Function, element: Function, id: string | undefined, rq: RunActionRq, name: string): Promise<Increment> {
     const m = methodsWith(cls, "viewToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-view-${name}' on ${cls.name}`);
-    const entity = await this.getOrNew(crud, element, id);
+    this.handler.ensureMayInvoke(m.markers, `action-on-view-${name}`);
+    idempotency.checkpoint();
+    // the record as the page shows it — on a detached copy: an in-memory get() may hand out the
+    // stored instance, and an action persists nothing by itself
+    const entity = structuredCloneObject(await this.getOrNew(crud, element, id));
     this.handler.bindState(entity, rq.componentState ?? {});
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
     return this.handler.mapResult(result, rq);
