@@ -111,6 +111,16 @@ class MixedComponentsSyncTest {
     }
 
     @Override
+    public boolean excelExportable() {
+      return true; // DeepFlowsSyncTest exports it, with a fake exporter
+    }
+
+    @Override
+    public boolean pdfExportable() {
+      return true;
+    }
+
+    @Override
     public ListingData<CityRow> search(SearchRequest request, HttpRequest httpRequest) {
       var searchText = request.searchText();
       var rows =
