@@ -657,6 +657,7 @@ export default defineConfig({
 					items: [
 						{ slug: 'quality', label: 'Overview' },
 						{ slug: 'ux-patterns/how-ux-is-evaluated', label: 'How UX is evaluated' },
+						{ slug: 'ux-patterns/ux-rules', label: 'UX rules' },
 						{ slug: 'ux-patterns/accessibility', label: 'Accessibility' },
 						{ slug: 'quality/accessibility-conformance', label: 'Accessibility conformance (WCAG 2.2)' },
 						{ slug: 'java-user-manual/advanced/accessibility', label: 'Accessibility in your code' },

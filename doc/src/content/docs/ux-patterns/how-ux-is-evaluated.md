@@ -16,6 +16,10 @@ Mateu app looks like a well-made app of that design system.
 This page says how that is checked, so the bar is explicit and repeatable — every UX claim in these
 docs should be traceable to one of the methods below.
 
+The methods below say *how* to look. The [UX rules](/ux-patterns/ux-rules/) say *what* to look for:
+a numbered list that a finding can cite, starting with whether the whole screen looks good and makes
+sense.
+
 ## Without user testing — on purpose, and what that costs
 
 The evaluation does **not** rely on sessions with real users. It uses inspection and simulation
@@ -39,7 +43,8 @@ widths, reviewed against:
 - **visual craft** criteria from *Refactoring UI* (Wathan & Schoger): hierarchy, spacing on a fixed
   scale, consistent size progression, colour used for meaning, restraint.
 
-Each finding cites the heuristic or principle it violates.
+Each finding cites the heuristic or principle it violates, by its id in the
+[UX rules](/ux-patterns/ux-rules/) when there is one.
 
 ### 2. Cognitive walkthroughs per task
 
@@ -96,7 +101,9 @@ Mateu's patterns are compared with the enterprise design systems that document t
 Carbon, SAP Fiori, Microsoft Fluent 2, Material 3, Atlassian and Oracle Redwood — and with the
 pattern literature (Tidwell's *Designing Interfaces*, Cooper's *About Face*; Silver's *Form Design
 Patterns* and Wroblewski for forms; Few for dashboards). **Patterns, not style**: the question is
-whether the interaction is right, never whether it looks like someone else's product.
+whether the interaction is right, never whether it looks like someone else's product. Where
+those systems disagree, the [UX rules](/ux-patterns/ux-rules/#which-manual-wins) say which answer
+Mateu follows.
 
 ## Visual consistency rules
 
