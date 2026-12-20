@@ -102,7 +102,7 @@ internal static class YamlDeclaredActions
             Ref = Blank(Str(m, "ref")?.Trim()),
             Method = Blank(Str(m, "method")),
             Headers = m.TryGetValue("headers", out var h) && h is IDictionary<object, object> hm
-                ? hm.ToDictionary(kv => kv.Key.ToString()!, kv => kv.Value?.ToString() ?? "")
+                ? hm.ToDictionary(kv => kv.Key.ToString()!, kv => YamlComponentBuilder.Scalar(kv.Value) ?? "")
                 : null,
             Body = Blank(Str(m, "body")),
             ItemsPath = Blank(Str(m, "itemsPath")),
@@ -239,7 +239,7 @@ internal static class YamlDeclaredActions
     }
 
     private static string? Str(IDictionary<object, object> map, string key) =>
-        map.TryGetValue(key, out var v) ? v?.ToString() : null;
+        map.TryGetValue(key, out var v) ? YamlComponentBuilder.Scalar(v) : null;
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 

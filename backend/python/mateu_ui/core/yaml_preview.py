@@ -256,7 +256,7 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             justification=_str(node.get("justification")),
             wrap=bool(node.get("wrap", False)),
             **_flex_box(node),
-            **_box(node),
+            **{**_box(node), "style": _vertical_style(node)},
         )
     if kind == "HorizontalLayout":
         return fluent.HorizontalLayout(
@@ -689,6 +689,18 @@ def _box(node: dict) -> dict:
         "style": _str(node.get("style")),
         "css_classes": _str(node.get("cssClasses")),
     }
+
+
+def _vertical_style(node: dict) -> str | None:
+    """A VerticalLayout's style, ``overflow: hidden`` added when it declares ``hiddenOverflow``
+    (Java's VerticalLayoutMapper.styleOf: the flag has no member of its own on the wire)."""
+    style = _str(node.get("style"))
+    if node.get("hiddenOverflow") is not True:
+        return style
+    own = (style or "").strip()
+    if not own:
+        return "overflow: hidden;"
+    return f"{own}{' ' if own.endswith(';') else '; '}overflow: hidden;"
 
 
 def _template(raw: Any, partials: PartialRegistry, chain: list[str]):

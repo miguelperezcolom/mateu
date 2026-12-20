@@ -16,7 +16,7 @@ import type { RestDataSource } from "./restSources.js";
 import { camelcasize, humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
 import { trimSlashes } from "./paths.js";
-import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isComponentNode, mapSpecialYaml, stepCommand } from "./yamlComponents.js";
+import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isComponentNode, layoutStyle, mapSpecialYaml, stepCommand } from "./yamlComponents.js";
 
 import type { RouteEntry } from "../uidl/routes.js";
 export type { RouteEntry };
@@ -674,7 +674,7 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
     case "HorizontalLayout":
     case "VerticalLayout": {
       const metadata = md(type, type === "HorizontalLayout" ? { spacing: true, ...props } : props);
-      return client(metadata, { ...envelope, children: finishLayout(type, metadata, children) });
+      return client(metadata, { ...envelope, style: layoutStyle(type, props, envelope.style), children: finishLayout(type, metadata, children) });
     }
     case "GridColumn":
       return client(gridColumnMetadata(props), envelope);

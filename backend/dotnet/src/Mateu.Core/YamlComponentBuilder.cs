@@ -160,7 +160,7 @@ internal static class YamlComponentBuilder
     public static string? PageTypeOf(object? root)
     {
         if (root is not IDictionary<object, object> map || !map.TryGetValue("pageType", out var raw)) return null;
-        var declared = raw?.ToString()?.Trim();
+        var declared = Scalar(raw)?.Trim();
         if (string.IsNullOrEmpty(declared)) return null;
         foreach (var type in Enum.GetValues<Mateu.Uidl.PageType>())
             if (string.Equals(type.ToString(), declared, StringComparison.OrdinalIgnoreCase))
@@ -200,7 +200,7 @@ internal static class YamlComponentBuilder
             return LayoutDelta.Empty;
         static List<string> Strings(IDictionary<object, object> map, string key) =>
             map.TryGetValue(key, out var v) && v is IEnumerable<object> list
-                ? list.Where(i => i is not null).Select(i => i.ToString()!).ToList()
+                ? list.Where(i => i is not null).Select(i => Scalar(i)!).ToList()
                 : [];
         var overrides = new Dictionary<string, LayoutDelta.FieldOverride>();
         if (delta.TryGetValue("overrides", out var o) && o is IDictionary<object, object> map)
@@ -208,7 +208,7 @@ internal static class YamlComponentBuilder
             {
                 if (key?.ToString() is not { } fieldId) continue;
                 var spec = value as IDictionary<object, object>;
-                string? Str(string k) => spec is not null && spec.TryGetValue(k, out var s) ? s?.ToString() : null;
+                string? Str(string k) => spec is not null && spec.TryGetValue(k, out var s) ? Scalar(s) : null;
                 overrides[fieldId] = new LayoutDelta.FieldOverride(
                     Str("label"),
                     int.TryParse(Str("colspan"), out var colspan) ? colspan : null,
@@ -269,7 +269,7 @@ internal static class YamlComponentBuilder
         {
             "VerticalLayout" => new VerticalLayout
             {
-                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Id = Str(map, "id"), Style = VerticalStyle(map), CssClasses = Str(map, "cssClasses"),
                 Spacing = Bool(map, "spacing"), Content = Children(map, partials, chain),
                 Padding = Bool(map, "padding"), Margin = Bool(map, "margin"), SpacingVariant = Str(map, "spacingVariant"),
                 Justification = Str(map, "justification"), HorizontalAlignment = Str(map, "horizontalAlignment"),
@@ -492,14 +492,17 @@ internal static class YamlComponentBuilder
         if (typeof(IComponent).IsAssignableFrom(t)) return Single(raw, partials, chain);
         if (t == typeof(string)) return Scalar(raw);
         if (t == typeof(object)) return Plain(raw);
-        if (t == typeof(bool)) return bool.TryParse(raw.ToString(), out var b) && b;
-        if (t == typeof(int)) return int.TryParse(raw.ToString(), out var i) ? i : 0;
-        if (t == typeof(long)) return long.TryParse(raw.ToString(), out var l) ? l : 0L;
-        if (t == typeof(double)) return double.TryParse(raw.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0d;
-        if (t == typeof(decimal)) return decimal.TryParse(raw.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 0m;
-        if (t == typeof(DateOnly)) return DateOnly.Parse(raw.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
-        if (t == typeof(DateTime)) return DateTime.Parse(raw.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
-        if (t.IsEnum) return Enum.TryParse(t, raw.ToString(), true, out var e) ? e : null;
+        // the scalar's text in the INVARIANT culture: raw is typed (0.4 is a double), and its plain
+        // ToString() is "0,4" on a server in Spanish, which no longer parses
+        var text = Scalar(raw)!;
+        if (t == typeof(bool)) return bool.TryParse(text, out var b) && b;
+        if (t == typeof(int)) return int.TryParse(text, out var i) ? i : 0;
+        if (t == typeof(long)) return long.TryParse(text, out var l) ? l : 0L;
+        if (t == typeof(double)) return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0d;
+        if (t == typeof(decimal)) return decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 0m;
+        if (t == typeof(DateOnly)) return DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        if (t == typeof(DateTime)) return DateTime.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        if (t.IsEnum) return Enum.TryParse(t, text, true, out var e) ? e : null;
         if (raw is IDictionary<object, object> dict)
         {
             if (t.IsGenericType && t.GetGenericArguments().Length == 2)
@@ -789,7 +792,7 @@ internal static class YamlComponentBuilder
         GroupDisplay = string.Equals(Str(map, "groupDisplay")?.Trim(), "span", StringComparison.OrdinalIgnoreCase)
             ? Mateu.Uidl.GroupDisplay.Span : null,
         GroupColumns = map.TryGetValue("groupColumns", out var gc) && gc is IEnumerable<object> groupColumns
-            ? groupColumns.Select(x => x?.ToString() ?? "").Where(x => x.Length > 0).ToList() : null,
+            ? groupColumns.Select(x => Scalar(x) ?? "").Where(x => x.Length > 0).ToList() : null,
         SummaryPosition = string.Equals(Str(map, "summaryPosition")?.Trim(), "bottom", StringComparison.OrdinalIgnoreCase)
             ? Mateu.Uidl.SummaryPosition.Bottom : null,
         RowStatusField = Str(map, "rowStatusField"),
@@ -831,7 +834,7 @@ internal static class YamlComponentBuilder
     private static IReadOnlyDictionary<string, string>? TonesOf(IDictionary<object, object> column) =>
         column.TryGetValue("tones", out var t) && t is IDictionary<object, object> tones
             ? tones.Where(e => e.Key is string && e.Value is not null)
-                .ToDictionary(e => (string)e.Key, e => e.Value!.ToString()!)
+                .ToDictionary(e => (string)e.Key, e => Scalar(e.Value)!)
             : null;
 
     /// <summary>A <c>{ref, url, itemsPath, valuePath, labelPath, …}</c> node (or a bare name, the
@@ -850,7 +853,7 @@ internal static class YamlComponentBuilder
                 // the server's copy keeps them (a proxied call injects ${secret.X} into them); a
                 // proxied source's headers never travel (RestDataSourceDto's wire members)
                 Headers = m.TryGetValue("headers", out var h) && h is IDictionary<object, object> hm
-                    ? hm.ToDictionary(kv => kv.Key.ToString()!, kv => kv.Value?.ToString() ?? "")
+                    ? hm.ToDictionary(kv => kv.Key.ToString()!, kv => Scalar(kv.Value) ?? "")
                     : null,
                 Body = Str(m, "body"),
                 ItemsPath = Str(m, "itemsPath"),
@@ -877,6 +880,17 @@ internal static class YamlComponentBuilder
 
     private static string? Str(IDictionary<object, object> map, string key)
         => map.TryGetValue(key, out var v) ? Scalar(v) : null;
+
+    /// <summary>A VerticalLayout's style, <c>overflow: hidden</c> added when it declares
+    /// <c>hiddenOverflow</c> (Java's VerticalLayoutMapper.styleOf: the flag has no member of its own
+    /// on the wire).</summary>
+    private static string? VerticalStyle(IDictionary<object, object> map)
+    {
+        var style = Str(map, "style");
+        if (!Bool(map, "hiddenOverflow")) return style;
+        var own = style?.Trim() ?? "";
+        return own.Length == 0 ? "overflow: hidden;" : own + (own.EndsWith(';') ? " " : "; ") + "overflow: hidden;";
+    }
 
     /// <summary>A scalar as the text written: a YAML boolean is <c>true</c>/<c>false</c>, a number
     /// in invariant culture (Java's Jackson reading a scalar into a String).</summary>

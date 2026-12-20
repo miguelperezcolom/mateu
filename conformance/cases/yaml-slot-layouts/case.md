@@ -14,7 +14,7 @@ them (found by the conformance matrix's backend contract diff, conformance/matri
   (0), `Skeleton.variant` (text), `ConfirmDialog.openedCondition` (its `confirmText` is declared: Java's default is changing);
 - a `VirtualList`'s page as Java's `DataPageDto`: `content` (components without the ClientSide
   discriminator) and `totalElements`;
-- `flexGrows` appended to the children's styles; `VerticalLayout` has no `hiddenOverflow`;
+- `flexGrows` appended to the children's styles; `VerticalLayout.hiddenOverflow` becomes `overflow: hidden;` in its style;
 - an `Icon`'s IconKey name as its icon (`Invoice` → `vaadin:invoice`, `Chart3d` → `vaadin:chart-3d`);
 - a definition's seeded state travels as authored: a nested map is NOT repeated flattened under
   `<field>-<key>` (that is a view model's nested form).

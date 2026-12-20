@@ -339,6 +339,7 @@
             "flexGrows" : [ 1 ],
             "type" : "VerticalLayout"
           },
+          "style" : "overflow: hidden;",
           "type" : "ClientSide"
         } ],
         "metadata" : {

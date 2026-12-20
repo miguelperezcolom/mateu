@@ -309,6 +309,13 @@ export function mapSpecialYaml(n: Json, map: MapNode): ComponentDto | undefined 
   }
 }
 
+/** A VerticalLayout's style, `overflow: hidden` added when it declares `hiddenOverflow` (Java's VerticalLayoutMapper.styleOf: the flag has no wire member). */
+export function layoutStyle(type: string, props: Json, style: string | undefined): string | undefined {
+  if (type !== "VerticalLayout" || props["hiddenOverflow"] !== true) return style;
+  const own = (style ?? "").trim();
+  return own === "" ? "overflow: hidden;" : `${own}${own.endsWith(";") ? " " : "; "}overflow: hidden;`;
+}
+
 /** Post-processing of the generically mapped layouts: Java's flexGrows / members it does not have. */
 export function finishLayout(type: string, metadata: Json, children: ComponentDto[]): ComponentDto[] {
   if (type === "VerticalLayout") delete metadata["hiddenOverflow"];
