@@ -6,4 +6,5 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddMateu(Assembly.GetExecutingAssembly());
 var app = builder.Build();
 app.MapMateu();
-app.Run(Environment.GetEnvironmentVariable("GALLERY_URL") ?? "http://0.0.0.0:18833");
+// the port: ASPNETCORE_HTTP_PORTS (run.sh sets it)
+app.Run();

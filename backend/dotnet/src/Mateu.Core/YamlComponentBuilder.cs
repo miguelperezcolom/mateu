@@ -597,7 +597,8 @@ internal static class YamlComponentBuilder
     private static Button FormButton(IDictionary<object, object> b) =>
         Str(b, "type") == "ButtonGroup" ? GroupOf(b, FormButton) : TreeMembers(new(Str(b, "label") ?? "", ActionIdOf(b))
         {
-            ButtonStyle = Str(b, "buttonStyle"),
+            // none = not set (Java's WireEnums.toWire)
+            ButtonStyle = Str(b, "buttonStyle") is { } style and not "none" ? style : null,
             Disabled = Bool(b, "disabled"),
             Route = RouteLinkOf(b),
             IconOnLeft = Str(b, "iconOnLeft"),

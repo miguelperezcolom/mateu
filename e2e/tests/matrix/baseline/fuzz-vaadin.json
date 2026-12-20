@@ -1,6 +1,1 @@
-{
- "1001": "invalid wrong-member-types: Invalid time value",
- "1004": "valid Chart: Cannot determine type of 'z' axis. Please provide 'axis' or 'position' option.",
- "1007": "invalid null-child: Cannot read properties of null (reading 'type')",
- "1014": "valid Card: Cannot read properties of undefined (reading 'find')"
-}
+{}

@@ -278,6 +278,10 @@ describe('Messages, notifications, popovers, virtual lists, menus', () => {
         trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
         trigger.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
         expect(clicks).toHaveBeenCalledTimes(2)
+        // a badge is named by its text; an icon has none, so the button gets a name
+        expect(trigger.hasAttribute('aria-label')).toBe(false)
+        const icon = paint(client('Popover', { wrapped: client('Icon', { icon: 'vaadin:info-circle' }, { id: undefined }), content: text('a') }, { id: 'ico' }))
+        expect(icon.out.querySelector('#mateu-popover-ico')!.getAttribute('aria-label')).toBe('Details')
         // a wrapped button takes focus itself: its wrapper is no extra tab stop
         const button = paint(client('Popover', { wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }), content: text('a') }, { id: 'btn' }))
         expect(button.out.querySelector('#mateu-popover-btn')!.hasAttribute('tabindex')).toBe(false)

@@ -27,8 +27,6 @@ cd "$ROOT"
 
 RENDERERS=vaadin
 BACKENDS=mvc,python,ts
-# the local test servers speak plain http (loopback only)
-LOCAL_SCHEME=http
 BUILD=1 FULL=0 KEEP=0 PRODUCT=0 ROUTES="" BASESHOTS="" UPDATE=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -127,12 +125,11 @@ port_app() { # backend renderer
       MATEU_SPECS_DIR=$specs MATEU_UI=$ui PORT=$port node conformance/matrix/servers/ts_gallery.mjs > "$LOGS/ts-$r.log" 2>&1 & PIDS+=($!) ;;
     dotnet)
       if command -v "${DOTNET:-dotnet}" > /dev/null; then
-        MATEU_SPECS_DIR=$specs MATEU_UI=$ui GALLERY_URL="$LOCAL_SCHEME://0.0.0.0:$port" "${DOTNET:-dotnet}" run --project conformance/matrix/servers/dotnet > "$LOGS/dotnet-$r.log" 2>&1 & PIDS+=($!)
+        MATEU_SPECS_DIR=$specs MATEU_UI=$ui ASPNETCORE_HTTP_PORTS=$port "${DOTNET:-dotnet}" run --project conformance/matrix/servers/dotnet > "$LOGS/dotnet-$r.log" 2>&1 & PIDS+=($!)
       else
         docker rm -f mateu-matrix-dotnet >/dev/null 2>&1 || true
-        gurl="$LOCAL_SCHEME://0.0.0.0:$port"
-        docker run -d --name mateu-matrix-dotnet -p "$port:$port" -v "$ROOT:/repo" -v "$ui:/ui/renderer.jar" -e MATEU_SPECS_DIR=/repo/conformance/matrix/specs/ui \
-          -e MATEU_UI=/ui/renderer.jar -e GALLERY_URL="$gurl" -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -w /repo mcr.microsoft.com/dotnet/sdk:10.0 \
+        docker run -d --name mateu-matrix-dotnet -p "127.0.0.1:$port:$port" -v "$ROOT:/repo" -v "$ui:/ui/renderer.jar" -e MATEU_SPECS_DIR=/repo/conformance/matrix/specs/ui \
+          -e MATEU_UI=/ui/renderer.jar -e ASPNETCORE_HTTP_PORTS="$port" -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -w /repo mcr.microsoft.com/dotnet/sdk:10.0 \
           dotnet run --project conformance/matrix/servers/dotnet > /dev/null
       fi ;;
     static)

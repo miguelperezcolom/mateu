@@ -3,6 +3,7 @@ import Popover from "@mateu/shared/apiClients/dtos/componentmetadata/Popover";
 import { html, LitElement, nothing } from "lit";
 import { popoverRenderer } from "@vaadin/popover/lit"
 import "@vaadin/popover";
+import { chromeText } from "@infra/ui/chromeTexts.ts";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 
@@ -55,10 +56,13 @@ export const renderPopover = (container: LitElement, component: ClientSideCompon
     // non-modal; the default click popover stays modal
     const hover = metadata.trigger === 'hover'
     // a click trigger that cannot take focus itself (a badge, an icon, a text) is made a button
-    const keyboardTrigger = !hover && !FOCUSABLE_WRAPPED.has(String((metadata.wrapped as ClientSideComponent | undefined)?.metadata?.type ?? ''))
+    // (an icon has no text of its own to name that button)
+    const wrappedType = String((metadata.wrapped as ClientSideComponent | undefined)?.metadata?.type ?? '')
+    const keyboardTrigger = !hover && !FOCUSABLE_WRAPPED.has(wrappedType)
     return html`
         <div id="${id}" slot="${component.slot??nothing}" tabindex="${hover || keyboardTrigger ? '0' : nothing}"
              role="${keyboardTrigger ? 'button' : nothing}" aria-haspopup="${keyboardTrigger ? 'dialog' : nothing}"
+             aria-label="${keyboardTrigger && wrappedType === 'Icon' ? chromeText('popoverDetails') : nothing}"
              @keydown="${keyboardTrigger ? openOnKey : nothing}"
              style="${hover ? 'display: inline-block; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px;' : nothing}">${renderComponent(container, metadata.wrapped, baseUrl, state, data, appState, appData)}</div>
         <vaadin-popover
@@ -67,7 +71,7 @@ export const renderPopover = (container: LitElement, component: ClientSideCompon
                 theme="${hover ? 'arrow' : 'arrow no-padding'}"
                 ?modal="${!hover}"
                 @closed="${returnFocusToTrigger}"
-                accessible-name="Details"
+                accessible-name="${chromeText('popoverDetails')}"
                 content-width="300px"
                 position="bottom"
                 ${popoverRenderer(() => html`${renderComponent(container, metadata.content, baseUrl, state, data, appState, appData)}`, [])}

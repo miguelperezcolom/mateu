@@ -624,10 +624,12 @@ def _button(node: dict) -> fluent.Button:
     label = str(node.get("label") or "")
     params = node.get("parameters")
     inert = not node.get("actionId") and node.get("actionable") is None
+    style = _str(node.get("buttonStyle"))
     return (InertButton if inert else fluent.Button)(
         label=label,
         action_id="" if inert else str(node.get("actionId") or camelcasize(label) or ""),
-        button_style=_str(node.get("buttonStyle")),
+        # none = not set (Java's WireEnums.toWire)
+        button_style=None if style == "none" else style,
         disabled=bool(node.get("disabled", False)),
         parameters=params if isinstance(params, dict) else None,
         route=_route_link_of(node),

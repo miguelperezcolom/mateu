@@ -668,7 +668,12 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
     case "Text":
       return client(md("Text", { ...props, text: props["text"] === undefined || props["text"] === null ? props["text"] : String(props["text"]), container: props["container"] ?? "div" }), envelope);
     case "__Button":
+      // buttonStyle none = not set (Java's WireEnums.toWire)
+      if (props["buttonStyle"] === "none") delete props["buttonStyle"];
       return client(md("Button", { ...props, color: props["color"] ?? "normal" }), envelope);
+    case "Badge":
+      // an unset colour is "normal", as Java's Badge.color() answers (and the fluent Badge here)
+      return client(md("Badge", { ...props, color: props["color"] || "normal" }), envelope);
     case "FormLayout":
       return client(md("FormLayout", { maxColumns: 100, autoResponsive: false, expandColumns: false, ...props }), { ...envelope, children });
     case "HorizontalLayout":

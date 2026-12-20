@@ -78,7 +78,9 @@ export const TASKS: Record<string, Task> = {
     // a tooltip opens on hover/focus, everything else on a click
     await trigger.hover({ timeout: 5000 });
     await page.waitForTimeout(900);
-    if (!(await overlayOpen(page))) {
+    // opened by the pointer alone (a tooltip): the focus never was on the trigger, nothing to return
+    const byHover = await overlayOpen(page);
+    if (!byHover) {
       await trigger.click({ timeout: 5000 });
       await page.waitForTimeout(700);
     }
@@ -91,7 +93,7 @@ export const TASKS: Record<string, Task> = {
       while (a && (a as HTMLElement).shadowRoot?.activeElement) a = (a as HTMLElement).shadowRoot!.activeElement;
       return a ? a.tagName.toLowerCase() : 'body';
     });
-    if (back === 'body') out.push(found('overlay-focus-not-returned', 'focus went to the body after closing'));
+    if (back === 'body' && !byHover) out.push(found('overlay-focus-not-returned', 'focus went to the body after closing'));
     return out;
   },
 };

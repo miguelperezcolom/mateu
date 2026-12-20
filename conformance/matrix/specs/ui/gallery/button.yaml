@@ -14,8 +14,7 @@ content:
     wrap: true
     content:
       - {type: Button, label: Default (no style), actionId: clicked}
-      # buttonStyle: none is in the schema enum but crashes the whole page server-side
-      # (No enum constant ButtonStyleDto.none) — kept on purpose: it is a product bug
+      # buttonStyle: none = not set (it used to crash the whole page server-side)
       - {type: Button, label: none, buttonStyle: none, actionId: clicked}
       - {type: Button, label: primary, buttonStyle: primary, actionId: clicked}
       - {type: Button, label: secondary, buttonStyle: secondary, actionId: clicked}
