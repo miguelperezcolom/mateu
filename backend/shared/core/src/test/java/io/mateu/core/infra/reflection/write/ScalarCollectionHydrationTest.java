@@ -101,6 +101,20 @@ class ScalarCollectionHydrationTest {
   }
 
   @Test
+  void nullsAndBlanksAmongNumbersAreNotValues() {
+    assertThat(hydrated("ids", java.util.Arrays.asList(1, null, " ", 2)).ids)
+        .containsExactly(1L, 2L);
+    assertThat(hydrated("names", java.util.Arrays.asList("a", null, 7)).names)
+        .containsExactly("a", "7");
+  }
+
+  @Test
+  void anElementThatCannotBeReadKeepsTheFieldAsItWas() {
+    // hydration never half-writes a collection: the field keeps its value (and it is logged)
+    assertThat(hydrated("channels", List.of(1, "not-a-number")).channels).containsExactly(99L);
+  }
+
+  @Test
   void arraysOfLongsAreWritten() {
     assertThat(hydrated("codes", List.of(1, 2)).codes).containsExactly(1L, 2L);
     assertThat(hydrated("boxedCodes", List.of(1, 2)).boxedCodes).containsExactly(1L, 2L);

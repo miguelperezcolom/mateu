@@ -114,6 +114,38 @@ class RecordScalarAndCollectionCoercionTest {
   }
 
   @Test
+  void blanksAndNullsAmongTheElementsAreNotValues() {
+    assertThat(shift("staffIds", java.util.Arrays.asList(1, " ", "", 2)).staffIds())
+        .containsExactly(1L, 2L);
+    assertThat(shift("levels", java.util.Arrays.asList("HIGH", "")).levels())
+        .containsExactly(Level.HIGH);
+    assertThat(shift("days", java.util.Arrays.asList("2026-01-02", " ")).days())
+        .containsExactly(LocalDate.of(2026, 1, 2));
+  }
+
+  @Test
+  void valuesAlreadyOfTheRightTypeAreKept() {
+    assertThat(shift("level", Level.HIGH).level()).isEqualTo(Level.HIGH);
+    assertThat(shift("levels", Set.of(Level.LOW)).levels()).containsExactly(Level.LOW);
+    assertThat(shift("staffIds", List.of(5L)).staffIds()).containsExactly(5L);
+    assertThat(shift("opensAt", LocalTime.NOON).opensAt()).isEqualTo(LocalTime.NOON);
+    assertThat(shift("floor", (short) 3).floor()).isEqualTo((short) 3);
+    assertThat(shift("floor", "7").floor()).isEqualTo((short) 7);
+    assertThat(shift("mask", "9").mask()).isEqualTo((byte) 9);
+    assertThat(shift("mask", "").mask()).isNull();
+    assertThat(shift("counts", List.of(4)).counts()).containsExactly(4);
+    assertThat(shift("level", java.util.Map.of("value", "LOW", "label", "Low")).level())
+        .isEqualTo(Level.LOW);
+  }
+
+  @Test
+  void aConstantThatDoesNotExistStillFailsAScalarComponent() {
+    // a single select has no "the rest of the selection" to keep: the request is refused
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> shift("level", "GONE"))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void arraysHoldTheirComponentType() {
     assertThat(shift("codes", List.of(1, 2)).codes()).containsExactly(1L, 2L);
     assertThat(shift("counts", List.of(1, "2")).counts()).containsExactly(1, 2);

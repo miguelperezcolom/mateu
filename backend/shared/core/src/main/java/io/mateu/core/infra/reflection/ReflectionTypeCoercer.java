@@ -204,6 +204,9 @@ final class ReflectionTypeCoercer {
       out.add(item);
       return;
     }
+    if (item instanceof String text && text.isBlank()) {
+      return; // an absence among numbers, dates or constants (a String element was added above)
+    }
     Object coerced;
     try {
       coerced = coerce(elementType, item, httpRequest, null, factory);

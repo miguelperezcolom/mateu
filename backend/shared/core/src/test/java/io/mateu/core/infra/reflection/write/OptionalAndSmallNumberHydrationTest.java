@@ -67,6 +67,22 @@ class OptionalAndSmallNumberHydrationTest {
   }
 
   @Test
+  void anOptionalKeepsWhatItHeldWhenTheValueIsNotOne() {
+    assertThat(hydrated("level", "GONE").level).isEmpty();
+    assertThat(hydrated("level", Optional.of(Level.LOW)).level).contains(Level.LOW);
+    assertThat(hydrated("level", Level.HIGH).level).contains(Level.HIGH);
+  }
+
+  @Test
+  void shortsAndBytesFromText() {
+    assertThat(hydrated("floor", "5").floor).isEqualTo((short) 5);
+    assertThat(hydrated("flags", "7").flags).isEqualTo((byte) 7);
+    assertThat(hydrated("mask", " 8 ").mask).isEqualTo((byte) 8);
+    assertThat(hydrated("floors", "").floors).isNull();
+    assertThat(hydrated("flags", "").flags).isZero();
+  }
+
+  @Test
   void shortsAndBytesAreWritten() {
     assertThat(hydrated("floor", 5).floor).isEqualTo((short) 5);
     assertThat(hydrated("floors", "6").floors).isEqualTo((short) 6);
