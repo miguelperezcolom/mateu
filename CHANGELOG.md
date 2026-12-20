@@ -6,12 +6,13 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
-## [3.1.1] — release candidate, not released
+## [Unreleased]
 
-A security and correctness release for every backend and renderer. Assembled locally on
-`release-3.1.1-local`. Everything listed under [Unreleased] below that is newer than 3.1.0 ships
-with it too. The npm package `@mateu/server` (the TypeScript server, a preview) is not published;
-its entries concern whoever runs it from source.
+## [3.1.1] - 2026-12-20
+
+A security and correctness release for every backend and renderer: upgrading is recommended. The
+npm package `@mateu/server` (the TypeScript server, a preview) is not published; its entries
+concern whoever runs it from source.
 
 ### Changed — behaviour to check when upgrading
 
@@ -168,8 +169,6 @@ backend):
 - The cross-renderer × backend conformance matrix, with baselines for Vaadin, Aura, Redwood,
   Primer, UI5, SLDS and React Native (a quality gate of the repository, not a runtime feature).
 
-## [Unreleased]
-
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
 
 Found by the conformance matrix's backend contract diff over the component gallery (about 1000
@@ -242,6 +241,8 @@ above, which the TypeScript port now passes) plus a TypeScript-only pending case
 - A route's `state:` is not flattened, the wrapper echoes the consumed route, a `MessagePage` is
   edge to edge, a `Partial` can be named by its file, the record switcher's `value` is a string and
   a navigating button's id is its label's camelCase as Java writes it.
+
+## [3.1.0] - 2026-12-18
 
 ### Changed — the browser keeps the Bearer token in memory (3.1)
 
