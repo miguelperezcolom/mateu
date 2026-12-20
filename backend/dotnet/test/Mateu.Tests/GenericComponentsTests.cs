@@ -16,7 +16,7 @@ public class GenericComponentsTests
     {
         var dto = ComponentMapper.Map(new ConfirmDialog { Header = "Sure?" });
         var meta = Assert.IsType<ConfirmDialogMetadataDto>(dto.Metadata);
-        Assert.Equal("Save", meta.ConfirmText);
+        Assert.Equal("OK", meta.ConfirmText); // neutral, not "Save"
         Assert.Equal("true", meta.OpenedCondition);
         Assert.Empty(dto.Children); // a header-only dialog has no content child
         Assert.Equal("fieldId", dto.Id);

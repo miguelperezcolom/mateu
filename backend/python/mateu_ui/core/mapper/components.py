@@ -1218,7 +1218,8 @@ class ComponentMapperMixin(MixinBase):
                 metadata=ConfirmDialogMetadata(
                     header=self.T(c.header) if c.header else c.header,
                     can_cancel=c.can_cancel, can_reject=c.can_reject, reject_text=c.reject_text,
-                    confirm_text=c.confirm_text if c.confirm_text is not None else "Save",
+                    # a neutral "OK" when none is declared (Java's ConfirmDialogMapper; was "Save")
+                    confirm_text=c.confirm_text if c.confirm_text else "OK",
                     opened_condition=c.opened_condition if c.opened_condition is not None else "true",
                     confirm_action_id=c.confirm_action_id, reject_action_id=c.reject_action_id,
                     cancel_action_id=c.cancel_action_id,

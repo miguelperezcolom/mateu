@@ -389,7 +389,7 @@ internal static class ComponentMapper
             FieldIdOr(tt.Id), [], tt.Style, tt.CssClasses, null),
         ConfirmDialog cd => new ClientSideComponentDto(
             new ConfirmDialogMetadataDto(cd.Header, cd.CanCancel, cd.CanReject, cd.RejectText,
-                cd.ConfirmText ?? "Save", cd.OpenedCondition ?? "true",
+                string.IsNullOrWhiteSpace(cd.ConfirmText) ? "OK" : cd.ConfirmText, cd.OpenedCondition ?? "true",
                 cd.ConfirmActionId, cd.RejectActionId, cd.CancelActionId),
             FieldIdOr(cd.Id), cd.Content is null ? [] : [MapContent(cd.Content)], cd.Style, cd.CssClasses, null),
         Details dt => new ClientSideComponentDto(

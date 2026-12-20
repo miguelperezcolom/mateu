@@ -24,7 +24,7 @@ public class ConfirmDialogMapper {
             .cancelActionId(confirmDialog.cancelActionId())
             .header(confirmDialog.header())
             .canReject(confirmDialog.canReject())
-            .confirmText(confirmDialog.confirmText() != null ? confirmDialog.confirmText() : "Save")
+            .confirmText(confirmTextOf(confirmDialog))
             .rejectActionId(confirmDialog.rejectActionId())
             .openedCondition(
                 confirmDialog.openedCondition() != null ? confirmDialog.openedCondition() : "true")
@@ -47,4 +47,16 @@ public class ConfirmDialogMapper {
         confirmDialog.cssClasses(),
         null);
   }
+
+  /**
+   * The confirm button's label: the declared one, else a neutral "OK". It used to default to
+   * "Save", which reads wrong on most confirmations ("Delete order?" → Save). "OK" is also what the
+   * renderers draw when a dialog arrives with no text.
+   */
+  static String confirmTextOf(ConfirmDialog confirmDialog) {
+    var text = confirmDialog.confirmText();
+    return text != null && !text.isBlank() ? text : DEFAULT_CONFIRM_TEXT;
+  }
+
+  static final String DEFAULT_CONFIRM_TEXT = "OK";
 }

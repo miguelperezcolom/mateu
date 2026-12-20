@@ -1628,7 +1628,8 @@ export class Mapper {
       case "TaskQueue":
         return { metadata: meta("TaskQueue", props), children };
       case "ConfirmDialog":
-        return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
+        // a neutral "OK" when no confirmText is declared (Java's ConfirmDialogMapper)
+        return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props, confirmText: props["confirmText"] || "OK" }), children };
       case "Text":
         return { metadata: meta("Text", { ...props, text: typeof props["text"] === "string" ? this.T(props["text"]) : props["text"], container: props["container"] ?? "div" }), children };
       case "Scoreboard": {
