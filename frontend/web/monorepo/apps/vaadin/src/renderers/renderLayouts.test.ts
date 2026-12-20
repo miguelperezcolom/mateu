@@ -253,3 +253,13 @@ describe('justification (justify-content)', () => {
         expect(h.querySelector('vaadin-horizontal-layout')!.getAttribute('style') ?? '').not.toContain('justify-content')
     })
 })
+
+describe('renderTabLayout with no tabs', () => {
+    it('draws nothing — no vaadin-tabsheet spinning for a panel that never comes', () => {
+        for (const adaptable of [false, true]) {
+            const host = mountTemplate(renderTabLayout(container, tabLayout([], { adaptable }) as never, '', {}, {}, {}, {}))
+            expect(host.querySelector('vaadin-tabsheet, mateu-adaptive-tabs, vaadin-tabs')).toBeNull()
+            expect(host.textContent!.trim()).toBe('')
+        }
+    })
+})
