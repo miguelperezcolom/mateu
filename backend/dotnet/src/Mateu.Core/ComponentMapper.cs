@@ -228,7 +228,10 @@ internal static class ComponentMapper
         Image img => Dto(img, new ImageMetadataDto(img.Src) { Alt = img.Alt }),
         Badge bd => Dto(bd, new BadgeMetadataDto(bd.Text)
         {
-            IconOnLeft = bd.IconOnLeft, IconOnRight = bd.IconOnRight, Color = bd.Color,
+            // an unset colour is "normal", as Java's Badge.color() answers (and as the header
+            // badges already send — the page-suppliers corpus case)
+            IconOnLeft = bd.IconOnLeft, IconOnRight = bd.IconOnRight,
+            Color = string.IsNullOrWhiteSpace(bd.Color) ? "normal" : bd.Color,
             Primary = bd.Primary, Small = bd.Small, Pill = bd.Pill,
         }),
         Avatar av => Dto(av, new AvatarMetadataDto(av.Name, av.Abbreviation, av.Image)),
