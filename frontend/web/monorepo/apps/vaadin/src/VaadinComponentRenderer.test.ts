@@ -181,6 +181,13 @@ describe('Card, Details, Avatar, ProgressBar', () => {
         expect(group.items.length).toBe(3)
     })
 
+    it('an avatar group with no limit (absent, or 0) sets no max-items-visible', () => {
+        for (const limit of [{}, { maxItemsVisible: 0 }]) {
+            const g = paint(client('AvatarGroup', { ...limit, avatars: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] }))
+            expect(g.out.querySelector('vaadin-avatar-group')!.hasAttribute('max-items-visible')).toBe(false)
+        }
+    })
+
     it('a progress bar reads its value from the state key, and is named by its text', () => {
         const { out } = paint(client('ProgressBar', { valueKey: 'pct', min: 0, max: 1, text: 'Importing' }), { pct: 0.4 })
         const bar = out.querySelector('vaadin-progress-bar')!
