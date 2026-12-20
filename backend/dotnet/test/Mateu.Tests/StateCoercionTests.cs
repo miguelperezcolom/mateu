@@ -84,6 +84,24 @@ public class StateCoercionTests
         }
     }
 
+    public enum Shade { Light, Dark, Mid_Tone }
+
+    // Enum.Parse reads a number (any: "99" for an enum of three) and a comma-separated list OR-ed
+    // together — values the enum does not have. The wire names a member; anything else is refused
+    // (Java's Enum.valueOf, Python's enum lookup) and the field keeps its value.
+    [Theory]
+    [InlineData("\"Dark\"", Shade.Dark)]
+    [InlineData("\"dark\"", Shade.Dark)]
+    [InlineData("\"Mid_Tone\"", Shade.Mid_Tone)]
+    [InlineData("\"99\"", null)]
+    [InlineData("\"1\"", null)]
+    [InlineData("\"-1\"", null)]
+    [InlineData("\"Light,Dark\"", null)]
+    [InlineData("\"Purple\"", null)]
+    [InlineData("1", null)]
+    public void An_enum_binds_by_the_name_of_one_of_its_members(string wire, Shade? expected) =>
+        Assert.Equal(expected, (Shade?)SyncHandler.ConvertValue(Json(wire), typeof(Shade)));
+
     [Theory]
     [InlineData("/coerced-products/new", true)]
     [InlineData("/coerced-products/p1/edit", true)]

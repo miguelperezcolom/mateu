@@ -236,6 +236,19 @@ internal sealed partial class SyncHandler
         return bool.Parse(text);
     }
 
+    /// <summary>An enum by the NAME of one of its members, as the wire writes it. Enum.Parse also
+    /// reads a number — any number, "99" for an enum of three members — and a comma-separated
+    /// list, OR-ed together: a value the enum does not have, bound into the view. Java's
+    /// <c>Enum.valueOf</c> and Python refuse both.</summary>
+    private static object ParseEnum(string text, Type target)
+    {
+        var name = text.Trim();
+        if (name.Length == 0 || !(char.IsLetter(name[0]) || name[0] == '_') || name.Contains(',')
+            || !Enum.TryParse(target, name, ignoreCase: true, out var value) || !Enum.IsDefined(target, value!))
+            throw new FormatException($"'{text}' is not a member of {target.Name}");
+        return value!;
+    }
+
     internal static object? ConvertValue(object raw, Type target)
     {
         target = Nullable.GetUnderlyingType(target) ?? target;
@@ -265,7 +278,7 @@ internal sealed partial class SyncHandler
             if (target == typeof(DateTime) || target == typeof(DateTimeOffset) || target == typeof(TimeOnly)
                 || target == typeof(System.Numerics.BigInteger))
                 return TemporalWire.Parse(el.ValueKind == JsonValueKind.String ? el.GetString()! : el.GetRawText(), target);
-            if (target.IsEnum) return Enum.Parse(target, el.GetString() ?? "", ignoreCase: true);
+            if (target.IsEnum) return ParseEnum(el.GetString() ?? "", target);
             // Complex values (grid row lists…) arrive with camelCase keys — bind them as the web wire.
             return el.Deserialize(target, WebJson);
         }
