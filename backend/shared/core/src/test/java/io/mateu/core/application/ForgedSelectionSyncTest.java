@@ -37,6 +37,8 @@ class ForgedSelectionSyncTest {
     public String customer;
     public String status;
     public int total;
+    // a field of the row spelt like one of the browser's own marks (_rowNumber…)
+    public String _note = "stored";
 
     public Invoice() {}
 
@@ -53,6 +55,13 @@ class ForgedSelectionSyncTest {
     }
   }
 
+  static final java.util.concurrent.atomic.AtomicReference<String> FAILING =
+      new java.util.concurrent.atomic.AtomicReference<>();
+  static final java.util.concurrent.atomic.AtomicBoolean BROKEN =
+      new java.util.concurrent.atomic.AtomicBoolean();
+  static final java.util.concurrent.atomic.AtomicInteger LOOKUPS =
+      new java.util.concurrent.atomic.AtomicInteger();
+
   static final List<Invoice> INVOICES = new ArrayList<>();
   static List<Invoice> cancelled;
   static List<Invoice> exported;
@@ -64,6 +73,13 @@ class ForgedSelectionSyncTest {
       return new CrudStore<>() {
         @Override
         public Optional<Invoice> findById(String id) {
+          LOOKUPS.incrementAndGet();
+          if (id.equals(FAILING.get())) {
+            throw new IllegalArgumentException("not an id of this store: " + id);
+          }
+          if (BROKEN.get()) {
+            throw new IllegalStateException("the database is down");
+          }
           return INVOICES.stream().filter(invoice -> invoice.id().equals(id)).findFirst();
         }
 
@@ -165,6 +181,57 @@ class ForgedSelectionSyncTest {
     assertThat(exported).extracting(invoice -> invoice.customer).containsExactly("Globex", "Acme");
     assertThat(exported).extracting(invoice -> invoice.total).containsExactly(250, 100);
     assertThat(exported).extracting(invoice -> invoice.status).containsExactly("PAID", "DRAFT");
+  }
+
+  @Test
+  void aRowNamedTwiceIsSelectedOnce() {
+    run(
+        "action-on-row-export",
+        List.of(Map.of("id", "i1"), Map.of("id", "i2"), Map.of("id", "i1", "customer", "Again")));
+    assertThat(exported).extracting(Invoice::id).containsExactly("i1", "i2");
+  }
+
+  @Test
+  void aMarkTheBrowserAddsNeverReplacesAStoredValue() {
+    // the client's own keys (_rowNumber…) ride along; one spelt like a field of the row does not
+    run("action-on-row-export", List.of(Map.of("id", "i1", "_note", "forged", "_rowNumber", 3)));
+    assertThat(exported).extracting(invoice -> invoice._note).containsExactly("stored");
+  }
+
+  @Test
+  void anIdTheStoreRejectsIsNotSelected() {
+    FAILING.set("bad");
+    try {
+      run("action-on-row-export", List.of(Map.of("id", "bad"), Map.of("id", "i1")));
+    } finally {
+      FAILING.set(null);
+    }
+    assertThat(exported).extracting(Invoice::id).containsExactly("i1");
+  }
+
+  @Test
+  void aStoreThatFailsStopsTheActionInsteadOfRunningItOnThePostedRows() {
+    BROKEN.set(true);
+    String answer;
+    try {
+      answer = run("action-on-row-export", List.of(Map.of("id", "i2", "total", 999_999)));
+    } finally {
+      BROKEN.set(false);
+    }
+    assertThat(exported).as(answer).isNull();
+  }
+
+  @Test
+  void aSelectionPastTheLimitIsRefusedBeforeTheStoreIsAsked() {
+    var huge = new ArrayList<Map<String, Object>>();
+    for (int i = 0; i < 10_001; i++) {
+      huge.add(Map.of("id", "x" + i));
+    }
+    LOOKUPS.set(0);
+    var answer = run("action-on-row-export", huge);
+    assertThat(exported).isNull();
+    assertThat(LOOKUPS.get()).isZero();
+    assertThat(answer).contains("10000");
   }
 
   @Test

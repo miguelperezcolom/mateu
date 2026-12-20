@@ -46,7 +46,9 @@ public class InvoicesCrud extends AutoCrud<Invoice> {
 - **The selection is posted by the browser.** On an `AutoCrud` / `FilteredAutoCrud` the server reads
   each selected row again from the store by its id (`CrudStore.findById`, one call per row) before
   it re-checks `enabledWhen` and before it calls the method: the method gets the stored rows, as the
-  caller may read them, and a row the store does not have is left out. A hand-written `Listing`, a
+  caller may read them, a row the store does not have (or whose id it rejects) is left out, a row
+  named twice counts once, and more than 10 000 selected rows are refused. If the store fails, the
+  action does not run. A hand-written `Listing`, a
   `Crud` over an adapter and a store whose `findById` throws `UnsupportedOperationException` have
   nothing to ask: there the rows are as posted, so use only their ids and load what you act on.
 - By default the button **requires a selection**: clicking it with nothing selected shows a
