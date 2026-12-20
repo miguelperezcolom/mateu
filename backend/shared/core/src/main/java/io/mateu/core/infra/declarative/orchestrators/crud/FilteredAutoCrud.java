@@ -40,10 +40,10 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     // custom repositories can apply field-level filtering. Subclasses with their own filters type
     // must override fetchRows to apply them — forwarding an incompatible type would CCE in find().
     T rowFilters = entityClass().isInstance(filters) ? (T) filters : null;
-    var spec = ListingSummarySpec.of(rowClass());
+    var spec = ListingSummarySpec.of(rowClass(), httpRequest);
     var data =
         new ListingData<>(store().find(searchText, rowFilters, spec.prependGroupSort(pageable)));
-    return withSummaries(data, spec, searchText, rowFilters, List.of());
+    return withSummaries(data, spec, searchText, rowFilters, List.of(), httpRequest);
   }
 
   /**
@@ -62,11 +62,11 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
       return fetchRows(searchText, filters, pageable, httpRequest);
     }
     T rowFilters = entityClass().isInstance(filters) ? (T) filters : null;
-    var spec = ListingSummarySpec.of(rowClass());
+    var spec = ListingSummarySpec.of(rowClass(), httpRequest);
     var data =
         new ListingData<>(
             store().find(searchText, rowFilters, criteria, spec.prependGroupSort(pageable)));
-    return withSummaries(data, spec, searchText, rowFilters, criteria);
+    return withSummaries(data, spec, searchText, rowFilters, criteria, httpRequest);
   }
 
   /**
@@ -79,9 +79,18 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
       ListingSummarySpec spec,
       String searchText,
       T rowFilters,
-      List<io.mateu.uidl.data.FilterCriterion> criteria) {
+      List<io.mateu.uidl.data.FilterCriterion> criteria,
+      HttpRequest httpRequest) {
     var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass());
-    if (band != null) {
+    // the band is computed from every @Aggregate column, one line per value of its key: when the
+    // caller may not read one of them it is left out whole (spec is already theirs: narrower than
+    // the row class's own means something was taken out; a hidden key is asked directly)
+    var bandIsTheirs =
+        band != null
+            && spec.aggregates().size() == ListingSummarySpec.of(rowClass()).aggregates().size()
+            && !io.mateu.core.domain.FieldAccess.unreadable(rowClass(), httpRequest)
+                .contains(band.by());
+    if (bandIsTheirs) {
       // @Summary: one line per key over the WHOLE filtered set, a second grouping just for the band
       var by = band.by() == null || band.by().isBlank() ? null : band.by();
       var perKey = store().summaries(searchText, rowFilters, criteria, spec.aggregates(), by);
