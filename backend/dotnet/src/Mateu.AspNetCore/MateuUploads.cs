@@ -65,6 +65,8 @@ public static partial class MateuExtensions
             await NotAccepted(ctx);
             return;
         }
+        // what the store is told the file is: never a type the field did not check
+        contentType = FileUploads.StoredType(ticket.Accept, name, contentType);
         // a body declared too large is refused BEFORE it counts as one of the ticket's files (Java's
         // UploadEndpoint order): a refused upload must not use up the ticket
         var length = ctx.Request.ContentLength;
