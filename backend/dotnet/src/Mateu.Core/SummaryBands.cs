@@ -13,11 +13,22 @@ internal static class SummaryBands
 {
     internal static SummaryAttribute? DeclaredOn(Type rowType) => rowType.Find<SummaryAttribute>();
 
+    /// <summary>Whether the [Summary] band of a row class may be sent to this caller: it totals
+    /// every [Aggregate] column, one line per value of its key — when the caller may not read one
+    /// of them it is left out whole, the listing's own band too (Java's
+    /// DataMapper.withoutHiddenSummaries).</summary>
+    internal static bool IsTheCallers(Type rowType)
+    {
+        var by = DeclaredOn(rowType)?.By?.Trim();
+        return ReflectionMapper.EditableProperties(rowType).All(p => ReadableValues.MayRead(p)
+            || !(p.Find<AggregateAttribute>() is not null || p.Name == by || Naming.CamelCase(p.Name) == by));
+    }
+
     /// <summary>The band computed in memory over <paramref name="rows"/> (a crud's whole filtered
     /// set, or the rows a custom listing returned); null when the row class declares no [Summary].</summary>
     internal static ListingSummaryBand? FromRows(Type rowType, IReadOnlyList<object> rows)
     {
-        if (DeclaredOn(rowType) is not { } declared) return null;
+        if (DeclaredOn(rowType) is not { } declared || !IsTheCallers(rowType)) return null;
         var props = ReflectionMapper.EditableProperties(rowType).ToList();
         var aggregates = props
             .Select(p => (Property: p, Attribute: p.Find<AggregateAttribute>()))
