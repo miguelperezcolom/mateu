@@ -423,6 +423,30 @@ public class FileUploadEndpointTests
         Assert.Equal(HttpStatusCode.OK, exact.StatusCode);
     }
 
+    /// <summary><c>[FileUpload(".pdf")]</c> accepts on the file NAME: the Content-Type of the upload
+    /// was never checked for such an entry, yet it reached the IFileStorage as the file's type —
+    /// <c>a.pdf</c> declared as <c>text/html</c> was stored as text/html, and a store that serves a
+    /// file under its stored type would serve it as a page of the application's origin (Java's
+    /// UploadEndpoint.Accept.storedType).</summary>
+    [Fact]
+    public async Task A_file_accepted_by_its_extension_is_not_stored_under_the_type_the_client_declares()
+    {
+        await using var host = await Boot(new InMemoryFileStorage());
+        var ticket = (await AttributesOf(host.Http, "contract"))["uploadTicket"]; // ".pdf,image/*"
+        using var byName = await host.Http.SendAsync(Upload(ticket, [1], contentType: "text/html", fileName: "a.pdf"));
+        Assert.Equal(HttpStatusCode.OK, byName.StatusCode);
+        Assert.Equal("application/pdf", (await Body(byName))["file"]!["contentType"]!.GetValue<string>());
+        // accepted by its TYPE: the declared type is the one the field allowed, and it is kept
+        using var byType = await host.Http.SendAsync(Upload(ticket, [1], contentType: "image/png", fileName: "a.bin"));
+        Assert.Equal("image/png", (await Body(byType))["file"]!["contentType"]!.GetValue<string>());
+        // an extension the server knows no type for: bytes, not what the client says they are
+        Assert.Equal("application/octet-stream", FileUploads.StoredType(".png,.heic", "a.heic", "text/html"));
+        Assert.Equal("image/png", FileUploads.StoredType(".png,.heic", "A.PNG", "text/html"));
+        Assert.Equal("application/pdf; q=1", FileUploads.StoredType(".png,application/pdf", "a.bin", "application/pdf; q=1"));
+        // a field that accepts anything declares nothing to hold the client to
+        Assert.Equal("text/x-own", FileUploads.StoredType("", "a.png", "text/x-own"));
+    }
+
     [Fact]
     public async Task A_file_the_field_does_not_accept_is_refused()
     {
@@ -433,10 +457,10 @@ public class FileUploadEndpointTests
         var body = await Body(r);
         Assert.Equal("Not accepted", body["error"]!.GetValue<string>());
         Assert.Equal("This type of file is not accepted.", body["message"]!.GetValue<string>());
-        // no Content-Type: application/octet-stream — accepted by extension
+        // no Content-Type: accepted by extension, and stored as the type of that extension
         using var byName = await host.Http.SendAsync(Upload(ticket, [1], contentType: null, fileName: "a.pdf"));
         Assert.Equal(HttpStatusCode.OK, byName.StatusCode);
-        Assert.Equal("application/octet-stream", (await Body(byName))["file"]!["contentType"]!.GetValue<string>());
+        Assert.Equal("application/pdf", (await Body(byName))["file"]!["contentType"]!.GetValue<string>());
         // an image by type prefix
         using var image = await host.Http.SendAsync(Upload(ticket, [1], contentType: "image/png", fileName: "p"));
         Assert.Equal(HttpStatusCode.OK, image.StatusCode);

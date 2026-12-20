@@ -190,8 +190,11 @@ def _open(token: str | None, kind: str, size: int) -> list[str] | None:
     if not body:
         return None
     try:
-        expected = hmac.new(_key(), body.encode("ascii"), hashlib.sha256).digest()
-        if not hmac.compare_digest(_unb64(signature), expected):
+        # compared as TEXT, against the one spelling this server writes: Base64 decodes several
+        # texts to the same bytes (unread bits of the last character, "=" padding), and a proof
+        # is remembered as used by its text — each other spelling of a used proof was accepted again
+        expected = _b64(hmac.new(_key(), body.encode("ascii"), hashlib.sha256).digest())
+        if not hmac.compare_digest(signature.encode("utf-8"), expected.encode("ascii")):
             return None
         parts = _unb64(body).decode("utf-8").split("|")
     except (ValueError, UnicodeError):
@@ -406,11 +409,20 @@ def verify(rq: Any) -> UIIncrement:
     caller = binding_of(ctx).caller
     if challenge is None or challenge[2].caller != caller:
         return _verify_answer(rq, "error", EXPIRED)
+    # the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
+    # counted afterwards, every guess sent while another was being checked passed the limit
     now = clock()
     with _lock:
+        if len(_failures) > 10_000 and caller not in _failures:
+            _failures.clear()
         times = [t for t in _failures.get(caller, []) if t >= now - WINDOW_SECONDS]
-        _failures[caller] = times
         too_many = len(times) >= MAX_FAILURES
+        if not too_many:
+            times.append(now)
+        if times:
+            _failures[caller] = times
+        else:
+            _failures.pop(caller, None)
     if too_many:
         return _verify_answer(rq, "error", TOO_MANY)
     method, max_age, binding, _ = challenge
@@ -423,11 +435,14 @@ def verify(rq: Any) -> UIIncrement:
         or len(response) > 1024
         or not provider.verify(response, ctx.identity)
     ):
-        with _lock:
-            if len(_failures) > 10_000:
-                _failures.clear()
-            _failures.setdefault(caller, []).append(now)
         return _verify_answer(rq, "error", WRONG)
+    with _lock:  # the right answer: this attempt does not count as a failure
+        times = _failures.get(caller)
+        if times is not None:
+            if now in times:
+                times.remove(now)
+            if not times:
+                del _failures[caller]
     log.info("Step-up confirmed for action %s", binding.action_id)
     return _verify_answer(rq, "proof", issue_proof(method, max_age, binding))
 

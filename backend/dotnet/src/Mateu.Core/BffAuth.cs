@@ -9,6 +9,7 @@
 //
 // A handle presented after it was replaced (past the grace window), or any older one, is a reuse:
 // the whole family is revoked. Refresh and logout need `X-Mateu-Bff: 1` and an Origin of this site.
+using Microsoft.Extensions.Logging;
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -72,10 +73,14 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
 {
     private readonly Func<long> _clock = clock ?? BffAuth.NowMs;
     private readonly object _lock = new();
-    private readonly Dictionary<string, BffPendingLogin> _pending = [];
+    private readonly Dictionary<string, (BffPendingLogin Login, long Started)> _pending = [];
+    private long _started;
     private readonly Dictionary<string, BffSession> _families = [];
     private readonly Dictionary<string, string> _handles = [];
     private readonly Dictionary<string, HashSet<string>> _issued = [];
+
+    /// <summary>The most handles (the current one and the retired ones) one session may have had.</summary>
+    public const int MaxHandlesPerSession = 10_000;
 
     /// <summary>The live sign-ins.</summary>
     public int Count { get { lock (_lock) return _families.Count; } }
@@ -86,8 +91,13 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
         lock (_lock)
         {
             var now = _clock();
-            foreach (var k in _pending.Where(e => now - e.Value.CreatedAt > BffAuth.PendingTtlMs).Select(e => e.Key).ToList()) _pending.Remove(k);
-            if (_pending.Count < 10_000) _pending[state] = pending;
+            foreach (var k in _pending.Where(e => now - e.Value.Login.CreatedAt > BffAuth.PendingTtlMs).Select(e => e.Key).ToList()) _pending.Remove(k);
+            // a flood of abandoned logins must not grow the heap without bound — and must not lock
+            // everyone out either: the OLDEST make room. Refusing the new one let anyone who started
+            // 10 000 sign-ins (a plain GET) answer "expired" to every real one for the next ten minutes.
+            _pending.Remove(state);
+            while (_pending.Count >= 10_000) _pending.Remove(_pending.MinBy(e => e.Value.Started).Key);
+            _pending[state] = (pending, ++_started);
         }
     }
 
@@ -96,8 +106,8 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
     {
         lock (_lock)
         {
-            if (!_pending.Remove(state, out var login)) return null;
-            return _clock() - login.CreatedAt > BffAuth.PendingTtlMs ? null : login;
+            if (!_pending.Remove(state, out var entry)) return null;
+            return _clock() - entry.Login.CreatedAt > BffAuth.PendingTtlMs ? null : entry.Login;
         }
     }
 
@@ -113,6 +123,17 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
                 if (h is null) continue;
                 _handles[h] = session.FamilyId;
                 mine.Add(h);
+            }
+            // Every refresh retires a handle, remembered for as long as the session lives so that
+            // presenting it is told as a reuse: a signed-in client refreshing in a loop made the
+            // store hold one more per request, without end. Past this many the session is revoked
+            // WHOLE and the user signs in again — never trimmed: forgetting the oldest handles
+            // would let a stolen one pass for an unknown one instead of revoking the session.
+            if (mine.Count > MaxHandlesPerSession)
+            {
+                MateuLogging.For("Mateu.Bff").LogWarning(
+                    "bff: a session was refreshed more than {Max} times: revoked, the user signs in again", MaxHandlesPerSession);
+                Delete(session.FamilyId);
             }
             var now = _clock();
             foreach (var s in _families.Values.Where(s => s.ExpiresAt < now).ToList()) Delete(s.FamilyId);

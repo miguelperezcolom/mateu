@@ -708,6 +708,8 @@ function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
   return words.every((w) => haystack.includes(w));
 }
 
+const RECORD_NO_LONGER_EXISTS = "This record no longer exists. Reload the list to see the current records.";
+
 export class CrudHandler {
   readonly crudMapper: CrudMapper;
 
@@ -988,7 +990,8 @@ export class CrudHandler {
   private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string): Promise<Increment> {
     const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
-    if (!this.mapper.authorized(m.markers["eyesOnly"] as AccessGate)) throw new MateuForbiddenException("Forbidden");
+    this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
+    idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);
     return this.handler.mapResult(result, rq);
@@ -997,14 +1000,25 @@ export class CrudHandler {
   private async actionOnView(crud: CrudBase<unknown>, cls: Function, element: Function, id: string | undefined, rq: RunActionRq, name: string): Promise<Increment> {
     const m = methodsWith(cls, "viewToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-view-${name}' on ${cls.name}`);
-    const entity = await this.getOrNew(crud, element, id);
+    this.handler.ensureMayInvoke(m.markers, `action-on-view-${name}`);
+    idempotency.checkpoint();
+    // the record as the page shows it — on a detached copy: an in-memory get() may hand out the
+    // stored instance, and an action persists nothing by itself
+    const entity = structuredCloneObject(await this.getOrNew(crud, element, id));
     this.handler.bindState(entity, rq.componentState ?? {});
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
     return this.handler.mapResult(result, rq);
   }
 
   private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string): Promise<Increment> {
-    const entity = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
+    const stored = id !== undefined ? ((await crud.get(id)) as object | null | undefined) : undefined;
+    // a save at a route naming a record that is not stored edits nothing: refused, never inserted —
+    // a crud whose canCreate() is false created records this way (Java's
+    // FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
+    if (id !== undefined && !stored) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+    // the edit binds onto a DETACHED copy: an in-memory get() hands out the stored instance itself,
+    // and a refused save (a missing field, a broken constraint) must persist NOTHING (.NET's CopyOf)
+    const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
@@ -1061,7 +1075,7 @@ export class CrudHandler {
     if (caps.editable && aid === "save") {
       const rowId = id ?? this.rowId(rq);
       const editor = rowId !== undefined ? ((await view["edit"]!(rowId)) as object | null) : null;
-      if (!editor) throw new UserFacingException("This record no longer exists. Reload the list to see the current records.");
+      if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit")));
@@ -1122,9 +1136,16 @@ export class CrudHandler {
 function structuredCloneObject<T extends object>(o: T): T {
   const copy = Object.create(Object.getPrototypeOf(o)) as T;
   for (const [k, v] of Object.entries(o)) {
-    (copy as Record<string, unknown>)[k] = v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v) ? structuredCloneObject(v as object) : Array.isArray(v) ? [...v] : v;
+    (copy as Record<string, unknown>)[k] = Array.isArray(v) ? v.map((x) => (isDataObject(x) ? structuredCloneObject(x) : x)) : isDataObject(v) ? structuredCloneObject(v) : v;
   }
   return copy;
+}
+
+/** A nested data object or a row: an object whose state is its own enumerable fields — not a
+ *  Date, a Map, a Set, a buffer… (their state is internal: they are shared, as before). */
+function isDataObject(v: unknown): v is object {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  return !(v instanceof Date || v instanceof Map || v instanceof Set || v instanceof RegExp || v instanceof Promise || ArrayBuffer.isView(v) || v instanceof ArrayBuffer);
 }
 
 /** A row value as it travels: a status chip, a mapped text, or the value (Java's StatusFieldMapper / MappedValueFieldMapper). */

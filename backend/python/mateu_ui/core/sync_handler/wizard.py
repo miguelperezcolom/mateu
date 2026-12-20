@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from mateu_ui.dtos import UICommand, UIIncrement
-from mateu_ui.uidl import Draftable, Message, MessageVariant, Step, Wizard
+from mateu_ui.uidl import Draftable, Label, Message, MessageVariant, Required, Step, Wizard
 from mateu_ui.uidl.progress import LongTaskRun
 
 from ..reflection import view_fields
@@ -17,7 +17,8 @@ from ..mapper.wizard import (
     previous_applicable,
     step_applies,
 )
-from ..naming import camel_case
+from ..naming import camel_case, humanize
+from ..validation import editable
 from ..awaiting import awaited
 from ._base import MixinBase
 from ._common import RunActionRq
@@ -58,6 +59,9 @@ class WizardHandlerMixin(MixinBase):
                 type_, step, total, wizard
             ):
                 return self.error("The wizard cannot complete from this step")
+            refused = self._required_missing(type_, wizard, step)
+            if refused is not None:
+                return refused
             veto = wizard.before_step_navigate(step, total)
             if veto is not None:
                 return self.map_result(veto, rq)
@@ -123,6 +127,8 @@ class WizardHandlerMixin(MixinBase):
                 if veto is not None:
                     return self.map_result(veto, rq)
                 step = target
+        elif rq.action_id == "next" and self._required_missing(type_, wizard, step) is not None:
+            return self._required_missing(type_, wizard, step)
         elif rq.action_id == "next" and next_applicable(type_, wizard, step, total) is None:
             return self.map_result(wizard.complete())
         elif rq.action_id == "next":
@@ -148,6 +154,27 @@ class WizardHandlerMixin(MixinBase):
                     return self.map_result(veto, rq)
                 step = target
         return self.fragment_response(self.title(type_), self.mapper.map_wizard(type_, wizard, route, step), rq)
+
+    def _required_missing(self, type_, wizard, step: int) -> UIIncrement | None:
+        """An error naming the step's required fields left empty, or None. A step is left forward
+        only with them filled in: the browser checks first (Next and the completion action are
+        validationRequired) and the server checks again — the browser is neither trusted nor the
+        only client (Java's WizardActionDispatcher.requiredMissing). Only the fields the caller
+        sees and can edit are asked for."""
+        missing = []
+        for f in view_fields(type_):
+            if (f.marker(Step).step if f.has(Step) else 1) != step or not f.has(Required):
+                continue
+            if not self.mapper.visible(f) or not editable(self.mapper, type_, f):
+                continue
+            value = getattr(wizard, f.name, None)
+            if value is None or (isinstance(value, str) and not value.strip()) or (
+                isinstance(value, (list, tuple, set, dict)) and not value
+            ):
+                missing.append(self.mapper.T(f.marker(Label).value if f.has(Label) else humanize(f.name)))
+        if not missing:
+            return None
+        return self.error(self.mapper.T("Fill in the required fields") + ": " + ", ".join(missing))
 
     def _save_draft(self, wizard, rq: RunActionRq) -> UIIncrement | None:
         """Save / Save and close of a Draftable wizard: the state is already bound and is NEVER

@@ -45,6 +45,14 @@ internal sealed partial class SyncHandler
                        && step == WizardBranching.Completing(w, total)
             ? "next"
             : rq.ActionId;
+        // A step is left forward only with its required fields filled in: the browser checks them
+        // first (Next and the completion are validationRequired) and the server checks them again —
+        // the browser is neither trusted nor the only client (Java's
+        // WizardActionDispatcher.requiredMissing).
+        var forward = !completed && (actionId == "next"
+            || (actionId == "complete" && w.CompletionAvailableFromStep is { } early && step >= early && step < total));
+        if (forward && StepRequiredMissing(type, wizard, step) is { Count: > 0 } missing)
+            return Error(_mapper.Translate("Fill in the required fields") + ": " + string.Join(", ", missing));
         switch (actionId)
         {
             case "back" or "next" or "goToStep" or "skip" or "complete" or "saveDraft" or "saveAndClose" when completed: break;
@@ -58,12 +66,12 @@ internal sealed partial class SyncHandler
                 return MapResult(w.Complete());
             case "next":
                 // the completing step moves on to the result step
-                var forward = WizardBranching.Next(w, step, total) ?? total;
-                if (w.BeforeStepNavigate(step, forward) is { } nextVeto) return MapResult(nextVeto, rq);
+                var next = WizardBranching.Next(w, step, total) ?? total;
+                if (w.BeforeStepNavigate(step, next) is { } nextVeto) return MapResult(nextVeto, rq);
                 if (resultStep && step == WizardBranching.Completing(w, total) && w.StreamedCompletion() is { } nextRun)
                     return StreamCompletion(nextRun, type, w, route, total, rq);
-                w.OnNext(step, forward);
-                step = forward;
+                w.OnNext(step, next);
+                step = next;
                 break;
             // "Skip" (Wizard.StepSkippable + WizardDisplay.Skip): moves on WITHOUT requiring the
             // step — never from the completion step, and not when the skip is Off/Disabled (a
@@ -101,6 +109,23 @@ internal sealed partial class SyncHandler
         }
         return FragmentResponse(w.WizardTitle ?? Title(type), _mapper.MapWizard(type, wizard, route, step), rq);
     }
+
+    /// <summary>The labels of the step's required fields left empty — only the ones the caller sees
+    /// and can edit (a locked field carries no constraint).</summary>
+    private List<string> StepRequiredMissing(Type type, object wizard, int step) =>
+        ReflectionMapper.EditableProperties(type)
+            .Where(p => (p.Find<StepAttribute>()?.Step ?? 1) == step && p.Find<RequiredAttribute>() is not null)
+            .Where(p => p.Find<HiddenAttribute>() is null && ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
+                        && ReflectionMapper.IsEditable(type, p))
+            .Where(p => p.GetValue(wizard) switch
+            {
+                null => true,
+                string text => string.IsNullOrWhiteSpace(text),
+                System.Collections.ICollection items => items.Count == 0,
+                _ => false,
+            })
+            .Select(p => _mapper.Translate(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name)))
+            .ToList();
 
     /// <summary>The answer of "Save and close" (mirrors Java's WizardActionDispatcher.closingAnswer):
     /// the page is marked clean, then what CloseDraft returned decides the rest. Only a route
