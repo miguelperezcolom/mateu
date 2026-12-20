@@ -562,7 +562,14 @@ class CrudHandlerMixin(MixinBase):
         return entity
 
     def crud_save(self, crud, element, id_, rq: RunActionRq, base_route) -> UIIncrement:
-        entity = self.get_or_new(crud, element, id_) if id_ is not None else self.new_child(element)
+        stored = crud.get(id_) if id_ is not None else None
+        if id_ is not None and stored is None:
+            # a save at a route naming a record that is not stored edits nothing: refused, never
+            # inserted — a crud whose can_create() is False created records this way, and a
+            # forged route wrote a record held only to what an EDIT form locks (Java's
+            # FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
+            raise UserFacingException(RECORD_NO_LONGER_EXISTS)
+        entity = stored if stored is not None else self.new_child(element)
         # Optimistic locking (Version()): an EDITOR save (creates don't check/bump) whose version
         # is older than the stored one is rejected with the reload/overwrite conflict dialog —
         # BEFORE the state binds, so the stored entity is never mutated on a conflict (mirrors
@@ -939,6 +946,10 @@ def _with_messages_of(refreshed, told):
 
 
 #: What a create answers when its id names a stored record — the same text in Java and .NET.
+RECORD_NO_LONGER_EXISTS = (
+    "This record no longer exists. Reload the list to see the current records."
+)
+
 RECORD_ALREADY_EXISTS = (
     "A record with this id already exists. Choose another id, or open the record to edit it."
 )
