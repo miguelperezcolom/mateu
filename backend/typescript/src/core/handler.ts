@@ -330,7 +330,10 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         type: "ServerSide",
         id: "page_" + trimSlashes((rq.route ?? "")).replace(/[^A-Za-z0-9_-]/g, "_"),
         serverSideType: "",
-        route: rq.consumedRoute || "_empty",
+        // the consumed route as the request names it (Java's SeededYamlPage): "" on a content load
+        route: rq.consumedRoute ?? "_empty",
+        // a message page owns the viewport (Java's SeededYamlPage.pageWidth)
+        pageWidth: spec.layout["type"] === "Form" && (spec.layout["template"] as Json | undefined)?.["type"] === "MessagePage" ? "edgeToEdge" : undefined,
         children: [component],
         initialData: { ...state },
         pageType: spec.pageType || definitionPageType(spec.layout),
@@ -341,7 +344,9 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
         confirmOnNavigationIfDirty: spec.confirmOnNavigationIfDirty || undefined,
       });
     }
-    const inc = handler.fragmentResponse(title, component, rq);
+    // a definition's state is its seeds as authored: no nested map is repeated flattened (that is a
+    // view model's nested form — Java's FormViewSerializer — and a definition has none)
+    const inc = handler.fragmentResponse(title, component, rq, undefined, true, false);
     const params = match?.pathParams ?? {};
     if (Object.keys(params).length) for (const f of (inc["fragments"] as Json[]) ?? []) f["data"] = { ...((f["data"] as Json) ?? {}), _routeParams: { ...params } };
     return inc;

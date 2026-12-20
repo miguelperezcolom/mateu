@@ -1795,6 +1795,7 @@ const cases: Record<string, Function> = {
   "yaml-layout-attributes": YamlCase,
   "yaml-display-components": YamlCase,
   "yaml-form-field-attributes": YamlCase,
+  "yaml-menus-buttons": YamlCase,
   "yaml-template": YamlCase,
   "definition-proxied-listing": YamlCase,
   "definition-proxied-bulk": YamlCase,

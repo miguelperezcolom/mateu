@@ -13,9 +13,10 @@ import { expandFormHeader } from "./pageHeader.js";
 import { chainParams } from "./routedTabs.js";
 import { contentOf as templateContentOf, ownsHeader as templateOwnsHeader, templateMetadataOf } from "./pageTemplates.js";
 import type { RestDataSource } from "./restSources.js";
-import { humanizeConstant } from "./naming.js";
+import { camelcasize, humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
 import { trimSlashes } from "./paths.js";
+import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isComponentNode, mapSpecialYaml, stepCommand } from "./yamlComponents.js";
 
 import type { RouteEntry } from "../uidl/routes.js";
 export type { RouteEntry };
@@ -430,9 +431,9 @@ export class YamlSpecs {
       for (const item of node) {
         if (item && typeof item === "object" && (item as Json)["type"] === "Partial") {
           const ref = String((item as Json)["ref"] ?? "");
-          const partial = this.partials.get(ref);
+          const partial = this.partials.get(ref) ?? this.partialByPath(ref);
           if (!partial || chain.includes(ref) || chain.length > 20) continue;
-          const content = (partial["content"] as unknown[]) ?? (partial["layout"] ? [partial["layout"]] : []);
+          const content = isPartialDocument(partial) ? (partial["content"] as unknown[]) : partial["layout"] ? [partial["layout"]] : [partial];
           out.push(...(this.expand(content, [...chain, ref]) as unknown[]));
         } else out.push(this.expand(item, chain));
       }
@@ -450,6 +451,21 @@ export class YamlSpecs {
       return out;
     }
     return node;
+  }
+
+  /**
+   * A partial named by its FILE (`ref: specs/ui/gallery/tpl/rooms-list.yaml`), read relative to the
+   * specs directory — the `specs/ui/` prefix (and a `classpath:` / leading slash) optional, as in
+   * Java's PartialRegistry.candidatePaths. Never outside the specs directory.
+   */
+  private partialByPath(ref: string): Json | undefined {
+    if (!this.directory || !/\.ya?ml$/.test(ref)) return undefined;
+    const path = ref.replace(/^(classpath:)?\/+/, "").replace(/^specs\/ui\//, "");
+    const root = resolve(this.directory);
+    const file = resolve(root, path);
+    if (!file.startsWith(root + sep) || !existsSync(file)) return undefined;
+    const data = readYaml(file);
+    return data && typeof data === "object" && !Array.isArray(data) ? (data as Json) : undefined;
   }
 
   /** `fieldType:` references resolved: the type's attributes are defaults, the node's own win. */
@@ -537,19 +553,6 @@ function actionDto(a: Json): Json {
   return out;
 }
 
-function stepCommand(step: Json): Json {
-  switch (step["type"]) {
-    case "Navigate":
-      return { type: "NavigateTo", data: step["route"] };
-    case "RunAction":
-      return { type: "RunAction", data: { actionId: step["actionId"], parameters: step["parameters"] } };
-    case "Message":
-      return { type: "ShowMessage", data: step };
-    default:
-      return { type: String(step["type"]), data: step };
-  }
-}
-
 const CONTAINER_KEYS = new Set(["content", "children"]);
 
 /** Types whose children the server lifts from a NAMED member into the wire children (the expander's CHILDREN_KEY). */
@@ -564,18 +567,15 @@ const CHILDREN_KEY: Record<string, string> = {
 };
 
 /** Types an authored YAML node takes the reference DTO's non-zero defaults for (the rest travel as authored). */
-const YAML_DEFAULTS = new Set(["FormField", "Crud", "FormLayout"]);
+const YAML_DEFAULTS = new Set(["FormField", "Crud", "FormLayout", "Popover", "Skeleton"]);
+
+/** Members that hold a MAP, never a component — even when the map happens to carry a `type` key (an Element's `attributes: {type: button}`). */
+const MAP_KEYS = new Set(["attributes", "on", "data", "parameters", "itemData", "state", "appState", "initialValue", "payload"]);
 
 /** The leave actions a toolbar draws as tertiary (FormMapper.resolveStyle). */
 function isLeaveAction(id: unknown): boolean {
   if (typeof id !== "string") return false;
   return id === "cancel" || id === "back" || id === "backToList" || /^cancel-/.test(id);
-}
-
-/** camelCase of a label — the server's Humanizer.toCamelCase, for an action id nobody declared. */
-function labelToCamelCase(label: string): string {
-  const words = label.replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(/\s+/).filter(Boolean);
-  return words.map((w, i) => (i === 0 ? w.charAt(0).toLowerCase() + w.slice(1) : w.charAt(0).toUpperCase() + w.slice(1))).join("");
 }
 
 /**
@@ -587,7 +587,7 @@ function authoredButton(n: Json): Json {
   const { actionable, ...button } = n as Json & { actionable?: Json };
   const out: Json = { ...button };
   if (actionable && actionable["type"] === "RouteLink" && actionable["route"]) out["route"] = actionable["route"];
-  if (!out["actionId"] && actionable && typeof out["label"] === "string") out["actionId"] = labelToCamelCase(out["label"] as string);
+  if (!out["actionId"] && actionable && typeof out["label"] === "string") out["actionId"] = camelcasize(out["label"] as string);
   if (!out["actionId"]) delete out["actionId"];
   return out;
 }
@@ -596,16 +596,19 @@ function authoredButton(n: Json): Json {
 function toolbarButton(mapper: Mapper, node: unknown): unknown {
   if (!node || typeof node !== "object") return node;
   const n = node as Json;
-  if (n["type"] === "ButtonGroup") {
-    const children = ((n["buttons"] as unknown[]) ?? []).map((b) => toolbarButton(mapper, b));
-    if (n["primary"]) return { ...(toolbarButton(mapper, n["primary"]) as Json), children, split: true, ...(n["separatorBefore"] ? { separatorBefore: true } : {}) };
-    return stripUndefined({ type: "Button", children, label: n["label"], iconOnLeft: n["iconOnLeft"], iconOnRight: n["iconOnRight"], separatorBefore: n["separatorBefore"] });
-  }
+  if (n["type"] === "ButtonGroup") return buttonGroupDto(n, (b) => toolbarButton(mapper, b) as Json);
   if (n["type"] !== "Button") return node;
   const out = authoredButton(n);
   if (typeof out["label"] === "string") out["label"] = mapper.T(out["label"] as string);
   if (!out["buttonStyle"] && isLeaveAction(out["actionId"])) out["buttonStyle"] = "tertiary";
   return out;
+}
+
+/** Whether a partial file's root is the "several components" document (no `type`, or `type: Partial`, and a
+ * `content:` list) whose components are spliced where it is named; any other root IS one component
+ * (Java's YamlPartials.isPartialDocument). */
+function isPartialDocument(root: Json): boolean {
+  return (root["type"] === undefined || root["type"] === null || root["type"] === "Partial") && Array.isArray(root["content"]);
 }
 
 /** A YAML component node → the wire. */
@@ -623,6 +626,8 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
     return mapper.mapComponent({ wireType: type, ...rest } as unknown as Parameters<Mapper["mapComponent"]>[0]);
   }
   if (type === "Button") return mapYamlNode(mapper, { ...authoredButton(n), type: "__Button" });
+  const special = mapSpecialYaml(n, (c) => mapYamlNode(mapper, c));
+  if (special) return special;
   const envelope = { id: n["id"] as string, style: n["style"] as string, cssClasses: n["cssClasses"] as string, slot: n["slot"] as string, sizing: n["sizing"] as string };
   const props: Json = {};
   let children: ComponentDto[] = [];
@@ -635,6 +640,10 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
     }
     if (type === "Form" && (k === "toolbar" || k === "buttons") && Array.isArray(v)) {
       props[k] = v.map((b) => toolbarButton(mapper, b));
+      continue;
+    }
+    if (MAP_KEYS.has(k)) {
+      props[k] = v;
       continue;
     }
     props[k] = isComponentNode(v) ? mapYamlNode(mapper, v) : Array.isArray(v) && v.every(isComponentNode) && v.length ? v.map((c) => mapYamlNode(mapper, c)) : v;
@@ -652,17 +661,26 @@ export function mapYamlNode(mapper: Mapper, node: unknown): ComponentDto {
           autocomplete: mapper.inputPurpose(props["autocomplete"] as string | undefined, String(props["stereotype"] ?? "regular"), props["readOnly"] === true),
           sliderMax: props["sliderMax"] ?? 0,
           label: typeof props["label"] === "string" ? mapper.T(props["label"] as string) : props["label"],
+          ...formFieldExtras(n),
         }),
         envelope,
       );
     case "Text":
-      return client(md("Text", { ...props, container: props["container"] ?? "div" }), envelope);
+      return client(md("Text", { ...props, text: props["text"] === undefined || props["text"] === null ? props["text"] : String(props["text"]), container: props["container"] ?? "div" }), envelope);
     case "__Button":
       return client(md("Button", { ...props, color: props["color"] ?? "normal" }), envelope);
     case "FormLayout":
       return client(md("FormLayout", { maxColumns: 100, autoResponsive: false, expandColumns: false, ...props }), { ...envelope, children });
     case "HorizontalLayout":
-      return client(md("HorizontalLayout", { spacing: true, ...props }), { ...envelope, children });
+    case "VerticalLayout": {
+      const metadata = md(type, type === "HorizontalLayout" ? { spacing: true, ...props } : props);
+      return client(metadata, { ...envelope, children: finishLayout(type, metadata, children) });
+    }
+    case "GridColumn":
+      return client(gridColumnMetadata(props), envelope);
+    case "CarouselLayout":
+      // duration is a primitive in Java's record: 0 travels (a meaningful zero)
+      return client(md(type, { ...props, duration: props["duration"] ?? 0 }), { ...envelope, children });
     case "HeroSection":
       if (props["tone"] === "auto") delete props["tone"];
       return client(md(type, props), { ...envelope, children });
@@ -787,9 +805,6 @@ function mapYamlListing(mapper: Mapper, n: Json): ComponentDto {
   return mapper.mapComponent(listing);
 }
 
-function isComponentNode(v: unknown): boolean {
-  return !!v && typeof v === "object" && !Array.isArray(v) && typeof (v as Json)["type"] === "string";
-}
 
 /** The window title of a definition-only page: its root's title interpolated, else the route. */
 export function definitionWindowTitle(layout: Json, state: Json, route: string): string {
