@@ -96,6 +96,10 @@ class BffSessionStore(Protocol):
     def delete(self, family_id: str) -> None: ...
 
 
+#: The most handles (the current one and the retired ones) one session may have had.
+MAX_HANDLES_PER_SESSION = 10_000
+
+
 class InMemoryBffSessionStore:
     """The default store: this process's memory (one instance only)."""
 
@@ -134,6 +138,17 @@ class InMemoryBffSessionStore:
                 if h:
                     self._handles[h] = session.family_id
                     mine.add(h)
+            # Every refresh retires a handle, remembered for as long as the session lives so that
+            # presenting it is told as a reuse: a signed-in client refreshing in a loop made the
+            # store hold one more per request, without end. Past this many the session is revoked
+            # WHOLE and the user signs in again — never trimmed: forgetting the oldest handles
+            # would let a stolen one pass for an unknown one instead of revoking the session.
+            if len(mine) > MAX_HANDLES_PER_SESSION:
+                log.warning(
+                    "bff: a session was refreshed more than %s times: revoked, the user signs in again",
+                    MAX_HANDLES_PER_SESSION,
+                )
+                self.delete(session.family_id)
             now = self._clock()
             for s in [s for s in self._families.values() if s.expires_at < now]:
                 self.delete(s.family_id)

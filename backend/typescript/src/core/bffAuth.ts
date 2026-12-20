@@ -64,6 +64,9 @@ export interface BffSessionStore {
   delete(familyId: string): void | Promise<void>;
 }
 
+/** The most handles (the current one and the retired ones) one session may have had. */
+export const MAX_HANDLES_PER_SESSION = 10_000;
+
 export class InMemoryBffSessionStore implements BffSessionStore {
   private readonly pending = new Map<string, BffPendingLogin>();
   private readonly families = new Map<string, BffSession>();
@@ -101,6 +104,15 @@ export class InMemoryBffSessionStore implements BffSessionStore {
         this.handles.set(h, session.familyId);
         mine.add(h);
       }
+    }
+    // Every refresh retires a handle, remembered for as long as the session lives so that
+    // presenting it is told as a reuse: a signed-in client refreshing in a loop made the store
+    // hold one more per request, without end. Past this many the session is revoked WHOLE and the
+    // user signs in again — never trimmed: forgetting the oldest handles would let a stolen one
+    // pass for an unknown one instead of revoking the session.
+    if (mine.size > MAX_HANDLES_PER_SESSION) {
+      console.warn(`[mateu] bff: a session was refreshed more than ${MAX_HANDLES_PER_SESSION} times: revoked, the user signs in again`);
+      this.delete(session.familyId);
     }
     const now = this.clock();
     for (const s of [...this.families.values()]) if (s.expiresAt < now) this.delete(s.familyId);
