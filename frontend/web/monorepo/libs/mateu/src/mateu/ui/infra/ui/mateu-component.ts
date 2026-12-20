@@ -712,18 +712,28 @@ export class MateuComponent extends ComponentElement {
                 if (!parameters['initiatorState']) {
                     parameters['initiatorState'] = this.state
                 }
-                if (!_pendingInitiatorComponent) {
+                // The initiator is remembered only WHILE the action bubbles (the dispatch is
+                // synchronous, re-dispatches by an event interceptor included). It used to stay
+                // until an owner ran the action — so a bubble the owner refused ("select some rows
+                // first", a leave the user declined) or that nobody claimed left it behind, and the
+                // next validated action of any other component checked this one instead of itself.
+                const outermost = !_pendingInitiatorComponent
+                if (outermost) {
                     _pendingInitiatorComponent = this
                 }
-                this.dispatchEvent(new CustomEvent(e.type, {
-                    detail: {
-                        ...e.detail,
-                        _originElement: origin,
-                        parameters
-                    },
-                    bubbles: true,
-                    composed: true
-                }))
+                try {
+                    this.dispatchEvent(new CustomEvent(e.type, {
+                        detail: {
+                            ...e.detail,
+                            _originElement: origin,
+                            parameters
+                        },
+                        bubbles: true,
+                        composed: true
+                    }))
+                } finally {
+                    if (outermost) _pendingInitiatorComponent = null
+                }
             }
 
         }

@@ -412,6 +412,41 @@ describe('an action this component does not own', () => {
         expect(sent[0].detail.componentState).toEqual({ name: 'Ana' })
     })
 
+    it('a bubble that was refused on the way leaves nothing behind: the next Save validates ITS form', async () => {
+        // The initiator of a bubbling action was remembered in a module variable and only forgotten
+        // when the owner ran the action. A bubble the owner REFUSED ("select some rows first", a
+        // leave the user declined) or that nobody claimed left it there, and the next validated
+        // action of ANY component checked that stale component instead of its own form: an invalid
+        // form was sent to the server.
+        const page = await mount(serverSide({ id: 'page', actions: [{ id: 'bulkDelete', rowsSelectedRequired: true }] }))
+        const holder = document.createElement('div')
+        document.body.appendChild(holder)
+        const listing = await mount(serverSide({ id: 'listing', serverSideType: 'x.Listing' }), {}, holder)
+        holder.addEventListener('action-requested', (e) => page.manageActionRequestedEvent(e as CustomEvent))
+        request(listing, 'bulkDelete')
+        expect(sent).toHaveLength(0)
+
+        const form = await mount(serverSide({
+            id: 'form', actions: [{ id: 'save', validationRequired: true }],
+            validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }],
+        }), { name: '' })
+        request(form, 'save')
+        expect(sent).toHaveLength(0)
+        expect(form.data.errors.name).toEqual(['Required'])
+    })
+
+    it('an action nobody claims leaves nothing behind either', async () => {
+        const stray = await mount(serverSide({ id: 'stray', serverSideType: 'x.Stray' }))
+        request(stray, 'nobodys')
+        const form = await mount(serverSide({
+            id: 'form', actions: [{ id: 'save', validationRequired: true }],
+            validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }],
+        }), { name: '' })
+        request(form, 'save')
+        expect(sent).toHaveLength(0)
+        expect(form.data.errors.name).toEqual(['Required'])
+    })
+
     it('a declared bubble action is handed to the parent instead of the server', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'back', bubble: true }] }), { id: 7 })
         const bubbled: CustomEvent[] = []
