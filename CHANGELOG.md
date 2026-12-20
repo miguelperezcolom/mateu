@@ -19,7 +19,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   second refusal replaces it. It used to stay above "Item saved successfully". Every other error still
   stays until it is dismissed, and the toast is announced as before.
 - **A search or filter with no hits** says "Nothing matches your search or filters." and offers
-  "Clear search and filters" (every web renderer, six languages). It used to say "Nothing here yet."
+  "Clear search and filters" (every web renderer and React Native, six languages). It used to say "Nothing here yet."
   ("No data" in Redwood and the React renderers), which is still what a listing with nothing in it and
   no condition set says. A listing's own `emptyStateMessage` wins in both cases.
 - **Dashboards** (Vaadin and the neutral web renderer): a long KPI value steps down in size and widens

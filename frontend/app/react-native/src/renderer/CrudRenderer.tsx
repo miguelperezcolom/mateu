@@ -55,8 +55,9 @@ import {
   allRowsSelected,
   applySearchToState,
   columnDefsOf,
-  emptyMessageOf,
+  emptyStateOf,
   extractListing,
+  withoutConditions,
   firstRowAction as firstRowActionOf,
   actionColumnIdsOf,
   cardLayoutOf,
@@ -397,6 +398,17 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
     setFilterValues({});
     doSearch({});
   };
+
+  // "Clear search and filters", offered where a search has no hits
+  const clearConditions = () => {
+    const state = controller.currentComponentState;
+    const kept = withoutConditions(filters, state);
+    for (const k of Object.keys(state)) if (!(k in kept)) delete state[k];
+    setSearchText('');
+    setFilterValues({});
+    doSearch({}, '');
+  };
+  const emptyState = emptyStateOf(liveData, metadata, filters, controller.currentComponentState, uiLocale());
 
   // Pagination is a SEARCH with the new page in the component state (the same idiom the web
   // renderer and toggleSort use) — there is no nextPage/prevPage server action.
@@ -930,7 +942,8 @@ export function CrudRenderer({ component, metadata, state, data }: Props) {
       ) : rawRows.length === 0 ? (
         <View style={styles.emptyState}>
           <IconButton icon="tray-remove" size={36} iconColor={theme.faint} disabled importantForAccessibility="no" />
-          <PaperText variant="bodyLarge" style={styles.emptyStateText}>{emptyMessageOf(liveData, metadata)}</PaperText>
+          <PaperText variant="bodyLarge" style={styles.emptyStateText}>{emptyState.message}</PaperText>
+          {!!emptyState.clear && <MateuButton label={emptyState.clear} icon="filter-off-outline" onPress={clearConditions} style={styles.emptyStateAction} />}
         </View>
       ) : gridLayout === 'cards' ? (
         // Cards: one card per row — the mobile-first layout
@@ -1663,6 +1676,7 @@ const styles = themed(() => StyleSheet.create({
   emptyState: { alignItems: 'center', padding: 40 },
   preSearch: { padding: 12, gap: 12 },
   emptyStateIcon: { fontSize: 32, marginBottom: 8 },
+  emptyStateAction: { marginTop: 12 },
   emptyStateText: { fontSize: 14, color: theme.faint },
   cardRow: { marginHorizontal: 16, marginTop: dense(10), borderRadius: theme.radiusMd, backgroundColor: theme.surface, borderColor: theme.border },
   cardRipple: { borderRadius: theme.radiusMd, overflow: 'hidden' },
