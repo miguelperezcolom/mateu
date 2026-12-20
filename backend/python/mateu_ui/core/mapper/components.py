@@ -818,7 +818,7 @@ class ComponentMapperMixin(MixinBase):
                         MapMarkerRecord(
                             # a marker with no id gets a stable one from its position (Java's
                             # MapComponentMapper.markersOf): the renderer keys features by id
-                            id=m.id if m.id else f"marker-{i}",
+                            id=m.id if m.id and m.id.strip() else f"marker-{i}",
                             latitude=m.latitude,
                             longitude=m.longitude,
                             label=m.label,
@@ -1260,7 +1260,7 @@ class ComponentMapperMixin(MixinBase):
                     header=self.T(c.header) if c.header else c.header,
                     can_cancel=c.can_cancel, can_reject=c.can_reject, reject_text=c.reject_text,
                     # a neutral "OK" when none is declared (Java's ConfirmDialogMapper; was "Save")
-                    confirm_text=c.confirm_text if c.confirm_text else "OK",
+                    confirm_text=c.confirm_text if c.confirm_text and c.confirm_text.strip() else "OK",
                     opened_condition=c.opened_condition if c.opened_condition is not None else "true",
                     confirm_action_id=c.confirm_action_id, reject_action_id=c.reject_action_id,
                     cancel_action_id=c.cancel_action_id,

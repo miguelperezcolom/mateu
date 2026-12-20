@@ -228,7 +228,7 @@ export function mapSpecialYaml(n: Json, map: MapNode): ComponentDto | undefined 
     case "MasterDetailLayout": {
       const children = [isComponentNode(n["master"]) ? map(n["master"]) : (null as unknown as ComponentDto)];
       if (isComponentNode(n["detail"])) children.push(map(n["detail"]));
-      return client(meta(type, pick(["orientation"])), { ...env, children });
+      return client(meta(type, pick(["orientation", "variant"])), { ...env, children });
     }
     case "AccordionLayout":
       return client(meta(type, pick(["variant"])), { ...env, children: list(n["panels"]).filter(isComponentNode).map(map) });
@@ -246,7 +246,8 @@ export function mapSpecialYaml(n: Json, map: MapNode): ComponentDto | undefined 
       return client(
         meta(type, {
           ...pick(["confirmActionId", "canCancel", "cancelActionId", "header", "canReject", "rejectActionId", "rejectText"]),
-          confirmText: n["confirmText"] ?? "Save",
+          // a neutral "OK" when none is declared (Java's ConfirmDialogMapper)
+          confirmText: blank(n["confirmText"]) ? "OK" : n["confirmText"],
           openedCondition: n["openedCondition"] ?? "true",
         }),
         { ...env, children: isComponentNode(n["content"]) ? [map(n["content"])] : [] },
