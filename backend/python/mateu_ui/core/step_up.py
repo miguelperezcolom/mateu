@@ -190,8 +190,11 @@ def _open(token: str | None, kind: str, size: int) -> list[str] | None:
     if not body:
         return None
     try:
-        expected = hmac.new(_key(), body.encode("ascii"), hashlib.sha256).digest()
-        if not hmac.compare_digest(_unb64(signature), expected):
+        # compared as TEXT, against the one spelling this server writes: Base64 decodes several
+        # texts to the same bytes (unread bits of the last character, "=" padding), and a proof
+        # is remembered as used by its text — each other spelling of a used proof was accepted again
+        expected = _b64(hmac.new(_key(), body.encode("ascii"), hashlib.sha256).digest())
+        if not hmac.compare_digest(signature.encode("utf-8"), expected.encode("ascii")):
             return None
         parts = _unb64(body).decode("utf-8").split("|")
     except (ValueError, UnicodeError):

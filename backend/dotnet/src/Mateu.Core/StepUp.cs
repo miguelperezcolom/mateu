@@ -188,7 +188,11 @@ internal static class StepUpTokens
         var body = token[..dot];
         try
         {
-            if (!CryptographicOperations.FixedTimeEquals(UnB64(token[(dot + 1)..]), Hmac(body))) return null;
+            // compared as TEXT, against the one spelling this server writes: Base64 decodes several
+            // texts to the same bytes (unread bits of the last character, "=" padding), and a proof
+            // is remembered as used by its text — each other spelling of a used proof was accepted again
+            if (!CryptographicOperations.FixedTimeEquals(
+                    Encoding.UTF8.GetBytes(token[(dot + 1)..]), Encoding.UTF8.GetBytes(B64(Hmac(body))))) return null;
             var parts = Encoding.UTF8.GetString(UnB64(body)).Split('|');
             return parts.Length == size && parts[0] == "v1" && parts[1] == kind ? parts : null;
         }

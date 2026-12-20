@@ -127,8 +127,11 @@ internal sealed class FileUploads
         var dot = ticket.IndexOf('.');
         if (dot <= 0 || dot != ticket.LastIndexOf('.')) return null;
         var encoded = ticket[..dot];
-        var signature = FromBase64Url(ticket[(dot + 1)..]);
-        if (signature is null || !CryptographicOperations.FixedTimeEquals(signature, Sign(encoded))) return null;
+        // the signature is compared as TEXT, against the one spelling this server writes: Base64
+        // decodes several texts to the same bytes (unread bits of the last character, "=" padding),
+        // and a ticket's share of files is counted by its text — each other spelling had its own
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(ticket[(dot + 1)..]), Encoding.UTF8.GetBytes(Base64Url(Sign(encoded))))) return null;
         var raw = FromBase64Url(encoded);
         if (raw is null) return null;
         string[] parts;
