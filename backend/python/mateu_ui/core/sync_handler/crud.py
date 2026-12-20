@@ -38,6 +38,7 @@ from ..registry import normalize
 from ..export import FORMATS
 from ..mapper.crud import _capable
 from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
+from ..awaiting import awaited
 from ._base import MixinBase
 from mateu_ui.uidl import Restorable
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
@@ -314,7 +315,7 @@ class CrudHandlerMixin(MixinBase):
                 shown = record
             elif record_id is not None:
                 # it acted on the record and only has something to SAY: show it again, reloaded
-                shown = crud.get(record_id) or record
+                shown = awaited(crud.get(record_id)) or record
         elif len(others) == 1 and isinstance(others[0], element):
             shown = others[0]
         if shown is None:
@@ -569,8 +570,8 @@ class CrudHandlerMixin(MixinBase):
         # Java's FilteredAutoCrud.save → OptimisticLock.check/bump).
         version = version_field(element) if id_ is not None else None
         stored_version = None
-        if version is not None and crud.get(id_) is not None:
-            stored_version = self._version_of(crud.get(id_), version)
+        if version is not None and awaited(crud.get(id_)) is not None:
+            stored_version = self._version_of(awaited(crud.get(id_)), version)
             if not self._force_overwrite(rq):
                 raw = rq.component_state.get(camel_case(version.name))
                 incoming_version = (
@@ -597,7 +598,7 @@ class CrudHandlerMixin(MixinBase):
             # write back to its default (GA round 2, N3; Java's FilteredAutoCrud.create, .NET's
             # crud create). Gated as an edit first (403), then refused: a New form never edits.
             chosen = _id_of(crud, entity)
-            if chosen is not None and str(chosen).strip() != "" and crud.get(str(chosen)) is not None:
+            if chosen is not None and str(chosen).strip() != "" and awaited(crud.get(str(chosen))) is not None:
                 crud_type = type(crud)
                 if class_flag(crud_type, "__mateu_read_only__", False) or not _capable(crud, "can_edit"):
                     from ..action_guard import MateuForbiddenException
@@ -624,7 +625,7 @@ class CrudHandlerMixin(MixinBase):
             setattr(entity, version.name, self._version_of(entity, version) + 1)
         in_drawer = getattr(type(crud), "__mateu_edit_in_drawer__", False)
         try:
-            crud.save(entity)
+            awaited(crud.save(entity))
             if id_ is None and _saved_without_id(crud, entity):
                 # a create the store keyed by no id: every new record lands on the same empty key,
                 # each create replacing the last — said, never answered "Saved" (GA review 2, B-1)
@@ -780,7 +781,7 @@ class CrudHandlerMixin(MixinBase):
         # refused, never inserted), it is laid over a detached copy of that record (the fields it
         # does not carry are kept) and a ReadOnly() column's posted value never reaches the entity.
         raw_id = row.get("id")
-        stored = crud.get(str(raw_id)) if raw_id not in (None, "") else None
+        stored = awaited(crud.get(str(raw_id))) if raw_id not in (None, "") else None
         if stored is None:
             return self.error("This row no longer exists. Reload the list to see the current rows.")
         import copy
@@ -823,7 +824,7 @@ class CrudHandlerMixin(MixinBase):
         # (mirrors Java's FilteredAutoCrud.updateRow + UpdateRowActionHandler).
         version = version_field(element)
         if version is not None:
-            stored = crud.get(crud.id_of(entity))
+            stored = awaited(crud.get(crud.id_of(entity)))
             if stored is not None:
                 stored_version = self._version_of(stored, version)
                 if not self._force_overwrite(rq) and stored_version > self._version_of(entity, version):
@@ -842,7 +843,7 @@ class CrudHandlerMixin(MixinBase):
                 # one (999) used to be saved and bumped to 1000 (the editor save's rule)
                 setattr(entity, version.name, stored_version)
             setattr(entity, version.name, self._version_of(entity, version) + 1)
-        crud.save(entity)
+        awaited(crud.save(entity))
         observability.record_id(getattr(entity, "id", None))
         return UIIncrement.of(
             messages=[MessageDto(variant="success", position="middle", title="", text="Saved", duration=3000)]
