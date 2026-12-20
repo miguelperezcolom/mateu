@@ -51,6 +51,10 @@ public class InvoicesCrud extends AutoCrud<Invoice> {
   action does not run. A hand-written `Listing`, a
   `Crud` over an adapter and a store whose `findById` throws `UnsupportedOperationException` have
   nothing to ask: there the rows are as posted, so use only their ids and load what you act on.
+  The other backends do the same for a crud, through its own lookup: .NET `Crud<T>.Get(id)` (a
+  `Get` that throws `NotSupportedException` / `NotImplementedException` keeps the posted rows),
+  Python `Crud.get(id)` (one that raises `NotImplementedError` keeps them) and TypeScript's
+  `get(id)`; a plain listing keeps the posted rows in all of them.
 - By default the button **requires a selection**: clicking it with nothing selected shows a
   notice instead of calling the server. Opt out with
   `@ListToolbarButton(rowsSelectedRequired = false)` for toolbar actions that don't need rows.
