@@ -6,7 +6,7 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
-## [3.0.28] — backport, not released
+## [3.0.28] - 2026-12-20
 
 Security fixes of 3.1.1 for the 3.0 line (`SECURITY.md`: critical and high severity fixes reach
 the previous minor for 6 months). Built from 3.0.27 plus these fixes only: no feature and no other
