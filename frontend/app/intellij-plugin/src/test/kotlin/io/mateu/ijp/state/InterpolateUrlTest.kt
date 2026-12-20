@@ -35,6 +35,15 @@ class InterpolateUrlTest : TestCase() {
         )
     }
 
+    fun testAClientValueCannotExtendTheHostOfAConfiguredBase() {
+        val app = mapOf("host" to "https://api.example.com", "base" to "https://api.example.com/v1/")
+        assertThrows { url("\${appState.host}\${state.x}", mapOf("x" to ".evil.example"), app) }
+        assertThrows { url("\${appState.host}:\${state.port}/x", mapOf("port" to "8443"), app) }
+        assertEquals("https://api.example.com/v1/people", url("\${appState.base}\${state.x}", mapOf("x" to "people"), app))
+        assertEquals("https://api.example.com/people/7", url("\${appState.host}/people/\${state.id}", mapOf("id" to 7), app))
+        assertEquals("https://api.example.com?q=a%20b", url("\${appState.host}?q=\${state.q}", mapOf("q" to "a b"), app))
+    }
+
     fun testADotSegmentIsRefusedInThePathButNotInTheQuery() {
         assertThrows { url("/people/\${state.id}", mapOf("id" to "..")) }
         assertEquals("/people?id=..", url("/people?id=\${state.id}", mapOf("id" to "..")))
