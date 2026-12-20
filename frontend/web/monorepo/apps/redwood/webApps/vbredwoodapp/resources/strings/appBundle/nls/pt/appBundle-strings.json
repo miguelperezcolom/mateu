@@ -5,6 +5,8 @@
   "loading": "Carregando",
   "search": "Pesquisar…",
   "noData": "Sem dados",
+  "nothingMatches": "Nada corresponde à pesquisa ou aos filtros.",
+  "clearSearchAndFilters": "Limpar pesquisa e filtros",
   "treeExpand": "Ampliar",
   "treeCollapse": "Recolher",
   "rangeFrom": "De",

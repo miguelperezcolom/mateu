@@ -36688,8 +36688,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
             <oj-bind-if test="[[ $application.variables.mateuListing.showCards ]]">
               <oj-bind-if test="[[ !$application.variables.mateuListing.cards.length ]]">
                 <oj-sp-empty-state
-                  primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-                  secondary-text=""></oj-sp-empty-state>
+                  primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+                  secondary-text=""
+                  primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+                  on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <div id="mateuCardGrid" class="mateu-card-grid" role="list">
                 <oj-bind-for-each data="[[ $application.variables.mateuListing.cards ]]">
@@ -36782,8 +36784,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               on-oj-row-action="[[ $listeners.mateuRowAction ]]">
               <template slot="noData">
                 <oj-sp-empty-state
-                  primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-                  secondary-text=""></oj-sp-empty-state>
+                  primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+                  secondary-text=""
+                  primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+                  on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
               </template>
               <!-- Inline editing (@InlineEditing): cells with an ALWAYS visible editor; the per-cell
                    commit fires update-row with parameters._editedRow (captured contract:
@@ -47919,8 +47923,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <oj-bind-if test="[[ $application.variables.mateuListing.showCards ]]">
                 <oj-bind-if test="[[ !$application.variables.mateuListing.cards.length ]]">
                   <oj-sp-empty-state
-                    primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-                    secondary-text=""></oj-sp-empty-state>
+                    primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+                    secondary-text=""
+                    primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+                    on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
                 </oj-bind-if>
                 <div id="mateuCardGrid" class="mateu-card-grid" role="list">
                   <oj-bind-for-each data="[[ $application.variables.mateuListing.cards ]]">
@@ -48013,8 +48019,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 on-oj-row-action="[[ $listeners.mateuRowAction ]]">
                 <template slot="noData">
                   <oj-sp-empty-state
-                    primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-                    secondary-text=""></oj-sp-empty-state>
+                    primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+                    secondary-text=""
+                    primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+                    on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
                 </template>
                 <!-- Inline editing (@InlineEditing): cells with an ALWAYS visible editor; the per-cell
                      commit fires update-row with parameters._editedRow (captured contract:
@@ -61848,8 +61856,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
       <oj-bind-if test="[[ $application.variables.mateuListing.showCards ]]">
         <oj-bind-if test="[[ !$application.variables.mateuListing.cards.length ]]">
           <oj-sp-empty-state
-            primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-            secondary-text=""></oj-sp-empty-state>
+            primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+            secondary-text=""
+            primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+            on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
         </oj-bind-if>
         <div id="mateuCardGrid" class="mateu-card-grid" role="list">
           <oj-bind-for-each data="[[ $application.variables.mateuListing.cards ]]">
@@ -61942,8 +61952,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
         on-oj-row-action="[[ $listeners.mateuRowAction ]]">
         <template slot="noData">
           <oj-sp-empty-state
-            primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-            secondary-text=""></oj-sp-empty-state>
+            primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+            secondary-text=""
+            primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+            on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
         </template>
         <!-- Inline editing (@InlineEditing): cells with an ALWAYS visible editor; the per-cell
              commit fires update-row with parameters._editedRow (captured contract:
@@ -97004,8 +97016,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
             <oj-bind-if test="[[ $application.variables.mateuListing.showCards ]]">
               <oj-bind-if test="[[ !$application.variables.mateuListing.cards.length ]]">
                 <oj-sp-empty-state
-                  primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-                  secondary-text=""></oj-sp-empty-state>
+                  primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+                  secondary-text=""
+                  primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+                  on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
               </oj-bind-if>
               <div id="mateuCardGrid" class="mateu-card-grid" role="list">
                 <oj-bind-for-each data="[[ $application.variables.mateuListing.cards ]]">
@@ -97098,8 +97112,10 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               on-oj-row-action="[[ $listeners.mateuRowAction ]]">
               <template slot="noData">
                 <oj-sp-empty-state
-                  primary-text="[[ $application.variables.mateuListing.emptyStateMessage ]]"
-                  secondary-text=""></oj-sp-empty-state>
+                  primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+                  secondary-text=""
+                  primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+                  on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
               </template>
               <!-- Inline editing (@InlineEditing): cells with an ALWAYS visible editor; the per-cell
                    commit fires update-row with parameters._editedRow (captured contract:

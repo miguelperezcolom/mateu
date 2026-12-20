@@ -28,6 +28,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Loading',
       search: 'Search…',
       noData: 'No data',
+      nothingMatches: 'Nothing matches your search or filters.',
+      clearSearchAndFilters: 'Clear search and filters',
       treeExpand: 'Expand',
       treeCollapse: 'Collapse',
       rangeFrom: 'From',
@@ -414,6 +416,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Cargando',
       search: 'Buscar…',
       noData: 'Sin datos',
+      nothingMatches: 'Nada coincide con la búsqueda o los filtros.',
+      clearSearchAndFilters: 'Quitar búsqueda y filtros',
       treeExpand: 'Desplegar',
       treeCollapse: 'Plegar',
       rangeFrom: 'Desde',
@@ -780,6 +784,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Chargement',
       search: 'Rechercher…',
       noData: 'Aucune donnée',
+      nothingMatches: 'Rien ne correspond à la recherche ou aux filtres.',
+      clearSearchAndFilters: 'Effacer la recherche et les filtres',
       treeExpand: 'Agrandir',
       treeCollapse: 'Réduire',
       rangeFrom: 'Du',
@@ -1154,6 +1160,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Wird geladen',
       search: 'Suchen…',
       noData: 'Keine Daten',
+      nothingMatches: 'Nichts entspricht der Suche oder den Filtern.',
+      clearSearchAndFilters: 'Suche und Filter entfernen',
       treeExpand: 'Vergrößern',
       treeCollapse: 'Zuklappen',
       rangeFrom: 'Von',
@@ -1528,6 +1536,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Carregando',
       search: 'Pesquisar…',
       noData: 'Sem dados',
+      nothingMatches: 'Nada corresponde à pesquisa ou aos filtros.',
+      clearSearchAndFilters: 'Limpar pesquisa e filtros',
       treeExpand: 'Ampliar',
       treeCollapse: 'Recolher',
       rangeFrom: 'De',
@@ -1902,6 +1912,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Caricamento',
       search: 'Cerca…',
       noData: 'Nessun dato',
+      nothingMatches: 'Niente corrisponde alla ricerca o ai filtri.',
+      clearSearchAndFilters: 'Rimuovi ricerca e filtri',
       treeExpand: 'Ingrandisci',
       treeCollapse: 'Comprimi',
       rangeFrom: 'Da',
@@ -12942,9 +12954,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * `new ListingData<>(page, "Pick a warehouse")` kept showing "No data".
    */
   function listingEmptyMessageOf(loaded, md) {
+    return ownEmptyMessageOf(loaded, md) || chromeText('noData')
+  }
+
+  /** The empty message the listing itself gives (its answer's, else its metadata's); '' when none. */
+  function ownEmptyMessageOf(loaded, md) {
     const own = loaded && typeof loaded.emptyStateMessage === 'string' ? loaded.emptyStateMessage.trim() : ''
     if (own) return loaded.emptyStateMessage
-    return (md && md.emptyStateMessage) || chromeText('noData')
+    return (md && md.emptyStateMessage) || ''
+  }
+
+  /**
+   * The empty state of the listing for the conditions applied: with a search text or a filter set,
+   * no rows means nothing MATCHES, and the state offers to clear them (its primary action); without
+   * any, the store is empty and it keeps its text. The listing's own message wins in both.
+   */
+  function listingEmptyStateOf(listing, filterValues, searchText) {
+    const l = listing || {}
+    const narrowed = !!listingQueryOf(filterValues, searchText)
+    return {
+      text: narrowed && !l.ownEmptyMessage ? chromeText('nothingMatches') : l.emptyStateMessage || '',
+      action: narrowed ? { label: chromeText('clearSearchAndFilters') } : null,
+    }
   }
 
   /** Projection of the LISTING (Crud component): columns + rows (from the data axis) + search.
@@ -13333,6 +13364,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
       servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
       emptyStateMessage: listingEmptyMessageOf(loaded, md),
+      ownEmptyMessage: ownEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
       defaultSizedColumns: defaultSized,
@@ -48164,6 +48196,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     pickListingPageSize,
     listingSearchSizeOf,
     quickFilterValueOf,
+    listingEmptyStateOf,
     withQuickFilterEdit,
     filterValuesAfterSmartChange,
     allListingFiltersOf,

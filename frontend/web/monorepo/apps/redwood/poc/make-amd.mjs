@@ -483,6 +483,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     pickListingPageSize,
     listingSearchSizeOf,
     quickFilterValueOf,
+    listingEmptyStateOf,
     withQuickFilterEdit,
     filterValuesAfterSmartChange,
     allListingFiltersOf,

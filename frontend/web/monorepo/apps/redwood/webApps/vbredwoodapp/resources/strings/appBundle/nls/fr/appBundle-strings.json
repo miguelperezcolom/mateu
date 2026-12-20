@@ -5,6 +5,8 @@
   "loading": "Chargement",
   "search": "Rechercher…",
   "noData": "Aucune donnée",
+  "nothingMatches": "Rien ne correspond à la recherche ou aux filtres.",
+  "clearSearchAndFilters": "Effacer la recherche et les filtres",
   "treeExpand": "Agrandir",
   "treeCollapse": "Réduire",
   "rangeFrom": "Du",
