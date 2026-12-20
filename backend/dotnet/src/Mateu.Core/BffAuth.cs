@@ -72,7 +72,8 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
 {
     private readonly Func<long> _clock = clock ?? BffAuth.NowMs;
     private readonly object _lock = new();
-    private readonly Dictionary<string, BffPendingLogin> _pending = [];
+    private readonly Dictionary<string, (BffPendingLogin Login, long Started)> _pending = [];
+    private long _started;
     private readonly Dictionary<string, BffSession> _families = [];
     private readonly Dictionary<string, string> _handles = [];
     private readonly Dictionary<string, HashSet<string>> _issued = [];
@@ -86,8 +87,13 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
         lock (_lock)
         {
             var now = _clock();
-            foreach (var k in _pending.Where(e => now - e.Value.CreatedAt > BffAuth.PendingTtlMs).Select(e => e.Key).ToList()) _pending.Remove(k);
-            if (_pending.Count < 10_000) _pending[state] = pending;
+            foreach (var k in _pending.Where(e => now - e.Value.Login.CreatedAt > BffAuth.PendingTtlMs).Select(e => e.Key).ToList()) _pending.Remove(k);
+            // a flood of abandoned logins must not grow the heap without bound — and must not lock
+            // everyone out either: the OLDEST make room. Refusing the new one let anyone who started
+            // 10 000 sign-ins (a plain GET) answer "expired" to every real one for the next ten minutes.
+            _pending.Remove(state);
+            while (_pending.Count >= 10_000) _pending.Remove(_pending.MinBy(e => e.Value.Started).Key);
+            _pending[state] = (pending, ++_started);
         }
     }
 
@@ -96,8 +102,8 @@ public sealed class InMemoryBffSessionStore(Func<long>? clock = null) : IBffSess
     {
         lock (_lock)
         {
-            if (!_pending.Remove(state, out var login)) return null;
-            return _clock() - login.CreatedAt > BffAuth.PendingTtlMs ? null : login;
+            if (!_pending.Remove(state, out var entry)) return null;
+            return _clock() - entry.Login.CreatedAt > BffAuth.PendingTtlMs ? null : entry.Login;
         }
     }
 

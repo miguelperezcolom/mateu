@@ -74,7 +74,15 @@ export class InMemoryBffSessionStore implements BffSessionStore {
   savePending(state: string, login: BffPendingLogin): void {
     const now = this.clock();
     for (const [k, p] of this.pending) if (now - p.createdAt > PENDING_TTL_MS) this.pending.delete(k);
-    if (this.pending.size >= 10_000) return;
+    // a flood of abandoned logins must not grow the heap without bound — and must not lock
+    // everyone out either: the OLDEST make room (a Map keeps the order they started in).
+    // Refusing the new one let anyone who started 10 000 sign-ins (a plain GET) answer "expired"
+    // to every real one for the next ten minutes.
+    this.pending.delete(state);
+    for (const oldest of this.pending.keys()) {
+      if (this.pending.size < 10_000) break;
+      this.pending.delete(oldest);
+    }
     this.pending.set(state, login);
   }
 

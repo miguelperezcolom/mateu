@@ -112,8 +112,14 @@ class InMemoryBffSessionStore:
             now = self._clock()
             for k in [k for k, p in self._pending.items() if now - p.created_at > PENDING_TTL_MS]:
                 del self._pending[k]
-            if len(self._pending) < 10_000:
-                self._pending[state] = pending
+            # a flood of abandoned logins must not grow the heap without bound — and must not
+            # lock everyone out either: the OLDEST make room (a dict keeps the order they started
+            # in). Refusing the new one let anyone who started 10 000 sign-ins (a plain GET)
+            # answer "expired" to every real one for the next ten minutes.
+            self._pending.pop(state, None)
+            while len(self._pending) >= 10_000:
+                del self._pending[next(iter(self._pending))]
+            self._pending[state] = pending
 
     def take_pending(self, state: str) -> BffPendingLogin | None:
         with self._lock:
