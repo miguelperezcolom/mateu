@@ -137,6 +137,41 @@ class UploadEndpointTest {
     }
   }
 
+  /** The share is the TICKET's: another spelling of its signature is the same ticket. */
+  @Test
+  void aTicketsShareIsNotRenewedBySpellingItsSignatureAnotherWay() {
+    UploadTickets.clearUses();
+    var stored = new java.util.concurrent.atomic.AtomicInteger();
+    FileStorage disk =
+        (file, httpRequest) -> {
+          stored.incrementAndGet();
+          return StoredFile.builder().id("f" + stored.get()).name(file.name()).size(1).build();
+        };
+    var endpoint = new UploadEndpoint(() -> List.of(disk));
+    try {
+      var single = UploadTickets.issue("", "photo", 0, "", false, ANONYMOUS);
+      for (int i = 0; i < UploadTickets.SINGLE_FILE_USES; i++) {
+        assertThat(upload(endpoint, single).status()).isEqualTo(200);
+      }
+      assertThat(upload(endpoint, single).status()).isEqualTo(429);
+      var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+      var head = single.substring(0, single.length() - 1);
+      int last = alphabet.indexOf(single.charAt(single.length() - 1));
+      for (int spare = 0; spare < 4; spare++) {
+        var respelled = head + alphabet.charAt((last & ~3) | spare);
+        if (!respelled.equals(single)) {
+          assertThat(upload(endpoint, respelled).status()).as(respelled).isNotEqualTo(200);
+        }
+        assertThat(upload(endpoint, respelled + "=").status())
+            .as(respelled + "=")
+            .isNotEqualTo(200);
+      }
+      assertThat(stored.get()).isEqualTo(UploadTickets.SINGLE_FILE_USES);
+    } finally {
+      UploadTickets.clearUses();
+    }
+  }
+
   private static UploadEndpoint.Answer upload(UploadEndpoint endpoint, String ticket) {
     return endpoint.upload(
         ticket,
