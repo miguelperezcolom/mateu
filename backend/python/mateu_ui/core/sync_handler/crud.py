@@ -31,7 +31,7 @@ from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl.export import ListingExport
 from mateu_ui.uidl.messages import Message, UserFacingException
 
-from .. import action_guard, nested_forms
+from .. import action_enablement, action_guard, nested_forms
 from ..naming import camel_case
 from ..reflection import class_flag, view_fields
 from ..registry import normalize
@@ -39,7 +39,7 @@ from ..export import FORMATS
 from ..mapper.crud import _capable
 from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
 from ._base import MixinBase
-from mateu_ui.uidl import Restorable
+from mateu_ui.uidl import Restorable, UserFacingError
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     DRAWER_HOST_KEY,
@@ -377,6 +377,9 @@ class CrudHandlerMixin(MixinBase):
         fn = action_guard.resolve_row_action(crud_type, (rq.action_id or "")[len("action-on-row-"):])
         if fn is None:
             action_guard.no_such_action(crud_type, rq.action_id)
+        # the selection is the STORED rows it names, for the rule's re-check and for the method alike
+        rq = self._with_stored_selection(crud, element, rq)
+        action_enablement.begin(rq)
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         method = fn.__get__(crud, crud_type)
         result = method(*self._build_bulk_arguments(method, element, rq))
@@ -387,6 +390,65 @@ class CrudHandlerMixin(MixinBase):
         if result is not None:
             return self.map_result(result, rq)
         return self.crud_search(crud, element, rq)
+
+    #: The most rows one bulk action reads again — the bound an export has (Java's StoredSelection).
+    MAX_SELECTED_ROWS = 10_000
+
+    def _with_stored_selection(self, crud, element, rq: RunActionRq) -> RunActionRq:
+        """``rq`` with its selection read again from the crud (Java's StoredSelection). The browser
+        posts the selected rows whole (``crud_selected_items``); the re-check of ``enabled_when``
+        over ``selection`` and the ``list[Row]`` handed to the method both read them, so a row with
+        a real id and values of the caller's choosing satisfied the rule and reached the method as
+        the record. Each row is read again with ``crud.get(id)`` and the stored one takes its place,
+        as the caller may read it (the shape a listing sends). A row the crud does not have is not
+        selected, a row named twice counts once, more than :attr:`MAX_SELECTED_ROWS` are refused
+        before the crud is asked, and any failure of ``get`` stops the action.
+
+        The limit: a crud that cannot find by id (``get`` raises ``NotImplementedError`` — it
+        overrides ``find`` and neither ``fetch`` nor ``get``) keeps the posted rows; its action
+        must use only their ids and load what it acts on."""
+
+        def reread(state):
+            if not isinstance(state, dict):
+                return None
+            posted = state.get("crud_selected_items")
+            if not isinstance(posted, list) or not posted:
+                return None
+            by_id: dict[str, dict] = {}
+            for row in posted:
+                if isinstance(row, dict) and row.get("id") is not None:
+                    by_id.setdefault(str(row["id"]), row)
+            if len(by_id) > self.MAX_SELECTED_ROWS:
+                raise UserFacingError(f"Too many rows selected: at most {self.MAX_SELECTED_ROWS} at a time.")
+            props = self.row_props(element)
+            stored = []
+            for id_, row in by_id.items():
+                try:
+                    found = crud.get(id_)
+                except (ValueError, LookupError):
+                    found = None  # an id this crud rejects is a row it does not have
+                if found is None:
+                    continue
+                wire = self._row_dict(found, props)
+                for key, value in row.items():
+                    # what the client keeps beside the row's own values (its position, its marks)
+                    if isinstance(key, str) and key.startswith("_"):
+                        wire.setdefault(key, value)
+                stored.append(wire)
+            return {**state, "crud_selected_items": stored}
+
+        try:
+            update: dict = {}
+            state = reread(rq.component_state)
+            if state is not None:
+                update["component_state"] = state
+            parameters = rq.parameters if isinstance(rq.parameters, dict) else None
+            initiator = reread(parameters.get("initiatorState")) if parameters else None
+            if initiator is not None:
+                update["parameters"] = {**parameters, "initiatorState": initiator}
+        except NotImplementedError:
+            return rq
+        return rq.model_copy(update=update) if update else rq
 
     def _build_bulk_arguments(self, method, element, rq: RunActionRq) -> list:
         """Fills a bulk method's parameters: a ``list[Row]`` (or bare ``list``) parameter
@@ -562,7 +624,17 @@ class CrudHandlerMixin(MixinBase):
         return entity
 
     def crud_save(self, crud, element, id_, rq: RunActionRq, base_route) -> UIIncrement:
-        entity = self.get_or_new(crud, element, id_) if id_ is not None else self.new_child(element)
+        stored = crud.get(id_) if id_ is not None else None
+        if id_ is not None and stored is None:
+            # a save at a route naming a record that is not stored edits nothing: refused, never
+            # inserted — a crud whose can_create() is False created records this way, and a
+            # forged route wrote a record held only to what an EDIT form locks (Java's
+            # FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
+            raise UserFacingException(RECORD_NO_LONGER_EXISTS)
+        # The edit binds onto a DETACHED copy: an in-memory get() hands out the stored instance
+        # itself, and a refused save (a missing field, a broken constraint) must persist NOTHING —
+        # it used to leave the refused values in the stored record (.NET's CopyOf, update_row here)
+        entity = _detached(stored) if stored is not None else self.new_child(element)
         # Optimistic locking (Version()): an EDITOR save (creates don't check/bump) whose version
         # is older than the stored one is rejected with the reload/overwrite conflict dialog —
         # BEFORE the state binds, so the stored entity is never mutated on a conflict (mirrors
@@ -939,6 +1011,22 @@ def _with_messages_of(refreshed, told):
 
 
 #: What a create answers when its id names a stored record — the same text in Java and .NET.
+def _detached(stored):
+    """A copy of a stored record the request's state can be bound onto without touching the
+    record the store holds — its nested data objects and lists included. A record that cannot be
+    deep-copied (it holds a handle of its store) is copied one level deep."""
+    import copy
+
+    try:
+        return copy.deepcopy(stored)
+    except Exception:  # noqa: BLE001 - a record holding something that does not copy
+        return copy.copy(stored)
+
+
+RECORD_NO_LONGER_EXISTS = (
+    "This record no longer exists. Reload the list to see the current records."
+)
+
 RECORD_ALREADY_EXISTS = (
     "A record with this id already exists. Choose another id, or open the record to edit it."
 )

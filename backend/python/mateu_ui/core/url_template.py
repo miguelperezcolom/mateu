@@ -210,14 +210,31 @@ def client_chosen_origin(template: str | None) -> str | None:
     return None
 
 
+def _authority_open(resolved: str) -> bool:
+    """Whether ``resolved`` — the url as written so far, placeholders substituted — is an absolute
+    url still inside its authority: ``scheme://host`` with no ``/``, ``?`` or ``#`` after it yet."""
+    scheme = resolved.find("://")
+    return scheme >= 0 and not any(c in resolved[scheme + 3 :] for c in "/?#")
+
+
 def interpolate_url(template: str | None, value_of: Callable[[str], str]) -> str:
     """Interpolate ``template`` resolving each ``${expr}`` with ``value_of(expr)`` (already a string;
     unknown → ""), encoding by position. Raises ``ValueError`` when a value is refused."""
     if not template or "${" not in template:
         return template or ""
     origin = _origin_end(template)
+    written: list[str] = []  # the url as resolved so far
+    last_end = 0
 
     def repl(m: re.Match) -> str:
+        nonlocal last_end
+        written.append(template[last_end : m.start()])
+        last_end = m.end()
+        placed = place(m)
+        written.append(placed)
+        return placed
+
+    def place(m: re.Match) -> str:
         expr = m.group(1).strip()
         # ``${encodeURIComponent(x)}`` — how a value had to be written before Mateu encoded it —
         # is encoded ONCE: ``value_of`` answers it already encoded, so it is not encoded again
@@ -230,6 +247,13 @@ def interpolate_url(template: str | None, value_of: Callable[[str], str]) -> str
             if not _SECRET_ORIGIN.fullmatch((inner if inner is not None else expr).strip()):
                 raise ValueError(f"A client state value cannot choose the origin of a URL: {template}")
             return value
+        # a configured base that names a host and no path (`${secret.HOST}${state.x}`,
+        # `${secret.HOST}:${state.port}`): what follows it without a "/" is still the authority,
+        # and path encoding keeps `.evil.example` whole — the client would pick the host
+        if _authority_open("".join(written)) and not _SECRET_ORIGIN.fullmatch(
+            (inner if inner is not None else expr).strip()
+        ):
+            raise ValueError(f"A client state value cannot choose the origin of a URL: {template}")
         before = _ANY_PLACEHOLDER.sub("", template[: m.start()])
         if "?" not in before and "#" not in before and value in (".", ".."):
             raise ValueError(f"A dot segment is not a valid path value: {value}")

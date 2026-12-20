@@ -32,7 +32,7 @@ import { colorSchemeWireValue } from "../core/colorSchemes.js";
 import * as progress from "../core/progress.js";
 import * as observability from "../core/observability.js";
 import * as idempotency from "../core/idempotency.js";
-import { accepts, FILE_NAME_HEADER, fileName as uploadFileName, formatSize, TICKET_HEADER, type Ticket } from "../core/uploads.js";
+import { accepts, storedType, FILE_NAME_HEADER, fileName as uploadFileName, formatSize, TICKET_HEADER, type Ticket } from "../core/uploads.js";
 import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type UploadTarget } from "../uidl/uploads.js";
 import type { ActionAuditListener } from "../uidl/audit.js";
 import { DeliveryQueue, type Delivery } from "../core/progress.js";
@@ -433,8 +433,10 @@ export class MateuHttp {
     if (!Array.isArray(verified)) return verified;
     const [claims, store, ticket] = verified;
     const name = uploadFileName(decodeComponent(header(rq.headers, FILE_NAME_HEADER) ?? ""));
-    const contentType = header(rq.headers, "content-type")?.trim() || "application/octet-stream";
-    if (!accepts(claims.accept, name, contentType)) return this.uploadRefusal(415, "Not accepted", "This type of file is not accepted.");
+    const declaredType = header(rq.headers, "content-type")?.trim() || "application/octet-stream";
+    if (!accepts(claims.accept, name, declaredType)) return this.uploadRefusal(415, "Not accepted", "This type of file is not accepted.");
+    // what the store is told the file is: never a type the field did not check
+    const contentType = storedType(claims.accept, name, declaredType);
     const tooLarge = () => this.uploadRefusal(413, "Too large", `This file is too large (max ${formatSize(claims.maxBytes)}).`);
     const declaredRaw = header(rq.headers, "content-length");
     const declared = declaredRaw && /^\d+$/.test(declaredRaw.trim()) ? Number(declaredRaw) : -1;

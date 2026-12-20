@@ -132,7 +132,10 @@ leaves the item enabled.
 action mode. A false rule answers the interpolated `disabledReason` as an error, or "This action
 is not available." when no reason is given. The server sees `state`, `appState`, `selection` and
 `selectionCount`. A rule that reads `data`/`appData`, or that the server cannot evaluate, is not
-checked there.
+checked there. `state` and `selection` are what the browser posted: the re-check stops a button the
+screen showed disabled, it is not a rule over the stored record. Only an `AutoCrud` /
+`FilteredAutoCrud` listing reads the selected rows again from its store first (see
+[Bulk actions](/ux-patterns/bulk-actions/)). Anywhere else, enforce what must hold in the method.
 
 **Row actions** (`ColumnAction`) take `disabledReason`, `confirm`, `section`, `separatorBefore` and
 `children` (`ColumnAction.submenu("Print", …)`). With more than one, the row shows a ⋮ menu.

@@ -105,7 +105,9 @@ class DecorationMapperMixin(MixinBase):
         out = []
         for f in view_fields(cls):
             hb = f.marker(HeaderBadge)
-            if hb is None:
+            # a field the caller may not read says nothing in the header either: its badge, KPI
+            # and timestamp are its value (Java's PageMetadataExtractor)
+            if hb is None or not self._permitted(f):
                 continue
             value = getattr(instance, f.name, None)
             if f.type is bool:
@@ -133,7 +135,7 @@ class DecorationMapperMixin(MixinBase):
         # hoisted out of the form body (see visible()).
         for f in view_fields(cls):
             marker = f.marker(KpiMarker)
-            if marker is None:
+            if marker is None or not self._permitted(f):
                 continue
             value = getattr(instance, f.name, None)
             out.append(Kpi(title=marker.title, text="" if value is None else str(value)))
@@ -210,6 +212,8 @@ class DecorationMapperMixin(MixinBase):
             marker = f.marker(Timestamp)
             if marker is None:
                 continue
+            if not self._permitted(f):
+                return None
             value = getattr(instance, f.name, None)
             if value is None:
                 return None

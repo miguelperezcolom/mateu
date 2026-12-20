@@ -36,12 +36,13 @@ public class DataMapper {
         targetComponentId,
         null,
         mapItem(data.newState(), 0, httpRequest),
-        transformData(data.data(), httpRequest),
+        transformData(data.data(), componentSupplier, httpRequest),
         null,
         null);
   }
 
-  private static Object transformData(Object data, HttpRequest httpRequest) {
+  private static Object transformData(
+      Object data, Object componentSupplier, HttpRequest httpRequest) {
     if (data == null) {
       return null;
     }
@@ -56,11 +57,113 @@ public class DataMapper {
           newContent.add(mapItem(item, (page.pageNumber() * page.pageSize()) + i, httpRequest));
         }
         var newPage = page.withContent(newContent);
-        newData.put("crud", listingData.withPage(newPage));
+        newData.put(
+            "crud",
+            withoutHiddenSummaries(
+                listingData.withPage(newPage),
+                rowClassOf(componentSupplier, page.content()),
+                httpRequest));
         return newData;
       }
     }
     return data;
+  }
+
+  /** The row class of the listing that answered, else of the first row of the page. */
+  private static Class<?> rowClassOf(Object componentSupplier, List<?> content) {
+    try {
+      if (componentSupplier instanceof io.mateu.uidl.interfaces.Listing<?> listing) {
+        return listing.rowClass();
+      }
+      if (componentSupplier instanceof io.mateu.uidl.interfaces.ReactiveListing<?> listing) {
+        return listing.rowClass();
+      }
+    } catch (RuntimeException e) {
+      // a listing whose row type cannot be read: the rows say it
+    }
+    if (content != null) {
+      for (var row : content) {
+        if (row != null && !(row instanceof Map)) {
+          return row.getClass();
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * {@code listing} without what it says ABOUT a column the caller may not read: that column's
+   * {@code @Aggregate} total (overall and per group), the groups keyed by its values, and the
+   * summary band when it is keyed by it or totals it. The rows leave the column out (mapPojo); its
+   * total, with the search narrowed to one row, was that row's value. This is the one place every
+   * listing's answer goes through — a crud's computed summaries, the groups a hand-written listing
+   * gets synthesized from its page, the totals it computed itself.
+   */
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private static ListingData withoutHiddenSummaries(
+      ListingData listing, Class<?> rowClass, HttpRequest httpRequest) {
+    if (rowClass == null
+        || (isEmpty(listing.aggregates())
+            && isEmpty(listing.groups())
+            && listing.summary() == null)) {
+      return listing;
+    }
+    var hidden = FieldAccess.unreadable(rowClass, httpRequest);
+    if (hidden.isEmpty()) {
+      return listing;
+    }
+    String groupBy = null;
+    var aggregatesAHiddenColumn = false;
+    for (Field field : getAllFields(rowClass)) {
+      if (groupBy == null
+          && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.GroupBy.class)) {
+        groupBy = field.getName();
+      }
+      aggregatesAHiddenColumn |=
+          hidden.contains(field.getName())
+              && MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Aggregate.class);
+    }
+    var out = listing;
+    if (!isEmpty(listing.aggregates())) {
+      out = out.withAggregates(without((Map<String, Object>) listing.aggregates(), hidden));
+    }
+    if (!isEmpty(listing.groups())) {
+      if (groupBy != null && hidden.contains(groupBy)) {
+        out = out.withGroups(List.of());
+      } else {
+        var groups = new ArrayList<io.mateu.uidl.data.GroupSummary>();
+        for (var group : (List<io.mateu.uidl.data.GroupSummary>) listing.groups()) {
+          groups.add(
+              group == null || isEmpty(group.aggregates())
+                  ? group
+                  : new io.mateu.uidl.data.GroupSummary(
+                      group.value(),
+                      group.count(),
+                      without(group.aggregates(), hidden),
+                      group.hiddenActions()));
+        }
+        out = out.withGroups(groups);
+      }
+    }
+    if (listing.summary() != null) {
+      var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass);
+      if (aggregatesAHiddenColumn || (band != null && hidden.contains(band.by()))) {
+        out = out.withSummary(null);
+      }
+    }
+    return out;
+  }
+
+  private static boolean isEmpty(Object value) {
+    return value == null
+        || (value instanceof Map<?, ?> map && map.isEmpty())
+        || (value instanceof Collection<?> collection && collection.isEmpty());
+  }
+
+  private static Map<String, Object> without(Map<String, Object> values, List<String> hidden) {
+    var kept = new java.util.LinkedHashMap<>(values);
+    kept.keySet().removeAll(hidden);
+    return kept;
   }
 
   public static Object mapItem(Object item) {
