@@ -349,14 +349,14 @@ internal static class StepUpGate
         var challenge = StepUpTokens.ReadChallenge(Text(rq.Parameters, "challenge"));
         var caller = BindingOf(ctx).Caller;
         if (challenge is null || challenge.Binding.Caller != caller) return VerifyAnswer(rq, "error", Expired);
-        if (TooManyFailures(caller)) return VerifyAnswer(rq, "error", TooMany);
+        // the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
+        // counted afterwards, every guess sent while another was being checked passed the limit
+        if (Attempt(caller) is not { } attempt) return VerifyAnswer(rq, "error", TooMany);
         var provider = Find(ctx.Providers, challenge.Method);
         var response = Text(rq.Parameters, "response");
         if (provider is null || response is null || response.Length > 1024 || !provider.Verify(response, ctx.Identity))
-        {
-            Fail(caller);
             return VerifyAnswer(rq, "error", Wrong);
-        }
+        Confirmed(caller, attempt);
         MateuLogging.For("Mateu.StepUp").LogInformation("Step-up confirmed for action {ActionId}", challenge.Binding.ActionId);
         return VerifyAnswer(rq, "proof", StepUpTokens.IssueProof(challenge));
     }
@@ -372,24 +372,31 @@ internal static class StepUpGate
     private static string? Text(IReadOnlyDictionary<string, object?>? parameters, string key) =>
         parameters is not null && parameters.TryGetValue(key, out var v) && v?.ToString() is { Length: > 0 } s ? s : null;
 
-    private static bool TooManyFailures(string caller)
+    /// <summary>Counts one attempt of <paramref name="caller"/> — failed until
+    /// <see cref="Confirmed"/> says otherwise — and answers it; null when the caller has no attempt
+    /// left in the window.</summary>
+    private static long? Attempt(string caller)
     {
         var now = StepUpTokens.Now();
         lock (Failures)
         {
-            if (!Failures.TryGetValue(caller, out var times)) return false;
+            if (Failures.Count > 10_000 && !Failures.ContainsKey(caller)) Failures.Clear();
+            if (!Failures.TryGetValue(caller, out var times)) Failures[caller] = times = [];
             times.RemoveAll(t => t < now - WindowSeconds);
-            return times.Count >= MaxFailures;
+            if (times.Count >= MaxFailures) return null;
+            times.Add(now);
+            return now;
         }
     }
 
-    private static void Fail(string caller)
+    /// <summary>The attempt was the right answer: it does not count as a failure.</summary>
+    private static void Confirmed(string caller, long attempt)
     {
         lock (Failures)
         {
-            if (Failures.Count > 10_000) Failures.Clear();
-            if (!Failures.TryGetValue(caller, out var times)) Failures[caller] = times = [];
-            times.Add(StepUpTokens.Now());
+            if (!Failures.TryGetValue(caller, out var times)) return;
+            times.Remove(attempt);
+            if (times.Count == 0) Failures.Remove(caller);
         }
     }
 
