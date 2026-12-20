@@ -43,6 +43,12 @@ public class InvoicesCrud extends AutoCrud<Invoice> {
   `selectionEnabled()` to `false`).
 - The frontend keeps the selected rows in the component state (`crud_selected_items`); the
   framework hydrates them **typed** into any `List<Row>` parameter of the method.
+- **The selection is posted by the browser.** On an `AutoCrud` / `FilteredAutoCrud` the server reads
+  each selected row again from the store by its id (`CrudStore.findById`, one call per row) before
+  it re-checks `enabledWhen` and before it calls the method: the method gets the stored rows, as the
+  caller may read them, and a row the store does not have is left out. A hand-written `Listing`, a
+  `Crud` over an adapter and a store whose `findById` throws `UnsupportedOperationException` have
+  nothing to ask: there the rows are as posted, so use only their ids and load what you act on.
 - By default the button **requires a selection**: clicking it with nothing selected shows a
   notice instead of calling the server. Opt out with
   `@ListToolbarButton(rowsSelectedRequired = false)` for toolbar actions that don't need rows.
