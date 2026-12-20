@@ -569,7 +569,10 @@ class CrudHandlerMixin(MixinBase):
             # forged route wrote a record held only to what an EDIT form locks (Java's
             # FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
             raise UserFacingException(RECORD_NO_LONGER_EXISTS)
-        entity = stored if stored is not None else self.new_child(element)
+        # The edit binds onto a DETACHED copy: an in-memory get() hands out the stored instance
+        # itself, and a refused save (a missing field, a broken constraint) must persist NOTHING —
+        # it used to leave the refused values in the stored record (.NET's CopyOf, update_row here)
+        entity = _detached(stored) if stored is not None else self.new_child(element)
         # Optimistic locking (Version()): an EDITOR save (creates don't check/bump) whose version
         # is older than the stored one is rejected with the reload/overwrite conflict dialog —
         # BEFORE the state binds, so the stored entity is never mutated on a conflict (mirrors
@@ -946,6 +949,18 @@ def _with_messages_of(refreshed, told):
 
 
 #: What a create answers when its id names a stored record — the same text in Java and .NET.
+def _detached(stored):
+    """A copy of a stored record the request's state can be bound onto without touching the
+    record the store holds — its nested data objects and lists included. A record that cannot be
+    deep-copied (it holds a handle of its store) is copied one level deep."""
+    import copy
+
+    try:
+        return copy.deepcopy(stored)
+    except Exception:  # noqa: BLE001 - a record holding something that does not copy
+        return copy.copy(stored)
+
+
 RECORD_NO_LONGER_EXISTS = (
     "This record no longer exists. Reload the list to see the current records."
 )
