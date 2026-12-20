@@ -89,6 +89,7 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
 import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
+import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
 
@@ -532,8 +533,15 @@ export class MateuComponent extends ComponentElement {
                         const timerId = trigger.actionId
                         const existing = this._autoSaveTimers.get(timerId)
                         if (existing !== undefined) clearTimeout(existing)
+                        // The save is of the view the user was typing in. Lit reuses this element
+                        // across a route change, and the timer used to fire on whatever view held
+                        // it by then: the NEXT screen's `save` ran, unasked, with that screen's
+                        // type and state. A form that left the page fires nothing either.
+                        const view = viewKeyOf(serverSideComponent)
                         this._autoSaveTimers.set(timerId, setTimeout(() => {
                             this._autoSaveTimers.delete(timerId)
+                            if (!this.isConnected
+                                || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' } },
                                 bubbles: true,
@@ -1281,7 +1289,11 @@ export class MateuComponent extends ComponentElement {
                         e.stopPropagation()
                         if (trigger.timeoutMillis > 0) {
                             const callbackToken = this.callbackToken
+                            // (a tick of the view that scheduled it only — see the AutoSave timer)
+                            const view = viewKeyOf(serverSideComponent)
                             setTimeout(() => {
+                                if (!this.isConnected
+                                    || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                     detail: {
                                         actionId: trigger.actionId,

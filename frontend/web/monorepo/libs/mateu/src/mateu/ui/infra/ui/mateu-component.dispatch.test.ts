@@ -609,6 +609,32 @@ describe('what the fields tell the component', () => {
         expect(saves[0].detail.componentState.a).toBe('12')
     })
 
+    it('a pending AutoSave never fires on ANOTHER view that took the element over', async () => {
+        // Lit reuses the element across a route change. The debounce timer of the form the user
+        // just left then fired on the next screen: its `save` ran — unasked — with that screen's
+        // type and state.
+        vi.useFakeTimers()
+        const el = await mount(serverSide({ triggers: [{ type: TriggerType.AutoSave, actionId: 'save', debounceMillis: 500 }],
+            actions: [{ id: 'save' }] }))
+        fire(el, 'valueChangedListener', 'value-changed', { fieldId: 'a', value: '1' })
+        el.component = serverSide({ id: 'c2', serverSideType: 'x.Other', route: '/other', actions: [{ id: 'save' }] }) as any
+        el.route = '/other'
+        el.state = { b: 2 }
+        await el.updateComplete
+        vi.advanceTimersByTime(600)
+        expect(sent.filter(e => e.detail.actionId == 'save')).toHaveLength(0)
+    })
+
+    it('…nor after the form left the page', async () => {
+        vi.useFakeTimers()
+        const el = await mount(serverSide({ triggers: [{ type: TriggerType.AutoSave, actionId: 'save', debounceMillis: 500 }],
+            actions: [{ id: 'save' }] }))
+        fire(el, 'valueChangedListener', 'value-changed', { fieldId: 'a', value: '1' })
+        el.remove()
+        vi.advanceTimersByTime(600)
+        expect(pendingActions.isPending('c1::save')).toBe(false)
+    })
+
     it('after a refused submit, the errors follow the typing', async () => {
         const el = await mount(serverSide({ validations: [{ fieldId: 'name', condition: "state['name']", message: 'Required' }] }), { name: '' })
         el.checkValidations()
@@ -680,6 +706,21 @@ describe('triggers', () => {
         el.dispatchEvent(new CustomEvent('backend-call-failed', { detail: { actionId: 'save' } }))
         el.dispatchEvent(new CustomEvent('backend-call-failed', { detail: { actionId: 'other' } }))
         expect(sent.map(e => e.detail.actionId)).toEqual(['refresh', 'later', 'recover'])
+    })
+
+    it('a delayed OnSuccess (a poll) of the previous view does not fire on the view that took the element over', async () => {
+        // two screens that both poll `refresh`: the first one's pending tick ran on the second,
+        // which from then on polled twice as often (each success reschedules itself)
+        vi.useFakeTimers()
+        const poll = { type: TriggerType.OnSuccess, calledActionId: 'refresh', actionId: 'refresh', timeoutMillis: 200 }
+        const el = await mount(serverSide({ triggers: [poll], actions: [{ id: 'refresh' }] }))
+        vi.advanceTimersByTime(0)
+        el.dispatchEvent(new CustomEvent('backend-call-succeeded', { detail: { actionId: 'refresh' } }))
+        el.component = serverSide({ id: 'c2', serverSideType: 'x.Other', triggers: [poll], actions: [{ id: 'refresh' }] }) as any
+        await el.updateComplete
+        sent.length = 0
+        vi.advanceTimersByTime(200)
+        expect(sent.map(e => e.detail.actionId)).toEqual([])
     })
 
     it('OnCustomEvent subscriptions: the document bus, a named source, and the component itself', async () => {
