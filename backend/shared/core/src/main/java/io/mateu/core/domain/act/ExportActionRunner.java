@@ -163,7 +163,10 @@ public class ExportActionRunner implements ActionRunner {
 
   private List<ExportColumn> buildExportColumns(Class<?> rowClass, HttpRequest httpRequest) {
     var columns = new ArrayList<ExportColumn>();
-    for (Field field : rowClass.getDeclaredFields()) {
+    // the fields the listing draws its columns from: every INSTANCE field, inherited ones included
+    // (getDeclaredFields() lost the base class's id and exported the statics as columns)
+    for (Field field :
+        io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(rowClass)) {
       if (MetaAnnotations.isPresent(field, Hidden.class)
           || MetaAnnotations.isPresent(field, HiddenInList.class)
           // the column the listing does not draw for the caller is not in their file either
