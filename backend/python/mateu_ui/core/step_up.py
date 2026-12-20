@@ -434,11 +434,11 @@ def verify(rq: Any) -> UIIncrement:
     ):
         return _verify_answer(rq, "error", WRONG)
     with _lock:  # the right answer: this attempt does not count as a failure
-        times = _failures.get(caller)
-        if times is not None:
-            if now in times:
-                times.remove(now)
-            if not times:
+        failed = _failures.get(caller)
+        if failed is not None:
+            if now in failed:
+                failed.remove(now)
+            if not failed:
                 del _failures[caller]
     log.info("Step-up confirmed for action %s", binding.action_id)
     return _verify_answer(rq, "proof", issue_proof(method, max_age, binding))

@@ -126,8 +126,10 @@ class WizardHandlerMixin(MixinBase):
                 if veto is not None:
                     return self.map_result(veto, rq)
                 step = target
-        elif rq.action_id == "next" and self._required_missing(type_, wizard, step) is not None:
-            return self._required_missing(type_, wizard, step)
+        elif rq.action_id == "next" and (
+            missing := self._required_missing(type_, wizard, step)
+        ) is not None:
+            return missing
         elif rq.action_id == "next" and next_applicable(type_, wizard, step, total) is None:
             return self.map_result(wizard.complete())
         elif rq.action_id == "next":
