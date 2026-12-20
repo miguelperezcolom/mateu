@@ -706,6 +706,8 @@ function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
   return words.every((w) => haystack.includes(w));
 }
 
+const RECORD_NO_LONGER_EXISTS = "This record no longer exists. Reload the list to see the current records.";
+
 export class CrudHandler {
   readonly crudMapper: CrudMapper;
 
@@ -1007,7 +1009,12 @@ export class CrudHandler {
   }
 
   private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string): Promise<Increment> {
-    const entity = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
+    const stored = id !== undefined ? ((await crud.get(id)) as object | null | undefined) : undefined;
+    // a save at a route naming a record that is not stored edits nothing: refused, never inserted —
+    // a crud whose canCreate() is false created records this way (Java's
+    // FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
+    if (id !== undefined && !stored) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+    const entity = stored ?? newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
@@ -1064,7 +1071,7 @@ export class CrudHandler {
     if (caps.editable && aid === "save") {
       const rowId = id ?? this.rowId(rq);
       const editor = rowId !== undefined ? ((await view["edit"]!(rowId)) as object | null) : null;
-      if (!editor) throw new UserFacingException("This record no longer exists. Reload the list to see the current records.");
+      if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit")));
