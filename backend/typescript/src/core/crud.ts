@@ -1014,7 +1014,9 @@ export class CrudHandler {
     // a crud whose canCreate() is false created records this way (Java's
     // FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
     if (id !== undefined && !stored) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
-    const entity = stored ?? newChild(element);
+    // the edit binds onto a DETACHED copy: an in-memory get() hands out the stored instance itself,
+    // and a refused save (a missing field, a broken constraint) must persist NOTHING (.NET's CopyOf)
+    const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
@@ -1132,9 +1134,16 @@ export class CrudHandler {
 function structuredCloneObject<T extends object>(o: T): T {
   const copy = Object.create(Object.getPrototypeOf(o)) as T;
   for (const [k, v] of Object.entries(o)) {
-    (copy as Record<string, unknown>)[k] = v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v) ? structuredCloneObject(v as object) : Array.isArray(v) ? [...v] : v;
+    (copy as Record<string, unknown>)[k] = Array.isArray(v) ? v.map((x) => (isDataObject(x) ? structuredCloneObject(x) : x)) : isDataObject(v) ? structuredCloneObject(v) : v;
   }
   return copy;
+}
+
+/** A nested data object or a row: an object whose state is its own enumerable fields — not a
+ *  Date, a Map, a Set, a buffer… (their state is internal: they are shared, as before). */
+function isDataObject(v: unknown): v is object {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  return !(v instanceof Date || v instanceof Map || v instanceof Set || v instanceof RegExp || v instanceof Promise || ArrayBuffer.isView(v) || v instanceof ArrayBuffer);
 }
 
 /** A row value as it travels: a status chip, a mapped text, or the value (Java's StatusFieldMapper / MappedValueFieldMapper). */
