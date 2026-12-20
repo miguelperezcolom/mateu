@@ -8,7 +8,7 @@ import type { Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { fieldActionsOf, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize } from "./naming.js";
-import { methodsWith, viewFields, type FieldInfo } from "./reflection.js";
+import { methodMarkers, methodsWith, viewFields, type FieldInfo } from "./reflection.js";
 import { typeName } from "./registry.js";
 import type { RunActionRq } from "./request.js";
 import { merge, type Increment, type SyncHandler } from "./sync.js";
@@ -296,6 +296,7 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
     const veto = wizard.beforeStepNavigate(step, steps.total);
     if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
+    handler.ensureMayInvoke(methodMarkers(cls, completion[0]), aid);
     const outcome = await fn.call(wizard, handler.actionRequest(rq));
     if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
     let response = render(steps.total);

@@ -469,6 +469,17 @@ export class SyncHandler {
     return undefined;
   }
 
+  /**
+   * Refuses the call when the caller does not satisfy the method's `@eyesOnly` or
+   * `@disabledUnless` — every path that runs a method the wire names checks it right before
+   * running it (Java's ActionMethods.checkAccess), whatever the client drew.
+   */
+  ensureMayInvoke(markers: Record<string, unknown> | undefined, actionId: string): void {
+    if (!this.mapper.authorized(markers?.["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers?.["disabledUnless"] as AccessGate)) {
+      throw new MateuForbiddenException(`action '${actionId}' denied`);
+    }
+  }
+
   advertisedIds(type: Function, instance: object): Set<string> {
     const ids = new Set<string>();
     for (const f of viewFields(type)) {
@@ -513,9 +524,7 @@ export class SyncHandler {
     }
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(instance)).find((n) => camelCase(n) === actionId) ?? actionId;
     const markers = methodMarkers(type, name) ?? {};
-    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) {
-      throw new MateuForbiddenException(`action '${actionId}' denied`);
-    }
+    this.ensureMayInvoke(markers, actionId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(instance, markers, actionId, rq, grid);
     // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
@@ -541,6 +550,9 @@ export class SyncHandler {
     }
     const fn = method && !method.startsWith("_") ? (target as Record<string, unknown>)[method] : undefined;
     if (typeof fn !== "function") throw new MateuForbiddenException(`no such action '${actionId}' on ${typeName(type)}`);
+    // declared on a field the caller sees — and still the method's own gates (Java resolves it
+    // through ActionMethods.resolve like any other action)
+    this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
     idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
@@ -589,7 +601,7 @@ export class SyncHandler {
     if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId}' on ${typeName(type)}`);
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
     const markers = methodMarkers(nestedType, name) ?? {};
-    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
+    this.ensureMayInvoke(markers, rq.actionId ?? methodId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
     idempotency.checkpoint();
