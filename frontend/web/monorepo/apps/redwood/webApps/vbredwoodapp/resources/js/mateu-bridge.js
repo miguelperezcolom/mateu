@@ -10096,7 +10096,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               return def
             })
           if (rowEditable) {
-            columns.push({ headerText: '', field: '__rowActions', template: 'cellListRowActions', sortable: 'disabled' })
+            // on screen however narrow the page (a phone): past the sideways scroll nobody found Edit
+            columns.push({ headerText: '', field: '__rowActions', template: 'cellListRowActions', sortable: 'disabled', frozenEdge: 'end' })
           }
           // in an editable list, a cell that has no value yet (the line and the total of a
           // just-added room: the server sets them on create) says «—», not a gap

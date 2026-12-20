@@ -192,3 +192,49 @@ describe('mateu-grid bulk bar', () => {
         expect(bar(g).hasAttribute('hidden')).toBe(true)
     })
 })
+
+/** The buttons under an editable grid were bare icons: no text, and add/remove had no name either. */
+describe('mateu-grid editing in a form', () => {
+    afterEach(() => { document.body.innerHTML = ''; document.documentElement.lang = '' })
+
+    const mount = async (field: Record<string, unknown> = {}) => {
+        const g = document.createElement('mateu-grid') as MateuGrid
+        g.id = 'lines'
+        g.field = { fieldId: 'lines', dataType: 'array', stereotype: 'grid', columns: [], formPosition: 'right', ...field } as never
+        g.state = { lines: [{ concept: 'Minibar' }], _show_detail: { lines: true } }
+        g.data = {}
+        const actions: string[] = []
+        g.addEventListener('action-requested', (e) => actions.push((e as CustomEvent).detail.actionId))
+        document.body.appendChild(g)
+        await g.updateComplete
+        const buttons = [...g.shadowRoot!.querySelectorAll<HTMLElement>('vaadin-horizontal-layout > vaadin-button')]
+        return { g, actions, buttons, root: g.shadowRoot! }
+    }
+    const nameOf = (button: HTMLElement) => button.textContent!.trim() || button.getAttribute('aria-label')
+
+    it('says what each button does, add and remove in words', async () => {
+        document.documentElement.lang = 'es'
+        const { buttons, actions } = await mount()
+        expect(buttons.map(nameOf)).toEqual(['Añadir fila', 'Quitar fila', 'Subir', 'Bajar'])
+        expect(buttons.slice(0, 2).map(b => b.textContent!.trim())).toEqual(['Añadir fila', 'Quitar fila'])
+        buttons[0].click(); buttons[1].click()
+        expect(actions).toEqual(['lines_add', 'lines_remove'])
+    })
+
+    it('says it inline too', async () => {
+        const { buttons } = await mount({ inlineEditing: true })
+        expect(buttons.map(b => b.textContent!.trim())).toEqual(['Add row'])
+    })
+
+    it('puts the editor beside the grid only where its own width allows, else below it', async () => {
+        const { g, root } = await mount()
+        const panes = root.querySelector('.panes')!
+        expect([...panes.classList]).toEqual(expect.arrayContaining(['side', 'right']))
+        expect([...panes.children].map(c => c.className)).toEqual(['master', 'detail'])
+        // nothing inline forces the row: the container query decides
+        expect(panes.getAttribute('style') ?? '').not.toContain('flex-direction')
+        const css = String((g.constructor as typeof MateuGrid).styles).replace(/\s+/g, ' ')
+        expect(css).toContain('.panes { display: flex; flex-direction: column')
+        expect(css).toMatch(/@container \(min-width: 40rem\) \{ \.panes\.side \{ flex-direction: row/)
+    })
+})

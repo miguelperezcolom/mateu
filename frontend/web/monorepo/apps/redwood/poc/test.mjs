@@ -3665,6 +3665,7 @@ test('rowedit: la lista modal es EDITABLE — "+" debajo, Editar/Quitar por fila
   assert.equal(grid.addActionId, 'rooms_add')
   assert.ok(!grid.columns.some((c) => c.field === '_select'), 'la columna-botón del wire no se pinta como columna de datos')
   assert.equal(grid.columns[grid.columns.length - 1].template, 'cellListRowActions')
+  assert.equal(grid.columns[grid.columns.length - 1].frozenEdge, 'end', 'the row actions stay on screen on a phone')
   // the list is not a text field of the generic form (an input "Rooms" used to come out under the table)
   assert.ok(!fieldListOf(host.tree, host.state).some((f) => f.fieldId === 'rooms'))
   // a just-added room (no line or total: the server sets them) says «—» in those

@@ -26,6 +26,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   its tile instead of running over the next one. A dashboard that declares no `columns()` nor spans no
   longer squeezes every panel into one row: a leading chart takes a full row and the other panels share
   rows of up to three, as Redwood draws it. Declared columns, spans and `reorderable()` are unchanged.
+- **An editable grid inside a form** (Vaadin): the row editor goes below the grid where the two do not
+  fit side by side (the grid's own width under 40rem: a phone, a drawer); the row's "Edit" column is as
+  wide as its text; the buttons under the grid say "Add row" and "Remove row" instead of a bare + and −
+  with no accessible name. Redwood: the row's edit and remove icons stay on screen when the table
+  scrolls sideways.
 
 ### Fixed — .NET serves definition-only (YAML) pages like Java does
 

@@ -323,21 +323,25 @@ export class MateuGrid extends MetadataDrivenElement {
             // Master + inline detail editor. A plain flex layout instead of vaadin-master-detail-layout:
             // that component renders the slotted detail as an off-screen overlay in the current Vaadin
             // version (the detail form never became visible), so the row's "Edit" appeared to do nothing.
-            // Column by default (detail below the grid); row when @DetailPosition is left/right.
+            // Column by default (detail below the grid); row when @DetailPosition is left/right — and
+            // column again where the two do not fit side by side (a phone, a drawer: the container
+            // query in the styles, so it is the grid's own width that counts).
             const side = this.field?.formPosition
             const horizontal = side === 'left' || side === 'right'
             // The detail container must stay in the DOM even when hidden (applyFragment targets it by
             // id), so we toggle visibility rather than presence.
             return html`
-            <div style="display: flex; flex-direction: ${horizontal ? 'row' : 'column'}; gap: var(--lumo-space-m, 1rem); width: 100%; ${showDetail && this.field?.minHeightWhenDetailVisible ? 'min-height: ' + this.field?.minHeightWhenDetailVisible + ';' : ''}">
-                <div style="${horizontal ? 'flex: 1; min-width: 0;' : 'width: 100%;'}${side === 'left' ? ' order: 2;' : ''}">
+            <div class="master-detail">
+              <div class="panes ${horizontal ? `side ${side}` : ''}" style="${showDetail && this.field?.minHeightWhenDetailVisible ? 'min-height: ' + this.field?.minHeightWhenDetailVisible + ';' : ''}">
+                <div class="master">
                     ${this.renderMaster(items)}
                 </div>
-                <div style="${showDetail ? '' : 'display: none;'}${horizontal ? 'flex: 1; min-width: 0;' : 'width: 100%;'}${side === 'left' ? ' order: 1;' : ''}${this.field?.formStyle ?? ''}">
-                    <div id="container" style="padding: 0 2rem 2rem; background-color: var(--lumo-base-color);">
+                <div class="detail" style="${showDetail ? '' : 'display: none;'}${this.field?.formStyle ?? ''}">
+                    <div id="container">
                         <mateu-component id="${this.field?.fieldId}-container"></mateu-component>
                     </div>
                 </div>
+              </div>
             </div>`
         }
 
@@ -472,21 +476,21 @@ export class MateuGrid extends MetadataDrivenElement {
                     <vaadin-horizontal-layout theme="spacing">
                         <!-- Inline mode: rows are removed with the per-row trash button, so the
                              toolbar only needs the "add" action. -->
-                        <vaadin-button theme="tertiary icon" title="${chromeText('addRow')}" aria-label="${chromeText('addRow')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+                        <vaadin-button theme="tertiary" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_add' },
                             bubbles: true, composed: true
-                        }))}"><vaadin-icon icon="vaadin:plus"></vaadin-icon></vaadin-button>
+                        }))}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>
                     </vaadin-horizontal-layout>
                 `:html`
-                    <vaadin-horizontal-layout theme="spacing">
-                        <vaadin-button theme="tertiary icon" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+                    <vaadin-horizontal-layout theme="wrap">
+                        <vaadin-button theme="tertiary" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_add' },
             bubbles: true, composed: true
-        }))}"><vaadin-icon icon="vaadin:plus"></vaadin-icon></vaadin-button>
-                        <vaadin-button theme="tertiary icon error" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+        }))}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>
+                        <vaadin-button theme="tertiary error" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_remove' },
             bubbles: true, composed: true
-        }))}"><vaadin-icon icon="vaadin:minus"></vaadin-icon></vaadin-button>
+        }))}"><vaadin-icon icon="vaadin:minus" slot="prefix"></vaadin-icon>${chromeText('removeRow')}</vaadin-button>
                         <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_move-up' },
                             bubbles: true, composed: true
@@ -535,6 +539,18 @@ export class MateuGrid extends MetadataDrivenElement {
         vaadin-grid[clickable]::part(hovered-cell) {
             background-color: var(--lumo-primary-color-10pct);
             cursor: pointer;
+        }
+
+        .master-detail { container-type: inline-size; width: 100%; }
+        .panes { display: flex; flex-direction: column; gap: var(--lumo-space-m, 1rem); width: 100%; }
+        .master, .detail { width: 100%; min-width: 0; box-sizing: border-box; }
+        .detail { max-width: 100%; }
+        .detail #container { padding: 0 0 2rem; background-color: var(--lumo-base-color); }
+        @container (min-width: 40rem) {
+            .panes.side { flex-direction: row; }
+            .panes.side > * { flex: 1; width: auto; }
+            .panes.left > .master { order: 2; }
+            .detail #container { padding: 0 2rem 2rem; }
         }
     `
 }
