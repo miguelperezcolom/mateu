@@ -1,3 +1,4 @@
+using System.Text;
 using System.Collections;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -63,23 +64,48 @@ internal static class UrlTemplate
     {
         if (string.IsNullOrEmpty(template) || !template.Contains("${")) return template ?? "";
         var origin = OriginEnd(template);
-        return Placeholder.Replace(template, m =>
+        var written = new StringBuilder(); // the url as resolved so far
+        var lastEnd = 0;
+        string Place(Match m)
         {
             var expr = m.Groups[1].Value.Trim();
             var inner = EncodeCallArgument(expr);
             var value = valueOf(expr) ?? "";
+            var configured = SecretOrigin.IsMatch((inner ?? expr).Trim());
             if (m.Index < origin)
             {
                 // only configuration may choose the host: any other expression reads the client state somehow
-                if (!SecretOrigin.IsMatch((inner ?? expr).Trim()))
+                if (!configured)
                     throw new ArgumentException("A client state value cannot choose the origin of a URL: " + template);
                 return value;
             }
+            // a configured base that names a host and no path (`${secret.HOST}${state.x}`,
+            // `${secret.HOST}:${state.port}`): what follows it without a "/" is still the authority,
+            // and path encoding keeps `.evil.example` whole — the client would pick the host
+            if (!configured && AuthorityOpen(written.ToString()))
+                throw new ArgumentException("A client state value cannot choose the origin of a URL: " + template);
             var before = AnyPlaceholder.Replace(template[..m.Index], "");
             if (!before.Contains('?') && !before.Contains('#') && value is "." or "..")
                 throw new ArgumentException("A dot segment is not a valid path value: " + value);
             return inner is not null ? value : Encode(value);
+        }
+        return Placeholder.Replace(template, m =>
+        {
+            written.Append(template, lastEnd, m.Index - lastEnd);
+            lastEnd = m.Index + m.Length;
+            var placed = Place(m);
+            written.Append(placed);
+            return placed;
         });
+    }
+
+    /// <summary>Whether <paramref name="resolved"/> — the url as written so far, placeholders
+    /// substituted — is an absolute url still inside its authority: <c>scheme://host</c> with no
+    /// <c>/</c>, <c>?</c> or <c>#</c> after it yet.</summary>
+    private static bool AuthorityOpen(string resolved)
+    {
+        var scheme = resolved.IndexOf("://", StringComparison.Ordinal);
+        return scheme >= 0 && resolved.IndexOfAny(['/', '?', '#'], scheme + 3) < 0;
     }
 
     // ── the expressions a source template may use beside a plain path ──────────────────────────

@@ -193,7 +193,10 @@ public interface CrudStore<T extends Identifiable> {
     var haystack =
         (item instanceof SearchableText searchable
                 ? searchable.searchableText()
-                : item.toString() + " " + plainValuesOf(item))
+                // toString() is searched only when no field of the row is restricted: a generated
+                // one (a record's, Lombok's) prints every field, the restricted ones included
+                : (hasRestrictedField(item.getClass()) ? "" : item.toString() + " ")
+                    + plainValuesOf(item))
             .toLowerCase();
     for (String word : searchText.trim().split("\\s+")) {
       if (!haystack.contains(word.toLowerCase())) {
@@ -239,6 +242,25 @@ public interface CrudStore<T extends Identifiable> {
       }
     }
     return out.toString();
+  }
+
+  /**
+   * Whether a row class has a field restricted to some callers ({@code @EyesOnly}). Such a row's
+   * {@code toString()} is not searched: nothing says it leaves the restricted values out, and the
+   * generated ones — a record's, Lombok's {@code @Data}/{@code @Value}/{@code @ToString} — print
+   * every field, which brought the restricted column back into the match the field walk keeps it
+   * out of. The row is still found by every value it shows; one that must also be found by text of
+   * its own implements {@link SearchableText}.
+   */
+  private static boolean hasRestrictedField(Class<?> type) {
+    for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+      for (var f : c.getDeclaredFields()) {
+        if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && isEyesOnly(f)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**
@@ -473,29 +495,66 @@ public interface CrudStore<T extends Identifiable> {
   }
 
   /**
-   * Reads a property by name: record accessor / {@code getX} / {@code isX}, then declared field.
+   * The value of the PROPERTY {@code name} of a row: a field of its class (read through its
+   * accessor — {@code name()}, {@code getName()}, {@code isName()} — when it has one), or the
+   * property of a bean getter with no field behind it ({@code amountWithTax} for {@code
+   * getAmountWithTax()}). Null for anything else.
+   *
+   * <p>The name can come from the client (the field a search sorts by), so it is never taken as a
+   * METHOD name: that ran any public no-arg method of the row class on every row ({@code sort:
+   * archive}), and let {@code getSalary} or {@code Salary} name a column the listing guard had
+   * refused under its own name, {@code salary}.
    */
   private static Object readProperty(Object target, String name) {
-    if (target == null) {
+    if (target == null || name == null || name.isEmpty()) {
       return null;
     }
     Class<?> type = target.getClass();
+    var field = instanceField(type, name);
     String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
-    for (String methodName : new String[] {name, "get" + capitalized, "is" + capitalized}) {
+    String[] accessors;
+    if (field != null) {
+      accessors = new String[] {name, "get" + capitalized, "is" + capitalized};
+    } else {
+      var decapitalized = java.beans.Introspector.decapitalize(name);
+      if (!decapitalized.equals(name) && instanceField(type, decapitalized) != null) {
+        return null; // another spelling of a field: the field's own name is its only name
+      }
+      accessors = new String[] {"get" + capitalized, "is" + capitalized};
+    }
+    for (String methodName : accessors) {
       try {
         var method = type.getMethod(methodName);
+        if (java.lang.reflect.Modifier.isStatic(method.getModifiers())
+            || method.getReturnType() == void.class) {
+          continue;
+        }
         method.setAccessible(true);
         return method.invoke(target);
-      } catch (ReflectiveOperationException ignored) {
+      } catch (ReflectiveOperationException | RuntimeException ignored) {
         // try the next accessor shape
       }
     }
+    if (field != null) {
+      try {
+        field.setAccessible(true);
+        return field.get(target);
+      } catch (ReflectiveOperationException | RuntimeException ignored) {
+        // not readable (module boundary)
+      }
+    }
+    return null;
+  }
+
+  /** The instance field called {@code name} that {@code type} declares or inherits, or null. */
+  private static java.lang.reflect.Field instanceField(Class<?> type, String name) {
     for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
       try {
-        var declaredField = c.getDeclaredField(name);
-        declaredField.setAccessible(true);
-        return declaredField.get(target);
-      } catch (ReflectiveOperationException ignored) {
+        var declared = c.getDeclaredField(name);
+        if (!java.lang.reflect.Modifier.isStatic(declared.getModifiers())) {
+          return declared;
+        }
+      } catch (NoSuchFieldException ignored) {
         // walk up the hierarchy
       }
     }

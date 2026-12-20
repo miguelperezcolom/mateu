@@ -162,8 +162,11 @@ internal sealed partial class SyncHandler
                 ? aggregates
                 : aggregates.Where(a => !hidden.Contains(a.Key)).ToDictionary(a => a.Key, a => a.Value);
         // [Summary]: the band the listing computed itself, else the one of the rows it returned
-        var band = found.GetType().GetProperty("Summary")?.GetValue(found) as ListingSummaryBand
-                   ?? SummaryBands.FromRows(rowType, content);
+        // — neither when it is keyed by, or totals, a column the caller may not read
+        var band = SummaryBands.IsTheCallers(rowType)
+            ? found.GetType().GetProperty("Summary")?.GetValue(found) as ListingSummaryBand
+              ?? SummaryBands.FromRows(rowType, content)
+            : null;
         if (band is not null) extras["summary"] = SummaryBands.ToWire(band);
         if (groups is { Count: > 0 })
             extras["groups"] = groups.Select(g =>
@@ -300,20 +303,48 @@ internal sealed partial class SyncHandler
         foreach (var type in new[] { rowType, filtersType }.Where(t => t is not null).Distinct())
             foreach (var p in ReflectionMapper.EditableProperties(type!))
                 if (!ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())) hidden.Add(Naming.CamelCase(p.Name));
-        if (hidden.Count > 0)
+        // a sort names a column or a PATH into the row (badge.code, what a search backed by a
+        // database sorts by): either way through a property the caller may not read
+        bool Refused(string field) =>
+            hidden.Contains(field) || (rowType is not null && NamesWhatTheCallerMayNotRead(rowType, field));
+        if (hidden.Count > 0 || rowType is not null)
         {
             var sorts = EnumerateSort(state).ToList();
-            if (sorts.Any(s => hidden.Contains(s.field)))
+            if (sorts.Any(s => Refused(s.field)))
             {
-                narrowed["sort"] = JsonSerializer.SerializeToElement(sorts.Where(s => !hidden.Contains(s.field))
+                narrowed["sort"] = JsonSerializer.SerializeToElement(sorts.Where(s => !Refused(s.field))
                     .Select(s => new { field = s.field, direction = s.descending ? "descending" : "ascending" }));
                 changed = true;
             }
+        }
+        if (hidden.Count > 0)
+        {
             foreach (var name in hidden)
                 foreach (var key in new[] { name, name + "_from", name + "_to" })
                     changed |= narrowed.Remove(key);
         }
         return changed ? rq with { ComponentState = narrowed } : rq;
+    }
+
+    /// <summary>Whether a sort field — a column, or a path into the row — goes through or ends in a
+    /// property the caller may not read (Java's ListingQueryGuard.namesWhatTheCallerMayNotRead). A
+    /// segment that names no property ends the walk: there is nothing known to refuse.</summary>
+    internal static bool NamesWhatTheCallerMayNotRead(Type rowType, string path)
+    {
+        var type = rowType;
+        foreach (var segment in path.Split('.'))
+        {
+            var property = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(p => string.Equals(p.Name, segment, StringComparison.OrdinalIgnoreCase));
+            if (property is null) return false;
+            if (!ActionGuard.Authorized(property.Find<EyesOnlyAttribute>())) return true;
+            type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+            if (type != typeof(string)
+                && type.GetInterfaces().Append(type).FirstOrDefault(i =>
+                    i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>)) is { } many)
+                type = many.GetGenericArguments()[0];
+        }
+        return false;
     }
 
     /// <summary>The properties a listing row carries FOR THIS CALLER: an [EyesOnly] property the

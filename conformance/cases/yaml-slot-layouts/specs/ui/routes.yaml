@@ -1,0 +1,7 @@
+# One definition-only page holding every SLOT component (and the layouts Java rewrites), seeded so it
+# is wrapped: its state carries a nested map that must travel as authored.
+routes:
+  - route: slots
+    layout: slots.yaml
+    state:
+      price: {currency: EUR, value: 9.5}

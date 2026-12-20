@@ -23,7 +23,10 @@ export const renderAvatar = (component: ClientSideComponent, state: ComponentSta
 
 export const renderAvatarGroup = (component: ClientSideComponent) => {
     const metadata = component.metadata as AvatarGroup
-    return html`<vaadin-avatar-group max-items-visible="${metadata.maxItemsVisible}"
+    // no limit (absent, or 0 from an older server) sets no attribute: an empty or 0 one is clamped to
+    // the group's minimum, which drew one avatar and "+N"
+    const limit = metadata.maxItemsVisible > 0 ? metadata.maxItemsVisible : nothing
+    return html`<vaadin-avatar-group max-items-visible="${limit}"
                                      .items="${metadata.avatars}"
                                      style="${component.style}" class="${component.cssClasses}"
                                      slot="${component.slot??nothing}">

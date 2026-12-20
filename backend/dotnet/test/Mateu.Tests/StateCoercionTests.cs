@@ -51,6 +51,57 @@ public class StateCoercionTests
         Assert.True(CoercedProducts.LastSaved.Active);
     }
 
+    // Convert.ChangeType read a text-typed number with group separators allowed: "1,5" — one and
+    // a half, typed with a decimal comma — was saved as 15 (on any server culture). Java's
+    // BigDecimal refuses the text, and so do Python and TypeScript: the field keeps its value.
+    [Theory]
+    [InlineData("\"77.5\"", typeof(decimal), "77.5")]
+    [InlineData("\"-0.25\"", typeof(double), "-0.25")]
+    [InlineData("\"1e3\"", typeof(double), "1000")]
+    [InlineData("\" 12 \"", typeof(int), "12")]
+    [InlineData("\"-7\"", typeof(long), "-7")]
+    [InlineData("\"1,5\"", typeof(decimal), null)]
+    [InlineData("\"1,5\"", typeof(double), null)]
+    [InlineData("\"1,234.5\"", typeof(decimal), null)]
+    [InlineData("\"1,000\"", typeof(int), null)]
+    [InlineData("\"(5)\"", typeof(decimal), null)]
+    [InlineData("\"$5\"", typeof(decimal), null)]
+    public void A_text_typed_number_reads_as_JSON_writes_one(string wire, Type target, string? expected)
+    {
+        foreach (var culture in new[] { "en-US", "es-ES" })
+        {
+            var before = System.Globalization.CultureInfo.CurrentCulture;
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+            try
+            {
+                var value = SyncHandler.ConvertValue(Json(wire), target);
+                Assert.Equal(expected, value is null ? null : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
+            }
+            finally
+            {
+                System.Globalization.CultureInfo.CurrentCulture = before;
+            }
+        }
+    }
+
+    public enum Shade { Light, Dark, Mid_Tone }
+
+    // Enum.Parse reads a number (any: "99" for an enum of three) and a comma-separated list OR-ed
+    // together — values the enum does not have. The wire names a member; anything else is refused
+    // (Java's Enum.valueOf, Python's enum lookup) and the field keeps its value.
+    [Theory]
+    [InlineData("\"Dark\"", Shade.Dark)]
+    [InlineData("\"dark\"", Shade.Dark)]
+    [InlineData("\"Mid_Tone\"", Shade.Mid_Tone)]
+    [InlineData("\"99\"", null)]
+    [InlineData("\"1\"", null)]
+    [InlineData("\"-1\"", null)]
+    [InlineData("\"Light,Dark\"", null)]
+    [InlineData("\"Purple\"", null)]
+    [InlineData("1", null)]
+    public void An_enum_binds_by_the_name_of_one_of_its_members(string wire, Shade? expected) =>
+        Assert.Equal(expected, (Shade?)SyncHandler.ConvertValue(Json(wire), typeof(Shade)));
+
     [Theory]
     [InlineData("/coerced-products/new", true)]
     [InlineData("/coerced-products/p1/edit", true)]

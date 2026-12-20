@@ -1,4 +1,4 @@
-import { css, html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing, PropertyValues } from "lit";
 import { customElement, property } from 'lit/decorators.js';
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
@@ -24,6 +24,13 @@ export class MateuChoice extends LitElement {
 
     @property()
     value?: unknown
+
+    /** The remote options of this field were asked for (see render): reset when the field changes. */
+    private remoteOptionsRequested = false
+
+    protected willUpdate(changed: PropertyValues) {
+        if (changed.has('field')) this.remoteOptionsRequested = false
+    }
 
     getNewValue = (optionValue: unknown): unknown => {
         if (this.field?.dataType == 'array') {
@@ -51,7 +58,10 @@ export class MateuChoice extends LitElement {
                 && this.data[this.field.fieldId].content
                 && this.data[this.field.fieldId].totalElements) {
                 options = this.data[this.field.fieldId].content
-            } else {
+            } else if (!this.remoteOptionsRequested) {
+                // once per field, not once per render: an answer with no options (totalElements 0)
+                // is an answer, and asking again on every render — each answer being one — looped
+                this.remoteOptionsRequested = true
                 this.dispatchEvent(new CustomEvent('action-requested', {
                     detail: {
                         actionId: coords.action,

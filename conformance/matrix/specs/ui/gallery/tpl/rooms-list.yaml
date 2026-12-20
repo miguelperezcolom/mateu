@@ -1,0 +1,15 @@
+# The rooms collection shared by tpl-collection-detail (nothing selected) and
+# tpl-collection-detail-selected (a room selected). Rows are static (a data: URL), so every backend
+# serves the same list with no network. A gallery route has no :id, so every row opens the same
+# "selected" page (room 104, seeded through its matrix-state).
+content:
+  - type: Listing
+    searchable: true
+    pageSize: 20
+    rowRoute: tpl-collection-detail-selected
+    rowsSource:
+      url: 'data:application/json,[{"id":1,"number":"101","type":"Single","floor":1,"beds":1,"rate":89,"status":"AVAILABLE","view":"Sea","name":"Single 101"},{"id":2,"number":"102","type":"Double","floor":1,"beds":2,"rate":120,"status":"OCCUPIED","view":"Garden","name":"Double 102"},{"id":3,"number":"103","type":"Junior suite","floor":1,"beds":3,"rate":151,"status":"CLEANING","view":"City","name":"Junior suite 103"},{"id":4,"number":"104","type":"Suite","floor":1,"beds":1,"rate":182,"status":"OUT_OF_ORDER","view":"Pool","name":"Suite 104"},{"id":5,"number":"105","type":"Family","floor":1,"beds":2,"rate":213,"status":"AVAILABLE","view":"Sea","name":"Presidential suite «Sultana» — جناح السلطانة — 苏丹娜套房"},{"id":6,"number":"106","type":"Single","floor":1,"beds":3,"rate":244,"status":"OCCUPIED","view":"Garden","name":"Single 106"},{"id":7,"number":"201","type":"Double","floor":2,"beds":1,"rate":275,"status":"CLEANING","view":"City","name":"Double 201"},{"id":8,"number":"202","type":"Junior suite","floor":2,"beds":2,"rate":306,"status":"OUT_OF_ORDER","view":"Pool","name":"Honeymoonsuitewithprivateterraceandjacuzzioverlookingthebay"},{"id":9,"number":"203","type":"Suite","floor":2,"beds":3,"rate":337,"status":"AVAILABLE","view":"Sea","name":"Suite 203"},{"id":10,"number":"204","type":"Family","floor":2,"beds":1,"rate":368,"status":"OCCUPIED","view":"Garden","name":"Family 204"},{"id":11,"number":"205","type":"Single","floor":2,"beds":2,"rate":99,"status":"CLEANING","view":"City","name":"Single 205"},{"id":12,"number":"206","type":"Double","floor":2,"beds":3,"rate":130,"status":"OUT_OF_ORDER","view":"Pool","name":"Double 206"},{"id":13,"number":"301","type":"Junior suite","floor":3,"beds":1,"rate":161,"status":"AVAILABLE","view":"Sea","name":"Junior suite 301"},{"id":14,"number":"302","type":"Suite","floor":3,"beds":2,"rate":192,"status":"OCCUPIED","view":"Garden","name":"Suite 302"},{"id":15,"number":"303","type":"Family","floor":3,"beds":3,"rate":223,"status":"CLEANING","view":"City","name":"Family 303"},{"id":16,"number":"304","type":"Single","floor":3,"beds":1,"rate":254,"status":"OUT_OF_ORDER","view":"Pool","name":"Single 304"},{"id":17,"number":"305","type":"Double","floor":3,"beds":2,"rate":285,"status":"AVAILABLE","view":"Sea","name":"Double 305"},{"id":18,"number":"306","type":"Junior suite","floor":3,"beds":3,"rate":316,"status":"OCCUPIED","view":"Garden","name":"Junior suite 306"}]'
+    columns:
+      - {type: GridColumn, id: name, label: Room, identifier: true}
+      - {type: GridColumn, id: type, label: Type}
+      - {type: GridColumn, id: status, label: Status, dataType: status}

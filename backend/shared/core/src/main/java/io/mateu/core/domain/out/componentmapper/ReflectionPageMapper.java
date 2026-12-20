@@ -65,7 +65,7 @@ public class ReflectionPageMapper {
         .toc(getToc(instance))
         .peerNav(getPeerNav(instance, httpRequest))
         .switcher(getSwitcher(instance, httpRequest))
-        .timestamp(getTimestamp(instance))
+        .timestamp(getTimestamp(instance, httpRequest))
         .pageWidth(getPageWidth(instance))
         .pageType(PageTypeResolver.resolve(instance))
         .avatar(getAvatar(instance, baseUrl, route, initiatorComponentId, httpRequest))
@@ -81,7 +81,7 @@ public class ReflectionPageMapper {
             io.mateu.core.domain.CrudNavigation.withButtons(
                 instance, httpRequest, getButtons(instance, httpRequest)))
         .fabs(getFabs(instance, httpRequest))
-        .kpis(getKpis(instance))
+        .kpis(getKpis(instance, httpRequest))
         .badges(getBadges(instance, httpRequest))
         .banners(getBanners(instance, httpRequest))
         .header(getHeader(instance, baseUrl, route, initiatorComponentId, httpRequest))
@@ -160,12 +160,12 @@ public class ReflectionPageMapper {
       HttpRequest httpRequest) {
     var subtitle = withHeroChrome ? getSubtitle(instance) : null;
     var overline = withHeroChrome ? getOverline(instance) : null;
-    var timestamp = getTimestamp(instance);
+    var timestamp = getTimestamp(instance, httpRequest);
     var peerNav = getPeerNav(instance, httpRequest);
     var switcher = getSwitcher(instance, httpRequest);
     var avatar = getAvatar(instance, baseUrl, route, initiatorComponentId, httpRequest);
     var badges = getBadges(instance, httpRequest);
-    var kpis = getKpis(instance);
+    var kpis = getKpis(instance, httpRequest);
     var banners = getBanners(instance, httpRequest);
     if (subtitle == null
         && overline == null

@@ -1165,12 +1165,16 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var route = (rq.Route ?? "").Split('?')[0].Trim('/');
         return new ServerSideComponentDto(
             "page_" + System.Text.RegularExpressions.Regex.Replace(route == "" ? "root" : route, "[^A-Za-z0-9_-]", "_"),
-            "", string.IsNullOrEmpty(rq.ConsumedRoute) ? "_empty" : rq.ConsumedRoute!, [layout],
+            // the consumed route echoed: none is "_empty", an EMPTY one (a mounted page's content
+            // load) stays "" (Java's DefaultMateuService)
+            "", rq.ConsumedRoute ?? "_empty", [layout],
             new Dictionary<string, object?>(state ?? new Dictionary<string, object?>()), actions, triggers.ToList(),
             // ComponentTreeSupplier.style()'s default: the page's reading measure
             "max-width:900px;margin: auto;", null, null)
         {
             PageType = pageType,
+            // a message page (sign-in, not found…) spans the viewport (Java's MessagePage template)
+            PageWidth = bare is Form { Template: MessagePage } ? "edgeToEdge" : null,
             Validations = YamlDeclaredActions.Validations(bare),
             ConfirmOnNavigationIfDirty = spec?.ConfirmOnNavigationIfDirty ?? false,
         };
@@ -1279,6 +1283,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary>What an action's result answers (shared by view and nested-object actions).</summary>
     private UIIncrementDto ActionResult(object? result, RunActionRqDto rq)
     {
+        result = Awaited(result);
         // An action returning a routed view (itself, or the model of the view's next state)
         // re-renders it in place — how a multi-state island switches between its states.
         if (IsRoutedViewResult(result)) return Render(result!.GetType(), result, rq);
@@ -1367,9 +1372,34 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary>The base URL the current request came in through (scheme://host/prefix), or null.</summary>
     private static readonly AsyncLocal<string?> RequestBaseUrl = new();
 
+    /// <summary>What an <c>async</c> action answers: a method returning <c>Task</c> /
+    /// <c>Task&lt;T&gt;</c> / <c>ValueTask</c> / <c>ValueTask&lt;T&gt;</c> hands back the task, not
+    /// its answer. It is run to completion here (the handler is synchronous) — unobserved, the
+    /// action answered an empty 200 before it had run, its Message was dropped and its exception
+    /// was never seen by anybody.</summary>
+    internal static object? Awaited(object? result)
+    {
+        if (result is null) return null;
+        var type = result.GetType();
+        if (result is not Task task)
+        {
+            if (result is ValueTask plain) task = plain.AsTask();
+            else if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ValueTask<>))
+                task = (Task)type.GetMethod("AsTask")!.Invoke(result, null)!;
+            else return result;
+        }
+        task.GetAwaiter().GetResult(); // rethrows the action's own exception, unwrapped
+        var answer = task.GetType().GetProperty("Result");
+        // a plain Task is a Task<VoidTaskResult> underneath: it answers nothing
+        return answer is null || answer.PropertyType.Name == "VoidTaskResult" ? null : answer.GetValue(task);
+    }
+
     private static UIIncrementDto MapResult(object? result, RunActionRqDto? rq = null) => result switch
     {
         null => UIIncrementDto.Of(),
+        Task or ValueTask => MapResult(Awaited(result), rq),
+        { } pending when pending.GetType() is { IsGenericType: true } generic
+                         && generic.GetGenericTypeDefinition() == typeof(ValueTask<>) => MapResult(Awaited(pending), rq),
         // A LongTask: streamed by the SSE endpoint, run to the end on the sync leg (ProgressTasks).
         LongTaskRun run => ParkStream(run, rq),
         // A Document is shown or downloaded: a DownloadFile command, the bytes inline when small,

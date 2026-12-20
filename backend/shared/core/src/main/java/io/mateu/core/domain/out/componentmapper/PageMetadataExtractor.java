@@ -227,13 +227,14 @@ final class PageMetadataExtractor {
     }
     // Fields annotated with @BadgeInHeader generate reactive expression-based badges so they
     // update when state changes without needing a full component re-render.
-    var badges = new java.util.ArrayList<Badge>(annotatedHeaderBadges(instance));
+    var badges = new java.util.ArrayList<Badge>(annotatedHeaderBadges(instance, httpRequest));
     // A Status-typed field is never a form field (FormFieldFilter drops it): it is the page's
     // status chip, exactly as on the declarative views (FormViewModel). Before, a plain page
     // dropped it from the body and showed it nowhere. A null Status = no chip.
     getAllFields(instance.getClass()).stream()
         .filter(field -> io.mateu.uidl.data.Status.class.equals(field.getType()))
         .filter(field -> !MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Hidden.class))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
         .filter(
             field ->
                 io.mateu.core.infra.reflection.read.ValueProvider.getValue(field, instance) != null)
@@ -247,11 +248,13 @@ final class PageMetadataExtractor {
     return badges;
   }
 
-  private static List<Badge> annotatedHeaderBadges(Object instance) {
+  private static List<Badge> annotatedHeaderBadges(Object instance, HttpRequest httpRequest) {
     return getAllFields(instance.getClass()).stream()
         .filter(
             field ->
                 MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.BadgeInHeader.class))
+        // bound to the state, which leaves out what the caller may not read: no badge either
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
         .map(
             field -> {
               var ann = MetaAnnotations.find(field, io.mateu.uidl.annotations.BadgeInHeader.class);
@@ -277,8 +280,18 @@ final class PageMetadataExtractor {
   }
 
   static List<KPI> getKpis(Object instance) {
+    return getKpis(instance, null);
+  }
+
+  /**
+   * The page's KPIs for THIS caller. A KPI's text is the field's value, read here and sent in the
+   * page's metadata — not through the state, which leaves out what the caller may not read: the KPI
+   * of an {@code @EyesOnly} field was sent to everybody.
+   */
+  static List<KPI> getKpis(Object instance, HttpRequest httpRequest) {
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.KPI.class))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
         .map(
             field -> {
               field.setAccessible(true);
@@ -349,9 +362,17 @@ final class PageMetadataExtractor {
    * field or its value is null.
    */
   static String getTimestamp(Object instance) {
+    return getTimestamp(instance, null);
+  }
+
+  /** The page's timestamp for THIS caller: a field they may not read gives none (as a KPI). */
+  static String getTimestamp(Object instance, HttpRequest httpRequest) {
     for (var field : getAllFields(instance.getClass())) {
       if (!MetaAnnotations.isPresent(field, Timestamp.class)) {
         continue;
+      }
+      if (!io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+        return null;
       }
       field.setAccessible(true);
       Object value;

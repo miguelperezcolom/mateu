@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import { html, LitElement } from "lit";
 import CarouselLayout from "@mateu/shared/apiClients/dtos/componentmetadata/CarouselLayout";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
@@ -10,7 +11,7 @@ export const renderCarouselLayout = (container: LitElement, component: ClientSid
 
     return html`
         <mateu-carousel
-                id="${component.id}"
+                id="${domIdOf(component.id)}"
                 ?dots="${metadata.dots}"
                 ?nav="${metadata.nav}"
                 ?loop="${metadata.loop}"

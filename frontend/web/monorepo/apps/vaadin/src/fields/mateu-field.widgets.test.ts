@@ -464,6 +464,28 @@ describe('mateu-field: attachments (dataType file)', () => {
     })
 })
 
+describe('mateu-field: the FIRST attachment of an empty file field', () => {
+    it('is recorded: an upload into a field that holds nothing yet (File[] null) writes its one file', async () => {
+        // `state[fieldId].push(...)` on a field with no value threw: the file was uploaded and the
+        // form never knew — the save that followed sent no attachment
+        for (const state of [{}, { f: null }]) {
+            const { root, changes } = await mount({ dataType: 'file' }, state as Record<string, unknown>)
+            const upload = root.querySelector('vaadin-upload') as any
+            fire(upload, 'upload-success', { xhr: { responseText: '7' }, file: { name: 'first.pdf' } })
+            expect(changes.at(-1)).toEqual({ value: [{ id: '7', name: 'first.pdf' }], fieldId: 'f' })
+            document.body.innerHTML = ''
+        }
+    })
+
+    it('does not write into the state it was handed: the new list is a new array', async () => {
+        const held = [{ id: '1', name: 'a.pdf' }]
+        const { root, changes } = await mount({ dataType: 'file' }, { f: held })
+        fire(root.querySelector('vaadin-upload') as any, 'upload-success', { xhr: { responseText: '2' }, file: { name: 'b.pdf' } })
+        expect(held).toEqual([{ id: '1', name: 'a.pdf' }])
+        expect(changes.at(-1)!.value).toEqual([{ id: '1', name: 'a.pdf' }, { id: '2', name: 'b.pdf' }])
+    })
+})
+
 describe('mateu-field: read-only values', () => {
     it('a read-only value reads as plain text: the option label, the lookup label, or a dash', async () => {
         const option = await mount({ readOnly: true, options: [{ value: 'r1', label: 'Requisition 204' }] }, { f: 'r1' })

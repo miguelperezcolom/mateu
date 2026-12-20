@@ -120,7 +120,9 @@ The flow, all of it run by the web client without code of yours:
    and the old handle stops working.
 3. **Reuse detection** — a handle presented after it was rotated (past a grace window of a few
    seconds, for two tabs refreshing at once) means someone kept a copy: the server revokes the
-   whole session — the current handle too — and the user signs in again.
+   whole session — the current handle too — and the user signs in again. The default store
+   remembers every handle a session has had, to tell a reuse at any time; a session refreshed more
+   than 10 000 times is revoked the same way.
 4. **Sign out** — `POST <prefix>/mateu/auth/bff/logout` ends the server session, clears the cookie
    and returns the identity provider's end-session URL, which the page follows.
 

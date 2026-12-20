@@ -40,6 +40,7 @@ from ._base import MixinBase
 from .crud import _messages_only, _with_messages_of
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
+    _whole,
     RunActionRq,
     SAVED_IN_DRAWER_EVENT,
 )
@@ -376,8 +377,8 @@ class ListingHandlerMixin(MixinBase):
             search_text=search_text,
             filters=filters,
             pageable=Pageable(
-                page=int(state.get("page", 0) or 0),
-                size=int(state.get("size", 10) or 10),
+                page=_whole(state.get("page"), 0),
+                size=_whole(state.get("size"), 10),
                 sort=sort,
             ),
         )

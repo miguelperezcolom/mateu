@@ -1,0 +1,12 @@
+# matrix-group: Page templates
+# matrix-task: tpl-not-found-back
+# Not found (ux-patterns/not-found.md): the page shown in place of a record or route that does not
+# exist — an icon, a heading, a short explanation and a way back (backRoute/backLabel). Also open
+# /gallery/tpl-does-not-exist to see the framework's own not-found for an unknown route.
+type: NotFound
+title: Not found
+message: >-
+  Booking BK-99999 does not exist. It may have been cancelled and archived, or the link is mistyped. Search the reservations by the
+  guest's name instead — الحجز غير موجود — 找不到预订.
+backRoute: tpl-listing
+backLabel: Back to reservations

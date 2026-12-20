@@ -6,6 +6,9 @@ symbolic links are followed."""
 
 from __future__ import annotations
 
+
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
+
 import os
 import re
 from pathlib import Path
@@ -88,7 +91,7 @@ def agent_refusal(kind: str | None, text: str | None) -> str | None:
     import yaml
 
     try:
-        tree = yaml.safe_load(text or "")
+        tree = _yaml_safe_load(text or "")
     except Exception:  # noqa: BLE001 - not YAML: the validation report already says so
         return None
     if _carries_a_request(tree, set()):

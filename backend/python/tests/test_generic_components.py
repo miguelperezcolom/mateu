@@ -1,7 +1,7 @@
 """The generic fluent building blocks ported from Java (M-A5): Element, Tooltip, ConfirmDialog,
 Details, SplitLayout, Breadcrumbs, Icon and Notification. The full wire shape is pinned by the
 ``generic-components`` conformance case; these tests pin the defaults and the ids Java's mappers
-give them (ConfirmDialog "Save" / "true", "fieldId", the Element's own id or a stable hash)."""
+give them (ConfirmDialog "OK" / "true", "fieldId", the Element's own id or a stable hash)."""
 
 import sys
 from pathlib import Path
@@ -19,7 +19,7 @@ def mapped(component) -> dict:
 
 def test_a_confirm_dialog_defaults_its_confirm_text_and_opened_condition():
     dto = mapped(fluent.ConfirmDialog(header="Sure?"))
-    assert dto["metadata"]["confirmText"] == "Save"
+    assert dto["metadata"]["confirmText"] == "OK"  # neutral, not "Save"
     assert dto["metadata"]["openedCondition"] == "true"
     assert dto["children"] == []  # a header-only dialog has no content child
     assert dto["id"] == "fieldId"

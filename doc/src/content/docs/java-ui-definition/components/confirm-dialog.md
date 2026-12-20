@@ -31,7 +31,7 @@ ConfirmDialog.builder()
 | `canCancel` | boolean | false | Shows a Cancel button |
 | `canReject` | boolean | false | Shows a Reject button |
 | `rejectText` | String | — | Label for the Reject button |
-| `confirmText` | String | — | Label for the Confirm button |
+| `confirmText` | String | `"OK"` | Label for the Confirm button |
 | `openedCondition` | String | `"true"` | Expression over the state controlling visibility (open when absent) |
 | `confirmActionId` | String | — | Action fired when the user confirms |
 | `rejectActionId` | String | — | Action fired when the user rejects |

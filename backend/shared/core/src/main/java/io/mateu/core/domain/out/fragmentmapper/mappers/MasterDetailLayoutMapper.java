@@ -6,6 +6,7 @@ import io.mateu.dtos.ClientSideComponentDto;
 import io.mateu.dtos.ComponentDto;
 import io.mateu.dtos.MasterDetailLayoutDto;
 import io.mateu.dtos.OrientationDto;
+import io.mateu.dtos.SplitLayoutVariantDto;
 import io.mateu.uidl.data.MasterDetailLayout;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.ArrayList;
@@ -24,6 +25,10 @@ public class MasterDetailLayoutMapper {
             .orientation(
                 masterDetailLayout.orientation() != null
                     ? OrientationDto.valueOf(masterDetailLayout.orientation().name())
+                    : null)
+            .variant(
+                masterDetailLayout.variant() != null
+                    ? SplitLayoutVariantDto.valueOf(masterDetailLayout.variant().name())
                     : null)
             .build();
     var children = new ArrayList<ComponentDto>();

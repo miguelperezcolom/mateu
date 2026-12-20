@@ -86,6 +86,33 @@ public sealed record FormField : ComponentBase
     /// <summary>The HTML autocomplete token naming the input's purpose (WCAG 1.3.5): "email",
     /// "given-name", "tel"… (Mirrors io.mateu.uidl.data.FormField.autocomplete.)</summary>
     public string? Autocomplete { get; init; }
+
+    /// <summary>The columns of the form grid the field spans; 0 = one.</summary>
+    public int Colspan { get; init; }
+    /// <summary>A number field shows its +/- buttons.</summary>
+    public bool StepButtonsVisible { get; init; }
+    /// <summary>Attributes of the control (a multilingual field's <c>languages</c>…).</summary>
+    public IReadOnlyDictionary<string, string>? Attributes { get; init; }
+    /// <summary>A link drawn with the field.</summary>
+    public FieldLink? Link { get; init; }
+    /// <summary>Buttons drawn with the field, each running its action.</summary>
+    public IReadOnlyList<FieldButton>? FieldActions { get; init; }
+    /// <summary>The columns of a grid field.</summary>
+    public IReadOnlyList<GridColumn>? Columns { get; init; }
+}
+
+/// <summary>A link drawn with a <see cref="FormField"/> (Java's NavLink).</summary>
+public sealed record FieldLink(string Href)
+{
+    public string? Icon { get; init; }
+    public string? Title { get; init; }
+    public string? Target { get; init; }
+}
+
+/// <summary>A button drawn with a <see cref="FormField"/> (Java's FieldAction).</summary>
+public sealed record FieldButton(string ActionId, string Label)
+{
+    public string? Icon { get; init; }
 }
 
 // ── Dashboards ─────────────────────────────────────────────────────────────────
@@ -1259,6 +1286,10 @@ public sealed record Text(string Content) : ComponentBase
     public bool NoMargins { get; init; }
     /// <summary>The HTML container element (div, p, h1…h6, span); null → div.</summary>
     public string? Container { get; init; }
+    /// <summary>Style variants of the text (Java's Text.variants).</summary>
+    public IReadOnlyList<string>? Variants { get; init; }
+    /// <summary>HTML attributes set on the text's element (Java's Text.attributes).</summary>
+    public IReadOnlyDictionary<string, string>? Attributes { get; init; }
 }
 
 /// <summary>A horizontal divider line (&lt;hr&gt;) separating contents inside a section, form or
@@ -1418,6 +1449,13 @@ public sealed record Button(string Label, string ActionId) : ComponentBase, IAct
     /// <see cref="Primary"/>'s choice.</summary>
     public string? ButtonStyle { get; init; }
 
+    /// <summary>The icon drawn before / after the label (e.g. <c>vaadin:cog</c>).</summary>
+    public string? IconOnLeft { get; init; }
+    public string? IconOnRight { get; init; }
+
+    /// <summary>The button's colour (normal | success | error | contrast); null = normal.</summary>
+    public string? Color { get; init; }
+
     /// <summary>Extra parameters merged into the dispatched action request (e.g. the conflict
     /// dialog's <c>_forceOverwrite</c>).</summary>
     public IReadOnlyDictionary<string, object?>? Parameters { get; init; }
@@ -1510,6 +1548,10 @@ public sealed record ListingColumn(string Id, string Label)
     /// <summary>The action a click on the cell runs with the row (e.g. <c>view</c>: the row
     /// opens); null = a plain cell.</summary>
     public string? ActionId { get; init; }
+    /// <summary>The column stays in view while the rows scroll sideways.</summary>
+    public bool Frozen { get; init; }
+    /// <summary>The text each value is shown as.</summary>
+    public IReadOnlyDictionary<string, string>? ValueLabels { get; init; }
 }
 
 /// <summary>A listing authored as DATA (Java's fluent <c>Listing</c>, YAML <c>type: Listing</c>):
@@ -1614,6 +1656,17 @@ public sealed record Card : ComponentBase
 {
     public string? Title { get; init; }
     public IComponent? Content { get; init; }
+    /// <summary>A component drawn as the title (Java's Card.title, a component); wins over
+    /// <see cref="Title"/>, which travels as a Text.</summary>
+    public IComponent? TitleContent { get; init; }
+    public IComponent? Subtitle { get; init; }
+    public IComponent? Media { get; init; }
+    public IComponent? Header { get; init; }
+    public IComponent? HeaderPrefix { get; init; }
+    public IComponent? HeaderSuffix { get; init; }
+    public IComponent? Footer { get; init; }
+    /// <summary>outlined | elevated | stretchMedia | coverMedia | horizontal…; null = outlined.</summary>
+    public IReadOnlyList<string>? Variants { get; init; }
 }
 
 /// <summary>Lays its children out horizontally.</summary>
@@ -1621,6 +1674,18 @@ public sealed record HorizontalLayout : ComponentBase
 {
     public bool Spacing { get; init; } = true;
     public IReadOnlyList<IComponent> Content { get; init; } = [];
+    public bool Padding { get; init; }
+    public bool Margin { get; init; }
+    /// <summary>xs | s | m | l | xl.</summary>
+    public string? SpacingVariant { get; init; }
+    /// <summary>START | CENTER | END | BETWEEN | AROUND | EVENLY.</summary>
+    public string? Justification { get; init; }
+    /// <summary>START | CENTER | END | STRETCH | BASELINE.</summary>
+    public string? VerticalAlignment { get; init; }
+    public bool Wrap { get; init; }
+    public bool FullWidth { get; init; }
+    /// <summary>Each child's flex-grow, in order (added to the child's style, as Java's mapper does).</summary>
+    public IReadOnlyList<int>? FlexGrows { get; init; }
 }
 
 /// <summary>Lays its children out vertically.</summary>
@@ -1628,6 +1693,18 @@ public sealed record VerticalLayout : ComponentBase
 {
     public bool Spacing { get; init; }
     public IReadOnlyList<IComponent> Content { get; init; } = [];
+    public bool Padding { get; init; }
+    public bool Margin { get; init; }
+    /// <summary>xs | s | m | l | xl.</summary>
+    public string? SpacingVariant { get; init; }
+    /// <summary>START | CENTER | END | BETWEEN | AROUND | EVENLY.</summary>
+    public string? Justification { get; init; }
+    /// <summary>START | CENTER | END | STRETCH | BASELINE.</summary>
+    public string? HorizontalAlignment { get; init; }
+    public bool Wrap { get; init; }
+    public bool FullWidth { get; init; }
+    /// <summary>Each child's flex-grow, in order (added to the child's style, as Java's mapper does).</summary>
+    public IReadOnlyList<int>? FlexGrows { get; init; }
 }
 
 /// <summary>A responsive form grid of its content (fields, texts…), up to <see cref="MaxColumns"/>
@@ -1637,11 +1714,26 @@ public sealed record FormLayout : ComponentBase
 {
     public int MaxColumns { get; init; }
     public IReadOnlyList<IComponent> Content { get; init; } = [];
+    public bool AutoResponsive { get; init; }
+    public bool LabelsAside { get; init; }
+    public string? ColumnWidth { get; init; }
+    public bool ExpandColumns { get; init; }
+    public bool ExpandFields { get; init; }
+    public string? ItemLabelWidth { get; init; }
+    public string? ColumnSpacing { get; init; }
+    public string? ItemRowSpacing { get; init; }
+    public string? ItemLabelSpacing { get; init; }
 }
 
 /// <summary>One tab of a <see cref="TabLayout"/>.</summary>
 public sealed record TabPanel(string Label, IComponent Content)
 {
+    /// <summary>A count shown on the tab.</summary>
+    public string? Badge { get; init; }
+    /// <summary>The tab's panel is drawn when first opened.</summary>
+    public bool Lazy { get; init; }
+    /// <summary>The keyboard shortcut that opens the tab (e.g. <c>alt+1</c>).</summary>
+    public string? Shortcut { get; init; }
     /// <summary>When true this tab is the one selected when the strip first renders (instead of the
     /// default first tab). If several tabs set it, the first one wins.</summary>
     public bool Active { get; init; }
@@ -1663,6 +1755,45 @@ public sealed record TabLayout : ComponentBase
     /// <summary>Whether renderers may swap the concrete widget (e.g. degrade tabs to an accordion
     /// on narrow viewports) as long as the disclosure semantics are preserved.</summary>
     public bool Adaptable { get; init; }
+
+    /// <summary>horizontal | vertical; null = the renderer's.</summary>
+    public string? Orientation { get; init; }
+    /// <summary>The tab strip's look (minimal, equalWidth, bordered…); null = the default.</summary>
+    public string? Variant { get; init; }
+}
+
+/// <summary>Collapsible panels, one open at a time unless the variant says otherwise. (C# analogue
+/// of io.mateu.uidl.data.AccordionLayout.)</summary>
+public sealed record AccordionLayout : ComponentBase
+{
+    public IReadOnlyList<AccordionPanel> Panels { get; init; } = [];
+    /// <summary>filled | reverse | small…; null = the default.</summary>
+    public string? Variant { get; init; }
+}
+
+/// <summary>One panel of an <see cref="AccordionLayout"/>: a label over its content.</summary>
+public sealed record AccordionPanel : ComponentBase
+{
+    public string Label { get; init; } = "";
+    public bool Active { get; init; }
+    public bool Disabled { get; init; }
+    public IComponent? Content { get; init; }
+}
+
+/// <summary>A titled section of a form, laying out its content. (C# analogue of
+/// io.mateu.uidl.data.FormSection.)</summary>
+public sealed record FormSection : ComponentBase
+{
+    public string? Title { get; init; }
+    public IReadOnlyList<IComponent> Content { get; init; } = [];
+}
+
+/// <summary>A plain container: a text <see cref="Content"/> and/or <see cref="Children"/>. (C#
+/// analogue of io.mateu.uidl.data.Div.)</summary>
+public sealed record Div : ComponentBase
+{
+    public string? Content { get; init; }
+    public IReadOnlyList<IComponent> Children { get; init; } = [];
 }
 
 // ── Federation ─────────────────────────────────────────────────────────────────
@@ -1931,6 +2062,12 @@ public sealed record Form : ComponentBase
     /// <summary>The design-system page template this page FILLS (YAML <c>template:</c>); null = a
     /// free page, its content as written. See <see cref="IFormTemplate"/>. Experimental (since 3.0).</summary>
     public IFormTemplate? Template { get; init; }
+
+    /// <summary>Components between the title and the content / after the content.</summary>
+    public IReadOnlyList<IComponent> Header { get; init; } = [];
+    public IReadOnlyList<IComponent> Footer { get; init; } = [];
+    /// <summary>A picture (an <see cref="Avatar"/>…) drawn beside the title, 4rem square.</summary>
+    public IComponent? Avatar { get; init; }
 }
 
 // ── Generic building blocks ported from Java (M-A5) ─────────────────────────────
@@ -1957,7 +2094,7 @@ public sealed record Tooltip(string Text) : ComponentBase
 }
 
 /// <summary>A confirmation dialog: <see cref="Header"/> over optional <see cref="Content"/>, a
-/// confirm button (<see cref="ConfirmText"/>, default "Save") running <see cref="ConfirmActionId"/>
+/// confirm button (<see cref="ConfirmText"/>, default "OK") running <see cref="ConfirmActionId"/>
 /// and, when enabled, reject/cancel buttons running their own actions. Shown while
 /// <see cref="OpenedCondition"/> (a client expression, default "true") holds. (C# analogue of
 /// io.mateu.uidl.data.ConfirmDialog.)</summary>

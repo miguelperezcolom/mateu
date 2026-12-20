@@ -3671,7 +3671,13 @@ class WireConformanceTest {
           "yaml-field-types",
           "yaml-template",
           "yaml-eyes-only",
-          "yaml-environment");
+          "yaml-environment",
+          // definition-only pages: the ports' YAML parity (the conformance matrix's wire diff)
+          "yaml-layout-attributes",
+          "yaml-display-components",
+          "yaml-form-field-attributes",
+          "yaml-menus-buttons",
+          "yaml-slot-layouts");
 
   static TestMateu mateu;
 

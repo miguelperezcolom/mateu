@@ -1,0 +1,85 @@
+# matrix-group: Layouts
+# MasterDetailLayout: horizontal/vertical, small/minimal variants, master list + detail form, empty sides, long texts, many master items.
+type: Form
+title: Master-detail layout
+content:
+  - {type: Text, text: "Default (horizontal): list master, form detail", container: h3}
+  - type: MasterDetailLayout
+    style: "height: 16rem;"
+    master:
+      type: VerticalLayout
+      content: [{type: Text, text: Ada Lovelace}, {type: Text, text: Grace Hopper}, {type: Text, text: Alan Turing}]
+    detail:
+      type: FormLayout
+      content:
+        - {type: FormField, id: mdName, label: Name}
+        - {type: FormField, id: mdEmail, label: Email}
+  - {type: Text, text: "orientation: vertical", container: h3}
+  - type: MasterDetailLayout
+    orientation: vertical
+    style: "height: 16rem;"
+    master: {type: Text, text: Master on top}
+    detail: {type: Text, text: Detail below}
+  - {type: Text, text: "variant: small", container: h3}
+  - type: MasterDetailLayout
+    variant: small
+    style: "height: 8rem;"
+    master: {type: Text, text: Small master}
+    detail: {type: Text, text: Small detail}
+  - {type: Text, text: "variant: minimal", container: h3}
+  - type: MasterDetailLayout
+    variant: minimal
+    style: "height: 8rem;"
+    master: {type: Text, text: Minimal master}
+    detail: {type: Text, text: Minimal detail}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: MasterDetailLayout, style: "height: 6rem;", master: {type: Text, text: Master with no detail}}
+  - {type: MasterDetailLayout, style: "height: 6rem;", detail: {type: Text, text: Detail with no master}}
+  - {type: MasterDetailLayout, style: "height: 6rem;"}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: MasterDetailLayout
+    style: "height: 12rem;"
+    master:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+        - {type: Text, text: "مرحبا بالعالم"}
+        - {type: Text, text: "中文名字"}
+    detail: {type: Text, text: "A deliberately long sentence in the detail side that keeps going well past its width so it must wrap. هذا نص عربي طويل. 这是一个用于测试中文换行的较长句子。"}
+  - {type: Text, text: "Many master items (30)", container: h3}
+  - type: MasterDetailLayout
+    style: "height: 14rem;"
+    master:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: Row 01}
+        - {type: Text, text: Row 02}
+        - {type: Text, text: Row 03}
+        - {type: Text, text: Row 04}
+        - {type: Text, text: Row 05}
+        - {type: Text, text: Row 06}
+        - {type: Text, text: Row 07}
+        - {type: Text, text: Row 08}
+        - {type: Text, text: Row 09}
+        - {type: Text, text: Row 10}
+        - {type: Text, text: Row 11}
+        - {type: Text, text: Row 12}
+        - {type: Text, text: Row 13}
+        - {type: Text, text: Row 14}
+        - {type: Text, text: Row 15}
+        - {type: Text, text: Row 16}
+        - {type: Text, text: Row 17}
+        - {type: Text, text: Row 18}
+        - {type: Text, text: Row 19}
+        - {type: Text, text: Row 20}
+        - {type: Text, text: Row 21}
+        - {type: Text, text: Row 22}
+        - {type: Text, text: Row 23}
+        - {type: Text, text: Row 24}
+        - {type: Text, text: Row 25}
+        - {type: Text, text: Row 26}
+        - {type: Text, text: Row 27}
+        - {type: Text, text: Row 28}
+        - {type: Text, text: Row 29}
+        - {type: Text, text: Row 30}
+    detail: {type: Text, text: Detail next to a long master list (master should scroll, not grow the page)}

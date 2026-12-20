@@ -1,14 +1,41 @@
 // Node's own http server: `createServer(createMateuRequestListener(mateu)).listen(8080)`.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { isStreamedBody, isUploadPath, type MateuHttp, type MateuHttpRequest, type MateuHttpResponse } from "../http/server.js";
-import type { AdapterOptions } from "./common.js";
+import { DEFAULT_MAX_BODY_BYTES, type AdapterOptions } from "./common.js";
 
 export type { AdapterOptions, IdentityResolver } from "./common.js";
+export { DEFAULT_MAX_BODY_BYTES } from "./common.js";
 
-export async function readBody(req: IncomingMessage): Promise<Buffer> {
+/** A request body past the adapter's limit (`maxBodyBytes`). */
+export class BodyTooLarge extends Error {
+  constructor(readonly limit: number) {
+    super(`The request body is larger than ${limit} bytes`);
+  }
+}
+
+/** The whole body, read up to `limit` bytes: a declared length past it is refused before a byte is
+ *  read, an undeclared one as soon as it passes — a body was read to its end whatever its size, so
+ *  one request could hold as much memory as its sender cared to send. */
+export async function readBody(req: IncomingMessage, limit: number = DEFAULT_MAX_BODY_BYTES): Promise<Buffer> {
+  const declared = Number(req.headers["content-length"]);
+  if (Number.isFinite(declared) && declared > limit) throw new BodyTooLarge(limit);
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer));
+  let received = 0;
+  for await (const chunk of req) {
+    const bytes = typeof chunk === "string" ? Buffer.from(chunk) : (chunk as Buffer);
+    received += bytes.length;
+    if (received > limit) throw new BodyTooLarge(limit);
+    chunks.push(bytes);
+  }
   return Buffer.concat(chunks);
+}
+
+/** 413, and the connection closed: the rest of the body is not read. */
+export function refuseTooLarge(res: ServerResponse): void {
+  res.statusCode = 413;
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Connection", "close");
+  res.end(JSON.stringify({ error: "Too large", message: "The request is too large." }));
 }
 
 export async function writeResponse(res: ServerResponse, out: MateuHttpResponse): Promise<void> {
@@ -57,13 +84,14 @@ export function createMateuRequestListener(mateu: MateuHttp, options: AdapterOpt
   return async (req: IncomingMessage, res: ServerResponse, next?: () => void): Promise<void> => {
     try {
       // an upload's bytes are streamed into the store, never read whole first
-      const body = req.method === "POST" ? (isUploadPath(req.url) ? req : await readBody(req)) : undefined;
+      const body = req.method === "POST" ? (isUploadPath(req.url) ? req : await readBody(req, options.maxBodyBytes)) : undefined;
       const rq = toMateuRequest(req, body);
       rq.principal = options.identity ? ((await options.identity(req)) ?? null) : null;
       const out = await mateu.handle(rq);
       if (out.status === 404 && next) return next();
       await writeResponse(res, out);
     } catch (error) {
+      if (error instanceof BodyTooLarge) return refuseTooLarge(res);
       res.statusCode = 500;
       res.end();
       mateu.logger.error("Unexpected failure answering a request", error);

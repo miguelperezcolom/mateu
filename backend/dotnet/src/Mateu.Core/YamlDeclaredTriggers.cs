@@ -67,7 +67,7 @@ internal static class YamlDeclaredTriggers
     };
 
     private static string? Str(IDictionary<object, object> map, string key) =>
-        map.TryGetValue(key, out var v) ? v?.ToString() : null;
+        map.TryGetValue(key, out var v) ? YamlComponentBuilder.Scalar(v) : null;
 
     private static int Int(IDictionary<object, object> map, string key) =>
         int.TryParse(Str(map, key), out var i) ? i : 0;

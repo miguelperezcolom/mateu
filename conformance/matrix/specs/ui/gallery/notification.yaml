@@ -1,0 +1,20 @@
+# matrix-group: Overlays
+# Notification: placed in a page it shows as soon as the page renders. Title + text, title only,
+# text only, empty, in the form header (documented use), long texts, styled.
+# Check: every notification is visible, none overlaps another unreadably, none hides the page
+# content permanently.
+type: Form
+title: Notification
+header:
+  - {type: Notification, title: Draft, text: "This record has unsaved changes (a Notification in the form header)."}
+content:
+  - {type: Text, text: "Notifications in the content", container: h3}
+  - {type: Text, text: "Each Notification below is part of this page's content."}
+  - {type: Notification, title: Saved, text: "The booking was saved."}
+  - {type: Notification, title: Title only}
+  - {type: Notification, text: "Text only, no title."}
+  - {type: Notification}
+  - {type: Notification, title: Styled, text: "style + cssClasses", style: "--gallery-marker: styled;", cssClasses: gallery-notification}
+  - {type: Notification, title: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", text: "This is a deliberately long notification text that keeps going well past the width of the notification so that wrapping, truncation and overflow become visible."}
+  - {type: Notification, title: "تنبيه", text: "مرحبا بالعالم، هذا إشعار باللغة العربية"}
+  - {type: Notification, title: "通知 · お知らせ · 알림", text: "这是一个通知。これは通知です。"}

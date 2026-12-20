@@ -142,12 +142,12 @@ internal fun buttonFace(text: String, left: String, right: String): Pair<Pair<ja
     var icon: Pair<javax.swing.Icon, Boolean>? = null
     if (left.isNotBlank()) {
         val i = wireIcon(left)
-        if (i != null) icon = i to false else wireIconText(left)?.let { t = "$it $t" }
+        if (i != null) icon = i to false else wireIconText(left)?.let { t = "${plain(it)} $t" }
     }
     if (right.isNotBlank()) {
         val i = wireIcon(right)
         if (i != null && icon == null) icon = i to true
-        else (wireIconText(right) ?: ARROW_GLYPHS[WireIcons.bareName(right)])?.let { t = "$t $it" }
+        else (wireIconText(right) ?: ARROW_GLYPHS[WireIcons.bareName(right)])?.let { t = "$t ${plain(it)}" }
     }
     return icon to t
 }

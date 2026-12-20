@@ -185,3 +185,52 @@ describe('menu-leaf rules', () => {
         delete w.__menuRan
     })
 })
+
+describe('MENU_ON_LEFT on a narrow viewport (NARROW_LEFT_MENU)', () => {
+    const left = () => app({
+        variant: AppVariant.MENU_ON_LEFT,
+        menu: [{ label: 'Orders', path: '/orders', destination: { route: '/orders' }, route: '/orders' }],
+    })
+    const shell = (el: MateuApp) => el.shadowRoot!.querySelector('.mateu-left-shell')!
+    const toggle = (el: MateuApp) => el.shadowRoot!.querySelector<HTMLButtonElement>('.mateu-left-menu-toggle')!
+
+    it('the overlay menu starts closed; the toggle opens it with the focus on its first entry', async () => {
+        const el = await mount(left())
+        expect(shell(el).classList.contains('left-menu-open')).toBe(false)
+        expect(toggle(el).getAttribute('aria-expanded')).toBe('false')
+        expect(toggle(el).getAttribute('aria-controls')).toBe('mateu-left-menu')
+        toggle(el).click()
+        await el.updateComplete
+        await el.updateComplete
+        expect(shell(el).classList.contains('left-menu-open')).toBe(true)
+        expect(toggle(el).getAttribute('aria-expanded')).toBe('true')
+        expect(el.shadowRoot!.activeElement?.closest('#mateu-left-menu')).not.toBeNull()
+    })
+
+    it('Escape closes it and gives the focus back to the toggle', async () => {
+        const el = await mount(left())
+        // jsdom applies the stylesheet's wide-viewport rule (the bar is display: none there)
+        el.shadowRoot!.querySelector<HTMLElement>('.mateu-left-menu-bar')!.style.display = 'flex'
+        await el.openLeftMenu()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await el.updateComplete
+        await new Promise(r => setTimeout(r, 0))
+        expect(shell(el).classList.contains('left-menu-open')).toBe(false)
+        expect(el.shadowRoot!.activeElement).toBe(toggle(el))
+    })
+
+    it('a navigation from the menu closes it', async () => {
+        const el = await mount(left())
+        await el.openLeftMenu()
+        el.shadowRoot!.querySelector<HTMLButtonElement>('.left-menu-item')!.click()
+        await el.updateComplete
+        expect(el.leftMenuOpen).toBe(false)
+        expect(shell(el).classList.contains('left-menu-open')).toBe(false)
+    })
+
+    it('the closed menu is hidden under the overlay breakpoint (styles)', () => {
+        const css = (customElements.get('mateu-app') as unknown as { styles: { cssText: string } | { cssText: string }[] }).styles
+        const text = (Array.isArray(css) ? css : [css]).map(s => s.cssText).join('\n')
+        expect(text).toMatch(/@media \(max-width: 800px\), \(max-height: 600px\)[\s\S]*\.mateu-left-shell > \.mateu-app-left-menu \{ display: none;/)
+    })
+})

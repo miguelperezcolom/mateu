@@ -1,5 +1,5 @@
 
-import{C as e,D as t,j as n}from"./vendor-lit.js";import{F as r,L as i,N as a,P as o,z as s}from"./vendor-vaadin.js";import{renderMarkdownToElement as c}from"./markdown-helpers.js";var l=n`
+import{C as e,D as t,M as n}from"./vendor-lit.js";import{F as r,L as i,N as a,P as o,z as s}from"./vendor-vaadin.js";import{renderMarkdownToElement as c}from"./markdown-helpers.js";var l=n`
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;

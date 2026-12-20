@@ -60,9 +60,26 @@ public class VerticalLayoutMapper {
                             httpRequest))
                 .toList(),
             verticalLayout.flexGrows()),
-        verticalLayout.style(),
+        styleOf(verticalLayout),
         verticalLayout.cssClasses(),
         null);
+  }
+
+  /**
+   * The layout's style, with {@code overflow: hidden} when {@code hiddenOverflow} is set. The flag
+   * has no member of its own on the wire, and every web renderer already applies the component's
+   * style to the layout's root — it used to be dropped on the floor instead.
+   */
+  static String styleOf(VerticalLayout verticalLayout) {
+    var style = verticalLayout.style();
+    if (!verticalLayout.hiddenOverflow()) {
+      return style;
+    }
+    if (style == null || style.isBlank()) {
+      return "overflow: hidden;";
+    }
+    var trimmed = style.trim();
+    return trimmed + (trimmed.endsWith(";") ? " " : "; ") + "overflow: hidden;";
   }
 
   private static List<ComponentDto> applyFlowGrows(
