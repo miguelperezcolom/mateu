@@ -35,6 +35,7 @@ import { describeViolations, formViolations, VALIDATION_TITLE } from "./validati
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
 import { supplier } from "../uidl/suppliers.js";
+import { hasUnsafeSegments } from "./yaml.js";
 import { referencedSourceNames } from "./restSources.js";
 
 export type Increment = Json;
@@ -183,6 +184,12 @@ export class SyncHandler {
 
   async handle(rq: RunActionRq): Promise<Increment> {
     if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
+    // /hello/../admin, /./admin: a spelling the authored table never matches (so none of the
+    // route's access: applies) that the file system resolves all the same — refused, as in Java
+    if (hasUnsafeSegments(rq.route)) {
+      this.logger.warn(`Refused request: route '${String(rq.route).slice(0, 200)}' carries a dot segment or a backslash`);
+      throw new MateuForbiddenException("route not allowed for caller");
+    }
     // the islands taking part in the host's save: a lazy level's posted state joins the host's
     // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
     rq = mergeLevels(rq, this.registry.byTypeName(rq.serverSideType));
