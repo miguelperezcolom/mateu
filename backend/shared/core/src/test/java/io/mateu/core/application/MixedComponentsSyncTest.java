@@ -106,6 +106,11 @@ class MixedComponentsSyncTest {
             new CityRow("Madrid", 3_200_000));
 
     @Override
+    public boolean csvExportable() {
+      return true; // LongTailSyncTest exports it
+    }
+
+    @Override
     public ListingData<CityRow> search(SearchRequest request, HttpRequest httpRequest) {
       var searchText = request.searchText();
       var rows =

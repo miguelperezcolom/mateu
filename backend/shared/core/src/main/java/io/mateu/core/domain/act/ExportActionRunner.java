@@ -60,6 +60,15 @@ public class ExportActionRunner implements ActionRunner {
           new UserFacingException(
               "Export not available", "This application has no exporter for that format."));
     }
+    // the export is the listing's to offer (csvExportable() & co): the button is only drawn when
+    // it does, and a request naming the action anyway is refused like any action the page does
+    // not offer — it used to run, handing the whole filtered set (one page of 10,000 rows, past
+    // the page-size cap) of ANY listing to whoever asked. A ReactiveListing has no such switch.
+    if (instance instanceof Listing<?> listing && !ListingExporters.offers(listing, exportFormat)) {
+      return Flux.error(
+          new io.mateu.core.application.security.MateuForbiddenException(
+              actionId + ": " + instance.getClass().getName() + " does not offer this export"));
+    }
     // no filtering or sorting by what the caller may not read (the page is the server's)
     var guarded = ListingQueryGuard.apply(instance, httpRequest);
     var search = exportSearch(instance, guarded);
