@@ -219,6 +219,23 @@ internal sealed partial class SyncHandler
         || (raw is JsonElement { ValueKind: JsonValueKind.String } el && target != typeof(string)
             && string.IsNullOrWhiteSpace(el.GetString()));
 
+    /// <summary>A text-typed number or boolean. A number reads as JSON writes one — a sign, digits,
+    /// a decimal POINT, an exponent — and nothing else: Convert.ChangeType also took group
+    /// separators, so "1,5" (one and a half, typed with a decimal comma) was saved as 15. Java's
+    /// <c>new BigDecimal("1,5")</c> refuses it, and so do Python and TypeScript.</summary>
+    private static object ParseText(string text, Type target)
+    {
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        const System.Globalization.NumberStyles real = System.Globalization.NumberStyles.Float;
+        const System.Globalization.NumberStyles whole = System.Globalization.NumberStyles.AllowLeadingSign;
+        if (target == typeof(decimal)) return decimal.Parse(text, real, invariant);
+        if (target == typeof(double)) return double.Parse(text, real, invariant);
+        if (target == typeof(float)) return float.Parse(text, real, invariant);
+        if (target == typeof(int)) return int.Parse(text, whole, invariant);
+        if (target == typeof(long)) return long.Parse(text, whole, invariant);
+        return bool.Parse(text);
+    }
+
     internal static object? ConvertValue(object raw, Type target)
     {
         target = Nullable.GetUnderlyingType(target) ?? target;
@@ -238,8 +255,7 @@ internal sealed partial class SyncHandler
             if (el.ValueKind == JsonValueKind.String && (target == typeof(bool) || target == typeof(int)
                     || target == typeof(long) || target == typeof(double) || target == typeof(decimal)
                     || target == typeof(float)))
-                return System.Convert.ChangeType(el.GetString()!.Trim(), target,
-                    System.Globalization.CultureInfo.InvariantCulture);
+                return ParseText(el.GetString()!.Trim(), target);
             if (target == typeof(bool)) return el.GetBoolean();
             if (target == typeof(int)) return el.GetInt32();
             if (target == typeof(long)) return el.GetInt64();
