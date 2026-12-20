@@ -52,3 +52,18 @@ def test_every_row_and_more_than_the_maximum_are_the_maximum(size):
 
 def test_an_explicit_size_is_kept():
     assert search({"size": 50}) == (50, 50)
+
+
+@pytest.mark.parametrize("size", ["abc", "1e3", [50], {"a": 1}, "  ", float("nan"), float("inf")])
+def test_a_size_that_is_not_a_number_is_the_default_page(size):
+    # it raised ValueError and the search answered an error; .NET and TypeScript answer the default
+    assert search({"size": size}) == (10, 10)
+
+
+@pytest.mark.parametrize("page", ["abc", None, "", [1]])
+def test_a_page_that_is_not_a_number_is_the_first(page):
+    assert search({"page": page, "size": 5}) == (5, 5)
+
+
+def test_a_numeric_text_is_still_a_number():
+    assert search({"size": " 25 "}) == (25, 25)

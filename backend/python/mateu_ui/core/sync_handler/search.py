@@ -55,6 +55,7 @@ from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
 from ._base import MixinBase
 from ._common import (
+    _whole,
     _by_attr,
     _sort_key,
     RunActionRq,
@@ -249,8 +250,8 @@ class SearchHandlerMixin(MixinBase):
             reverse = spec.get("direction", "ascending") == "descending"
             items.sort(key=_by_attr(field), reverse=reverse)
         total = len(items)
-        page = int(state.get("page", 0) or 0)
-        size = int(state.get("size", 10) or 10)
+        page = _whole(state.get("page"), 0)
+        size = _whole(state.get("size"), 10)
         if size <= 0:
             size = total or 1
         window = items[page * size : page * size + size]
@@ -348,8 +349,8 @@ class SearchHandlerMixin(MixinBase):
         # (Aggregate()/GroupBy() summaries are still computed in memory over fetch, the analogue
         # of Java's default CrudRepository.summaries over findAll()).
         pageable = Pageable(
-            page=int(state.get("page", 0) or 0),
-            size=int(state.get("size", 10) or 10),
+            page=_whole(state.get("page"), 0),
+            size=_whole(state.get("size"), 10),
             sort=tuple(
                 SortSpec(field=s.get("field", ""), descending=s.get("direction") == "descending")
                 for s in sort
@@ -401,8 +402,8 @@ class SearchHandlerMixin(MixinBase):
             items.sort(key=_by_attr(field), reverse=reverse)
         total = len(items)
         # paginate in memory
-        page = int(state.get("page", 0) or 0)
-        size = int(state.get("size", 10) or 10)
+        page = _whole(state.get("page"), 0)
+        size = _whole(state.get("size"), 10)
         if size <= 0:
             size = total or 1
         window = items[page * size : page * size + size]
@@ -792,11 +793,9 @@ def listing_max_page_size(handler=None) -> int:
 def _as_int(value):
     if isinstance(value, bool):
         return None
-    if isinstance(value, (int, float)):
-        return int(value)
     try:
-        return int(str(value))
-    except (TypeError, ValueError):
+        return int(value) if isinstance(value, (int, float)) else int(str(value))
+    except (TypeError, ValueError, OverflowError):  # NaN and infinity are no number of rows
         return None
 
 

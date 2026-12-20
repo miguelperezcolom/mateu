@@ -43,6 +43,7 @@ from ._base import MixinBase
 from mateu_ui.uidl import Restorable
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
+    _whole,
     DRAWER_HOST_KEY,
     RunActionRq,
     SAVED_IN_DRAWER_EVENT,
@@ -736,8 +737,8 @@ class CrudHandlerMixin(MixinBase):
 
         params = rq.parameters or {}
         search_text = str(params.get("searchText") or "").lower()
-        page = int(params.get("page") or 0)
-        size = int(params.get("size") or 50)
+        page = _whole(params.get("page"), 0)
+        size = _whole(params.get("size"), 50)
         if size <= 0:
             size = 50
 
