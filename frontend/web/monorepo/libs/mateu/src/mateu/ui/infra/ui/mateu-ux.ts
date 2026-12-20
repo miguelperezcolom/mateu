@@ -539,7 +539,7 @@ export class MateuUx extends ConnectedElement {
         //     this.route = this.homeRoute
         // }
         if (_changedProperties.has('id') ||
-            _changedProperties.has('baseurl') ||
+            _changedProperties.has('baseUrl') ||
             _changedProperties.has('route')  ||
             _changedProperties.has('consumedRoute') ||
             _changedProperties.has('instant')) {
