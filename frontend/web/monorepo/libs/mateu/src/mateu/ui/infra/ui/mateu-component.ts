@@ -1220,6 +1220,20 @@ export class MateuComponent extends ComponentElement {
         // action has no initiatorState and keeps its own state.
         // One Save across levels: a validated action (the host's Save) carries the state of every
         // loaded island inside this component that takes part in its save (hostSaveIslands.ts).
+        // A listing's search is a READ whose latest request is the only one wanted: type "ma",
+        // then "madrid", and the broader — slower — search answers last. Applied in arrival order
+        // its rows replaced the ones the search box still describes. Each search of a listing (or
+        // of this component, when it names none) supersedes the previous one still in flight, whose
+        // answer the transport then drops like that of a view no longer on screen. An infinite
+        // listing's page fetches (they carry a callback each) are all wanted.
+        let superseded: (() => boolean) | undefined
+        if (detail.actionId === 'search' && !detail.callback) {
+            const key = String((detail.parameters as { crudId?: unknown } | undefined)?.crudId ?? '')
+            const turn = (this._searchTurns.get(key) ?? 0) + 1
+            this._searchTurns.set(key, turn)
+            superseded = () => this._searchTurns.get(key) !== turn
+        }
+
         const ownState = resolveComponentState(this.state, detail.parameters, detail.actionId)
         const componentState = action?.validationRequired
             ? withIslands(ownState, collectHostSaveIslands(this))
@@ -1243,6 +1257,8 @@ export class MateuComponent extends ComponentElement {
                 callback: detail.callback,
                 callbackonly: detail.callbackonly,
                 callbackToken: detail.callbackToken??this.callbackToken,
+                // a newer search of the same listing was sent since (see above)
+                superseded,
                 // where it came from: the detail's own _origin (triggers, events), an agent scope or
                 // the user's last click/key, with the control and its field (actionOrigin.ts)
                 origin: actionOriginOf(detail as never, origin)
@@ -1368,6 +1384,9 @@ export class MateuComponent extends ComponentElement {
         }
         return null
     }
+
+    /** The latest search sent per listing id ('' = this component's own): see requestActionCallToServer. */
+    private _searchTurns = new Map<string, number>()
 
     /** Controls decorated as busy by this component, by action id, so each can be un-decorated. */
     private _pendingOrigins = new Map<string, Element | undefined>()

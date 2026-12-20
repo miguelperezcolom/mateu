@@ -267,6 +267,23 @@ describe('actions of the content', () => {
         expect(mocks.sseRun).toHaveBeenCalledTimes(1)
     })
 
+    it('a search superseded by a newer one of the same listing is stale for the transport (latest wins)', async () => {
+        const el = await mount({ baseurl: '/app', route: '/a' })
+        el.applyFragment(fragment(view('Hello')))
+        await el.updateComplete
+        mocks.httpRun.mockClear()
+        const initiator = document.createElement('div')
+        ;(el.shadowRoot ?? el).appendChild(initiator)
+        let newerSent = false
+        initiator.dispatchEvent(new CustomEvent('server-side-action-requested', { bubbles: true, composed: true,
+            detail: { route: '/a', consumedRoute: '', actionId: 'search', serverSideType: 'com.example.View',
+                initiatorComponentId: 'c1', initiator, componentState: {}, parameters: {}, superseded: () => newerSent } }))
+        const isStale = (call()[15] as { isStale: () => boolean }).isStale
+        expect(isStale()).toBe(false)
+        newerSent = true
+        expect(isStale()).toBe(true)
+    })
+
     it('an action fired by the PREVIOUS view after the ux moved on is dropped and its initiator told', async () => {
         const el = await mount({ baseurl: '/app', route: '/a' })
         el.applyFragment(fragment(view('Hello')))

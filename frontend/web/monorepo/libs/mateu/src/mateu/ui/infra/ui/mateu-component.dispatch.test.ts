@@ -306,6 +306,24 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
     })
 })
 
+describe('a listing search is latest-wins', () => {
+    it('a newer search of the same listing supersedes the one still in flight; another listing is not touched', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { searchText: 'ma' } } })
+        request(el, 'search', { parameters: { crudId: 'lines', _searchState: {} } })
+        expect(sent[0].detail.superseded()).toBe(false)
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { searchText: 'madrid' } } })
+        expect(sent.map(e => e.detail.superseded())).toEqual([true, false, false])
+    })
+
+    it('the page fetches of an infinite listing (a callback each) are all wanted', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { page: 1 } }, callback: () => {} })
+        request(el, 'search', { parameters: { crudId: 'orders', _searchState: { page: 2 } }, callback: () => {} })
+        expect(sent.map(e => e.detail.superseded)).toEqual([undefined, undefined])
+    })
+})
+
 describe('the double-submit guard', () => {
     it('drops a second run of a write while the first is in flight, and lets it through once settled', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'save' }] }))

@@ -363,6 +363,7 @@ export class MateuUx extends ConnectedElement {
         callbackonly: boolean
         callbackToken: string
         origin?: import("./actionOrigin.ts").ActionOriginWire
+        superseded?: () => boolean
     } | undefined = undefined
 
     manageActionEvent = (e: CustomEvent) => {
@@ -386,6 +387,7 @@ export class MateuUx extends ConnectedElement {
             callbackonly: boolean
             callbackToken: string
             origin?: import("./actionOrigin.ts").ActionOriginWire
+            superseded?: () => boolean
         };
         const detail = this.detail1
         if (e.type == 'server-side-action-requested'
@@ -452,8 +454,14 @@ export class MateuUx extends ConnectedElement {
                         cachedLayout,
                         // its answer dies silently if this ux has moved on to another view by then
                         // (a route load: also if a newer route load superseded it)
-                        isStale: staleCheck(this.viewGeneration,
-                            detail.initiator === (this as unknown as HTMLElement) && !detail.actionId)});
+                        // …or if its component sent a newer request for the same read meanwhile (a
+                        // listing's search: the latest one is the only one wanted)
+                        isStale: (() => {
+                            const viewGone = staleCheck(this.viewGeneration,
+                                detail.initiator === (this as unknown as HTMLElement) && !detail.actionId)
+                            const superseded = detail.superseded
+                            return superseded ? () => viewGone() || superseded() : viewGone
+                        })()});
         }
     }
 
