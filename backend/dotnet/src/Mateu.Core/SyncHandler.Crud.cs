@@ -215,7 +215,9 @@ internal sealed partial class SyncHandler
         // method of the crud (security: the actionId comes from the wire).
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId, crud, rq);
+        // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+        rq = WithStoredSelection(crud, crudType, element, rq);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the
@@ -228,6 +230,68 @@ internal sealed partial class SyncHandler
             return refreshed with { Messages = [.. refreshed.Messages, .. told.Messages] };
         }
         return MapResult(result, rq);
+    }
+
+    /// <summary>The most rows one bulk action reads again — the bound an export has (Java's
+    /// StoredSelection).</summary>
+    internal const int MaxSelectedRows = 10_000;
+
+    /// <summary><paramref name="rq"/> with its selection read again from the crud (Java's
+    /// StoredSelection). The browser posts the selected rows whole (crud_selected_items); the
+    /// re-check of EnabledWhen over <c>selection</c> and the List&lt;T&gt; handed to the method both
+    /// read them, so a row with a real id and values of the caller's choosing satisfied the rule and
+    /// reached the method as the record. Each row is read again with <c>Get(id)</c> and the stored
+    /// one takes its place, as the caller may read it (the shape a listing sends). A row the crud
+    /// does not have (or whose id it rejects) is not selected, a row named twice counts once, more
+    /// than <see cref="MaxSelectedRows"/> are refused before the crud is asked, and any other
+    /// failure of <c>Get</c> stops the action.
+    /// <para>The limit: a crud whose <c>Get</c> throws NotSupportedException or
+    /// NotImplementedException cannot find by id and keeps the posted rows; its action must use
+    /// only their ids and load what it acts on.</para></summary>
+    private static RunActionRqDto WithStoredSelection(object crud, Type crudType, Type element, RunActionRqDto rq)
+    {
+        if (crudType.GetMethod("Get", [typeof(string)]) is not { } get) return rq;
+        if (GetState(rq.ComponentState, "crud_selected_items")
+            is not JsonElement { ValueKind: JsonValueKind.Array } posted || posted.GetArrayLength() == 0)
+            return rq;
+        var idField = EntityIds.FieldName(element);
+        var byId = new Dictionary<string, JsonElement>();
+        var order = new List<string>();
+        foreach (var row in posted.EnumerateArray())
+            if (row.ValueKind == JsonValueKind.Object && row.TryGetProperty(idField, out var idEl)
+                && StateString(idEl) is { } id && byId.TryAdd(id, row))
+                order.Add(id);
+        if (order.Count > MaxSelectedRows)
+            throw new UserFacingException($"Too many rows selected: at most {MaxSelectedRows} at a time.");
+        var props = RowProperties(element);
+        var stored = new List<Dictionary<string, object?>>();
+        foreach (var id in order)
+        {
+            object? found;
+            try
+            {
+                found = get.Invoke(crud, [id]);
+            }
+            catch (TargetInvocationException e) when (e.InnerException is NotSupportedException or NotImplementedException)
+            {
+                return rq; // a crud that cannot find by id: the action must load its rows itself
+            }
+            catch (TargetInvocationException e) when (e.InnerException is ArgumentException or FormatException or KeyNotFoundException)
+            {
+                continue; // an id this crud rejects is a row it does not have
+            }
+            if (found is null) continue;
+            var wire = RowDict(found, props);
+            // what the client keeps beside the row's own values (its position, its marks)
+            foreach (var extra in byId[id].EnumerateObject())
+                if (extra.Name.StartsWith('_')) wire.TryAdd(extra.Name, extra.Value);
+            stored.Add(wire);
+        }
+        var state = new Dictionary<string, object?>(rq.ComponentState)
+        {
+            ["crud_selected_items"] = JsonSerializer.SerializeToElement(stored, RowJson),
+        };
+        return rq with { ComponentState = state };
     }
 
     private static bool MessagesOnly(object result) =>
