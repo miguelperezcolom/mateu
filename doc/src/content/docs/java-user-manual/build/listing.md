@@ -112,6 +112,8 @@ Override any of the three export methods to add the corresponding button to the 
 @Override public boolean csvExportable()   { return true; }
 ```
 
+An export runs only for a listing that offers it: a request naming `export-csv` (or the Excel / PDF one) on a listing whose method returns `false` is refused (403), like any action the page does not offer.
+
 CSV works out of the box. Excel and PDF are written by a `ListingExporter` bean of your own (Mateu ships no spreadsheet / PDF engine); until one is registered those buttons are not shown. See [Export engines](/java-ui-definition/interfaces/listing/#export-engines).
 
 ---

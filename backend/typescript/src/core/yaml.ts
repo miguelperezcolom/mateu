@@ -30,6 +30,31 @@ function norm(route: string | null | undefined): string {
   return trimSlashes((route ?? "").split("?")[0]!);
 }
 
+/**
+ * Whether `route` (its path, before any query) has a `.` or `..` segment — also percent-encoded —
+ * or a backslash: a spelling the authored table never matches, which the file system resolves to
+ * another file than the route says (`/hello/../admin` served admin.yaml with none of its route's
+ * `access:`). No real route has one. Mirrors Java's YamlUidlLoader.hasUnsafeSegments.
+ */
+export function hasUnsafeSegments(route: string | null | undefined): boolean {
+  if (!route) return false;
+  const path = route.split("?", 1)[0]!;
+  const decoded = path.replace(/%2e/gi, ".").replace(/%2f/gi, "/").replace(/%5c/gi, "\\");
+  if (decoded.includes("\\") || decoded.includes("\0")) return true;
+  return decoded.split("/").some((segment) => segment === "." || segment === "..");
+}
+
+/** The `type:` of the files under specs/ui that are catalogues, never a page a route renders. */
+const CATALOGUE_KINDS = new Set(["UI", "Routes", "Sources", "Types", "Components", "Partial", "Actions", "Translations", "Environment", "Project"]);
+
+/** Whether a definition's root is a component tree: it names a component `type:` (Java reads it
+ *  as a Component, and a file that is none — routes.yaml, sources.yaml — is no page). */
+function isPageLayout(node: unknown): node is Json {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+  const type = (node as Json)["type"];
+  return typeof type === "string" && type.trim() !== "" && !CATALOGUE_KINDS.has(type);
+}
+
 function readYaml(file: string): unknown {
   try {
     return parse(readFileSync(file, "utf8"));
@@ -388,17 +413,23 @@ export class YamlSpecs {
   /** The definition a route renders, as the caller sees it. */
   specFor(route: string | null | undefined, authorized: (g: AccessGate | undefined) => boolean): YamlSpec | undefined {
     if (!this.directory) return undefined;
+    // never a file other than the route's own (see hasUnsafeSegments)
+    if (hasUnsafeSegments(route)) return undefined;
     const match = this.routes.match(route);
     let file: string | undefined;
     if (match?.entry.layout) file = join(this.directory, match.entry.layout);
     else {
-      const conventional = join(this.directory, (norm(route) || "index") + ".yaml");
-      if (existsSync(conventional)) file = conventional;
+      // by convention, never a file outside the specs directory
+      const conventional = resolve(this.directory, (norm(route) || "index") + ".yaml");
+      if (conventional.startsWith(resolve(this.directory) + sep) && existsSync(conventional)) file = conventional;
     }
     if (!file || !existsSync(file)) return undefined;
     const data = readYaml(file) as Json | undefined;
     if (!data || typeof data !== "object") return undefined;
     const layoutNode = (data["layout"] ?? data) as Json;
+    // a catalogue (routes.yaml, sources.yaml and its headers, an environment…) is no page: served
+    // by convention it went out whole, as the members of a Div
+    if (!isPageLayout(layoutNode)) return undefined;
     const hidden: string[] = [];
     const layout = this.guard(this.withFieldTypes(this.expand(layoutNode, [])), authorized, hidden) as Json;
     const declared = (data["actions"] as Json[]) ?? (layoutNode["actions"] as Json[]) ?? [];

@@ -701,8 +701,13 @@ internal sealed partial class ReflectionMapper
 
     private static string? BlankToNull(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
+    // — of a column the caller may read: a listing is not grouped by a column that is not theirs,
+    // and its metadata does not name it
     private static GroupByAttribute? GroupByAttributeOf(Type row) =>
-        EditableProperties(row).Select(p => p.Find<GroupByAttribute>()).FirstOrDefault(g => g is not null);
+        EditableProperties(row).FirstOrDefault(p => p.Find<GroupByAttribute>() is not null) is { } group
+        && ReadableValues.MayRead(group)
+            ? group.Find<GroupByAttribute>()
+            : null;
 
     /// <summary>"span" for a [GroupBy(Display = Span)] row class, else null (Java's CrudlMapper).</summary>
     internal static string? GroupDisplayOf(Type row) =>
@@ -714,7 +719,9 @@ internal sealed partial class ReflectionMapper
     {
         var groupBy = GroupByAttributeOf(row);
         if (groupBy?.Display != GroupDisplay.Span) return null;
-        if (groupBy.Columns is { Length: > 0 } declared) return declared;
+        var hidden = EditableProperties(row).Where(p => !ReadableValues.MayRead(p))
+            .SelectMany(p => new[] { p.Name, Naming.CamelCase(p.Name) }).ToHashSet();
+        if (groupBy.Columns?.Where(c => !hidden.Contains(c)).ToArray() is { Length: > 0 } declared) return declared;
         return GroupByOf(row) is { } key ? [key] : [];
     }
 
@@ -724,6 +731,7 @@ internal sealed partial class ReflectionMapper
 
     internal static string? GroupByOf(Type row) =>
         EditableProperties(row).FirstOrDefault(p => p.Find<GroupByAttribute>() != null) is { } group
+        && ReadableValues.MayRead(group)
             ? Naming.CamelCase(group.Name)
             : null;
 

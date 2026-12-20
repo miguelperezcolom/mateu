@@ -69,6 +69,18 @@ describe('mateu-field', () => {
         setRestSourceCatalogue([])
     })
 
+    it('clearing a number field that holds 0 commits the clear', async () => {
+        // '' == 0: the clear was taken for "no change" — the control went empty, the state kept 0
+        for (const dataType of ['integer', 'number']) {
+            const { root, changes } = await mount({ dataType }, { f: 0 })
+            const input = root.querySelector('vaadin-integer-field, vaadin-number-field') as HTMLElement
+            changes.length = 0
+            input.dispatchEvent(new CustomEvent('value-changed', { detail: { value: '' } }))
+            expect(changes, dataType).toEqual([{ value: null, fieldId: 'f' }])
+            document.body.innerHTML = ''
+        }
+    })
+
     it('interpolates the label against the state', async () => {
         const { root } = await mount({ dataType: 'string', label: 'Hi ${state.name}' }, { name: 'Ana', f: '' })
         expect(root.querySelector('vaadin-text-field')?.getAttribute('label')).toBe('Hi Ana')

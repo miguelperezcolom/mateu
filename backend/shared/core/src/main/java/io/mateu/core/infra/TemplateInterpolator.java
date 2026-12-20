@@ -125,6 +125,7 @@ public final class TemplateInterpolator {
     int originEnd = originEnd(template);
     var matcher = PLACEHOLDER.matcher(template);
     var sb = new StringBuilder();
+    int lastEnd = 0;
     while (matcher.find()) {
       // `${encodeURIComponent(x)}` — the way a value had to be written before Mateu encoded it —
       // means `${x}`: encoded ONCE, here. Encoding it again sent `a%252Cb` for `a,b`.
@@ -146,6 +147,13 @@ public final class TemplateInterpolator {
         replacement = explicitlyEncoded != null ? urlEncode(value) : value;
       } else if (inQuery(template, matcher.start())) {
         replacement = urlEncode(value);
+      } else if (authorityOpen(sb + template.substring(lastEnd, matcher.start()))
+          && !io.mateu.core.domain.UrlOrigin.isConfigured(valueExpr)) {
+        // a configured base that names a host and no path (`${secret.HOST}${state.x}`,
+        // `${secret.HOST}:${state.port}`): what follows it without a "/" is still the authority,
+        // and path encoding keeps `.evil.example` whole — the client would pick the host
+        throw new IllegalArgumentException(
+            "A client state value cannot choose the origin of a URL: " + template);
       } else {
         if (".".equals(value) || "..".equals(value)) {
           throw new IllegalArgumentException("A dot segment is not a valid path value: " + value);
@@ -153,9 +161,29 @@ public final class TemplateInterpolator {
         replacement = urlEncode(value);
       }
       matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+      lastEnd = matcher.end();
     }
     matcher.appendTail(sb);
     return sb.toString();
+  }
+
+  /**
+   * Whether {@code resolved} — the url as written so far, placeholders substituted — is an absolute
+   * url still inside its authority: {@code scheme://host} with no {@code /}, {@code ?} or {@code #}
+   * after it yet.
+   */
+  private static boolean authorityOpen(String resolved) {
+    int scheme = resolved.indexOf("://");
+    if (scheme < 0) {
+      return false;
+    }
+    for (int i = scheme + 3; i < resolved.length(); i++) {
+      char c = resolved.charAt(i);
+      if (c == '/' || c == '?' || c == '#') {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**

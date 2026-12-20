@@ -21,6 +21,28 @@ import java.util.Map;
  */
 public record ListingSummarySpec(Map<String, AggregateFunction> aggregates, String groupBy) {
 
+  /**
+   * {@link #of(Class)} for THIS caller: without the aggregates of the columns they may not read
+   * ({@code @EyesOnly}), and not grouped by one — a total or a group key is the column's data as
+   * much as its cells are, and the search narrowed to one row made the total that row's value.
+   */
+  public static ListingSummarySpec of(
+      Class<?> rowClass, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var spec = of(rowClass);
+    if (rowClass == null || spec.isEmpty()) {
+      return spec;
+    }
+    var hidden = io.mateu.core.domain.FieldAccess.unreadable(rowClass, httpRequest);
+    if (hidden.isEmpty()) {
+      return spec;
+    }
+    var aggregates = new LinkedHashMap<>(spec.aggregates());
+    aggregates.keySet().removeAll(hidden);
+    return new ListingSummarySpec(
+        aggregates,
+        spec.groupBy() != null && hidden.contains(spec.groupBy()) ? null : spec.groupBy());
+  }
+
   public static ListingSummarySpec of(Class<?> rowClass) {
     var aggregates = new LinkedHashMap<String, AggregateFunction>();
     String groupBy = null;

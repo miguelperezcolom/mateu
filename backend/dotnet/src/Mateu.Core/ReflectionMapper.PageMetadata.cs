@@ -362,7 +362,9 @@ internal sealed partial class ReflectionMapper
                 .Select(b => new BadgeDto(b.Text, b.Color ?? "normal") { Primary = b.Primary, Small = b.Small, Pill = b.Pill })
                 .ToList()
             : EditableProperties(type)
-            .Where(p => p.Find<HeaderBadgeAttribute>() != null)
+            // a property the caller may not read says nothing in the header either: its badge, KPI
+            // and timestamp are its value (Java's PageMetadataExtractor)
+            .Where(p => p.Find<HeaderBadgeAttribute>() != null && ReadableValues.MayRead(p))
             .Select(p => (text: HeaderBadgeText(p, instance), color: p.Find<HeaderBadgeAttribute>()!.Color))
             .Where(x => !string.IsNullOrWhiteSpace(x.text))
             .Select(x => new BadgeDto(x.text!, x.color))
@@ -388,6 +390,7 @@ internal sealed partial class ReflectionMapper
     private static List<KpiDto> Kpis(Type type, object instance)
     {
         var fromFields = EditableProperties(type)
+            .Where(p => ReadableValues.MayRead(p))
             .SelectMany(p => p.FindAll<KpiAttribute>()
                 .Select(k => new KpiDto(k.Title, p.GetValue(instance)?.ToString() ?? "")));
         var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -472,6 +475,7 @@ internal sealed partial class ReflectionMapper
         foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (p.Find<Mateu.Uidl.TimestampAttribute>() is not { } attr) continue;
+            if (!ReadableValues.MayRead(p)) return null;
             var value = p.GetValue(instance);
             if (value is null) return null;
             return string.IsNullOrWhiteSpace(attr.Label) ? value.ToString() : $"{attr.Label} {value}";

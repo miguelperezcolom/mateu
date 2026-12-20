@@ -71,7 +71,7 @@ public class PageListingBuilder {
                     && listing.bulkBar())
             .groupBy(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
-                        getRowClass(instance))
+                        getRowClass(instance), httpRequest)
                     .groupBy())
             .rowStatusField(
                 io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec

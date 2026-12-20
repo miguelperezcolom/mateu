@@ -114,7 +114,8 @@ export interface DisplayedValue {
 export const displayedValue = (raw: unknown, dataType?: string, stereotype?: string, options?: unknown): DisplayedValue => {
     let v: unknown = raw
     const amount = isAmount(v) ? v : undefined
-    if (amount && amount.value) v = amount.value
+    // (whatever it holds: an amount of 0 is falsy, and left wrapped it was printed as "[object Object]")
+    if (amount) v = amount.value
     const isBool = dataType === 'bool' || v === true || v === false
     // money is said either way: dataType money (an Amount, or a number in plain-text context) or
     // the money stereotype on a plain number (a read-only view of an editable money field)

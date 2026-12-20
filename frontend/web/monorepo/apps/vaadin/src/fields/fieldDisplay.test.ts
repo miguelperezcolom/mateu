@@ -44,6 +44,17 @@ describe('displayedValue', () => {
     it('shows anything else as text', () => {
         expect(displayedValue(42)).toMatchObject({ display: '42', isBool: false, isMoney: false })
     })
+    it('an Amount of ZERO reads as money, not as "[object Object]"', () => {
+        // `amount.value` 0 is falsy: the unwrap was skipped and the object itself was printed
+        expect(displayedValue({ value: 0, locale: 'en-US', currency: 'EUR' }, 'money').display).toBe('€0.00')
+        expect(displayedValue({ value: 0, locale: 'en-US', currency: 'EUR' }, 'money').hasValue).toBe(true)
+        // a wrapped zero / false of any other type is its value too
+        expect(displayedValue({ value: 0 }).display).toBe('0')
+        expect(displayedValue({ value: false }, 'bool')).toMatchObject({ isBool: true, checked: false })
+        // an amount that holds nothing is no value
+        expect(displayedValue({ value: null, currency: 'EUR' }, 'money').display).toBe('—')
+        expect(displayedValue({ value: '', currency: 'EUR' }, 'money').display).toBe('—')
+    })
 })
 
 // A definition-only YAML record page reads its values raw from a REST source: 249, AVAILABLE
