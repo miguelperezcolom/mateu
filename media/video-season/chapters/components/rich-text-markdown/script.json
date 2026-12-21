@@ -1,0 +1,175 @@
+{
+  "chapter": "C8",
+  "family": "components",
+  "slug": "rich-text-markdown",
+  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/stereotype-rich-text",
+  "title": {
+    "en": "Rich text, Markdown and HTML"
+  },
+  "youtube": {
+    "title": "Mateu components · Rich text, Markdown and HTML (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Formatted text in Mateu, all on a String field: @Stereotype(richText) is a WYSIWYG editor whose value is HTML; @Stereotype(markdown) and @Stereotype(html) edit the source with a Preview. What comes from data is sanitised before it is drawn.\n\nFilmed on the Mateu Explorer (entry \"Rich text, Markdown & HTML\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Rich text, Markdown & HTML (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/stereotype-rich-text, light colour scheme. Save is not pressed; Preview is a client-side toggle.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Rich text, Markdown and HTML: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "The three editors"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Rich text, Markdown and HTML.",
+          "Three editors for formatted text, and all three are a plain String field."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/stereotyperichtext/ArticleEditor.java",
+        "from": 20,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                23,
+                24
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                26,
+                27
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                29,
+                30
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The article editor in the Explorer.",
+          "The rich text stereotype is a WYSIWYG editor, and its value is HTML.",
+          "The markdown stereotype edits Markdown source,",
+          "and the html stereotype edits HTML source."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the body is a rich text editor with its toolbar.",
+          "Select a word and press Bold: the HTML it stores changes with it.",
+          "The summary is Markdown source. Preview shows it rendered,",
+          "and the footer's HTML gets the same Preview. What comes from data is sanitised before it is drawn."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same editors are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Rich text, Markdown and HTML: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Rich text, Markdown and HTML: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

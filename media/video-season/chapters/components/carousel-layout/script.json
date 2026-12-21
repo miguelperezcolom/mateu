@@ -1,0 +1,170 @@
+{
+  "chapter": "C19",
+  "family": "components",
+  "slug": "carousel-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/tabs-and-accordions",
+  "title": {
+    "en": "Carousel layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Carousel layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Carousels in Mateu: a CarouselLayout shows one child component at a time; dots and nav add the navigation controls and loop goes from the last slide back to the first.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nCarouselLayout: https://mateu.io/java-ui-definition/components/carousel-layout/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Carousel layout: in YAML"
+    },
+    {
+      "at": "live",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Carousels.",
+          "One child at a time, with arrows and dots to move between them."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/tabs-and-accordions/tabs.yaml",
+        "from": 35,
+        "to": 43
+      },
+      "spec": {
+        "fontSize": 26,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                35,
+                39
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                40,
+                43
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 440
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 560
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A carousel, written as data in the Explorer.",
+          "Dots and nav add the dots and the arrows; loop goes from the last slide back to the first.",
+          "Its content is any list of components: here, three notices."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the first slide shows, with an arrow at each side and three dots below.",
+          "Next moves to the second slide,",
+          "and a dot jumps straight to its slide.",
+          "From the last slide, Next loops back to the first."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same carousels are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Carousel layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Carousel layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "chapter": "C14",
+  "family": "components",
+  "slug": "read-only-text",
+  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/plain-text",
+  "title": {
+    "en": "Read-only text"
+  },
+  "youtube": {
+    "title": "Mateu components · Read-only text (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Read-only fields in Mateu: @PlainText shows values as dense read-only text, not disabled inputs, on one field or on the class for all of them. A long value is cut with an ellipsis; @Multiline lets it wrap.\n\nFilmed on the Mateu Explorer (entry \"Plain-text rendering\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Plain-text rendering (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/plain-text, light colour scheme. The second live scene is the same page in a 560 px wide window.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Read-only text: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "On the page"
+    },
+    {
+      "at": "narrow",
+      "en": "On a narrow window"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Read-only fields as text.",
+          "When a screen only shows data, PlainText draws the values as text instead of disabled inputs."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/plaintext/GuestCard.java",
+        "from": 13,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                13,
+                15
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                23,
+                24
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                26,
+                28
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A guest card from the Explorer.",
+          "PlainText on the class makes every field read-only text. It also works on a single field.",
+          "A long value stays on one line and is cut with an ellipsis when it does not fit.",
+          "With Multiline, it wraps instead."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the card reads like a page: a label, and the value as text.",
+          "On a wide screen both preferences fit on one line."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.3
+      ]
+    },
+    {
+      "id": "narrow",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "narrow.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On a phone-sized window, the difference shows.",
+          "Preferences cut keeps its single line and ends with an ellipsis; Preferences wrapped breaks onto a second line."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.3
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same read-only fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Read-only text: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Read-only text: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

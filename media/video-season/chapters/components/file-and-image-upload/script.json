@@ -1,0 +1,175 @@
+{
+  "chapter": "C10",
+  "family": "components",
+  "slug": "file-and-image-upload",
+  "source": "Mateu 3.1.2; demo/demo-explorer /behaviour/forms/capture-and-images",
+  "title": {
+    "en": "File and image upload"
+  },
+  "youtube": {
+    "title": "Mateu components · File and image upload (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Uploads in Mateu: @UploadableImage is an image with a preview and Upload / Replace / Delete; @FileUpload takes any file (with an optional accept). Both are read in the browser into a data URI kept in a String field, so they need no upload endpoint.\n\nFilmed on the Mateu Explorer (entry \"Signatures, photos, images & files\"), running Mateu 3.1.2 on the %RENDERER% renderer.\n\nFile uploads: https://mateu.io/java-ui-definition/file-uploads/\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Signatures, photos, images & files (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/capture-and-images, light colour scheme. Save is not pressed. The picture is the Explorer's own bay.svg; the datasheet a small text file kept with the script.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "File and image upload: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "Upload on the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "File and image uploads.",
+          "An image or a file, read in the browser and kept in a String field, with no upload endpoint to write."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/captureandimages/ProductImages.java",
+        "from": 9,
+        "to": 27
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                17,
+                17
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                19,
+                20
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                10,
+                12
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The product images form in the Explorer.",
+          "UploadableImage is an image with a preview, and Upload, Replace and Delete.",
+          "FileUpload takes any file, here limited to PDF and text files.",
+          "Both are read in the browser into a data URI stored in the String field. The field may also hold a plain URL."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the picture starts empty.",
+          "Upload an image, and its preview appears, with Replace and Delete beside it.",
+          "The datasheet takes a text file: its name shows, with Replace and Remove.",
+          "Both travel to the server in the screen's state, like any other value."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same upload fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "File and image upload: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "File and image upload: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

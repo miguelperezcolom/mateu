@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Slider, stars and colour**",
+  "open.sub": "@Stereotype(slider) · stars · color",
+  "code.pill": "`stars` · `slider` + `@SliderMin` / `@SliderMax` · `color`",
+  "live.pill": "click a star · drag the slider · see the colour",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Slider, stars and colour · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/field-types",
+  "close.explorer": "Explorer · Forms → Every basic field type",
+  "thumb.title": "**Slider, stars and colour**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}
