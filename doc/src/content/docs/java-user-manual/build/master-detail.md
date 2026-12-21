@@ -69,6 +69,12 @@ are the island's starting state. So `withProcessId(id)` is what scopes the listi
 crud can also be a menu entry of its own, listing every process's steps. The typed alternative is a
 field `@Subresource(context = "processId=id") Steps steps;`.
 
+A list embedded this way is one piece of the record's page: the breadcrumb and the previous/next
+buttons stay with the record, the list asks for the page size it declares and is as tall as its rows
+(up to the window, then it scrolls), with a pager only when there is more than one page. It has no
+search bar when there is nothing to search or filter: override `searchable()` to answer `false`, and
+extend `FilteredAutoCrud<NoFilters, Row>` instead of `AutoCrud<Row>` so its fields are not offered as filters.
+
 ---
 
 ## Steps (child CRUD)

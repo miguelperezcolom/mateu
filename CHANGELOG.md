@@ -10,6 +10,19 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **A list embedded in a record behaves as a piece of that page** (Vaadin and Aura). It asks for the page size it
+  declares (it always asked for 10 rows), it no longer repeats the record's breadcrumb nor its
+  previous/next buttons, it is as tall as its rows instead of filling the window, it shows a pager
+  only when there is more than one page, and it draws no search bar when there is nothing to search.
+- **A crud of `NoFilters` offers no filters.** `FilteredAutoCrud<NoFilters, Row>` offered every field
+  of its rows as a filter; it still filters by what its page fixes (a record's id). Java only: the
+  other backends have no such type.
+- **The columns of a board share its width** (Vaadin, Aura, Primer, SLDS, UI5): each was 16 to 17 rem
+  whatever the page, so six did not fit a 1440 px window. They are now between 12 and 20 rem.
+- A matrix grid draws the `unlock` icon, and takes `vaadin:` names for the icons it knows, instead of
+  printing the word.
+- With a one-entry tab menu the app's name no longer sticks to the top edge of the window (Vaadin, Aura).
+
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards

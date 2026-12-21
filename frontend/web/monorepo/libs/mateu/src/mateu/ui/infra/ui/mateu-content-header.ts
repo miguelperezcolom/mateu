@@ -39,6 +39,7 @@ import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
 import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
+import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
 import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 export { possiblyHtml } from './interpolation'
@@ -461,7 +462,8 @@ export class MateuContentHeader extends LitElement {
         // one would trace the HOST's menu and address, and a declared one the remote's own routes,
         // which this page cannot navigate to
         // (any island: one with the default chrome too — it drew the host's trail inside the box)
-        if (embeddingChromeOf(this) || isInsideMicroFrontend(this)) return []
+        // (a list embedded in a record: the record's header already draws the trail)
+        if (embeddingChromeOf(this) || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this)) return []
         if (metadata?.breadcrumbs && metadata.breadcrumbs.length > 0) {
             return metadata.breadcrumbs.map(b => ({ text: interpolate(b.text, this.state, this.data), route: b.link || undefined }))
         }
@@ -533,7 +535,7 @@ export class MateuContentHeader extends LitElement {
     private automaticPeerNav(metadata: Form): NonNullable<Form['peerNav']> | undefined {
         this.automaticPeers = undefined
         if ((metadata.level ?? 0) > 0 || metadata.noHeader) return undefined
-        if (embeddingChromeOf(this) || isInsideMicroFrontend(this)) return undefined
+        if (embeddingChromeOf(this) || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this)) return undefined
         const root = this.getRootNode() as ShadowRoot
         if ((root?.host as HTMLElement | undefined)?.localName === 'mateu-table-crud') return undefined
         const peers = automaticPeersOf(currentRoute(this))

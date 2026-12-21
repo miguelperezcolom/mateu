@@ -83,6 +83,10 @@ export class MateuTable extends LitElement {
     @property()
     emptyStateMessage?: string
 
+    /** The listing is as tall as its rows (one embedded in a record) instead of filling the window. */
+    @property({ attribute: false })
+    growsWithRows = false
+
     /** Set by the listing while a search or filters narrow it: no rows then means no match. */
     @property({ attribute: false })
     clearConditions?: () => void
@@ -548,7 +552,7 @@ export class MateuTable extends LitElement {
                     .selectedItems="${selectedItems}"
                     ?data-clickable-rows="${this.metadata?.detailPath && !this.metadata?.useButtonForDetail}"
                     ?data-multiline="${multiLine}"
-                    ?all-rows-visible="${this.metadata?.allRowsVisible}"
+                    ?all-rows-visible="${this.metadata?.allRowsVisible || this.growsWithRows}"
                     column-rendering="${this.metadata?.lazyColumnRendering?'lazy':nothing}"
                     ?column-reordering-allowed="${this.metadata?.columnReorderingAllowed}"
                     .dataProvider="${this.metadata?.infiniteScrolling ? this.dataProvider : undefined}"

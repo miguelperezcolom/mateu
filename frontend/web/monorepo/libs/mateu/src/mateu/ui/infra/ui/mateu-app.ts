@@ -1304,6 +1304,9 @@ export class MateuApp extends ComponentElement {
            back link and the widgets line up with the page below instead of sitting 10px from the
            edge (the brand's own 10px inset is for the rows that bring no gutter of their own). */
         .mateu-app-header--tabs { box-sizing: border-box; padding-inline: 2rem; }
+        /* A menu of one entry draws no tabs, and it was the tabs that gave the bar its height: the
+           app's name stuck to the window's top edge. */
+        .mateu-app-header--no-tabs { min-height: 50px; align-items: center !important; }
         .mateu-app-header--tabs .mateu-app-title,
         .mateu-app-header--tabs .mateu-app-brand img,
         .mateu-app-header--tabs > .mateu-back-link { margin-inline-start: 0 !important; }

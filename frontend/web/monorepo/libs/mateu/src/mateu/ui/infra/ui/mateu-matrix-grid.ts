@@ -89,11 +89,12 @@ export const toneOf = (cellTone?: string | null, columnTone?: string | null): st
     (cellTone && TONES.has(cellTone) ? cellTone : columnTone && TONES.has(columnTone) ? columnTone : '')
 
 const ICONS: Record<string, string> = {
-    star: '★', lock: '🔒', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ⓘ', flag: '⚑',
+    star: '★', lock: '🔒', unlock: '🔓', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ⓘ', flag: '⚑',
     close: '✕', cross: '✕', x: '✕', dot: '•', circle: '●', heart: '♥', bolt: '⚡', clock: '⏱',
 }
-/** A cell icon token as drawn: a glyph of the shared set, else the token itself. */
-export const iconGlyph = (token?: string | null): string => (token ? ICONS[token.toLowerCase()] ?? token : '')
+/** A cell icon token as drawn: a glyph of the shared set (`vaadin:lock` is `lock`), else the token itself. */
+export const iconGlyph = (token?: string | null): string =>
+    (token ? ICONS[token.toLowerCase().replace(/^vaadin:/, '')] ?? token : '')
 
 /** The accessible name of a data cell (the drawing contract). */
 export const cellName = (rowLabel: string, columnLabel: string, value: string, tooltip?: string | null, changed = false): string =>

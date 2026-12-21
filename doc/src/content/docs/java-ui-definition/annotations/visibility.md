@@ -334,6 +334,10 @@ record ProductFilters(
 
 Marks the field as the entity's primary key identifier. Mateu uses this to link listing rows to their detail forms.
 
+A listing whose rows open by click leaves its key's column out: a generated id tells the user nothing.
+When the key is a business code the user reads (an order number, a booking locator), give the field a
+`@Label` and it stays as a column: `@PrimaryKey @Label("Locator") String locator`.
+
 No attributes.
 
 ```java

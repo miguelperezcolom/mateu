@@ -58,6 +58,8 @@ describe('matrix grid', () => {
         expect(cellName('Double', 'Tue 2', '5')).toBe('Double, Tue 2: 5')
         expect(cellName('Double', 'Tue 2', '5', 'Promo', true)).toBe('Double, Tue 2: 5, Promo, changed')
         expect(iconGlyph('star')).toBe('★')
+        expect(iconGlyph('unlock')).toBe('🔓')
+        expect(iconGlyph('vaadin:lock')).toBe('🔒')
         expect(iconGlyph('custom')).toBe('custom')
         expect(iconGlyph(null)).toBe('')
     })

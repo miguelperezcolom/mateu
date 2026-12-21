@@ -328,7 +328,7 @@ export const legendItems = (meta: MatrixGridMeta): { label: string; tone?: Tone;
 export const addColumnLabelOf = (meta: MatrixGridMeta): string => (meta.addColumnLabel ?? '').trim() || 'Add column';
 
 const GLYPHS: Record<string, string> = {
-  star: '★', lock: '🔒', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ℹ', flag: '⚑', close: '✕', cross: '✕',
+  star: '★', lock: '🔒', unlock: '🔓', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ℹ', flag: '⚑', close: '✕', cross: '✕',
   block: '⛔', stop: '⛔', dot: '•', heart: '♥', bolt: '⚡', arrow: '→', up: '↑', down: '↓',
 };
 
