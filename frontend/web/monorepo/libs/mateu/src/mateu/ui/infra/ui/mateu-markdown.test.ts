@@ -55,3 +55,15 @@ describe('mateu-markdown sanitises with the data policy (B1)', () => {
         expect(el.querySelector('vaadin-icon')?.getAttribute('icon')).toBe('vaadin:check')
     })
 })
+
+describe('mateu-markdown code blocks', () => {
+    it('a long code line scrolls inside its block instead of being cut at the edge', async () => {
+        const el = await rendered('```yaml\n- {work: The Starry Night, artist: Vincent van Gogh, borrower: Tate Modern, from: "2026-12-01", to: "2027-03-01", insurance: 82000000}\n```\n\nText')
+        const pre = el.querySelector('pre') as HTMLElement
+        expect(pre).not.toBeNull()
+        expect(pre.style.overflowX).toBe('auto')
+        expect(pre.style.maxWidth).toBe('100%')
+        expect(pre.tabIndex).toBe(0) // reachable by keyboard, or its end cannot be read without a mouse
+        expect(el.querySelector('p')?.getAttribute('style')).toBeNull()
+    })
+})
