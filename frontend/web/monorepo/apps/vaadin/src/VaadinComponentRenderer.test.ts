@@ -240,6 +240,9 @@ describe('Messages, notifications, popovers, virtual lists, menus', () => {
         expect(p.getAttribute('for')).toBe('mateu-popover-rate')
         expect(p.trigger).toEqual(['hover', 'focus'])
         expect(p.hasAttribute('modal')).toBe(false)
+        // the panel keeps its inner padding, whatever opens it: without it a list touched the edges
+        expect(p.getAttribute('theme')).toBe('arrow')
+        expect(a.out.querySelector('vaadin-popover')!.getAttribute('theme')).toBe('arrow')
         expect(named.out.querySelector('#mateu-popover-rate')!.getAttribute('tabindex')).toBe('0')
     })
 

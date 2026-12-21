@@ -1909,6 +1909,8 @@ button.mateu-pop-trigger { background: none; border-top: 0; border-left: 0; bord
 
 /* Rich text (P2 #23): the sanitised HTML of a richText/html/markdown with Redwood's
    typography — contained margins, indented lists, code and quotes with the theme tokens. */
+/* a long path or URL breaks instead of running past a phone's edge */
+.mateu-atom-richtext { overflow-wrap: break-word; }
 .mateu-atom-richtext > :first-child { margin-top: 0; }
 .mateu-atom-richtext > :last-child { margin-bottom: 0; }
 .mateu-atom-richtext p, .mateu-atom-richtext ul, .mateu-atom-richtext ol, .mateu-atom-richtext pre,
@@ -2129,7 +2131,8 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-color-swatch { width: 2.5rem; height: 2rem; padding: 0; border: 1px solid var(--oj-core-border-color, #ccc); border-radius: 4px; background: none; }
 @media (prefers-reduced-motion: reduce) { .mateu-timeline-dot { transition: none; } }
 .mateu-checklist oj-checkboxset { display: block; }
-.mateu-atom-richtext table { border-collapse: collapse; margin-block: 8px; }
+/* wider than its place, a table scrolls inside its own box; its card cut it off */
+.mateu-atom-richtext table { border-collapse: collapse; margin-block: 8px; display: block; width: fit-content; max-width: 100%; overflow-x: auto; }
 .mateu-atom-richtext th, .mateu-atom-richtext td { border: 1px solid var(--oj-core-divider-color, #ddd); padding: 4px 10px; text-align: start; }
 .mateu-atom-richtext th { background: var(--oj-core-neutral-contrast, rgba(0,0,0,.04)); }
 .mateu-atom-richtext th[align="center"], .mateu-atom-richtext td[align="center"] { text-align: center; }

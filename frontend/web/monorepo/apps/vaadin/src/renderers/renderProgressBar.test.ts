@@ -31,3 +31,23 @@ describe('ProgressBar theme', () => {
         expect(style(undefined)).not.toContain('accent-color')
     })
 })
+
+describe('ProgressBar width', () => {
+    it('fills a stack that does not stretch its children, instead of shrinking to its text', () => {
+        for (const draw of [renderProgressBar, renderNeutralProgressBar]) {
+            const box = host(draw(bar({ text: '64% clean' }))).firstElementChild as HTMLElement
+            expect(box.getAttribute('style')).toContain('align-self: stretch')
+        }
+    })
+
+    it("applies the component's own style and slot once, to the whole component", () => {
+        const el = host(renderProgressBar({ ...bar({ theme: 'warning' }), style: 'width: 50%;', slot: 'start', cssClasses: 'mine' } as never))
+        const box = el.firstElementChild as HTMLElement
+        expect(box.style.width).toBe('50%')
+        expect(box.getAttribute('slot')).toBe('start')
+        expect(box.className).toBe('mine')
+        const inner = el.querySelector('vaadin-progress-bar') as HTMLElement
+        expect(inner.style.width).toBe('')
+        expect(inner.hasAttribute('slot')).toBe(false)
+    })
+})

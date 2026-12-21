@@ -106,6 +106,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   (`<mateu-markdown>`, e.g. the Explorer's Code tab) ran past the edge of what held them, cutting long
   lines with no way to read the rest; they now scroll horizontally, by mouse or, once focused, with the
   arrow keys.
+- **Markdown code blocks and tables use the whole width of what holds them** (every web renderer but
+  Redwood, which already did). The 72 characters a line of text stops at also stopped them, so a table
+  or a code block scrolled inside a card with room to spare. Only the text keeps that reading width; a
+  component that declares its own `max-width` still sets it for everything. They scroll only when they
+  do not fit. On Vaadin, Aura and Redwood a long path or address in the text breaks into the next line
+  instead of being cut at the edge of a phone.
+- **Vaadin and Aura: a `ProgressBar` in a `VerticalLayout` was as wide as its text** (about 125 px); it
+  now takes the width of the stack. A `style` declared on it was applied twice, so `width: 50%` drew a
+  quarter.
+- **Vaadin and Aura: a `FileList` drew the plain file icon for every MIME type** (`application/pdf`,
+  `image/png`, the office ones); only short words such as `pdf` had an icon of their own. On Primer,
+  SLDS and UI5 the word `image` had none.
+- **UI5: the percentage beside a progress bar is a whole number** (1 of 3 read `33.33333333333333%`).
+- **Vaadin and Aura: an `OfferCard` cut its title and subtitle after one line**; they now wrap.
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards
@@ -154,10 +168,22 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   wider than its place scrolls sideways inside its own box, by keyboard too, instead of running past it.
   Before, the browser's bare table was shown: header centred over left-aligned cells, no lines. Primer, SLDS
   and UI5 already had this.
+- **A popover opened with a click keeps its inner padding** (Vaadin and Aura). Its text, or a list's
+  bullets, touched the edge of the panel; one opened with the pointer already had the padding.
+- **`CookieConsent` remembers the answer in the cookie it declares** (Vaadin and Aura). `cookieName` was
+  ignored, so every notice shared one cookie: closing one closed them all, and changing the name did not
+  show it again. A notice that declares no texts gets its default ones; it was an empty bar.
+- **Lists show their bullets on SLDS.** The design system's own reset removed the markers, so a
+  `BulletedList`, a `@BulletedList` field and the lists of a Markdown text read as loose lines (a
+  numbered one without its numbers).
+- **Redwood: a Markdown table wider than its place scrolls inside its own box.** Its card cut the last
+  columns off, with no way to reach them on a phone.
 - **The component descriptions are whole again.** The catalogue (`uidl-catalog.json`, the schemas, the
   docs' component list and the Explorer) dropped the markup a description quotes ("a horizontal divider
   line ()", "a simple of text items") and quoted an internal plan. Code in them is now code, and the plan
   is gone from the public Javadoc.
+- `BulletedList` and `HeroSection` have a page of their own in the
+  [component reference](https://mateu.io/java-ui-definition/components/).
 - The docs of `Container` and `FullWidth` say what they do: a container is not the page's container, and
   `FullWidth` fills its place, not the browser window.
 - **A `CollectionDetail`, `CalendarPage`, `TodoList` or `GeneralOverview` opened from an app's

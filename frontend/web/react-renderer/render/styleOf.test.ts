@@ -1,8 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { styleOf } from './styleOf.ts'
+import { markdownStyle, styleOf } from './styleOf.ts'
 
 test('a layout keeps the distance to what is above it, and no value that loads or evaluates', () => {
   assert.deepEqual(styleOf({ style: 'margin-top: 1rem; color: red; width: 100%;' }), { marginTop: '1rem', width: '100%' })
   assert.deepEqual(styleOf({ style: 'width: url(x); position: fixed;' }), {})
+})
+
+test('Markdown caps its text, not its code blocks: only a declared max-width limits the whole', () => {
+  assert.deepEqual(markdownStyle({}), { '--mateu-markdown-measure': '72ch', minWidth: 0 })
+  assert.deepEqual(markdownStyle({ maxWidth: '40rem' }), { '--mateu-markdown-measure': 'none', minWidth: 0, maxWidth: '40rem' })
 })

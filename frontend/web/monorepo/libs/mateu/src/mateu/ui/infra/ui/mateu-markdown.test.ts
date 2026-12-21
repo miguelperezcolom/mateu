@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import './mateu-markdown'
-import { reachableWhenItScrolls, TABLE_STYLES } from './mateu-markdown'
+import { render } from 'lit'
+import { reachableWhenItScrolls, READING_STYLES, TABLE_STYLES } from './mateu-markdown'
+import { renderMarkdown } from './renderers/markdownRenderer'
 
 const rendered = async (content: string, noRemoteImages = false): Promise<HTMLElement> => {
     const el = document.createElement('mateu-markdown') as HTMLElement & { content?: string }
@@ -66,6 +68,32 @@ describe('mateu-markdown code blocks', () => {
         expect(pre.style.maxWidth).toBe('100%')
         expect(pre.tabIndex).toBe(0) // reachable by keyboard, or its end cannot be read without a mouse
         expect(el.querySelector('p')?.getAttribute('style')).toBeNull()
+    })
+})
+
+describe('the reading width is for text', () => {
+    const drawn = async (style?: string) => {
+        const host = document.createElement('div')
+        document.body.appendChild(host)
+        render(renderMarkdown({ metadata: { markdown: '# T\n\nText\n\n```\ncode\n```\n\n| a |\n|---|\n| 1 |' }, style } as never) as never, host)
+        const el = host.querySelector('mateu-markdown') as HTMLElement
+        for (let i = 0; i < 50 && !el.innerHTML; i++) await new Promise(r => setTimeout(r, 10))
+        return el
+    }
+
+    it('caps the text at 72 characters and leaves the element, its code blocks and its tables at full width', async () => {
+        const el = await drawn()
+        expect(el.style.maxWidth).toBe('')
+        expect(el.style.getPropertyValue('--mateu-markdown-measure')).toBe('72ch')
+        const capped = Array.from(el.children).filter((c) => c.matches('mateu-markdown > :not(pre, .mateu-md-table)'))
+        expect(capped.map((c) => c.localName)).toEqual(['h1', 'p'])
+        expect(READING_STYLES).toContain('mateu-markdown > :not(pre, .mateu-md-table) { max-width: var(--mateu-markdown-measure, none); }')
+    })
+
+    it('a component that declares its own max-width sets it for all of it', async () => {
+        const el = await drawn('color: red; max-width: none;')
+        expect(el.style.maxWidth).toBe('none')
+        expect(el.style.getPropertyValue('--mateu-markdown-measure')).toBe('none')
     })
 })
 

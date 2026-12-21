@@ -20,7 +20,7 @@ export const renderCookieConsent = (component: ClientSideComponent) => {
         <mateu-cookie-consent style="${component.style}" class="${component.cssClasses}"
                                slot="${component.slot??nothing}"
                                position="${position??nothing}"
-                               cookie-name="${metadata.cookieName??nothing}"
+                               .cookieName="${metadata.cookieName??nothing}"
                                .message="${metadata.message??nothing}"
                                theme="${metadata.theme??nothing}"
                                .learnMore="${metadata.learnMore??nothing}"

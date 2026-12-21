@@ -33,3 +33,11 @@ export function styleOf(component: unknown, keep: string[] = LAYOUT_STYLE): Reac
   }
   return out as React.CSSProperties
 }
+
+/**
+ * A Markdown's own style: its text keeps a reading width (72 characters; base.css `.mateu-markdown`),
+ * its code blocks and tables take the whole width. One that declares a `max-width` sets it for all of it.
+ */
+export function markdownStyle(style: React.CSSProperties): React.CSSProperties {
+  return { '--mateu-markdown-measure': style.maxWidth ? 'none' : '72ch', minWidth: 0, ...style } as React.CSSProperties
+}
