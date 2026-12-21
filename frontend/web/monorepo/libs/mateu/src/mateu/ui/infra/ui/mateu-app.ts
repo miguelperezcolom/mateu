@@ -1369,6 +1369,8 @@ export class MateuApp extends ComponentElement {
            selected tab, with no fill. The ☰ button of a narrow viewport is header text too. */
         .mateu-app-band2 vaadin-menu-bar-button { color: var(--lumo-body-text-color, #1a1a1a); font-weight: 500; }
         .mateu-app-band2 vaadin-menu-bar-button:hover { color: var(--lumo-header-text-color, #000); }
+        /* the chevron of an entry with a submenu turns while the submenu is open */
+        .mateu-app-band2 vaadin-menu-bar-button[expanded]:not([slot='overflow'])::part(suffix) { transform: rotate(180deg); }
         .mateu-app-band2 .menu-band vaadin-menu-bar-button.mateu-nav-active,
         .mateu-app-band2 .sections-band vaadin-menu-bar-button.mateu-nav-active {
             color: var(--lumo-primary-text-color, #1676f3);
@@ -1526,6 +1528,8 @@ export class MateuApp extends ComponentElement {
         .mateu-nav-group { position: relative; }
         .mateu-nav-group > summary { list-style: none; cursor: pointer; padding: .5rem .8rem; border-radius: var(--lumo-border-radius-m, 6px); white-space: nowrap; }
         .mateu-nav-group > summary::-webkit-details-marker { display: none; }
+        .mateu-nav-chevron { display: inline-block; }
+        .mateu-nav-group[open] > summary .mateu-nav-chevron { transform: rotate(180deg); }
         .mateu-nav-panel { position: absolute; top: 100%; left: 0; z-index: 100; min-width: 12rem; display: flex; flex-direction: column; padding: .25rem; background: var(--lumo-base-color, #fff); border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); border-radius: var(--lumo-border-radius-m, 6px); box-shadow: var(--lumo-box-shadow-m, 0 4px 12px rgba(0,0,0,.15)); }
         .mateu-nav-panel .mateu-nav-item { text-align: left; }
         .left-menu-children { padding-left: .75rem; }

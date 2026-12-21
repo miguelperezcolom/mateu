@@ -25,9 +25,14 @@ import "@vaadin/context-menu";
 // body text colour). The top-level item whose section is on screen is marked (markActiveSection),
 // and mateu-app paints it with the primary text colour and a thin underline: a quiet "you are
 // here", not a selection highlight.
+//
+// An item with children says so with Vaadin's own chevron (`dropdown-indicators`; Aura always draws
+// it): without it a dropdown read as one more link. The ☰ of a narrow viewport is its own sign.
+const opensAsMenuIcon = (items: AppMenuBarItem[]) => items.length === 1 && items[0].text === '☰'
+
 export const renderTopNav = (items: AppMenuBarItem[], onSelect: (item: AppMenuBarItem) => void, cls?: string) => html`
     <vaadin-menu-bar
-        theme="tertiary contrast"
+        theme="${opensAsMenuIcon(items) ? 'tertiary contrast' : 'tertiary contrast dropdown-indicators'}"
         .items=${markActiveSection(items) as unknown as MenuBarItem[]}
         class="${cls ?? nothing}"
         @item-selected=${(e: CustomEvent) => onSelect((e.detail as { value: AppMenuBarItem }).value)}>

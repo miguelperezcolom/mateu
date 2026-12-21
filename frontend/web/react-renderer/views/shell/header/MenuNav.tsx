@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { ActionList, ActionMenu, Button, Dialog, Heading, Link, NavList, Text, TextInput, UnderlineNav } from '@kit'
-import { ChevronRightIcon, SearchIcon } from '@kit/icons'
+import { ChevronRightIcon, SearchIcon, TriangleDownIcon } from '@kit/icons'
 import { cardsOf, isCardsGroup } from '@rn/renderer/menuCards'
 import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { filterMenu, firstLeaf, holdsCurrent, isGroup, subsOf, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
@@ -101,7 +101,8 @@ export function MenuListItems({ items, h }: { items: MenuItem[]; h: MenuHandlers
 
 /**
  * The menu as a bar under the app name: a leaf is a link, a group a dropdown (MENU_ON_TOP) or the
- * page of its tiles (TILES, `onHub`). Scrolls sideways on a narrow screen rather than wrapping.
+ * page of its tiles (TILES, `onHub`). What opens something in place (a dropdown, a cards dialog)
+ * carries the triangle. Scrolls sideways on a narrow screen rather than wrapping.
  * HAMBURGER_SECTIONS' band uses it too when the section holds sub-groups (`className` = the band's look).
  */
 export function TopNav({ menu, h, onHub, hub, label = tx('mainMenu'), className }: { menu: MenuItem[]; h: MenuHandlers; onHub?: (g: MenuItem) => void; hub?: MenuItem | null; label?: string; className?: string }) {
@@ -111,7 +112,7 @@ export function TopNav({ menu, h, onHub, hub, label = tx('mainMenu'), className 
         {menu.filter((m) => !m.separator).map((m, i) => {
           const current = hub ? hub === m : holdsCurrent(m, h.currentRoute)
           if (isCardsGroup(m)) {
-            return <li key={i}><Button variant="invisible" size="small" className={current ? 'is-current' : ''} aria-haspopup="dialog" onClick={() => h.openCards(m)}>{m.label}</Button></li>
+            return <li key={i}><Button variant="invisible" size="small" className={current ? 'is-current' : ''} aria-haspopup="dialog" trailingAction={TriangleDownIcon} onClick={() => h.openCards(m)}>{m.label}</Button></li>
           }
           if (isGroup(m)) {
             if (onHub) {
@@ -153,6 +154,7 @@ export function TabsNav({ items, h, label = tx('mainMenu') }: { items: MenuItem[
           key={`${i}-${m.route ?? m.label}`}
           href="#"
           aria-current={holdsCurrent(m, h.currentRoute) ? 'page' : undefined}
+          aria-haspopup={isCardsGroup(m) ? 'dialog' : undefined}
           onSelect={(e: React.MouseEvent | React.KeyboardEvent) => {
             e.preventDefault()
             if (isCardsGroup(m)) h.openCards(m)
@@ -160,7 +162,7 @@ export function TabsNav({ items, h, label = tx('mainMenu') }: { items: MenuItem[
             else h.activate(m)
           }}
         >
-          {m.label}
+          {isCardsGroup(m) ? <>{m.label} <TriangleDownIcon /></> : m.label}
         </UnderlineNav.Item>
       ))}
     </UnderlineNav>
