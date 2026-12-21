@@ -1135,6 +1135,8 @@ export interface KPIDto {
   text?: string;
   title?: string;
   tone?: string;
+  dataType?: string;
+  locale?: string;
 }
 
 export interface KanbanCardDto {

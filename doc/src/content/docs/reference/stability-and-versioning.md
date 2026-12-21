@@ -288,7 +288,7 @@ same concepts.
 - `io.mateu.uidl.data.GridColumn`: `icons`, `toneWhen`, `tones`
 - `io.mateu.uidl.data.HeroSection`: `overline`, `tone`
 - `io.mateu.uidl.data.Image`: `Image`, `alt`
-- `io.mateu.uidl.data.KPI`: `tone`
+- `io.mateu.uidl.data.KPI`: `dataType`, `locale`, `tone`
 - `io.mateu.uidl.data.Kanban`: `card`, `cardColors`, `cardRoute`, `columnField`, `moveActionId`, `orderField`, `rowsSource`
 - `io.mateu.uidl.data.ListingData`: `summary`, `withSynthesizedSummary`
 - `io.mateu.uidl.data.LongTask`: `background`, `backgroundable`, `cancellable`, `notifyWhenDone`, `onCancel`, `resultAction`, `retryable`

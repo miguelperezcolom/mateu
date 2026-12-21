@@ -2075,6 +2075,220 @@
         "denialText": "Cancelar",
         "destructive": true
       }
+    },
+    {
+      "name": "en: an action that starts with Cancel is not answered with Cancel",
+      "lang": "en",
+      "action": {
+        "id": "cancelBooking"
+      },
+      "asked": {
+        "label": "Cancel booking",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Cancel booking",
+        "message": "This applies to “BK-7 · Ann”.",
+        "confirmationText": "Cancel booking",
+        "denialText": "Go back",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: an action that starts with Cancel is not answered with Cancel",
+      "lang": "es",
+      "action": {
+        "id": "cancelBooking"
+      },
+      "asked": {
+        "label": "Cancelar la reserva",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Cancelar la reserva",
+        "message": "Se aplicará a «BK-7 · Ann».",
+        "confirmationText": "Cancelar la reserva",
+        "denialText": "Volver",
+        "destructive": false
+      }
+    },
+    {
+      "name": "fr: an action that starts with Cancel is not answered with Cancel",
+      "lang": "fr",
+      "action": {
+        "id": "cancelBooking"
+      },
+      "asked": {
+        "label": "Annuler la réservation",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Annuler la réservation",
+        "message": "S'applique à « BK-7 · Ann ».",
+        "confirmationText": "Annuler la réservation",
+        "denialText": "Revenir",
+        "destructive": false
+      }
+    },
+    {
+      "name": "de: an action that starts with Cancel is not answered with Cancel",
+      "lang": "de",
+      "action": {
+        "id": "cancelBooking"
+      },
+      "asked": {
+        "label": "Buchung abbrechen",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Buchung abbrechen",
+        "message": "Dies gilt für „BK-7 · Ann“.",
+        "confirmationText": "Buchung abbrechen",
+        "denialText": "Zurück",
+        "destructive": false
+      }
+    },
+    {
+      "name": "pt: an action that starts with Cancel is not answered with Cancel",
+      "lang": "pt",
+      "action": {
+        "id": "cancelBooking"
+      },
+      "asked": {
+        "label": "Cancelar a reserva",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Cancelar a reserva",
+        "message": "Aplica-se a “BK-7 · Ann”.",
+        "confirmationText": "Cancelar a reserva",
+        "denialText": "Voltar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "it: an action that starts with Cancel is not answered with Cancel",
+      "lang": "it",
+      "action": {
+        "id": "cancelBooking"
+      },
+      "asked": {
+        "label": "Annulla la prenotazione",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Annulla la prenotazione",
+        "message": "Si applica a «BK-7 · Ann».",
+        "confirmationText": "Annulla la prenotazione",
+        "denialText": "Torna indietro",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: an app in English with a UI in Spanish",
+      "lang": "es",
+      "action": {
+        "id": "cancelBooking",
+        "confirmationTexts": {
+          "message": "The hotel is told."
+        }
+      },
+      "asked": {
+        "label": "Cancel booking"
+      },
+      "expected": {
+        "header": "Cancel booking",
+        "message": "The hotel is told.",
+        "confirmationText": "Cancel booking",
+        "denialText": "Volver",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: a declared question about cancelling",
+      "lang": "en",
+      "action": {
+        "id": "release",
+        "confirmationTexts": {
+          "message": "Cancel the 3 rooms?"
+        }
+      },
+      "asked": {
+        "label": "Release"
+      },
+      "expected": {
+        "header": "Release",
+        "message": "Cancel the 3 rooms?",
+        "confirmationText": "Release",
+        "denialText": "Go back",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: a declared title about cancelling",
+      "lang": "en",
+      "action": {
+        "id": "go",
+        "confirmationTexts": {
+          "title": "Cancelling BK-7",
+          "message": "The hotel is told.",
+          "confirmationText": "Yes"
+        }
+      },
+      "asked": {},
+      "expected": {
+        "header": "Cancelling BK-7",
+        "message": "The hotel is told.",
+        "confirmationText": "Yes",
+        "denialText": "Go back",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: the declared answer wins",
+      "lang": "en",
+      "action": {
+        "id": "cancelBooking",
+        "confirmationTexts": {
+          "message": "The hotel is told.",
+          "denialText": "Keep the booking"
+        }
+      },
+      "asked": {
+        "label": "Cancel booking"
+      },
+      "expected": {
+        "header": "Cancel booking",
+        "message": "The hotel is told.",
+        "confirmationText": "Cancel booking",
+        "denialText": "Keep the booking",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: a record whose name says cancel changes nothing",
+      "lang": "en",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "Cancelled trip"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "This applies to “Cancelled trip”.",
+        "confirmationText": "Check in",
+        "denialText": "Cancel",
+        "destructive": false
+      }
     }
   ]
 }

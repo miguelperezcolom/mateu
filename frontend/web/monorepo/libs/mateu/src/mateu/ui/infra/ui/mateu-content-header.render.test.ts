@@ -129,6 +129,20 @@ describe('facts and badges', () => {
         expect(actions().at(-1)?.actionId).toBe('pay')
     })
 
+    it('a KPI that is a date or an amount of money reads in the UI\'s locale, in both places of the header', async () => {
+        document.documentElement.lang = 'es-ES'
+        for (const kpisBelow of [false, true]) {
+            const { root } = await mount({ title: 'T', kpisBelow, kpis: [
+                { title: 'Departure', text: '${state.d}', dataType: 'date' },
+                { title: 'Total', text: '${state.a.value} ${state.a.currency}', dataType: 'money', locale: '${state.a.locale}' },
+                { title: 'Nights', text: '7' },
+            ] }, { state: { d: '2027-05-03', a: { value: 12500.5, currency: 'EUR' } } })
+            const values = [...root.querySelectorAll('.header-fact-value, .kpi-value')].map((v) => v.textContent!.replace(/\s/g, ' '))
+            expect(values).toEqual(['3/5/2027', '12.500,50 €', '7'])
+        }
+        document.documentElement.lang = ''
+    })
+
     it('N8: a KPI value and the timestamp are DATA: text, never markup, and a literal ${ is shown as written', async () => {
         const hostile = '<img src="//attacker.example/beacon"><a href="https://phish.example">Acme</a>'
         for (const kpisBelow of [false, true]) {

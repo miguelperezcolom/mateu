@@ -17,6 +17,7 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { keyFigureText } from './i18n.mjs'
 import { confirmationAskedOf, confirmationTextsOf } from './confirmation.mjs'
 import { isBlankRow, rowErrors, rowsStacked } from './core/gridRows.mjs'
 import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
@@ -269,6 +270,13 @@ const actionCases = [
 ]
 for (const [group, c, run] of actionCases) {
   try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
+}
+
+// ── a page's key figures: dates and money in the UI's locale (key-figures.json) ──────────────────
+const keyFigureCorpus = JSON.parse(readFileSync(corpusFile('key-figures.json'), 'utf8'))
+for (const c of keyFigureCorpus.cases) {
+  try { assert.equal(keyFigureText(c.figure, c.locale), c.expected); passed++ }
+  catch (e) { failures.push(`key figure: ${c.name}: ${e.message}`) }
 }
 
 // ── the question before an action that demands a confirmation (confirmation-texts.json) ──────────

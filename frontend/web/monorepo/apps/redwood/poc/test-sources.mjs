@@ -634,7 +634,7 @@ test('the nested listing template: a toolbar of block actions and a selectable t
   const page = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.json'), 'utf8'))
   assert.equal(page.eventListeners.nestedListingSelected.chains[0].chain, 'nestedListingSelected')
   const chain = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page-chains', 'nestedListingSelected.js'), 'utf8')
-  assert.match(chain, /bridge\.setNestedSelection\(key, row\)/)
+  assert.match(chain, /bridge\.setNestedSelection\(key, row, table\)/)
 })
 
 test('an uploadable image can be set from a URL: http(s) or a path, never a data:/script one', () => {

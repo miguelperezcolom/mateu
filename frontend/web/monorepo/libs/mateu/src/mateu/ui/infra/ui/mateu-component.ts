@@ -1082,7 +1082,8 @@ export class MateuComponent extends ComponentElement {
         callback: (() => void) | undefined,
         callbackonly: boolean,
         initiatorComponentId: string,
-        callbackToken: string
+        callbackToken: string,
+        _busyLabel?: string
     }, serverSideComponent: ServerSideComponent, action: Action | undefined, origin?: Element) => {
         if (action && action.bubble) {
             const parameters = {...detail.parameters}
@@ -1093,6 +1094,9 @@ export class MateuComponent extends ComponentElement {
                 detail: {
                     ...detail,
                     _originElement: origin,
+                    // what the pressed button says while it runs is declared HERE; the owner that
+                    // runs it knows the action by its own declaration (`action-on-row-*`), without it
+                    _busyLabel: detail._busyLabel ?? action.busyLabel,
                     parameters
                 },
                 bubbles: true,
@@ -1111,7 +1115,9 @@ export class MateuComponent extends ComponentElement {
         initiatorComponentId: string,
         callbackToken: string,
         background?: boolean,
-        fromOnLoad?: boolean
+        fromOnLoad?: boolean,
+        /** the busy label of the component the action bubbled from */
+        _busyLabel?: string
     }, serverSideComponent: ServerSideComponent, action: Action | undefined, origin?: Element) => {
 
         if (action && action.href) {
@@ -1181,8 +1187,9 @@ export class MateuComponent extends ComponentElement {
                 const key = pendingKey(this.id, action.id)
                 if (!pendingActions.begin(key)) return
                 const control = decorable(origin)
-                markPending(control, { busyLabel: action.busyLabel })
-                announceBusy(action, control)
+                const busyLabel = detail._busyLabel ?? action.busyLabel
+                markPending(control, { busyLabel })
+                announceBusy({ ...action, busyLabel }, control)
                 this._pendingRestWrites.set(key, control)
                 settled = (ok: boolean) => {
                     this._releaseRestWrite(key)
@@ -1247,8 +1254,9 @@ export class MateuComponent extends ComponentElement {
             const control = decorable(origin)
             this._pendingOrigins.set(detail.actionId, control)
             this._pendingToastMarks.set(detail.actionId, toastMark())
-            markPending(control, { busyLabel: action?.busyLabel })
-            announceBusy(action, control)
+            const busyLabel = detail._busyLabel ?? action?.busyLabel
+            markPending(control, { busyLabel })
+            announceBusy({ ...action, busyLabel }, control)
         }
 
         // A bubbled action (e.g. a @ViewToolbarButton on a crud's detail view, whose action is

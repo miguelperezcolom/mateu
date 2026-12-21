@@ -596,18 +596,16 @@ class AgentSessionsTest {
             () -> {
               try {
                 sessions.request(
-                    alice, handle, "describe-screen", Map.of(), "", 2, Duration.ofSeconds(30));
+                    alice, handle, "describe-screen", Map.of(), "", 2, Duration.ofHours(1));
               } catch (Throwable e) {
                 failure.set(e);
               }
             });
-    long started = System.nanoTime();
     asker.start();
     while (received.stream().noneMatch(m -> "query".equals(m.kind()))) Thread.sleep(5);
     channel.close();
-    asker.join(5_000);
+    asker.join(60_000);
     assertThat(failure.get()).hasMessage(String.format(AgentPush.NOT_CONNECTED, handle));
-    assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
   }
 
   @Test

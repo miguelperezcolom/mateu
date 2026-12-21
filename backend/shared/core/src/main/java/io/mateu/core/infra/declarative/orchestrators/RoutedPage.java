@@ -1,5 +1,6 @@
 package io.mateu.core.infra.declarative.orchestrators;
 
+import io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder;
 import io.mateu.uidl.annotations.Internal;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.LinkedHashMap;
@@ -38,6 +39,14 @@ public final class RoutedPage {
   /** Request attribute the record page resolvers set to the id of the record they render. */
   public static final String RECORD_ATTRIBUTE = "mateu.routedPage.recordId";
 
+  /**
+   * What the host page fixes of the crud embedded in it (a {@code @Subresource}'s context: {@code
+   * {bookingId: 7}}), in the state of the crud's own pages. The page's model has no such field, so
+   * its Create reached a crud that no longer knew whose rows it lists, and Cancel went back to
+   * everybody's.
+   */
+  public static final String SCOPE_KEY = "_pageScope";
+
   private RoutedPage() {}
 
   /** The routed views whose page carries its whereabouts. */
@@ -69,6 +78,43 @@ public final class RoutedPage {
     return stamped;
   }
 
+  /** The state of a page of a crud EMBEDDED in another page: that it is, and its scope. */
+  @SuppressWarnings("unchecked")
+  static Object stampEmbedded(Object state, HttpRequest httpRequest) {
+    if (!(state instanceof Map<?, ?>)
+        || !EmbeddedOrchestratorFieldBuilder.isEmbeddedRequest(httpRequest)) {
+      return state;
+    }
+    var stamped = new LinkedHashMap<>((Map<String, Object>) state);
+    stamped.put(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER, "1");
+    var sent = httpRequest.runActionRq().componentState();
+    var scope = new LinkedHashMap<String, Object>();
+    if (sent != null && sent.get(SCOPE_KEY) instanceof Map<?, ?> carried) {
+      // the page drawn again by one of its own buttons
+      scope.putAll((Map<String, Object>) carried);
+    }
+    for (var name : EmbeddedOrchestratorFieldBuilder.scopeOf(httpRequest)) {
+      if (sent != null && sent.get(name) != null) {
+        scope.putIfAbsent(name, sent.get(name));
+      }
+    }
+    if (!scope.isEmpty()) {
+      stamped.put(SCOPE_KEY, scope);
+    }
+    return stamped;
+  }
+
+  /** The state a crud is built from, with the scope its page carries ({@link #SCOPE_KEY}). */
+  @SuppressWarnings("unchecked")
+  public static Map<String, Object> withScope(Map<String, Object> state) {
+    if (state == null || !(state.get(SCOPE_KEY) instanceof Map<?, ?> scope)) {
+      return state;
+    }
+    var scoped = new LinkedHashMap<>(state);
+    scoped.putAll((Map<String, Object>) scope);
+    return scoped;
+  }
+
   /** The id of the routed page that sent this action, or null when the page did not say. */
   public static String id(HttpRequest httpRequest) {
     return read(httpRequest, ID_KEY);
@@ -89,13 +135,16 @@ public final class RoutedPage {
     if (state == null
         || (!state.containsKey(ID_KEY)
             && !state.containsKey(ROUTE_KEY)
-            && !state.containsKey(RECORD_KEY))) {
+            && !state.containsKey(RECORD_KEY)
+            && !state.containsKey(SCOPE_KEY))) {
       return state;
     }
     var clean = new LinkedHashMap<>(state);
     clean.remove(ID_KEY);
     clean.remove(ROUTE_KEY);
     clean.remove(RECORD_KEY);
+    clean.remove(SCOPE_KEY);
+    clean.remove(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER);
     return clean;
   }
 

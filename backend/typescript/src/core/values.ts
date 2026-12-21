@@ -1,6 +1,6 @@
 // Field values on the wire and back: dates ISO, enums by NAME, numbers and booleans as JSON —
 // the same conventions as the other servers (Java's state serialisation, Python's _field_value).
-import { enumName, enumValue, type FieldType } from "./reflection.js";
+import { enumName, enumValue, type FieldInfo, type FieldType } from "./reflection.js";
 
 function pad(n: number, w = 2): string {
   return String(n).padStart(w, "0");
@@ -38,6 +38,21 @@ export function rowCell(type: FieldType | undefined, value: unknown, declaredDat
   if (type?.kind === "enum") return enumName(type.enum, value) ?? null;
   if (value instanceof Date) return declaredDateTime ? isoDateTime(value) : isoDate(value);
   return value;
+}
+
+/**
+ * A key figure's value on the wire: a date, a time and an amount of money travel as plain text with
+ * their type, so the client writes them in the UI's locale; anything else as its text. A Date reads
+ * as in a listing's cell: whole when its field is declared `@dateTime`, else its day.
+ */
+export function keyFigure(value: unknown, f?: Pick<FieldInfo, "type" | "has" | "marker">): { text: string; dataType?: string } {
+  if (value === undefined || value === null) return { text: "" };
+  if (value instanceof Date) {
+    if (f?.type?.kind === "time") return { text: String(toWire(f.type, value)), dataType: "time" };
+    const whole = f ? f.marker("type") === "dateTime" : value.getHours() + value.getMinutes() > 0;
+    return whole ? { text: isoDateTime(value), dataType: "dateTime" } : { text: isoDate(value), dataType: "date" };
+  }
+  return f?.has("money") ? { text: String(value), dataType: "money" } : { text: String(f ? toWire(f.type, value) : value) };
 }
 
 /**

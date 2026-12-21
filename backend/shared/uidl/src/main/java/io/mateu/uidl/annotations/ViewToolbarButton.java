@@ -11,7 +11,11 @@ import java.lang.annotation.Target;
 @Documented
 public @interface ViewToolbarButton {
 
-  boolean confirmationRequired() default true;
+  /**
+   * Whether the user confirms before it runs. Off by default: only a destructive or irreversible
+   * action should ask. An {@code @Action} with a confirmation text on the same method asks too.
+   */
+  boolean confirmationRequired() default false;
 
   /** The heading of the section this button belongs to inside its group's menu. Blank: none. */
   @Experimental("hierarchical actions (since 3.0.22)")

@@ -221,6 +221,40 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Redwood, a `PlanningBoard` on a phone:** row labels are no longer cut.
 - **Redwood forms:** the gap before the section that follows a form was twice the usual one, and the
   text of an aside column touched the field beside it.
+- **Banners follow the dark theme.** Page and form banners, and the offline notice, were pale panels on
+  a dark page. Vaadin and Aura; the colours can be set with `--mateu-banner-*`.
+- **A date or an amount in the first column of a crud is formatted**, as in the other columns. The column
+  that opens the record showed the raw value (`2027-05-03`).
+- **A question about cancelling no longer offers "Cancel" twice.** Next to *Cancel booking* the other
+  button now says "Go back", in the app's language. A declared `confirmationDenialText` wins. Every
+  renderer.
+- **A list button keeps its busy label.** `@Toolbar(busyLabel = …)` and `@Action(busyLabel = …)` had no
+  effect on a `@ListToolbarButton` (Vaadin, Aura) or on a `@ViewToolbarButton`. In .NET, Python and
+  TypeScript the action options of a record's own buttons were ignored altogether, confirmation texts
+  included.
+- **A list in a tab opens its records inside the tab.** On a page bound by the routes registry or a YAML
+  route (`bookings/:id`), *New* and opening a row drew the whole page again inside its own tab, and
+  changed the browser's address. In .NET, Python and TypeScript they left the page. The form now opens
+  in the tab, *Cancel* and *Back* return to the list, and the crud keeps what its page fixes
+  (`@Subresource(context = …)`) when it saves. The four servers walk the same steps in
+  `conformance/lists-in-tabs`.
+- **A list in a tab shows only its page's rows** in .NET, Python and TypeScript. The value its page fixes
+  was lost on the search, so a booking's passengers could be everybody's.
+- **A list in a tab is drawn with the TypeScript server.** On Vaadin and Aura the tab read "Cannot display
+  mateu-app".
+- **Cancelling the edit of a record goes back to the record** in a .NET listing with `INavigable` and
+  `IEditable`. It went to the list.
+- **On Redwood, a list in a tab has its buttons.** *New*, *Delete* and the crud's own
+  `@ListToolbarButton`s were not drawn there, and a row could not be opened. They act on that list, with
+  the rows marked in it.
+- **The column chooser is drawn whole** (Vaadin and Aura). Beside a tall search bar it was wider than its
+  place and its right side was cut off.
+- **A date-time field stays in its column.** On Vaadin and Aura it ran over the field beside it.
+- **A new grid row asks for its id.** The id was hidden, as in the form of a new record, although no store
+  assigns it, so a row whose id is required could not be added. One marked `@GeneratedValue` is still not
+  asked for. (Java)
+- **A page with an `Instant`, `OffsetDateTime` or `ZonedDateTime` field opens** instead of failing with
+  "Something went wrong". (Java)
 
 ### Changed — a default that changes
 
@@ -228,6 +262,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   pinned as one line: title, key figures and actions. Nothing below it moves when it changes. Pages
   without key figures, pages with a section index (their header was pinned already) and windows below
   600 px are as before.
+- **An `Amount` without a locale follows the language of the interface.** It was always written the German
+  way (`1.552,00 €`). To keep that, write `new Amount("EUR", 1552, "de-DE")`. `Amount.locale()` is now
+  `null` when none was given, and `toString()` then uses the JVM's locale.
+- **`@KPI` writes dates, times and amounts by their type**, in the language of the interface; they were
+  shown as the text of the value (`2027-05-03`). A figure you format yourself as a `String` is unchanged.
+  Wire: `KPIDto.dataType` and `KPIDto.locale`.
+- **`@ViewToolbarButton` does not ask for confirmation unless you say so.** Its `confirmationRequired` is
+  now `false` by default, like that of `@ListToolbarButton`. Java apps see no change on a plain button:
+  the documented question never reached the browser. In .NET, Python and TypeScript a plain button did
+  ask, and now runs at once. Set `confirmationRequired = true` on what destroys something or cannot be
+  undone. A confirmation text on the method also makes it ask, and in Java both now work.
+- **`@ListToolbarButton` asks when its question is written.** A confirmation text on the method was ignored
+  unless `confirmationRequired` was set too. The rule is now the same on a list and on a record: a button
+  asks if the flag is set or a confirmation text is declared.
 
 ## [3.2.0] - 2026-12-21
 

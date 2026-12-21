@@ -415,6 +415,7 @@ public class WireConformanceTests
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },
         { "tones", typeof(Wire.Tones) },
+        { "key-figures", typeof(Wire.KeyFiguresPage) },
         { "tab-shortcuts", typeof(Wire.TabShortcuts) },
         { "tabs-in-sections", typeof(Wire.TabsInSections) },
         { "listing-column-options", typeof(Wire.ShipmentsListing) },

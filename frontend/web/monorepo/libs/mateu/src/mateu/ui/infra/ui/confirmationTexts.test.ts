@@ -21,7 +21,8 @@ describe('confirmationDialogTexts', () => {
             header: 'Stop',
             message: 'Cancelling stops every selected process.',
             confirmationText: 'Stop',
-            denialText: 'Cancel',
+            // "Cancel" would read as a yes to a message about cancelling
+            denialText: 'Go back',
             destructive: false,
         })
     })

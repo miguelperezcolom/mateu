@@ -14,6 +14,7 @@ import { requestAside } from "@infra/ui/layout/fabRail.ts"
 import { indexableSections, showsSectionIndex } from "@infra/ui/layout/sectionIndex.ts"
 import type { AsidePlacement } from "@infra/ui/layout/fabRail.ts"
 import { linkStyles } from "@infra/ui/linkStyles.ts";
+import { bannerStyles } from '@infra/ui/bannerStyles.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { bottomObstruction, composedContains, obscuredScrollDelta } from '@infra/a11y/focusNotObscured.ts'
 
@@ -344,7 +345,7 @@ export class MateuPage extends LitElement {
         return html`
             <div class="page-banner page-banner--${this.bannerThemeClass(banner)}">
                 ${title || banner.hasCloseButton ? html`
-                    <div style="display: flex; align-items: center; justify-content: space-between; color: #1a1a1a; width: 100%;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                         <span style="font-weight: 600;">${title ?? ''}</span>
                         ${banner.hasCloseButton ? html`
                             <button class="banner-close" @click=${onDismiss} title="${chromeText('dismiss')}" aria-label="${chromeText('dismiss')}">✕</button>
@@ -1015,51 +1016,7 @@ export class MateuPage extends LitElement {
             width: 100%;
             box-sizing: border-box;
         }
-
-        .page-banner {
-            width: 100%;
-            box-sizing: border-box;
-            color: #1a1a1a;
-            padding: var(--lumo-space-m, 1rem);
-            border-radius: var(--lumo-border-radius-l, 12px);
-        }
-
-        .page-banner p {
-            margin: 0;
-            color: #1a1a1a;
-        }
-
-        .banner-close {
-            color: #1a1a1a;
-            flex-shrink: 0;
-            border: none;
-            background: transparent;
-            cursor: pointer;
-            font-size: .875rem;
-            line-height: 1;
-            padding: .25rem .4rem;
-        }
-
-        .page-banner--info {
-            background: #e8f4fd;
-            border-leftx: 4px solid var(--lumo-primary-color);
-        }
-
-        .page-banner--success {
-            background: #eafaf1;
-            border-leftx: 4px solid var(--lumo-success-color);
-        }
-
-        .page-banner--warning {
-            background: #fef9e7;
-            border-leftx: 4px solid var(--lumo-warning-color, #f59e0b);
-        }
-
-        .page-banner--danger {
-            background: #fdf2f2;
-            border-leftx: 4px solid var(--lumo-error-color);
-        }
-    `, linkStyles]
+    `, bannerStyles, linkStyles]
 }
 
 declare global {

@@ -209,7 +209,9 @@ export class MateuColumnChooser extends LitElement {
             cursor: pointer;
             height: 100%;
             min-height: var(--lumo-size-m, 2.25rem);
-            aspect-ratio: 1;
+            /* as wide as its place in the bar, however tall the bar is: a square one grew with it
+               and was cut off at the edge of the list */
+            width: var(--lumo-size-m, 2.25rem);
             padding: 0;
             display: inline-flex;
             align-items: center;

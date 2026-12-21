@@ -75,6 +75,8 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
     // the record's own @Toolbar buttons bubble to the crud: the page advertises them so
     // (RecordToolbarActions)
     httpRequest.setAttribute(RecordToolbarActions.RECORD_PAGE, viewModel);
+    httpRequest.setAttribute(
+        RecordToolbarActions.CRUD_CLASS, orchestrator.behaviourSource().getClass());
     var toolbar = createViewToolbar(viewModel, orchestrator, httpRequest);
     String title;
     httpRequest.setAttribute("windowTitle", title = getTitle(viewModel, httpRequest));

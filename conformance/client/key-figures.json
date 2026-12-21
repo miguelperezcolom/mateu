@@ -1,0 +1,175 @@
+{
+  "description": "How a page's key figure (KPIDto) reads: `text` is a plain value (an ISO date, a number with its currency) and `dataType` says which, so the client writes it in the UI's `locale`; an amount with its own `locale` keeps it. No type: the text as it comes. Run by keyFigure.conformance.test.ts (libs/mateu, and React Native for itself and the React web renderers), poc/test-conformance.mjs (Redwood) and KeyFiguresConformanceTest.kt (IntelliJ, whose amounts keep the platform's own currency format: number, then symbol).",
+  "cases": [
+    {
+      "name": "a date in en-US",
+      "figure": {
+        "text": "2027-05-03",
+        "dataType": "date",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "5/3/2027"
+    },
+    {
+      "name": "a date in es-ES",
+      "figure": {
+        "text": "2027-05-03",
+        "dataType": "date",
+        "locale": null
+      },
+      "locale": "es-ES",
+      "expected": "3/5/2027"
+    },
+    {
+      "name": "a date in de-DE",
+      "figure": {
+        "text": "2027-05-03",
+        "dataType": "date",
+        "locale": null
+      },
+      "locale": "de-DE",
+      "expected": "3.5.2027"
+    },
+    {
+      "name": "a date-time",
+      "figure": {
+        "text": "2027-05-03T09:30:00",
+        "dataType": "dateTime",
+        "locale": null
+      },
+      "locale": "es-ES",
+      "expected": "3/5/2027 09:30"
+    },
+    {
+      "name": "a time",
+      "figure": {
+        "text": "09:30:00",
+        "dataType": "time",
+        "locale": null
+      },
+      "locale": "es-ES",
+      "expected": "09:30"
+    },
+    {
+      "name": "an amount follows the UI's locale",
+      "figure": {
+        "text": "1552.0 EUR",
+        "dataType": "money",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "€1,552.00"
+    },
+    {
+      "name": "an amount with its own locale keeps it",
+      "figure": {
+        "text": "1552.0 GBP",
+        "dataType": "money",
+        "locale": "en-GB"
+      },
+      "locale": "de-DE",
+      "expected": "£1,552.00"
+    },
+    {
+      "name": "a template left unresolved is no locale",
+      "figure": {
+        "text": "1552.0 EUR",
+        "dataType": "money",
+        "locale": "undefined"
+      },
+      "locale": "en-US",
+      "expected": "€1,552.00"
+    },
+    {
+      "name": "a number declared money",
+      "figure": {
+        "text": "1552",
+        "dataType": "money",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "1,552.00"
+    },
+    {
+      "name": "a large number in exponent form",
+      "figure": {
+        "text": "1.2E7",
+        "dataType": "money",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "12,000,000.00"
+    },
+    {
+      "name": "a negative amount",
+      "figure": {
+        "text": "-40.5 EUR",
+        "dataType": "money",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "-€40.50"
+    },
+    {
+      "name": "no value",
+      "figure": {
+        "text": "",
+        "dataType": "money",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": ""
+    },
+    {
+      "name": "no date",
+      "figure": {
+        "text": "",
+        "dataType": "date",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": ""
+    },
+    {
+      "name": "a text that is no amount",
+      "figure": {
+        "text": "On request",
+        "dataType": "money",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "On request"
+    },
+    {
+      "name": "a text that is no date",
+      "figure": {
+        "text": "Flexible",
+        "dataType": "date",
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "Flexible"
+    },
+    {
+      "name": "a text with no type is shown as it comes",
+      "figure": {
+        "text": "2027-05-03",
+        "dataType": null,
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "2027-05-03"
+    },
+    {
+      "name": "a number with no type is shown as it comes",
+      "figure": {
+        "text": "7",
+        "dataType": null,
+        "locale": null
+      },
+      "locale": "en-US",
+      "expected": "7"
+    }
+  ]
+}

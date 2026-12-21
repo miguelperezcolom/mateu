@@ -4973,7 +4973,7 @@ test('P1: un @Subresource cargado se pinta como su tabla; el que falta se queda 
   const atoms = p1Atoms(p1WithSubresources(blocks, reg.contexts))
   const grid = atoms.find((a) => a.isGrid && a.fieldId === '_invoices')
   assert.ok(grid, 'Invoices es una tabla')
-  assert.deepEqual(grid.columns.map((c) => c.field), ['id', 'customerId', 'date', 'total'])
+  assert.deepEqual(grid.columns.map((c) => c.field), ['id__actionCell', 'customerId', 'date', 'total'])
   assert.deepEqual(grid.rows.map((r) => r.id), ['F3-1', 'F3-2', 'F3-3', 'F3-4'])
   assert.equal(grid.isEmpty, false)
   assert.ok(atoms.some((a) => a.isSubresource && a.islandId === '_payments'), 'Payments aún sin cargar: hueco')

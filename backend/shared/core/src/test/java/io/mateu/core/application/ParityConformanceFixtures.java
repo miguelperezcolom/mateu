@@ -157,6 +157,23 @@ public final class ParityConformanceFixtures {
     }
   }
 
+  // ── key-figures ────────────────────────────────────────────────────────────────────────────
+
+  /** {@code @KPI}: a date and an amount of money say what they are; a number does not. */
+  @UI("/conformance/key-figures")
+  @Title("Stay")
+  public static class KeyFiguresPage {
+    @KPI public java.time.LocalDate arrival = java.time.LocalDate.of(2027, 5, 3);
+
+    @KPI
+    @io.mateu.uidl.annotations.Stereotype(io.mateu.uidl.data.FieldStereotype.money)
+    public java.math.BigDecimal balance = new java.math.BigDecimal("1552.75");
+
+    @KPI public int nights = 7;
+
+    public String guest = "Ada";
+  }
+
   // ── tabs-in-sections ──────────────────────────────────────────────────────────────────────
 
   /**

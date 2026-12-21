@@ -11,6 +11,10 @@ import java.lang.annotation.Target;
 @Documented
 public @interface ListToolbarButton {
 
+  /**
+   * Whether the user is asked before it runs. Off: only an action that destroys or cannot be undone
+   * should ask. An {@code @Action} with a confirmation text on the same method asks too.
+   */
   boolean confirmationRequired() default false;
 
   boolean rowsSelectedRequired() default true;

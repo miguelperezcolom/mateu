@@ -113,6 +113,11 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   before the count, or alone, in warning and danger. Run by `headerTones.conformance.test.ts`
   (libs/mateu, and React Native for itself and the React web renderers), `poc/test-conformance.mjs`
   (Redwood, the text only) and `HeaderTonesConformanceTest.kt` (IntelliJ).
+- `key-figures.json` — how a page's key figure reads (`KPIDto.text` + `dataType` + `locale`): a date, a
+  time and an amount of money in the UI's locale, an amount with its own locale in that one, any other
+  text as it comes. Run by `keyFigure.conformance.test.ts` (libs/mateu, and React Native for itself
+  and the React web renderers), `poc/test-conformance.mjs` (Redwood) and `KeyFiguresConformanceTest.kt`
+  (IntelliJ).
 - `listing-lines.json` — multi-line listing rows (`@Line(n)` → `GridColumn.line`): the «Label: value»
   pairs each extra line of a row shows — blank values (null, blank string, empty list, a money
   without amount, a status without message) are not drawn, nor a line left empty — and their text

@@ -45,6 +45,8 @@ public class UserCard {
 
 No attributes. Shows the field in the page's header, as its label over its value, instead of in the form: the figures a record is judged by.
 
+A figure is written by its type, in the language of the interface: a date (`LocalDate`, `LocalDateTime`), a time or an [`Amount`](/java-user-manual/concepts/fluent-components/fluent-display-components/#amount-monetary-value) reads as it does in a listing. Any other value is shown as its text, so give the field its own type instead of formatting it. In YAML a figure is always a text.
+
 On Vaadin and Aura the header of a page with key figures stays in view: once it has scrolled away it is pinned as one line with the title, the key figures and the actions (not below 600 px). For the tiles of a dashboard use a `MetricCard`.
 
 ```java
@@ -61,7 +63,7 @@ public class DashboardPage {
     int totalInvoices = 142;
 
     @KPI
-    String totalRevenue = "€ 48,320";
+    Amount totalRevenue = new Amount("EUR", 48320);  // €48,320.00 in English, 48.320,00 € in German
 
     @KPI
     double averageOrderValue = 340.28;

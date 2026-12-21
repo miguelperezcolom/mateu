@@ -452,9 +452,12 @@ export const actionOptions = (options: ActionOptions): AnyDecorator => marker({ 
 export const listToolbarButton = (label?: string, options: { confirmationRequired?: boolean; rowsSelectedRequired?: boolean } & ActionLookOptions = {}): AnyDecorator =>
   marker({ listToolbarButton: { ...options, label, confirmationRequired: options.confirmationRequired ?? false, rowsSelectedRequired: options.rowsSelectedRequired ?? true } });
 
-/** A button on a crud's record VIEW page, run on the record shown. */
+/**
+ * A button on a crud's record VIEW page, run on the record shown. It asks first with
+ * `confirmationRequired: true` or a confirmation text in `@actionOptions`; by default it runs at once.
+ */
 export const viewToolbarButton = (label?: string, options: { confirmationRequired?: boolean } = {}): AnyDecorator =>
-  marker({ viewToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? true } });
+  marker({ viewToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? false } });
 
 /** The hierarchical-action members of a declarative button (design/backoffice-components.md §B). */
 export interface ActionLookOptions {

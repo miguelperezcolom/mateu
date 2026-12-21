@@ -2519,6 +2519,20 @@ export function moneyNumberText(value, locale) {
   return intl(locale || uiLocale(), TWO_DECIMALS).format(n)
 }
 
+const KEY_FIGURE_MONEY = /^(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?:\s+([A-Z]{3}))?$/
+const KEY_FIGURE_LOCALE = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]+)*$/
+
+/** A page's key figure ({text, dataType, locale} of KPIDto, already interpolated) as the UI's locale
+ *  writes it: the text carries the plain value, an ISO date or a number with its currency
+ *  ("1552.0 EUR"). Port of libs/mateu keyFigure.ts; same cases (conformance/client/key-figures.json). */
+export function keyFigureText({ text, dataType, locale: own }, locale) {
+  const shown = text == null ? '' : String(text)
+  if (dataType !== 'money') return String(temporalText(shown, dataType, locale))
+  const amount = KEY_FIGURE_MONEY.exec(shown.trim())
+  if (!amount) return shown
+  return moneyText({ value: Number(amount[1]), currency: amount[2], locale: own && KEY_FIGURE_LOCALE.test(own) ? own : undefined }, locale)
+}
+
 /** Any money value as text: an Amount in its own locale/currency, a number in the UI's locale. */
 export function moneyText(raw, locale) {
   const amount = raw && typeof raw === 'object' && 'value' in raw ? raw : null

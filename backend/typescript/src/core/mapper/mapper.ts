@@ -44,7 +44,7 @@ import { iconsWire, listingDataType, toneRulesWire } from "../crud.js";
 import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
 import { rowValidations } from "../validation.js";
-import { rowCell, toWire } from "../values.js";
+import { keyFigure, rowCell, toWire } from "../values.js";
 
 export type Translator = (text: string) => string;
 
@@ -1321,7 +1321,7 @@ export class Mapper {
     const out: Json[] = [];
     for (const m of methodsWith(cls, "kpi")) {
       const value = m.fn.call(instance);
-      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], text: value === null || value === undefined ? "" : String(value), tone: toneOf(instance, m.name) });
+      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], ...keyFigure(value), tone: toneOf(instance, m.name) });
     }
     for (const f of viewFields(cls)) {
       const k = f.marker<Json>("kpi");
@@ -1329,7 +1329,7 @@ export class Mapper {
       // timestamp are its value (Java's PageMetadataExtractor)
       if (!k || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
-      out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)), tone: toneOf(instance, f.name) });
+      out.push({ type: "KPIDto", title: k["title"], ...keyFigure(value, f), tone: toneOf(instance, f.name) });
     }
     return out;
   }

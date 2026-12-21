@@ -47,7 +47,7 @@ public Message save() { … }
 | no busy label | **Publish** | ◌ **Publish** |
 | icon-only button | ⟳ | ◌ (the spinner alone, so it keeps its width) |
 
-`@Toolbar(busyLabel = …)` works the same, and so does `@Action(busyLabel = …)`. The difference is the
+`@Toolbar(busyLabel = …)` works the same, also on a `@ListToolbarButton` or a `@ViewToolbarButton`, and so does `@Action(busyLabel = …)`. The difference is the
 check of the form: a `@Button` checks it before it runs, but one that also carries an `@Action` does
 what the `@Action` says, and its `validationRequired` is `false` unless you write it. So when a busy
 label is all you want to add, put it on the button.

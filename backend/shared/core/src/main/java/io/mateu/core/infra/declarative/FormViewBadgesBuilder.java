@@ -3,6 +3,7 @@ package io.mateu.core.infra.declarative;
 import static io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel;
 import static io.mateu.core.infra.reflection.read.AllEditableFieldsProvider.getAllEditableFields;
 
+import io.mateu.core.domain.out.componentmapper.KeyFigures;
 import io.mateu.core.domain.out.componentmapper.ReflectionPageMapper;
 import io.mateu.core.domain.out.componentmapper.Tones;
 import io.mateu.core.infra.reflection.MetaAnnotations;
@@ -33,6 +34,11 @@ final class FormViewBadgesBuilder {
                     .title(getLabel(field))
                     .text(getKpiText(field))
                     .tone(Tones.of(page, field.getName()))
+                    .dataType(KeyFigures.typeOf(field))
+                    .locale(
+                        Amount.class.equals(field.getType())
+                            ? "${state." + field.getName() + ".locale}"
+                            : null)
                     .build())
         .toList();
   }

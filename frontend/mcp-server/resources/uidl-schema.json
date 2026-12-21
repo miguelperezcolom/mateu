@@ -5527,7 +5527,7 @@
       }
     },
     "KPI" : {
-      "description" : "A small key-performance-indicator pair showing a title and a value. `tone` (info, success, warning, danger) makes the value of a page's key figure stand out; `null` for none.",
+      "description" : "A small key-performance-indicator pair showing a title and a value. `tone` (info, success, warning, danger) makes the value of a page's key figure stand out; `null` for none. `dataType` (`date`, `dateTime`, `time` or `money`) says that the text of a page's key figure is a plain value (an ISO date, `1552.0 EUR`) to write in the page's locale, or in `locale` when the amount has its own.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5548,6 +5548,12 @@
           "type" : "string"
         },
         "tone" : {
+          "type" : "string"
+        },
+        "dataType" : {
+          "$ref" : "#/$defs/FieldDataType"
+        },
+        "locale" : {
           "type" : "string"
         },
         "note" : {
