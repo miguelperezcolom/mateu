@@ -122,6 +122,50 @@ class UidlSchemaTest {
   }
 
   @Test
+  void aDescriptionKeepsTheMarkupItQuotes() {
+    assertThat(JavadocDescriptions.firstSentence(" * A line ({@code <hr>}) in a <b>box</b>. More."))
+        .isEqualTo("A line (`<hr>`) in a box.");
+    assertThat(
+            JavadocDescriptions.firstSentence(" * See {@link Foo#bar}, {@link #baz} and issue #9."))
+        .isEqualTo("See Foo.bar, baz and issue #9.");
+    assertThat(
+            JavadocDescriptions.firstSentence(" * Shown by {@link Foo the page}. {@code X} not."))
+        .isEqualTo("Shown by the page.");
+    assertThat(
+            JavadocDescriptions.firstSentence(" * Sends {@code {id: 1}} and {@code ${state.x}}."))
+        .isEqualTo("Sends `{id: 1}` and `${state.x}`.");
+  }
+
+  @Test
+  void theDescriptionsAreWholeAndQuoteNoInternalPlan() {
+    // Readers of the catalogue (docs, Explorer, editors, agents) have no access to our plans.
+    var broken = new ArrayList<String>();
+    UidlSchemaGenerator.generateCatalog()
+        .get("components")
+        .forEach(
+            c -> {
+              var description = c.get("description").asText();
+              if (description.contains("()")
+                  || description.contains("{@")
+                  || description.matches("(?i).*(coherence-plan|design/|\\bplan [.#]\\d).*")) {
+                broken.add(c.get("type").asText() + ": " + description);
+              }
+            });
+    assertThat(broken).isEmpty();
+  }
+
+  @Test
+  void thePublicJavadocQuotesNoInternalPlan() throws IOException {
+    try (var files = Files.walk(Path.of(System.getProperty("user.dir"), "src/main/java"))) {
+      var quoting = new ArrayList<String>();
+      for (var file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+        if (Files.readString(file).contains("coherence-plan")) quoting.add(file.toString());
+      }
+      assertThat(quoting).isEmpty();
+    }
+  }
+
+  @Test
   void theCheckedInRoutesSchemaMatchesTheRouteEntryRecord() throws IOException {
     var generated = UidlSchemaGenerator.generateRoutes();
 

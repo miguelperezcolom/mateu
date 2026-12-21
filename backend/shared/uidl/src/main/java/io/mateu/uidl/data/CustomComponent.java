@@ -6,12 +6,12 @@ import java.util.Map;
 import lombok.Builder;
 
 /**
- * A genuinely NEW component type the platform does not ship (coherence-plan #14): the explicit,
- * relegated per-renderer escape hatch. Unlike a {@link ComponentRef} — which composes EXISTING
- * pieces and ports for free — a custom component is a new RENDERING, so it does NOT port for free:
- * each renderer must register a renderer for {@link #name()} (the frontend's {@code
- * registerCustomComponent}), and where none is provided it degrades to the {@code
- * <mateu-unsupported>} placeholder rather than breaking the screen.
+ * A genuinely NEW component type the platform does not ship: the explicit, relegated per-renderer
+ * escape hatch. Unlike a {@link ComponentRef} — which composes EXISTING pieces and ports for free —
+ * a custom component is a new RENDERING, so it does NOT port for free: each renderer must register
+ * a renderer for {@link #name()} (the frontend's {@code registerCustomComponent}), and where none
+ * is provided it degrades to the {@code <mateu-unsupported>} placeholder rather than breaking the
+ * screen.
  *
  * <p>The model only DECLARES it: a type name, a bag of {@code props} the renderer reads, and {@code
  * content} slots (ordinary components, so a custom shell can wrap known children). The wire carries

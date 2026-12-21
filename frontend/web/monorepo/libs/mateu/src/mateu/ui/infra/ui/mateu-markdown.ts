@@ -60,7 +60,109 @@ export class MateuMarkdown extends Base {
         installDataHtmlHooks(DOMPurify as never)
         const html = DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
+        this.#watchTables()
     }
+
+    #tables: ResizeObserver | undefined
+
+    #watchTables() {
+        this.#tables?.disconnect()
+        const wrappers = scrollableTables(this)
+        if (!wrappers.length) return
+        installTableStyles(this.getRootNode())
+        if (typeof ResizeObserver === 'undefined') return
+        this.#tables = new ResizeObserver(() => wrappers.forEach(reachableWhenItScrolls))
+        for (const wrapper of wrappers) {
+            this.#tables.observe(wrapper)
+            this.#tables.observe(wrapper.firstElementChild!)
+        }
+    }
+
+    disconnectedCallback() {
+        this.#tables?.disconnect()
+    }
+}
+
+/**
+ * The look of a Markdown table: an outline, a header that reads as one, a line between rows, and room
+ * in the cells. Without it the browser centres the header over cells that start at the left and draws
+ * no line at all. The colours are the theme's, or a tint of the text colour, so they follow light and
+ * dark. `th` keeps the alignment a `:--:` row gives it (marked writes `align`).
+ */
+export const TABLE_STYLES = `
+mateu-markdown .mateu-md-table {
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: 1em;
+    border: 1px solid var(--lumo-contrast-20pct, color-mix(in srgb, currentColor 20%, transparent));
+    border-radius: var(--lumo-border-radius-m, 4px);
+}
+mateu-markdown .mateu-md-table:focus-visible {
+    outline: 2px solid var(--lumo-primary-color, currentColor);
+    outline-offset: 2px;
+}
+mateu-markdown .mateu-md-table > table { border-collapse: collapse; font-size: inherit; }
+mateu-markdown .mateu-md-table :is(th, td) { padding: .5em .75em; vertical-align: top; }
+mateu-markdown .mateu-md-table :is(th, td):not([align]) { text-align: start; }
+mateu-markdown .mateu-md-table th {
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--lumo-contrast-5pct, color-mix(in srgb, currentColor 5%, transparent));
+}
+mateu-markdown .mateu-md-table tr + tr > *,
+mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
+    border-top: 1px solid var(--lumo-contrast-10pct, color-mix(in srgb, currentColor 12%, transparent));
+}
+`
+
+const styledRoots = new WeakSet<Node>()
+
+/**
+ * The table styles, once per root: the markdown is light DOM of a host that usually sits in a shadow
+ * root, out of reach of the document's style sheets.
+ */
+const installTableStyles = (root: Node): void => {
+    if (styledRoots.has(root)) return
+    styledRoots.add(root)
+    const target = root as Document | ShadowRoot
+    if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined') {
+        const sheet = new CSSStyleSheet()
+        sheet.replaceSync(TABLE_STYLES)
+        target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet]
+        return
+    }
+    const style = document.createElement('style')
+    style.textContent = TABLE_STYLES
+    ;((target as Document).head ?? target).appendChild(style)
+}
+
+/** Puts every table in a box of its own that scrolls sideways; returns the boxes. */
+export const scrollableTables = (root: ParentNode): HTMLElement[] =>
+    Array.from(root.querySelectorAll('table'))
+        .filter((table) => !table.parentElement?.closest('table'))
+        .map((table) => {
+            const wrapper = document.createElement('div')
+            wrapper.className = 'mateu-md-table'
+            table.replaceWith(wrapper)
+            wrapper.appendChild(table)
+            return wrapper
+        })
+
+/**
+ * A table wider than its place takes the focus, so the arrow keys can scroll it, and names itself with
+ * its column headers. One that fits stays out of the tab order.
+ */
+export const reachableWhenItScrolls = (wrapper: HTMLElement): void => {
+    if (wrapper.scrollWidth <= wrapper.clientWidth) {
+        for (const name of ['tabindex', 'role', 'aria-label']) wrapper.removeAttribute(name)
+        return
+    }
+    wrapper.tabIndex = 0
+    const headers = Array.from(wrapper.querySelectorAll('th')).map((th) => th.textContent?.trim()).filter(Boolean)
+    if (!headers.length) return
+    wrapper.setAttribute('role', 'region')
+    wrapper.setAttribute('aria-label', headers.join(', '))
 }
 
 /**

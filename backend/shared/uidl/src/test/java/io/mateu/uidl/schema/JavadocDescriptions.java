@@ -3,6 +3,7 @@ package io.mateu.uidl.schema;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -20,7 +21,34 @@ final class JavadocDescriptions {
   private static final Path SOURCES =
       Path.of(System.getProperty("user.dir")).resolve("src/main/java");
 
+  private static final Pattern INLINE_TAG =
+      Pattern.compile("\\{@(code|link|linkplain|literal)\\s+((?:[^{}]|\\{[^{}]*})*)}");
+
+  /**
+   * Stand in for the angle brackets of quoted markup, so the HTML of the Javadoc can be removed.
+   */
+  private static final char TAG_OPEN = '\u0001';
+
+  private static final char TAG_CLOSE = '\u0002';
+
   private JavadocDescriptions() {}
+
+  /**
+   * The text of an inline tag. The descriptions are Markdown (the docs and the Explorer render
+   * them), so {@code {@code <hr>}} becomes a code span: without one, the markup it quotes was
+   * removed with the Javadoc's own HTML and the sentence read "a horizontal divider line ()".
+   */
+  private static String plain(String tag, String body) {
+    var text = body.strip();
+    if (tag.startsWith("link")) {
+      var label = text.split("\\s+", 2);
+      return label.length == 2
+          ? label[1]
+          : label[0].startsWith("#") ? label[0].substring(1) : label[0].replace('#', '.');
+    }
+    var quoted = text.replace('<', TAG_OPEN).replace('>', TAG_CLOSE);
+    return tag.equals("code") ? "`" + quoted + "`" : quoted;
+  }
 
   /** The first sentence of {@code type}'s class Javadoc, or null when it has none. */
   static String of(Class<?> type) {
@@ -86,11 +114,12 @@ final class JavadocDescriptions {
       text.append(stripped).append(' ');
     }
     var plain =
-        text.toString()
-            .replaceAll("\\{@link(?:plain)?\\s+[^\\s}]+\\s+([^}]+)}", "$1")
-            .replaceAll("\\{@(?:code|link|linkplain|literal)\\s+([^}]*)}", "$1")
-            .replace('#', '.')
+        INLINE_TAG
+            .matcher(text)
+            .replaceAll(tag -> Matcher.quoteReplacement(plain(tag.group(1), tag.group(2))))
             .replaceAll("<[^>]+>", "")
+            .replace(TAG_OPEN, '<')
+            .replace(TAG_CLOSE, '>')
             .replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&amp;", "&")
@@ -100,7 +129,7 @@ final class JavadocDescriptions {
       return null;
     }
     // A sentence ends at a period followed by a capital ("e.g. a button" does not end one).
-    var stop = Pattern.compile("\\.\\s+(?=[A-Z])").matcher(plain);
+    var stop = Pattern.compile("\\.\\s+(?=`?[A-Z])").matcher(plain);
     var sentence = stop.find() ? plain.substring(0, stop.start() + 1) : plain;
     return sentence.endsWith(".") ? sentence : sentence + ".";
   }

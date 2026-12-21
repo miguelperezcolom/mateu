@@ -6,11 +6,11 @@ import java.util.List;
 import lombok.Builder;
 
 /**
- * One responsive grid — THE general layout foundation (coherence-plan #9). Children are placed on a
- * CSS grid whose column tracks are sized with the #8 vocabulary ({@link GridTrack}: hug=auto,
- * fill=1fr, fixed=len), so form columns, zones, dashboards and template slots can all be expressed
- * as one grid instead of five specialized mechanisms. This is the foundation + escape hatch, not
- * the default authoring mode — inference still builds columns by default.
+ * One responsive grid — THE general layout foundation. Children are placed on a CSS grid whose
+ * column tracks are sized with the #8 vocabulary ({@link GridTrack}: hug=auto, fill=1fr,
+ * fixed=len), so form columns, zones, dashboards and template slots can all be expressed as one
+ * grid instead of five specialized mechanisms. This is the foundation + escape hatch, not the
+ * default authoring mode — inference still builds columns by default.
  *
  * <p>v1 carries explicit column tracks and an optional per-child column span ({@code colSpans},
  * aligned with {@code content}: a child with span N occupies N tracks — this is what a full-width
@@ -25,28 +25,28 @@ public record ResponsiveGrid(
     List<Component> content,
     List<Integer> colSpans,
     /**
-     * Responsive breakpoint (coherence-plan #9): a CSS length below which the grid collapses to a
-     * single column (the tracks apply at or above it). This is what makes the grid genuinely
-     * responsive — a ratio layout (e.g. 64%/36% zones) keeps its ratio on wide viewports and stacks
-     * on narrow ones, using CSS grid + a container query, not a flex fallback. Null = never
-     * collapse (the tracks always apply).
+     * Responsive breakpoint: a CSS length below which the grid collapses to a single column (the
+     * tracks apply at or above it). This is what makes the grid genuinely responsive — a ratio
+     * layout (e.g. 64%/36% zones) keeps its ratio on wide viewports and stacks on narrow ones,
+     * using CSS grid + a container query, not a flex fallback. Null = never collapse (the tracks
+     * always apply).
      */
     String stackBelow,
     /**
-     * Named-slot template (coherence-plan #7): a CSS {@code grid-template-areas} value (e.g. {@code
-     * "header header" "sidebar main"}). A child whose {@code slot} matches an area name is placed
-     * in that area — this is a Screen's Template + slots realised on the one grid (#9). Null = no
-     * named areas (children flow into the column tracks in order). A child with no matching slot
-     * flows into the implicit overflow (the plan's "fixed skeleton + overflow area" default).
+     * Named-slot template: a CSS {@code grid-template-areas} value (e.g. {@code "header header"
+     * "sidebar main"}). A child whose {@code slot} matches an area name is placed in that area —
+     * this is a Screen's Template + slots realised on the one grid (#9). Null = no named areas
+     * (children flow into the column tracks in order). A child with no matching slot flows into the
+     * implicit overflow (the plan's "fixed skeleton + overflow area" default).
      */
     String gridTemplateAreas,
     /**
-     * Named areas (coherence-plan #7) that should be pinned with {@code position: sticky} while the
-     * rest of the grid scrolls — e.g. a key-info panel beside a long tabbed region. A slot whose
-     * name is listed here gets a sticky wrapper (top offset applied by the renderer); the sticky
-     * region is a property of the TEMPLATE, not of the content dropped into it. Null/empty =
-     * nothing sticky. This is what lets a two-region screen template replace the bespoke sticky
-     * ContentLayout (removed in 3.0.0).
+     * Named areas that should be pinned with {@code position: sticky} while the rest of the grid
+     * scrolls — e.g. a key-info panel beside a long tabbed region. A slot whose name is listed here
+     * gets a sticky wrapper (top offset applied by the renderer); the sticky region is a property
+     * of the TEMPLATE, not of the content dropped into it. Null/empty = nothing sticky. This is
+     * what lets a two-region screen template replace the bespoke sticky ContentLayout (removed in
+     * 3.0.0).
      */
     List<String> stickyAreas,
     /**
@@ -141,9 +141,8 @@ public record ResponsiveGrid(
   }
 
   /**
-   * A named-slot template (coherence-plan #7): a grid with {@code grid-template-areas} and children
-   * placed by their {@code slot} into the matching area. Columns default to the areas' implied
-   * tracks unless given.
+   * A named-slot template: a grid with {@code grid-template-areas} and children placed by their
+   * {@code slot} into the matching area. Columns default to the areas' implied tracks unless given.
    */
   public static ResponsiveGrid template(String id, String areas, List<Component> slotted) {
     return new ResponsiveGrid(id, null, null, slotted, null, null, areas, null, null);

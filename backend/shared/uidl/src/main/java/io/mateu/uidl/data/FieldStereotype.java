@@ -85,10 +85,10 @@ public enum FieldStereotype {
   multiSelect,
 
   /**
-   * A rich "primary" table column (coherence-plan #6): the column value is the title, with an
-   * optional secondary caption line (from {@code GridColumn.captionPath}) and an optional leading
-   * avatar/icon (from {@code GridColumn.leadingPath}) — 2–3 row fields composed into one cell.
-   * Declared with {@code @PrimaryColumn(caption=…, leading=…)}.
+   * A rich "primary" table column: the column value is the title, with an optional secondary
+   * caption line (from {@code GridColumn.captionPath}) and an optional leading avatar/icon (from
+   * {@code GridColumn.leadingPath}) — 2–3 row fields composed into one cell. Declared with
+   * {@code @PrimaryColumn(caption=…, leading=…)}.
    */
   primary,
   /**
