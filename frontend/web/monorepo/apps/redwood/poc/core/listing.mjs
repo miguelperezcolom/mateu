@@ -329,6 +329,7 @@ export function listingOf(ctx, opts = {}) {
     showPreSearch: !!preSearch,
     // the card grid shows unless the pre-search blocks stand in for the results (like the table)
     showCards: listing.cardLayout && !preSearch,
+    phoneItems: listing.phoneItems && !preSearch,
     ...(preSearch ? {
       tableClass: listing.tableClass + ' oj-helper-hidden',
       paging: { ...listing.paging, visible: false, shown: false },
@@ -667,6 +668,7 @@ export function listingBaseOf(ctx, opts = {}) {
   const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
   const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
   const state0 = (ctx && ctx.state) || {}
+  const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
@@ -702,7 +704,9 @@ export function listingBaseOf(ctx, opts = {}) {
     // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
     // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
     cardLayout: isCardLayout(md),
-    cards: isCardLayout(md) ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
+    // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
+    phoneItems,
+    cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
     // number of extra lines (0 = normal listing) and the table class that makes room for them
     // (PRECOMPUTED: VB CSP)
     extraLines: lines.extra.length,
@@ -1162,17 +1166,18 @@ const rowActionNodeOf = (a) => ({
 })
 
 /**
- * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
- * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
- * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
- * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+ * A row's actions (ColumnActionGroup) as its cell draws them: a single one is a borderless button,
+ * disabled with its reason (tooltip and accessible description) and its question (`confirm`); two or
+ * more, or an action tree (a submenu, a section, a separator), are ONE JET menu button (⋮) with the
+ * menu model (actionTree.mjs) — a row of outlined buttons made the rows taller, took the width of the
+ * data and repeated itself on every line. An action that must stay in sight has a column of its own. Enablement stays the
  * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
  */
 export function rowActionsCellOf(group, row) {
   const actions = ((group && group.actions) || []).filter(Boolean)
   const nodes = actions.map(rowActionNodeOf)
   const scope = { state: row || {} }
-  const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+  const asMenu = actions.length > 1 || actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
   return {
     asMenu,
     asButtons: !asMenu,
@@ -1501,6 +1506,26 @@ export const CARD_DATA_COLUMNS = 6
  * _rowNumber — what the row click and the selection resolve the row by. `rows` are the
  * statusBadgeRows ones (each status already carries its badge class).
  */
+function cardActionsOf(columns, row) {
+  const cells = columns.map((c) => ({ c, cell: rowActionsCellOf(row[c.id], row) }))
+  return {
+    actions: cells.flatMap(({ c, cell }) => cell.actions.filter((a) => a.methodNameInCrud).map((a) => ({ key: c.id + ':' + a.methodNameInCrud, ...a }))),
+    menus: cells.filter(({ cell }) => cell.menuItems.length).map(({ c, cell }) => ({ key: c.id, column: c.id, label: cell.moreLabel, items: cell.menuItems })),
+  }
+}
+
+/**
+ * Whether a TABLE listing is drawn as LIST ITEMS on a phone (its cards, app.css .mateu-list-items):
+ * there only two or three columns fit, and the pinned row actions covered them. Not a listing that
+ * needs its columns: cells edited in place, a tree, headings of groups, totals under the columns, a
+ * collection (already a list of items), one so narrow that it fits, or one that asks for the table
+ * (gridLayout `table`).
+ */
+export function listItemsOnPhone(md, { tree, collection, totals } = {}) {
+  const cols = (md.columns || []).map((c) => c.metadata || c)
+  return !isCardLayout(md) && md.gridLayout !== 'table' && !tree && !collection && !totals && !md.groupBy && cols.length > 2 && !cols.some((c) => c.editable || c.type === 'GridGroupColumn')
+}
+
 export function listingCardsOf(rows, columns) {
   const cols = (columns || []).map((col) => col.metadata || col)
   const { first, extra } = rowLinesSplit(cols)
@@ -1535,10 +1560,8 @@ export function listingCardsOf(rows, columns) {
           .filter((p) => p.text !== ''),
       })).filter((l) => l.pairs.length),
       pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-      // a card draws plain buttons: a submenu's actions are laid out flat
-      actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
-        .filter((a) => a.actionId)
-        .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
+      // like a table row: one action is a button, more are a ⋮ menu beside the title
+      ...cardActionsOf(actionCols, row),
     }
     card.hasImage = !!card.image
     card.hasBadges = card.badges.length > 0
@@ -1708,6 +1731,7 @@ const SORT_ICON = 36
 const CELL_PAD = 32
 const BADGE_PAD = 24
 const BUTTON_PAD = 28
+const MENU_BUTTON = 36
 const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
@@ -1732,6 +1756,8 @@ function contentPxOf(c, rows, field, footerText) {
     let w
     if (actions) {
       const buttons = (row[c.id] && row[c.id].actions) || []
+      // two or more are one ⋮ (rowActionsCellOf)
+      if (buttons.length > 1) { cells = Math.max(cells, MENU_BUTTON); continue }
       w = buttons.reduce((sum, a) => sum + estimateTextPx(a.label || a.methodNameInCrud, 0.875) + BUTTON_PAD, 0)
     } else if (c.dataType === 'status') {
       const text = cellTextOf(row[field])

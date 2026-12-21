@@ -583,6 +583,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     withContextState,
     withSearchableIds,
     shellNavOf,
+    contextSummaryOf,
     shellChromeOf,
     // a YAML header action's route (AppHeaderActionDto.route) — the click navigates instead
     headerActionRouteOf,

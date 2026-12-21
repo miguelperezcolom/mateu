@@ -385,6 +385,11 @@
       "defaultValue": [],
       "description": "selectores @AppContext ({fieldName, label, value, options}) para el header"
     },
+    "mateuContextSummary": {
+      "type": "any",
+      "defaultValue": [],
+      "description": "el contexto elegido, como lo dice la cabecera (bridge.contextSummaryOf)"
+    },
     "mateuHeaderWidgets": {
       "type": "any",
       "defaultValue": [],

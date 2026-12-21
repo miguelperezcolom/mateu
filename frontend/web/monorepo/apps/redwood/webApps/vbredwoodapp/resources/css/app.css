@@ -1240,6 +1240,24 @@ oj-action-card.mateu-listing-card {
   border-top: 1px solid var(--oj-core-divider-color, rgba(0, 0, 0, 0.1));
 }
 
+/* a row's ⋮: no arrow beside it, and no taller than the row's own text */
+.mateu-row-menu .oj-button-menu-dropdown-icon { display: none !important; }
+.mateu-row-menu .oj-button-icon.oj-start { margin: 0 0.5rem; }
+td .mateu-row-menu { margin-block: -0.5rem; }
+.mateu-list-items .mateu-listing-card-title { margin: 0; }
+.mateu-listing-card-menu { margin-inline-start: auto; }
+.mateu-listing-card-head .mateu-listing-card-badges + .mateu-listing-card-menu { margin-inline-start: 0; }
+/* a table's rows as LIST ITEMS on a phone (listing.mjs listItemsOnPhone): no cards, a line between
+   items; the title and its status first, the rest as «label value» pairs that wrap */
+.mateu-list-items { display: block; padding: 0; }
+.mateu-list-items .mateu-card-grid-item { border-bottom: 1px solid var(--oj-core-divider-color, rgba(0, 0, 0, 0.1)); }
+.mateu-list-items oj-action-card.mateu-listing-card { background: none; border: 0; box-shadow: none; border-radius: 0; }
+.mateu-list-items .mateu-listing-card-body { padding: 0.75rem 0; gap: 0.25rem; }
+.mateu-list-items .mateu-listing-card-head { flex-wrap: nowrap; }
+.mateu-list-items .mateu-listing-card-pairs { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.mateu-list-items .mateu-listing-card-pair { display: flex; gap: 0.25rem; }
+.mateu-list-items .mateu-listing-card-actions { border: 0; padding: 0; }
+
 /* Listing main column (@PrimaryColumn): round image in front (the guest's flag)
    + title and caption stacked. */
 .mateu-primary-cell {
@@ -1645,12 +1663,14 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-ap-hide-unpopulated .mateu-ap-column-unpopulated { display: none; }
 
 /* ── MatrixGrid (oj-data-grid): cell/column tones, highlighted rows, cells that link ── */
+/* JET shades every read-only cell: a weekday looked marked and a toned one (a weekend) lighter than it */
+.mateu-matrix .mateu-matrix-cell { background-color: transparent; }
 .mateu-matrix .mateu-matrix-info { background-color: rgba(0, 110, 200, 0.08); }
 .mateu-matrix .mateu-matrix-success { background-color: rgba(30, 140, 60, 0.10); }
 .mateu-matrix .mateu-matrix-warning { background-color: rgba(220, 140, 0, 0.16); }
 .mateu-matrix .mateu-matrix-danger { background-color: rgba(200, 40, 30, 0.10); color: #b3261e; }
 /* (Redwood's --oj-core-neutral-N variables are mid greys: an explicit, soft tint) */
-.mateu-matrix .mateu-matrix-neutral { background-color: rgba(0, 0, 0, 0.035); }
+.mateu-matrix .mateu-matrix-neutral { background-color: rgba(22, 21, 19, 0.07); }
 .mateu-matrix .mateu-matrix-emphasis { font-weight: 700; }
 .mateu-matrix .mateu-matrix-section-cell { background-color: rgba(0, 0, 0, 0.02); }
 /* a link value reads as a link by its underline; the ink stays the body ink so it keeps 4.5:1 on the tone tints (link blue on the warning tint failed WCAG 1.4.3 — UX review W-R5) */
@@ -1681,7 +1701,7 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-success { background-color: rgba(30, 140, 60, 0.10); }
 .mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-warning { background-color: rgba(220, 140, 0, 0.16); }
 .mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-danger { background-color: rgba(200, 40, 30, 0.10); }
-.mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-neutral { background-color: rgba(0, 0, 0, 0.035); }
+.mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-neutral { background-color: rgba(22, 21, 19, 0.07); }
 .mateu-matrix-box .mateu-matrix-ring { background: transparent; border: 0; }
 .mateu-matrix-box .mateu-matrix-ring.mateu-matrix-mark-info { box-shadow: inset 0 0 0 2px rgb(0, 110, 200); }
 .mateu-matrix-box .mateu-matrix-ring.mateu-matrix-mark-success { box-shadow: inset 0 0 0 2px rgb(30, 140, 60); }
@@ -2643,6 +2663,23 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
     padding-left: 1rem !important; padding-right: 1rem !important;
   }
 }
+/* a page's title is regular, not bold, in every header Spectra draws in sans — and so its subtitle, or
+   it would weigh more than the title; the templates with a serif title (welcome, guided process)
+   already are */
+.mateu-content h1[class*="oj-sp-header-"] { font-weight: 400; }
+.mateu-content [id$="_pageSubtitle"] { font-weight: 400 !important; }
+/* sections one under another: Spectra closes each with 32px and opens the next with 22px, on top of the
+   last field's own 28px — over 80px from a field to the next title */
+.mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.5rem; }
+/* the working context in the header (shellNav.mjs contextSummaryOf) */
+.mateu-context-text { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+@media (max-width: 1023px) { .mateu-context-text { max-width: 14rem; } }
+/* on a phone it gives way to the hamburger and to the app's live values */
+@media (max-width: 599px) {
+  .mateu-context-button { margin-inline: 0 !important; }
+  .mateu-context-text { max-width: 7rem; }
+  .mateu-context-button:has(~ .mateu-header-values:not(:empty)) .mateu-context-text { max-width: 4.5rem; }
+}
 /* edge-to-edge pages (pageLayoutOf): the inner containers lose their own 48px gutters */
 .mateu-page-edge .oj-sm-padding-12x-horizontal { padding-left: 0 !important; padding-right: 0 !important; }
 /* @PlainText inside an EDITABLE form: text, not a read-only box */
@@ -3086,6 +3123,10 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 .mateu-rows-in-place-head::before { content: ''; display: table-cell; }
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell { border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-number { width: 1.5rem; padding-top: 0.6rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-th.mateu-num, .mateu-rows-in-place-cell.mateu-num { text-align: end; }
+/* a value that is not edited reads on the editors' line */
+.mateu-rows-in-place-row > .mateu-rows-in-place-cell:has(.mateu-rows-in-place-value) { vertical-align: middle; }
+.mateu-rows-stacked .mateu-rows-in-place-cell.mateu-num { text-align: start; }
 .mateu-rows-in-place-label { display: none; }
 .mateu-rows-in-place-actions { width: 1%; white-space: nowrap; }
 .mateu-rows-in-place-empty { display: table-caption; caption-side: bottom; padding: 0.5rem 0; }

@@ -18,6 +18,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Redwood full-width pages have the margins of Redwood's page guide:** 24px outside (96px from a
   1584px window) and 48px inside, so their content starts on the title's line; it touched the edges
   before. On a phone no page has outer margins and its content is 16px from the edge.
+- **Redwood row actions are one menu.** A row with two or more actions shows a single "⋮" with all of
+  them, instead of a line of outlined buttons that made rows taller and cut the data off; one action
+  alone stays a (borderless) button. An action that must be in sight on every row can have a button
+  column of its own. Cards follow the same rule.
+- **Redwood listings on a phone are list items:** title and status first, then the other values and the
+  row's menu, in place of a sideways-scrolling table whose pinned buttons hid the data. A listing that
+  needs its columns (inline editing, groups, totals, a tree) keeps the table; `gridLayout = table` keeps
+  it on any listing.
+- **The Redwood header says the working context.** `@AppContext` shows its current values
+  ("Project: Production") on the button that opens the picker; it was a gear without them.
+- **Redwood type and spacing.** Page titles and subtitles in the sans headers are regular instead of
+  bold (welcome and guided process keep their serif), and sections are 24px closer together.
 
 ### Fixed
 
@@ -30,6 +42,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Redwood, `ItemOverview`:** its actions are drawn: the primary one, up to three more, and the rest
   under *More* (none was visible unless it had an icon). The title, subtitle and first badge are no
   longer said twice, and the facts line up in two columns.
+- **Redwood, numbers in a grid edited in its rows:** aligned at the end with two decimals at least
+  (24.90), and the read-only values on the editors' line.
+- **Redwood, weekends:** in a `MatrixGrid` unmarked cells were grey and a neutral-toned weekend lighter
+  than they were; now only the marked ones are shaded. A `PlanningBoard` of up to two months shades its
+  Saturdays and Sundays.
 - **Redwood:** a record opened from a full-width listing starts on its header's left edge (it was 24px
   off); an empty state below other content no longer sticks out of the page's card; and the header of
   an overview or collection page is no longer framed by a second card.

@@ -8736,6 +8736,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /**
+   * The working context as the header says it: «Compartment: Production · Region: Palma», one item with
+   * the text and the values alone for a narrow header. Two at most, then «+n»: the drawer it opens has
+   * them all. An array (0 or 1 items) because JET does not repaint a button's bound text: the for-each
+   * draws a new button when it changes.
+   */
+  function contextSummaryOf(selectors) {
+    const picked = (selectors || []).map((s) => {
+      const option = (s.options || []).find((o) => s.value != null && String(o.value) === String(s.value))
+      return { label: s.label || s.fieldName, value: option ? option.label : s.value == null || s.value === '' ? '' : String(s.value) }
+    })
+    if (!picked.length) return []
+    const more = picked.length > 2 ? ' +' + (picked.length - 2) : ''
+    const shown = picked.slice(0, 2)
+    return [{
+      text: shown.map((p) => (p.value ? p.label + ': ' + p.value : p.label)).join(' · ') + more,
+      short: shown.map((p) => p.value || p.label).join(' · ') + more,
+    }]
+  }
+
+  /**
    * The app header's actions (AppHeaderActionDto) as the shell draws them: hidden ones (visibleWhen)
    * dropped, each disabled with its reason (disabled / enabledWhen over appState and appData — no page
    * state, no selection), its question (`confirm`); one with children is a JET menu button whose
@@ -13114,6 +13134,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       showPreSearch: !!preSearch,
       // the card grid shows unless the pre-search blocks stand in for the results (like the table)
       showCards: listing.cardLayout && !preSearch,
+      phoneItems: listing.phoneItems && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
         paging: { ...listing.paging, visible: false, shown: false },
@@ -13452,6 +13473,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
     const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
     const state0 = (ctx && ctx.state) || {}
+    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
@@ -13487,7 +13509,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
       // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
       cardLayout: isCardLayout(md),
-      cards: isCardLayout(md) ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
+      // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
+      phoneItems,
+      cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
       // number of extra lines (0 = normal listing) and the table class that makes room for them
       // (PRECOMPUTED: VB CSP)
       extraLines: lines.extra.length,
@@ -13947,17 +13971,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   })
 
   /**
-   * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
-   * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
-   * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
-   * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+   * A row's actions (ColumnActionGroup) as its cell draws them: a single one is a borderless button,
+   * disabled with its reason (tooltip and accessible description) and its question (`confirm`); two or
+   * more, or an action tree (a submenu, a section, a separator), are ONE JET menu button (⋮) with the
+   * menu model (actionTree.mjs) — a row of outlined buttons made the rows taller, took the width of the
+   * data and repeated itself on every line. An action that must stay in sight has a column of its own. Enablement stays the
    * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
    */
   function rowActionsCellOf(group, row) {
     const actions = ((group && group.actions) || []).filter(Boolean)
     const nodes = actions.map(rowActionNodeOf)
     const scope = { state: row || {} }
-    const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+    const asMenu = actions.length > 1 || actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
     return {
       asMenu,
       asButtons: !asMenu,
@@ -14286,6 +14311,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * _rowNumber — what the row click and the selection resolve the row by. `rows` are the
    * statusBadgeRows ones (each status already carries its badge class).
    */
+  function cardActionsOf(columns, row) {
+    const cells = columns.map((c) => ({ c, cell: rowActionsCellOf(row[c.id], row) }))
+    return {
+      actions: cells.flatMap(({ c, cell }) => cell.actions.filter((a) => a.methodNameInCrud).map((a) => ({ key: c.id + ':' + a.methodNameInCrud, ...a }))),
+      menus: cells.filter(({ cell }) => cell.menuItems.length).map(({ c, cell }) => ({ key: c.id, column: c.id, label: cell.moreLabel, items: cell.menuItems })),
+    }
+  }
+
+  /**
+   * Whether a TABLE listing is drawn as LIST ITEMS on a phone (its cards, app.css .mateu-list-items):
+   * there only two or three columns fit, and the pinned row actions covered them. Not a listing that
+   * needs its columns: cells edited in place, a tree, headings of groups, totals under the columns, a
+   * collection (already a list of items), one so narrow that it fits, or one that asks for the table
+   * (gridLayout `table`).
+   */
+  function listItemsOnPhone(md, { tree, collection, totals } = {}) {
+    const cols = (md.columns || []).map((c) => c.metadata || c)
+    return !isCardLayout(md) && md.gridLayout !== 'table' && !tree && !collection && !totals && !md.groupBy && cols.length > 2 && !cols.some((c) => c.editable || c.type === 'GridGroupColumn')
+  }
+
   function listingCardsOf(rows, columns) {
     const cols = (columns || []).map((col) => col.metadata || col)
     const { first, extra } = rowLinesSplit(cols)
@@ -14320,10 +14365,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .filter((p) => p.text !== ''),
         })).filter((l) => l.pairs.length),
         pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-        // a card draws plain buttons: a submenu's actions are laid out flat
-        actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
-          .filter((a) => a.actionId)
-          .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
+        // like a table row: one action is a button, more are a ⋮ menu beside the title
+        ...cardActionsOf(actionCols, row),
       }
       card.hasImage = !!card.image
       card.hasBadges = card.badges.length > 0
@@ -14493,6 +14536,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const CELL_PAD = 32
   const BADGE_PAD = 24
   const BUTTON_PAD = 28
+  const MENU_BUTTON = 36
   const SLACK = 1.04
   const COMPACT_MIN = 56
   const COMPACT_MAX = 400
@@ -14517,6 +14561,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       let w
       if (actions) {
         const buttons = (row[c.id] && row[c.id].actions) || []
+        // two or more are one ⋮ (rowActionsCellOf)
+        if (buttons.length > 1) { cells = Math.max(cells, MENU_BUTTON); continue }
         w = buttons.reduce((sum, a) => sum + estimateTextPx(a.label || a.methodNameInCrud, 0.875) + BUTTON_PAD, 0)
       } else if (c.dataType === 'status') {
         const text = cellTextOf(row[field])
@@ -17115,6 +17161,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return numberConverters.get(kind)
   }
 
+  /** The converter of an amount in a grid edited in its rows: two decimals at least, so a column's
+   *  figures line up (24.90, 105.00). */
+  function amountConverterOf() {
+    if (!numberConverters.has('amount')) {
+      numberConverters.set('amount', converterOf({ type: 'number', options: { style: 'decimal', minimumFractionDigits: 2, maximumFractionDigits: 10 } }))
+    }
+    return numberConverters.get('amount')
+  }
+
   /** The row's empty required fields → { fieldId: message }; {} if it is fine. */
   function validateRow(ctx, values) {
     const errors = {}
@@ -17493,6 +17548,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core: the rows of a grid field edited in their cells (`inlineEditing`).
 
   /**
@@ -17591,7 +17647,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ((field && field.columns) || []).flatMap((c) => {
       const m = (c && c.metadata) || c
       if (m && m.type === 'GridGroupColumn') return rowColumnsOf({ columns: m.columns })
-      return m && m.id ? [{ id: m.id, label: m.label, editable: !!m.editable, editorType: m.editorType, editorOptions: m.editorOptions, dataType: m.dataType }] : []
+      return m && m.id ? [{ id: m.id, label: m.label, editable: !!m.editable, editorType: m.editorType, editorOptions: m.editorOptions, dataType: m.dataType, stereotype: m.stereotype, align: m.align }] : []
     })
   }
 
@@ -17617,7 +17673,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       fieldId,
       label: interp(field.label || ''),
       stackBelow: String(Math.round(stackBelowPx(columns))),
-      headers: columns.map((c) => ({ key: c.id, label: interp(c.label || c.id), style: 'min-width:' + (c.editable ? editorWidthRem(c.editorType) : 5) + 'rem' })),
+      headers: columns.map((c) => ({ key: c.id, label: interp(c.label || c.id), cls: numClass(c), style: 'min-width:' + (c.editable ? editorWidthRem(c.editorType) : 5) + 'rem' })),
       rows: list.map((row, index) => ({
         key: rowKey(row, index),
         fieldId,
@@ -17633,6 +17689,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  const isInteger = (c) => c.editorType === 'integer' || (!c.editable && !!INTEGER_TYPES[c.dataType])
+  const isDecimal = (c) => !isInteger(c) && (c.editorType === 'number' || (!c.editable && (c.stereotype === 'money' || !!NUMERIC_TYPES[c.dataType])))
+  // where a column's figures go: the end edge, for numbers and for whatever declares it
+  const numClass = (c) => (isDecimal(c) || isInteger(c) || c.align === 'end' ? 'mateu-num' : '')
+
+  /** A number of the grid as it reads: at least two decimals (24.90 under 996.00), a whole one ungrouped. */
+  function numberText(value, whole) {
+    const n = Number(value)
+    if (Number.isNaN(n)) return String(value)
+    return new Intl.NumberFormat(undefined, whole ? { useGrouping: false, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 10 }).format(n)
+  }
+
   function cellOf(fieldId, row, index, c, interp) {
     const raw = row ? row[c.id] : null
     const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw
@@ -17641,6 +17709,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return {
       fieldId: cellIdOf(fieldId, index, c.id),
       column: c.id,
+      cls: numClass(c),
+      converter: type === 'integer' ? numberConverterOf('integer') : type === 'number' ? amountConverterOf() : null,
       label: interp(c.label || c.id),
       readonly: !c.editable,
       isInRowText: type === 'text' || type === 'lookup' || type === 'time' || type === 'datetime',
@@ -17652,7 +17722,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       options,
       value: type === 'boolean' ? !!value
         : (value == null || value === '' ? null : (type === 'integer' || type === 'number' ? Number(value) : (type ? String(value) : value))),
-      text: value == null ? '' : String(value),
+      text: value == null || value === '' ? '' : isDecimal(c) || isInteger(c) ? numberText(value, isInteger(c)) : String(value),
       messagesCustom: [],
     }
   }
@@ -17841,6 +17911,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The id prefix of a resource GROUP's header row (no resource: nothing is dropped onto it). */
   const GROUP_ROW_PREFIX = '__mateuGroup:'
   /** Today's line on a gantt (Redwood's danger ink, as the web's marker). */
+  const WEEKEND_INK = 'rgba(22, 21, 19, 0.07)' // design-token-ok: same DVT style object as TODAY_INK
   const TODAY_INK = '#c74634' // design-token-ok: oj-gantt referenceObjects svgStyle is a DVT style object painted onto SVG, not a CSS cascade — a var() is not resolved there
 
   /**
@@ -17866,6 +17937,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowTasks: rows.map((r) => (r.tasks || []).map((t) => String(t.id))),
       blocks,
     })
+  }
+
+  /** How long a window still reads by the day: longer ones are not shaded (nothing but thin stripes). */
+  const SHADED_DAYS = 62
+  /** The Saturdays and Sundays from `from` to `to` (inclusive) as oj-gantt areas. */
+  function weekendAreasOf(from, to) {
+    if (plusDays(from, SHADED_DAYS) < to) return []
+    const areas = []
+    for (let day = from; day <= to; day = plusDays(day, 1)) {
+      const weekday = new Date(day + 'T12:00:00Z').getUTCDay()
+      if (weekday === 0 || weekday === 6) areas.push({ type: 'area', start: day + 'T00:00:00', end: plusDays(day, 1) + 'T00:00:00', svgStyle: { fill: WEEKEND_INK } })
+    }
+    return areas
   }
 
   function planningAtomOf(m, id) {
@@ -17920,7 +18004,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const inWindow = today >= from && today <= to
     return {
       isPlanning: true,
-      referenceObjects: inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : [],
+      // weekends shaded under the blocks while the axis shows days; today over them
+      referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
       // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
       ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
       planningId: id || 'planning',
@@ -49184,6 +49269,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     withContextState,
     withSearchableIds,
     shellNavOf,
+    contextSummaryOf,
     shellChromeOf,
     // a YAML header action's route (AppHeaderActionDto.route) — the click navigates instead
     headerActionRouteOf,

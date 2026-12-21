@@ -32,7 +32,7 @@ test('a grid edited in its rows is not the dialog editor: an editor per editable
   const [concept, quantity, amount] = atom.rows[0].cells
   assert.deepEqual([concept.fieldId, concept.isInRowText, concept.value], ['lines#0#concept', true, 'Minibar'])
   assert.deepEqual([quantity.isInRowNumber, quantity.value], [true, 3])
-  assert.deepEqual([amount.isInRowValue, amount.text], [true, '13.5'])
+  assert.deepEqual([amount.isInRowValue, amount.text], [true, '13.50'])
   assert.equal(atom.addActionId, 'lines_add')
   assert.equal(atom.rows[0].removeActionId, 'lines_remove')
   assert.equal(Number(atom.stackBelow), (9 + 6 + 5 + 3.5) * 16)

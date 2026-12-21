@@ -6288,10 +6288,10 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   // off the card
   assert.equal(columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, [{ d: 'x'.repeat(200) }]).def.minWidth,
     columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, []).def.minWidth)
-  // row actions: sized to their buttons
+  // row actions: a single one is as wide as its button, several are one ⋮
   const actions = columnSizingOf({ id: 'a', label: '', dataType: 'actionGroup' }, [{ a: { actions: [{ label: 'Edit' }, { label: 'Delete' }] } }])
   assert.equal(actions.kind, 'fit')
-  assert.ok(actions.px >= 120 && actions.px <= 180, 'actions ' + actions.px)
+  assert.ok(actions.px >= 56 && actions.px <= 90, 'actions ' + actions.px)
   // an in-cell editor needs room for its input
   assert.ok(columnSizingOf({ id: 'q', label: 'Qty', dataType: 'integer', editable: true }, [{ q: 1 }]).px >= 160)
   assert.ok(columnSizingOf({ id: 't', label: 'Notes', dataType: 'string', editable: true }, [{ t: 'a' }]).px >= 256)
@@ -7166,7 +7166,7 @@ test('listing cards: which layout, the image, row actions, selection keys and th
   assert.equal(card.title, 'Ada', 'the identifier column is the title')
   assert.equal(card.image, '/p.png')
   assert.deepEqual(card.pairs.map((p) => p.key), ['code'])
-  assert.deepEqual(card.actions, [{ key: 'ops:archive', methodNameInCrud: 'archive', label: 'Archive' }])
+  assert.deepEqual(card.actions, [{ key: 'ops:archive', methodNameInCrud: 'archive', label: 'Archive', disabled: false, reason: '', confirm: '' }])
   assert.equal(card.rowId, 'p1')
   // a group row (@GroupBy) is not a card
   assert.equal(listingCardsOf([{ _group: true }], cols).length, 0)
@@ -7186,8 +7186,8 @@ test('listing cards: which layout, the image, row actions, selection keys and th
 })
 test('listing cards: the page paints them in place of the table, and the card click / checkbox reach their chains', () => {
   const html = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.html'), 'utf8')
-  assert.match(html, /<oj-bind-if test="\[\[ \$application\.variables\.mateuListing\.showCards \]\]">[\s\S]*?<oj-action-card class="mateu-listing-card" :data-row-key="\[\[ card\.data\.key \]\]"\s+on-oj-action="\[\[ \$listeners\.mateuCardAction \]\]">/)
-  assert.match(html, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuListing\.cardLayout \]\]">\s*<oj-table id="mateuTable"/)
+  assert.match(html, /<oj-bind-if test="\[\[ \$application\.variables\.mateuListing\.showCards \|\| [^\]]*\]\]">[\s\S]*?<oj-action-card class="mateu-listing-card" :data-row-key="\[\[ card\.data\.key \]\]"\s+on-oj-action="\[\[ \$listeners\.mateuCardAction \]\]">/)
+  assert.match(html, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuListing\.cardLayout && [^\]]*\]\]">\s*<oj-table id="mateuTable"/)
   const page = JSON.parse(readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.json'), 'utf8'))
   assert.equal(page.eventListeners.mateuCardAction.chains[0].chain, 'mateuRowClicked')
   assert.equal(page.eventListeners.mateuCardAction.chains[0].parameters.rowKey, '{{ $event.target.dataset.rowKey }}')

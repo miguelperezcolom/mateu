@@ -28,12 +28,15 @@ monitor, or the day somebody added a column — and nothing in the model said it
 a table until it says otherwise; if you want cards, say `cards`.
 
 A **narrow window keeps the table** and scrolls it sideways inside the listing box (the page itself
-never scrolls sideways). On a phone, prefer `list` or `cards` explicitly.
+never scrolls sideways). On a phone, prefer `list` or `cards` explicitly. The Redwood renderer is the
+exception: at phone width it draws an `auto` table as list items (title and status first, the other
+values under them, the row's menu beside). Listings that need their columns — inline editing, groups,
+totals, a tree — keep the table, and so does `gridLayout = table`.
 
 **What a card shows** (web and Redwood renderers alike): the first `image` column as its picture,
 the identifier column (or the first one) as its title, `Status` columns as badges, the `@Line(2)`
 and later columns as secondary lines, the remaining columns (up to six) as label/value pairs, and
-the row actions as buttons. Clicking a card does what clicking a table row does. In the Redwood
+the row actions as buttons (in the Redwood renderer two or more are one "⋮" menu). Clicking a card does what clicking a table row does. In the Redwood
 renderer `list` still renders as a table, `tree` as a table whose rows fold (see
 [Tree layout](#tree-layout-hierarchical-rows)) and `cards` as cards; `masterDetail`
 renders the table, and a click on a row (when it has no `rowRoute` and is not navigable) opens its

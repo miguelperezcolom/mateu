@@ -381,6 +381,7 @@ define([
       $application.variables.mateuContextSelectors = nav.selectors.map((selector) => Object.assign({}, selector, {
         value: appState[selector.fieldName] != null ? appState[selector.fieldName] : null,
       }));
+      $application.variables.mateuContextSummary = bridge.contextSummaryOf($application.variables.mateuContextSelectors);
       // The App's header widgets (WidgetSupplier): the user one to the profile area, the rest to
       // the actions zone. The bridge puts the HTML into the hole the template stamps; a
       // MicroFrontend loads from ITS pod and stays alive with its triggers (the badge: every 10 s).

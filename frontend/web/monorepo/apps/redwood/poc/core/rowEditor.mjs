@@ -1045,6 +1045,15 @@ export function numberConverterOf(dataType) {
   return numberConverters.get(kind)
 }
 
+/** The converter of an amount in a grid edited in its rows: two decimals at least, so a column's
+ *  figures line up (24.90, 105.00). */
+export function amountConverterOf() {
+  if (!numberConverters.has('amount')) {
+    numberConverters.set('amount', converterOf({ type: 'number', options: { style: 'decimal', minimumFractionDigits: 2, maximumFractionDigits: 10 } }))
+  }
+  return numberConverters.get('amount')
+}
+
 /** The row's empty required fields → { fieldId: message }; {} if it is fine. */
 export function validateRow(ctx, values) {
   const errors = {}
