@@ -205,7 +205,7 @@ const renderNeutralNav = (items: MenuBarItem[], onSelect: (item: MenuBarItem) =>
     <nav class="mateu-nav ${cls}">
         ${items.map(item => (item.children?.length ?? 0) > 0
             ? html`<details class="mateu-nav-group">
-                       <summary class="mateu-nav-item">${item.text} ▾</summary>
+                       <summary class="mateu-nav-item">${item.text} <span class="mateu-nav-chevron" aria-hidden="true">▾</span></summary>
                        <div class="mateu-nav-panel">
                            ${item.children!.map(child => navLeaf(child, onSelect))}
                        </div>

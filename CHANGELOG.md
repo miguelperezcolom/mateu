@@ -19,6 +19,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   (`<mateu-markdown>`, e.g. the Explorer's Code tab) ran past the edge of what held them, cutting long
   lines with no way to read the rest; they now scroll horizontally, by mouse or, once focused, with the
   arrow keys.
+- **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
+  with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
+  Aura the chevron turns while the submenu is open. A group that opens as cards
+  (`@Menu(display = cards)`) had the same problem in Primer, UI5 and SLDS and now carries each design
+  system's own arrow (on Vaadin its arrow was barely a dot, and is now a chevron); on UI5 it is also announced as opening a dialog. Entries that go straight to a
+  page are unchanged. New UX rule
+  [NAV-09](https://mateu.io/ux-patterns/ux-rules/#navigation-and-shell).
 
 ## [3.2.0] - 2026-12-21
 
