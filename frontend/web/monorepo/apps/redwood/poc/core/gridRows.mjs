@@ -60,9 +60,15 @@ export function rowErrors(rows, validations, columns, evaluate) {
       if (!column) continue
       const key = rowKey(row, index)
       if (out.cells[key] && out.cells[key][v.fieldId] !== undefined) continue
-      let holds = true
-      try { holds = evaluate(v.condition, row) } catch (ignored) { holds = true }
-      if (holds === undefined || holds) continue
+      // A rule that cannot be evaluated, or answers nothing, does not fail the cell: only a falsy answer does.
+      let failed = false
+      try {
+        const answer = evaluate(v.condition, row)
+        failed = answer !== undefined && !answer
+      } catch (ignored) {
+        failed = false
+      }
+      if (!failed) continue
       out.cells[key] = { ...(out.cells[key] || {}), [v.fieldId]: v.message }
       out.texts.push(`${index + 1} · ${column.label || column.id}: ${v.message}`)
     }
