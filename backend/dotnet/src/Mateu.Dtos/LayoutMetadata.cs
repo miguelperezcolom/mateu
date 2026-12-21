@@ -10,6 +10,10 @@ public record TabLayoutMetadataDto : ComponentMetadataDto
 {
     public string? GroupRelationship { get; init; }
     public bool Adaptable { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Orientation { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Variant { get; init; }
 }
 
 /// <summary>Accordion metadata (mirrors io.mateu.dtos.AccordionLayoutDto). Panels is empty on the
@@ -78,6 +82,20 @@ public record HorizontalLayoutMetadataDto : ComponentMetadataDto
     /// HorizontalLayoutDto.justification). Omitted when null.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Justification { get; init; }
+
+    /// <summary>The box model and alignment Java's HorizontalLayoutDto carries.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Padding { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Margin { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpacingVariant { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? VerticalAlignment { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FullWidth { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? FlexGrows { get; init; }
 }
 
 public record ProgressBarMetadataDto(double Value) : ComponentMetadataDto
@@ -138,6 +156,12 @@ public record TextMetadataDto(string Text) : ComponentMetadataDto
     /// <summary>The HTML container element (e.g. "h3" for a section heading); "div" unless set, as
     /// in Java (TextDto.container never null: io.mateu.uidl.data.Text defaults it to div).</summary>
     public string? Container { get; init; } = "div";
+
+    /// <summary>Style variants (Java's TextDto.variants); omitted when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Variants { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, string>? Attributes { get; init; }
 }
 
 /// <summary>A horizontal divider line (&lt;hr&gt;); data-colspan in Attributes makes it span the

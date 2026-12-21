@@ -161,7 +161,44 @@ header in an environment file is warned about at startup.
 
 ## 6. Content Security Policy
 
-The web renderers work under a CSP; the parts to allow:
+**Mateu sends browser security headers by default** (every backend). This is the default CSP, a baseline that breaks no Mateu feature:
+
+```text
+object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+```
+
+The other default headers:
+- `X-Content-Type-Options: nosniff`;
+- `Referrer-Policy: strict-origin-when-cross-origin`;
+- a `Permissions-Policy` that leaves the camera, microphone and geolocation to the app itself and turns off payment, USB and motion sensors;
+- `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
+
+A header your application sets itself wins.
+
+**For production, turn on the strict policy** with `mateu.security-headers.strict-csp=true`:
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:;
+font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none';
+base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+```
+
+Then add the origins your UI uses:
+
+| Property (env `MATEU_SECURITY_HEADERS_<KEY>`) | Default | What it does |
+|---|---|---|
+| `mateu.security-headers.enabled` | `true` | `false`: none of the headers |
+| `mateu.security-headers.strict-csp` | `false` | `true`: the strict policy above |
+| `mateu.security-headers.script-src`, `.style-src`, `.connect-src`, `.font-src`, `.img-src`, `.frame-src` | — | Origins added to that directive of the strict policy (space or comma separated) |
+| `mateu.security-headers.frame-ancestors` | `'self'` | Who may frame the UI |
+| `mateu.security-headers.csp-report-only` | `false` | Send the policy as `Content-Security-Policy-Report-Only` |
+| `mateu.security-headers.content-security-policy` | — | Replaces the policy whole; blank: no CSP |
+| `mateu.security-headers.permissions-policy`, `.referrer-policy`, `.content-type-options`, `.cross-origin-opener-policy` | as above | That header's value; blank: not sent |
+| `mateu.security-headers.frame-options`, `.cross-origin-resource-policy` | not sent | `X-Frame-Options` / `Cross-Origin-Resource-Policy`. `frame-ancestors` already covers framing. A same-site CORP would block assets a federated shell on another site loads |
+
+TypeScript takes the same keys in `securityHeaders`, Python in `add_mateu(..., security_headers={...})`, and .NET in `MateuOptions.SecurityHeaders`.
+
+What a UI may need to add:
 
 - `script-src 'self'` plus the CDN of your identity provider's JS adapter if you use one (Keycloak).
 - **No `'unsafe-eval'`**: client-side expressions — `${…}` in labels, rules, `@Disabled(expression)`,

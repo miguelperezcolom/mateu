@@ -46,10 +46,17 @@ class FieldWidgetsRenderTest : RenderTestCase() {
         assertEquals("a non-number keeps the old number", 7, rows(ctx, "lines")[0]["qty"])
 
         val add = buttons(rendered).first { it.toolTipText == "Add row" }
+        assertEquals("an icon-only tool button is named", "Add row", add.accessibleContext.accessibleName)
         add.doClick()
         assertEquals(3, rows(ctx, "lines").size)
         assertEquals(false, rows(ctx, "lines")[2]["vip"])
         assertEquals("the new row is selected", 2, t.selectedRow)
+        // a row the user added carries `_initial` (left empty, the server drops it on save) and an id
+        // of its own, not a position another row may have had
+        assertEquals(emptyMap<String, Any?>(), rows(ctx, "lines")[2]["_initial"])
+        assertTrue((rows(ctx, "lines")[2]["_rowNumber"] as String).startsWith("new-"))
+        assertEquals("its first cell is being edited", 2 to 0, t.editingRow to t.editingColumn)
+        t.cellEditor?.stopCellEditing()
 
         t.setRowSelectionInterval(1, 1)
         buttons(rendered).first { it.toolTipText == "Move row up" }.doClick()

@@ -38,6 +38,7 @@ import { setServerWindowTitle } from '@infra/ui/windowTitle.ts'
 import { literalText } from '@infra/ui/interpolation.ts'
 import { isSuppressedWindowCommand } from '@infra/ui/embeddedChrome.ts'
 import { carryOverRecentMessages, reloadsThePage } from '@infra/notify/messageCarryOver.ts'
+import { saneTree } from '@infra/ui/renderers/renderSafety.ts'
 
 export default abstract class ConnectedElement extends LitElement {
 
@@ -73,6 +74,9 @@ export default abstract class ConnectedElement extends LitElement {
                     const fragment = message.fragment
                     if (this.id == fragment.targetComponentId) {
                         applies = true
+                        // a malformed tree (null children, children that are not a list) is made
+                        // safe to iterate once, here, for every element and renderer (renderSafety)
+                        saneTree(fragment.component)
                         this.applyFragment(fragment)
                         this.completeMenu(fragment)
                     }

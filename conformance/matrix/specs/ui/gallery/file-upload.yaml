@@ -1,0 +1,35 @@
+# matrix-group: Forms and fields
+# File upload: a FormField with dataType file (POSTs every picked file to /upload). Empty, seeded
+# with stored files, read-only, required + validation, the fileUpload/uploadableImage stereotypes,
+# placeholder/description, long file names.
+# matrix-task: validation  — click "Validate" with "Required attachment" empty: it must show its
+#   required error.
+# matrix-state: {"seeded": [{"id": "/var/uploads/contract.pdf", "name": "contract.pdf"}, {"id": "/var/uploads/invoice.pdf", "name": "invoice.pdf"}], "seededRo": [{"id": "/var/uploads/contract.pdf", "name": "contract.pdf"}], "longNames": [{"id": "l1", "name": "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung.pdf"}, {"id": "l2", "name": "This is a deliberately long file name that keeps going well past the width of the field.docx"}, {"id": "l3", "name": "تقرير مالي سنوي.pdf"}, {"id": "l4", "name": "年度报告・年次報告書.xlsx"}], "image": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+"}
+type: Form
+title: File upload
+content:
+  - {type: Text, text: "Variants", container: h3}
+  - type: FormLayout
+    maxColumns: 2
+    content:
+      - {type: FormField, id: attachments, label: Attachments (empty), dataType: file}
+      - {type: FormField, id: seeded, label: Pre-populated with two files, dataType: file}
+      - {type: FormField, id: seededRo, label: Read-only with a file, dataType: file, readOnly: true}
+      - {type: FormField, id: emptyRo, label: Read-only and empty, dataType: file, readOnly: true}
+      - {type: FormField, id: withHelp, label: With placeholder and description, dataType: file, placeholder: "Drop a PDF here", description: "PDF or images, up to 10 MB (enforced by /upload, not by Mateu)"}
+      - {type: FormField, id: stereoUpload, label: "stereotype: fileUpload", stereotype: fileUpload, dataType: file}
+      - {type: FormField, id: image, label: "stereotype: uploadableImage (seeded)", stereotype: uploadableImage}
+      - {type: FormField, id: imageEmpty, label: "stereotype: uploadableImage (empty)", stereotype: uploadableImage}
+      - {type: FormField, id: wideUpload, label: "colspan: 2", dataType: file, colspan: 2}
+  - {type: Text, text: "Validation", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: requiredFile, label: Required attachment, dataType: file, required: true}
+  - {type: Text, text: "Long file names", container: h3}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: longNames, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", dataType: file}
+buttons:
+  - {type: Button, label: Validate, buttonStyle: primary, actionId: validate}
+actions:
+  - {id: validate, validationRequired: true, steps: [{type: Emit, event: gallery-upload-validated}]}

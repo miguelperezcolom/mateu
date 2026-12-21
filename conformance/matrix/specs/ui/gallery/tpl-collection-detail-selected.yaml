@@ -1,0 +1,28 @@
+# matrix-group: Page templates
+# matrix-state: {"id":4,"name":"Suite 104","type":"Suite","floor":1,"beds":2,"rate":182,"status":"OUT_OF_ORDER","view":"Pool","notes":"Air-conditioning unit replaced on 2 January; the engineer signs it off on the 5th. Do not sell before then.","nextGuest":"عبد الرحمن الهاشمي","nextArrival":"2027-01-06"}
+# Collection detail WITH a selection: the same list (shared partial) and the form's content is the
+# selected room's detail (seeded state: a gallery route has no :id).
+type: Form
+title: Collection detail (selected)
+subtitle: Rooms of Hotel Miramar
+template:
+  type: CollectionDetailPage
+  list:
+    - {type: Partial, ref: specs/ui/gallery/tpl/rooms-list.yaml}
+content:
+  - type: VerticalLayout
+    content:
+      - {type: Text, container: h2, text: "${state.name}"}
+      - {type: Text, text: "${state.type} · floor ${state.floor} · ${state.view} view"}
+      - {type: Notice, theme: warning, text: "Out of order until 5 January — ${state.notes}"}
+      - type: FormLayout
+        maxColumns: 2
+        content:
+          - {type: FormField, id: rate, label: Rack rate (EUR/night), dataType: money, readOnly: true}
+          - {type: FormField, id: beds, label: Beds, dataType: integer, readOnly: true}
+          - {type: FormField, id: nextGuest, label: Next guest, readOnly: true}
+          - {type: FormField, id: nextArrival, label: Arrives, dataType: date, readOnly: true}
+      - type: HorizontalLayout
+        content:
+          - {type: Button, label: Edit room, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-advanced-create-edit}}
+          - {type: Button, label: Back to all rooms, actionable: {type: RouteLink, route: tpl-collection-detail}}

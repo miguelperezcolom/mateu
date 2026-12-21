@@ -275,7 +275,7 @@ jobs:
           test.mjs test-pms.mjs test-display.mjs test-chains.mjs test-editor.mjs test-embedded.mjs
           test-live-reload.mjs test-patterns.mjs test-sources.mjs test-dom.mjs test-subheader-overflow.mjs test-e2.mjs test-agent-push.mjs test-agent-screen.mjs test-webmcp.mjs test-e2-dom.mjs test-mobile.mjs
           test-vb-chains.mjs test-projections.mjs test-conformance.mjs test-security.mjs test-chat-events.mjs
-          test-templates.mjs test-progress.mjs test-explorer-findings.mjs test-explorer-w4.mjs test-explorer-islands.mjs test-explorer-island-actions.mjs test-explorer-layout.mjs test-explorer-display.mjs test-explorer-coverage.mjs test-static-remotes.mjs test-sign-in.mjs test-auth-store.mjs test-action-origin.mjs test-offline.mjs test-step-up.mjs test-sideways.mjs test-level-switcher.mjs test-actions.mjs test-record-editing.mjs
+          test-templates.mjs test-progress.mjs test-explorer-findings.mjs test-explorer-w4.mjs test-explorer-islands.mjs test-explorer-island-actions.mjs test-explorer-layout.mjs test-explorer-display.mjs test-explorer-coverage.mjs test-static-remotes.mjs test-sign-in.mjs test-auth-store.mjs test-action-origin.mjs test-offline.mjs test-step-up.mjs test-sideways.mjs test-level-switcher.mjs test-actions.mjs test-record-editing.mjs test-grid-rows.mjs
 
       - name: Redwood atom template is expanded in every surface
         run: cd frontend/web/monorepo/apps/redwood/poc && node make-html.mjs --check
@@ -420,7 +420,7 @@ jobs:
           java-version: 21
           distribution: zulu
 
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 

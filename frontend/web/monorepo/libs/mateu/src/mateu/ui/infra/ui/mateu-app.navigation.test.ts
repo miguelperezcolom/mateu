@@ -229,8 +229,11 @@ describe('menu navigation', () => {
         // the drawer toggle opens and closes the drawer
         const layout = $(el, '.m-app-layout')
         const open = layout.classList.contains('drawer-open')
+        expect($(el, '.drawer-toggle').getAttribute('aria-expanded')).toBe(String(open))
         $(el, '.drawer-toggle').click()
+        await el.updateComplete
         expect(layout.classList.contains('drawer-open')).toBe(!open)
+        expect($(el, '.drawer-toggle').getAttribute('aria-expanded')).toBe(String(!open))
 
         const search = $<HTMLInputElement>(el, '.drawer-search')
         search.value = 'rol'

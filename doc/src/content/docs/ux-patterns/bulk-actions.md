@@ -43,6 +43,18 @@ public class InvoicesCrud extends AutoCrud<Invoice> {
   `selectionEnabled()` to `false`).
 - The frontend keeps the selected rows in the component state (`crud_selected_items`); the
   framework hydrates them **typed** into any `List<Row>` parameter of the method.
+- **The selection is posted by the browser.** On an `AutoCrud` / `FilteredAutoCrud` the server reads
+  each selected row again from the store by its id (`CrudStore.findById`, one call per row) before
+  it re-checks `enabledWhen` and before it calls the method: the method gets the stored rows, as the
+  caller may read them, a row the store does not have (or whose id it rejects) is left out, a row
+  named twice counts once, and more than 10 000 selected rows are refused. If the store fails, the
+  action does not run. A hand-written `Listing`, a
+  `Crud` over an adapter and a store whose `findById` throws `UnsupportedOperationException` have
+  nothing to ask: there the rows are as posted, so use only their ids and load what you act on.
+  The other backends do the same for a crud, through its own lookup: .NET `Crud<T>.Get(id)` (a
+  `Get` that throws `NotSupportedException` / `NotImplementedException` keeps the posted rows),
+  Python `Crud.get(id)` (one that raises `NotImplementedError` keeps them) and TypeScript's
+  `get(id)`; a plain listing keeps the posted rows in all of them.
 - By default the button **requires a selection**: clicking it with nothing selected shows a
   notice instead of calling the server. Opt out with
   `@ListToolbarButton(rowsSelectedRequired = false)` for toolbar actions that don't need rows.
@@ -83,18 +95,35 @@ public Message cancel(List<ProcessRow> selection) {
 Notes:
 
 - Each confirmation text falls back **on its own**, so declaring only `confirmationMessage` keeps
-  the framework's title and Yes/No labels instead of blanking them.
+  the framework's title and buttons instead of blanking them.
 - The flags are **merged, not overridden**: `@Action.rowsSelectedRequired` defaults to `false` while
   `@ListToolbarButton` defaults it to `true`, so adding an `@Action` for its texts never disarms the
   selection guard.
 - `@Action.id()` is ignored here — the dispatch id belongs to the placement
   (`action-on-row-<method>`).
-- Without `@Toolbar` the button keeps the renderer's default look, and without `@Action` it keeps
-  the generic confirmation dialog: existing buttons are untouched.
+- Without `@Toolbar` the button keeps the renderer's default look, and without `@Action` the
+  confirmation is worded by Mateu (below).
 - `@Toolbar(order = N)` fixes the button sequence, which reflection alone does not guarantee.
 
 The same three annotations work on a capability `Listing` and on `@ViewToolbarButton` methods of the
 detail view.
+
+### What an undeclared confirmation says
+
+| Part | Text |
+|---|---|
+| Title and confirm button | the action's own label ("Check in"), else "Delete" for the crud's delete |
+| Message, one record | "This applies to “BK-7 · Ann Lee”." — a delete: "“BK-7 · Ann Lee” will be deleted. This cannot be undone." |
+| Message, several records | "This applies to 3 records." — a delete: "3 records will be deleted. This cannot be undone." |
+| Message, no record known | "Do you want to continue?" |
+| The other button | "Cancel" ("Go back" when the action itself is called Cancel) |
+
+The record is the clicked row, the only selected one, or the one whose page it is. A row is called by
+its identifier column, else by its first column; when that is only a key or a number, the next text
+column follows. A delete, or a button with `color = ERROR`, paints its confirm button as destructive,
+and the focus starts on the safe one. The words follow the app's language (English, Spanish, French,
+German, Portuguese and Italian). Nothing changes on the wire: every renderer words it the same way
+(`conformance/client/confirmation-texts.json`).
 
 ## Built-in bulk delete
 

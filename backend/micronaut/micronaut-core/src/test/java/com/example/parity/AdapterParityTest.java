@@ -47,6 +47,11 @@ class AdapterParityTest {
   }
 
   @Test
+  void runsTheBffSignInFlow() throws Exception {
+    contract.runsTheBffSignInFlow();
+  }
+
+  @Test
   void refusesARestrictedActionToAnAnonymousCaller() {
     contract.refusesARestrictedActionToAnAnonymousCaller();
   }
@@ -105,6 +110,11 @@ class AdapterParityTest {
   @Test
   void ignoresAnUntrustedForwardedPrefix() {
     contract.ignoresAnUntrustedForwardedPrefix();
+  }
+
+  @Test
+  void sendsTheSecurityHeaders() {
+    contract.sendsTheSecurityHeaders();
   }
 
   @Test

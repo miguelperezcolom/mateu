@@ -23,12 +23,12 @@ class ActionConfirmationTest : TestCase() {
         assertEquals(ConfirmationTexts("Cancel processes", "This cannot be undone.", "Cancel them", "Keep running", false), t)
     }
 
-    fun testEachMissingTextFallsBackOnItsOwnAndADeleteNamesItsOutcome() {
+    fun testEachMissingTextFallsBackOnItsOwnTheActionsVerbAndCancel() {
         val t = ActionConfirmation.of(json.readTree("""{"id": "retry", "confirmationRequired": true, "confirmationTexts": {"message": "Retry them?", "title": " "}}"""))!!
-        assertEquals("One moment, please", t.header)
+        assertEquals("Retry", t.header)
         assertEquals("Retry them?", t.message)
-        assertEquals("Yes", t.confirmationText)
+        assertEquals("Retry", t.confirmationText)
         val d = ActionConfirmation.of(json.readTree("""{"id": "delete", "confirmationRequired": true, "confirmationTexts": null}"""))!!
-        assertEquals(ConfirmationTexts("Delete the selected items?", "This cannot be undone.", "Delete", "Cancel", true), d)
+        assertEquals(ConfirmationTexts("Delete", "This cannot be undone.", "Delete", "Cancel", true), d)
     }
 }

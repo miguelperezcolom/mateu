@@ -785,6 +785,39 @@ public class AdapterParityITFoundation {
         .body("error", equalTo("Forbidden"));
   }
 
+  /**
+   * The browser security headers ({@code mateu.security-headers.*}, defaults): the page and the API
+   * both carry them, alike on every adapter.
+   */
+  public void sendsTheSecurityHeaders() {
+    var expected =
+        java.util.Map.of(
+            "Content-Security-Policy",
+            "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+            "X-Content-Type-Options",
+            "nosniff",
+            "Referrer-Policy",
+            "strict-origin-when-cross-origin",
+            "Cross-Origin-Opener-Policy",
+            "same-origin-allow-popups",
+            "Permissions-Policy",
+            "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=(),"
+                + " magnetometer=(), gyroscope=(), accelerometer=()");
+    var page = given().accept("text/html").when().get("/hello").then().statusCode(200);
+    var api =
+        given()
+            .contentType(ContentType.JSON)
+            .body(RQ)
+            .when()
+            .post("/hello/mateu/v3/sync/_no_route")
+            .then();
+    expected.forEach(
+        (name, value) -> {
+          page.header(name, equalTo(value));
+          api.header(name, equalTo(value));
+        });
+  }
+
   /** Without {@code mateu.cors.allowed-origins}, no origin is ever granted access. */
   public void grantsNoCrossOriginAccessByDefault() {
     for (String path : new String[] {"/hello/mateu/v3/sync/x", "/hello/mateu/v3/sse/x"}) {
@@ -1300,6 +1333,164 @@ public class AdapterParityITFoundation {
     } finally {
       System.clearProperty("mateu.auth.providers");
     }
+  }
+
+  /**
+   * The server half of a {@code bff} sign-in provider ({@code BffAuthEndpoint}) is routed on every
+   * adapter and behaves alike: the served page offers it (no secret on the wire); login sends the
+   * browser to the provider with PKCE and binds the attempt with an HttpOnly state cookie; the
+   * callback redeems the code as a confidential client and sets an HttpOnly {@code SameSite=Strict}
+   * handle; a refresh needs {@code X-Mateu-Bff: 1} and rotates the handle; a replayed handle
+   * revokes the whole session; logout answers the end-session URL.
+   */
+  public void runsTheBffSignInFlow() throws Exception {
+    try (var idp = FakeOidcProvider.start()) {
+      var settings =
+          java.util.Map.of(
+              "mateu.auth.providers",
+              "sso",
+              "mateu.auth.providers.sso.type",
+              "bff",
+              "mateu.auth.providers.sso.issuer",
+              idp.issuer(),
+              "mateu.auth.providers.sso.client-id",
+              FakeOidcProvider.CLIENT_ID,
+              "mateu.auth.providers.sso.client-secret",
+              FakeOidcProvider.CLIENT_SECRET,
+              "mateu.auth.bff.grace-seconds",
+              "0");
+      settings.forEach(System::setProperty);
+      try {
+        given()
+            .accept("text/html")
+            .when()
+            .get("/plain")
+            .then()
+            .statusCode(200)
+            .body(containsString("&quot;type&quot;:&quot;bff&quot;"))
+            .body(containsString("&quot;url&quot;:&quot;/mateu/auth/bff/sso/login&quot;"))
+            .body(not(containsString(FakeOidcProvider.CLIENT_SECRET)));
+
+        var login =
+            given()
+                .redirects()
+                .follow(false)
+                .queryParam("returnTo", "/plain")
+                .when()
+                .get("/mateu/auth/bff/sso/login")
+                .then()
+                .statusCode(302)
+                .extract();
+        var authorize = URI.create(login.header("Location"));
+        assertThat(login.header("Location"), startsWith(idp.issuer() + "/auth?"));
+        var query = queryOf(authorize.getRawQuery());
+        assertThat(query.get("code_challenge_method"), equalTo("S256"));
+        assertThat(query.get("client_id"), equalTo(FakeOidcProvider.CLIENT_ID));
+        assertThat(setCookie(login, "mateu_bff_state"), containsString("HttpOnly"));
+
+        var back =
+            given()
+                .redirects()
+                .follow(false)
+                .cookie("mateu_bff_state", query.get("state"))
+                .queryParam("state", query.get("state"))
+                .queryParam("code", idp.code(query.get("redirect_uri"), query.get("nonce")))
+                .when()
+                .get("/mateu/auth/bff/callback")
+                .then()
+                .statusCode(302)
+                .extract();
+        assertThat(back.header("Location"), endsWithPath("/plain"));
+        var handleCookie = setCookie(back, "mateu_bff");
+        assertThat(handleCookie, containsString("HttpOnly"));
+        assertThat(handleCookie, containsString("SameSite=Strict"));
+        assertThat(handleCookie, containsString("Path=/mateu/auth/bff"));
+        var h1 = valueOf(handleCookie);
+
+        var origin = "http://localhost:" + RestAssured.port;
+        var refreshed =
+            given()
+                .header("X-Mateu-Bff", "1")
+                .header("Origin", origin)
+                .cookie("mateu_bff", h1)
+                .when()
+                .post("/mateu/auth/bff/refresh")
+                .then()
+                .statusCode(200)
+                .body("accessToken", equalTo("access-1"))
+                .body("provider", equalTo("sso"))
+                .extract();
+        var h2 = valueOf(setCookie(refreshed, "mateu_bff"));
+        assertThat(h2, not(equalTo(h1)));
+
+        given()
+            .header("Origin", origin)
+            .cookie("mateu_bff", h2)
+            .when()
+            .post("/mateu/auth/bff/refresh")
+            .then()
+            .statusCode(403);
+
+        given()
+            .header("X-Mateu-Bff", "1")
+            .header("Origin", origin)
+            .cookie("mateu_bff", h1)
+            .when()
+            .post("/mateu/auth/bff/refresh")
+            .then()
+            .statusCode(401)
+            .body("error", equalTo("reuse_detected"));
+        given()
+            .header("X-Mateu-Bff", "1")
+            .header("Origin", origin)
+            .cookie("mateu_bff", h2)
+            .when()
+            .post("/mateu/auth/bff/refresh")
+            .then()
+            .statusCode(401);
+        assertThat(idp.revoked.contains("refresh-1"), equalTo(true));
+
+        given()
+            .header("X-Mateu-Bff", "1")
+            .header("Origin", origin)
+            .when()
+            .post("/mateu/auth/bff/logout")
+            .then()
+            .statusCode(200);
+      } finally {
+        settings.keySet().forEach(System::clearProperty);
+      }
+    }
+  }
+
+  private static org.hamcrest.Matcher<String> endsWithPath(String path) {
+    return org.hamcrest.Matchers.endsWith(path);
+  }
+
+  private static String setCookie(
+      io.restassured.response.ExtractableResponse<?> response, String name) {
+    return response.headers().getValues("Set-Cookie").stream()
+        .filter(c -> c.startsWith(name + "="))
+        .findFirst()
+        .orElse("");
+  }
+
+  private static String valueOf(String setCookie) {
+    var semi = setCookie.indexOf(';');
+    return setCookie.substring(setCookie.indexOf('=') + 1, semi < 0 ? setCookie.length() : semi);
+  }
+
+  private static java.util.Map<String, String> queryOf(String raw) {
+    var out = new java.util.LinkedHashMap<String, String>();
+    for (var pair : raw.split("&")) {
+      int eq = pair.indexOf('=');
+      out.put(
+          java.net.URLDecoder.decode(
+              pair.substring(0, eq), java.nio.charset.StandardCharsets.UTF_8),
+          java.net.URLDecoder.decode(
+              pair.substring(eq + 1), java.nio.charset.StandardCharsets.UTF_8));
+    }
+    return out;
   }
 
   /**

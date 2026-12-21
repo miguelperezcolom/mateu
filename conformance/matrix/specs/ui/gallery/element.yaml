@@ -1,0 +1,31 @@
+# matrix-group: Integration
+# Element: a raw HTML tag — name, attributes, text content or markup (html: true), `on` handlers,
+# ${state.x} interpolation in attributes and content; empty; long texts.
+# matrix-state: {"color": "#2563eb", "who": "Ada"}
+type: Form
+title: Element
+content:
+  - {type: Text, text: "Plain tags", container: h3}
+  - {type: Element, name: div, attributes: {style: "padding: 1rem; border-radius: 8px; background: #1e3a8a; color: white;"}, content: "A plain <div>, styled by its attributes (the markup is shown as text)."}
+  - {type: Element, name: p, attributes: {style: "color: #b91c1c; font-weight: bold;"}, content: "Warning: this is a raw paragraph."}
+  - {type: Element, name: span, attributes: {class: highlight, "data-test": gallery-span, title: "A title attribute"}, content: "Highlighted span", style: "font-size: 1.2rem;", cssClasses: gallery-element}
+  - {type: Element, name: button, attributes: {type: button, "aria-label": "A native button"}, content: "A native <button>"}
+  - {type: Element, name: hr}
+  - {type: Text, text: "Markup (html: true)", container: h3}
+  - {type: Element, name: blockquote, html: true, attributes: {style: "border-left: 4px solid #f59e0b; margin: 0; padding: .5rem 1rem;"}, content: "<em>“I dream of painting and then I paint my dream.”</em><br><small>— Vincent van Gogh</small>"}
+  - {type: Element, name: details, html: true, content: "<summary>A native &lt;details&gt; element</summary><p>No Mateu component needed for this one.</p>"}
+  - {type: Element, name: ul, html: true, content: "<li>One</li><li>Two</li><li>Three</li>"}
+  - {type: Element, name: div, html: true, content: "<img alt='A blue square' width='32' height='32' src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+'> an inline data: image"}
+  - {type: Text, text: "Interpolation and events", container: h3}
+  - {type: Element, name: div, attributes: {style: "color: ${state.color}; font-weight: bold;"}, content: "Hello ${state.who} — colour and name from the state"}
+  - {type: Element, name: button, attributes: {type: button}, on: {click: clicked}, content: "A native button with an `on: click` handler"}
+  - {type: Text, text: "Edge cases", container: h3}
+  - {type: Element, name: div}
+  - {type: Element, name: div, content: ""}
+  - {type: Text, text: "Long texts", container: h3}
+  - {type: Element, name: div, content: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+  - {type: Element, name: p, content: "This is a deliberately long sentence in a raw paragraph that keeps going well past the width of the page so that wrapping, truncation and overflow behaviour all become visible at a glance."}
+  - {type: Element, name: p, attributes: {dir: rtl, lang: ar}, content: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}
+  - {type: Element, name: p, attributes: {lang: zh}, content: "这是一个用于测试中文、日本語のテキスト、한국어 텍스트 렌더링的长字符串"}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-element-clicked}]}

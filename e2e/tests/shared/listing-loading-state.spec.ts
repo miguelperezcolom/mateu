@@ -38,7 +38,7 @@ test.describe('listing loading state', () => {
     expect(await skeletonShown(page)).toBe(false);
   });
 
-  test('and still says there is nothing when a search really finds nothing', async ({ page }) => {
+  test('says nothing matches when a search finds nothing, and clearing it brings the rows back', async ({ page }) => {
     await page.goto('/simple-listing');
     await expect(page.locator('vaadin-grid').first()).toBeAttached();
     await page.waitForTimeout(800);
@@ -48,8 +48,15 @@ test.describe('listing loading state', () => {
     await search.fill('zzzz');
     await search.press('Enter');
 
-    await expect(page.getByText('Nothing here yet.')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Nothing matches your search or filters.')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Nothing here yet.')).toHaveCount(0);
     expect(await skeletonShown(page)).toBe(false);
+
+    await page.getByRole('button', { name: 'Clear search and filters' }).click();
+    // the grid keeps its empty-state slot in the DOM: hidden, not gone
+    await expect(page.getByText('Nothing matches your search or filters.')).toBeHidden();
+    await expect(page.getByText('Item 1', { exact: true })).toBeVisible();
+    await expect(page).not.toHaveURL(/zzzz/);
   });
 
 });

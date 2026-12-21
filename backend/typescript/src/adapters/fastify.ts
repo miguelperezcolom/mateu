@@ -43,11 +43,15 @@ export function mateuFastify(mateu: MateuHttp, options: AdapterOptions<FastifyLi
       let body: Readable | string | Buffer;
       if (isStreamedBody(out.body)) body = Readable.from(out.body, { objectMode: false });
       else body = typeof out.body === "string" ? out.body : Buffer.from(out.body);
-      return reply.code(out.status).headers(out.headers).send(body);
+      const headers: Record<string, string | string[]> = { ...out.headers };
+      if (out.setCookies?.length) headers["set-cookie"] = out.setCookies;
+      return reply.code(out.status).headers(headers as Record<string, string>).send(body);
     };
     const base = mateu.baseUrl;
     app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/v3/*`, handler });
     if (mateu.mcp) app.route({ method: ["POST", "OPTIONS"], url: `${base}/mateu/mcp`, handler });
+    // the bff sign-in's refresh and logout (its GETs reach the catch-all below)
+    app.route({ method: ["POST"], url: "/mateu/auth/bff/*", handler });
     app.route({ method: ["GET", "HEAD"], url: "/*", handler });
     if (base) app.route({ method: ["GET", "HEAD"], url: base, handler });
   };

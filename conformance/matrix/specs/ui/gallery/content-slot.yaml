@@ -1,0 +1,20 @@
+# matrix-group: Integration
+# ContentSlot: a hole for managed content resolved by the host from a content service. This SUT
+# has no content service, so what must show is each slot's `fallback` (a slot with no fallback is
+# not painted). Variants: fallback, no fallback, short timeout, degradeToClient, long fallbacks.
+type: Form
+title: Content slot
+content:
+  - {type: Text, text: "With fallback (the content service is absent)", container: h3}
+  - {type: ContentSlot, key: gallery.content-slot.announcement, description: "Banner at the top of the page", fallback: "The museum is open every day this week, 10:00–18:00.", timeoutMs: 300}
+  - {type: Text, text: "Without fallback — must paint nothing", container: h3}
+  - {type: ContentSlot, key: gallery.content-slot.promo, description: "A promotion; no content and no fallback = not there"}
+  - {type: Text, text: "Short timeout and degradeToClient", container: h3}
+  - {type: ContentSlot, key: gallery.content-slot.fast, fallback: "Fallback after a 1 ms timeout", timeoutMs: 1}
+  - {type: ContentSlot, key: gallery.content-slot.client, fallback: "Fallback with degradeToClient = true", degradeToClient: true}
+  - {type: ContentSlot, key: gallery.content-slot.styled, fallback: "Styled slot", style: "border: 1px dashed #94a3b8; padding: .5rem;", cssClasses: gallery-slot}
+  - {type: Text, text: "Long fallbacks", container: h3}
+  - {type: ContentSlot, key: gallery.content-slot.long-word, fallback: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+  - {type: ContentSlot, key: gallery.content-slot.long-sentence, fallback: "This is a deliberately long fallback sentence that keeps going well past the width of the page so that wrapping, truncation and overflow behaviour all become visible at a glance."}
+  - {type: ContentSlot, key: gallery.content-slot.arabic, fallback: "مرحبا بالعالم، هذا محتوى احتياطي باللغة العربية"}
+  - {type: ContentSlot, key: gallery.content-slot.cjk, fallback: "这是备用内容 · 代替コンテンツ · 대체 콘텐츠"}

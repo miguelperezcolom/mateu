@@ -19,6 +19,7 @@ from typing import Any, Callable
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.core import yaml_access
 from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl.business_components import ComponentCatalogSupplier, ComponentEntry
@@ -100,7 +101,7 @@ class ComponentRegistry:
         if not path.is_file():
             return []
         try:
-            root = yaml.safe_load(path.read_text(encoding="utf-8"))
+            root = _yaml_safe_load(path.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001
             log.warning("Ignoring unreadable %s (%s)", path, e)
             return []

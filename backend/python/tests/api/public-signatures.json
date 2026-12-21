@@ -8632,6 +8632,69 @@
   }
  },
  "mateu_ui.uidl.components": {
+  "AccordionLayout": {
+   "class": [
+    [
+     "panels",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "variant",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "AccordionPanel": {
+   "class": [
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "content",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "active",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "disabled",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "ActionPanel": {
    "class": [
     [
@@ -9219,6 +9282,16 @@
     ],
     [
      "separator_before",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon_on_left",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon_on_right",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -10338,6 +10411,30 @@
     ]
    ]
   },
+  "Div": {
+   "class": [
+    [
+     "content",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "children",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "Drawer": {
    "class": [
     [
@@ -10784,6 +10881,49 @@
     ]
    ]
   },
+  "FieldButton": {
+   "class": [
+    [
+     "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FieldLink": {
+   "class": [
+    [
+     "href",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "target",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "FileItem": {
    "class": [
     [
@@ -11075,6 +11215,21 @@
      "template",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "avatar",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "header",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "footer",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -11208,6 +11363,36 @@
      "autocomplete",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "colspan",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "step_buttons_visible",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attributes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "link",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "field_actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -11269,6 +11454,60 @@
     ],
     [
      "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "expand_fields",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "responsive_steps",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "item_label_width",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "column_spacing",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "item_row_spacing",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "item_label_spacing",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FormSection": {
+   "class": [
+    [
+     "title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "content",
      "POSITIONAL_OR_KEYWORD",
      true
     ],
@@ -11858,6 +12097,36 @@
      "full_width",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "padding",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "margin",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "spacing_variant",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "vertical_alignment",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "justification",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "flex_grows",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -12158,6 +12427,16 @@
     ],
     [
      "tone_when",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "frozen",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "value_labels",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -13163,6 +13442,11 @@
      "action_id",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "route",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -13220,6 +13504,11 @@
     ],
     [
      "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "route",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -13791,6 +14080,45 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "OptionItem": {
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "description",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "image",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "image_style",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "children",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -15039,6 +15367,11 @@
      "lazy",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "badge",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -15071,6 +15404,16 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "orientation",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "variant",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -15236,6 +15579,16 @@
     ],
     [
      "container",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "variants",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "attributes",
      "POSITIONAL_OR_KEYWORD",
      true
     ]
@@ -15411,6 +15764,36 @@
     ],
     [
      "horizontal_alignment",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "padding",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "margin",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "spacing_variant",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "justification",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "wrap",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "flex_grows",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

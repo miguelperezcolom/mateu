@@ -71,7 +71,7 @@ export abstract class BasicComponentRenderer implements ComponentRenderer {
         // DS-neutral crud listing table. The Vaadin adapter overrides this with the vaadin-grid
         // based <mateu-table> (sorting/editing/virtual scroll).
         const rows = (container.data?.[container.id] as any)?.page?.content ?? []
-        return renderNeutralTable(component!, rows, listingEmptyMessage(container.data, state, container.id, component?.id))
+        return renderNeutralTable(component!, rows, listingEmptyMessage(container.data, state, container.id, component?.id), container.clearConditions)
     }
     /** Short renderer name for diagnostics/conformance. Subclasses should override. */
     rendererName(): string {

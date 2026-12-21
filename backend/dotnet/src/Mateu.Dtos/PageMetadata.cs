@@ -123,8 +123,21 @@ public record BadgeDto(string Text, string Color)
 
 public record CardMetadataDto(ComponentDto Content) : ComponentMetadataDto
 {
-    public string? Title { get; init; }
+    /// <summary>The title component (Java's CardDto.title).</summary>
+    public ComponentDto? Title { get; init; }
     public IReadOnlyList<string> Variants { get; init; } = ["outlined"];
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Subtitle { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Media { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Header { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? HeaderPrefix { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? HeaderSuffix { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Footer { get; init; }
 }
 
 public record DivMetadataDto : ComponentMetadataDto
@@ -143,6 +156,20 @@ public record VerticalLayoutMetadataDto : ComponentMetadataDto
     /// <summary>Takes the whole width of its container (Java's VerticalLayoutDto.fullWidth).</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool FullWidth { get; init; }
+
+    /// <summary>The box model and alignment Java's VerticalLayoutDto carries.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Padding { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Margin { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SpacingVariant { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Justification { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Wrap { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<int>? FlexGrows { get; init; }
 }
 
 public record FormLayoutMetadataDto : ComponentMetadataDto
@@ -163,6 +190,18 @@ public record FormLayoutMetadataDto : ComponentMetadataDto
     /// explicit [FormLayout(LabelsAside = …)] wins, else inferred from the form's shape
     /// (mirrors the Java FormLayout.labelsAside wire flag).</summary>
     public bool LabelsAside { get; init; }
+
+    /// <summary>The spacings Java's FormLayoutDto carries.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExpandFields { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ItemLabelWidth { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ColumnSpacing { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ItemRowSpacing { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ItemLabelSpacing { get; init; }
 }
 
 public record FormRowMetadataDto : ComponentMetadataDto;

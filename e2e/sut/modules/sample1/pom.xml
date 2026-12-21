@@ -67,6 +67,18 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The conformance matrix's component gallery (conformance/matrix/specs/ui): YAML only, so
+                 every adapter serving sample1 serves it at /gallery, and the ports serve the same
+                 directory through MATEU_SPECS_DIR (conformance/matrix/README.md). -->
+            <resource>
+                <directory>${project.basedir}/../../../../conformance/matrix/specs</directory>
+                <targetPath>specs</targetPath>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

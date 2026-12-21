@@ -156,6 +156,41 @@ const renderBrand = (metadata: App, inset = true) => html`
  */
 export const showsLeftMenuBrand = (metadata: App): boolean => !!(metadata.logo || metadata.title)
 
+/** The row of MENU_ON_LEFT and RAIL; `left-menu-open` while the narrow viewport's overlay menu is open. */
+const leftShellClass = (container: MateuApp): string =>
+    container.leftMenuOpen ? 'm-hl mateu-left-shell left-menu-open' : 'm-hl mateu-left-shell'
+
+/** What closes the overlay menu by clicking beside it; drawn (styles) only while it is open. */
+const renderLeftMenuBackdrop = (container: MateuApp) => html`
+        <div class="mateu-left-menu-backdrop" @click="${() => container.closeLeftMenu(true)}"></div>`
+
+/** HAMBURGER_MENU's classes: its drawer docked open on a wide viewport, its overlay on a narrow one. */
+const hamburgerShellClass = (metadata: App, container: MateuApp): string =>
+    ['mateu-app-layout m-app-layout', isDrawerOpen(metadata, container) ? 'drawer-open' : '',
+        container.leftMenuOpen ? 'left-menu-open' : '', metadata?.cssClasses ?? ''].filter(Boolean).join(' ')
+
+/** HAMBURGER_MENU's drawer beside the page: the user's last word, else what the app declared. */
+const isDrawerOpen = (metadata: App, container: MateuApp): boolean => container.drawerOpen ?? !metadata.drawerClosed
+
+/**
+ * NARROW_LEFT_MENU: on a narrow viewport (mateu-app styles) the menu of MENU_ON_LEFT and RAIL is an
+ * overlay drawer, closed until this bar's ☰ toggle opens it; the backdrop closes it. Hidden on a wide
+ * viewport. HAMBURGER_MENU has a header of its own, whose ☰ does the same.
+ */
+const renderLeftMenuBar = (metadata: App, container: MateuApp) => {
+    const expanded = String(container.leftMenuOpen)
+    const title = metadata.title ? html`<h2 class="mateu-left-menu-title">${metadata.title}</h2>` : nothing
+    return html`
+        <div class="mateu-left-menu-bar">
+            <button type="button" class="drawer-toggle mateu-left-menu-toggle"
+                    aria-label="${chromeText('menu')}" title="${chromeText('menu')}"
+                    aria-controls="mateu-left-menu" aria-expanded="${expanded}"
+                    @click="${() => container.toggleLeftMenu()}">${icon('vaadin:menu')}</button>
+            ${title}
+        </div>
+        ${renderLeftMenuBackdrop(container)}`
+}
+
 /**
  * A header row's items — brand, menu, widgets — share one text baseline. Centring each box on its
  * own left the 24px title 2.5px below the 16px menu and widgets: with centred boxes the baseline
@@ -606,10 +641,11 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                         
 `:nothing}
             ${metadata.variant == AppVariant.HAMBURGER_MENU?html`
-                <div class="mateu-app-layout m-app-layout ${metadata.drawerClosed ? '' : 'drawer-open'} ${metadata?.cssClasses}" style="${metadata?.style}">
+                <div class="${hamburgerShellClass(metadata, container)}" style="${metadata?.style}">
                     <header class="app-navbar">
-                        <button class="drawer-toggle" title="${chromeText('menu')}" aria-label="${chromeText('menu')}"
-                                @click="${(e: Event) => (e.currentTarget as HTMLElement).closest('.m-app-layout')?.classList.toggle('drawer-open')}">
+                        <button type="button" class="drawer-toggle mateu-left-menu-toggle" title="${chromeText('menu')}" aria-label="${chromeText('menu')}"
+                                aria-controls="mateu-left-menu" aria-expanded="${String(container.narrowShell ? container.leftMenuOpen : isDrawerOpen(metadata, container))}"
+                                @click="${() => container.toggleDrawer(isDrawerOpen(metadata, container))}">
                             ${icon('vaadin:menu')}
                         </button>
                         <h2 style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin: 0 .5rem;">${metadata.title}</h2><p style="margin: 0;">${metadata.subtitle}</p>
@@ -617,8 +653,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             ${renderHeaderWidgets(metadata, container)}
                         </div>
                     </header>
+                    ${renderLeftMenuBackdrop(container)}
                     <div class="app-body">
-                        <aside class="app-drawer p-s" @navigation-requested="${container.updateRoute}">
+                        <aside id="mateu-left-menu" class="app-drawer p-s" @navigation-requested="${container.updateRoute}">
                             ${metadata.menu && metadata.totalMenuOptions > 10?html`
                                 <div style="position: sticky; top: 0; z-index: 2; background: var(--lumo-base-color); padding: .25rem 0 .5rem;">
                                     <input class="drawer-search" placeholder="${chromeText('searchMenu')}" aria-label="${chromeText('searchMenu')}" style="width: calc(100% - 20px); margin: 0 10px;"
@@ -812,10 +849,13 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
             `:nothing}
 
             ${metadata.variant == AppVariant.RAIL?html`
-                <div style="display: flex; width: 100%; height: 100vh; overflow: hidden;">
-                    ${container.renderRail(metadata.menu)}
-                    ${container.railOpenOption ? container.renderRailSubPanel(container.railOpenOption) : nothing}
-                    <div style="flex: 1; overflow: hidden; padding: 2rem 2rem 0; height: 100vh; box-sizing: border-box; background-color: var(--lumo-contrast-10pct);">
+                <div class="${leftShellClass(container)}" style="display: flex; gap: 0; width: 100%; height: 100vh; overflow: hidden;">
+                    ${renderLeftMenuBar(metadata, container)}
+                    <div id="mateu-left-menu" class="mateu-app-left-menu mateu-rail-menu">
+                        ${container.renderRail(metadata.menu)}
+                        ${container.railOpenOption ? container.renderRailSubPanel(container.railOpenOption) : nothing}
+                    </div>
+                    <div class="mateu-rail-content" style="flex: 1; min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box; background-color: var(--lumo-contrast-10pct);">
                         <div class="m-md">
                             <div role="main" class="m-scroll" style="height: 100%;">
                                 <mateu-api-caller>
@@ -843,8 +883,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
 
             ${metadata.variant == AppVariant.MENU_ON_LEFT?html`
 
-                <div class="m-hl">
-                    <div class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
+                <div class="${leftShellClass(container)}">
+                    ${renderLeftMenuBar(metadata, container)}
+                    <div id="mateu-left-menu" class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
                             ${showsLeftMenuBrand(metadata)?html`

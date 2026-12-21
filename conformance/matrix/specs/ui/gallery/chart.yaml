@@ -1,0 +1,125 @@
+# matrix-group: Display
+# Chart: every chartType, multiple datasets, chartOptions (maintainAspectRatio false + fixed height, beginAtZero),
+# negative values, empty (no data / no datasets), long + RTL + CJK labels, many points (60).
+type: Form
+title: Chart
+content:
+  - {type: Text, text: "chartType: bar", container: h3}
+  - type: Chart
+    chartType: bar
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: line", container: h3}
+  - type: Chart
+    chartType: line
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: scatter", container: h3}
+  - type: Chart
+    chartType: scatter
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: polarArea", container: h3}
+  - type: Chart
+    chartType: polarArea
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: bubble", container: h3}
+  - type: Chart
+    chartType: bubble
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: pie", container: h3}
+  - type: Chart
+    chartType: pie
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: doughnut", container: h3}
+  - type: Chart
+    chartType: doughnut
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "chartType: radar", container: h3}
+  - type: Chart
+    chartType: radar
+    style: "height: 220px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr, May]
+      datasets: [{label: Revenue, data: [1000, 1500, 1200, 1800, 900]}]
+  - {type: Text, text: "Multiple datasets (bar, 3 series)", container: h3}
+  - type: Chart
+    chartType: bar
+    style: "height: 240px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Q1, Q2, Q3, Q4]
+      datasets:
+        - {label: "2024", data: [10, 20, 30, 40]}
+        - {label: "2025", data: [15, 25, 20, 45]}
+        - {label: "2026", data: [12, 30, 35, 50]}
+  - {type: Text, text: "Line with beginAtZero on y, fixed 300px height", container: h3}
+  - type: Chart
+    chartType: line
+    style: "height: 300px;"
+    chartOptions:
+      maintainAspectRatio: false
+      scales: {y: {beginAtZero: true}}
+    chartData:
+      labels: [Mon, Tue, Wed, Thu, Fri]
+      datasets: [{label: Orders, data: [12, 19, 3, 5, 2]}]
+  - {type: Text, text: "Default aspect ratio (no chartOptions, no style)", container: h3}
+  - type: Chart
+    chartType: bar
+    chartData:
+      labels: [A, B, C]
+      datasets: [{label: Default sizing, data: [3, 1, 2]}]
+  - {type: Text, text: "Negative values", container: h3}
+  - type: Chart
+    chartType: bar
+    style: "height: 200px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: [Jan, Feb, Mar, Apr]
+      datasets: [{label: Profit, data: [-20, 15, -5, 30]}]
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Chart, chartType: bar, style: "height: 120px;", chartOptions: {maintainAspectRatio: false}, chartData: {labels: [], datasets: []}}
+  - {type: Chart, chartType: line, style: "height: 120px;", chartOptions: {maintainAspectRatio: false}, chartData: {labels: [A, B], datasets: [{label: Empty series, data: []}]}}
+  - {type: Chart, chartType: pie, style: "height: 120px;"}
+  - {type: Text, text: "Long labels", container: h3}
+  - type: Chart
+    chartType: bar
+    style: "height: 260px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: ["Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", "A deliberately long category label sentence", "مرحبا بالعالم", "中文类别标签"]
+      datasets: [{label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", data: [4, 8, 6, 2]}]
+  - {type: Text, text: "Many points (60)", container: h3}
+  - type: Chart
+    chartType: line
+    style: "height: 240px;"
+    chartOptions: {maintainAspectRatio: false}
+    chartData:
+      labels: ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17", "D18", "D19", "D20", "D21", "D22", "D23", "D24", "D25", "D26", "D27", "D28", "D29", "D30", "D31", "D32", "D33", "D34", "D35", "D36", "D37", "D38", "D39", "D40", "D41", "D42", "D43", "D44", "D45", "D46", "D47", "D48", "D49", "D50", "D51", "D52", "D53", "D54", "D55", "D56", "D57", "D58", "D59", "D60"]
+      datasets: [{label: Daily, data: [37, 74, 11, 48, 85, 22, 59, 96, 33, 70, 7, 44, 81, 18, 55, 92, 29, 66, 3, 40, 77, 14, 51, 88, 25, 62, 99, 36, 73, 10, 47, 84, 21, 58, 95, 32, 69, 6, 43, 80, 17, 54, 91, 28, 65, 2, 39, 76, 13, 50, 87, 24, 61, 98, 35, 72, 9, 46, 83, 20]}]

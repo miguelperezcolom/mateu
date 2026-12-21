@@ -21,7 +21,8 @@ import { authTokenStorage, getAuthToken } from '@infra/http/authToken.ts'
  *    cookie cannot refresh it; when it expires there that tab signs in again.
  *
  * With `localStorage` / `sessionStorage` configured both halves live in that storage; with `memory`
- * in memory. The two halves carry the same random `key`: secrets left by a previous sign-in (another
+ * (the default) the descriptor is in sessionStorage (nothing secret; it must survive the trip to a
+ * redirect or bff login) and the secrets only in memory. The two halves carry the same random `key`: secrets left by a previous sign-in (another
  * user in another tab) never merge into the current descriptor.
  *
  * The PENDING sign-in (state, nonce, PKCE verifier, where to come back) must survive the trip to
@@ -30,7 +31,7 @@ import { authTokenStorage, getAuthToken } from '@infra/http/authToken.ts'
 
 export interface AuthSession {
     providerId: string
-    kind: 'oidc' | 'redirect'
+    kind: 'oidc' | 'redirect' | 'bff'
     issuer?: string
     clientId?: string
     refreshToken?: string
@@ -64,7 +65,8 @@ let memorySecrets: Secrets | null = null
 /** Where each half lives; null = memory. */
 const stores = (): { descriptor: SafeStorage | null, secrets: SafeStorage | null } => {
     switch (authTokenStorage()) {
-        case 'memory': return { descriptor: null, secrets: null }
+        // the descriptor is not secret and must survive the trip to a redirect/bff login (same tab)
+        case 'memory': return { descriptor: safeSessionStorage, secrets: null }
         case 'sessionStorage': return { descriptor: safeSessionStorage, secrets: safeSessionStorage }
         case 'localStorage': return { descriptor: safeLocalStorage, secrets: safeLocalStorage }
         default: return { descriptor: safeLocalStorage, secrets: safeSessionStorage }

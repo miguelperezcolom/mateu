@@ -29,6 +29,8 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
+from .. import row_editing
+
 from .. import action_guard, multilingual, nested_forms
 from ..mapper import ReflectionMapper
 from ..naming import (
@@ -77,7 +79,8 @@ class ResponseHelpersMixin(MixinBase):
         return (rq.initiator_component_id if rq else None) or ""
 
     def fragment_response(
-        self, title: str, component, rq: RunActionRq | None = None, data=None, with_title_command: bool = True
+        self, title: str, component, rq: RunActionRq | None = None, data=None, with_title_command: bool = True,
+        flatten: bool = True,
     ) -> UIIncrement:
         t = self.target(rq)
         # The field values ride BOTH in the component's initialData and in the fragment state (Java
@@ -87,7 +90,13 @@ class ResponseHelpersMixin(MixinBase):
         if isinstance(component, ServerSideComponent) and component.initial_data:
             # a nested data object's map is repeated flattened under the prefixed ids its fields
             # bind to (supplier-name…), as Java's FormViewSerializer does
-            state = nested_forms.flatten_state(dict(component.initial_data))
+            # — a class view's nested objects only: a definition-only page's state is what its
+            # route seeded, sent as is (Java's SeededYamlPage)
+            state = (
+                nested_forms.flatten_state(dict(component.initial_data))
+                if flatten
+                else dict(component.initial_data)
+            )
         component = self._stamp_or_strip_structure(component, rq)
         # A ComponentTreeSupplier view emits no SetWindowTitle command (Java parity — the tree is
         # the whole fragment; there is no Page to name the window from).
@@ -256,6 +265,7 @@ class ResponseHelpersMixin(MixinBase):
         from ..component_registry import without_locked
 
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
+        state = row_editing.without_blank_rows(self.mapper, type(instance), state)
         for f in view_fields(type(instance)):
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):
                 # a _private object (a service, a client) or a ClassVar/Final one the view holds is

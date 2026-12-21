@@ -31,10 +31,12 @@ import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
 import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
+import { editedInPlace, isBlankRow, newRow } from "./rowEditing.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
 import { supplier } from "../uidl/suppliers.js";
+import { hasUnsafeSegments } from "./yaml.js";
 import { referencedSourceNames } from "./restSources.js";
 
 export type Increment = Json;
@@ -183,9 +185,19 @@ export class SyncHandler {
 
   async handle(rq: RunActionRq): Promise<Increment> {
     if (rq.actionId === CONTENT_SLOTS_ACTION) return this.contentSlotsResponse();
+    // /hello/../admin, /./admin: a spelling the authored table never matches (so none of the
+    // route's access: applies) that the file system resolves all the same — refused, as in Java
+    if (hasUnsafeSegments(rq.route)) {
+      this.logger.warn(`Refused request: route '${String(rq.route).slice(0, 200)}' carries a dot segment or a backslash`);
+      throw new MateuForbiddenException("route not allowed for caller");
+    }
     // the islands taking part in the host's save: a lazy level's posted state joins the host's
     // under its path before the host is built (Java's HostSaveIslands.mergeLevels)
     rq = mergeLevels(rq, this.registry.byTypeName(rq.serverSideType));
+    // a content load relative to the type: UI mount it consumed (route /badge, consumedRoute
+    // /gallery) resolves the mount's own route (gallery/badge) — RouteRegistry.mountRelativeRoute
+    const absolute = this.routes?.mountRelativeRoute(rq.route, rq.consumedRoute);
+    if (absolute !== undefined) rq = { ...rq, route: absolute };
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
@@ -329,8 +341,10 @@ export class SyncHandler {
       const rowType = this.mapper.gridRowType(f);
       if (rowType) {
         if (Array.isArray(raw)) {
+          const inPlace = editedInPlace(this.mapper, f);
           target[f.name] = raw
-            .filter((r) => r && typeof r === "object")
+            // a row added to a grid edited in place and left as it came is not a row
+            .filter((r) => r && typeof r === "object" && !(inPlace && isBlankRow(r)))
             .map((r) => {
               const row = safeNew(rowType) ?? {};
               this.bindState(row, r as Record<string, unknown>);
@@ -369,10 +383,10 @@ export class SyncHandler {
     return out;
   }
 
-  fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
+  fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true, flatten = true): Increment {
     const t = this.target(rq);
     const initial = component["initialData"] as Json | undefined;
-    const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? flattenState({ ...initial }) : undefined;
+    const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? (flatten ? flattenState({ ...initial }) : { ...initial }) : undefined;
     return increment({
       commands: withTitleCommand ? [{ targetComponentId: t, type: "SetWindowTitle", data: title }] : [],
       fragments: [stripUndefined({ targetComponentId: t, component, state, data, action: "Replace" })],
@@ -458,6 +472,17 @@ export class SyncHandler {
     return undefined;
   }
 
+  /**
+   * Refuses the call when the caller does not satisfy the method's `@eyesOnly` or
+   * `@disabledUnless` — every path that runs a method the wire names checks it right before
+   * running it (Java's ActionMethods.checkAccess), whatever the client drew.
+   */
+  ensureMayInvoke(markers: Record<string, unknown> | undefined, actionId: string): void {
+    if (!this.mapper.authorized(markers?.["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers?.["disabledUnless"] as AccessGate)) {
+      throw new MateuForbiddenException(`action '${actionId}' denied`);
+    }
+  }
+
   advertisedIds(type: Function, instance: object): Set<string> {
     const ids = new Set<string>();
     for (const f of viewFields(type)) {
@@ -491,6 +516,8 @@ export class SyncHandler {
 
   async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const actionId = rq.actionId ?? "";
+    const rowsAnswer = this.runRowAction(type, rq);
+    if (rowsAnswer) return rowsAnswer;
     if (actionId.startsWith(NESTED_ACTION_PREFIX)) return this.runNestedAction(type, instance, rq, options);
     if (actionId.startsWith("fieldaction-")) return this.runFieldAction(type, instance, instance, actionId, rq, options);
     const ext = await this.ext.action(type, instance, rq, options);
@@ -502,9 +529,7 @@ export class SyncHandler {
     }
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(instance)).find((n) => camelCase(n) === actionId) ?? actionId;
     const markers = methodMarkers(type, name) ?? {};
-    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) {
-      throw new MateuForbiddenException(`action '${actionId}' denied`);
-    }
+    this.ensureMayInvoke(markers, actionId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(instance, markers, actionId, rq, grid);
     // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key be
@@ -521,6 +546,45 @@ export class SyncHandler {
     return this.afterAction(type, instance, rq, result, options);
   }
 
+  /**
+   * The row actions of a grid edited in place: `<field>_add` appends an empty row, `<field>_remove`
+   * takes one (or the selected ones) out, `_move-up` / `_move-down` move it, and a click on a row (`<field>_selected`) does nothing. The
+   * rows live in the form's state and are saved with it. Undefined when the action is none of them.
+   */
+  private runRowAction(type: Function, rq: RunActionRq): Increment | undefined {
+    const named = /^(.+)(_add|_remove|_move-up|_move-down|_selected)$/.exec((rq.actionId ?? "").replace(NESTED_ACTION_PREFIX, ""));
+    if (!named) return undefined;
+    const [, fieldId, suffix] = named as unknown as [string, string, string];
+    let cls: Function = type;
+    let field: FieldInfo | undefined;
+    for (const segment of fieldId.split("-")) {
+      field = viewFields(cls).find((f) => f.name === segment);
+      if (!field || !this.mapper.visible(field)) return undefined;
+      if (field.type.kind === "class") cls = field.type.cls;
+    }
+    if (!field || field.has("readOnly") || !editedInPlace(this.mapper, field) || !this.mayWrite(field, cls)) return undefined;
+    if (suffix === "_selected") return increment();
+    const posted = rq.componentState?.[fieldId];
+    let rows = (Array.isArray(posted) ? (posted as Json[]) : []).map((r, i) => (r["_rowNumber"] === undefined ? { ...r, _rowNumber: i } : r));
+    if (suffix === "_add") {
+      const rowType = this.mapper.gridRowType(field)!;
+      rows = [...rows, newRow(this.mapper.rowMap(rowType, safeNew(rowType)))];
+    } else {
+      const number = rq.parameters?.["_rowNumber"];
+      const chosen = number !== undefined ? [number] : ((rq.componentState?.[`${fieldId}_selected_items`] as Json[] | undefined) ?? []).map((r) => r["_rowNumber"]);
+      const isChosen = (r: Json) => chosen.some((n) => String(n) === String(r["_rowNumber"]));
+      if (suffix === "_remove") rows = rows.filter((r) => !isChosen(r));
+      else {
+        const at = rows.findIndex(isChosen);
+        const to = suffix === "_move-up" ? at - 1 : at + 1;
+        if (at >= 0 && to >= 0 && to < rows.length) [rows[at], rows[to]] = [rows[to]!, rows[at]!];
+      }
+    }
+    return increment({
+      fragments: [{ targetComponentId: this.target(rq), state: { ...rq.componentState, [fieldId]: rows, [`${fieldId}_selected_items`]: suffix.startsWith("_move") ? rq.componentState?.[`${fieldId}_selected_items`] : [] }, action: "Replace" }],
+    });
+  }
+
   /** `fieldaction-<field>-<method>`: a field's own button, run with the field's event. */
   async runFieldAction(type: Function, target: object, instance: object, actionId: string, rq: RunActionRq, options: MapViewOptions): Promise<Increment> {
     const targetType = target.constructor as Function;
@@ -530,6 +594,9 @@ export class SyncHandler {
     }
     const fn = method && !method.startsWith("_") ? (target as Record<string, unknown>)[method] : undefined;
     if (typeof fn !== "function") throw new MateuForbiddenException(`no such action '${actionId}' on ${typeName(type)}`);
+    // declared on a field the caller sees — and still the method's own gates (Java resolves it
+    // through ActionMethods.resolve like any other action)
+    this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
     idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);
@@ -578,7 +645,7 @@ export class SyncHandler {
     if (!fn) throw new MateuForbiddenException(`no such action '${rq.actionId}' on ${typeName(type)}`);
     const name = Object.getOwnPropertyNames(Object.getPrototypeOf(nested)).find((n) => camelCase(n) === methodId) ?? methodId;
     const markers = methodMarkers(nestedType, name) ?? {};
-    if (!this.mapper.authorized(markers["eyesOnly"] as AccessGate) || !this.mapper.authorized(markers["disabledUnless"] as AccessGate)) throw new MateuForbiddenException("denied");
+    this.ensureMayInvoke(markers, rq.actionId ?? methodId);
     const grid = bulkBarGridOf(markers);
     ensureEnabled(nested, markers, methodId, rq, grid ? nestedPath + grid : undefined);
     idempotency.checkpoint();

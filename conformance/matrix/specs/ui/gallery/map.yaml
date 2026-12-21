@@ -1,0 +1,90 @@
+# matrix-group: Display
+# Map: position + zoom levels, markers (colours, labels, descriptions), fit-to-markers (no position), single marker,
+# neither (the world), custom tileUrl + attribution, empty marker list, long/RTL/CJK labels, many markers (30).
+# NOTE: the base map tiles load from the network (OpenStreetMap / the tileUrl provider); markers and geometry don't.
+type: Form
+title: Map
+content:
+  - {type: Text, text: "position + zoom 14 (Palma)", container: h3}
+  - {type: Map, position: "39.5696005,2.6501603", zoom: "14", style: "height: 300px;"}
+  - {type: Text, text: "Markers, fitted (no position)", container: h3}
+  - type: Map
+    style: "height: 340px;"
+    markers:
+      - {latitude: 39.5715, longitude: 2.6490, label: Palma Centre, description: 22 of 180 rooms free, color: "#508223"}
+      - {latitude: 39.5580, longitude: 2.6735, label: Portixol, color: "#c74634"}
+      - {latitude: 39.5900, longitude: 2.6300, label: Son Rapinya}
+  - {type: Text, text: "Same three markers WITH ids (the specs schema does not list MapMarker.id)", container: h3}
+  - type: Map
+    style: "height: 340px;"
+    markers:
+      - {id: PMI01, latitude: 39.5715, longitude: 2.6490, label: Palma Centre, description: 22 of 180 rooms free, color: "#508223"}
+      - {id: PMI03, latitude: 39.5580, longitude: 2.6735, label: Portixol, color: "#c74634"}
+      - {id: PMI05, latitude: 39.5900, longitude: 2.6300, label: Son Rapinya}
+  - {type: Text, text: "position + markers (markers drawn too)", container: h3}
+  - type: Map
+    position: "51.5074,-0.1278"
+    zoom: "12"
+    style: "height: 300px; width: 100%;"
+    markers:
+      - {latitude: 51.5007, longitude: -0.1246, label: Big Ben, color: "#1f5fa8"}
+  - {type: Text, text: "Single marker, no position, no zoom (close up)", container: h3}
+  - type: Map
+    style: "height: 240px;"
+    markers: [{latitude: 48.8584, longitude: 2.2945, label: Eiffel Tower}]
+  - {type: Text, text: "Neither position nor markers (the world)", container: h3}
+  - {type: Map, style: "height: 240px;"}
+  - {type: Text, text: "zoom 3 (continent)", container: h3}
+  - {type: Map, position: "48.0,10.0", zoom: "3", style: "height: 240px;"}
+  - {type: Text, text: "Custom tileUrl + attribution", container: h3}
+  - type: Map
+    position: "39.57,2.65"
+    zoom: "12"
+    tileUrl: "https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"
+    attribution: "© OpenStreetMap France, © OpenStreetMap contributors"
+    style: "height: 260px;"
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Map, markers: [], style: "height: 160px;"}
+  - {type: Map}
+  - {type: Text, text: "(the Map just above has no style: what height does it get?)", size: xs}
+  - {type: Text, text: "Long / RTL / CJK marker labels", container: h3}
+  - type: Map
+    style: "height: 300px;"
+    markers:
+      - {latitude: 52.52, longitude: 13.405, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", description: "A deliberately long marker description sentence that keeps going and going"}
+      - {latitude: 30.0444, longitude: 31.2357, label: "القاهرة", description: "عاصمة مصر"}
+      - {latitude: 39.9042, longitude: 116.4074, label: "北京", description: "中华人民共和国首都"}
+  - {type: Text, text: "Many markers (30)", container: h3}
+  - type: Map
+    style: "height: 360px;"
+    markers:
+      - {latitude: 39.5000, longitude: 2.5500, label: "P1"}
+      - {latitude: 39.5000, longitude: 2.6000, label: "P2"}
+      - {latitude: 39.5000, longitude: 2.6500, label: "P3"}
+      - {latitude: 39.5000, longitude: 2.7000, label: "P4"}
+      - {latitude: 39.5000, longitude: 2.7500, label: "P5"}
+      - {latitude: 39.5000, longitude: 2.8000, label: "P6"}
+      - {latitude: 39.5300, longitude: 2.5500, label: "P7"}
+      - {latitude: 39.5300, longitude: 2.6000, label: "P8"}
+      - {latitude: 39.5300, longitude: 2.6500, label: "P9"}
+      - {latitude: 39.5300, longitude: 2.7000, label: "P10"}
+      - {latitude: 39.5300, longitude: 2.7500, label: "P11"}
+      - {latitude: 39.5300, longitude: 2.8000, label: "P12"}
+      - {latitude: 39.5600, longitude: 2.5500, label: "P13"}
+      - {latitude: 39.5600, longitude: 2.6000, label: "P14"}
+      - {latitude: 39.5600, longitude: 2.6500, label: "P15"}
+      - {latitude: 39.5600, longitude: 2.7000, label: "P16"}
+      - {latitude: 39.5600, longitude: 2.7500, label: "P17"}
+      - {latitude: 39.5600, longitude: 2.8000, label: "P18"}
+      - {latitude: 39.5900, longitude: 2.5500, label: "P19"}
+      - {latitude: 39.5900, longitude: 2.6000, label: "P20"}
+      - {latitude: 39.5900, longitude: 2.6500, label: "P21"}
+      - {latitude: 39.5900, longitude: 2.7000, label: "P22"}
+      - {latitude: 39.5900, longitude: 2.7500, label: "P23"}
+      - {latitude: 39.5900, longitude: 2.8000, label: "P24"}
+      - {latitude: 39.6200, longitude: 2.5500, label: "P25"}
+      - {latitude: 39.6200, longitude: 2.6000, label: "P26"}
+      - {latitude: 39.6200, longitude: 2.6500, label: "P27"}
+      - {latitude: 39.6200, longitude: 2.7000, label: "P28"}
+      - {latitude: 39.6200, longitude: 2.7500, label: "P29"}
+      - {latitude: 39.6200, longitude: 2.8000, label: "P30"}

@@ -509,12 +509,23 @@ export function interpolateUrl(
             out += explicitlyEncoded !== undefined ? urlEncode(value) : value
         } else if (/[?#]/.test(literalSoFar)) {
             out += urlEncode(value)
+        } else if (authorityOpen(out) && /^\s*(state|route)\b/.test(valueExpr)) {
+            // a configured base that names a host and no path (`${appState.api}${state.x}`,
+            // `${appState.api}:${state.port}`): what follows it without a `/` is still the authority,
+            // and path encoding keeps `.evil.example` whole — the client value would pick the host
+            throw new Error('A client state value cannot choose the origin of a URL: ' + text)
         } else {
             if (value === '.' || value === '..') throw new Error('A dot segment is not a valid path value: ' + value)
             out += urlEncode(value)
         }
     })
     return out
+}
+
+/** Whether the url written so far is absolute and still inside its authority: no `/ ? #` after `://`. */
+const authorityOpen = (resolved: string): boolean => {
+    const scheme = resolved.indexOf('://')
+    return scheme >= 0 && !/[/?#]/.test(resolved.substring(scheme + 3))
 }
 
 /** A `${…}` resolver for a REST call: interpolates a header/body, and — through `.url` — a url. */

@@ -41,6 +41,8 @@ import {
 import { currentRequest } from "../request.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
 import { normalizeRoute, typeName } from "../registry.js";
+import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
+import { rowValidations } from "../validation.js";
 import { rowCell, toWire } from "../values.js";
 
 export type Translator = (text: string) => string;
@@ -693,7 +695,9 @@ export class Mapper {
     readOnly = readOnly || f.has("readOnly");
     const fieldId = prefix + f.name;
     const rowType = this.gridRowType(f)!;
-    const inline = !readOnly && f.has("inlineEditing");
+    // declared (@inlineEditing()) or, with nothing declared, because the row is small
+    const inline = !readOnly && editedInPlace(this, f);
+    const checks = inline ? rowValidations(this, rowType) : [];
     const columns: ComponentDto[] = [];
     for (const c of viewFields(rowType)) {
       if (!this.visible(c)) continue;
@@ -714,6 +718,7 @@ export class Mapper {
             stereotype: this.columnStereotypeOf(c) ?? "regular",
             captionPath: primary?.caption || undefined,
             leadingPath: primary?.leading || undefined,
+            align: this.columnStereotypeOf(c) === "money" ? "end" : c.type.kind === "bool" ? "center" : undefined,
             autoWidth: true,
             valueLabels: this.valueLabelsOf(c.type),
           }),
@@ -723,7 +728,7 @@ export class Mapper {
     }
     if (!readOnly && !inline) {
       columns.push(
-        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: "Edit", actionId: `${fieldId}_select`, width: "3rem" }), {
+        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: this.T("Edit"), actionId: `${fieldId}_select`, width: "3rem" }), {
           id: "_select",
         }),
       );
@@ -741,6 +746,8 @@ export class Mapper {
       columns,
       itemIdPath: "_rowNumber",
       inlineEditing: inline || undefined,
+      // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
+      attributes: checks.length ? [{ key: VALIDATIONS_ATTRIBUTE, value: checks }] : undefined,
       colspan: f.marker<number>("colspan") ?? 1,
       style,
       sliderMax: 0,
@@ -1304,7 +1311,9 @@ export class Mapper {
     }
     for (const f of viewFields(cls)) {
       const k = f.marker<Json>("kpi");
-      if (!k) continue;
+      // a field the caller may not read says nothing in the header either: its KPI, badge and
+      // timestamp are its value (Java's PageMetadataExtractor)
+      if (!k || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
       out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)) });
     }
@@ -1323,7 +1332,7 @@ export class Mapper {
     const out: Json[] = [];
     for (const f of viewFields(cls)) {
       const hb = f.marker<{ label?: string; color?: string }>("headerBadge");
-      if (!hb) continue;
+      if (!hb || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
       let text: string | undefined;
       if (f.type.kind === "bool") text = value === true ? hb.label || f.marker<string>("label") || humanize(f.name) : undefined;
@@ -1356,6 +1365,7 @@ export class Mapper {
     for (const f of viewFields(cls)) {
       const prefix = f.marker<string>("timestamp");
       if (prefix === undefined) continue;
+      if (!this.permitted(f)) return undefined;
       const value = (instance as Json)[f.name];
       if (value === null || value === undefined) return undefined;
       const text = String(toWire(f.type, value));
@@ -1553,6 +1563,8 @@ export class Mapper {
               dataType: col["dataType"] ?? "string",
               stereotype: col["stereotype"] ?? "regular",
               autoWidth: !col["width"],
+              // the alignment the data type implies (Java's GridColumnMapper.getAlignment)
+              align: col["align"] ?? impliedAlign(col),
               // icons by value / tone rules: blank tone/label/rules dropped, none = absent (3.0.23)
               icons: fluentIcons(col["icons"]),
               toneWhen: fluentToneRules(col["toneWhen"]),
@@ -1627,8 +1639,13 @@ export class Mapper {
       }
       case "TaskQueue":
         return { metadata: meta("TaskQueue", props), children };
+      case "Badge":
+        // an unset colour is "normal", as Java's Badge.color() answers (and as the header badges
+        // already send — the page-suppliers corpus case)
+        return { metadata: meta("Badge", { ...props, color: props["color"] || "normal" }), children };
       case "ConfirmDialog":
-        return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props }), children };
+        // a neutral "OK" when no confirmText is declared (Java's ConfirmDialogMapper)
+        return { metadata: meta("ConfirmDialog", { openedCondition: "true", ...props, confirmText: props["confirmText"] || "OK" }), children };
       case "Text":
         return { metadata: meta("Text", { ...props, text: typeof props["text"] === "string" ? this.T(props["text"]) : props["text"], container: props["container"] ?? "div" }), children };
       case "Scoreboard": {
@@ -1739,6 +1756,13 @@ export function triggeredActionIds(cls: Function): string[] {
 // ── helpers ─────────────────────────────────────────────────────────────────────────────────
 
 /** The fluent members that travel as the component's CHILDREN rather than as metadata. */
+/** A column's alignment when it declares none: numbers and money at the end, booleans centred. */
+function impliedAlign(col: Json): string | undefined {
+  const dataType = (col["dataType"] as string) ?? "string";
+  if (["integer", "number", "money"].includes(dataType) || col["stereotype"] === "money") return "end";
+  return dataType === "bool" ? "center" : undefined;
+}
+
 /** ContextMenu / Directory / MenuBar entries: a route entry also names its `route`. */
 function menuEntries(entries: unknown): Json[] | undefined {
   if (!Array.isArray(entries)) return undefined;

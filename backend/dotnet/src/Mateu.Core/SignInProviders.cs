@@ -26,6 +26,12 @@ internal sealed record SignInDeclared(IReadOnlyList<SignInProvider> Providers, b
 /// ICON|ISSUER|CLIENT_ID|SCOPES|AUDIENCE|URL|PLATFORMS|CONTINUE_PARAM|TENANT</c>); then
 /// <c>MateuOptions.SignIn</c>; then the single provider of before (<c>MATEU_MOBILE_OIDC_*</c> /
 /// <c>[MobileApp(OidcIssuer…)]</c>) as the native-only provider <c>default</c>.</para></summary>
+/// <summary>A bff provider as the server needs it (<see cref="BffAuth"/>): the confidential client. Never serialised.</summary>
+internal sealed record BffProvider(string Id, string Issuer, string ClientId, string ClientSecret, IReadOnlyList<string> Scopes, string? Audience)
+{
+    public override string ToString() => $"BffProvider[{Id}, {Issuer}, {ClientId}]";
+}
+
 internal static class SignInProviders
 {
     public const string ProvidersKey = "mateu.auth.providers";
@@ -73,7 +79,11 @@ internal static class SignInProviders
     private sealed record Input(
         string? Id, string? Type = null, string? Label = null, string? Icon = null, string? Issuer = null,
         string? ClientId = null, IReadOnlyList<string>? Scopes = null, string? Audience = null, string? Url = null,
-        IReadOnlyList<string>? Platforms = null, bool? ContinueParam = null, string? Tenant = null);
+        IReadOnlyList<string>? Platforms = null, bool? ContinueParam = null, string? Tenant = null,
+        string? ClientSecret = null);
+
+    /// <summary>Where the bff endpoints live, under the app's public base (<see cref="BffAuth"/>).</summary>
+    public const string BffPath = "/mateu/auth/bff";
 
     private static readonly HashSet<string> Warned = [];
 
@@ -201,11 +211,7 @@ internal static class SignInProviders
 
     private static List<JsonObject> Providers(Func<string, string?> settings, SignInDeclared declared, MobileAppAttribute? mobile, Action<string> warn)
     {
-        List<Input> inputs;
-        var ids = Split(settings(ProvidersKey));
-        if (ids.Count > 0) inputs = ids.Select(id => FromSettings(id, settings)).ToList();
-        else if (declared.Providers.Count > 0) inputs = declared.Providers.Where(p => p is not null).Select(FromCode).ToList();
-        else inputs = Legacy(settings, mobile) is { } legacy ? [legacy] : [];
+        var inputs = Inputs(settings, declared, mobile);
         var output = new List<JsonObject>();
         var seen = new HashSet<string>();
         foreach (var input in inputs)
@@ -234,25 +240,41 @@ internal static class SignInProviders
         var type = Blank(i.Type) ?? (preset is not null ? preset.Type : url is not null ? "redirect" : "oidc");
         type = type.ToLowerInvariant();
         var key = ProvidersKey + "." + id;
-        if (type != "oidc" && type != "redirect")
+        if (type != "oidc" && type != "redirect" && type != "bff")
         {
-            warn($"Sign-in provider '{id}' is skipped: its type '{type}' is neither oidc nor redirect ({key}.type).");
+            warn($"Sign-in provider '{id}' is skipped: its type '{type}' is not oidc, redirect or bff ({key}.type).");
             return null;
         }
         var p = new JsonObject { ["id"] = id, ["type"] = type };
         p["label"] = Blank(i.Label) ?? preset?.Label ?? Humanize(id);
         p["icon"] = IconOf(i.Icon, preset, id, warn);
         var platforms = PlatformsOf(i.Platforms, id, warn);
+        if (type == "bff")
+        {
+            // Mateu's own server is the OIDC client: the wire names only where the browser goes
+            var bffIssuer = IssuerOf(i, preset);
+            if (bffIssuer is null || Blank(i.ClientId) is null || Blank(i.ClientSecret) is null)
+            {
+                warn($"Sign-in provider '{id}' is skipped: a bff provider needs an issuer, a client id and a client secret ({key}.issuer, {key}.client-id, {key}.client-secret — the secret in the server's settings only).");
+                return null;
+            }
+            if (!HttpUrl.IsMatch(bffIssuer))
+            {
+                warn($"Sign-in provider '{id}' is skipped: its issuer must be an http(s) URL ({key}.issuer).");
+                return null;
+            }
+            if (url is not null && !PathUrl.IsMatch(url))
+            {
+                warn($"Sign-in provider '{id}' is skipped: a bff url must be a path of this site ({key}.url).");
+                return null;
+            }
+            p["url"] = url ?? BffPath + "/" + id + "/login";
+            p["platforms"] = ToArray(WebOnly);
+            return p;
+        }
         if (type == "oidc")
         {
-            var issuer = Blank(i.Issuer);
-            if (issuer is null && preset is not null)
-            {
-                issuer = preset.Issuer;
-                var tenant = Blank(i.Tenant);
-                if (lowerId == "microsoft") issuer = string.Format(MicrosoftIssuer, tenant ?? "common");
-                else if (lowerId == "entra" && tenant is not null) issuer = string.Format(MicrosoftIssuer, tenant);
-            }
+            var issuer = IssuerOf(i, preset);
             var clientId = Blank(i.ClientId);
             if (issuer is null || clientId is null)
             {
@@ -286,6 +308,52 @@ internal static class SignInProviders
         return p;
     }
 
+    private static string? IssuerOf(Input i, Preset? preset)
+    {
+        var issuer = Blank(i.Issuer);
+        var lowerId = i.Id!.ToLowerInvariant();
+        if (issuer is null && preset is not null)
+        {
+            issuer = preset.Issuer;
+            var tenant = Blank(i.Tenant);
+            if (lowerId == "microsoft") issuer = string.Format(MicrosoftIssuer, tenant ?? "common");
+            else if (lowerId == "entra" && tenant is not null) issuer = string.Format(MicrosoftIssuer, tenant);
+        }
+        return issuer;
+    }
+
+    private static List<Input> Inputs(Func<string, string?> settings, SignInDeclared declared, MobileAppAttribute? mobile)
+    {
+        var ids = Split(settings(ProvidersKey));
+        if (ids.Count > 0) return ids.Select(id => FromSettings(id, settings)).ToList();
+        if (declared.Providers.Count > 0)
+            // a secret never lives in code: a bff provider declared in code reads it from the settings
+            return declared.Providers.Where(p => p is not null).Select(FromCode)
+                .Select(i => i.Id is null ? i : i with { ClientSecret = Blank(settings(ProvidersKey + "." + i.Id + ".client-secret")) })
+                .ToList();
+        return Legacy(settings, mobile) is { } legacy ? [legacy] : [];
+    }
+
+    /// <summary>The bff provider <paramref name="id"/> the server runs, or null when there is no usable one.</summary>
+    public static BffProvider? FindBffProvider(string id, Func<string, string?>? settings = null, SignInDeclared? declared = null)
+    {
+        settings ??= FromEnvironment;
+        foreach (var i in Inputs(settings, declared ?? Declared, null))
+        {
+            if (i.Id != id) continue;
+            var wire = Resolve(i, _ => { });
+            if (wire is null || (string?)wire["type"] != "bff") return null;
+            Presets.TryGetValue(id.ToLowerInvariant(), out var preset);
+            var scopes = Clean(i.Scopes);
+            return new BffProvider(id, IssuerOf(i, preset)!, Blank(i.ClientId)!, Blank(i.ClientSecret)!,
+                scopes.Count > 0 ? scopes : DefaultScopes, Blank(i.Audience));
+        }
+        return null;
+    }
+
+    /// <summary>What the app declared in code (AddMateu), for <see cref="FindBffProvider"/>.</summary>
+    internal static SignInDeclared Declared { get; set; } = SignInDeclared.None;
+
     private static Input FromSettings(string id, Func<string, string?> settings)
     {
         var key = ProvidersKey + "." + id + ".";
@@ -297,7 +365,7 @@ internal static class SignInProviders
             scopes is null ? null : Split(scopes), S("audience"), S("url"),
             platforms is null ? null : Split(platforms),
             continueParam is null ? null : !continueParam.Equals("false", StringComparison.OrdinalIgnoreCase),
-            S("tenant"));
+            S("tenant"), S("client-secret"));
     }
 
     private static Input FromCode(SignInProvider p) =>

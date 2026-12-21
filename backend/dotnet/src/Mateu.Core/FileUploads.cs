@@ -127,8 +127,11 @@ internal sealed class FileUploads
         var dot = ticket.IndexOf('.');
         if (dot <= 0 || dot != ticket.LastIndexOf('.')) return null;
         var encoded = ticket[..dot];
-        var signature = FromBase64Url(ticket[(dot + 1)..]);
-        if (signature is null || !CryptographicOperations.FixedTimeEquals(signature, Sign(encoded))) return null;
+        // the signature is compared as TEXT, against the one spelling this server writes: Base64
+        // decodes several texts to the same bytes (unread bits of the last character, "=" padding),
+        // and a ticket's share of files is counted by its text — each other spelling had its own
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(ticket[(dot + 1)..]), Encoding.UTF8.GetBytes(Base64Url(Sign(encoded))))) return null;
         var raw = FromBase64Url(encoded);
         if (raw is null) return null;
         string[] parts;
@@ -185,6 +188,62 @@ internal sealed class FileUploads
         var bare = name.Replace('\\', '/');
         bare = new string(bare[(bare.LastIndexOf('/') + 1)..].Where(c => !char.IsControl(c)).ToArray()).Trim();
         return bare.Length == 0 || bare is "." or ".." ? "file" : bare;
+    }
+
+    /// <summary>The type of a file known by its extension alone (see <see cref="StoredType"/>).</summary>
+    public static readonly IReadOnlyDictionary<string, string> ExtensionTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["png"] = "image/png",
+        ["jpg"] = "image/jpeg",
+        ["jpeg"] = "image/jpeg",
+        ["gif"] = "image/gif",
+        ["webp"] = "image/webp",
+        ["bmp"] = "image/bmp",
+        ["svg"] = "image/svg+xml",
+        ["ico"] = "image/x-icon",
+        ["tif"] = "image/tiff",
+        ["tiff"] = "image/tiff",
+        ["pdf"] = "application/pdf",
+        ["txt"] = "text/plain",
+        ["csv"] = "text/csv",
+        ["json"] = "application/json",
+        ["xml"] = "application/xml",
+        ["html"] = "text/html",
+        ["htm"] = "text/html",
+        ["css"] = "text/css",
+        ["js"] = "text/javascript",
+        ["md"] = "text/markdown",
+        ["zip"] = "application/zip",
+        ["gz"] = "application/gzip",
+        ["tar"] = "application/x-tar",
+        ["doc"] = "application/msword",
+        ["docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ["xls"] = "application/vnd.ms-excel",
+        ["xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ["ppt"] = "application/vnd.ms-powerpoint",
+        ["pptx"] = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ["mp3"] = "audio/mpeg",
+        ["wav"] = "audio/wav",
+        ["mp4"] = "video/mp4",
+        ["webm"] = "video/webm",
+        ["mov"] = "video/quicktime",
+    };
+
+    /// <summary>The media type a file the accept rule allowed is STORED under. An entry that names a type
+    /// (image/*, application/pdf) checked the type the client declared, so that one is kept. A file
+    /// allowed by its extension alone was accepted on its NAME: the declared type was never checked
+    /// (a.png declared as text/html passed accept=".png"), and a store that serves a file under its
+    /// stored type would serve that one as a page. Such a file is stored as the type of its extension, or
+    /// as plain bytes when the server knows none for it. A field that accepts anything declares nothing
+    /// to hold the client to. (Java's UploadEndpoint.Accept.storedType.)</summary>
+    public static string StoredType(string? accept, string? name, string contentType)
+    {
+        if (string.IsNullOrWhiteSpace(accept)) return contentType;
+        var byType = string.Join(",", accept.Split(',').Where(e => e.Trim().Length > 0 && !e.Trim().StartsWith('.')));
+        if (byType.Length > 0 && Accepts(byType, null, contentType)) return contentType;
+        var file = name ?? "";
+        var dot = file.LastIndexOf('.');
+        return dot >= 0 && ExtensionTypes.TryGetValue(file[(dot + 1)..], out var known) ? known : "application/octet-stream";
     }
 
     /// <summary>Whether a file of <paramref name="name"/> / <paramref name="contentType"/> passes

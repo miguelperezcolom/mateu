@@ -38,6 +38,13 @@ public sealed class MateuOptions
     /// identical on every replica of one release. Reduced to <c>[A-Za-z0-9._-]</c>, at most 64 chars.</summary>
     public string? BuildId { get; set; }
 
+    /// <summary>The browser security headers every response carries (CSP, Permissions-Policy,
+    /// Referrer-Policy, X-Content-Type-Options, COOP, CORP, X-Frame-Options) — keys as in Java's
+    /// <c>mateu.security-headers.*</c> (<c>["connect-src"] = "https://api.example.com"</c>), over the
+    /// <c>MATEU_SECURITY_HEADERS_&lt;KEY&gt;</c> environment variables; <c>["enabled"] = "false"</c>
+    /// turns them off. Null (the default) uses the environment variables and the secure defaults.</summary>
+    public Dictionary<string, string>? SecurityHeaders { get; set; }
+
     /// <summary>A mirror of Oracle's CDN (<c>https://static.oracle.com/cdn</c>) the Redwood renderer's
     /// page loads JET, Spectra, the Visual Builder runtime and the gallery images from — for an
     /// organisation that hosts those files itself (e.g. <c>https://cdn.example.com/oracle/cdn</c>).

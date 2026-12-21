@@ -39,7 +39,17 @@ function originEnd(t: string): number {
 export function interpolateUrlWith(template: string, evaluate: (expr: string) => unknown): string {
   if (!template || !template.includes('${')) return template;
   const origin = originEnd(template);
-  return template.replace(/\$\{([^}]+)\}/g, (_, expr: string, offset: number) => {
+  let resolved = '';
+  let last = 0;
+  return template.replace(/\$\{([^}]+)\}/g, (match: string, expr: string, offset: number) => {
+    resolved += template.substring(last, offset);
+    last = offset + match.length;
+    const replacement = replace(expr, offset, resolved);
+    resolved += replacement;
+    return replacement;
+  });
+
+  function replace(expr: string, offset: number, before_: string): string {
     // `${encodeURIComponent(x)}` — how a value had to be written before Mateu encoded it — means
     // `${x}` encoded ONCE (encoding it again sent `a%252Cb` for `a,b`), like libs/mateu
     const explicitlyEncoded = encodeCallArgument(expr);
@@ -51,9 +61,20 @@ export function interpolateUrlWith(template: string, evaluate: (expr: string) =>
     }
     const before = template.substring(0, offset).replace(/\$\{[^}]*\}/g, '');
     if (/[?#]/.test(before)) return urlEncode(value);
+    // a configured base that names a host and no path (`${appState.api}${state.x}`): what follows it
+    // without a `/` is still the authority, and path encoding keeps `.evil.example` whole
+    if (authorityOpen(before_) && /^\s*(state|route)\b/.test(valueExpr)) {
+      throw new Error('A client state value cannot choose the origin of a URL: ' + template);
+    }
     if (value === '.' || value === '..') throw new Error('A dot segment is not a valid path value: ' + value);
     return urlEncode(value);
-  });
+  }
+}
+
+/** Whether the url written so far is absolute and still inside its authority: no `/ ? #` after `://`. */
+function authorityOpen(resolved: string): boolean {
+  const scheme = resolved.indexOf('://');
+  return scheme >= 0 && !/[/?#]/.test(resolved.substring(scheme + 3));
 }
 
 /** A value as the text that lands in a url: nothing for null/undefined, a MONEY value's amount

@@ -114,7 +114,7 @@ internal static class YamlAccess
         public HashSet<string> Hidden { get; } = [];
 
         private static string? Str(IDictionary<object, object> map, string key) =>
-            map.TryGetValue(key, out var v) ? v?.ToString() : null;
+            map.TryGetValue(key, out var v) ? YamlComponentBuilder.Scalar(v) : null;
 
         private static object? Get(IDictionary<object, object> map, string key) =>
             map.TryGetValue(key, out var v) ? v : null;

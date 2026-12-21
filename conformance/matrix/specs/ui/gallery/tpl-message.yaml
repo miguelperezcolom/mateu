@@ -1,0 +1,23 @@
+# matrix-group: Page templates
+# Message page (ux-patterns/message-page.md): ONE card over a full-bleed illustrated background, no
+# app chrome — here the confirmation after a booking. Title/subtitle head the card, content is the
+# body (Markdown with an inline link), the toolbar the actions (a single primary spans the card),
+# `footer` the links under it. The sign-in variant: tpl-message-sign-in.
+type: Form
+title: Message page
+overline: Booking BK-24017
+subtitle: The booking is confirmed.
+toolbar:
+  - {type: Button, label: Back to reservations, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-listing}}
+template:
+  type: MessagePage
+  footer:
+    - {type: Anchor, text: Cancellation policy, url: /gallery/tpl-multimedia}
+    - {type: Anchor, text: Privacy, url: /gallery/tpl-multimedia}
+content:
+  - type: Markdown
+    markdown: >-
+      We sent the confirmation to **ana.garcia@example.com**. The guest can change the dates until
+      48 hours before arrival from the link in that email, or [you can open the booking](/gallery/tpl-foldout) now.
+  - type: Markdown
+    markdown: "تم تأكيد الحجز. 预订已确认。"

@@ -1,6 +1,7 @@
 import { moneyValueText } from '../core/money.ts';
 import { temporalText } from '../core/temporalText.ts';
 import { humanizeConstant } from '../core/readOnlyDisplay.ts';
+import { isFreeMap, mapCellText } from '../core/mapCellText.ts';
 
 /**
  * What a listing cell shows for a row value. A column that declares `valueLabels` (an enum column:
@@ -16,6 +17,8 @@ export function cellText(
   if (value === null || value === undefined) return '';
   // an amount of money: "89.50" in the UI's locale, an Amount in its own ("€89.50")
   if (column && (column.dataType === 'money' || column.stereotype === 'money')) return moneyValueText(value);
+  // a free-form map (a row record's Map<String, String>) reads as its entries
+  if (isFreeMap(value)) return mapCellText(value);
   if (typeof value === 'object') {
     const v = value as Record<string, unknown>;
     return String(v['message'] ?? v['value'] ?? JSON.stringify(value));

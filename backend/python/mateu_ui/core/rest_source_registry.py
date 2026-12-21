@@ -21,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from . import sample_sources
 from mateu_ui.dtos import RestDataSource as RestDataSourceDto
 from mateu_ui.dtos import RestSourceEntryRecord
@@ -113,7 +114,7 @@ class RestSourceRegistry:
                 if conventional.is_file() and path.resolve() == conventional.resolve():
                     continue
                 try:
-                    head = yaml.safe_load(path.read_text(encoding="utf-8"))
+                    head = _yaml_safe_load(path.read_text(encoding="utf-8"))
                 except Exception:  # noqa: BLE001 - not this file kind
                     continue
                 if isinstance(head, dict) and head.get("type") == "Sources":
@@ -139,7 +140,7 @@ class RestSourceRegistry:
         if not path.is_file():
             return []
         try:
-            root = yaml.safe_load(path.read_text(encoding="utf-8"))
+            root = _yaml_safe_load(path.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001 - a broken file must not take the app down
             log.warning("Ignoring unreadable %s (%s)", path, e)
             return []
@@ -281,7 +282,7 @@ def sample_from_file(source_name: str, sample_file: str, specs_dir: Path | None)
         log.warning("REST source '%s': sampleFile %s not found", source_name, path)
         return None
     try:
-        return yaml.safe_load(path.read_text(encoding="utf-8"))
+        return _yaml_safe_load(path.read_text(encoding="utf-8"))
     except Exception as e:  # noqa: BLE001
         log.warning("REST source '%s': could not read sampleFile %s: %s", source_name, path, e)
         return None

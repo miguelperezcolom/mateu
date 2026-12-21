@@ -8,6 +8,416 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed — a default that changes
+
+- **A list of few plain columns inside a form is edited in its rows.** An editable `List<Row>` field
+  whose app declares nothing about how its rows are edited used to open a detail form beside the grid
+  (an "Edit" button per row). Now, when the row has 1 to 5 fields to fill in and each is text, a
+  number, a boolean, a date or a choice (no multi-line text, upload, lookup, date-time, nested list or
+  object, nor a field hidden in the list or the editor), the cells are its editors: "+" adds a row and
+  puts the focus in its first cell, Enter goes down the column, Escape puts back what the cell held, a
+  broken cell shows its message in the cell and the save is refused, and a row added and left empty is
+  dropped on save. Where the cells do not fit (a phone) every row is a small stacked form. Rows with
+  more fields keep the form. **To keep the form**, declare it: `@DetailFormCustomisation` (or
+  `@MasterDetail`, `@OnRowSelected`); `[DetailForm]`, `DetailForm()` and `@detailForm()` in .NET, Python
+  and TypeScript. The rule is decided in one place per backend and documented in
+  [Grids](https://mateu.io/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form).
+  Vaadin, Redwood, Primer, UI5, SLDS and IntelliJ edit in the row; React Native keeps its row form.
+- A list with `@InlineEditing` now also checks its cells' constraints on save (`@NotEmpty`, `@Min`…,
+  in the cell and on the server) and drops a row added and left empty.
+- The TypeScript server answers "+", remove, move up/down of a list edited in its rows (it answered none).
+- .NET: a list edited in its rows keeps the other rows when one cell is cleared or holds text in a
+  number column (the whole list used to be dropped silently); a new row's enum is its name, and a
+  `[Hidden]` field is no column.
+
+### Fixed — what a UX review of the generated screens found
+
+- **The side menu on a phone** starts closed, opens over the page and closes on a navigation in
+  every side-menu shell: `HAMBURGER_MENU` (what `AUTO` picks for a menu of more than 7 entries) and
+  `RAIL` now do what `MENU_ON_LEFT` already did. On Redwood the navigator no longer covers the page
+  when a phone opens the app. Wide screens are unchanged.
+- **The "There are validation errors" toast** (web renderers on `libs/mateu`) goes when the next
+  action succeeds, the corrected form is sent, the form closes or the user moves to another screen; a
+  second refusal replaces it. It used to stay above "Item saved successfully". Every other error still
+  stays until it is dismissed, and the toast is announced as before.
+- **A search or filter with no hits** says "Nothing matches your search or filters." and offers
+  "Clear search and filters" (every web renderer and React Native, six languages). It used to say "Nothing here yet."
+  ("No data" in Redwood and the React renderers), which is still what a listing with nothing in it and
+  no condition set says. A listing's own `emptyStateMessage` wins in both cases.
+- **Dashboards** (Vaadin and the neutral web renderer): a long KPI value steps down in size and widens
+  its tile instead of running over the next one. A dashboard that declares no `columns()` nor spans no
+  longer squeezes every panel into one row: a leading chart takes a full row and the other panels share
+  rows of up to three, as Redwood draws it. Declared columns, spans and `reorderable()` are unchanged.
+- **An editable grid inside a form** (Vaadin): the row editor goes below the grid where the two do not
+  fit side by side (the grid's own width under 40rem: a phone, a drawer); the row's "Edit" column is as
+  wide as its text; the buttons under the grid say "Add row" and "Remove row" instead of a bare + and −
+  with no accessible name. Redwood: the row's edit and remove icons stay on screen when the table
+  scrolls sideways.
+- **A wizard's progress bar** says which step of how many: "Step 1 of 3 · Guest" (Java, .NET, Python
+  and TypeScript; every renderer). The step being filled in counts, so the first one no longer shows an
+  empty bar. On the wire only the bar's `text` and `value` change. `@WizardProgress` STEPS and RAIL are
+  unchanged.
+- **Confirmations** that declare no texts say what will happen and to what, instead of "One moment,
+  please / Are you sure? / Yes / No" and "Delete the selected items?": the title and the confirm button
+  carry the action's own verb, the message names the record ("“BK-7 · Ann Lee” will be deleted. This
+  cannot be undone.") or says how many, and the other button says Cancel. The confirm button of a
+  delete, or of an action with `color = ERROR`, looks destructive (Redwood too). An action-tree item's
+  `confirm` question gets the same title and buttons. Declared texts win as before, each on its own.
+  Every renderer, six languages; nothing changes on the wire. A test that clicks "Yes" has to click the
+  action's name now.
+- **A wizard's buttons** keep 1rem from the last field instead of sitting against it (four backends:
+  the bar's `style` on the wire; the React renderers and React Native now honour `margin-top`).
+- **An editable grid field** says "Edit" through the app's translator in every backend (Java also in the
+  user's language from its own catalogue), and "No lines added yet." in six languages.
+
+## [3.1.1] - 2026-12-20
+
+A security and correctness release for every backend and renderer: upgrading is recommended. The
+npm package `@mateu/server` (the TypeScript server, a preview) is not published; its entries
+concern whoever runs it from source.
+
+### Changed — behaviour to check when upgrading
+
+Each of these can change what an existing application does.
+
+1. **Exports (Java).** A listing that does not offer an export (`csvExportable()` and its
+   siblings false) now answers 403 to that export; it used to run. An export has the listing's
+   columns: inherited fields in, static members out.
+2. **Page size (Java).** A search that sends no `size` gets the listing's declared default, else
+   20. It used to reach a plain `Listing` as "every row".
+3. **Sorting (Java).** `CrudStore`'s default `find` sorts by a field or a bean property of the row.
+   A sort field naming a bare method is ignored. On every backend a sort by a path into a field
+   the caller may not read (`badge.code`) is dropped.
+4. **Bulk actions (every backend).** On a crud (`AutoCrud` / `FilteredAutoCrud`, .NET `Crud<T>`,
+   Python `Crud`, TypeScript `Crud`) the selected rows a `@ListToolbarButton` method receives are
+   read again from the store by id (one lookup per row): the method gets the stored rows as the
+   caller may read them, not the posted ones. A row the store does not have is left out, a row
+   selected twice counts once, more than 10 000 selected rows are refused, and if the lookup
+   fails the action does not run. `enabledWhen` over `selection` is checked against the stored
+   rows; TypeScript did not check it on the server for a bulk button and now does. Not changed: a
+   hand-written listing, and a store that cannot find by id, keep the posted rows.
+5. **Summaries of restricted columns (every backend).** `@Aggregate` totals, `@GroupBy` groups
+   and the `@Summary` band of an `@EyesOnly` column are sent only to callers who may read it. A
+   band that totals or is keyed by a restricted column is left out whole for the others, and the
+   listing is not grouped by that column for them.
+6. **Page header (every backend).** A `@KPI`, `@Timestamp` or header badge on an `@EyesOnly`
+   field is shown only to callers who may read the field.
+7. **Uploads (every backend).** The content type handed to `FileStorage` for a file accepted by
+   an extension entry of `accept` (`.png`) is the extension's (`application/octet-stream` when
+   unknown), not the request's `Content-Type`. A field accepting a media type, or anything, is
+   unchanged.
+8. **`bff` sessions (every backend).** A session that has had more than 10 000 handles is revoked
+   and the user signs in again; when 10 000 sign-ins are pending, the oldest is dropped.
+9. **Urls of REST sources (every backend and renderer).** A template that places a client value
+   (`${state.…}`, `${route.…}`) directly after a configured base that has a host and no path is
+   refused. Write `${base}/${state.x}`, or give the base a path.
+10. **Wizards (.NET, Python, TypeScript).** Moving on from a step, or completing the wizard, with
+    a required field empty answers "Fill in the required fields: …" and stays on the step.
+11. **Crud save (Python, TypeScript).** Saving the editor of a record that is no longer stored
+    answers "This record no longer exists. Reload the list to see the current records." It used
+    to insert the record. A refused save no longer changes the stored record.
+12. **Async handlers (Python, .NET).** A Python `async def` action, and a .NET action returning
+    `Task`/`ValueTask`, has run when the answer is written and its result is the action's answer.
+    It used to be sent unawaited.
+13. **.NET binding.** A number typed as text is read the way JSON writes one, in any server
+    culture (`"1,5"` is no longer read as 15); an enum binds by the name of one of its members.
+14. **Python.** A `page` or `size` that is not a number is the default page, not an error.
+15. **TypeScript.** A `date` / `dateTime` / `time` field holds a `Date` after binding; a crud's
+    date range filter compares the local day the listing shows; the Node and Express adapters
+    answer 413 to a request body above `maxBodyBytes` (default 30 000 000 bytes); a method's
+    `eyesOnly` / `disabledUnless` is enforced on row, view, field and wizard-completion actions
+    (403); a YAML page route with a dot segment is refused.
+16. **ConfirmDialog (Java and the YAML path of every backend).** The default confirm text is a
+    neutral "OK", not "Save".
+
+### Security
+
+Affected versions are 3.0.0 – 3.1.0 of the Java artifacts (`io.mateu`), of the NuGet packages
+(`Mateu.*`) and of `mateu-ui` on PyPI unless a line says otherwise. Each line says who is
+affected; upgrade if it describes your application.
+
+**You use step-up authentication** (3.0.17 and later; Java, .NET, Python):
+
+- A confirmation proof could be accepted more than once for the action it was issued for.
+- The limit of five failed confirmations per five minutes did not hold for confirmations sent at
+  the same time.
+
+**You use file uploads:**
+
+- The per-ticket limit on the number of files could be exceeded by the holder of a valid ticket
+  (Java, .NET).
+- A field whose `accept` lists extensions stored the file under the content type the client
+  declared. Affected if your `FileStorage` later serves stored files under that type.
+
+**You use the `bff` sign-in provider** (3.1.0 only; every backend, default in-memory store):
+
+- Sign-ins started and never finished could keep new sign-ins from completing.
+- A session refreshed continuously made the server's memory grow.
+
+**You declare REST sources whose url puts a client value right after a configured base with no
+path between them** (`${base}${state.x}`; every backend, the web renderers, React Native, the
+IntelliJ plugin's preview):
+
+- The value could change the host the request goes to. For a proxied source the request carries
+  the source's configured headers. The usual shape, `${base}/${state.x}`, was not affected.
+
+**You restrict fields with `@EyesOnly` and show them in listings or page headers:**
+
+- The default text search of a `CrudStore` could match on a restricted value when the row class
+  has a generated `toString()` (Java).
+- A listing sent the total, the groups and the summary band computed over a restricted column,
+  and named a restricted group column, to callers who may not read it (every backend; the summary
+  band since 3.0.23).
+- A sort by a path into a restricted field reached the listing's search (every backend).
+- The page header showed the KPI and timestamp of a restricted field (every backend; in .NET,
+  Python and TypeScript the header badge too).
+
+**You have listings served by `CrudStore`'s default `find`, or plain `Listing`s** (Java):
+
+- The sort field sent by the client could name a public no-argument method of the row class,
+  which was then called on each row.
+- An export action ran on a listing that did not offer that export.
+- A search that sent no page size returned every row of a plain `Listing` that declares none.
+
+**You have bulk actions (`@ListToolbarButton`) that use the values of the selected rows** (every
+backend):
+
+- The method, and the server's check of the button's `enabledWhen`, saw the selected rows as the
+  browser sent them rather than as stored. Still the case, and now documented, for hand-written
+  listings and stores that cannot find by id: use only the ids there.
+
+**You use wizards on .NET, Python or TypeScript:**
+
+- A step's required fields were checked only in the browser.
+
+**You use cruds on Python or TypeScript:**
+
+- A save at an id that is not stored created the record, also where creating is not offered.
+- A save that was refused (validation, read-only field, stale version) could still change the
+  record when the store hands out its live objects.
+
+**You run the TypeScript server from source** (not published on npm):
+
+- A YAML page route could name a definition file outside the configured folder, and one route
+  listed the catalogue, without signing in.
+- `eyesOnly` / `disabledUnless` on a method were not enforced for row, view, field and
+  wizard-completion actions.
+- The Node and Express adapters read a request body of any size.
+
+### Fixed
+
+- Java core: `Optional<enum|time|UUID>` and `short`/`byte` fields take what the user entered; a
+  `List`/`Set`/array of plain values is hydrated as the type it declares; a record is built from
+  its state whatever its components are; `MasterDetailLayout` carries its variant,
+  `VerticalLayout.hiddenOverflow` is mapped, an `AvatarGroup` with no limit sends none, map markers
+  without an id get a stable one, mixed `ButtonGroup` items no longer break partial expansion, null
+  chart scales are not sent.
+- Web renderers: a listing shows the rows of its latest search; a pending AutoSave or poll tick
+  never fires on the view that took the element over; a refused bubbling action no longer hijacks
+  the next Save's validation; clearing a field that holds 0 is an edit; the first attachment
+  uploaded into an empty File field is recorded; a read-only Amount of zero reads as money;
+  read-only fields show human-readable values; one malformed wire node never blanks the renderer;
+  an empty TabLayout draws nothing; a popover gives focus back to its trigger; `MENU_ON_LEFT` on a
+  phone is an overlay drawer that starts closed; Button and Grid variants reach the Lumo theme;
+  layout justification BETWEEN/AROUND/EVENLY is valid CSS; every map marker is drawn; a choice or
+  grid field with remote options and none to offer asks once.
+- .NET, Python and TypeScript serve definition-only (YAML) pages like Java does (see the three
+  entries below).
+- Docs: the Micronaut wiring for `micronaut-security` needs an intercept-url-map, or the app
+  answers 401/403 on every Mateu route.
+
+### Added
+
+- The cross-renderer × backend conformance matrix, with baselines for Vaadin, Aura, Redwood,
+  Primer, UI5, SLDS and React Native (a quality gate of the repository, not a runtime feature).
+
+### Fixed — .NET serves definition-only (YAML) pages like Java does
+
+Found by the conformance matrix's backend contract diff over the component gallery (about 1000
+differences, now down to the few listed in the PR); pinned by the YAML corpus cases
+`yaml-layout-attributes`, `yaml-display-components` and `yaml-form-field-attributes`.
+
+- `AccordionLayout`/`AccordionPanel`, `FormSection`, `Div` and `KPI` (as a `Stat`) no longer render
+  "Unsupported component"; a `Grid`/`VirtualList` with a `page:` sends its rows.
+- A `Card` carries its component `title`, `subtitle`, `media`, `header`, `headerPrefix`,
+  `headerSuffix`, `footer` and the `variants` it declares (a text title travels as a `Text`).
+- Layouts keep `id`/`style`/`cssClasses`, `padding`, `margin`, `spacingVariant`, `justification`,
+  alignments, `wrap`, `fullWidth`, `flexGrows`; `FormLayout` its spacings, `autoResponsive`,
+  `labelsAside`, `columnWidth`, `expandColumns`/`expandFields`; `TabLayout` `orientation`/`variant`;
+  `Tab` `badge`/`lazy`/`shortcut`. An empty tab or split pane travels as an empty `Div` instead of
+  failing the page, and a master-detail layout without a master no longer fails it either.
+- `FormField` keeps `initialValue`, `autofocus`, `step`, `stepButtonsVisible`, `colspan`, `style`,
+  `cssClasses`, `attributes` (a multilingual field gets its `languages`), `link`, `fieldActions`,
+  grid `columns` and rich/tree options; `Text` `variants`/`attributes`; buttons and groups
+  `iconOnLeft`/`iconOnRight`/`color`; `Form` `header`/`footer`/`avatar`; listing columns `frozen`,
+  `valueLabels` and the default alignment; `Breadcrumbs` their `breadcrumbs`; `Icon` maps an
+  `IconKey` constant; directory links their `route` and separators.
+- An unquoted YAML scalar keeps its type (a number or boolean `initialValue`, chart options);
+  record defaults follow Java's (`ProgressBar.max` 0, `Dialog.closeButtonOnHeader` false,
+  `Skeleton.count` 0, `MasterDetailLayout.orientation` none — now nullable).
+- A seeded page echoes the consumed route (`""` for a mounted page's content load) and a
+  `MessagePage` is edge to edge.
+
+### Fixed — Python serves definition-only (YAML) pages like Java does
+
+Found by the conformance matrix's backend contract diff over the component gallery; pinned by the
+new YAML corpus cases `yaml-layout-attributes`, `yaml-display-components` and
+`yaml-form-field-attributes`.
+
+- `AccordionLayout`/`AccordionPanel`, `FormSection`, `Div` and `KPI` (as a `Stat`) no longer render
+  "Unsupported component"; a `Grid`/`VirtualList` with a `page:` no longer fails the page.
+- Layouts keep `padding`, `margin`, `spacingVariant`, `justification`, `verticalAlignment`, `wrap`,
+  `flexGrows` (also appended to each child's style); `FormLayout` its spacings and `expandFields`;
+  `TabLayout` `orientation`/`variant`; `Tab` `badge`/`lazy`; an empty tab and a missing split pane
+  travel as an empty `Div`.
+- `FormField` keeps `description`, `autofocus`, `initialValue`, `step`, `stepButtonsVisible`,
+  `colspan`, `style`, `attributes`, `link`, `fieldActions`, grid `columns`, rich and tree options; a
+  multilingual field gets its `languages`. `Text` keeps `variants`/`attributes`; `Button` and
+  `ButtonGroup` `iconOnLeft`/`iconOnRight`; `Form` its `header`, `footer` and `avatar`; listing
+  columns `frozen`, `valueLabels` and the default alignment; a `Directory`'s links their `route` and
+  separators.
+- The record defaults of a definition apply (`ProgressBar.max` 0, `Dialog.closeButtonOnHeader`
+  false, `MasterDetailLayout.orientation` none); `Icon` maps an `IconKey` constant to its icon name;
+  a YAML mapping key such as `on:` stays text; `text: true` reads `"true"`.
+- A route's `state:` seeds the page as is (no `<field>-<key>` flattening), the page wrapper echoes
+  the consumed route (`""` for a mounted page's content load) and a `MessagePage` is edge to edge.
+
+### Fixed — TypeScript serves definition-only (YAML) pages like Java does
+
+Found by the same gallery diff; pinned by the corpus case `yaml-menus-buttons` (and the three cases
+above, which the TypeScript port now passes) plus a TypeScript-only pending case,
+`yaml-slot-layouts`, until .NET and Python render it.
+
+- Slot components send their slots as children, not metadata (`Container`, `FullWidth`,
+  `Scroller`, `SplitLayout`, `MasterDetailLayout`, `AccordionLayout` panels, `BoardLayout` rows and
+  items, `Tab`, `ConfirmDialog`); an absent fixed slot is an empty `Div`.
+- A `ButtonGroup` is a `Button` with `children` (split, `items`, sections, separators), in content
+  and in toolbars; a `Directory` sends menu options, not components; `KPI` is a `Stat`;
+  `AvatarGroup` avatars are `Avatar` records; a `Grid`/`VirtualList` page is `content` +
+  `totalElements`; grid columns take their implied data type, stereotype, auto width and alignment.
+- `Details.opened`, `CarouselLayout.duration`, `Skeleton.variant`, `Popover.trigger` defaults;
+  `IconKey` names; `flexGrows`; no `VerticalLayout.hiddenOverflow` nor `FormField` `min`/`max`;
+  `FormField` `style`/`cssClasses` in its metadata and a multilingual field's `languages`; an
+  `Element`'s `attributes` never read as a component.
+- Action steps `Emit` → `DispatchEvent`, `CloseOverlay` → `CloseModal`, `MarkClean`/`MarkDirty`.
+- A route's `state:` is not flattened, the wrapper echoes the consumed route, a `MessagePage` is
+  edge to edge, a `Partial` can be named by its file, the record switcher's `value` is a string and
+  a navigating button's id is its label's camelCase as Java writes it.
+
+## [3.1.0] - 2026-12-18
+
+### Changed — the browser keeps the Bearer token in memory (3.1)
+
+- **The web client's default token storage is now memory**, not a cookie written by JavaScript.
+  Nothing a script injected into the page could read later is left in `document.cookie`,
+  `localStorage` or `sessionStorage`. This covers every web renderer: Vaadin (Lumo and Aura), the
+  React renderers (Primer, SAP UI5, Salesforce) and Redwood. The built-in `oidc` sign-in keeps its
+  refresh and id tokens in memory too; only a non-secret note (provider, expiry) goes to
+  `sessionStorage`. A reload therefore signs in again (usually silently at the IdP), and tabs no
+  longer share one token.
+- New `setAuthTokenProvider(() => token | Promise<token>)` in `mateu`: every request (HTTP, SSE,
+  chat, uploads) asks it, and the retry after a 401 asks it again. `resolveAuthToken()` reads the
+  current token.
+- **Compatibility, for a couple of releases**: a token left in `localStorage`, `sessionStorage` or
+  the `__mateu_auth_token` cookie is still read when memory holds none, with one console
+  deprecation warning; `configureAuthToken({ storage: 'cookie' | 'localStorage' | 'sessionStorage' })`
+  and `<meta name="mateu-auth-token-storage">` still work, with a warning. See
+  [Where the token lives](https://mateu.io/java-user-manual/advanced/token-storage/) for the
+  migration.
+- A token an older Mateu (or the page) left in the readable `__mateu_auth_token` cookie,
+  sessionStorage or localStorage is moved to memory and **deleted** there at once (one console
+  warning), so an upgraded browser keeps no stealable copy; a leftover JWT that already expired is
+  dropped, and `loginOnStart` signs in. `loginOnStart` starts the sign-in at load without waiting
+  for a 401 (as before); any token the page holds counts as a session — documented in
+  [Sign-in](https://mateu.io/deploy/sign-in/).
+- New sign-in provider type `bff` on the web clients: the server is the OIDC client and keeps the
+  refresh token behind an HttpOnly `SameSite=Strict` cookie; the page asks
+  `…/mateu/auth/bff/refresh` (header `X-Mateu-Bff: 1`) for a short-lived access token at boot,
+  before it expires and on a 401, keeps it only in memory, and follows `…/logout`'s end-session
+  URL. Native apps never offer it (it is a cookie of the web origin).
+- The sign-in probes of every web renderer check that no token is readable from `document.cookie`
+  or web storage, and run the `bff` flow (rotation on every refresh, a replayed handle revoking the
+  session) against a stub of the server.
+
+### Added — the `bff` sign-in provider on every backend (3.1)
+
+- `mateu.auth.providers.<id>.type=bff` (+ `issuer`, `client-id`, `client-secret`) makes Mateu's own
+  server the OpenID Connect confidential client, on Spring MVC, WebFlux, Micronaut, Quarkus,
+  Helidon MP and the TypeScript, Python and .NET servers, with the same endpoints under
+  `<base>/mateu/auth/bff/` (`<id>/login`, `callback`, `refresh`, `logout`): authorization code with
+  PKCE + state + nonce, id token checked (issuer, audience, nonce), the refresh token kept on the
+  server, the browser holding an opaque `HttpOnly; SameSite=Strict` handle scoped to that path and
+  rotated on every refresh. A replayed handle (past a 10 s grace window for two tabs) revokes the
+  whole sign-in and the refresh token at the provider; refresh/logout need `X-Mateu-Bff: 1` and an
+  `Origin` of this site. The client secret never reaches the manifest or the page. Sessions live
+  in memory by default; several instances need a shared `BffSessionStore` (Java bean, TypeScript
+  `bffSessionStore`, Python `bff_session_store`, .NET `IBffSessionStore`). Settings
+  `mateu.auth.bff.*`. The cookies are `Secure` by default on every server; only plain http on a
+  loopback host (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`) goes without, or
+  `mateu.auth.bff.secure-cookies=false` set explicitly. Parity pinned by `AdapterParityITFoundation.runsTheBffSignInFlow` (5
+  adapters), `conformance/client/sign-in.json` and each port's endpoint tests.
+  [Docs](https://mateu.io/deploy/sign-in/#bff-mateus-server-is-the-oidc-client).
+
+### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
+
+- The Quarkus starter (and every project the generator makes from it) imports `io.mateu:mateu-bom`
+  ahead of the Quarkus BOM. The `quarkus-mateu` 1.2.0 extension brought its own Mateu runtime
+  (3.0.6) while the annotation processor generated code for the release the project names, so a
+  new project silently ran a months-old Mateu.
+- Release smoke (first hour): the probe knows the Quarkus starter opens on Hello (`--home hello`)
+  instead of failing on a "Browse products" call to action it never had, and the `micronaut`
+  target runs on JDK 25, which Micronaut 5's Maven plugin needs (it stopped on
+  `UnsupportedClassVersionError` before compiling). Both targets had failed on every release since
+  3.0.20.
+
+### Added — browser security headers by default
+
+- Every backend now sends browser security headers on every response. This covers Spring MVC, WebFlux, Micronaut, Quarkus, Helidon MP, TypeScript, Python and .NET. The defaults:
+  - a baseline `Content-Security-Policy`: `object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'`;
+  - `X-Content-Type-Options: nosniff`;
+  - `Referrer-Policy: strict-origin-when-cross-origin`;
+  - a `Permissions-Policy`: camera, microphone and geolocation for the app itself only (so `@PhotoCapture` and voice input keep working); payment, USB and motion sensors for nobody;
+  - `Cross-Origin-Opener-Policy: same-origin-allow-popups`.
+
+  These defaults break no Mateu feature: federated remotes, REST sources in direct mode, the Redwood renderer and identity providers keep working. A header the application sets itself (Spring Security, a controller) wins.
+- **The strict policy is one property away.** `mateu.security-headers.strict-csp=true` allows scripts and connections only from the app, forbids `eval`, and allows inline styles. Under it, list what the UI loads from elsewhere with `mateu.security-headers.script-src`, `.connect-src`, `.style-src`, `.font-src`, `.img-src` or `.frame-src`. `csp-report-only=true` rolls a policy out first, and `content-security-policy` replaces it entirely.
+- Each header can be configured or blanked. `X-Frame-Options` and `Cross-Origin-Resource-Policy` are available but not sent by default. `mateu.security-headers.enabled=false` turns all the headers off. Outside Java, use `MATEU_SECURITY_HEADERS_<KEY>`, `securityHeaders` (TypeScript), `security_headers=` (Python) or `MateuOptions.SecurityHeaders` (.NET).
+
+### Fixed — a page whose collaborator holds an unbuildable library object renders again
+
+- Looking for nested forms' actions now walks below the view (3.0.25), and it instantiated every
+  null field it met — including the internals of a library object a view's collaborator holds. One
+  whose constructor refuses its defaults (a JSON-schema validator's `SchemaContext`: "Dialect must
+  not be null") failed the whole page with "Something went wrong". Below the view, a null field
+  that cannot be built is not a nested form: it is skipped.
+
+### Fixed — a map in a grid cell reads as its entries
+
+- A `Map<String, String>` on a row record (a list of records shown as a grid) showed
+  `[object Object]`. It now reads `value: 4, max: 5` (an empty map, nothing) on every renderer:
+  Vaadin and Aura, Primer, SAP Fiori and SLDS, Redwood, the phone app and the IntelliJ plugin.
+  Options, statuses and amounts keep their own reading.
+
+### Added — a weekly dynamic security scan
+
+- An OWASP ZAP baseline runs weekly, and on demand, against the starter demo
+  (`demo/demo-spring-boot-starter`) on the latest release from Maven Central. It checks every
+  response passively for security headers, cookie flags, CORS and error disclosure. The accepted
+  findings are listed with their reasons in `.zap/rules.tsv`, and a `FAIL` rule there fails the run.
+  The first scan found no gate-level issue. Missing browser headers in an app without Spring Security
+  are recorded as open in the threat model.
+
+### Added — a documented secure development lifecycle
+
+- New page [Secure development lifecycle](https://mateu.io/reference/secure-development-lifecycle/):
+  security requirements, a STRIDE threat model of the framework (actions, types, authorization,
+  writes, CSRF, credentials in the browser, XSS, errors, remote sources, listings, supply chain) with
+  each mitigation and what is left to the application, the review checklist for security-sensitive
+  pull requests (now a box in the pull request template), the checks CI runs and the release
+  checklist. Linked from `SECURITY.md`.
+- Every pull request runs a dependency review (high/critical vulnerabilities, licence allow-list),
+  and an OpenSSF Scorecard runs weekly (badge in the README).
+
 ### Fixed — the left-menu shell shows the app's logo and title
 
 - `@App(AppVariant.MENU_ON_LEFT)` drew no header, so an app's `@Logo`/`@Title` showed nowhere on

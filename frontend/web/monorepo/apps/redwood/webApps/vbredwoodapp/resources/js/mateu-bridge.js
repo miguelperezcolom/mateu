@@ -21,6 +21,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const CHROME_TEXTS = {
     en: {
+      // a grid edited in its rows (core/gridRows.mjs)
+      addRow: 'Add row',
+      noRowsAddedYet: 'No {name} added yet.',
       // ── generic ──
       close: 'Close',
       retry: 'Retry',
@@ -28,6 +31,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       loading: 'Loading',
       search: 'Search…',
       noData: 'No data',
+      nothingMatches: 'Nothing matches your search or filters.',
+      clearSearchAndFilters: 'Clear search and filters',
       treeExpand: 'Expand',
       treeCollapse: 'Collapse',
       rangeFrom: 'From',
@@ -120,10 +125,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       idsFew: 'Selection: ',
       idsMany: '{n} selected items',
       // ── confirmation dialog ──
-      confirmTitle: 'One moment, please',
-      confirmMessage: 'Are you sure?',
+      confirmDeleteOne: '“{name}” will be deleted. This cannot be undone.',
+      confirmDeleteSelected: 'The selected record will be deleted. This cannot be undone.',
+      confirmDeleteMany: '{count} records will be deleted. This cannot be undone.',
+      confirmDeleteMessage: 'This cannot be undone.',
+      confirmApplyOne: 'This applies to “{name}”.',
+      confirmApplySelected: 'This applies to the selected record.',
+      confirmApplyMany: 'This applies to {count} records.',
+      confirmContinue: 'Do you want to continue?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Yes',
       confirmNo: 'No',
+      delete: 'Delete',
       // ── not found ──
       notFoundTitle: 'Not found',
       notFoundMessage: 'It may have been deleted, or the link is wrong.',
@@ -408,12 +421,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       inboxNew: 'New notification: {title}',
     },
     es: {
+      // a grid edited in its rows (core/gridRows.mjs)
+      addRow: 'Añadir fila',
+      noRowsAddedYet: 'Aún no hay {name}.',
       close: 'Cerrar',
       retry: 'Reintentar',
       reload: 'Recargar',
       loading: 'Cargando',
       search: 'Buscar…',
       noData: 'Sin datos',
+      nothingMatches: 'Nada coincide con la búsqueda o los filtros.',
+      clearSearchAndFilters: 'Quitar búsqueda y filtros',
       treeExpand: 'Desplegar',
       treeCollapse: 'Plegar',
       rangeFrom: 'Desde',
@@ -498,10 +516,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Última página',
       idsFew: 'Selección: ',
       idsMany: '{n} elementos seleccionados',
-      confirmTitle: 'Un momento, por favor',
-      confirmMessage: '¿Estás seguro?',
+      confirmDeleteOne: 'Se eliminará «{name}». No se puede deshacer.',
+      confirmDeleteSelected: 'Se eliminará el registro seleccionado. No se puede deshacer.',
+      confirmDeleteMany: 'Se eliminarán {count} registros. No se puede deshacer.',
+      confirmDeleteMessage: 'No se puede deshacer.',
+      confirmApplyOne: 'Se aplicará a «{name}».',
+      confirmApplySelected: 'Se aplicará al registro seleccionado.',
+      confirmApplyMany: 'Se aplicará a {count} registros.',
+      confirmContinue: '¿Quieres continuar?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Sí',
       confirmNo: 'No',
+      delete: 'Eliminar',
       notFoundTitle: 'No encontrado',
       notFoundMessage: 'Puede que se haya borrado o que el enlace no sea correcto.',
       goBack: 'Volver',
@@ -774,12 +800,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     },
     // full languages, like the web's chromeTexts: fr, de, pt, it (every key, pinned by the i18n test in test.mjs)
     fr: {
+      // a grid edited in its rows (core/gridRows.mjs)
+      addRow: 'Ajouter une ligne',
+      noRowsAddedYet: 'Rien dans « {name} » pour le moment.',
       close: 'Fermer',
       retry: 'Réessayer',
       reload: 'Recharger',
       loading: 'Chargement',
       search: 'Rechercher…',
       noData: 'Aucune donnée',
+      nothingMatches: 'Rien ne correspond à la recherche ou aux filtres.',
+      clearSearchAndFilters: 'Effacer la recherche et les filtres',
       treeExpand: 'Agrandir',
       treeCollapse: 'Réduire',
       rangeFrom: 'Du',
@@ -864,10 +895,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Dernière page',
       idsFew: 'Sélection : ',
       idsMany: '{n} éléments sélectionnés',
-      confirmTitle: 'Un instant',
-      confirmMessage: 'Êtes-vous sûr ?',
+      confirmDeleteOne: '« {name} » sera supprimé. Cette action est irréversible.',
+      confirmDeleteSelected: "L'enregistrement sélectionné sera supprimé. Cette action est irréversible.",
+      confirmDeleteMany: '{count} enregistrements seront supprimés. Cette action est irréversible.',
+      confirmDeleteMessage: 'Cette action est irréversible.',
+      confirmApplyOne: "S'applique à « {name} ».",
+      confirmApplySelected: "S'applique à l'enregistrement sélectionné.",
+      confirmApplyMany: "S'applique à {count} enregistrements.",
+      confirmContinue: 'Voulez-vous continuer ?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Oui',
       confirmNo: 'Non',
+      delete: 'Supprimer',
       notFoundTitle: 'Introuvable',
       notFoundMessage: 'Il a peut-être été supprimé, ou le lien est incorrect.',
       goBack: 'Revenir',
@@ -1148,12 +1187,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       userMenuOf: 'Compte : {name}',
     },
     de: {
+      // a grid edited in its rows (core/gridRows.mjs)
+      addRow: 'Zeile hinzufügen',
+      noRowsAddedYet: 'Noch keine {name}.',
       close: 'Schließen',
       retry: 'Erneut versuchen',
       reload: 'Neu laden',
       loading: 'Wird geladen',
       search: 'Suchen…',
       noData: 'Keine Daten',
+      nothingMatches: 'Nichts entspricht der Suche oder den Filtern.',
+      clearSearchAndFilters: 'Suche und Filter entfernen',
       treeExpand: 'Vergrößern',
       treeCollapse: 'Zuklappen',
       rangeFrom: 'Von',
@@ -1238,10 +1282,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Letzte Seite',
       idsFew: 'Auswahl: ',
       idsMany: '{n} Elemente ausgewählt',
-      confirmTitle: 'Einen Moment, bitte',
-      confirmMessage: 'Sind Sie sicher?',
+      confirmDeleteOne: '„{name}“ wird gelöscht. Dies kann nicht rückgängig gemacht werden.',
+      confirmDeleteSelected: 'Der ausgewählte Datensatz wird gelöscht. Dies kann nicht rückgängig gemacht werden.',
+      confirmDeleteMany: '{count} Datensätze werden gelöscht. Dies kann nicht rückgängig gemacht werden.',
+      confirmDeleteMessage: 'Dies kann nicht rückgängig gemacht werden.',
+      confirmApplyOne: 'Dies gilt für „{name}“.',
+      confirmApplySelected: 'Dies gilt für den ausgewählten Datensatz.',
+      confirmApplyMany: 'Dies gilt für {count} Datensätze.',
+      confirmContinue: 'Möchten Sie fortfahren?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Ja',
       confirmNo: 'Nein',
+      delete: 'Löschen',
       notFoundTitle: 'Nicht gefunden',
       notFoundMessage: 'Möglicherweise wurde es gelöscht oder der Link ist falsch.',
       goBack: 'Zurück',
@@ -1522,12 +1574,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       userMenuOf: 'Konto: {name}',
     },
     pt: {
+      // a grid edited in its rows (core/gridRows.mjs)
+      addRow: 'Adicionar linha',
+      noRowsAddedYet: 'Ainda não há {name}.',
       close: 'Fechar',
       retry: 'Tentar novamente',
       reload: 'Recarregar',
       loading: 'Carregando',
       search: 'Pesquisar…',
       noData: 'Sem dados',
+      nothingMatches: 'Nada corresponde à pesquisa ou aos filtros.',
+      clearSearchAndFilters: 'Limpar pesquisa e filtros',
       treeExpand: 'Ampliar',
       treeCollapse: 'Recolher',
       rangeFrom: 'De',
@@ -1612,10 +1669,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Última página',
       idsFew: 'Seleção: ',
       idsMany: '{n} itens selecionados',
-      confirmTitle: 'Um momento',
-      confirmMessage: 'Tem certeza?',
+      confirmDeleteOne: '“{name}” será excluído. Esta ação não pode ser desfeita.',
+      confirmDeleteSelected: 'O registro selecionado será excluído. Esta ação não pode ser desfeita.',
+      confirmDeleteMany: '{count} registros serão excluídos. Esta ação não pode ser desfeita.',
+      confirmDeleteMessage: 'Esta ação não pode ser desfeita.',
+      confirmApplyOne: 'Aplica-se a “{name}”.',
+      confirmApplySelected: 'Aplica-se ao registro selecionado.',
+      confirmApplyMany: 'Aplica-se a {count} registros.',
+      confirmContinue: 'Deseja continuar?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Sim',
       confirmNo: 'Não',
+      delete: 'Excluir',
       notFoundTitle: 'Não encontrado',
       notFoundMessage: 'Pode ter sido excluído, ou o link está errado.',
       goBack: 'Voltar',
@@ -1896,12 +1961,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       userMenuOf: 'Conta: {name}',
     },
     it: {
+      // a grid edited in its rows (core/gridRows.mjs)
+      addRow: 'Aggiungi riga',
+      noRowsAddedYet: 'Non ci sono ancora {name}.',
       close: 'Chiudi',
       retry: 'Riprova',
       reload: 'Ricarica',
       loading: 'Caricamento',
       search: 'Cerca…',
       noData: 'Nessun dato',
+      nothingMatches: 'Niente corrisponde alla ricerca o ai filtri.',
+      clearSearchAndFilters: 'Rimuovi ricerca e filtri',
       treeExpand: 'Ingrandisci',
       treeCollapse: 'Comprimi',
       rangeFrom: 'Da',
@@ -1986,10 +2056,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       pagingLast: 'Ultima pagina',
       idsFew: 'Selezione: ',
       idsMany: '{n} elementi selezionati',
-      confirmTitle: 'Un momento',
-      confirmMessage: 'Sei sicuro?',
+      confirmDeleteOne: "«{name}» verrà eliminato. L'operazione non può essere annullata.",
+      confirmDeleteSelected: "Il record selezionato verrà eliminato. L'operazione non può essere annullata.",
+      confirmDeleteMany: "{count} record verranno eliminati. L'operazione non può essere annullata.",
+      confirmDeleteMessage: "L'operazione non può essere annullata.",
+      confirmApplyOne: 'Si applica a «{name}».',
+      confirmApplySelected: 'Si applica al record selezionato.',
+      confirmApplyMany: 'Si applica a {count} record.',
+      confirmContinue: 'Vuoi continuare?',
+      // a yes/no value in a cell, and the reject button of a ConfirmDialog that names none
       confirmYes: 'Sì',
       confirmNo: 'No',
+      delete: 'Elimina',
       notFoundTitle: 'Non trovato',
       notFoundMessage: 'Potrebbe essere stato eliminato, oppure il link non è corretto.',
       goBack: 'Torna indietro',
@@ -7201,6 +7279,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'isAppFrame', 'isIslandBanner',
     // a Listing nested in a templated page's content (core/listing.mjs nestedListingAtomOf)
     'isNestedListing',
+    // a grid field edited in its rows (core/gridRows.mjs)
+    'isRowsInPlace',
     // a long VirtualList (JET's virtualised oj-list-view)
     'isVirtualList',
     // a layout box (isCells) holding any of the above: core/content.mjs cellsAtomOf
@@ -8695,6 +8775,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -10065,6 +10146,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // GRID embedded in a form (a list with columns: the Steps/Messages of a
         // process). It is not a crud's listing —that one has its own branch and its search
         // header—, it is one more table of the content.
+        // a grid of few plain columns edited in its rows (the server's inlineEditing): an editor per
+        // cell, a remove button per row, "+" under them; stacked forms where the cells do not fit
+        if (editedInRows(m)) {
+          atom(rowsInPlaceAtomOf(m, state[fieldId], interp), container)
+          return
+        }
         if ((m.columns || []).length) {
           // the field's column groups flattened, the group label prefixing its columns' (leafColumnsOf)
           const leafCols = leafColumnsOf(m.columns, interp)
@@ -10080,11 +10167,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               const def = { headerText: c.label || c.id, field: c.id }
               if (c.dataType === 'status') def.template = 'cellStatusBadge'
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
-              if (!def.template && labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX
+              if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
               return def
             })
           if (rowEditable) {
-            columns.push({ headerText: '', field: '__rowActions', template: 'cellListRowActions', sortable: 'disabled' })
+            // on screen however narrow the page (a phone): past the sideways scroll nobody found Edit
+            columns.push({ headerText: '', field: '__rowActions', template: 'cellListRowActions', sortable: 'disabled', frozenEdge: 'end' })
           }
           // in an editable list, a cell that has no value yet (the line and the total of a
           // just-added room: the server sets them on create) says «—», not a gap
@@ -11816,7 +11904,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (layout === 'list') return { ...out, cards }
     const row = raw[picked] || null
     const detail = row ? columns.map((c) => {
-      const shown = labelColumn(c) ? valueLabelOf(c, row[c.id]) : row[c.id]
+      const shown = labelColumn(c) || isFreeMap(row[c.id]) ? valueLabelOf(c, row[c.id]) : row[c.id]
       return { label: c.label || c.id, value: shown == null ? '' : String(typeof shown === 'object' ? (shown.value ?? shown.message ?? '') : shown) }
     }) : []
     return { ...out, cards, hasDetail: true, detail, layoutClass: 'mateu-nested-md' }
@@ -12869,7 +12957,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const text = (v) => (v == null ? '' : typeof v === 'object' ? String(v.value ?? v.message ?? v.label ?? '') : String(v))
     const imageCol = columns.find((c) => c.stereotype === 'image')
     const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
-    const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
+    const cellOf = (row, c) => text(labelColumn(c, rows) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
     const asCards = md.gridLayout === 'cards' || !!md.showCards
     // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
     const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
@@ -12891,7 +12979,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         __target: external ? '_blank' : '', __rel: external ? 'noopener noreferrer' : '' }
     })
     const tableColumns = asCards ? [] : columns.map((c, i) => {
-      const field = labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id
+      const field = labelColumn(c, rows) ? c.id + LABEL_CELL_SUFFIX : c.id
       // its first page only, as it came: no sorting (a header arrow that sorted nothing)
       const def = { headerText: c.label || c.id, field, id: c.id, sortable: 'disabled' }
       if (c.stereotype === 'image') def.template = 'cellNestedImage'
@@ -12942,9 +13030,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * `new ListingData<>(page, "Pick a warehouse")` kept showing "No data".
    */
   function listingEmptyMessageOf(loaded, md) {
+    return ownEmptyMessageOf(loaded, md) || chromeText('noData')
+  }
+
+  /** The empty message the listing itself gives (its answer's, else its metadata's); '' when none. */
+  function ownEmptyMessageOf(loaded, md) {
     const own = loaded && typeof loaded.emptyStateMessage === 'string' ? loaded.emptyStateMessage.trim() : ''
     if (own) return loaded.emptyStateMessage
-    return (md && md.emptyStateMessage) || chromeText('noData')
+    return (md && md.emptyStateMessage) || ''
+  }
+
+  /**
+   * The empty state of the listing for the conditions applied: with a search text or a filter set,
+   * no rows means nothing MATCHES, and the state offers to clear them (its primary action); without
+   * any, the store is empty and it keeps its text. The listing's own message wins in both.
+   */
+  function listingEmptyStateOf(listing, filterValues, searchText) {
+    const l = listing || {}
+    const narrowed = !!listingQueryOf(filterValues, searchText)
+    return {
+      text: narrowed && !l.ownEmptyMessage ? chromeText('nothingMatches') : l.emptyStateMessage || '',
+      action: narrowed ? { label: chromeText('clearSearchAndFilters') } : null,
+    }
   }
 
   /** Projection of the LISTING (Crud component): columns + rows (from the data axis) + search.
@@ -13246,7 +13353,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         def.template = 'cellClip'
       }
       // an enum is read by its label («In house», not IN_HOUSE): the cell reads <id>__labelCell
-      if (!def.template && labelColumn(c)) {
+      if (!def.template && labelColumn(c, content)) {
         def.field = c.id + LABEL_CELL_SUFFIX
       }
       // column WIDTH. A DECLARED width (@ColumnWidth: width + flexGrow "0" + tooltipPath on the
@@ -13333,6 +13440,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
       servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
       emptyStateMessage: listingEmptyMessageOf(loaded, md),
+      ownEmptyMessage: ownEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
       defaultSizedColumns: defaultSized,
@@ -14204,6 +14312,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** What a cell shows for a raw value: the column's label for it, or the value itself. */
   function valueLabelOf(c, value) {
+    if (isFreeMap(value) && !isMoneyColumn(c)) return mapCellText(value)
     // an amount of money reads formatted: "89.50" in the UI's locale, an Amount in its own ("€89.50")
     if (isMoneyColumn(c) && value != null && value !== '') return moneyText(value)
     // a TOTALLED number column (@Aggregate) reads like its total and subtotals (1,122 beside 5,432)
@@ -14236,15 +14345,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const isTotalledNumberColumn = (c) => !!c && !!c.aggregate && ['integer', 'number', 'double', 'decimal', 'long', 'float'].indexOf(c.dataType) >= 0
 
-  function labelColumn(c) {
-    return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c))) && !c.editable
+  function labelColumn(c, rows) {
+    return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+        // a column of free-form maps (a row record's Map<String, String>) reads as their entries
+        || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
       && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
+  }
+
+  /**
+   * A free-form map (a row record's Map<String, String> — a web component's attributes) reads as its
+   * entries, "value: 4, max: 5", not "[object Object]". A structured value (an option {value, label},
+   * a status {type, message}, an amount {currency, value, locale}) is not one. An empty map reads as
+   * nothing. PINNED COPY of libs/mateu/.../columnRenderers/mapCellText.ts: keep the rule the same.
+   */
+  const MAP_STRUCTURED_KEYS = new Set(['value', 'label', 'text', 'message', 'name', 'type', 'currency', 'locale'])
+  function isFreeMap(v) {
+    if (v === null || typeof v !== 'object' || Array.isArray(v)) return false
+    const keys = Object.keys(v)
+    return keys.length === 0 || keys.some((k) => !MAP_STRUCTURED_KEYS.has(k))
+  }
+  function mapCellText(v) {
+    return Object.entries(v).map(([k, x]) => `${k}: ${x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(', ')
   }
 
   /** Each column with labels gets <id>__labelCell = the text the cell paints (VB
    *  CSP: the template cannot look up a map). The row stays intact. */
   function labelCellRows(rows, columns) {
-    const cols = (columns || []).map((c) => c.metadata || c).filter(labelColumn)
+    const cols = (columns || []).map((c) => c.metadata || c).filter((c) => labelColumn(c, rows))
     if (!cols.length) return rows
     return rows.map((row) => {
       const out = { ...row }
@@ -15908,6 +16035,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): forms: list actions, the modal row editor, field widgets, validation, confirmation, lookups.
 
   // ── ROW EDITOR of a form list (@DetailFormCustomisation position = modal) ──
@@ -17023,41 +17151,41 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
-  // The generic texts of the confirmation dialog, in the interface language (the document's
-  // lang, which copy.mjs sets to the browser's — like pagingLangOf): a console in Spanish doesn't
-  // ask «Yes / No».
-  function confirmationDefaultsOf(lang) {
-    const l = chromeLanguage(lang)
-    return { title: chromeText('confirmTitle', null, l), message: chromeText('confirmMessage', null, l),
-      confirmText: chromeText('confirmYes', null, l), denyText: chromeText('confirmNo', null, l) }
-  }
-
   /**
    * The confirmation dialog the action asks for before leaving (`confirmationRequired`), or null
-   * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
-   * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
+   * if it asks for none. Each text falls back on its own to the framework's (confirmation.mjs), worded
+   * from what the screen knows: the action's button, the clicked or selected rows, the record's page.
    */
-  function confirmationOf(ctx, actionId, lang, state) {
+  function confirmationOf(ctx, actionId, lang, state, parameters) {
     const action = declaredActionOf(ctx, actionId)
-    const defaults = confirmationDefaultsOf(lang)
+    const tree = ctx && ctx.tree
+    // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
+    const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
+    const st = state || (ctx && ctx.state) || {}
+    const own = bulkField ? withGridFieldSelections(st) : st
+    const asked = confirmationAskedOf(action, String(actionId || ''), tree,
+      bulkField ? { crud_selected_items: selectionOf(own, bulkField) } : own, parameters)
     if (!action || !action.confirmationRequired) {
       // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
       // without an Action entry of its own), interpolated with the state and the selected rows
-      const st = state || (ctx && ctx.state) || {}
-      // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
-      const bulkField = ctx && ctx.tree ? bulkFieldOfAction(ctx.tree, actionId) : ''
-      const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
-        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(bulkField ? withGridFieldSelections(st) : st, bulkField) }) : null
-      return question ? { ...defaults, message: question } : null
+      const question = tree ? confirmOfActionIn(tree, actionId,
+        { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
+      return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
-    const texts = action.confirmationTexts || {}
-    const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
-    return {
-      title: pick(texts.title, defaults.title),
-      message: pick(texts.message, defaults.message),
-      confirmText: pick(texts.confirmationText, defaults.confirmText),
-      denyText: pick(texts.denialText, defaults.denyText),
-    }
+    return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  }
+
+  /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */
+  function rowConfirmationOf(reg, actionId, row, question, lang) {
+    const host = reg && reg.contexts && reg.contexts[HOST_ID]
+    return confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } },
+      confirmationAskedOf(null, actionId, host && host.tree, null, { _clickedRow: row }), lang)
+  }
+
+  /** An app HEADER action's own question (`confirm`): `label` is a menu pick's, else its button's. */
+  function headerConfirmationOf(headerActions, actionId, label, question, lang) {
+    const asked = label ? { label } : confirmationAskedOf(null, String(actionId || ''), headerActions, null)
+    return confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang)
   }
 
   // The pending answer of the confirmation dialog: the chain that launches the action awaits the
@@ -17317,6 +17445,317 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }
     return null
+  }
+
+
+
+
+
+  // Part of the Redwood core: the rows of a grid field edited in their cells (`inlineEditing`).
+
+  /**
+   * The rows of a grid field edited in their cells, as every renderer handles them — the copy of
+   * libs/mateu's gridRows.ts; the shared corpus conformance/client/grid-rows.json holds every copy
+   * (web, React Native, IntelliJ, this one) to the same answers:
+   *
+   * - a row the user added ("+": it carries `_initial`, the defaults it came with) and left as it came
+   *   is no row: it is not checked, and the server drops it on save;
+   * - when a form action is refused, each cell shows the first of its column's rules it breaks — the
+   *   field attribute `rowValidations`, whose conditions read the ROW as `state`;
+   * - when the cells no longer fit side by side, every row becomes a stacked form of its own.
+   */
+
+  /** The cells' constraints of a grid field (the field attribute the servers send them in). */
+  function rowValidationsOf(field) {
+    const attributes = field && field.attributes
+    const entry = Array.isArray(attributes)
+      ? (attributes.find((a) => a && a.key === 'rowValidations') || {}).value
+      : (attributes || {}).rowValidations
+    let value = entry
+    if (typeof entry === 'string') {
+      try { value = JSON.parse(entry) } catch (ignored) { value = undefined }
+    }
+    return Array.isArray(value) ? value.filter((v) => v && typeof v.condition === 'string') : []
+  }
+
+  const blank = (value) => value === null || value === undefined || value === false || value === 0
+    || (typeof value === 'string' && value.trim() === '')
+    || (Array.isArray(value) && value.length === 0)
+
+  /** Whether the user added `row` and filled nothing in: every value blank, zero, false or as it came. */
+  function isBlankRow(row) {
+    if (!row || typeof row !== 'object') return false
+    const initial = row._initial
+    if (!initial || typeof initial !== 'object') return false
+    return Object.entries(row).every(([key, value]) => key.startsWith('_') || blank(value)
+      || (key in initial && String(initial[key]) === String(value)))
+  }
+
+  /** The key a row's errors are filed under. */
+  const rowKey = (row, index) => String(row && row._rowNumber != null ? row._rowNumber : index)
+
+  /**
+   * The errors of `rows` under `validations`: `evaluate(condition, row)` reads a condition with the
+   * row as `state` (one that cannot be read — undefined — is the server's to judge). Only rules of
+   * the grid's columns count. → { cells: { rowKey: { column: message } }, texts: ["2 · Concept: …"] }
+   */
+  function rowErrors(rows, validations, columns, evaluate) {
+    const out = { cells: {}, texts: [] }
+    if (!Array.isArray(rows) || !(validations || []).length) return out
+    const byId = new Map((columns || []).map((c) => [c.id, c]))
+    rows.forEach((row, index) => {
+      if (!row || typeof row !== 'object' || isBlankRow(row)) return
+      for (const v of validations) {
+        const column = byId.get(v.fieldId)
+        if (!column) continue
+        const key = rowKey(row, index)
+        if (out.cells[key] && out.cells[key][v.fieldId] !== undefined) continue
+        // A rule that cannot be evaluated, or answers nothing, does not fail the cell: only a falsy answer does.
+        let failed = false
+        try {
+          const answer = evaluate(v.condition, row)
+          failed = answer !== undefined && !answer
+        } catch (ignored) {
+          failed = false
+        }
+        if (!failed) continue
+        out.cells[key] = { ...(out.cells[key] || {}), [v.fieldId]: v.message }
+        out.texts.push(`${index + 1} · ${column.label || column.id}: ${v.message}`)
+      }
+    })
+    return out
+  }
+
+  /** The narrowest each editor is still usable at, in rem. */
+  const EDITOR_REM = { boolean: 4, integer: 6, number: 7, time: 6.5, date: 9.5, datetime: 13, select: 8, lookup: 10, text: 9 }
+
+  /** How wide an editable column starts, in rem: its editor at its narrowest. */
+  const editorWidthRem = (editorType) => EDITOR_REM[editorType || 'text'] || 9
+
+  /** Whether the rows are better as stacked forms at `width` px: their cells side by side need more. */
+  function rowsStacked(width, columns, remPx = 16) {
+    if (!width || width <= 0) return false
+    return stackBelowPx(columns, remPx) > width
+  }
+
+  /** The width (px) under which the rows of `columns` stack. */
+  function stackBelowPx(columns, remPx = 16) {
+    const rem = (columns || []).reduce((sum, c) => sum + (c.editable ? (EDITOR_REM[c.editorType || 'text'] || 9) : 5), 3.5)
+    return rem * remPx
+  }
+
+  /** The columns of a grid field as gridRows reads them (the wire wraps each in a component). */
+  function rowColumnsOf(field) {
+    return ((field && field.columns) || []).flatMap((c) => {
+      const m = (c && c.metadata) || c
+      if (m && m.type === 'GridGroupColumn') return rowColumnsOf({ columns: m.columns })
+      return m && m.id ? [{ id: m.id, label: m.label, editable: !!m.editable, editorType: m.editorType, editorOptions: m.editorOptions, dataType: m.dataType }] : []
+    })
+  }
+
+  /** Is the FormField a grid edited in its rows (and editable)? */
+  const editedInRows = (field) => !!(field && field.inlineEditing && !field.readOnly && (field.columns || []).length)
+
+  /** The id of a cell's editor: `<field>#<row index>#<column>` (a11y.mjs marks it by it). */
+  const cellIdOf = (fieldId, index, column) => fieldId + '#' + index + '#' + column
+
+  const CELL = /^(.+)#(\d+)#([^#]+)$/
+
+  /**
+   * The atom of a grid edited in its rows: a header of labels, a row of editors per row (each with
+   * its label, shown when the rows stack), a remove button per row, "+" under them. `stackBelow`: the
+   * width (px) under which tables.mjs stacks the rows.
+   */
+  function rowsInPlaceAtomOf(field, rows, interp = (s) => s) {
+    const fieldId = field.fieldId || field.id
+    const columns = rowColumnsOf(field).filter((c) => !c.id.startsWith('_'))
+    const list = Array.isArray(rows) ? rows : []
+    return {
+      isRowsInPlace: true,
+      fieldId,
+      label: interp(field.label || ''),
+      stackBelow: String(Math.round(stackBelowPx(columns))),
+      headers: columns.map((c) => ({ key: c.id, label: interp(c.label || c.id), style: 'min-width:' + (c.editable ? editorWidthRem(c.editorType) : 5) + 'rem' })),
+      rows: list.map((row, index) => ({
+        key: rowKey(row, index),
+        fieldId,
+        number: String(index + 1),
+        removeActionId: fieldId + '_remove',
+        removeLabel: chromeText('remove') + ' ' + (index + 1),
+        cells: columns.map((c) => cellOf(fieldId, row, index, c, interp)),
+      })),
+      isEmpty: list.length === 0,
+      emptyText: emptyTextOf(interp(field.label || '')),
+      addActionId: fieldId + '_add',
+      addLabel: chromeText('addRow'),
+    }
+  }
+
+  function cellOf(fieldId, row, index, c, interp) {
+    const raw = row ? row[c.id] : null
+    const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw
+    const type = c.editable ? (c.editorType || 'text') : ''
+    const options = (c.editorOptions || []).map((o) => ({ value: o.value, label: o.label == null ? String(o.value) : o.label }))
+    return {
+      fieldId: cellIdOf(fieldId, index, c.id),
+      column: c.id,
+      label: interp(c.label || c.id),
+      readonly: !c.editable,
+      isInRowText: type === 'text' || type === 'lookup' || type === 'time' || type === 'datetime',
+      isInRowNumber: type === 'integer' || type === 'number',
+      isInRowBoolean: type === 'boolean',
+      isInRowDate: type === 'date',
+      isInRowSelect: type === 'select' && options.length > 0,
+      isInRowValue: !c.editable,
+      options,
+      value: type === 'boolean' ? !!value
+        : (value == null || value === '' ? null : (type === 'integer' || type === 'number' ? Number(value) : (type ? String(value) : value))),
+      text: value == null ? '' : String(value),
+      messagesCustom: [],
+    }
+  }
+
+  /** "No lines added yet." in the UI's language (the name lower-cased but in German and French —
+   *  the rule of libs/mateu emptyGridText.ts). */
+  function emptyTextOf(name) {
+    const lang = chromeLanguage()
+    if (!name) return chromeText('noData')
+    return chromeText('noRowsAddedYet', { name: lang === 'de' || lang === 'fr' ? name : name.toLocaleLowerCase(lang) })
+  }
+
+  /**
+   * The edit of one cell of a grid edited in its rows (its editor's id is `<field>#<index>#<column>`)
+   * as the field's new value — `{ fieldId, value: rows }`, the other rows and cells kept — or null
+   * when the id is not such a cell.
+   */
+  function hostCellEditOf(cellId, draft, hostState, value) {
+    const m = CELL.exec(String(cellId || ''))
+    if (!m) return null
+    const [, fieldId, idx, column] = m
+    const source = draft && fieldId in draft ? draft[fieldId] : (hostState || {})[fieldId]
+    if (!Array.isArray(source)) return null
+    const index = Number(idx)
+    if (index < 0 || index >= source.length) return null
+    const rows = source.slice()
+    rows[index] = { ...rows[index], [column]: value === '' ? null : value }
+    return { fieldId, value: rows }
+  }
+
+  /**
+   * A validated action's refusal on the grids edited in their rows of `tree` with `state`: the broken
+   * cells to mark (their editors' ids) and each one's message. `only`: the action's fieldsToValidate.
+   */
+  function rowsRefusalOf(tree, state, only) {
+    const restrict = Array.isArray(only) && only.length ? new Set(only) : null
+    const missing = []
+    const messages = {}
+    for (const f of collectFields(tree || {})) {
+      if (!editedInRows(f)) continue
+      const fieldId = f.fieldId
+      if (restrict && !restrict.has(fieldId)) continue
+      const validations = rowValidationsOf(f)
+      if (!validations.length) continue
+      const rows = (state || {})[fieldId]
+      const errors = rowErrors(rows, validations, rowColumnsOf(f), (condition, row) => evaluateExpression(condition, { state: row, data: {} }))
+      ;(Array.isArray(rows) ? rows : []).forEach((row, index) => {
+        const cells = errors.cells[rowKey(row, index)] || {}
+        for (const [column, message] of Object.entries(cells)) {
+          const id = cellIdOf(fieldId, index, column)
+          missing.push(id)
+          messages[id] = message
+        }
+      })
+    }
+    return { missing, messages }
+  }
+
+  // ── in the page (installed once by the shell, like tables.mjs installRowSelection) ──────────────
+
+  /** The width class of each grid edited in its rows: stacked rows under its data-stack-below px. */
+  function stackRowsInPlace(host) {
+    if (!host || !host.getAttribute) return
+    const below = Number(host.getAttribute('data-stack-below')) || 0
+    const width = host.getBoundingClientRect ? host.getBoundingClientRect().width : 0
+    const stacked = width > 0 && below > width
+    if (host.classList.contains('mateu-rows-stacked') !== stacked) host.classList.toggle('mateu-rows-stacked', stacked)
+  }
+
+  const firstControlOf = (el) => el && el.querySelector('input, textarea, [role="combobox"], [tabindex="0"]')
+
+  /** Whether every editor of a drawn row is empty (a row just added and left as it came). */
+  const rowLooksEmpty = (row) => [...row.querySelectorAll('input')].every((i) => i.type === 'checkbox' ? !i.checked : !String(i.value || '').trim() || String(i.value).trim() === '0')
+
+  /**
+   * The page side of a grid edited in its rows: rows stack where the cells do not fit; "+" puts the
+   * focus in the new row's first cell once it is drawn; Enter goes down the column (a new row after
+   * the last, unless it is still empty); Escape puts back what the cell held (before it commits).
+   */
+  function installRowsInPlace(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuRowsInPlace) return
+    doc.__mateuRowsInPlace = true
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null)
+    let pending = null
+    const resize = win && win.ResizeObserver ? new win.ResizeObserver((entries) => entries.forEach((e) => stackRowsInPlace(e.target))) : null
+    const watched = new WeakSet()
+    const scan = () => {
+      for (const host of doc.querySelectorAll('[data-rows-in-place]')) {
+        if (!watched.has(host)) {
+          watched.add(host)
+          if (resize) resize.observe(host)
+        }
+        stackRowsInPlace(host)
+        if (pending && host.getAttribute('data-rows-in-place') === pending.fieldId) {
+          const rows = host.querySelectorAll('.mateu-rows-in-place-row')
+          if (rows.length > pending.count) {
+            // JET draws an editor's own input a moment after the row: try for a few frames
+            const want = pending
+            pending = null
+            let tries = 20
+            const focus = () => {
+              const control = firstControlOf(rows[rows.length - 1])
+              if (control) control.focus()
+              else if (tries-- > 0 && win) win.requestAnimationFrame(focus)
+              else if (!pending) pending = want
+            }
+            focus()
+          }
+        }
+      }
+    }
+    if (win && win.MutationObserver && doc.body) new win.MutationObserver(scan).observe(doc.body, { childList: true, subtree: true })
+    doc.addEventListener('click', (e) => {
+      const add = e.target && e.target.closest && e.target.closest('.mateu-rows-in-place-add')
+      const host = add && add.closest('[data-rows-in-place]')
+      if (host) pending = { fieldId: host.getAttribute('data-rows-in-place'), count: host.querySelectorAll('.mateu-rows-in-place-row').length }
+    }, true)
+    doc.addEventListener('keydown', (e) => {
+      const cell = e.target && e.target.closest && e.target.closest('.mateu-rows-in-place-cell[data-col]')
+      if (!cell || e.isComposing) return
+      const editor = cell.querySelector('[data-field-id]')
+      if (e.key === 'Escape' && editor && typeof editor.reset === 'function' && editor.tagName !== 'OJ-SELECT-ONE') {
+        editor.reset()
+        return
+      }
+      if (e.key !== 'Enter' || (editor && (editor.tagName === 'OJ-SELECT-ONE' || editor.tagName === 'OJ-SWITCH'))) return
+      const row = cell.closest('.mateu-rows-in-place-row')
+      const host = cell.closest('[data-rows-in-place]')
+      const rows = host ? [...host.querySelectorAll('.mateu-rows-in-place-row')] : []
+      const at = rows.indexOf(row)
+      if (at < 0) return
+      // the cell commits on Enter itself (JET); the focus goes on once it has
+      const column = cell.getAttribute('data-col')
+      setTimeout(() => {
+        if (at < rows.length - 1) {
+          const next = rows[at + 1].querySelector(`.mateu-rows-in-place-cell[data-col="${column}"]`)
+          const control = firstControlOf(next)
+          if (control) control.focus()
+        } else if (!rowLooksEmpty(row)) {
+          const add = host.querySelector('.mateu-rows-in-place-add')
+          if (add) add.click()
+        }
+      }, 0)
+    }, true)
+    scan()
   }
 
 
@@ -21242,13 +21681,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // same policy as the web renderers (libs/mateu infra/http/authToken.ts + tokenCookie.ts and
   // infra/auth/authSession.ts), ported because this renderer shares no code with them.
   //
-  //  - The token: a COOKIE `__mateu_auth_token` by default (`Path` = the mount, `SameSite=Strict`,
-  //    `Secure` on https, no Domain, `Max-Age` = the token's life when known, else a session cookie).
-  //    It is the client's STORE, not the credential the server reads: requests keep carrying
-  //    `Authorization: Bearer` (resilience.mjs). A script-written cookie cannot be HttpOnly, so an XSS
-  //    reads it as it would read localStorage.
+  //  - The token: in MEMORY by default (since 3.1) — nothing a script injected into the page could
+  //    read later; pair it with a `bff` sign-in provider (the server keeps the refresh token behind an
+  //    HttpOnly cookie). Requests carry `Authorization: Bearer` (resilience.mjs).
   //    `<meta name="mateu-auth-token-storage" content="localStorage|sessionStorage|memory|cookie">`
-  //    picks another store. Writing never loses it: cookies disabled, a write that does not read
+  //    picks another store; the script-readable ones (`cookie` — `Path` = the mount, `SameSite=Strict`,
+  //    `Secure` on https, `Max-Age` = the token's life — localStorage, sessionStorage) are DEPRECATED
+  //    and warn once. In memory mode a token some bootstrap left in the cookie or a web storage is
+  //    moved to memory and deleted there, with one deprecation warning. Writing never loses it: cookies disabled, a write that does not read
   //    back, or a token too big for a cookie → sessionStorage, else memory. Reading: cookie →
   //    the declared storage → sessionStorage → localStorage → memory. Writing or clearing removes
   //    every other copy.
@@ -21256,7 +21696,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //    request and the refresh + id tokens overflow 4 KB). Split: the descriptor (no secrets) in
   //    localStorage, the refresh/id tokens (`__mateu_auth_session_secrets`) in sessionStorage, both
   //    tagged with one random key so an earlier sign-in's secrets never merge into a newer
-  //    descriptor; with a declared web storage both halves go there, with `memory` in memory.
+  //    descriptor; with a declared web storage both halves go there; with `memory` (the default) the
+  //    descriptor goes to sessionStorage (no secret; it must survive the trip to a redirect/bff
+  //    login) and the secrets stay in memory.
 
   const TOKEN_KEY = '__mateu_auth_token'
   const SESSION_KEY = '__mateu_auth_session'
@@ -21290,7 +21732,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const tokenStoreSet = (name, key, value) => { try { const s = tokenWebStore(name); if (!s) return false; s.setItem(key, value); return true } catch (e) { return false } }
   const tokenStoreRemove = (name, key) => { try { const s = tokenWebStore(name); if (s) s.removeItem(key) } catch (e) { /* nothing to do */ } }
 
-  /** The store in effect: declared (configureTokenStore / the meta), else the cookie. */
+  /** The store in effect: declared (configureTokenStore / the meta), else memory. */
   function tokenStorage() {
     if (declaredTokenStorage) return declaredTokenStorage
     try {
@@ -21299,7 +21741,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const content = meta ? meta.getAttribute('content') : null
       if (TOKEN_STORAGES.includes(content)) return content
     } catch (e) { /* no document: the default */ }
-    return 'cookie'
+    return 'memory'
+  }
+
+  const warnedOnce = new Set()
+  function warnOnce(key, message) {
+    if (warnedOnce.has(key)) return
+    warnedOnce.add(key)
+    try { console.warn(message) } catch (e) { /* no console */ }
+  }
+  const SCRIPT_READABLE_HINT = 'a script injected into the page (XSS) can read it and steal the session. '
+    + 'Keep the token in memory (the default) with a `bff` sign-in provider — see https://mateu.io/java-user-manual/advanced/token-storage/'
+  const warnIfScriptReadable = (storage) => {
+    if (storage !== 'memory') warnOnce('storage:' + storage, `mateu: storing the Bearer token in ${storage} is deprecated: ` + SCRIPT_READABLE_HINT)
   }
 
   /** Test hook / explicit setting: `{ storage, cookiePath, jar }` (null jar = the document's). */
@@ -21375,16 +21829,35 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return ok
   }
 
-  function locateToken() {
-    if (tokenStorage() === 'memory') return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+  function locateScriptReadable(first) {
     const cookie = cookieValueOf(tokenJar.read(), TOKEN_KEY)
     if (cookie) return { at: 'cookie', token: cookie }
-    const order = tokenStorage() === 'localStorage' ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
+    const order = first === 'localStorage' ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
     for (const at of order) {
       const token = tokenStoreGet(at, TOKEN_KEY)
       if (token) return { at, token }
     }
-    return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+    return null
+  }
+
+  function locateToken() {
+    if (tokenStorage() === 'memory') {
+      // a copy left (or written again, e.g. by a page refreshing it there) in a script-readable place wins
+      // over memory: it is the newest, and it is moved to memory at once
+      const legacy = locateScriptReadable('sessionStorage')
+      if (legacy) {
+        // migrate: moved to memory, the script-readable copy DELETED (an old browser keeps nothing stealable)
+        warnOnce('legacy:' + legacy.at, `mateu: moved the Bearer token from ${legacy.at} '${TOKEN_KEY}', where something outside Mateu `
+          + '(or an older Mateu) left it, to memory and deleted it there. Writing it there is deprecated: ' + SCRIPT_READABLE_HINT)
+        memoryStoredToken = legacy.token
+        clearTokenEverywhere('memory')
+        return { at: 'memory', token: legacy.token }
+      }
+      return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+    }
+    warnIfScriptReadable(tokenStorage())
+    return locateScriptReadable(tokenStorage() === 'localStorage' ? 'localStorage' : 'sessionStorage')
+      || (memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null)
   }
 
   /** The token (cookie first, see the header), or null. Never throws. */
@@ -21418,6 +21891,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function writeStoredToken(token, { expiresAt } = {}) {
     if (!token) { clearTokenEverywhere(); return }
     const storage = tokenStorage()
+    warnIfScriptReadable(storage)
     const chain = storage === 'memory' ? ['memory'] : storage === 'cookie' ? ['cookie', 'sessionStorage', 'memory'] : [storage, 'memory']
     for (const at of chain) {
       let ok
@@ -21432,7 +21906,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const sessionStoresOf = () => {
     switch (tokenStorage()) {
-      case 'memory': return { descriptor: null, secrets: null }
+      case 'memory': return { descriptor: 'sessionStorage', secrets: null }
       case 'sessionStorage': return { descriptor: 'sessionStorage', secrets: 'sessionStorage' }
       case 'localStorage': return { descriptor: 'localStorage', secrets: 'localStorage' }
       default: return { descriptor: 'localStorage', secrets: 'sessionStorage' }
@@ -21487,6 +21961,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     memoryDescriptor = null
     memorySecrets = null
     tokenWrittenPaths.clear()
+    warnedOnce.clear()
   }
 
 
@@ -22207,19 +22682,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!raw || typeof raw !== 'object') return null
     const id = signInText(raw.id)
     const type = (signInText(raw.type) || '').toLowerCase()
-    if (!id || (type !== 'oidc' && type !== 'redirect')) return null
+    if (!id || (type !== 'oidc' && type !== 'redirect' && type !== 'bff')) return null
     const issuer = signInText(raw.issuer)
     const clientId = signInText(raw.clientId)
     const url = signInText(raw.url)
     if (type === 'oidc' && (!issuer || !clientId)) return null
-    if (type === 'redirect' && !url) return null
+    if ((type === 'redirect' || type === 'bff') && !url) return null
     const icon = (signInText(raw.icon) || 'key').toLowerCase()
     const platforms = (signInList(raw.platforms) || []).map((s) => s.toLowerCase()).filter((s) => SIGN_IN_PLATFORMS.includes(s))
     const scopes = signInList(raw.scopes)
     const provider = {
       id, type, label: signInText(raw.label) || id, icon: SIGN_IN_ICONS.includes(icon) ? icon : 'key',
       scopes: type === 'oidc' ? (scopes && scopes.length ? scopes : ['openid', 'profile']) : [],
-      platforms: platforms.length ? platforms : (type === 'oidc' ? SIGN_IN_PLATFORMS.slice() : ['web']),
+      // a bff session is an HttpOnly cookie of the web origin: web only, whatever it declares
+      platforms: type === 'bff' ? ['web'] : platforms.length ? platforms : (type === 'oidc' ? SIGN_IN_PLATFORMS.slice() : ['web']),
       continueParam: raw.continueParam !== false,
     }
     if (type === 'oidc') { provider.issuer = issuer.replace(/\/+$/, ''); provider.clientId = clientId } else provider.url = url
@@ -22483,9 +22959,64 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (signInRefreshTimer) clearTimeout(signInRefreshTimer)
     signInRefreshTimer = null
     const s = readSignInSession()
-    if (!s || s.kind !== 'oidc' || !s.refreshToken || s.expiresAt == null) return
+    if (!s || !(s.kind === 'bff' || (s.kind === 'oidc' && s.refreshToken)) || s.expiresAt == null) return
     const delay = Math.max(5000, s.expiresAt - 60000 - sie().now())
     signInRefreshTimer = setTimeout(() => { refreshSignIn(config).catch(() => undefined) }, delay)
+  }
+
+  // ── bff providers: the server is the OIDC client; the page holds only a short-lived access token in
+  // memory, obtained with POST …/mateu/auth/bff/refresh (credentials included, X-Mateu-Bff: 1) — the
+  // same flow as libs/mateu infra/auth/signInFlow.ts
+  const BFF_ERROR_PARAM = 'mateu_auth_error'
+  const bffProvidersOf = (config) => config.providers.filter((p) => p.type === 'bff')
+
+  /** `…/<id>/login` → `…/<op>` on the page's origin; undefined for another origin. */
+  function bffEndpointOf(provider, operation, currentHref) {
+    if (!provider || !provider.url) return undefined
+    try {
+      const url = new URL(provider.url, currentHref)
+      if (url.origin !== new URL(currentHref).origin) return undefined
+      url.search = ''
+      url.hash = ''
+      url.pathname = url.pathname.replace(/\/[^/]+\/login\/?$/, '/' + operation)
+      return url.pathname.endsWith('/' + operation) ? url.href : undefined
+    } catch (e) { return undefined }
+  }
+
+  /** The bff login url + `returnTo=<the current URL>`, same origin only. */
+  function bffLoginUrlOf(provider, currentHref) {
+    if (!provider || !provider.url) return undefined
+    try {
+      const url = new URL(provider.url, currentHref)
+      if (url.origin !== new URL(currentHref).origin) return undefined
+      url.searchParams.set('returnTo', currentHref)
+      return url.href
+    } catch (e) { return undefined }
+  }
+
+  async function bffRefreshSignIn(config) {
+    const s = readSignInSession()
+    const declared = s && signInProviderById(config, s.providerId)
+    const provider = declared && declared.type === 'bff' ? declared : bffProvidersOf(config)[0]
+    const url = provider && bffEndpointOf(provider, 'refresh', sie().href())
+    if (!url) return false
+    try {
+      const response = await sie().fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', Accept: 'application/json' } })
+      if (!response.ok) {
+        if (s && s.kind === 'bff') writeSignInSession(null)
+        return false
+      }
+      const tokens = await response.json()
+      if (!tokens || !tokens.accessToken) return false
+      const expiresAt = typeof tokens.expiresIn === 'number' ? sie().now() + tokens.expiresIn * 1000 : undefined
+      const named = signInProviderById(config, tokens.provider)
+      writeSignInToken(tokens.accessToken, expiresAt)
+      writeSignInSession({ providerId: named && named.type === 'bff' ? named.id : provider.id, kind: 'bff', expiresAt })
+      return true
+    } catch (e) {
+      console.warn('mateu: the bff session could not be refreshed', e)
+      return false
+    }
   }
 
   let signInRefreshing = null
@@ -22494,6 +23025,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (signInRefreshing) return signInRefreshing
     signInRefreshing = (async () => {
       const s = readSignInSession()
+      if ((s && s.kind === 'bff') || (!s && bffProvidersOf(config).length > 0)) {
+        const renewed = await bffRefreshSignIn(config)
+        if (renewed) scheduleSignInRefresh(config)
+        return renewed
+      }
       const provider = s && signInProviderById(config, s.providerId)
       if (!s || s.kind !== 'oidc' || !s.refreshToken || !provider) return false
       try {
@@ -22513,6 +23049,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Sends the browser to a provider; false when it could not start. */
   async function startSignIn(provider, baseUrl, returnTo = sie().href()) {
+    if (provider.type === 'bff') {
+      const target = bffLoginUrlOf(provider, returnTo)
+      if (!target) return false
+      writeSignInSession({ providerId: provider.id, kind: 'bff' })
+      return signInGo(target)
+    }
     if (provider.type === 'redirect') {
       const target = redirectProviderUrlOf(provider, returnTo)
       if (!target) return false
@@ -22540,7 +23082,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Completes OUR callback on the URL: 'none' | 'signed-in' | 'failed'. */
   async function completeSignInCallback(config) {
     const env = sie()
-    const params = oidcCallbackOf(new URL(env.href()).search)
+    const here = new URL(env.href())
+    if (here.searchParams.has(BFF_ERROR_PARAM) && bffProvidersOf(config).length > 0) {
+      console.warn('mateu: sign-in failed', here.searchParams.get(BFF_ERROR_PARAM))
+      here.searchParams.delete(BFF_ERROR_PARAM)
+      env.replaceUrl(here.href)
+      writeSignInSession(null)
+      return 'failed'
+    }
+    const params = oidcCallbackOf(here.search)
     if (!params) return 'none'
     const pending = readSignInPending()
     if (!pending || pending.state !== params.state) return 'none'
@@ -22576,7 +23126,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   async function usableSignInSession(config) {
     const s = readSignInSession()
     if (s && s.kind === 'redirect') return true
-    if (!storedSignInToken()) return false
+    // a bff session is an HttpOnly cookie: every load asks the server for a token
+    if (bffProvidersOf(config).length > 0 && ((s && s.kind === 'bff') || !storedSignInToken())) {
+      if (await refreshSignIn(config)) return true
+      if ((s && s.kind === 'bff') || !storedSignInToken()) return false
+    }
+    const token = storedSignInToken()
+    if (!token) return false
+    // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a session —
+    // unless it is a JWT that already expired: then loginOnStart signs in again (libs/mateu signInFlow.ts)
+    const leftExpiresAt = s ? undefined : jwtExpiresAtOf(token)
+    if (leftExpiresAt !== undefined && leftExpiresAt <= sie().now()) { writeSignInToken(null); return false }
     if (s && s.kind === 'oidc' && s.expiresAt != null && s.expiresAt - 30000 <= sie().now()) {
       if (await refreshSignIn(config)) return true
       writeSignInToken(null)
@@ -22668,6 +23228,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     const home = oidcRedirectUriOf(active.baseUrl, sie().href())
     const provider = s && signInProviderById(active.config, s.providerId)
+    if (s && s.kind === 'bff' && provider) {
+      const url = bffEndpointOf(provider, 'logout', sie().href())
+      if (url) {
+        try {
+          const response = await sie().fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', Accept: 'application/json' } })
+          const answer = response.ok ? await response.json() : {}
+          if (answer && answer.endSessionUrl && signInGo(answer.endSessionUrl)) return
+        } catch (e) { /* leave anyway */ }
+      }
+    }
     if (s && s.kind === 'oidc' && provider) {
       try {
         const discovery = await discoverIssuer(provider.issuer)
@@ -23671,6 +24241,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const onChange = (e) => listener(!!e.matches)
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
+  }
+
+  /**
+   * Whether the shell's navigator is open when the shell loads, and after every crossing of the
+   * breakpoint. Wide: a navigator drawer (HAMBURGER_MENU, MENU_ON_LEFT, RAIL — `chrome.drawer`) is
+   * beside the page, open from the start. Narrow: JET turns it into an overlay over the whole page, so it
+   * starts closed and the hamburger opens it (like the web renderers' side menu, NARROW_LEFT_MENU); the
+   * menu strip a phone folds into it (MENU_ON_TOP / TABS) has no navigator once it is wide.
+   */
+  function navigatorOpensAt(narrow, drawer) {
+    return !narrow && !!drawer
   }
 
 
@@ -27226,7 +27807,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function actionMenuChoiceOf(items, value) {
     const v = String(value)
     for (const item of items || []) {
-      if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, confirm: item.confirm || '' } : null
+      if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, label: item.label, confirm: item.confirm || '' } : null
       if (item.hasSubmenu && v.startsWith(item.value + '.')) return actionMenuChoiceOf(item.submenu, value)
     }
     return null
@@ -27396,6 +27977,154 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     walk(root, 0)
     return found
+  }
+
+
+  // The question before an action that demands a confirmation: the title says the action, the text the
+  // record (or how many), the confirm button carries the action's verb and the other says Cancel; each
+  // text the app declares wins on its own. Port of libs/mateu confirmationTexts.ts, held to the same
+  // corpus (conformance/client/confirmation-texts.json, poc/test-conformance.mjs). Pure.
+
+
+  const isDeleteAction = (actionId) =>
+    actionId === 'delete' || actionId === 'action-on-row-delete' || actionId === 'deleteSelected'
+
+  const dictOf = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined)
+  /** A text to show as it comes: blank, or a template only the renderer's scope can resolve, is none. */
+  const plainText = (v) => (typeof v === 'string' && !v.includes('${') ? v.trim() : '')
+
+  /** The nodes of a component tree, depth first, until `visit` answers something. */
+  const findIn = (root, visit) => {
+    const seen = new Set()
+    const walk = (v, depth) => {
+      if (!v || typeof v !== 'object' || depth > 40 || seen.has(v)) return undefined
+      seen.add(v)
+      if (!Array.isArray(v)) {
+        const found = visit(v)
+        if (found !== undefined) return found
+      }
+      for (const child of Object.values(v)) {
+        const found = walk(child, depth + 1)
+        if (found !== undefined) return found
+      }
+      return undefined
+    }
+    return walk(root, 0)
+  }
+
+  const ROW_ACTION = 'action-on-row-'
+
+  /** The button (toolbar, menu item, row action, action column) that runs `actionId`: its words. */
+  const buttonOf = (root, actionId) =>
+    findIn(root, (node) => {
+      const metadata = dictOf(node['metadata'])
+      if (metadata?.['dataType'] === 'action' && ROW_ACTION + String(node['id'] ?? metadata['id'] ?? '') === actionId) {
+        const label = plainText(metadata['label'])
+        return label ? { label } : undefined
+      }
+      const id = node['actionId'] ?? (node['methodNameInCrud'] ? ROW_ACTION + String(node['methodNameInCrud']) : undefined)
+      const label = plainText(node['label'])
+      return label && (id === actionId || (id && ROW_ACTION + String(id) === actionId)) ? { label, color: node['color'] } : undefined
+    })
+
+  const ACTION_COLUMNS = ['action', 'actionGroup', 'menu']
+
+  const namingColumnsOf = (columns) => {
+    const out = columns.map(dictOf).filter(Boolean).map((c) => ({ c, m: dictOf(c['metadata']) ?? c }))
+      .filter(({ m }) => !ACTION_COLUMNS.includes(String(m['dataType'])))
+      .map(({ c, m }) => ({ id: String(m['id'] ?? c['id'] ?? ''), identifier: m['identifier'] === true,
+        text: m['dataType'] === 'string', labels: dictOf(m['valueLabels']) }))
+      .filter((c) => c.id)
+    return [...out.filter((c) => c.identifier), ...out.filter((c) => !c.identifier)]
+  }
+
+  /**
+   * What a row is called: the text of its identifier column, else of the first column that has one —
+   * followed by the next text column when that first one is only a key or a number («BK-7 · Ann»).
+   * With no columns to go by, the row's name / title / label / description, else its id.
+   */
+  const rowNameOf = (row, tree) => {
+    const named = findIn(tree, (node) => {
+      if (!Array.isArray(node['columns'])) return undefined
+      const columns = namingColumnsOf(node['columns'])
+      const textOf = (c) => {
+        const v = row[c.id]
+        if (typeof v === 'number') return String(v)
+        return typeof v === 'string' ? plainText(c.labels?.[v]) || v.trim() : ''
+      }
+      const first = columns.findIndex((c) => textOf(c))
+      if (first < 0) return undefined
+      const c = columns[first]
+      if (!c.identifier && c.id !== 'id' && typeof row[c.id] !== 'number') return textOf(c)
+      const next = columns.slice(first + 1).find((n) => n.text && typeof row[n.id] === 'string' && textOf(n))
+      return next ? textOf(c) + ' · ' + textOf(next) : textOf(c)
+    })
+    if (named) return named
+    for (const field of ['name', 'title', 'label', 'description', 'id']) {
+      const v = row[field]
+      if (typeof v === 'number') return String(v)
+      if (typeof v === 'string' && v.trim()) return v.trim()
+    }
+    return ''
+  }
+
+  /**
+   * What the screen knows of the question: what the action is called (its button in `tree`, or in the
+   * clicked row's menu) and which records it applies to — the clicked row, the selected ones when the
+   * action works on the selection, or the record whose page this is (a crud's view action). The same
+   * rules in every renderer (conformance/client/confirmation-texts.json).
+   */
+  const confirmationAskedOf = (action, actionId, tree, state, parameters) => {
+    const clicked = dictOf(parameters?.['_clickedRow'])
+    const button = buttonOf(clicked, actionId) ?? buttonOf(tree, actionId)
+    const asked = {}
+    if (button) asked.label = button.label
+    if (button?.color === 'error') asked.color = 'error'
+    const onSelection = action?.rowsSelectedRequired === true || isDeleteAction(actionId)
+    const rows = clicked ? [clicked] : onSelection ? selectionOf(state) : []
+    if (rows.length) {
+      asked.count = rows.length
+      const row = rows.length === 1 ? dictOf(rows[0]) : undefined
+      const name = row ? rowNameOf(row, tree) : ''
+      if (name) asked.name = name
+    } else if (actionId.startsWith('action-on-view-') || isDeleteAction(actionId)) {
+      const name = findIn(tree, (node) => node['type'] === 'Page' || node['type'] === 'Form'
+        ? plainText(node['title']) || undefined : undefined)
+      if (name) asked.name = name
+    }
+    return asked
+  }
+
+  /** An action id in words, for the rare action with no button on screen: `action-on-row-checkIn` → «Check in». */
+  const actionIdWords = (actionId) => {
+    const words = actionId.replace(/^action-on-(row|view)-/, '').replace(/[_-]+/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').trim().toLowerCase()
+    return words.charAt(0).toUpperCase() + words.slice(1)
+  }
+
+  /** The dialog's texts: { title, message, confirmText, denyText, destructive }. */
+  function confirmationTextsOf(action, asked = {}, lang) {
+    const l = chromeLanguage(lang)
+    const say = (key, vars) => chromeText(key, vars || null, l)
+    const id = String((action && action.id) || '')
+    const isDelete = isDeleteAction(id)
+    const texts = (action && action.confirmationTexts) || {}
+    const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
+    const count = asked.count || 0
+    const message = count > 1 ? say(isDelete ? 'confirmDeleteMany' : 'confirmApplyMany', { count })
+      : asked.name ? say(isDelete ? 'confirmDeleteOne' : 'confirmApplyOne', { name: asked.name })
+        : count === 1 ? say(isDelete ? 'confirmDeleteSelected' : 'confirmApplySelected')
+          : say(isDelete ? 'confirmDeleteMessage' : 'confirmContinue')
+    const verb = pick(asked.label, isDelete ? say('delete') : id ? actionIdWords(id) : say('ok'))
+    const confirmText = pick(texts.confirmationText, verb)
+    const cancel = say('cancel')
+    return {
+      title: pick(texts.title, verb),
+      message: pick(texts.message, message),
+      confirmText,
+      // an action called Cancel cannot be turned down with another Cancel
+      denyText: pick(texts.denialText, confirmText.trim().toLowerCase() === cancel.toLowerCase() ? say('goBack') : cancel),
+      destructive: isDelete || asked.color === 'error',
+    }
   }
 
 
@@ -33950,7 +34679,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // GENERATED by poc/make-expander.mjs from libs/mateu/src/mateu/ui/infra — DO NOT EDIT.
   // http/bundleResolver.ts, expander/expandDefinition.ts, ui/layout/templatePageTypes.ts, ui/humanize.ts, expander/accessKeys.ts, expander/expandComponent.ts, expander/pageHeader.ts, expander/pageTemplates.ts, http/componentCatalogue.ts, ui/renderers/nodeIdStampFlag.ts, ui/actionCatalogue.ts, expander/fieldTypes.ts, i18n/translations.ts
-  // source sha256 43c73e610854ab9b3a228429528f9ff1a2167d0d4d7f22ebc7a28ef844d9601d
+  // source sha256 5c347b39b3effe2c690528605e732d4da2afacffa990abb07a3bdb514abf7159
   // The web renderers' static-bundle resolver + YAML expander, for a static remote (transport.mjs).
   const mateuBundleResolver = (function () {
     'use strict'
@@ -35754,7 +36483,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               if (s && typeof s === 'object') {
                   metadata.switcher = {
                       options: list(s.options).map((o) => ({ value: o.value, label: o.label, description: o.description })),
-                      value: s.value,
+                      // RecordSwitcher.value is a String in Java: a number authored (`value: 501`) travels as "501"
+                      value: s.value === undefined || s.value === null ? s.value : String(s.value),
                       type: s.type === 'context' ? 'context' : 'object',
                       label: s.label,
                       searchable: s.searchable === true,
@@ -43211,6 +43941,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const refusal = formRefusalOf(formSections, host && host.state, draft,
         host && host.tree && host.tree.validations, validation.fields,
         host && host.tree && host.tree.rules)
+      // the broken cells of the grids edited in their rows (core/gridRows.mjs), marked in their cells
+      const rows = rowsRefusalOf(host && host.tree, Object.assign({}, host && host.state, draft), validation.fields)
+      if (rows.missing.length) {
+        refusal.missing = [...refusal.missing, ...rows.missing]
+        refusal.messages = { ...refusal.messages, ...rows.messages }
+      }
       if (refusal.missing.length) return fieldErrorsStop(refusal, false)
       // ONE Save across levels (A2/A5): the loaded islands taking part in it post their own state
       const islands = hostSaveIslandsOf(reg, inputs.island)
@@ -47172,7 +47908,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'installKeys', 'installHover', 'installBpmn', 'installCookieConsent', 'installContextMenus',
     'installChatComponents', 'installCustomComponents', 'installDragAndDrop', 'installAnnouncer', 'installActionOriginTracker', 'installInputPurpose', 'installActionReasons',
     'trackPressedControls', 'installRecordMerges', 'installFactActions', 'installToc', 'installScoreboards', 'installPaymentPickers', 'installRowClickSelectionGuard',
-    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installBulkBars',
+    'installDrawerGuard', 'installAttachmentChips', 'installBannerDismissal', 'installKanbans', 'installTaskCenter', 'installRowSelection', 'installRowsInPlace', 'installBulkBars',
     'installFieldActions', 'installLevelSwitchers',
   ])
 
@@ -47797,6 +48533,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setListingTones,
     // @OnRowSelected on a grid field: row click / shortcut + number (tables.mjs)
     installRowSelection,
+    // a grid edited in its rows: stacking, focus after "+", Enter / Escape (core/gridRows.mjs)
+    installRowsInPlace,
     setRowSelectSink,
     // a grid's / a listing's bulk bar (design/backoffice-components.md §4): shown while rows are checked
     installBulkBars,
@@ -48002,6 +48740,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     pickListingPageSize,
     listingSearchSizeOf,
     quickFilterValueOf,
+    listingEmptyStateOf,
     withQuickFilterEdit,
     filterValuesAfterSmartChange,
     allListingFiltersOf,
@@ -48020,6 +48759,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     rowValueChangeActionOf,
     // a nested list in the row editor (a block's links): a cell's edit and its add/remove/up/down
     rowNestedEditOf,
+    // a grid edited in its rows (core/gridRows.mjs): a cell's edit as the list's new value
+    hostCellEditOf,
     rowNestedOpOf,
     rowStateOf,
     rowFieldsOf,
@@ -48032,8 +48773,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     actionTransportOf,
     overlayTransportOf,
     confirmationOf,
+    rowConfirmationOf,
+    headerConfirmationOf,
     awaitConfirmation,
-    confirmationDefaultsOf,
     rowActionChoiceOf,
     actionMenuChoiceOf,
     listingToolbarOf,
@@ -48212,6 +48954,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    navigatorOpensAt,
     pendingActions,
     // a dropped double press answers this: the chain that asked stops (R-4)
     isDuplicateAnswer,

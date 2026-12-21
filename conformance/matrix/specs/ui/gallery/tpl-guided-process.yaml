@@ -1,0 +1,69 @@
+# matrix-group: Page templates
+# matrix-task: tpl-guided-process-complete
+# Redwood's Guided process (wizard.mdx): a new booking in four STEPS of ONE form — moving between
+# steps keeps what was typed, the toolbar's primary button (Create booking) runs on the last step
+# with every step's fields and validation, Cancel leaves. With no server, Create navigates to the
+# confirmation message page (tpl-message).
+type: Form
+title: Guided process
+subtitle: New booking — four steps from the guest to the payment
+toolbar:
+  - {type: Button, actionId: cancel-new, label: Cancel, actionable: {type: RouteLink, route: tpl-listing}}
+  - {type: Button, label: Create booking, actionId: create, buttonStyle: primary}
+template:
+  type: GuidedProcessPage
+  steps:
+    - id: guest
+      title: Guest
+      description: Who is staying — the lead guest's name and how to reach them
+      content:
+        - type: FormLayout
+          maxColumns: 2
+          content:
+            - {type: FormField, id: firstName, label: First name, required: true, autofocus: true}
+            - {type: FormField, id: lastName, label: Last name, required: true}
+            - {type: FormField, id: email, label: Email, stereotype: email, required: true, placeholder: "guest@example.com"}
+            - {type: FormField, id: phone, label: Phone, placeholder: "+34 600 000 000"}
+            - {type: FormField, id: nationality, label: Nationality, stereotype: combobox, options: [{value: ES, label: Spain}, {value: DE, label: Germany}, {value: SA, label: "المملكة العربية السعودية"}, {value: JP, label: "日本"}, {value: CN, label: "中国"}]}
+    - id: stay
+      title: Stay
+      description: When they arrive and leave, and how many people
+      content:
+        - type: FormLayout
+          maxColumns: 2
+          content:
+            - {type: FormField, id: dates, label: Dates, dataType: dateRange, stereotype: dateRange, required: true}
+            - {type: FormField, id: adults, label: Adults, dataType: integer, initialValue: 2, min: 1, max: 6, stepButtonsVisible: true}
+            - {type: FormField, id: children, label: Children, dataType: integer, initialValue: 0, min: 0, max: 4, stepButtonsVisible: true}
+            - {type: FormField, id: arrivalTime, label: Expected arrival, dataType: time}
+    - id: room
+      title: Room
+      description: The room type, the rate plan and any request
+      content:
+        - type: FormLayout
+          maxColumns: 2
+          content:
+            - type: FormField
+              id: roomType
+              label: Room type
+              stereotype: radio
+              required: true
+              options:
+                - {value: SINGLE, label: Single — €89}
+                - {value: DOUBLE, label: Double — €129}
+                - {value: JUNIOR, label: Junior suite — €189}
+                - {value: SUITE, label: Suite — €320}
+            - {type: FormField, id: ratePlan, label: Rate plan, stereotype: select, options: [{value: FLEX, label: Flexible}, {value: NRF, label: Non-refundable (−12%)}, {value: BB, label: Bed & breakfast}]}
+            - {type: FormField, id: requests, label: Requests, stereotype: textarea, colspan: 2, placeholder: "High floor, crib, late check-out…"}
+    - id: payment
+      title: Payment
+      description: How the stay is guaranteed
+      content:
+        - type: FormLayout
+          maxColumns: 2
+          content:
+            - {type: FormField, id: method, label: Guarantee, stereotype: radio, required: true, options: [{value: CARD, label: Card on file}, {value: TRANSFER, label: Bank transfer}, {value: AGENT, label: Travel agent voucher}]}
+            - {type: FormField, id: deposit, label: Deposit (EUR), dataType: money}
+            - {type: FormField, id: terms, label: The guest accepts the cancellation policy, dataType: bool, stereotype: checkbox, required: true, colspan: 2}
+actions:
+  - {id: create, validationRequired: true, steps: [{type: Navigate, route: tpl-message}]}

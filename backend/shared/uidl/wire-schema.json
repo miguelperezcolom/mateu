@@ -3722,6 +3722,9 @@
         },
         "orientation" : {
           "$ref" : "#/$defs/OrientationDto"
+        },
+        "variant" : {
+          "$ref" : "#/$defs/SplitLayoutVariantDto"
         }
       },
       "required" : [ "type" ]

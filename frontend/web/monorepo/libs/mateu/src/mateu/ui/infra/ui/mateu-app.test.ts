@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import './mateu-app'
-import type { MateuApp } from './mateu-app'
+import { NARROW_SHELL_QUERY, type MateuApp } from './mateu-app'
 import { componentRenderer, ComponentRenderer } from './renderers/ComponentRenderer'
 import { BasicComponentRenderer } from './renderers/BasicComponentRenderer'
 import { AppVariant } from '@mateu/shared/apiClients/dtos/componentmetadata/AppVariant'
@@ -183,5 +183,140 @@ describe('menu-leaf rules', () => {
         el.runMenuRules([{ action: RuleAction.RunJS, value: 'window.__menuRan = true' }] as never)
         expect(w.__menuRan).toBe(true)
         delete w.__menuRan
+    })
+})
+
+describe('MENU_ON_LEFT on a narrow viewport (NARROW_LEFT_MENU)', () => {
+    const left = () => app({
+        variant: AppVariant.MENU_ON_LEFT,
+        menu: [{ label: 'Orders', path: '/orders', destination: { route: '/orders' }, route: '/orders' }],
+    })
+    const shell = (el: MateuApp) => el.shadowRoot!.querySelector('.mateu-left-shell')!
+    const toggle = (el: MateuApp) => el.shadowRoot!.querySelector<HTMLButtonElement>('.mateu-left-menu-toggle')!
+
+    it('the overlay menu starts closed; the toggle opens it with the focus on its first entry', async () => {
+        const el = await mount(left())
+        expect(shell(el).classList.contains('left-menu-open')).toBe(false)
+        expect(toggle(el).getAttribute('aria-expanded')).toBe('false')
+        expect(toggle(el).getAttribute('aria-controls')).toBe('mateu-left-menu')
+        toggle(el).click()
+        await el.updateComplete
+        await el.updateComplete
+        expect(shell(el).classList.contains('left-menu-open')).toBe(true)
+        expect(toggle(el).getAttribute('aria-expanded')).toBe('true')
+        expect(el.shadowRoot!.activeElement?.closest('#mateu-left-menu')).not.toBeNull()
+    })
+
+    it('Escape closes it and gives the focus back to the toggle', async () => {
+        const el = await mount(left())
+        // jsdom applies the stylesheet's wide-viewport rule (the bar is display: none there)
+        el.shadowRoot!.querySelector<HTMLElement>('.mateu-left-menu-bar')!.style.display = 'flex'
+        await el.openLeftMenu()
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+        await el.updateComplete
+        await new Promise(r => setTimeout(r, 0))
+        expect(shell(el).classList.contains('left-menu-open')).toBe(false)
+        expect(el.shadowRoot!.activeElement).toBe(toggle(el))
+    })
+
+    it('a navigation from the menu closes it', async () => {
+        const el = await mount(left())
+        await el.openLeftMenu()
+        el.shadowRoot!.querySelector<HTMLButtonElement>('.left-menu-item')!.click()
+        await el.updateComplete
+        expect(el.leftMenuOpen).toBe(false)
+        expect(shell(el).classList.contains('left-menu-open')).toBe(false)
+    })
+
+    it('the closed menu is hidden under the overlay breakpoint (styles)', () => {
+        const css = (customElements.get('mateu-app') as unknown as { styles: { cssText: string } | { cssText: string }[] }).styles
+        const text = (Array.isArray(css) ? css : [css]).map(s => s.cssText).join('\n')
+        expect(text).toMatch(/@media \(max-width: 800px\), \(max-height: 600px\)[\s\S]*\.mateu-left-shell > \.mateu-app-left-menu \{ display: none;/)
+    })
+})
+
+describe('every side-menu shell on a narrow viewport (NARROW_LEFT_MENU)', () => {
+    let narrow = true
+    let onChange: Array<() => void> = []
+    const original = window.matchMedia
+    beforeEach(() => {
+        narrow = true
+        onChange = []
+        window.matchMedia = ((query: string) => ({
+            media: query,
+            get matches() { return query === NARROW_SHELL_QUERY && narrow },
+            addEventListener: (_: string, listener: () => void) => { onChange.push(listener) },
+            removeEventListener: (_: string, listener: () => void) => { onChange = onChange.filter(l => l !== listener) },
+        })) as never
+    })
+    afterEach(() => { window.matchMedia = original })
+
+    const leaf = { label: 'Orders', path: '/orders', destination: { route: '/orders' }, route: '/orders' }
+    const shellOf = (variant: AppVariant, over = {}) => mount(app({ variant, menu: [leaf], ...over }))
+    const toggle = (el: MateuApp) => el.shadowRoot!.querySelector<HTMLButtonElement>('.mateu-left-menu-toggle')!
+    const menu = (el: MateuApp) => el.shadowRoot!.querySelector<HTMLElement>('#mateu-left-menu')!
+
+    for (const [variant, entry] of [
+        [AppVariant.HAMBURGER_MENU, '.side-nav-link'],
+        [AppVariant.MENU_ON_LEFT, '.left-menu-item'],
+        [AppVariant.RAIL, '.rail-item'],
+    ] as [AppVariant, string][]) {
+        it(`${variant}: starts closed, the toggle opens it, a navigation closes it`, async () => {
+            const el = await shellOf(variant)
+            expect(el.leftMenuOpen).toBe(false)
+            expect(toggle(el).getAttribute('aria-expanded')).toBe('false')
+            expect(toggle(el).getAttribute('aria-controls')).toBe(menu(el).id)
+            toggle(el).click()
+            await el.updateComplete
+            await el.updateComplete
+            expect(toggle(el).getAttribute('aria-expanded')).toBe('true')
+            expect(menu(el).closest('.left-menu-open')).not.toBeNull()
+            menu(el).querySelector<HTMLElement>(entry)!.click()
+            await el.updateComplete
+            expect(menu(el).closest('.left-menu-open')).toBeNull()
+            expect(toggle(el).getAttribute('aria-expanded')).toBe('false')
+        })
+
+        it(`${variant}: the backdrop closes it, and so does the window growing wide`, async () => {
+            const el = await shellOf(variant)
+            await el.openLeftMenu()
+            el.shadowRoot!.querySelector<HTMLElement>('.mateu-left-menu-backdrop')!.click()
+            expect(el.leftMenuOpen).toBe(false)
+            await el.openLeftMenu()
+            narrow = false
+            onChange.forEach(listener => listener())
+            expect(el.leftMenuOpen).toBe(false)
+        })
+    }
+
+    it('HAMBURGER_MENU: the drawer the user folded on a wide viewport is still folded after a phone-width visit', async () => {
+        narrow = false
+        const el = await shellOf(AppVariant.HAMBURGER_MENU)
+        const layout = el.shadowRoot!.querySelector('.m-app-layout')!
+        expect(layout.classList.contains('drawer-open')).toBe(true)
+        toggle(el).click()
+        await el.updateComplete
+        expect(layout.classList.contains('drawer-open')).toBe(false)
+        narrow = true
+        onChange.forEach(listener => listener())
+        await el.openLeftMenu()
+        el.closeLeftMenu()
+        narrow = false
+        onChange.forEach(listener => listener())
+        await el.updateComplete
+        expect(layout.classList.contains('drawer-open')).toBe(false)
+    })
+
+    it('HAMBURGER_MENU: the opened menu gives the focus to an entry, not to its search box', async () => {
+        const el = await shellOf(AppVariant.HAMBURGER_MENU, { totalMenuOptions: 12 })
+        await el.openLeftMenu()
+        expect(el.shadowRoot!.activeElement?.classList.contains('side-nav-link')).toBe(true)
+    })
+
+    it('HAMBURGER_MENU: the drawer is an overlay, hidden until opened, under the breakpoint (styles)', () => {
+        const css = (customElements.get('mateu-app') as unknown as { styles: { cssText: string } | { cssText: string }[] }).styles
+        const text = (Array.isArray(css) ? css : [css]).map(s => s.cssText).join('\n')
+        const media = text.slice(text.indexOf(`@media ${NARROW_SHELL_QUERY}`))
+        expect(media).toMatch(/\.m-app-layout > \.app-body > \.app-drawer,[\s\S]*?\{ display: none; position: fixed;/)
     })
 })

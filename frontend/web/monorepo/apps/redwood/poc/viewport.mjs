@@ -29,3 +29,14 @@ export function watchNarrowViewport(listener, win = typeof window !== 'undefined
   mq.addEventListener('change', onChange)
   return () => mq.removeEventListener('change', onChange)
 }
+
+/**
+ * Whether the shell's navigator is open when the shell loads, and after every crossing of the
+ * breakpoint. Wide: a navigator drawer (HAMBURGER_MENU, MENU_ON_LEFT, RAIL — `chrome.drawer`) is
+ * beside the page, open from the start. Narrow: JET turns it into an overlay over the whole page, so it
+ * starts closed and the hamburger opens it (like the web renderers' side menu, NARROW_LEFT_MENU); the
+ * menu strip a phone folds into it (MENU_ON_TOP / TABS) has no navigator once it is wide.
+ */
+export function navigatorOpensAt(narrow, drawer) {
+  return !narrow && !!drawer
+}

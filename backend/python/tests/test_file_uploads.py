@@ -377,3 +377,33 @@ def test_the_store_gets_a_bare_file_name():
     assert _post(client, ticket, name="..%2F..%2Fcontract.pdf").status_code == 200
     incoming, _ = store.files["f1"]
     assert incoming.name == "contract.pdf"
+
+
+# ── the stored type ─────────────────────────────────────────────────────────────
+def test_a_file_accepted_by_its_extension_is_not_stored_under_the_type_the_client_declares():
+    """``accept=".pdf"`` accepts on the file NAME: the Content-Type of the upload was never checked
+    for such an entry, yet it reached the FileStorage as the file's type — ``a.pdf`` declared as
+    ``text/html`` was stored as text/html, and a store that serves a file under its stored type
+    would serve it as a page of the application's origin (Java's UploadEndpoint.Accept.storedType)."""
+    from mateu_ui.core.uploads import stored_type
+
+    store = MemoryStorage()
+    client, _ = _app(store)
+    form = _form(client)
+    contract = _attributes(form, "contract")["uploadTicket"]  # accept=".pdf,image/*"
+    res = _post(client, contract, data=b"<script>1</script>", name="a.pdf", content_type="text/html")
+    assert res.status_code == 200, res.text
+    assert res.json()["file"]["contentType"] == "application/pdf"
+    assert store.files["f1"][0].content_type == "application/pdf"
+    # accepted by its TYPE: the declared type is the one the field allowed, and it is kept
+    res = _post(client, contract, data=b"x", name="a.bin", content_type="image/png")
+    assert res.json()["file"]["contentType"] == "image/png"
+    # a field that accepts anything declares nothing to hold the client to
+    photos = _attributes(form, "photos")["uploadTicket"]
+    res = _post(client, photos, data=b"x", name="a.png", content_type="text/x-own")
+    assert res.json()["file"]["contentType"] == "text/x-own"
+    # an extension the server knows no type for: bytes, not what the client says they are
+    assert stored_type(".png,.heic", "a.heic", "text/html") == "application/octet-stream"
+    assert stored_type(".png,.heic", "A.PNG", "text/html") == "image/png"
+    assert stored_type(".png,application/pdf", "a.bin", "application/pdf; q=1") == "application/pdf; q=1"
+    assert stored_type("", "a.png", "text/x-own") == "text/x-own"

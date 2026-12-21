@@ -9,7 +9,8 @@ import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, avatarOf, ch
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
-import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf } from './listing.mjs'
+import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf } from './listing.mjs'
+import { editedInRows, rowsInPlaceAtomOf } from './gridRows.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
 import { ganttAtomOf, planningAtomOf } from './boards.mjs'
 import { wizardOf } from './archetypes.mjs'
@@ -1386,6 +1387,12 @@ export function islandContentOf(ctx, opts = {}) {
       // GRID embedded in a form (a list with columns: the Steps/Messages of a
       // process). It is not a crud's listing —that one has its own branch and its search
       // header—, it is one more table of the content.
+      // a grid of few plain columns edited in its rows (the server's inlineEditing): an editor per
+      // cell, a remove button per row, "+" under them; stacked forms where the cells do not fit
+      if (editedInRows(m)) {
+        atom(rowsInPlaceAtomOf(m, state[fieldId], interp), container)
+        return
+      }
       if ((m.columns || []).length) {
         // the field's column groups flattened, the group label prefixing its columns' (leafColumnsOf)
         const leafCols = leafColumnsOf(m.columns, interp)
@@ -1401,11 +1408,12 @@ export function islandContentOf(ctx, opts = {}) {
             const def = { headerText: c.label || c.id, field: c.id }
             if (c.dataType === 'status') def.template = 'cellStatusBadge'
             // an enum is read by its label («In house»): the cell reads <id>__labelCell
-            if (!def.template && labelColumn(c)) def.field = c.id + LABEL_CELL_SUFFIX
+            if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
             return def
           })
         if (rowEditable) {
-          columns.push({ headerText: '', field: '__rowActions', template: 'cellListRowActions', sortable: 'disabled' })
+          // on screen however narrow the page (a phone): past the sideways scroll nobody found Edit
+          columns.push({ headerText: '', field: '__rowActions', template: 'cellListRowActions', sortable: 'disabled', frozenEdge: 'end' })
         }
         // in an editable list, a cell that has no value yet (the line and the total of a
         // just-added room: the server sets them on create) says «—», not a gap
@@ -3137,7 +3145,7 @@ export function subresourceLayoutOf(crud, ctx, page, grid, surfaceKey) {
   if (layout === 'list') return { ...out, cards }
   const row = raw[picked] || null
   const detail = row ? columns.map((c) => {
-    const shown = labelColumn(c) ? valueLabelOf(c, row[c.id]) : row[c.id]
+    const shown = labelColumn(c) || isFreeMap(row[c.id]) ? valueLabelOf(c, row[c.id]) : row[c.id]
     return { label: c.label || c.id, value: shown == null ? '' : String(typeof shown === 'object' ? (shown.value ?? shown.message ?? '') : shown) }
   }) : []
   return { ...out, cards, hasDetail: true, detail, layoutClass: 'mateu-nested-md' }

@@ -57,6 +57,38 @@ class TemplateInterpolatorUrlTest {
   }
 
   @Test
+  void clientStateCannotExtendAConfiguredHost() {
+    // the configured base names a HOST and no path: what follows it without a "/" is still the
+    // authority, so a value there picked the host (".evil.example" survives path encoding whole)
+    Function<String, String> secrets = k -> "HOST".equals(k) ? "https://api.example.com" : null;
+    assertThatThrownBy(
+            () ->
+                TemplateInterpolator.interpolateUrl(
+                    "${secret.HOST}${state.x}", Map.of("x", ".evil.example"), secrets))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                TemplateInterpolator.interpolateUrl(
+                    "${secret.HOST}:${state.port}", Map.of("port", "22"), secrets))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                TemplateInterpolator.interpolateUrl(
+                    "${secret.HOST}.${route.tld}/x", Map.of(), Map.of("tld", "evil"), secrets))
+        .isInstanceOf(IllegalArgumentException.class);
+    // a base that already carries a path keeps taking a value right after it
+    assertThat(url("${secret.BASE}${state.x}", Map.of("x", "-beta"))).endsWith("/v1-beta");
+    assertThat(
+            TemplateInterpolator.interpolateUrl(
+                "${secret.HOST}/people/${state.id}", Map.of("id", 7), secrets))
+        .isEqualTo("https://api.example.com/people/7");
+    assertThat(
+            TemplateInterpolator.interpolateUrl(
+                "${secret.HOST}?q=${state.q}", Map.of("q", "a b"), secrets))
+        .isEqualTo("https://api.example.com?q=a%20b");
+  }
+
+  @Test
   void clientStateCannotChooseTheOrigin() {
     assertThatThrownBy(() -> url("${state.base}/people", Map.of("base", "http://169.254.169.254")))
         .isInstanceOf(IllegalArgumentException.class);

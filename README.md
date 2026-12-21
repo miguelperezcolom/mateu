@@ -1,6 +1,7 @@
 # Mateu
 
 [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/YFb9utDMYK)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/miguelperezcolom/mateu/badge)](https://scorecard.dev/viewer/?uri=github.com/miguelperezcolom/mateu)
 
 Mateu is a way to define **business UIs once, agnostically**:
 
@@ -128,8 +129,8 @@ quickstart: https://mateu.io/java-user-manual/start-here/quickstart/.
 
 ### With an AI assistant
 
-Every generated project and starter ships an `AGENTS.md`. The Mateu plugin adds eight skills for
-Java, C#, Python and YAML screens, scaffolding, running and federation.
+Every generated project and starter ships an `AGENTS.md`. The Mateu plugin adds nine skills for
+Java, C#, Python and YAML screens, scaffolding, running, federation and UX review.
 
 **Claude Code:**
 

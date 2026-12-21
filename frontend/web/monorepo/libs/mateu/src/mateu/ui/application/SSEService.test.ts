@@ -3,6 +3,7 @@
 // than the suite's default node environment.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sseService } from './SSEService.ts'
+import { resetAuthTokenConfig } from '@infra/http/authToken.ts'
 
 /** Drives runAction far enough to reach the fetch, and hands back the init it was called with. */
 async function callAndCaptureInit(route = 'processes'): Promise<RequestInit> {
@@ -30,6 +31,8 @@ describe('SSEService', () => {
     beforeEach(() => {
         localStorage.clear()
         sessionStorage.clear()
+        // a token found in localStorage is moved to memory: start each case without one
+        resetAuthTokenConfig()
     })
 
     afterEach(() => vi.unstubAllGlobals())

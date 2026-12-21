@@ -1,0 +1,59 @@
+# matrix-group: Page templates
+# matrix-task: tpl-dashboard-drill-in
+# Redwood's Dashboard landing page (ux-patterns/dashboard.md): the scoreboard of key metrics in the
+# `kpi` slot (trends up/down/neutral, timeframe, a drill-in on click) over one panel per chart
+# (bar, line, doughnut, a wide one with colSpan, a table panel and a long-text panel).
+type: Form
+title: Dashboard
+subtitle: Hotel Miramar at a glance — occupancy, revenue and arrivals, January 2027
+toolbar:
+  - {type: Button, label: Open reservations, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-listing}}
+template:
+  type: DashboardLandingPage
+  kpi:
+    - {type: MetricCard, title: Occupancy, value: "87", unit: "%", trend: up, trendLabel: "+4 pts vs December", timeframe: Today, actionId: go-reservations}
+    - {type: MetricCard, title: ADR, value: "€142.60", description: Average daily rate, trend: down, trendLabel: "−€3.10", timeframe: This week}
+    - {type: MetricCard, title: RevPAR, value: "€124.06", trend: neutral, trendLabel: Flat, timeframe: This month}
+    - {type: MetricCard, title: Arrivals today, value: "42", description: "6 VIP, 3 late check-ins", actionId: go-reservations}
+    - {type: MetricCard, title: Open complaints, value: "3", description: "oldest: 2 days", trend: down, trendLabel: "−2"}
+content:
+  - type: DashboardPanel
+    title: Occupancy per day
+    subtitle: Rooms sold out of 120, next 14 days
+    colSpan: 2
+    content:
+      type: Chart
+      chartType: bar
+      chartData: {labels: ["1 Jan", "2 Jan", "3 Jan", "4 Jan", "5 Jan", "6 Jan", "7 Jan", "8 Jan", "9 Jan", "10 Jan", "11 Jan", "12 Jan", "13 Jan", "14 Jan"], datasets: [{label: Rooms sold, data: [118, 112, 97, 88, 91, 104, 116, 120, 119, 95, 84, 86, 99, 110]}]}
+  - type: DashboardPanel
+    title: Bookings by channel
+    subtitle: Share of room nights
+    content:
+      type: Chart
+      chartType: doughnut
+      chartData: {labels: [Direct, Booking.com, Expedia, Travel agents, Phone], datasets: [{label: Room nights, data: [38, 31, 14, 11, 6]}]}
+  - type: DashboardPanel
+    title: Revenue
+    subtitle: Thousands of EUR per month, 2026 vs 2025
+    content:
+      type: Chart
+      chartType: line
+      chartData: {labels: [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec], datasets: [{label: "2026", data: [312, 298, 355, 402, 448, 521, 610, 644, 501, 420, 330, 389]}, {label: "2025", data: [290, 281, 330, 371, 430, 498, 590, 630, 470, 401, 318, 360]}]}
+  - type: DashboardPanel
+    title: VIP arrivals
+    subtitle: Today
+    content:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: "Suite 501 — عبد الرحمن الهاشمي (airport transfer at 14:20)"}
+        - {type: Text, text: "Junior suite 303 — 山田 太郎 (anniversary: cake and cava)"}
+        - {type: Text, text: "Room 212 — Brunhilde Donaudampfschifffahrtsgesellschaftskapitänswitwe (late arrival)"}
+  - type: DashboardPanel
+    title: Housekeeping
+    subtitle: Rooms by status
+    content:
+      type: Chart
+      chartType: bar
+      chartData: {labels: [Clean, Dirty, Inspected, Out of order], datasets: [{label: Rooms, data: [71, 28, 17, 4]}]}
+actions:
+  - {id: go-reservations, steps: [{type: Navigate, route: tpl-listing}]}

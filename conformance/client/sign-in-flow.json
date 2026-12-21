@@ -1,5 +1,5 @@
 {
-  "description": "What a WEB client makes of the page's <meta name=\"mateu-auth\"> (the manifest's auth block, see conformance/client/sign-in.json for how a server builds it). `auth` is the block as the meta carries it; the client keeps the providers usable on the web, in declared order (a repeated id keeps its first declaration), drops what it cannot use (an unknown type, an oidc provider without issuer or clientId, a redirect one without url), defaults platforms (oidc: web+mobile+desktop, redirect: web), scopes (openid profile), icon (key; an unknown token is key) and label (the id). A block with no `providers` but `type: oidc` + issuer + clientId is provider `default`. `expected.providers` = [id, type, label, icon] per kept provider, or null when nothing is left (the client then shows nothing and loads as before). `expected.atBoot` is what boot shows for `session` (false = no token and no redirect session): `nothing` (load the app), `provider:<id>` (straight to it) or `chooser`. `afterFailure` is what it shows when the last attempt came back with an error: always the chooser, so a broken IdP never loops. Run by libs/mateu (signInConfig.conformance.test.ts) and Redwood (poc/test-conformance.mjs).",
+  "description": "What a WEB client makes of the page's <meta name=\"mateu-auth\"> (the manifest's auth block, see conformance/client/sign-in.json for how a server builds it). `auth` is the block as the meta carries it; the client keeps the providers usable on the web, in declared order (a repeated id keeps its first declaration), drops what it cannot use (an unknown type, an oidc provider without issuer or clientId, a redirect or bff one without url), defaults platforms (oidc: web+mobile+desktop, redirect: web; bff: always web only, its session being an HttpOnly cookie of the web origin), scopes (openid profile), icon (key; an unknown token is key) and label (the id). A block with no `providers` but `type: oidc` + issuer + clientId is provider `default`. `expected.providers` = [id, type, label, icon] per kept provider, or null when nothing is left (the client then shows nothing and loads as before). `expected.atBoot` is what boot shows for `session` (false = no token and no redirect session): `nothing` (load the app), `provider:<id>` (straight to it) or `chooser`. `afterFailure` is what it shows when the last attempt came back with an error: always the chooser, so a broken IdP never loops. Run by libs/mateu (signInConfig.conformance.test.ts) and Redwood (poc/test-conformance.mjs).",
   "cases": [
     {
       "name": "one oidc provider: straight to it",
@@ -83,6 +83,18 @@
       "auth": {},
       "session": false,
       "expected": {"providers": null, "loginOnStart": null, "atBoot": "nothing", "afterFailure": "nothing"}
+    },
+    {
+      "name": "one bff provider (the server is the OIDC client): straight to it",
+      "auth": {"loginOnStart": true, "providers": [{"id": "sso", "type": "bff", "label": "Company SSO", "icon": "keycloak", "url": "/mateu/auth/bff/sso/login"}]},
+      "session": false,
+      "expected": {"providers": [["sso", "bff", "Company SSO", "keycloak"]], "loginOnStart": true, "atBoot": "provider:sso", "afterFailure": "chooser"}
+    },
+    {
+      "name": "a bff provider without url is dropped; a bff one is web only whatever it declares; a session loads the app",
+      "auth": {"providers": [{"id": "broken", "type": "bff"}, {"id": "sso", "type": "BFF", "url": "/mateu/auth/bff/sso/login", "platforms": ["mobile"]}]},
+      "session": true,
+      "expected": {"providers": [["sso", "bff", "sso", "key"]], "loginOnStart": true, "atBoot": "nothing", "afterFailure": "chooser"}
     }
   ]
 }

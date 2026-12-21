@@ -37,7 +37,8 @@ class GuestRow:
 @title("Guests")
 class GuestsForm:
     reference: str = "R-1"
-    guests: list[GuestRow] = []
+    # a form of their own, by declaration (rows this small are edited in place otherwise)
+    guests: Annotated[list[GuestRow], DetailForm()] = []
     notes: Annotated[str, Multiline()] = ""
 
     def __init__(self):

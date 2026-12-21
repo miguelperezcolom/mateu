@@ -1,4 +1,4 @@
-// Where the Bearer token and the sign-in session live (authStore.mjs): the cookie by default, its
+// Where the Bearer token and the sign-in session live (authStore.mjs): memory by default (3.1), the deprecated cookie's
 // attributes, the fallbacks, the read order and clearing everywhere — the same cases as libs/mateu
 // authToken.cookie.test.ts. Run: node test-auth-store.mjs (npm test runs it).
 import assert from 'node:assert/strict'
@@ -58,9 +58,32 @@ const test = (name, fn) => {
 }
 const jwt = (claims) => 'h.' + Buffer.from(JSON.stringify(claims)).toString('base64url') + '.s'
 
-test('the cookie is the default store, and requests still carry the Authorization header', () => {
+test('memory is the default store: nothing a script could read later; a legacy copy is still read, with one warning', () => {
   const jar = fakeJar()
   configureTokenStore({ jar })
+  assert.equal(tokenStorage(), 'memory')
+  const warned = []
+  const warn = console.warn
+  console.warn = (m) => warned.push(String(m))
+  try {
+    localStorage.setItem(KEY, 'left-by-a-bootstrap')
+    assert.equal(readStoredToken(), 'left-by-a-bootstrap')
+    assert.equal(readStoredToken(), 'left-by-a-bootstrap')
+    assert.equal(warned.length, 1)
+    assert.match(warned[0], /deprecated/)
+    writeStoredToken('fresh')
+    assert.equal(readStoredToken(), 'fresh')
+    assert.equal(storedTokenLocation(), 'memory')
+    assert.equal(jar.cookies.size + localStorage.length + sessionStorage.length, 0)
+    assert.deepEqual(authHeadersOf(), { Authorization: 'Bearer fresh' })
+  } finally {
+    console.warn = warn
+  }
+})
+
+test('the cookie, when chosen (deprecated), still works and requests carry the Authorization header', () => {
+  const jar = fakeJar()
+  configureTokenStore({ jar, storage: 'cookie' })
   assert.equal(tokenStorage(), 'cookie')
   writeStoredToken('abc')
   assert.equal(cookieValueOf(jar.read(), KEY), 'abc')
@@ -72,14 +95,14 @@ test('the cookie is the default store, and requests still carry the Authorizatio
 
 test('Path = the mount, SameSite=Strict, Secure only on https, no Domain, Max-Age from the expiry', () => {
   const jar = fakeJar({ secure: true })
-  configureTokenStore({ jar })
+  configureTokenStore({ jar, storage: 'cookie' })
   setTokenCookiePath('/console/')
   assert.equal(tokenCookiePath(), '/console')
   writeStoredToken('t', { expiresAt: Date.now() + 300000 })
   assert.match(jar.written[0], /^__mateu_auth_token=t; Path=\/console; SameSite=Strict; Secure; Max-Age=(29\d|300)$/)
   assert.ok(!jar.written[0].includes('Domain'))
   const plain = fakeJar()
-  configureTokenStore({ jar: plain })
+  configureTokenStore({ jar: plain, storage: 'cookie' })
   setTokenCookiePath('')
   writeStoredToken('u')
   assert.equal(plain.written[0], '__mateu_auth_token=u; Path=/; SameSite=Strict')
@@ -95,15 +118,15 @@ test('the cookie lives as long as the token (JWT exp when no expiry is given), e
 })
 
 test('too big for a cookie, cookies disabled, or a write that does not read back → sessionStorage', () => {
-  configureTokenStore({ jar: fakeJar() })
+  configureTokenStore({ jar: fakeJar(), storage: 'cookie' })
   const big = 'x'.repeat(TOKEN_COOKIE_MAX_BYTES)
   writeStoredToken(big)
   assert.equal(sessionStorage.getItem(KEY), big)
   assert.equal(readStoredToken(), big)
-  configureTokenStore({ jar: fakeJar({ enabled: false }) })
+  configureTokenStore({ jar: fakeJar({ enabled: false }), storage: 'cookie' })
   writeStoredToken('a')
   assert.equal(sessionStorage.getItem(KEY), 'a')
-  configureTokenStore({ jar: fakeJar({ readsBack: false }) })
+  configureTokenStore({ jar: fakeJar({ readsBack: false }), storage: 'cookie' })
   writeStoredToken('b')
   assert.equal(sessionStorage.getItem(KEY), 'b')
   assert.equal(readStoredToken(), 'b')
@@ -111,7 +134,7 @@ test('too big for a cookie, cookies disabled, or a write that does not read back
 
 test('read order: cookie → the declared storage → sessionStorage → localStorage', () => {
   const jar = fakeJar()
-  configureTokenStore({ jar })
+  configureTokenStore({ jar, storage: 'cookie' })
   localStorage.setItem(KEY, 'local')
   assert.equal(readStoredToken(), 'local')
   sessionStorage.setItem(KEY, 'session')
@@ -124,7 +147,7 @@ test('read order: cookie → the declared storage → sessionStorage → localSt
 
 test('writing removes every other copy; clearing removes it from all places and paths', () => {
   const jar = fakeJar()
-  configureTokenStore({ jar })
+  configureTokenStore({ jar, storage: 'cookie' })
   setTokenCookiePath('/console')
   localStorage.setItem(KEY, 'old')
   sessionStorage.setItem(KEY, 'old')
@@ -155,7 +178,7 @@ test('memory keeps the token out of every store; the encoding round-trips', () =
 
 test('the session record never goes into a cookie: descriptor in localStorage, secrets in sessionStorage', () => {
   const jar = fakeJar()
-  configureTokenStore({ jar })
+  configureTokenStore({ jar, storage: 'cookie' })
   const session = { providerId: 'acme', kind: 'oidc', issuer: 'https://idp', clientId: 'ui', refreshToken: 'r1', idToken: 'i1', expiresAt: 5 }
   writeStoredSession(session)
   assert.ok(!jar.read().includes('r1'))
@@ -175,7 +198,7 @@ test('the session record never goes into a cookie: descriptor in localStorage, s
   assert.equal(localStorage.length + sessionStorage.length, 0)
 })
 
-test('a declared web storage keeps both halves there; memory in memory', () => {
+test('a declared web storage keeps both halves there; memory keeps the secrets in memory', () => {
   configureTokenStore({ jar: fakeJar(), storage: 'sessionStorage' })
   writeStoredSession({ providerId: 'p', kind: 'oidc', refreshToken: 'r' })
   assert.equal(localStorage.length, 0)
@@ -183,7 +206,10 @@ test('a declared web storage keeps both halves there; memory in memory', () => {
   writeStoredSession(null)
   configureTokenStore({ storage: 'memory' })
   writeStoredSession({ providerId: 'p', kind: 'oidc', refreshToken: 'r' })
-  assert.equal(localStorage.length + sessionStorage.length, 0)
+  // only the non-secret descriptor, per tab (it must survive the trip to a redirect/bff login)
+  assert.equal(localStorage.length, 0)
+  assert.equal(sessionStorage.getItem('__mateu_auth_session_secrets'), null)
+  assert.ok(!sessionStorage.getItem('__mateu_auth_session').includes('"r"'))
   assert.equal(readStoredSession().refreshToken, 'r')
 })
 

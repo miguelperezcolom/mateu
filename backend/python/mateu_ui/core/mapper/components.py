@@ -12,6 +12,13 @@ from ..input_purpose import input_purpose
 from ..naming import camelcasize
 
 from mateu_ui.dtos import (
+    AccordionLayoutMetadata,
+    AccordionPanelMetadata,
+    DivMetadata,
+    FormSectionMetadata,
+    NavLinkRecord,
+    PairRecord,
+    FieldActionRecord,
     TabLayoutMetadata,
     TabMetadata,
     Badge,
@@ -445,10 +452,16 @@ class ComponentMapperMixin(MixinBase):
                     spacing=c.spacing,
                     full_width=c.full_width,
                     horizontal_alignment=c.horizontal_alignment,
+                    padding=c.padding,
+                    margin=c.margin,
+                    spacing_variant=c.spacing_variant,
+                    justification=c.justification,
+                    wrap=c.wrap,
+                    flex_grows=list(c.flex_grows) or None,
                 ),
                 c,
             )
-            out.children = [self.map_component(child) for child in c.content]
+            out.children = _with_flex_grows([self.map_component(child) for child in c.content], c.flex_grows)
             return out
         if isinstance(c, fluent.FormLayout):
             out = self._fluent_client(
@@ -458,6 +471,12 @@ class ComponentMapperMixin(MixinBase):
                     expand_columns=c.expand_columns,
                     column_width=c.column_width,
                     labels_aside=c.labels_aside,
+                    expand_fields=c.expand_fields,
+                    responsive_steps=c.responsive_steps,
+                    item_label_width=c.item_label_width,
+                    column_spacing=c.column_spacing,
+                    item_row_spacing=c.item_row_spacing,
+                    item_label_spacing=c.item_label_spacing,
                 ),
                 c,
             )
@@ -465,21 +484,29 @@ class ComponentMapperMixin(MixinBase):
             return out
         if isinstance(c, fluent.HorizontalLayout):
             out = self._fluent_client(
-                HorizontalLayoutMetadata(spacing=c.spacing, wrap=c.wrap, full_width=c.full_width), c
+                HorizontalLayoutMetadata(
+                    spacing=c.spacing, wrap=c.wrap, full_width=c.full_width, padding=c.padding,
+                    margin=c.margin, spacing_variant=c.spacing_variant,
+                    vertical_alignment=c.vertical_alignment, justification=c.justification,
+                    flex_grows=list(c.flex_grows) or None,
+                ), c
             )
-            out.children = [self.map_component(child) for child in c.content]
+            out.children = _with_flex_grows([self.map_component(child) for child in c.content], c.flex_grows)
             return out
         if isinstance(c, fluent.TabLayout):
             return self._fluent_client(
-                TabLayoutMetadata(group_relationship=c.group_relationship, adaptable=c.adaptable),
+                TabLayoutMetadata(group_relationship=c.group_relationship, adaptable=c.adaptable,
+                                  orientation=c.orientation, variant=c.variant),
                 c,
                 [self.map_component(tab) for tab in c.tabs],
             )
         if isinstance(c, fluent.Tab):
             return self._fluent_client(
-                TabMetadata(label=self.T(c.label), active=c.active, shortcut=c.shortcut or None),
+                TabMetadata(label=self.T(c.label), active=c.active, shortcut=c.shortcut or None,
+                            badge=c.badge, lazy=c.lazy),
                 c,
-                [self.map_component(c.content)] if c.content is not None else [],
+                # an empty tab still has its panel (Java's TabMapper: Children.orEmptySlot)
+                [self._slot_or_empty(c.content)],
             )
         if isinstance(c, fluent.FormField):
             return self._fluent_client(
@@ -491,7 +518,7 @@ class ComponentMapperMixin(MixinBase):
                     required=c.required,
                     read_only=c.read_only,
                     initial_value=c.initial_value,
-                    options=[Option(value=str(v), label=l) for v, l in c.options],
+                    options=[_option(o) for o in c.options],
                     placeholder=self.T(c.placeholder) if c.placeholder else c.placeholder,
                     description=self.T(c.description) if c.description else c.description,
                     autofocus=c.autofocus,
@@ -503,6 +530,15 @@ class ComponentMapperMixin(MixinBase):
                     options_source=self._fluent_rest_source(c.options_source),
                     property_row=c.property_row,
                     autocomplete=input_purpose(c.autocomplete, c.stereotype, c.read_only),
+                    colspan=c.colspan if c.colspan > 0 else 1,
+                    step_buttons_visible=c.step_buttons_visible,
+                    style=c.style,
+                    attributes=_fluent_field_attributes(c),
+                    link=NavLinkRecord(href=c.link.href or "", icon=c.link.icon, title=c.link.title,
+                                       target=c.link.target) if c.link is not None else None,
+                    field_actions=[FieldActionRecord(action_id=a.action_id, label=a.label or "", icon=a.icon)
+                                   for a in c.field_actions] or None,
+                    columns=[self.map_component(x) for x in c.columns] or None,
                 ),
                 c,
             )
@@ -780,14 +816,17 @@ class ComponentMapperMixin(MixinBase):
                     zoom=c.zoom,
                     markers=[
                         MapMarkerRecord(
-                            id=m.id,
+                            # a marker with no id gets a stable one from its position (Java's
+                            # MapComponentMapper.markersOf): the renderer keys features by id
+                            id=m.id if m.id and m.id.strip() else f"marker-{i}",
                             latitude=m.latitude,
                             longitude=m.longitude,
                             label=m.label,
                             description=m.description,
                             color=m.color,
                         )
-                        for m in c.markers
+                        for i, m in enumerate(c.markers)
+                        if m is not None
                     ],
                     marker_action_id=c.marker_action_id,
                     tile_url=c.tile_url,
@@ -956,8 +995,10 @@ class ComponentMapperMixin(MixinBase):
                         identifier=col.identifier,
                         width=col.width,
                         auto_width=not col.width,
-                        align=col.align,
+                        align=_column_alignment(col),
                         tones=col.tones,
+                        frozen=getattr(col, "frozen", False),
+                        value_labels=getattr(col, "value_labels", None),
                         priority=col.priority,
                         action_id=col.action_id,
                         **_fluent_column_shape(col),
@@ -1017,7 +1058,8 @@ class ComponentMapperMixin(MixinBase):
             return self._fluent_client(
                 TextMetadata(
                     text=self.T(c.text), container=c.container or "div", size=c.size,
-                    no_margins=c.no_margins,
+                    no_margins=c.no_margins, variants=list(c.variants) or None,
+                    attributes={str(k): str(v) for k, v in c.attributes.items()} if c.attributes else None,
                 ),
                 c,
             )
@@ -1031,7 +1073,9 @@ class ComponentMapperMixin(MixinBase):
             return self._fluent_client(
                 BadgeMetadata(
                     text=c.text, icon_on_left=c.icon_on_left, icon_on_right=c.icon_on_right,
-                    color=c.color, primary=c.primary, small=c.small, pill=c.pill,
+                    # an unset colour is "normal", as Java's Badge.color() answers (and as the
+                    # header badges here already send — the page-suppliers corpus case)
+                    color=c.color or "normal", primary=c.primary, small=c.small, pill=c.pill,
                 ),
                 c,
             )
@@ -1215,7 +1259,8 @@ class ComponentMapperMixin(MixinBase):
                 metadata=ConfirmDialogMetadata(
                     header=self.T(c.header) if c.header else c.header,
                     can_cancel=c.can_cancel, can_reject=c.can_reject, reject_text=c.reject_text,
-                    confirm_text=c.confirm_text if c.confirm_text is not None else "Save",
+                    # a neutral "OK" when none is declared (Java's ConfirmDialogMapper; was "Save")
+                    confirm_text=c.confirm_text if c.confirm_text and c.confirm_text.strip() else "OK",
                     opened_condition=c.opened_condition if c.opened_condition is not None else "true",
                     confirm_action_id=c.confirm_action_id, reject_action_id=c.reject_action_id,
                     cancel_action_id=c.cancel_action_id,
@@ -1234,12 +1279,34 @@ class ComponentMapperMixin(MixinBase):
                 id=_field_id_or(c.id), style=c.style, css_classes=c.css_classes,
             )
         if isinstance(c, fluent.SplitLayout):
+            # both panes always travel, a missing one as an empty Div (Java's SplitLayoutMapper:
+            # Children.orEmptySlot) — the splitter keeps its two sides
             return self._fluent_client(
                 SplitLayoutMetadata(
-                    orientation=c.orientation.value if c.orientation is not None else None,
-                    variant=c.variant.value if c.variant is not None else None,
+                    orientation=getattr(c.orientation, "value", c.orientation),
+                    variant=getattr(c.variant, "value", c.variant),
                     full_width=c.full_width,
-                ), c, [self.map_component(x) for x in (c.master, c.detail) if x is not None])
+                ), c, [self._slot_or_empty(x) for x in (c.master, c.detail)])
+        if isinstance(c, fluent.AccordionLayout):
+            # Java's AccordionLayoutMapper: the panels travel as children, never in metadata
+            return self._fluent_client(
+                AccordionLayoutMetadata(variant=getattr(c.variant, "value", c.variant)), c,
+                [self.map_component(p) for p in c.panels])
+        if isinstance(c, fluent.AccordionPanel):
+            return ClientSideComponent(
+                metadata=AccordionPanelMetadata(label=self.T(c.label), active=c.active, disabled=c.disabled),
+                children=[self._slot_or_empty(c.content)], style=c.style, css_classes=c.css_classes,
+            )
+        if isinstance(c, fluent.FormSection):
+            return ClientSideComponent(
+                metadata=FormSectionMetadata(title=self.T(c.title)), id="fieldId",
+                children=[self.map_component(x) for x in c.content], style=c.style, css_classes=c.css_classes,
+            )
+        if isinstance(c, fluent.Div):
+            return ClientSideComponent(
+                metadata=DivMetadata(content=c.content or None), id="fieldId",
+                children=[self.map_component(x) for x in c.children], style=c.style, css_classes=c.css_classes,
+            )
         if isinstance(c, fluent.Breadcrumbs):
             return ClientSideComponent(
                 metadata=BreadcrumbsMetadata(
@@ -1450,7 +1517,17 @@ class ComponentMapperMixin(MixinBase):
             ),
             switcher=switcher,
             template=page_templates.record_of(c.template, c.title),
+            header=[self.map_component(x) for x in getattr(c, "header", ())],
+            footer=[self.map_component(x) for x in getattr(c, "footer", ())],
+            avatar=self._form_avatar(getattr(c, "avatar", None)),
         )
+
+    def _form_avatar(self, avatar):
+        """The header avatar, drawn 4rem square (Java's FormMapper: addStyle)."""
+        if avatar is None:
+            return None
+        out = self.map_component(avatar)
+        return out.model_copy(update={"style": (out.style or "") + ";width: 4rem;height: 4rem;"})
 
     @staticmethod
     def _fluent_rest_source(source) -> "RestDataSource | None":
@@ -1496,6 +1573,10 @@ class ComponentMapperMixin(MixinBase):
         return ClientSideComponent(
             metadata=meta, id=id_, children=[], style=slot.style, css_classes=slot.css_classes,
         )
+
+    def _slot_or_empty(self, x) -> ClientSideComponent:
+        """A slot that always travels: its component, or an empty Div (Java's Children.orEmptySlot)."""
+        return self.map_component(x) if x is not None else ClientSideComponent(metadata=DivMetadata(), id="fieldId")
 
     def _fluent_client(self, meta, c, children=None) -> ClientSideComponent:
         return ClientSideComponent(
@@ -1576,6 +1657,52 @@ class ComponentMapperMixin(MixinBase):
 
         walk(c)
         return list(dict.fromkeys(out))
+
+
+def _column_alignment(col) -> str | None:
+    """A column's alignment: the declared one, else numbers (and money) at the end and booleans
+    centred (Java's GridColumnMapper.getAlignment)."""
+    if col.align:
+        return col.align
+    if col.data_type in ("integer", "number", "money") or col.stereotype == "money":
+        return "end"
+    if col.data_type == "bool":
+        return "center"
+    return None
+
+
+def _with_flex_grows(children: list, flex_grows) -> list:
+    """Each child's style followed by its ``flex-grow`` (Java's HorizontalLayoutMapper.applyFlowGrows)."""
+    for i, grow in enumerate(flex_grows or ()):
+        if i < len(children):
+            children[i] = children[i].model_copy(
+                update={"style": (children[i].style or "") + f"flex-grow: {grow};"})
+    return children
+
+
+def _option(o) -> Option:
+    """A fluent option — a ``(value, label)`` pair or an :class:`OptionItem` — on the wire. The
+    value keeps its type (Java's OptionDto.value is an Object): a pair's is stringified, as the
+    code API always did."""
+    if isinstance(o, fluent.OptionItem):
+        return Option(
+            value=o.value, label=o.label, description=o.description, image=o.image,
+            image_style=o.image_style, icon=o.icon, children=[_option(x) for x in o.children],
+        )
+    v, label = o
+    return Option(value=str(v), label=label)
+
+
+def _fluent_field_attributes(c) -> list:
+    """A fluent field's attributes as declared and, on a multilingual field, its languages — the
+    declared ones, else the app's (Java's FieldMapper.mapAttributes + MultilingualAttributes)."""
+    from mateu_ui.core import multilingual
+
+    attributes = dict(c.attributes or {})
+    if c.stereotype == "multilingual":
+        declared = [x for x in str(attributes.get("languages") or "").split(",") if x.strip()]
+        attributes["languages"] = ",".join(multilingual.current().resolve(declared))
+    return [PairRecord(key=str(k), value=None if v is None else str(v)) for k, v in attributes.items()]
 
 
 def _field_id_or(component_id: str | None) -> str:
@@ -1848,4 +1975,6 @@ def action_extras(b) -> dict:
         "disabled_reason": getattr(b, "disabled_reason", None),
         "confirm": getattr(b, "confirm", None),
         "separator_before": bool(getattr(b, "separator_before", False)),
+        "icon_on_left": getattr(b, "icon_on_left", None),
+        "icon_on_right": getattr(b, "icon_on_right", None),
     }

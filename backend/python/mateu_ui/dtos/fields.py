@@ -71,7 +71,7 @@ class FormFieldMetadata(Wire):
     #: fields without an external source.
     options_source: "RestDataSource | None" = None
     #: Grid (list-of-rows) fields: one GridColumn per row-type field. None on non-grid fields.
-    columns: "list[GridColumn] | None" = None
+    columns: "list[GridColumn | Any] | None" = None
     #: Grid fields: the row-identity path ("_rowNumber" — rows are identified by position).
     item_id_path: str | None = None
     #: Grid fields: action dispatched when the user selects (clicks) a row, carrying the row as

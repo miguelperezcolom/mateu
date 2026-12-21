@@ -3,6 +3,7 @@
 // capture.mjs against demo/demo-vb :9005) — these are wire CONTRACT tests, not synthetic ones.
 // Regenerate fixtures: start demo/demo-vb (mvn spring-boot:run, :9005) and `node capture.mjs`.
 
+import { resetTokenStore } from './authStore.mjs'
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
 import { ORACLE_CDN, oracleCdnBase, oracleCdnUrl } from './oracleCdn.mjs'
@@ -67,7 +68,7 @@ import {
   listActionOf, listActionRequestOf, rowEditorOf, rowValueChangeActionOf, rowFieldsOf, rowNestedEditOf, rowNestedOpOf, rowStateOf, validateRow, pendingLookupsOf, lookupRequestOf,
   isModalRowEditor, fieldListOf, formSectionsOf, secondaryActionOf, interpolate, ROW_VALIDATING_VERBS,
   wizardStepViewOf, isRichAtom, validationOf, formErrorsOf, formRefusalOf, selectPlaceholder,
-  backToolbarButton, pageToolbarOf, declaredActionOf, actionTransportOf, overlayTransportOf, confirmationOf, confirmationDefaultsOf,
+  backToolbarButton, pageToolbarOf, declaredActionOf, actionTransportOf, overlayTransportOf, confirmationOf,
   awaitConfirmation, answerConfirmation, queryFiltersOf, formLookupsOf, markLookupsLoaded, filtersOf, LOOKUP_LOADED,
   searchableIdsOf, searchableChipsOf, searchPickerOf, pickerSearchStateOf, withContextState, withSearchableIds,
   IDS_PARAM, idsChipLabelOf, splitListingQuery, listingQueryOf, listingUrlOf,
@@ -81,14 +82,15 @@ const fieldIds = (tree) => [...new Set(collectFields(tree).map((f) => f.fieldId)
 let pass = 0
 // the renderer's interface, in English unless a test asks for another language (Node ships navigator.language)
 setChromeLanguage('en')
-const test = (name, fn) => { fn(); console.log(`  ✓ ${name}`); pass++ }
+// a token a test leaves is moved to memory (3.1): every test starts without one
+const test = (name, fn) => { resetTokenStore(); fn(); console.log(`  ✓ ${name}`); pass++ }
 
 // The transport tests are async and REPLACE globalThis.fetch with a double. They have to
 // run in SERIES: launched together, one test's double replaces the previous one's while that one
 // is still in flight, and the first one's retry ends up talking to the second one's double (it happened to me).
 let queue = Promise.resolve()
 const atest = (name, fn) => {
-  queue = queue.then(async () => { await fn(); console.log(`  ✓ ${name}`); pass++ })
+  queue = queue.then(async () => { resetTokenStore(); await fn(); console.log(`  ✓ ${name}`); pass++ })
 }
 
 // 1) Bootstrap: the App configures the shell (menu→navigator) and creates no content context.
@@ -3200,11 +3202,16 @@ test('chat: el cuerpo lleva la ruta de la pantalla (el plano de control elige el
 })
 
 test('chat: el stream presenta el token de la sesión; sin token, sin cabecera', () => {
+  resetTokenStore()
   const original = globalThis.localStorage
   try {
-    globalThis.localStorage = { getItem: (k) => (k === '__mateu_auth_token' ? 'tk' : null) }
+    // a leftover copy is moved to memory and deleted from localStorage (3.1)
+    const left = new Map([['__mateu_auth_token', 'tk']])
+    globalThis.localStorage = { getItem: (k) => left.get(k) ?? null, setItem: (k, v) => left.set(k, v), removeItem: (k) => left.delete(k) }
     assert.deepEqual(authHeadersOf(), { Authorization: 'Bearer tk' })
-    globalThis.localStorage = { getItem: () => null }
+    assert.equal(left.has('__mateu_auth_token'), false)
+    resetTokenStore()
+    globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
     assert.deepEqual(authHeadersOf(), {})
   } finally {
     globalThis.localStorage = original
@@ -3658,6 +3665,7 @@ test('rowedit: la lista modal es EDITABLE — "+" debajo, Editar/Quitar por fila
   assert.equal(grid.addActionId, 'rooms_add')
   assert.ok(!grid.columns.some((c) => c.field === '_select'), 'la columna-botón del wire no se pinta como columna de datos')
   assert.equal(grid.columns[grid.columns.length - 1].template, 'cellListRowActions')
+  assert.equal(grid.columns[grid.columns.length - 1].frozenEdge, 'end', 'the row actions stay on screen on a phone')
   // the list is not a text field of the generic form (an input "Rooms" used to come out under the table)
   assert.ok(!fieldListOf(host.tree, host.state).some((f) => f.fieldId === 'rooms'))
   // a just-added room (no line or total: the server sets them) says «—» in those
@@ -4546,9 +4554,9 @@ test('confirmación: «Activate» pide confirmar con sus textos; los que no decl
   const activate = confirmationOf(host, 'activate')
   assert.equal(activate.title, 'Activate this integration?')
   assert.match(activate.message, /Real-time traffic/)
-  // the action does not declare the buttons: they fall back, each on its own, to the generic ones
-  assert.equal(activate.confirmText, 'Yes')
-  assert.equal(activate.denyText, 'No')
+  // the action does not declare the buttons: each falls back on its own, to the action's verb and Cancel
+  assert.equal(activate.confirmText, 'Activate')
+  assert.equal(activate.denyText, 'Cancel')
   // and it goes to the view, which is the one declaring it
   const routed = actionTransportOf({ ...host, outbound: { serverSideType: 'Crud' } }, 'activate')
   assert.equal(routed.outbound.serverSideType, 'io.mateu.ecdemo1.integrations.ui.pages.IntegrationViewModel')
@@ -4556,23 +4564,19 @@ test('confirmación: «Activate» pide confirmar con sus textos; los que no decl
   assert.equal(confirmationOf(host, 'edit'), null)
   // a wildcard does not hide the exact one, and the exact one with its own texts wins
   const ctx = { tree: { type: 'ServerSide', actions: [{ id: 'action-on-row-*' }, { id: 'action-on-row-seed', confirmationRequired: true, confirmationTexts: { title: 'T', message: 'M', confirmationText: 'Crear', denialText: 'Cancelar' } }] } }
-  assert.deepEqual(confirmationOf(ctx, 'action-on-row-seed'), { title: 'T', message: 'M', confirmText: 'Crear', denyText: 'Cancelar' })
+  assert.deepEqual(confirmationOf(ctx, 'action-on-row-seed'), { title: 'T', message: 'M', confirmText: 'Crear', denyText: 'Cancelar', destructive: false })
   assert.equal(declaredActionOf(ctx, 'action-on-row-other').id, 'action-on-row-*')
   assert.equal(confirmationOf(ctx, 'action-on-row-other'), null)
 })
 
-test('confirmación: los textos genéricos van en el idioma de la interfaz (Sí / No en español)', () => {
+test('confirmación: lo que no declara va en el idioma de la interfaz', () => {
   const host = reduceContexts(empty(), fx('crud-view-integration')).contexts[HOST_ID]
   const es = confirmationOf(host, 'activate', 'es-ES')
-  assert.equal(es.confirmText, 'Sí')
-  assert.equal(es.denyText, 'No')
+  assert.equal(es.denyText, 'Cancelar')
   // what the action declares still wins
   assert.equal(es.title, 'Activate this integration?')
-  assert.deepEqual(confirmationDefaultsOf('es'), { title: 'Un momento, por favor', message: '¿Estás seguro?', confirmText: 'Sí', denyText: 'No' })
-  assert.equal(confirmationDefaultsOf('de-DE').confirmText, 'Ja')
   // a language without translation falls back to English
-  assert.equal(confirmationDefaultsOf('ja-JP').confirmText, 'Yes')
-  assert.equal(confirmationOf(host, 'activate', 'en-GB').confirmText, 'Yes')
+  assert.equal(confirmationOf(host, 'activate', 'ja-JP').denyText, 'Cancel')
 })
 
 atest('confirmación: la chain espera la respuesta; abrir otra da la anterior por denegada', async () => {

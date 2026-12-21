@@ -1,0 +1,356 @@
+{
+  "commands" : [ {
+    "data" : "Menus and buttons",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "commands" : [ {
+          "data" : {
+            "eventName" : "gallery-clicked"
+          },
+          "type" : "DispatchEvent"
+        } ],
+        "id" : "notify"
+      }, {
+        "commands" : [ {
+          "type" : "CloseModal"
+        }, {
+          "data" : {
+            "eventName" : "closed"
+          },
+          "type" : "CloseModal"
+        } ],
+        "id" : "close"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "container" : "div",
+            "text" : "From a partial file",
+            "type" : "Text"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "menu" : [ {
+              "label" : "Data",
+              "path" : "data",
+              "submenus" : [ {
+                "label" : "Grid",
+                "path" : "grid",
+                "route" : "/grid",
+                "visible" : true
+              }, {
+                "separator" : true,
+                "visible" : true
+              }, {
+                "label" : "Tree grid",
+                "path" : "treeGrid",
+                "route" : "/tree-grid",
+                "selected" : true,
+                "visible" : true
+              } ],
+              "visible" : true
+            }, {
+              "disabled" : true,
+              "label" : "A top-level link",
+              "path" : "aTop-levelLink",
+              "route" : "/badge",
+              "visible" : true
+            } ],
+            "type" : "Directory"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "children" : [ {
+                "actionId" : "clicked",
+                "color" : "normal",
+                "label" : "CSV",
+                "type" : "Button"
+              }, {
+                "actionId" : "clicked",
+                "color" : "normal",
+                "label" : "PDF",
+                "type" : "Button"
+              } ],
+              "label" : "Export",
+              "type" : "Button"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "actionId" : "clicked",
+              "buttonStyle" : "primary",
+              "children" : [ {
+                "actionId" : "clicked",
+                "color" : "normal",
+                "label" : "Save as draft",
+                "type" : "Button"
+              } ],
+              "color" : "normal",
+              "label" : "Save",
+              "split" : true,
+              "type" : "Button"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "children" : [ {
+                "actionId" : "clicked",
+                "color" : "normal",
+                "label" : "Invoice",
+                "type" : "Button"
+              }, {
+                "actionId" : "clicked",
+                "color" : "normal",
+                "label" : "Excel",
+                "section" : "Export",
+                "separatorBefore" : true,
+                "type" : "Button"
+              }, {
+                "children" : [ {
+                  "actionId" : "clicked",
+                  "color" : "normal",
+                  "label" : "Labels",
+                  "type" : "Button"
+                } ],
+                "label" : "Print",
+                "type" : "Button"
+              } ],
+              "label" : "More",
+              "type" : "Button"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "actionId" : "today'sArrivals",
+              "color" : "normal",
+              "label" : "Today's arrivals",
+              "route" : "listing",
+              "type" : "Button"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "spacing" : true,
+            "type" : "HorizontalLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "avatars" : [ {
+              "name" : "Ada Lovelace",
+              "type" : "Avatar"
+            }, {
+              "abbreviation" : "AT",
+              "name" : "Alan Turing",
+              "type" : "Avatar"
+            } ],
+            "maxItemsVisible" : 2,
+            "type" : "AvatarGroup"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "columnBorders" : true,
+            "content" : [ {
+              "metadata" : {
+                "autoWidth" : true,
+                "dataType" : "string",
+                "label" : "Name",
+                "stereotype" : "regular",
+                "type" : "GridColumn"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "align" : "end",
+                "dataType" : "integer",
+                "label" : "Qty",
+                "stereotype" : "regular",
+                "type" : "GridColumn",
+                "width" : "5rem"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "align" : "center",
+                "autoWidth" : true,
+                "dataType" : "bool",
+                "label" : "Paid",
+                "stereotype" : "regular",
+                "type" : "GridColumn"
+              },
+              "type" : "ClientSide"
+            } ],
+            "page" : {
+              "content" : [ {
+                "name" : "Apples",
+                "paid" : true,
+                "qty" : 3
+              } ],
+              "totalElements" : 1
+            },
+            "type" : "Grid"
+          },
+          "type" : "ClientSide"
+        }, {
+          "children" : [ {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "integer",
+              "fieldId" : "limits",
+              "label" : "Limits",
+              "step" : 2.0,
+              "stepButtonsVisible" : true,
+              "stereotype" : "regular",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "cssClasses" : "gallery-field",
+            "metadata" : {
+              "colspan" : 1,
+              "cssClasses" : "gallery-field",
+              "dataType" : "string",
+              "fieldId" : "styled",
+              "label" : "Styled",
+              "stereotype" : "regular",
+              "style" : "max-width: 12rem;",
+              "type" : "FormField"
+            },
+            "style" : "max-width: 12rem;",
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "attributes" : [ {
+                "key" : "languages",
+                "value" : "en"
+              } ],
+              "colspan" : 1,
+              "dataType" : "string",
+              "fieldId" : "greeting",
+              "label" : "Greeting",
+              "stereotype" : "multilingual",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "columns" : [ {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Item",
+                  "stereotype" : "regular",
+                  "type" : "GridColumn"
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "align" : "end",
+                  "autoWidth" : true,
+                  "dataType" : "money",
+                  "label" : "Amount",
+                  "stereotype" : "regular",
+                  "type" : "GridColumn"
+                },
+                "type" : "ClientSide"
+              } ],
+              "dataType" : "array",
+              "fieldId" : "lines",
+              "label" : "Lines",
+              "stereotype" : "grid",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "maxColumns" : 100,
+            "type" : "FormLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "attributes" : {
+              "aria-label" : "A native button",
+              "type" : "button"
+            },
+            "content" : "A native button",
+            "name" : "button",
+            "type" : "Element"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "content" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Popover body",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            },
+            "trigger" : "click",
+            "type" : "Popover",
+            "wrapped" : {
+              "metadata" : {
+                "container" : "div",
+                "text" : "Hover me",
+                "type" : "Text"
+              },
+              "type" : "ClientSide"
+            }
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "actionId" : "notify",
+            "color" : "normal",
+            "label" : "Notify",
+            "type" : "Button"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "actionId" : "close",
+            "color" : "normal",
+            "label" : "Close",
+            "type" : "Button"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "switcher" : {
+            "actionId" : "_switchRecord",
+            "label" : "Room",
+            "options" : [ {
+              "label" : "Suite 501",
+              "value" : 501
+            }, {
+              "label" : "Suite 502",
+              "value" : 502
+            } ],
+            "searchable" : false,
+            "type" : "object",
+            "value" : "501"
+          },
+          "title" : "Menus and buttons",
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

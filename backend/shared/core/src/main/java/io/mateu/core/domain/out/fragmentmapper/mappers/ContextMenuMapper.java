@@ -65,10 +65,15 @@ public class ContextMenuMapper {
     // A freshly authored node (e.g. dropped from the visual editor's palette) has no menu yet.
     if (menu == null) return List.of();
     return menu.stream()
+        // a hidden entry (RouteLink/Menu/MethodLink `hidden`) is left out of the menu, as the app
+        // menu leaves it out; it used to be sent as visible: true
+        .filter(option -> option != null && !option.hidden())
         .map(
             option ->
                 MenuOptionDto.builder()
                     .label(option.label())
+                    .icon(blankToNull(option.icon()))
+                    .description(blankToNull(option.description()))
                     .component(
                         option.component() != null
                             ? mapComponentToDto(
@@ -103,6 +108,10 @@ public class ContextMenuMapper {
                     .separator(option instanceof MenuSeparator)
                     .build())
         .toList();
+  }
+
+  private static String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
   }
 
   private static String getPath(Actionable option) {

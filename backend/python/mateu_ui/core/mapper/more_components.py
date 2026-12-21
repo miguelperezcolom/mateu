@@ -85,7 +85,11 @@ class MoreComponentsMapperMixin(MixinBase):
         if isinstance(c, mc.MasterDetailLayout):
             children = [self.map_component(x) for x in (c.master, c.detail) if x is not None]
             orientation = getattr(c.orientation, "value", c.orientation)
-            return _client(MasterDetailLayoutMetadata(orientation=orientation), c.id, children, c)
+            variant = getattr(c.variant, "value", c.variant)
+            return _client(
+                MasterDetailLayoutMetadata(orientation=orientation, variant=variant),
+                c.id, children, c,
+            )
         if isinstance(c, mc.ContextMenu):
             return _client(
                 ContextMenuMetadata(
@@ -202,7 +206,9 @@ class MoreComponentsMapperMixin(MixinBase):
                 # a leaf says what picking it does: a MethodLink its action, a RouteLink its route
                 # (Java's ContextMenuMapper.buildMenu)
                 action_id=e.action_id if _is_leaf(e) else None,
-                route=e.path if _is_leaf(e) and e.action_id is None and e.path is not None else None,
+                route=(e.route if e.route is not None else e.path)
+                if _is_leaf(e) and e.action_id is None
+                else None,
             )
             for e in entries or ()
         ]

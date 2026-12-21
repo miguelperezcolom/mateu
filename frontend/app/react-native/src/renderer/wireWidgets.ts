@@ -5,6 +5,7 @@
  */
 
 import { flattenColumnGroups } from './columnGroups.ts';
+import { isFreeMap, mapCellText } from '../core/mapCellText.ts';
 import { cellText as listingCellText } from './cellText.ts';
 
 type Dict = Record<string, unknown>;
@@ -155,6 +156,7 @@ export function flattenTree(rows: Dict[], depth = 0): { row: Dict; depth: number
 export function gridCellText(value: unknown, column: { dataType?: string; stereotype?: string }): string {
   if (value == null) return '';
   if (typeof value === 'boolean') return value ? '✓' : '';
+  if (isFreeMap(value) && !(column.dataType === 'money' || column.stereotype === 'money')) return mapCellText(value);
   if (typeof value === 'object' && !(column.dataType === 'money' || column.stereotype === 'money')) {
     const o = value as Dict;
     return String(o['text'] ?? o['label'] ?? o['value'] ?? o['name'] ?? '');
@@ -165,6 +167,7 @@ export function gridCellText(value: unknown, column: { dataType?: string; stereo
 export function cellText(row: Dict, colId: string): string {
   const v = row?.[colId];
   if (v == null) return '';
+  if (isFreeMap(v)) return mapCellText(v);
   if (typeof v === 'object') {
     const o = v as Dict;
     return String(o['text'] ?? o['label'] ?? o['value'] ?? o['name'] ?? '');

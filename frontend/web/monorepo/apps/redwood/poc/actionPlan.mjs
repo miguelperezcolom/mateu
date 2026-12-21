@@ -1,6 +1,6 @@
 import {
   HOST_ID, overlayOf, withListingSelection, validationOf, formRefusalOf, listActionRequestOf, ROW_VALIDATING_VERBS,
-  validateRow, rowEditorOf, overlayTransportOf, actionTransportOf, formSectionsOf,
+  validateRow, rowEditorOf, overlayTransportOf, actionTransportOf, formSectionsOf, rowsRefusalOf,
 } from './reduceContexts.mjs'
 import { interpolate } from './core/content.mjs'
 import { withNestedSelection, NESTED_LISTING_PARAM } from './core/listing.mjs'
@@ -58,6 +58,12 @@ export function outboundActionOf(reg, id, inputs = {}) {
     const refusal = formRefusalOf(formSections, host && host.state, draft,
       host && host.tree && host.tree.validations, validation.fields,
       host && host.tree && host.tree.rules)
+    // the broken cells of the grids edited in their rows (core/gridRows.mjs), marked in their cells
+    const rows = rowsRefusalOf(host && host.tree, Object.assign({}, host && host.state, draft), validation.fields)
+    if (rows.missing.length) {
+      refusal.missing = [...refusal.missing, ...rows.missing]
+      refusal.messages = { ...refusal.messages, ...rows.messages }
+    }
     if (refusal.missing.length) return fieldErrorsStop(refusal, false)
     // ONE Save across levels (A2/A5): the loaded islands taking part in it post their own state
     const islands = hostSaveIslandsOf(reg, inputs.island)

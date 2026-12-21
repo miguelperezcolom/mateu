@@ -1,0 +1,88 @@
+# matrix-group: Layouts
+# Scroller: vertical (fixed height) and horizontal (fixed width) scrolling, content shorter than the box, empty, long texts.
+type: Form
+title: Scroller
+content:
+  - {type: Text, text: "Vertical scroller, height 200px, 30 rows", container: h3}
+  - type: Scroller
+    style: "height: 200px; border: 1px solid #ccc;"
+    content:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: Row 01}
+        - {type: Text, text: Row 02}
+        - {type: Text, text: Row 03}
+        - {type: Text, text: Row 04}
+        - {type: Text, text: Row 05}
+        - {type: Text, text: Row 06}
+        - {type: Text, text: Row 07}
+        - {type: Text, text: Row 08}
+        - {type: Text, text: Row 09}
+        - {type: Text, text: Row 10}
+        - {type: Text, text: Row 11}
+        - {type: Text, text: Row 12}
+        - {type: Text, text: Row 13}
+        - {type: Text, text: Row 14}
+        - {type: Text, text: Row 15}
+        - {type: Text, text: Row 16}
+        - {type: Text, text: Row 17}
+        - {type: Text, text: Row 18}
+        - {type: Text, text: Row 19}
+        - {type: Text, text: Row 20}
+        - {type: Text, text: Row 21}
+        - {type: Text, text: Row 22}
+        - {type: Text, text: Row 23}
+        - {type: Text, text: Row 24}
+        - {type: Text, text: Row 25}
+        - {type: Text, text: Row 26}
+        - {type: Text, text: Row 27}
+        - {type: Text, text: Row 28}
+        - {type: Text, text: Row 29}
+        - {type: Text, text: Row 30}
+  - {type: Text, text: "Horizontal scroller, width 20rem, 30 badges", container: h3}
+  - type: Scroller
+    style: "width: 20rem; border: 1px solid #ccc;"
+    content:
+      type: HorizontalLayout
+      content:
+        - {type: Badge, text: Item 01}
+        - {type: Badge, text: Item 02}
+        - {type: Badge, text: Item 03}
+        - {type: Badge, text: Item 04}
+        - {type: Badge, text: Item 05}
+        - {type: Badge, text: Item 06}
+        - {type: Badge, text: Item 07}
+        - {type: Badge, text: Item 08}
+        - {type: Badge, text: Item 09}
+        - {type: Badge, text: Item 10}
+        - {type: Badge, text: Item 11}
+        - {type: Badge, text: Item 12}
+        - {type: Badge, text: Item 13}
+        - {type: Badge, text: Item 14}
+        - {type: Badge, text: Item 15}
+        - {type: Badge, text: Item 16}
+        - {type: Badge, text: Item 17}
+        - {type: Badge, text: Item 18}
+        - {type: Badge, text: Item 19}
+        - {type: Badge, text: Item 20}
+        - {type: Badge, text: Item 21}
+        - {type: Badge, text: Item 22}
+        - {type: Badge, text: Item 23}
+        - {type: Badge, text: Item 24}
+        - {type: Badge, text: Item 25}
+        - {type: Badge, text: Item 26}
+        - {type: Badge, text: Item 27}
+        - {type: Badge, text: Item 28}
+        - {type: Badge, text: Item 29}
+        - {type: Badge, text: Item 30}
+  - {type: Text, text: "Content shorter than the box (no scrollbar expected)", container: h3}
+  - {type: Scroller, style: "height: 120px; border: 1px solid #ccc;", content: {type: Text, text: Just one line}}
+  - {type: Text, text: "No style (scroller with natural size)", container: h3}
+  - {type: Scroller, content: {type: Text, text: An unstyled scroller}}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Scroller, style: "height: 60px; border: 1px dashed #ccc;"}
+  - {type: Text, text: "Long texts (width 14rem, height 6rem)", container: h3}
+  - {type: Scroller, style: "width: 14rem; height: 6rem; border: 1px solid #ccc;", content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}}
+  - {type: Scroller, style: "width: 14rem; height: 6rem; border: 1px solid #ccc;", content: {type: Text, text: "A deliberately long sentence inside a small scroller box that keeps going so the box has to scroll vertically to show all of it, and then some more words to be sure it overflows."}}
+  - {type: Scroller, style: "width: 14rem; height: 6rem; border: 1px solid #ccc;", content: {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار داخل صندوق تمرير صغير"}}
+  - {type: Scroller, style: "width: 14rem; height: 6rem; border: 1px solid #ccc;", content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します这是一个用于测试中文换行的较长句子"}}

@@ -1,0 +1,75 @@
+# matrix-group: Layouts
+# SplitLayout: horizontal/vertical, small/minimal variants, fullWidth, empty sides, long texts, many items, nested split.
+type: Form
+title: Split layout
+content:
+  - {type: Text, text: "Horizontal (default)", container: h3}
+  - type: SplitLayout
+    style: "height: 8rem;"
+    master: {type: Text, text: Navigation / list}
+    detail: {type: Text, text: Detail view}
+  - {type: Text, text: "orientation: vertical", container: h3}
+  - type: SplitLayout
+    orientation: vertical
+    style: "height: 12rem;"
+    master: {type: Text, text: Top content}
+    detail: {type: Text, text: Bottom content}
+  - {type: Text, text: "variant: small", container: h3}
+  - {type: SplitLayout, variant: small, style: "height: 6rem;", master: {type: Text, text: Small master}, detail: {type: Text, text: Small detail}}
+  - {type: Text, text: "variant: minimal + fullWidth", container: h3}
+  - {type: SplitLayout, variant: minimal, fullWidth: true, style: "height: 6rem;", master: {type: Text, text: Minimal master}, detail: {type: Text, text: Minimal detail}}
+  - {type: Text, text: "Nested (horizontal split whose detail is a vertical split)", container: h3}
+  - type: SplitLayout
+    style: "height: 12rem;"
+    master: {type: Text, text: Left}
+    detail:
+      type: SplitLayout
+      orientation: vertical
+      master: {type: Text, text: Right top}
+      detail: {type: Text, text: Right bottom}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: SplitLayout, style: "height: 4rem;", master: {type: Text, text: Master only}}
+  - {type: SplitLayout, style: "height: 4rem;", detail: {type: Text, text: Detail only}}
+  - {type: SplitLayout, style: "height: 4rem;"}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: SplitLayout
+    style: "height: 10rem;"
+    master: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+    detail: {type: Text, text: "A deliberately long sentence in the detail side that must wrap. مرحبا بالعالم، هذا نص عربي طويل. 这是一个用于测试中文换行的较长句子它没有空格。"}
+  - {type: Text, text: "Many items (30 in the master)", container: h3}
+  - type: SplitLayout
+    style: "height: 12rem;"
+    master:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: Item 01}
+        - {type: Text, text: Item 02}
+        - {type: Text, text: Item 03}
+        - {type: Text, text: Item 04}
+        - {type: Text, text: Item 05}
+        - {type: Text, text: Item 06}
+        - {type: Text, text: Item 07}
+        - {type: Text, text: Item 08}
+        - {type: Text, text: Item 09}
+        - {type: Text, text: Item 10}
+        - {type: Text, text: Item 11}
+        - {type: Text, text: Item 12}
+        - {type: Text, text: Item 13}
+        - {type: Text, text: Item 14}
+        - {type: Text, text: Item 15}
+        - {type: Text, text: Item 16}
+        - {type: Text, text: Item 17}
+        - {type: Text, text: Item 18}
+        - {type: Text, text: Item 19}
+        - {type: Text, text: Item 20}
+        - {type: Text, text: Item 21}
+        - {type: Text, text: Item 22}
+        - {type: Text, text: Item 23}
+        - {type: Text, text: Item 24}
+        - {type: Text, text: Item 25}
+        - {type: Text, text: Item 26}
+        - {type: Text, text: Item 27}
+        - {type: Text, text: Item 28}
+        - {type: Text, text: Item 29}
+        - {type: Text, text: Item 30}
+    detail: {type: Text, text: Detail beside a 30-item master}

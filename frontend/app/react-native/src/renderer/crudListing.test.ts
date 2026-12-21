@@ -11,6 +11,8 @@ import {
   spanDisplayOf,
   columnDefsOf,
   emptyMessageOf,
+  emptyStateOf,
+  withoutConditions,
   listRowModel,
   extractListing,
   firstRowAction,
@@ -155,6 +157,25 @@ test('a list row: a primary first column leads with its picture and its caption'
   });
   // only an http(s) / data:image url is a picture
   assert.equal(listRowModel({ name: 'X', image: 'javascript:alert(1)' }, cols, text).leading, undefined);
+});
+
+test('a search with no hits says so and offers to clear it; an empty store says there is nothing', () => {
+  const filters = [{ fieldId: 'status' }, { fieldId: 'in', stereotype: 'dateRange' }, { fieldId: 'hotel', readOnly: true }];
+  const empty = { page: { content: [] } };
+  const of = (state: Record<string, unknown>, locale = 'en', metadata = {}, data: unknown = empty) => emptyStateOf(data, metadata, filters, state, locale);
+  assert.deepEqual(of({}), { message: 'No data', clear: null });
+  assert.deepEqual(of({ searchText: 'zzz' }), { message: 'Nothing matches your search or filters.', clear: 'Clear search and filters' });
+  assert.deepEqual(of({ status: 'OPEN' }, 'es-ES'), { message: 'Nada coincide con la búsqueda o los filtros.', clear: 'Quitar búsqueda y filtros' });
+  assert.equal(of({ in_from: '2026-01-01' }).clear, 'Clear search and filters');
+  // a read-only filter is the listing's scope, not something the user can clear
+  assert.deepEqual(of({ hotel: 'H1', searchText: '', status: [] }), { message: 'No data', clear: null });
+  // the listing's own message wins, and the way out stays
+  assert.deepEqual(of({ searchText: 'zzz' }, 'en', { emptyStateMessage: 'No bookings' }), { message: 'No bookings', clear: 'Clear search and filters' });
+});
+
+test('clearing the conditions keeps the rest of the state', () => {
+  const filters = [{ fieldId: 'status' }, { fieldId: 'in', stereotype: 'dateRange' }, { fieldId: 'hotel', readOnly: true }];
+  assert.deepEqual(withoutConditions(filters, { searchText: 'zzz', status: 'OPEN', in_from: 'a', in_to: 'b', hotel: 'H1', size: 20 }), { hotel: 'H1', size: 20 });
 });
 
 test('an empty listing says what its search answer says (ListingData.emptyStateMessage)', () => {

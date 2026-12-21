@@ -33,7 +33,8 @@ longer, we tell you why and agree a new date.
 
 | Version | Supported |
 |---|---|
-| 3.0.x — the latest 3.0 release | ✅ security fixes, in the next patch release |
+| 3.1.x — the latest 3.1 release | ✅ security fixes, in the next patch release |
+| 3.0.x — the latest 3.0 release | ✅ critical and high severity fixes, until 2027-06-18 |
 | Older 3.0 betas and alphas | ❌ — upgrade to the latest release ([migration guide](https://mateu.io/reference/migrating-from-alpha/)) |
 | 1.x / 2.x | ❌ |
 
@@ -59,3 +60,9 @@ their reasons in [SECURITY-DEPENDENCIES.md](SECURITY-DEPENDENCIES.md).
 
 How to run a Mateu app safely — token verification, CSP, CORS, secrets in REST sources — is in
 [Deploy to production](https://mateu.io/deploy/production-checklist/).
+
+## Secure development lifecycle
+
+How security is handled while Mateu is developed — requirements, the STRIDE threat model, the
+review checklist for security-sensitive pull requests, the checks CI runs and the release
+checklist — is in [Secure development lifecycle](https://mateu.io/reference/secure-development-lifecycle/).
