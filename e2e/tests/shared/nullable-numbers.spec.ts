@@ -35,8 +35,8 @@ test.describe('NullableNumbersForm (/nullable-numbers)', () => {
     await page.goto('/nullable-numbers');
 
     const amount = page.locator('mateu-money-field#price vaadin-text-field input');
-    // written in the Amount's own locale (de-DE unless it says otherwise)
-    await expect(amount).toHaveValue('25,50');
+    // an Amount without a locale of its own is written in the page's (en-US in these specs)
+    await expect(amount).toHaveValue('25.50');
 
     await amount.fill('');
     await amount.blur();
