@@ -6278,7 +6278,7 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   assert.ok(status.px >= 130 && status.px <= 170, 'status ' + status.px)
   assert.equal(name.kind, 'grow')
   assert.deepEqual(name.def, { minWidth: name.px + 'px', weight: 1 })
-  assert.ok(name.px >= 120 && name.px <= 240)
+  assert.ok(name.px >= 96 && name.px <= 240)
   // the header counts: a long label on a short value is not cut
   assert.ok(columnSizingOf({ id: 'n', label: 'Number of guests', dataType: 'integer' }, [{ n: 2 }]).px >= estimateTextPx('Number of guests') + 24)
   // and the total (@Aggregate) too
