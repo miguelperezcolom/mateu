@@ -941,20 +941,41 @@ public class AgentScreenTests
     [Fact]
     public async Task Closing_the_channel_fails_a_waiting_request_at_once()
     {
-        var sessions = Sessions();
+        // it can only end because the channel closed: the answer timeout is far beyond the test's.
+        // No clock is read: how soon the awaiting call resumes is the thread pool's business
+        var sessions = Sessions(timeoutMs: (int)TimeSpan.FromHours(1).TotalMilliseconds);
         var channel = sessions.Open("ui-1", "s3cret", "alice", "/", "vaadin");
         // being signed in as the session's user is not enough: pair it
         sessions.Pair(AgentCaller.From("alice", null), sessions.NewPairingCode("ui-1", "s3cret", "alice"));
         var svc = new McpService(new SyncHandler(new MateuRegistry(typeof(AgentScreenTests).Assembly)) { AgentPush = sessions },
             new System.Text.Json.JsonSerializerOptions()) { Push = sessions, Caller = AgentCaller.From("alice", null) };
-        var watch = System.Diagnostics.Stopwatch.StartNew();
         var call = McpPushTools.DispatchAsync(svc, sessions, "mateu_get_session_screen",
             new JsonObject { ["session"] = channel.Session.Handle });
-        await Task.Delay(50);
+        // the request is registered before the call first yields
+        Assert.Single(channel.Session.Pending);
         sessions.Closed(channel);
-        var refused = await Assert.ThrowsAsync<UserFacingException>(() => call);
+        var refused = await Assert.ThrowsAsync<UserFacingException>(() => call.WaitAsync(TimeSpan.FromMinutes(2)));
         Assert.Equal(AgentSessions.NotConnected(channel.Session.Handle), refused.Message);
-        Assert.True(watch.ElapsedMilliseconds < 2000);
+        Assert.Empty(channel.Session.Pending);
+    }
+
+    [Fact]
+    public void A_request_never_waits_on_a_closed_channel_whichever_came_first()
+    {
+        var sessions = Sessions();
+        var channel = sessions.Open("ui-1", "s3cret", "alice", "/", "vaadin");
+        var session = channel.Session;
+        var (_, answer) = sessions.Ask(session, AgentSessions.DescribeScreenEvent, new JsonObject());
+        Assert.False(answer.IsCompleted);
+        // asked just before the close: failed by the time Closed returns
+        sessions.Closed(channel);
+        Assert.True(answer.IsFaulted);
+        Assert.Equal(AgentSessions.NotConnected(session.Handle), answer.Exception!.InnerException!.Message);
+        // asked just after it: refused, nothing registered
+        var refused = Assert.Throws<UserFacingException>(() =>
+            sessions.Ask(session, AgentSessions.DescribeScreenEvent, new JsonObject()));
+        Assert.Equal(AgentSessions.NotConnected(session.Handle), refused.Message);
+        Assert.Empty(session.Pending);
     }
 
     [Fact]
