@@ -2028,6 +2028,7 @@ Mateu.Uidl.Meter property System.String Label { get;init; }
 Mateu.Uidl.Meter property System.String Unit { get;init; }
 Mateu.Uidl.MetricCard ctor()
 Mateu.Uidl.MetricCard property Mateu.Uidl.MetricTrend? Trend { get;init; }
+Mateu.Uidl.MetricCard property System.Boolean LowerIsBetter { get;init; }
 Mateu.Uidl.MetricCard property System.String ActionId { get;init; }
 Mateu.Uidl.MetricCard property System.String Description { get;init; }
 Mateu.Uidl.MetricCard property System.String Icon { get;init; }

@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { createSyncHandler } from "../src/core/handler.js";
 import { MateuRegistry, typeName } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
-import { CollectionDetail, Text, title, ui } from "../src/index.js";
+import { app, CollectionDetail, menuItem, Text, title, ui } from "../src/index.js";
 
 type Node = [id: string, title: string, children: Node[]];
 
@@ -31,6 +31,12 @@ class Catalogue extends CollectionDetail<Node> {
   }
 }
 
+@ui("/tests/chain-office")
+@app("Chain office")
+class ChainOffice {
+  @menuItem({ label: "Catalogue", view: Catalogue }) catalogue(): void {}
+}
+
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function sync(rq: J): Promise<J> {
@@ -39,6 +45,17 @@ async function sync(rq: J): Promise<J> {
 }
 
 describe("CollectionDetail", () => {
+  test("opened from an app's menu it also carries its rows", async () => {
+    const run = async (rq: J) =>
+      JSON.parse(JSON.stringify(await withRequest({}, () => createSyncHandler(new MateuRegistry([Catalogue, ChainOffice])).handle(rq)))) as J;
+    const [entry] = (await run({ serverSideType: typeName(ChainOffice) }))["fragments"][0]["component"]["metadata"]["menu"] as J[];
+    for (const serverSideType of [entry!["serverSideType"], typeName(ChainOffice)]) {
+      const inc = await run({ serverSideType, route: entry!["route"] });
+      const rows = inc["fragments"][0]["data"]["collection"]["page"]["content"] as J[];
+      expect(rows.map((r) => r["id"])).toEqual(["rooms", "spa"]);
+    }
+  });
+
   test("advertises its four built-in actions", async () => {
     const inc = await sync({});
     const ids = (inc["fragments"][0]["component"]["actions"] as J[]).map((a) => a["id"]);
