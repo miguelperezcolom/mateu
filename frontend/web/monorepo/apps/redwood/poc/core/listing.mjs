@@ -110,6 +110,20 @@ export function collectionListingNodeOf(tree) {
   return findFirst(grid, (n) => n && n.id === COLLECTION_LISTING_ID && n.metadata && n.metadata.type === 'Crud') || null
 }
 
+/** The columns of a flat collection as a LIST ITEM: one column, with the caption as the title's second
+ *  line and the status beside it. As columns of their own the caption was cut off by the collection's
+ *  narrow pane and the badge was out of sight. */
+export function collectionListColumns(columns) {
+  const mdOf = (c) => c.metadata || c
+  const [first, ...rest] = columns
+  if (!first || mdOf(first).dataType === 'status') return columns
+  const caption = rest.find((c) => mdOf(c).id === 'caption')
+  const badge = rest.find((c) => mdOf(c).dataType === 'status')
+  if (!caption && !badge) return columns
+  const primary = { ...mdOf(first), stereotype: 'primary', ...(caption ? { captionPath: mdOf(caption).id } : {}), ...(badge ? { badgeColumn: mdOf(badge) } : {}) }
+  return [first.metadata ? { ...first, metadata: primary } : primary, ...rest.filter((c) => c !== caption && c !== badge)]
+}
+
 /** Where a listing's search answer is: `data.crud` (a listing's search), or — the CollectionDetail
  *  archetype's collection — `data.collection`, which the page itself carries (no search to run). */
 export function listingDataOf(ctx, crudNode) {
@@ -488,6 +502,7 @@ export function listingBaseOf(ctx, opts = {}) {
   // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
   // column header when no column names itself, no views/columns tools, its counter above the rows
   const collection = !declaredTemplateTypeOf(ctx.tree) && collectionListingNodeOf(ctx.tree) === crudNode
+  if (collection && md.gridLayout === 'list') md.columns = collectionListColumns(md.columns)
   const headerless = collection && (md.columns || []).every((col) => !String((col.metadata || col).label || '').trim())
   const page = ((loaded || {}).page) || {}
   // MULTI-LINE ROWS (@Line → GridColumn.line): the line-1 columns are the table's
@@ -1825,6 +1840,10 @@ export function clipCellRows(rows, columns) {
 }
 
 /** The cell of each primary column: {title, caption, leading} (empty if none). */
+const badgeOf = (row, column) => {
+  const badge = statusBadgeRows([row], [column])[0][column.id]
+  return badge && typeof badge === 'object' && badge.message ? { message: badge.message, badgeClass: badge.badgeClass } : null
+}
 export function primaryCellRows(rows, columns) {
   const cols = (columns || []).map((c) => c.metadata || c).filter((c) => c.stereotype === 'primary')
   if (!cols.length) return rows
@@ -1836,6 +1855,7 @@ export function primaryCellRows(rows, columns) {
         title: text(row[c.id]),
         caption: c.captionPath ? text(row[c.captionPath]) : '',
         leading: c.leadingPath ? text(row[c.leadingPath]) : '',
+        ...(c.badgeColumn ? { badge: badgeOf(row, c.badgeColumn) } : {}),
       }
     }
     return out

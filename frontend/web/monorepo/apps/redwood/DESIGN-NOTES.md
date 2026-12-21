@@ -527,13 +527,16 @@ fórmula (`margin: 0 max(24px, calc((100vw - 1536px)/2 + 64px)) 0 auto`, tope 14
 nace exactamente donde acaba el contenido, como en FA); (2) fuera la clase
 `oj-web-applayout-max-width` del wrapper del starter — capaba el área a 1440 y rompía
 cualquier fórmula viewport-relativa. Verificado a 1440/1920/2400; en edgeToEdge el FAB queda
-en el borde derecho de la página. **Regla drawer ⇒ edge-to-edge (2026-07-25)**: con navigator
-persistente a la izquierda (HAMBURGER_MENU) el formato pasa a edge-to-edge AUTOMÁTICAMENTE
-(ambos chains ignoran el pageWidth del wire y fuerzan edgeToEdge en pageStyle y en el
-page-layout del shell): centrar un fixed en el área restante quedaba raro — el drawer ya
-consume el lateral. Los gutters del contenido los siguen poniendo las ramas (12x/6x). El
-anclaje del borde derecho a la caja del shell (párrafo anterior) queda para las variantes
-SIN drawer (tabs/topbar).
+en el borde derecho de la página. **Regla drawer ⇒ edge-to-edge (2026-07-25)**:
+RETIRADA el 2026-12-21. Con el navegador acoplado (HAMBURGER_MENU, RAIL) todas las páginas perdían
+sus márgenes y el `@PageWidth` declarado se ignoraba; la guía de Redwood solo quita los márgenes a
+los lienzos. Ahora la página conserva su ancho (`pageWidthOf` = `resolvedPageWidthOf`, sin mirar el
+drawer) y `pageStyleOf(ctx, { drawerNav })` la centra en el área restante con 24px a cada lado. El
+`page-layout` que se da al shell sigue siendo edgeToEdge con drawer: es lo que coloca el FAB, cuyo
+cálculo ignora el navigator. Quien quiera el aspecto anterior lo declara: `@App(pageWidth =
+EDGE_TO_EDGE)`. Los márgenes exteriores son tokens de app.css (`--mateu-page-gutter`,
+`--mateu-page-outer`: 24px, 96px desde 1584px, ninguno en móvil) y los 48px interiores de cada
+sección ya no se anulan en full width (contenido a 72px del borde a 1440).
 
 **Densidad de tabla (2026-07-25, regla RECTIFICADA por el usuario)**: `oj-table` trae los
 dos formatos Redwood — `display="list"` (aireado) y `display="grid"` (compacto, con rejilla).

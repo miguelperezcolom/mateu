@@ -2927,7 +2927,9 @@ test('CollectionDetail with a LISTING collection: the page listing (list or tree
   assert.equal(pageListingNodeOfForCd(flat.tree).id, 'collection', 'the collection is the page listing, though it sits in the form\'s card')
   const list = listingOfForCd(flat)
   assert.deepEqual(list.rows.map((r) => [r._rowNumber, r.title]), [[0, 'Riu Palace'], [1, 'Riu Plaza'], [2, 'Riu Playa']], 'rows read from data.collection, keyed by position')
-  assert.deepEqual(list.columns.map((c) => c.id), ['title', 'caption', 'badges'])
+  // a LIST ITEM: the caption under the title and the badge beside it, not columns the pane cuts off
+  assert.deepEqual(list.columns.map((c) => [c.id, c.template]), [['title', 'cellPrimary']])
+  assert.ok(list.rows.every((r) => r.title__primary.title === r.title && r.title__primary.caption === r.caption))
   assert.ok(list.navigable, 'a row opens (the listing\'s view)')
   // navigation through a dataset, not a work table: its counter, no header when no column names
   // itself, no views/columns tools

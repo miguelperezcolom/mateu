@@ -8,8 +8,31 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed
+
+- **Redwood pages keep their margins beside a side menu.** In an app with a docked menu
+  (`HAMBURGER_MENU`, `RAIL`) every page went edge to edge and a declared `@PageWidth` was ignored.
+  Pages now keep the width they declare (or their type's), centred in the room the menu leaves, with
+  24px on each side. To keep the old look, ask for it: `@App(pageWidth = PageWidthStyle.EDGE_TO_EDGE)`
+  for the whole app or `@PageWidth(PageWidthStyle.EDGE_TO_EDGE)` on a page (forms get full width).
+- **Redwood full-width pages have the margins of Redwood's page guide:** 24px outside (96px from a
+  1584px window) and 48px inside, so their content starts on the title's line; it touched the edges
+  before. On a phone no page has outer margins and its content is 16px from the edge.
+
 ### Fixed
 
+- **A `CollectionDetail`, `CalendarPage`, `TodoList` or `GeneralOverview` opened from an app's
+  `@Menu` came without its data.** The page was never bound to the request, so a collection said
+  "5 items" over an empty list. All renderers (Java backend).
+- **Redwood, `CollectionDetail`:** its toolbar actions are drawn in the header; each row is a list item
+  (title, caption under it, badge beside it) instead of columns the narrow pane cut off; and a search
+  with no hits no longer raises a script error.
+- **Redwood, `ItemOverview`:** its actions are drawn: the primary one, up to three more, and the rest
+  under *More* (none was visible unless it had an icon). The title, subtitle and first badge are no
+  longer said twice, and the facts line up in two columns.
+- **Redwood:** a record opened from a full-width listing starts on its header's left edge (it was 24px
+  off); an empty state below other content no longer sticks out of the page's card; and the header of
+  an overview or collection page is no longer framed by a second card.
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards

@@ -583,12 +583,12 @@ define([
         || overviewProjection || listingSummary || bridge.templateOwnsHeader(archetypes)
         || (foldoutNow && (foldoutNow.ownsHeader || (!hostEntity2 && !hostToolbarA.length))));
       const showHeaderA = !integratedHeader && !notFoundAfter;
-      const pwAfter = bridge.pageWidthOf({ host: hostAfter, drawerNav: vars.mateuMenuDrawerMode });
+      const pwAfter = bridge.pageWidthOf({ host: hostAfter });
       // the Page's toolbar actions go to the HEADER (the band's primary/secondary); going back
       // is NOT just another action: it is the RDS header's goToParent affordance
       const pageHeader = bridge.pageHeaderOf({
         host: hostAfter, hostEntity: hostEntity2, summary, hostToolbar: hostToolbarA,
-        showHeader: showHeaderA, pageWidth: pwAfter, gopOn: gopOn2, listing: (archetypes.cd || archetypes.dm || archetypes.vars.mateuHs) ? null : listingSummary,
+        showHeader: showHeaderA, pageWidth: pwAfter, gopOn: gopOn2, iopOn: !!itemProjection, listing: (archetypes.cd || archetypes.dm || archetypes.vars.mateuHs) ? null : listingSummary,
       });
       vars.mateuPageHeader = pageHeader.header;
       vars.mateuPageHeaderTranslations = pageHeader.translations;
@@ -606,9 +606,9 @@ define([
       // logic as onMateuNavigate (without recomputing, the previous state's -40px band
       // overlap was carried over to the next screen)
       assign(bridge.pageLayoutOf({
-        host: hostAfter, drawerNav: vars.mateuMenuDrawerMode,
+        host: hostAfter, drawerNav: vars.mateuMenuDrawerMode, iopOn: !!itemProjection, ownsCard: !!(itemProjection || gopOn2 || overviewProjection || archetypes.cd || archetypes.todo),
         bleedingHeader: !!(welcome || overviewProjection || wizardProjection || listingSummary || vars.mateuPageHeader),
-        band: pageHeader.showBand || pageHeader.showListBand,
+        band: (pageHeader.showBand && !itemProjection) || pageHeader.showListBand,
       }).vars);
       // typed edits still in the draft (an overlay opened over them) stay unsaved changes (R-7)
       // (an overlay's MarkAsClean is the overlay's, not the page's: only the page's own actions count)
