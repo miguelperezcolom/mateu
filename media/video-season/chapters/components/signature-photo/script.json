@@ -1,0 +1,175 @@
+{
+  "chapter": "C11",
+  "family": "components",
+  "slug": "signature-photo",
+  "source": "Mateu 3.1.2; demo/demo-explorer /behaviour/forms/capture-and-images",
+  "title": {
+    "en": "Signature and photo capture"
+  },
+  "youtube": {
+    "title": "Mateu components · Signature and photo capture (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Capture fields in Mateu: @Signature is a drawing pad and @PhotoCapture uses the camera (the native one on a phone). Both store a data URI in a String field, so the capture round-trips like any other value, with no upload endpoint.\n\nFilmed on the Mateu Explorer (entry \"Signatures, photos, images & files\"), running Mateu 3.1.2 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nFile uploads: https://mateu.io/java-ui-definition/file-uploads/\nTry it: the Mateu Explorer, Behaviour → Forms → Signatures, photos, images & files (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/capture-and-images, light colour scheme. Confirm is not pressed. Take photo is not pressed: the recording browser has no camera.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Signature and photo capture: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "Sign on the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Signatures and photos.",
+          "Fields that capture instead of uploading: a drawing pad and the camera."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/captureandimages/DeliveryProof.java",
+        "from": 9,
+        "to": 27
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                19,
+                19
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                21,
+                21
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                10,
+                12
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A proof of delivery form, from the Explorer.",
+          "Signature draws on a pad.",
+          "PhotoCapture uses the camera: on a phone, the native one.",
+          "Both store an image as a data URI in the String field, so the capture travels with the rest of the state."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the signature is an empty pad.",
+          "Sign with the mouse, a finger or a pen, and press Accept.",
+          "The signature is kept, with Sign again and Delete.",
+          "The photo field opens the camera with Take photo."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.3,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same capture fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Signature and photo capture: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Signature and photo capture: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Select**, radio buttons and multi-choice",
+  "open.sub": "enum → a choice · List<enum> → a multi-choice",
+  "code.pill": "`enum` · `@Label` · `@UseRadioButtons` · `List<enum>` · `@Stereotype(listBox)`",
+  "single.pill": "`@AutoLayout`: an enum of up to 4 constants → radio buttons",
+  "single.pill2": "6 constants → a select · `@UseRadioButtons` forces radios",
+  "multi.pill": "`List<Extra>` → a multi-choice · `@Stereotype(listBox)`",
+  "where.eyebrow": "Also in C# and Python · no design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Choices · declared as types",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/field-types",
+  "close.explorer": "Explorer · Behaviour → Forms → Choices & enum labels",
+  "thumb.title": "**Select** & choices",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

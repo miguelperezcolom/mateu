@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Signature and photo capture**",
+  "open.sub": "@Signature · @PhotoCapture",
+  "code.pill": "`@Signature` · `@PhotoCapture` on a `String`",
+  "live.pill": "`@Signature String signature;` → a drawing pad",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Signature and photo capture · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/field-types",
+  "close.explorer": "Explorer · Signatures, photos, images & files",
+  "thumb.title": "**Signature and photo capture**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

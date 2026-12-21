@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Board layout**",
+  "open.sub": "BoardLayout · BoardLayoutRow · BoardLayoutItem",
+  "code.pill": "`BoardLayout` → `BoardLayoutRow`s → `BoardLayoutItem`s (`boardCols`)",
+  "live.pill": "`boardCols: 2` → twice the width",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Board layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/board-layout",
+  "close.explorer": "Explorer · Board & dashboard layouts",
+  "thumb.title": "**Board layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}
