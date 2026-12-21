@@ -103,7 +103,7 @@
                         :data-row-ids="[[ $current.data.rowIds ]]" :data-row-labels="[[ $current.data.rowLabels ]]"
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
-                        row-axis.rendered="on" row-axis.max-width="30%"
+                        row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"

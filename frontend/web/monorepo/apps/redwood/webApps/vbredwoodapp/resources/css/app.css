@@ -706,6 +706,14 @@ oj-sp-smart-filter-search .oj-sp-filter-chip-non-applied .oj-sp-filter-chip-non-
   padding-inline-end: var(--oj-core-spacing-2x, 0.5rem);
 }
 
+/* ── The header's Search-or-go button (mateuAskButton) ───────────────────────────────────
+   The magnifier, or the @App(askIcon) brand: an initial, or an image in a white circle. */
+.mateu-ask-mark { display: inline-flex; align-items: center; justify-content: center; }
+.mateu-ask-mark-initial { font-weight: 700; line-height: 1; }
+.mateu-ask-mark-image { box-sizing: border-box; width: 24px; height: 24px; padding: 3px; border-radius: 50%; background: #fff; object-fit: contain; }
+/* a chromeless app has no header: its FAB floats, so the end of the page keeps room for it */
+.mateu-chromeless .oj-sp-simple-ui-shell-content-container { padding-block-end: 96px; }
+
 /* ── The shell's "ask" FAB with the App's brand (@App(askIcon)) ──────────────────────────
    By default it carries the Ask Oracle glyph (oj-ux-ico-oracle-o) and needs nothing from here. With
    an initial or an image, bridge.brandAskFab removes the glyph and puts the brand inside the same
@@ -1600,6 +1608,7 @@ mateu-capture-field { display: block; }
    the viewport to 1x1 to measure it, a squeezed flex row, a very narrow window. The floor keeps
    it drawable (it overflows a narrower container instead); display:none is harmless. */
 oj-gantt.mateu-planning { width: 100%; min-width: 12rem; height: 34rem; }
+@media (max-width: 599px) { oj-gantt.mateu-planning .oj-gantt-row-label { font-size: var(--oj-typography-body-xs-font-size, .75rem); } }
 /* the atom sets the height from its rows (ganttStyle); this is the fallback */
 .mateu-planning-range {
   position: absolute; display: none; pointer-events: none; z-index: 10; box-sizing: border-box;
@@ -2131,9 +2140,12 @@ html[data-mateu-density="compact"] {
 }
 
 /* @Fab: stacked above the shell FAB (72px at 24px from the edge), same column */
-.mateu-fabs { position: fixed; right: 24px; bottom: 108px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
+.mateu-fabs { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
 .mateu-fab { --oj-button-height: 56px; --oj-button-border-radius: 50%; box-shadow: var(--oj-core-box-shadow-md, 0 4px 12px rgba(0,0,0,.2)); border-radius: 50%; }
-@media (max-width: 1023px) { .mateu-fabs { right: 0; bottom: 64px; } }
+@media (max-width: 1023px) { .mateu-fabs { right: 8px; bottom: 16px; } }
+/* over the shell's Ask FAB, which only a chromeless app has */
+body:has(.mateu-chromeless) .mateu-fabs { bottom: 108px; }
+@media (max-width: 1023px) { body:has(.mateu-chromeless) .mateu-fabs { right: 0; bottom: 64px; } }
 
 
 /* ── E2: compare & merge (RecordMerge) — native radios in a table, Redwood tokens ── */
@@ -2177,6 +2189,11 @@ html[data-mateu-density="compact"] {
 .mateu-header-value { display: inline-flex; gap: var(--oj-core-spacing-1x); align-items: baseline; font-size: var(--oj-typography-body-sm-font-size);
   padding: 0 var(--oj-core-spacing-1x); border-radius: var(--oj-core-border-radius-sm); }
 .mateu-header-value-label { opacity: 0.8; }
+/* a phone's header has room for the value alone (its label stays for screen readers and as a tooltip) */
+@media (max-width: 599px) {
+  .mateu-header-value { position: relative; }
+  .mateu-header-value-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .mateu-header-value-changed { animation: mateu-hv-flash 1.5s ease-out; }
 @keyframes mateu-hv-flash { from { background: rgba(255, 255, 255, 0.3); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .mateu-header-value-changed { animation: none; } }
@@ -2671,6 +2688,8 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 /* sections one under another: Spectra closes each with 32px and opens the next with 22px, on top of the
    last field's own 28px — over 80px from a field to the next title */
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.5rem; }
+/* …and after a form, whose last row keeps 28px of its own under the field's help line */
+.mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -3.25rem; }
 /* the working context in the header (shellNav.mjs contextSummaryOf) */
 .mateu-context-text { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 @media (max-width: 1023px) { .mateu-context-text { max-width: 14rem; } }
@@ -3153,3 +3172,15 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 #mateuTable .oj-table-scroller:has(.mateu-col-snap) { scroll-snap-type: x mandatory; }
 #mateuTable.oj-table-multiple-row-selection .oj-table-scroller { scroll-padding-inline-start: 36px; }
 #mateuTable .mateu-col-snap { scroll-snap-align: start; }
+/* quick filters (@MainFilter): every field the same width — a multi-select sized by its (empty) content
+   was a sliver —, two to a row on a phone, where one each
+   would push the rows off the screen (a date, whose label says from or to, keeps the whole row) */
+/* an empty multi-select keeps a chip's room (62px): as tall as the fields beside it (52px) */
+.mateu-quick-filter .oj-select-multi .oj-select-choices { padding-top: 7px; padding-bottom: 1px; }
+.mateu-quick-filters > .mateu-quick-filter.oj-flex-item { width: 13rem; min-width: 0; }
+.mateu-quick-filter > * { width: 100%; max-width: 100%; min-width: 0; }
+@media (max-width: 599px) {
+  .mateu-quick-filters { gap: 0 var(--oj-core-spacing-2x, 0.5rem); }
+  .mateu-quick-filters > .mateu-quick-filter.oj-flex-item { width: calc(50% - 0.25rem); margin-inline-end: 0 !important; }
+  .mateu-quick-filters > .mateu-quick-filter.oj-flex-item:has(oj-input-date, oj-input-date-time) { width: 100%; }
+}

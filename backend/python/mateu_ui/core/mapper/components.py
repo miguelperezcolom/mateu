@@ -564,6 +564,7 @@ class ComponentMapperMixin(MixinBase):
                     trend=c.trend,
                     spark=list(c.spark),
                     action_id=c.action_id,
+                    lower_is_better=True if c.lower_is_better else None,
                 ),
                 c,
             )

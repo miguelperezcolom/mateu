@@ -12,7 +12,9 @@ public record StatDto(
     String delta,
     String trend,
     List<Double> spark,
-    String actionId)
+    String actionId,
+    /** True when a falling value is the good news: the trend swaps its color. Absent otherwise. */
+    Boolean lowerIsBetter)
     implements ComponentMetadataDto {
 
   public StatDto {

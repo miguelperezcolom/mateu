@@ -97,7 +97,7 @@
                       :data-row-ids="[[ $current.data.rowIds ]]" :data-row-labels="[[ $current.data.rowLabels ]]"
                       start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                       major-axis.scale="[[ $current.data.majorScale || 'weeks' ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
-                      row-axis.rendered="on" row-axis.max-width="30%"
+                      row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
                       gridlines.horizontal="visible" gridlines.vertical="visible"
                       selection-mode="single"
                       dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -1863,35 +1863,35 @@
             <div class="oj-flex-item oj-sm-flex-initial oj-sm-margin-4x-end oj-sm-margin-2x-bottom mateu-quick-filter"
               :data-quick-key="[[ $current.data.key ]]">
               <oj-bind-if test="[[ $current.data.quickText ]]">
-                <oj-input-text label-hint="[[ $current.data.caption ]]" label-edge="top"
+                <oj-input-text label-hint="[[ $current.data.caption ]]" label-edge="inside"
                   value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
                   on-value-changed="[[ $listeners.quickFilterChanged ]]"
                   on-keydown="[[ $listeners.quickFilterKeydown ]]"></oj-input-text>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.quickNumber ]]">
-                <oj-input-number label-hint="[[ $current.data.caption ]]" label-edge="top"
+                <oj-input-number label-hint="[[ $current.data.caption ]]" label-edge="inside"
                   value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
                   on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-number>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.quickDate ]]">
-                <oj-input-date label-hint="[[ $current.data.caption ]]" label-edge="top"
+                <oj-input-date label-hint="[[ $current.data.caption ]]" label-edge="inside"
                   value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
                   on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-date>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.quickDateTime ]]">
-                <oj-input-date-time label-hint="[[ $current.data.caption ]]" label-edge="top"
+                <oj-input-date-time label-hint="[[ $current.data.caption ]]" label-edge="inside"
                   value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
                   on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-input-date-time>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.quickSelect ]]">
-                <oj-select-one label-hint="[[ $current.data.caption ]]" label-edge="top"
+                <oj-select-one label-hint="[[ $current.data.caption ]]" label-edge="inside"
                   placeholder="[[ $application.translations.appBundle.selectValue ]]"
                   options="[[ $current.data.options ]]"
                   value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
                   on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-select-one>
               </oj-bind-if>
               <oj-bind-if test="[[ $current.data.quickMulti ]]">
-                <oj-select-many label-hint="[[ $current.data.caption ]]" label-edge="top"
+                <oj-select-many label-hint="[[ $current.data.caption ]]" label-edge="inside"
                   options="[[ $current.data.options ]]"
                   value="[[ $functions.quickFilterValue($application.variables.mateuFilterValues, $current.data) ]]"
                   on-value-changed="[[ $listeners.quickFilterChanged ]]"></oj-select-many>

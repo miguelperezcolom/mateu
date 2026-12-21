@@ -83,6 +83,7 @@ test('header values: painted in the header, labelled, the host shown', () => {
   assert.deepEqual(items.map((i) => i.getAttribute('data-header-value')), ['businessDate', 'shift'])
   assert.equal(items[0].querySelector('.mateu-header-value-label').textContent, 'Business date')
   assert.equal(items[0].querySelector('strong').textContent, '12 Oct 2026')
+  assert.equal(items[0].getAttribute('title'), 'Business date ' + items[0].querySelector('strong').textContent, 'a phone hides the label: the tooltip keeps it')
   assert.equal(items[1].querySelector('.mateu-header-value-label'), null, 'no label, the value alone')
 })
 

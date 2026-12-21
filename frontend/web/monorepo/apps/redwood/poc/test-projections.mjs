@@ -517,6 +517,8 @@ test('the URL of a listing: filters, keyword, page and sort round-trip; paging i
   assert.deepEqual(queryFiltersOf('?q=a+b&bad=%E0%A4%A&=x&size=10'), { q: 'a b', bad: '%E0%A4%A' }, 'a broken escape is kept as it came')
   assert.equal(splitListingQuery({ q: 'alias' }).searchText, 'alias')
   assert.deepEqual(navTargetOf('/r?x=1', '/r?x=1'), { route: '/r', full: '/r?x=1', filters: { x: '1' }, same: true })
+  assert.equal(navTargetOf('?page=1', '/?page=1').same, true, 'the mount\'s own screen, in both spellings')
+  assert.equal(navTargetOf('/', '').same, false, 'at boot nothing is loaded: the home is')
   assert.equal(navTargetOf('/r', '/r?x=1').same, false, 'the same screen with other filters is another navigation')
   assert.equal(listingQueryOf(null, null), '')
   assert.deepEqual(multiValuesOf(' a, ,b '), ['a', 'b'])

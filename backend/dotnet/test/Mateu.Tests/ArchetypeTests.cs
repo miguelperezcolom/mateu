@@ -34,6 +34,17 @@ public class HotelDirectory : CollectionDetail<HotelDirectory.Hotel>
         new EntityHeader { Title = row.Name, Subtitle = row.City };
 }
 
+/// <summary>A queue whose decision acts on the open item.</summary>
+[UI("approvals-queue"), Title("Approvals")]
+public class ApprovalsQueue : HotelDirectory
+{
+    [Toolbar(Selection = Selection.One)]
+    public string Approve() => "Approved";
+
+    [Toolbar]
+    public string Refresh() => "Refreshed";
+}
+
 [UI("catalogue-tree"), Title("Catalogue")]
 public class CatalogueTreeDirectory : CollectionDetail<CatalogueTreeDirectory.Node>
 {
@@ -197,6 +208,20 @@ public class ArchetypeTests
             InitiatorComponentId = "ux_main",
             ComponentState = state ?? [], Parameters = parameters ?? [],
         });
+
+    [Fact]
+    public void An_action_that_needs_a_selection_needs_an_open_item()
+    {
+        var first = Render(Run("approvals-queue", typeof(ApprovalsQueue), null)).Replace("\\u0021", "!");
+        Assert.Contains("\"enabledWhen\":\"!!state._selectedId\"", first);
+        Assert.Contains("\"disabledReason\":\"Select an item\"", first);
+        Assert.Contains("Approved", Render(Run("approvals-queue", typeof(ApprovalsQueue), "approve",
+            new Dictionary<string, object?> { ["_selectedId"] = "h2" })));
+        string refused;
+        try { refused = Render(Run("approvals-queue", typeof(ApprovalsQueue), "approve")); }
+        catch (UserFacingException e) { refused = e.Message; }
+        Assert.Contains("Select an item", refused);
+    }
 
     private static JsonElement Val(string json) => JsonDocument.Parse(json).RootElement;
 

@@ -753,6 +753,10 @@ test('Room Diary: el día bajo el puntero sale de las etiquetas reales del eje (
   const tpl = readFileSync(join(here, 'templates', 'atoms.html'), 'utf8')
   assert.match(tpl, /<oj-gantt class="mateu-planning/)
   assert.match(tpl, /row-axis\.rendered="on"/)
+  // a phone gives the row labels (room · type · status) half the chart: at 30% they read "101 · …"
+  for (const f of ['atoms.html', 'listing-body.html']) {
+    assert.match(readFileSync(join(here, 'templates', f), 'utf8'), /row-axis\.max-width="\[\[ \$application\.variables\.mateuNarrow \? '50%' : '30%' \]\]"/, f)
+  }
   const page = JSON.parse(webApp('flows/main/pages/main-start-page.json'))
   for (const l of ['planningMoved', 'planningResized', 'planningDblClick']) assert.ok(page.eventListeners[l], l)
   assert.ok(page.imports.components['oj-gantt'])
@@ -1296,6 +1300,9 @@ test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y
   // the gutter after each column is the wire's gap (a zoned row of property lists: 2rem), 2x when none
   assert.ok(gridColClasses('34fr 22fr 22fr 22fr', [], 4, '2rem').every((c) => c.includes('oj-sm-padding-8x-end')))
   assert.ok(gridColClasses('64fr 36fr', [], 2).every((c) => c.includes('oj-sm-padding-2x-end')))
+  // the regions of a slot template (@Aside: the form and its cost summary) keep 24px between them, side by side
+  assert.ok(gridColClasses('1fr 20rem', [], 2, null, true).every((c) => c.includes('oj-md-padding-6x-end') && !c.includes('oj-sm-padding')))
+  assert.ok(gridColClasses('1fr 20rem', [], 2, '2rem', true).every((c) => c.includes('oj-sm-padding-8x-end')))
   assert.ok(gridColClasses('64fr 36fr', [], 2, 'var(--x)').every((c) => c.includes('oj-sm-padding-2x-end')))
   assert.match(panelColClass(2, 3), /oj-md-8/)
 })

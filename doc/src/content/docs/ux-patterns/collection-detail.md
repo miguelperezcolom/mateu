@@ -85,6 +85,7 @@ The list column's width comes from `listWidth()` (default `24rem`); the detail t
 |---|---|---|---|
 | Title, subtitle | `@Title`, `@Subtitle` | ✅ | |
 | Page actions (e.g. *Create*) | `@Toolbar` methods on the class | ✅ | in the page header, not over the list |
+| Actions on the open item (e.g. *Approve*) | `@Toolbar(selection = ActionSelection.ONE)` | ✅ | disabled until an item is open |
 | Search | built in, debounced 400 ms | 🟡 | a plain text box, not Redwood's smart filter bar; no filter chips |
 | Item title / secondary text / badges | `titleOf`, `captionOf`, `badgesOf` (`Chip`) | ✅ | the listing's row |
 | Hierarchy (a tree) | `childrenOf`, `selectable`, `matches` | ✅ | the listing's tree layout |
@@ -92,7 +93,7 @@ The list column's width comes from `listWidth()` (default `24rem`); the detail t
 | List width | `listWidth()` | 🟡 | Redwood uses its template's column (5/12 large, 3/12 extra large) |
 | Detail | `detail(Row, rq)` — any component | ✅ | |
 | Empty detail | `emptyDetail()` | ✅ | |
-| Selection | single, kept in page state | 🟡 | not in the URL: a reload clears it |
+| Selection | single, kept in the URL (`?item=<id>`) | ✅ | Back and Forward move between the items picked |
 | Multi-selection, list toolbar, avatar per item | — | ❌ | |
 | Inline editing of the detail | return an editable embedded view from `detail()` | 🟡 | composition, not built in |
 | Create through a drawer | a `@Toolbar` action returning a `Drawer` | 🟡 | composition; the button sits in the header |
@@ -162,6 +163,21 @@ The search box filters as the user types (debounced 400 ms — the archetype dec
 trigger itself, no annotation needed). The detail pane can be any component tree; when the detail
 needs its own actions or lifecycle (the *inline editing* variation), return an embedded routed view
 — an island with its own server-side component — instead of a plain card.
+
+**An action on the open item** says so with `selection`: the button is disabled, with the reason
+"Select an item", until an item is open, and the server refuses the call too.
+
+```java
+@Toolbar(selection = ActionSelection.ONE)
+public Message approve(HttpRequest rq) { … }   // disabled while nothing is open
+
+@Toolbar
+public Drawer create(HttpRequest rq) { … }     // always available
+```
+
+`ONE` and `MANY` mean the same here (one item is open at a time); `NONE` enables the button only while
+nothing is open. Without `selection` the button is always enabled: Mateu cannot know that an action
+needs an item. The same in .NET, Python and TypeScript.
 
 **The selection is in the URL.** Picking an item writes it to the address bar as `?item=<id>`
 (`CollectionDetail.URL_PARAMETER`), one history entry per pick: a reload or a shared link opens that

@@ -69,7 +69,7 @@ final class PageButtonsBuilder {
       }
       var compiled =
           io.mateu.core.domain.ActionEnablement.compile(
-              d.selection(), d.enabledWhen(), d.disabledReason(), httpRequest);
+              element, d.selection(), d.enabledWhen(), d.disabledReason(), httpRequest);
       return new Enablement(
           d.section(),
           compiled.enabledWhen(),

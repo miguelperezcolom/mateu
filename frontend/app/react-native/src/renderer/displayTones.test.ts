@@ -27,6 +27,7 @@ test('the badge palette: named colors, error and danger alike, unknown/absent �
 test('a stat trend: up by default, down red, flat faint with an arrow', () => {
   assert.deepEqual(statTrend(undefined), { color: theme.success, glyph: '▲' });
   assert.deepEqual(statTrend('down'), { color: theme.danger, glyph: '▼' });
+  assert.deepEqual([statTrend('down', true), statTrend('up', true)], [{ color: theme.success, glyph: '▼' }, { color: theme.danger, glyph: '▲' }], 'better when it falls');
   assert.deepEqual(statTrend('flat'), { color: theme.faint, glyph: '→' });
   // an unknown trend is colored like "up" but has the neutral arrow
   assert.deepEqual(statTrend('sideways'), { color: theme.success, glyph: '→' });

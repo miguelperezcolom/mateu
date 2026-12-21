@@ -8,4 +8,6 @@ export default interface Stat extends ComponentMetadata {
     trend?: string
     spark?: number[]
     actionId?: string
+    /** A falling value is the good news: the trend swaps its color. */
+    lowerIsBetter?: boolean
 }

@@ -79,7 +79,10 @@ public record FormFieldDto(
         boolean propertyCell,
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-        List<ButtonDto> bulkActions)
+        List<ButtonDto> bulkActions,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean foldsToChip)
     implements ComponentMetadataDto {
 
   public FormFieldDto {

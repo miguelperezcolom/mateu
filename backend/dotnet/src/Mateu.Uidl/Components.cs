@@ -505,6 +505,10 @@ public sealed record Stat : ComponentBase
     public string? Trend { get; init; }
     public IReadOnlyList<double> Spark { get; init; } = [];
     public string? ActionId { get; init; }
+    /// <summary>For a metric that is good when it falls (overdue invoices, incidents): the trend keeps
+    /// its arrow and swaps its color. Experimental (since 3.3), like Java's
+    /// <c>Stat.lowerIsBetter</c>.</summary>
+    public bool LowerIsBetter { get; init; }
 }
 
 /// <summary>One event on a <see cref="Calendar"/>: a title on a Date — through EndDate (inclusive)

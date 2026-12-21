@@ -10,12 +10,24 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Added
 
-- **`MetricCard.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
+- **`MetricCard.lowerIsBetter` and `Stat.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
   metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
   colour. In every backend and renderer.
+- **`@MainFilter(foldsToChip = true)`** (experimental, opt-in; .NET `FoldsToChip`, Python
+  `folds_to_chip`, TypeScript `foldsToChip`): a quick filter is a field until a search applies it, then a
+  removable chip, so the results start higher. Redwood; the other renderers keep the field.
+- **`selection` on the actions of a `CollectionDetail`** means the open item:
+  `@Toolbar(selection = ActionSelection.ONE)` keeps *Approve* disabled ("Select an item") until one is
+  open, and the server refuses the call. Every backend. It used to compare with a row selection these
+  pages do not have, so such a button could never be enabled.
 
 ### Changed
 
+- **Redwood's search button moved to the header.** "Search or go" (`@App(askLabel, askIcon)`) was a
+  round button floating over every page, on top of the last row or the page's actions. It is now an
+  icon button in the header; the shortcut is the same. An app without a header keeps the floating
+  button, with room reserved under the content. On a phone the header's values (`@AppContext` and the
+  like) show their value without the label, which screen readers still hear.
 - **Redwood pages keep their margins beside a side menu.** In an app with a docked menu
   (`HAMBURGER_MENU`, `RAIL`) every page went edge to edge and a declared `@PageWidth` was ignored.
   Pages now keep the width they declare (or their type's), centred in the room the menu leaves, with
@@ -64,6 +76,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Redwood:** a record opened from a full-width listing starts on its header's left edge (it was 24px
   off); an empty state below other content no longer sticks out of the page's card; and the header of
   an overview or collection page is no longer framed by a second card.
+- **Back and Forward (Redwood).** Back from a record opened by its row changed the URL and left the
+  record on screen; the same happened between a record's tabs, and with the pages and searches of a
+  listing that is the app's first page. Picking an item in a `CollectionDetail` or `GeneralOverview` never
+  reached the URL, so Back left the page. A listing gets its scroll back every time, not only the first.
+- **Back to the first page of a listing (Vaadin, Aura):** page 2, a record, Back, Back stayed on
+  page 2 and lost the first page from the history.
+- **The scroll of a listing on Back** is kept every time, in every web renderer; after a Forward it
+  was lost.
+- **Redwood quick filters (`@MainFilter`) were not drawn at all:** their fields raised a script error.
+- **Redwood, a `PlanningBoard` on a phone:** row labels are no longer cut.
+- **Redwood forms:** the gap before the section that follows a form was twice the usual one, and the
+  text of an aside column touched the field beside it.
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards

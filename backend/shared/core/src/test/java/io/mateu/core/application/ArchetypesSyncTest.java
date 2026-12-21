@@ -473,6 +473,7 @@ class ArchetypesSyncTest {
           Stat.builder()
               .id("mrr")
               .label("MRR")
+              .lowerIsBetter(true)
               .value("48.2")
               .unit("k€")
               .delta("+7.4%")
@@ -1746,6 +1747,7 @@ class ArchetypesSyncTest {
     assertThat(m.spark()).hasSize(7);
     assertThat(m.spark().get(0)).isEqualTo(30.0);
     assertThat(m.actionId()).isEqualTo("openMrr");
+    assertThat(m.lowerIsBetter()).isTrue();
   }
 
   @Test
@@ -1865,6 +1867,7 @@ class ArchetypesSyncTest {
     var kpi = (StatDto) findFirst(increment, StatDto.class).metadata();
     assertThat(kpi.label()).isEqualTo("Open tickets");
     assertThat(kpi.value()).isEqualTo("17");
+    assertThat(kpi.lowerIsBetter()).isNull();
     var progress = (ProgressBarDto) findFirst(increment, ProgressBarDto.class).metadata();
     assertThat(progress.min()).isEqualTo(0);
     assertThat(progress.max()).isEqualTo(100);

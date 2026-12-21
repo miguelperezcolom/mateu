@@ -647,7 +647,7 @@ export class Mapper {
         shortcut: (m.markers["shortcut"] as string) ?? ((m.markers["action"] as Json | undefined)?.["shortcut"] as string),
         buttonStyle: style && style !== "none" ? style : undefined,
         disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
-        ...lookMembers(lookOf(m.markers)),
+        ...lookMembers(lookOf(m.markers), m.owner),
       }),
     );
   }
@@ -1443,7 +1443,7 @@ export class Mapper {
       buttonStyle: impliedButtonStyle(actionId),
       shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
       disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
-      ...lookMembers(lookOf(m.markers)),
+      ...lookMembers(lookOf(m.markers), m.owner),
     };
   }
 
@@ -1461,7 +1461,7 @@ export class Mapper {
       separatorBefore: look["separatorBefore"] || undefined,
       shortcut: (m.markers["shortcut"] as string) ?? (m.markers["action"] as Json | undefined)?.["shortcut"],
       disabled: !this.authorized(m.markers["disabledUnless"] as AccessGate) || undefined,
-      ...lookMembers(lookOf(m.markers)),
+      ...lookMembers(lookOf(m.markers), m.owner),
     };
   }
 

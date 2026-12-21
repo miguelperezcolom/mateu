@@ -91,6 +91,59 @@ test.describe('ux tasks (any renderer)', () => {
     await expect.poll(() => page.url(), { timeout: 15000 }).toBe(urlBefore);
   });
 
+  test('Back and Forward change the content with the URL: list, record, edit', async ({ page }) => {
+    // found on Redwood: a record opened by its row changed the URL and, on Back, only the URL came back
+    test.setTimeout(90000);
+    await open(page, '/full-crud');
+    const listUrl = page.url();
+    const row = (title: string) => page.getByText(title, { exact: true }).first();
+    const edit = page.getByRole('button', { name: /^Edit$/ }).filter({ visible: true }).first();
+    const save = page.getByRole('button', { name: /^Save$/ }).filter({ visible: true }).first();
+    await row('Task Beta').click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
+    await expect(edit).toBeVisible({ timeout: 15000 });
+    const recordUrl = page.url();
+    await edit.click();
+    await expect(save).toBeVisible({ timeout: 15000 });
+    const editIsAPage = page.url() !== recordUrl;
+    if (editIsAPage) {
+      await page.goBack();
+      await expect(edit).toBeVisible({ timeout: 15000 });
+      expect(page.url()).toBe(recordUrl);
+    }
+    await page.goBack();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toBe(listUrl);
+    await expect(row('Task Alpha')).toBeVisible({ timeout: 15000 });
+    await expect(edit).toHaveCount(0);
+    await page.goForward();
+    await expect(edit).toBeVisible({ timeout: 15000 });
+    expect(page.url()).toBe(recordUrl);
+    await page.goBack();
+    await expect(row('Task Alpha')).toBeVisible({ timeout: 15000 });
+  });
+
+  test('Back and Forward walk the pages of a listing that is the whole app', async ({ page }) => {
+    test.setTimeout(90000);
+    // UI5 lists grow ("Show more"): there is no page to go back to
+    test.skip(rendererOf(test.info()).id === 'ui5', 'a growing list has no pages');
+    await open(page, '/sideways');
+    const item = (n: string) => page.getByText(`Sideways item ${n}`, { exact: true }).first();
+    await expect(item('01')).toBeVisible({ timeout: 15000 });
+    const listUrl = page.url();
+    await page.getByRole('button', { name: /next page|^2$|page 2/i }).filter({ visible: true }).first().click();
+    await expect(item('12')).toBeVisible({ timeout: 15000 });
+    await expect.poll(() => page.url(), { timeout: 15000 }).toContain('page=1');
+    // a record of page 2, and back: page 2, not the first one
+    await item('12').click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toContain('page=1');
+    await page.goBack();
+    await expect(item('12')).toBeVisible({ timeout: 15000 });
+    await expect(item('01')).toHaveCount(0);
+    await page.goBack();
+    await expect(item('01')).toBeVisible({ timeout: 15000 });
+    expect(page.url()).toBe(listUrl);
+  });
+
   test('a two-level menu: the hamburger picks a section, the second-level band reaches its entries', async ({ page }) => {
     // chrome parity: every renderer draws the second level of an @App(HAMBURGER_SECTIONS) menu
     // (Primer was found without it, 2026-12-04)
@@ -249,6 +302,28 @@ test.describe('ux tasks (any renderer)', () => {
     await button(page, 'Save').click();
     await expect(button(page, 'Apply rate')).toBeVisible({ timeout: 15000 });
     await expect(field(page, 'Season')).toBeFocused({ timeout: 10000 });
+  });
+
+  test('the tabs of a record are places: Back and Forward open the tab the URL names', async ({ page }) => {
+    test.setTimeout(90000);
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+      .or(page.getByRole('link', { name, exact: true }))
+      .or(page.getByRole('button', { name, exact: true }))
+      .first();
+    const applyRate = button(page, 'Apply rate').filter({ visible: true });
+    await open(page, '/backoffice/hotel/42/conditions/prices');
+    await expect(applyRate).toHaveCount(1, { timeout: 15000 });
+    const prices = page.url();
+    await tab('General').click();
+    await expect(applyRate).toHaveCount(0, { timeout: 15000 });
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(prices);
+    const general = page.url();
+    await page.goBack();
+    await expect(applyRate).toHaveCount(1, { timeout: 15000 });
+    expect(page.url()).toBe(prices);
+    await page.goForward();
+    await expect(applyRate).toHaveCount(0, { timeout: 15000 });
+    expect(page.url()).toBe(general);
   });
 
   test('a deep record: edit a level, an island and a bound dialog, then one Save keeps them all', async ({ page }) => {

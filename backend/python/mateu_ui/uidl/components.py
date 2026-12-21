@@ -1139,6 +1139,9 @@ class Stat(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    # For a metric that is good when it falls (overdue invoices, incidents): the trend keeps its
+    # arrow and swaps its color. Experimental (3.3), like Java's Stat.lowerIsBetter.
+    lower_is_better: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, "spark", tuple(self.spark))

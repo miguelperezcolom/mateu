@@ -603,7 +603,10 @@ class ContentSlot:
 @dataclass(frozen=True)
 class MainFilter:
     """On a field of a listing's filters class (or a Crud entity): the filter the smart search bar
-    shows first, prominently (Java's ``@MainFilter``)."""
+    shows first, prominently (Java's ``@MainFilter``). ``folds_to_chip``: the field is there before
+    a search and becomes a chip once a search applied it (drawn by the Redwood renderer)."""
+
+    folds_to_chip: bool = False
 
 
 @dataclass(frozen=True)

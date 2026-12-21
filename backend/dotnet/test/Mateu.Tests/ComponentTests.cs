@@ -79,7 +79,7 @@ public class Dash : Dashboard
     public Stat Mrr { get; } = new()
     {
         Label = "MRR", Value = "48.2", Unit = "k", Delta = "+7.4%", Trend = "up",
-        Spark = [30, 32, 31, 35, 40, 42, 48], ActionId = "openMrr",
+        Spark = [30, 32, 31, 35, 40, 42, 48], ActionId = "openMrr", LowerIsBetter = true,
     };
 
     [Panel(Title = "Calendar")]
@@ -820,6 +820,7 @@ public class ComponentTests
         Assert.Contains("\"delta\":\"+7.4%\"", json);
         Assert.Contains("\"trend\":\"up\"", json);
         Assert.Contains("\"spark\":[30", json);
+        Assert.Contains("\"lowerIsBetter\":true", json);
     }
 
     [Fact]

@@ -117,6 +117,18 @@ test('collection detail: the page\'s toolbar is its actions, the primary first',
     [{ id: 'approve', value: 'approve', label: 'Approve' }, { id: 'reject', value: 'reject', label: 'Reject', display: 'disabled' }])
 })
 
+test('collection detail: an action on the open item is off, and says why, until one is open — also when a search dropped it', () => {
+  const load = (name) => JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'fixtures/real', name + '.json'), 'utf-8'))
+  const host = reduceContexts({ contexts: {}, stack: [] }, load('tpl-collection-detail-tree')).contexts.__root__
+  const pageNode = (n) => n && (n.metadata && n.metadata.type === 'Page' ? n : (n.children || []).map(pageNode).find(Boolean))
+  pageNode(host.tree).metadata.toolbar = [button('approve', 'Approve', { enabledWhen: '!!state._selectedId', disabledReason: 'Select an item' })]
+  const at = (id) => collectionDetailPageOf({ ...host, state: { ...host.state, _selectedId: id } }, { title: 'Catalogue' }).actions[0]
+  const off = { id: 'approve', value: 'approve', label: 'Approve', display: 'disabled', reason: 'Select an item' }
+  assert.deepEqual(at(''), off)
+  assert.deepEqual(at('junior'), { id: 'approve', value: 'approve', label: 'Approve' })
+  assert.deepEqual(at('nope'), off, 'the pane is empty: nothing to approve')
+})
+
 test('the listing\'s empty state waits for its page before it binds', () => {
   const body = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'templates/listing-body.html'), 'utf-8')
   assert.match(body, /slot="noData">[\s\S]{0,300}?oj-bind-if test="\[\[ !!\(\$data && \$data\.\$functions\) \]\]">\s*<oj-sp-empty-state/)

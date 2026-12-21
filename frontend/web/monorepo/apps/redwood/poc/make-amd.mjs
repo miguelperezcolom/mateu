@@ -483,6 +483,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
     navigationPagingOf,
     pickListingPageSize,
+    noteAppliedFilters,
     listingSearchSizeOf,
     quickFilterValueOf,
     listingEmptyStateOf,
@@ -645,6 +646,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     mateuBase,
     mateuAssetBase,
     urlOfRoute,
+    pushListingUrl,
+    isSelectionPush,
     currentRouteOf,
     currentRoutePathOf,
     routeOfPath,
@@ -682,6 +685,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // el FAB de "ask" del shell: su marca (neutra por defecto, o la del @App) y su nombre
     askFabOf,
     brandAskFab,
+    askButtonOf,
     startRemoteWidget,
     stopRemoteWidgets,
     mountHeaderHtml,

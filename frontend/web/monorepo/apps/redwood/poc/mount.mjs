@@ -222,6 +222,38 @@ export function currentRouteOf(location) {
   return routeOfPath(location.pathname, mountPath) + routeQueryOf(location.search)
 }
 
+/** The mount's own screen is '/' in a menu and '' in the browser's URL: one spelling, to compare. */
+export function sameScreenRoute(a, b) {
+  const one = (r) => String(r || '').replace(/^\/(?=\?|$)/, '')
+  return one(a) === one(b)
+}
+
+/**
+ * A listing's search, filters, page or sort changed: `full` (its route + ?query) is what is on screen
+ * now, and the URL says it as an entry of its own, so Back returns to the previous one. Only when the
+ * URL is this listing's (a context prefix, a master with tabs: better untouched than wrong).
+ */
+export function pushListingUrl(full, win = typeof window !== 'undefined' ? window : null) {
+  if (!win) return false
+  win.__mateuLoadedFull = full
+  if (isPathMode()) {
+    if (!sameScreenRoute(currentRoutePathOf(win.location), full.split('?')[0]) || sameScreenRoute(currentRouteOf(win.location), full)) return false
+  } else if (win.location.hash === '#' + full) return false
+  win.history.pushState(win.history.state, '', urlOfRoute(full))
+  return true
+}
+
+/**
+ * Whether the URL an action's answer asks for (PushStateToHistory) is the screen already there with
+ * another selection in its query — a collection's item, an overview's record: `/approvals?item=2` on
+ * `/approvals`. It is an entry of its own: Back returns to the item before. (A push that names another
+ * route goes with that route's load.)
+ */
+export function isSelectionPush(urlPush, route) {
+  const [path, query] = String(urlPush == null ? '' : urlPush).split('?')
+  return !!query && sameScreenRoute(path, String(route || '').split('?')[0])
+}
+
 /** A route the server names in full (an App's homeRoute '/console/home') as a route under the mount
  *  ('/home'); unchanged in hash mode or when it is not under the mount. */
 export function routeUnderMount(route) {
