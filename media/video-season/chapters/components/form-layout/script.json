@@ -1,0 +1,276 @@
+{
+  "chapter": "C16",
+  "family": "components",
+  "slug": "form-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/fields/form-layout",
+  "title": {
+    "en": "Form layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Form layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Form layout in Mateu: FormSection titles a group, FormLayout flows fields into up to maxColumns columns, FormSubSection groups fields inside a section, FormRow keeps fields on one line, FormItem wraps the parts of one field and CustomField puts any component in a labelled slot. Or write the fields of a class with @Section, and Mateu infers the tree.\n\nFilmed on the Mateu Explorer (entry \"Form fields & layout\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nFormLayout: https://mateu.io/java-ui-definition/components/form-layout/\nFormField: https://mateu.io/java-ui-definition/components/form-field/\nTry it: the Mateu Explorer, Components → Fields & forms → Form fields & layout (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/fields/form-layout, light colour scheme. Register is not pressed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Form layout: in YAML"
+    },
+    {
+      "at": "yaml",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "From a Java class"
+    },
+    {
+      "at": "java",
+      "en": "The same sections"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Form layout.",
+          "Sections, columns and rows: written as data, or inferred from a Java class."
+        ]
+      }
+    },
+    {
+      "id": "yamlcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/form-layout/fields.yaml",
+        "from": 5,
+        "to": 59
+      },
+      "spec": {
+        "fontSize": 17,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                6,
+                11
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                18,
+                19
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                47,
+                50
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                56,
+                59
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "yamlcode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The Explorer's form layout page starts with a form written as data, in YAML.",
+          "A form section titles a group, and a form layout flows its fields into columns.",
+          "A sub section groups fields inside a section.",
+          "A form row keeps two fields on one line, whatever the column count.",
+          "And a custom field puts any component, here a notice, in a labelled field slot."
+        ]
+      }
+    },
+    {
+      "id": "yaml",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "yaml.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%: the Guest section, its fields flowing into columns, the email spanning two.",
+          "Stay preferences, as a sub section.",
+          "And Payment: the deposit and the date on one row, the cancellation policy in its own slot."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/formlayout/GuestRegistration.java",
+        "from": 23,
+        "to": 57
+      },
+      "spec": {
+        "fontSize": 19,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                31,
+                43
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                45,
+                50
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                52,
+                56
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same form the declarative way: the fields of a Java class.",
+          "Each Section annotation starts a titled section,",
+          "the field types pick the widgets,",
+          "and the column count is inferred."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The class draws the same three sections, with no layout written by hand."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same forms are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Form layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Form layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

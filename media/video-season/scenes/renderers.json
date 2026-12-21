@@ -1,0 +1,8 @@
+{
+  "lumo":    { "name": "Vaadin · Lumo",        "short": "Lumo",    "spoken": "Vaadin with Lumo",     "jar": "mateu-vaadin" },
+  "aura":    { "name": "Vaadin · Aura",        "short": "Aura",    "spoken": "Vaadin with Aura",     "jar": "mateu-vaadin-aura" },
+  "redwood": { "name": "Oracle Redwood",       "short": "Redwood", "spoken": "Oracle Redwood",       "jar": "mateu-redwood" },
+  "primer":  { "name": "GitHub Primer",        "short": "Primer",  "spoken": "GitHub Primer",        "jar": "mateu-primer" },
+  "ui5":     { "name": "SAP UI5",              "short": "UI5",     "spoken": "SAP UI five",          "jar": "mateu-ui5" },
+  "slds":    { "name": "Salesforce Lightning", "short": "SLDS",    "spoken": "Salesforce Lightning", "jar": "mateu-slds" }
+}

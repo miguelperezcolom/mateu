@@ -1,0 +1,173 @@
+{
+  "chapter": "C9",
+  "family": "components",
+  "slug": "tree-select",
+  "source": "Mateu 3.1.2; demo/demo-explorer /behaviour/forms/stereotype-tree-select",
+  "title": {
+    "en": "Tree select"
+  },
+  "youtube": {
+    "title": "Mateu components · Tree select (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Tree selects in Mateu: @TreeSelect turns a dropdown into a tree. The hierarchy is just options that carry children (here from an OptionsSupplier); with leavesOnly = true a group only expands and just a leaf can be picked.\n\nFilmed on the Mateu Explorer (entry \"Tree selects\"), running Mateu 3.1.2 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Tree selects (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/stereotype-tree-select, light colour scheme. Go is not pressed. Known cosmetic gap (Vaadin, 3.1.2): the open tree shows a \"Label\" column header.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Tree select: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "Pick a group, pick a leaf"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Tree selects.",
+          "When the options form a hierarchy, the dropdown unfolds a tree."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/stereotypetreeselect/DestinationPicker.java",
+        "from": 17,
+        "to": 44
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                20,
+                20
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                22,
+                23
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                26,
+                43
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A destination picker from the Explorer.",
+          "TreeSelect on a String field turns its dropdown into a tree.",
+          "With leaves only, a group just expands: only a leaf can be picked.",
+          "The tree is plain options that carry children, here from an options supplier."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, open Region. Spain and Portugal are groups.",
+          "Expand Spain, and pick the Balearic Islands: a group is a valid pick here.",
+          "Island only takes leaves. Expand Portugal and pick Madeira."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same tree selects are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Tree select: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Tree select: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

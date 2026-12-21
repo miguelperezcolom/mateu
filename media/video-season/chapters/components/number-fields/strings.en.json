@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Number fields**",
+  "open.sub": "int · double · BigDecimal · money",
+  "code.pill": "The type picks the input · the name gives the label",
+  "basic.pill": "`int` · `double` → number inputs",
+  "moneycode.pill": "`@Stereotype(money)` · `@PlainText` · `Amount`",
+  "money.pill": "read-only money → grouped, two decimals",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Number fields · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/field-types",
+  "close.explorer": "Explorer · Behaviour → Forms → Money fields",
+  "thumb.title": "**Number fields**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

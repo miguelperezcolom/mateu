@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Form layout**",
+  "open.sub": "FormSection · FormLayout · FormRow · FormItem · CustomField",
+  "yamlcode.pill": "the form as data",
+  "yaml.pill": "the YAML tree, drawn",
+  "javacode.pill": "`@Section` → a titled section · the types pick the widgets",
+  "java.pill": "`@Section(\"Guest\")` · `@Section(\"Stay preferences\")` · `@Section(\"Payment\")`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Form layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/form-layout",
+  "close.explorer": "Explorer · Form fields & layout",
+  "thumb.title": "**Form layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

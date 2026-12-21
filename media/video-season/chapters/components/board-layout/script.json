@@ -1,0 +1,179 @@
+{
+  "chapter": "C18",
+  "family": "components",
+  "slug": "board-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/board-and-dashboard-layout",
+  "title": {
+    "en": "Board layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Board layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Board layouts in Mateu: a BoardLayout is made of BoardLayoutRows whose BoardLayoutItems share the row's width; an item can span several board columns (boardCols). Any component fits in a tile.\n\nFilmed on the Mateu Explorer (entry \"Board & dashboard layouts\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nBoardLayout: https://mateu.io/java-ui-definition/components/board-layout/\nTry it: the Mateu Explorer, Components → Layout → Board & dashboard layouts (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/board-and-dashboard-layout, light colour scheme. The DashboardLayout on the same page has a video of its own.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Board layout: in YAML"
+    },
+    {
+      "at": "live",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Board layouts.",
+          "Rows of tiles that share the width: the shape of a summary screen."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/board-and-dashboard-layout/boards.yaml",
+        "from": 1,
+        "to": 16
+      },
+      "spec": {
+        "fontSize": 18,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                6,
+                8
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                10,
+                12
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                13,
+                16
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 640
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 760
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A board, written as data in the Explorer.",
+          "A board layout is made of rows.",
+          "In a row, the items share the width. An item can span several board columns: Occupancy takes two.",
+          "The second row holds two notices, side by side."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the first row: Occupancy, twice as wide as Arrivals and Departures.",
+          "The second row splits its width between the two notices.",
+          "Any component fits in a tile: metric cards and notices here."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same boards are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Board layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Board layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

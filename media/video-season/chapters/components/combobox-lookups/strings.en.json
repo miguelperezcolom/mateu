@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Combo box and lookups**",
+  "open.sub": "@Lookup · search by name, store the id",
+  "code.pill": "`@Lookup(search = …, label = …)` on a `String` id",
+  "live.pill": "the field stores the id · the screen shows the name",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Combo box and lookups · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-user-manual/build/foreign-keys-and-options",
+  "close.explorer": "Explorer · Lookups (foreign keys)",
+  "thumb.title": "**Combo box and lookups**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

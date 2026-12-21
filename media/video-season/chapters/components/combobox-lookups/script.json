@@ -1,0 +1,173 @@
+{
+  "chapter": "C6",
+  "family": "components",
+  "slug": "combobox-lookups",
+  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/stereotype-lookup",
+  "title": {
+    "en": "Combo box and lookups"
+  },
+  "youtube": {
+    "title": "Mateu components · Combo box and lookups (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Lookups in Mateu: @Lookup(search = …, label = …) on a String id is a combo box over a foreign key. The LookupOptionsSupplier searches on the server as the user types and pages through the candidates; the LookupLabelSupplier turns a stored id back into readable text.\n\nFilmed on the Mateu Explorer (entry \"Lookups (foreign keys)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nForeign keys and options: https://mateu.io/java-user-manual/build/foreign-keys-and-options/\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Lookups (foreign keys) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/stereotype-lookup, light colour scheme. Book is not pressed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Combo box and lookups: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "Search, pick, store the id"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Combo boxes and lookups.",
+          "A lookup is a foreign key: the field stores an id, and the user searches by name."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/stereotypelookup/BookingForm.java",
+        "from": 21,
+        "to": 55
+      },
+      "spec": {
+        "fontSize": 20,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                24,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                43,
+                49
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                51,
+                54
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This is the booking form in the Explorer.",
+          "The guest id is a String holding an id, and the Lookup annotation names who searches and who labels.",
+          "Search is called on the server as the user types, and pages through the candidates: the list can be huge.",
+          "Label turns a stored id back into the name on the screen."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the field opens showing Alan Turing: the stored id is g2, the label supplier gave the name.",
+          "Type a few letters, and the server answers with the guests that match.",
+          "Pick Grace Hopper. The field now holds her id, g3, and shows her name."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same lookups are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Combo box and lookups: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Combo box and lookups: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
