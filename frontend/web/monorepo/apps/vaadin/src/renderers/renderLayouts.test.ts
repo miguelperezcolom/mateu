@@ -281,4 +281,9 @@ describe('the badge of a tab', () => {
         expect(badge({ tone: 'danger' })?.textContent).toBe('⚠')
         expect(badge({})).toBeNull()
     })
+
+    it('the accordion the tabs become on a narrow screen keeps the count and the sign', () => {
+        const host = mountTemplate(renderTabLayout(container, tabLayout([tab('Services', { badge: '6', tone: 'warning' }), tab('History')], { adaptable: true }) as never, '', {}, {}, {}, {}))
+        expect((host.querySelector('mateu-adaptive-tabs') as unknown as { tabLabels: string[] }).tabLabels).toEqual(['Services  ⚠ 6', 'History'])
+    })
 })

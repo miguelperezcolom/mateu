@@ -355,7 +355,7 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
         })
         return html`
             <mateu-adaptive-tabs
-                    .tabLabels="${labels}"
+                    .tabLabels="${labels.map((label, index) => [label, tabBadgeOf((component.children![index] as ClientSideComponent).metadata as Tab).text].filter(Boolean).join('  '))}"
                     style="${style}"
                     class="${component.cssClasses}"
                     slot="${component.slot??nothing}"

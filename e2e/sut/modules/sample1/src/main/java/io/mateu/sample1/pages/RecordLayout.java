@@ -1,7 +1,6 @@
 package io.mateu.sample1.pages;
 
 import io.mateu.uidl.annotations.KPI;
-import io.mateu.uidl.annotations.Section;
 import io.mateu.uidl.annotations.Tab;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.Toolbar;
@@ -25,10 +24,8 @@ public class RecordLayout implements ToneSupplier {
   @KPI public String margin = "436.40 € · 22 %";
 
   @Tab("Services")
-  @Section("Arrival")
   public String a1 = "", a2 = "", a3 = "", a4 = "", a5 = "", a6 = "", a7 = "", a8 = "", a9 = "";
 
-  @Section("Departure")
   public String d1 = "", d2 = "", d3 = "", d4 = "", d5 = "", d6 = "", d7 = "", d8 = "", d9 = "";
 
   @Tab("History")
