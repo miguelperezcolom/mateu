@@ -34,8 +34,9 @@ test.describe('NullableNumbersForm (/nullable-numbers)', () => {
     // and what would be saved disagreed, and nothing on screen said so.
     await page.goto('/nullable-numbers');
 
-    const amount = page.locator('mateu-money-field#price vaadin-number-field input');
-    await expect(amount).toHaveValue('25.5');
+    const amount = page.locator('mateu-money-field#price vaadin-text-field input');
+    // written in the Amount's own locale (de-DE unless it says otherwise)
+    await expect(amount).toHaveValue('25,50');
 
     await amount.fill('');
     await amount.blur();
