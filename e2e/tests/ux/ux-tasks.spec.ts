@@ -401,6 +401,22 @@ test.describe('ux tasks (any renderer)', () => {
     expect(crossing).toBe(false);
   });
 
+  test('a list in a tab opens a record and comes back inside the tab', async ({ page }) => {
+    await open(page, '/polish/trips/T-1');
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 20000 });
+    const where = new URL(page.url()).pathname;
+    await page.getByText('5/3/2027', { exact: true }).first().click();
+    const back = button(page, /^Back to list$/);
+    await expect(back).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Ada Moreno').first()).toBeVisible();
+    await back.click();
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 15000 });
+    await button(page, /^New$/).click();
+    await button(page, /^Cancel$/).click();
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 15000 });
+    expect(new URL(page.url()).pathname).toBe(where);
+  });
+
   test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
     await open(page, '/hierarchical-actions-listing');
     const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();
