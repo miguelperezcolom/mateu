@@ -536,6 +536,8 @@ export function listingBaseOf(ctx, opts = {}) {
   // width (fit) — finishColumnSizing lets them grow when no other column does
   const fitColumns = {}
   const defaultSized = []
+  const sizings = {}
+  const cellFields = {}
   const columns = tableColumns.map((col, colIndex) => {
     const c = col.metadata || col
     const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
@@ -622,6 +624,8 @@ export function listingBaseOf(ctx, opts = {}) {
       const extra = treeCellExtraPx(cellRows)
       if (sizing.kind === 'fit') { sizing.px += extra; def.width = sizing.px + 'px' } else def.minWidth = (sizing.px + extra) + 'px'
     }
+    sizings[c.id] = { ...sizing, def: { ...sizing.def, ...(def.minWidth ? { minWidth: def.minWidth } : {}) } }
+    cellFields[c.id] = def.field
     if (sizing.kind !== 'declared') defaultSized.push(c.id)
     if (sizing.kind === 'fit') fitColumns[c.id] = sizing.px
     // WHOLE-ROW CLICK: a cell with its own click (editor, buttons, link, menu, component,
@@ -633,6 +637,7 @@ export function listingBaseOf(ctx, opts = {}) {
       def.field = c.id + SPAN_CELL_SUFFIX
     }
     // a column the wire freezes keeps its edge (GridColumn.frozen / frozenToEnd)
+    if (c.dataType === 'actionGroup') def.className += ' mateu-actions-cell'
     if (c.frozen) def.frozenEdge = 'start'
     else if (c.frozenToEnd) def.frozenEdge = 'end'
     return def
@@ -697,6 +702,9 @@ export function listingBaseOf(ctx, opts = {}) {
     ownEmptyMessage: ownEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
+    // what each column needs, for the width the table really has (columnFit.mjs, bound in
+    // listing-body.html); not with extra lines (their column is not one of data)
+    columnFit: defaultSized.length && !lines.extra.length ? columnFitOf(tableColumns.map((col) => col.metadata || col), sizings, cellRows, cellFields) : null,
     defaultSizedColumns: defaultSized,
     // oj-table `layout`: 'fixed' sizes the columns by our widths/weights (and fills the width);
     // a table whose every column declares its width keeps JET's default, 'contents', as before
@@ -1722,19 +1730,24 @@ export function estimateTextPx(text, scale = 1) {
   return w * scale
 }
 
-// paddings measured on the Redwood table (list display): header 16 + 8 and a 36px sort icon (on
+// paddings measured on the Redwood table (list display): header 16 + 8 and a 24px sort icon (app.css; on
 // every sortable header: oj-table offers sorting on all but the disabled ones), cell 16 + 16; a
 // status badge (13.7px) adds 12 + 12, a small button 12 + 12 and its margin. SLACK covers the
 // estimate's error (a few %): too narrow clips, too wide only costs a few px
 const HEADER_PAD = 24
-const SORT_ICON = 36
+const SORT_ICON = 24
 const CELL_PAD = 32
 const BADGE_PAD = 24
 const BUTTON_PAD = 28
-const MENU_BUTTON = 36
+const MENU_BUTTON = 38
+// the row actions' cell has less padding than a data one (app.css .mateu-actions-cell)
+const ACTIONS_PAD = 10
 const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
+const WHOLE_MAX = 640
+// how wide a text's content may ask to be
+const TEXT_MAX = 320
 // a growing column never starts narrower than this (a longer header needs its own width): 120 with the
 // page margins pushed the last of nine columns off a 1440px screen with the menu docked
 const GROW_MIN = 96
@@ -1771,6 +1784,7 @@ function contentPxOf(c, rows, field, footerText) {
     if (w > cells) cells = w
   }
   const footer = footerText ? estimateTextPx(footerText, 1.06) : 0
+  if (actions) return { header: 0, cells: ACTIONS_PAD + cells }
   return { header, cells: CELL_PAD + Math.max(cells, footer) }
 }
 
@@ -1785,9 +1799,10 @@ export function columnSizingOf(c, rows, field, footerText) {
   const grow = declaredFlexGrow(c)
   const { header, cells } = contentPxOf(c, rows, field || c.id, footerText)
   if (grow === 0 || (grow == null && isCompactColumn(c))) {
-    let px = Math.ceil(Math.max(header, cells) * SLACK + 4)
+    let px = c.dataType === 'actionGroup' ? Math.ceil(cells) : Math.ceil(Math.max(header, cells) * SLACK + 4)
     if (c.editable) px = Math.max(px, EDITOR_MIN + CELL_PAD)
-    px = Math.min(COMPACT_MAX, Math.max(COMPACT_MIN, px))
+    // figures, dates and badges are never cut: half a value reads as another value
+    px = Math.min(isWholeColumn(c) ? WHOLE_MAX : COMPACT_MAX, Math.max(c.dataType === 'actionGroup' ? 0 : COMPACT_MIN, px))
     return { kind: 'fit', px, def: { width: px + 'px' } }
   }
   const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
@@ -1822,6 +1837,39 @@ export function finishColumnSizing(columns, fitColumns) {
   const least = Math.min(...growing.map((d) => d.weight))
   if (least >= 1 || least <= 0) return columns
   return columns.map((d) => typeof d.weight === 'number' ? { ...d, weight: Math.round((d.weight / least) * 100) / 100 } : d)
+}
+
+/** A column whose value makes no sense in part: anything compact but a code (an identifier). */
+export function isWholeColumn(c) {
+  return !!c && isCompactColumn({ ...c, identifier: false })
+}
+
+/**
+ * What each column needs, for columnFit.mjs: id → {kind, min, ideal, weight}. 'whole' = its content,
+ * always; 'identity' = the column that says which row it is (the identifier, else the primary one,
+ * else the first text); 'text' = from its header to its content. null when a declared width is not
+ * in px or rem: the table keeps its own sizing.
+ */
+export function columnFitOf(cols, sizings, rows, fields) {
+  const texts = cols.filter((c) => sizings[c.id].kind !== 'declared' && !isWholeColumn(c))
+  const identity = texts.find((c) => c.identifier) || texts.find((c) => c.stereotype === 'primary') || texts[0]
+  const out = {}
+  for (const c of cols) {
+    const s = sizings[c.id]
+    if (s.kind === 'declared') {
+      const m = /^([\d.]+)(px|rem)$/.exec(String(s.def.width))
+      if (!m) return null
+      const px = Math.round(parseFloat(m[1]) * (m[2] === 'rem' ? 16 : 1))
+      out[c.id] = { kind: 'declared', min: px, ideal: px }
+      continue
+    }
+    const min = s.kind === 'fit' ? s.px : parseInt(s.def.minWidth, 10)
+    if (isWholeColumn(c) && s.kind === 'fit') { out[c.id] = { kind: 'whole', min, ideal: min }; continue }
+    const { cells } = contentPxOf(c, rows, fields[c.id] || c.id)
+    const ideal = Math.max(min, Math.min(TEXT_MAX, Math.ceil(cells * SLACK + 4)))
+    out[c.id] = { kind: c === identity ? 'identity' : 'text', min, ideal, weight: s.def.weight || 1 }
+  }
+  return out
 }
 
 /** The columns WITHOUT the default sizing (only the widths they declare), for the tables that do

@@ -13341,6 +13341,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // width (fit) — finishColumnSizing lets them grow when no other column does
     const fitColumns = {}
     const defaultSized = []
+    const sizings = {}
+    const cellFields = {}
     const columns = tableColumns.map((col, colIndex) => {
       const c = col.metadata || col
       const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
@@ -13427,6 +13429,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const extra = treeCellExtraPx(cellRows)
         if (sizing.kind === 'fit') { sizing.px += extra; def.width = sizing.px + 'px' } else def.minWidth = (sizing.px + extra) + 'px'
       }
+      sizings[c.id] = { ...sizing, def: { ...sizing.def, ...(def.minWidth ? { minWidth: def.minWidth } : {}) } }
+      cellFields[c.id] = def.field
       if (sizing.kind !== 'declared') defaultSized.push(c.id)
       if (sizing.kind === 'fit') fitColumns[c.id] = sizing.px
       // WHOLE-ROW CLICK: a cell with its own click (editor, buttons, link, menu, component,
@@ -13438,6 +13442,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         def.field = c.id + SPAN_CELL_SUFFIX
       }
       // a column the wire freezes keeps its edge (GridColumn.frozen / frozenToEnd)
+      if (c.dataType === 'actionGroup') def.className += ' mateu-actions-cell'
       if (c.frozen) def.frozenEdge = 'start'
       else if (c.frozenToEnd) def.frozenEdge = 'end'
       return def
@@ -13502,6 +13507,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       ownEmptyMessage: ownEmptyMessageOf(loaded, md),
       columns: finishColumnSizing(columns, fitColumns),
       fitColumns,
+      // what each column needs, for the width the table really has (columnFit.mjs, bound in
+      // listing-body.html); not with extra lines (their column is not one of data)
+      columnFit: defaultSized.length && !lines.extra.length ? columnFitOf(tableColumns.map((col) => col.metadata || col), sizings, cellRows, cellFields) : null,
       defaultSizedColumns: defaultSized,
       // oj-table `layout`: 'fixed' sizes the columns by our widths/weights (and fills the width);
       // a table whose every column declares its width keeps JET's default, 'contents', as before
@@ -14527,19 +14535,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return w * scale
   }
 
-  // paddings measured on the Redwood table (list display): header 16 + 8 and a 36px sort icon (on
+  // paddings measured on the Redwood table (list display): header 16 + 8 and a 24px sort icon (app.css; on
   // every sortable header: oj-table offers sorting on all but the disabled ones), cell 16 + 16; a
   // status badge (13.7px) adds 12 + 12, a small button 12 + 12 and its margin. SLACK covers the
   // estimate's error (a few %): too narrow clips, too wide only costs a few px
   const HEADER_PAD = 24
-  const SORT_ICON = 36
+  const SORT_ICON = 24
   const CELL_PAD = 32
   const BADGE_PAD = 24
   const BUTTON_PAD = 28
-  const MENU_BUTTON = 36
+  const MENU_BUTTON = 38
+  // the row actions' cell has less padding than a data one (app.css .mateu-actions-cell)
+  const ACTIONS_PAD = 10
   const SLACK = 1.04
   const COMPACT_MIN = 56
   const COMPACT_MAX = 400
+  const WHOLE_MAX = 640
+  // how wide a text's content may ask to be
+  const TEXT_MAX = 320
   // a growing column never starts narrower than this (a longer header needs its own width): 120 with the
   // page margins pushed the last of nine columns off a 1440px screen with the menu docked
   const GROW_MIN = 96
@@ -14576,6 +14589,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (w > cells) cells = w
     }
     const footer = footerText ? estimateTextPx(footerText, 1.06) : 0
+    if (actions) return { header: 0, cells: ACTIONS_PAD + cells }
     return { header, cells: CELL_PAD + Math.max(cells, footer) }
   }
 
@@ -14590,9 +14604,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const grow = declaredFlexGrow(c)
     const { header, cells } = contentPxOf(c, rows, field || c.id, footerText)
     if (grow === 0 || (grow == null && isCompactColumn(c))) {
-      let px = Math.ceil(Math.max(header, cells) * SLACK + 4)
+      let px = c.dataType === 'actionGroup' ? Math.ceil(cells) : Math.ceil(Math.max(header, cells) * SLACK + 4)
       if (c.editable) px = Math.max(px, EDITOR_MIN + CELL_PAD)
-      px = Math.min(COMPACT_MAX, Math.max(COMPACT_MIN, px))
+      // figures, dates and badges are never cut: half a value reads as another value
+      px = Math.min(isWholeColumn(c) ? WHOLE_MAX : COMPACT_MAX, Math.max(c.dataType === 'actionGroup' ? 0 : COMPACT_MIN, px))
       return { kind: 'fit', px, def: { width: px + 'px' } }
     }
     const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
@@ -14627,6 +14642,39 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const least = Math.min(...growing.map((d) => d.weight))
     if (least >= 1 || least <= 0) return columns
     return columns.map((d) => typeof d.weight === 'number' ? { ...d, weight: Math.round((d.weight / least) * 100) / 100 } : d)
+  }
+
+  /** A column whose value makes no sense in part: anything compact but a code (an identifier). */
+  function isWholeColumn(c) {
+    return !!c && isCompactColumn({ ...c, identifier: false })
+  }
+
+  /**
+   * What each column needs, for columnFit.mjs: id → {kind, min, ideal, weight}. 'whole' = its content,
+   * always; 'identity' = the column that says which row it is (the identifier, else the primary one,
+   * else the first text); 'text' = from its header to its content. null when a declared width is not
+   * in px or rem: the table keeps its own sizing.
+   */
+  function columnFitOf(cols, sizings, rows, fields) {
+    const texts = cols.filter((c) => sizings[c.id].kind !== 'declared' && !isWholeColumn(c))
+    const identity = texts.find((c) => c.identifier) || texts.find((c) => c.stereotype === 'primary') || texts[0]
+    const out = {}
+    for (const c of cols) {
+      const s = sizings[c.id]
+      if (s.kind === 'declared') {
+        const m = /^([\d.]+)(px|rem)$/.exec(String(s.def.width))
+        if (!m) return null
+        const px = Math.round(parseFloat(m[1]) * (m[2] === 'rem' ? 16 : 1))
+        out[c.id] = { kind: 'declared', min: px, ideal: px }
+        continue
+      }
+      const min = s.kind === 'fit' ? s.px : parseInt(s.def.minWidth, 10)
+      if (isWholeColumn(c) && s.kind === 'fit') { out[c.id] = { kind: 'whole', min, ideal: min }; continue }
+      const { cells } = contentPxOf(c, rows, fields[c.id] || c.id)
+      const ideal = Math.max(min, Math.min(TEXT_MAX, Math.ceil(cells * SLACK + 4)))
+      out[c.id] = { kind: c === identity ? 'identity' : 'text', min, ideal, weight: s.def.weight || 1 }
+    }
+    return out
   }
 
   /** The columns WITHOUT the default sizing (only the widths they declare), for the tables that do
@@ -15495,6 +15543,111 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       summaryBottom: !!band && bottom,
       summaryLabel: chromeText('listingSummary', null, chromeLanguage(lang)),
     }
+  }
+
+
+  // The listing's columns fitted to the width its table REALLY has (tableWidth.mjs measures it).
+  // oj-table's fixed layout spreads whatever is left and cuts whatever is not: with uniform minimums a
+  // date was cut under the pinned ⋮ ("12/13/2(" reads as another date) while numbers had room to spare.
+  //  - numbers, dates, booleans, badges and buttons keep the width of their content: never cut;
+  //  - the column that says WHICH row it is (the identifier, else the first text) gets its content first;
+  //  - the other texts share what is left and are cut with an ellipsis (hover.mjs shows the whole value);
+  //  - when even that does not fit the table scrolls sideways by WHOLE columns: each view is filled
+  //    exactly, and the scroll stops only where a view starts (SNAP_CLASS, app.css).
+
+  /** The header class of the columns where a sideways view starts. */
+  const SNAP_CLASS = 'mateu-col-snap'
+  /** oj-table's own selection column. */
+  const SELECTOR_PX = 36
+
+  const sum = (list) => list.reduce((a, b) => a + b, 0)
+
+  /** Adds `extra` px to the widths, in proportion to `shares`; the sum comes out exact. */
+  function spread(widths, shares, extra) {
+    const total = sum(shares)
+    if (extra <= 0 || total <= 0) return widths
+    let left = extra
+    const out = widths.map((w, i) => { const add = Math.floor((extra * shares[i]) / total); left -= add; return w + add })
+    const last = shares.reduce((at, s, i) => (s > 0 ? i : at), 0)
+    out[last] += left
+    return out
+  }
+
+  /** Fills a view: the texts grow to their content, then by their weight; with none, every column in
+   *  proportion to its width. */
+  function fill(sizes, widths, extra) {
+    const wanted = sizes.map((s, i) => Math.max(0, s.ideal - widths[i]))
+    const step = Math.min(extra, sum(wanted))
+    const grown = spread(widths, wanted, step)
+    const weights = sizes.map((s) => (s.kind === 'text' || s.kind === 'identity' ? s.weight || 1 : 0))
+    return spread(grown, sum(weights) ? weights : grown, extra - step)
+  }
+
+  /** The widths (px) of the scrolling columns in `room` px, and the indexes where each view starts. */
+  function columnWidthsIn(sizes, room) {
+    const least = sizes.map((s) => (s.kind === 'identity' ? s.ideal : s.min))
+    const spare = room - sum(least)
+    if (spare >= 0) return { widths: fill(sizes, least, spare), starts: [] }
+    let widths = least.slice()
+    const starts = [0]
+    let from = 0
+    while (from < sizes.length) {
+      let to = from
+      let used = 0
+      while (to < sizes.length && (to === from || used + widths[to] <= room)) used += widths[to++]
+      if (to < sizes.length) {
+        widths.splice(from, to - from, ...fill(sizes.slice(from, to), widths.slice(from, to), room - used))
+        starts.push(to)
+        from = to
+        continue
+      }
+      // the last view ends at the table's end, so it begins inside the one before: its columns grow
+      // until that point is the start of a column
+      const before = sum(widths) - room
+      let at = 0
+      let j = 0
+      while (at < before) at += widths[j++]
+      widths = widths.slice(0, from).concat(fill(sizes.slice(from), widths.slice(from), at - before))
+      if (from > 0) starts[starts.length - 1] = j
+      break
+    }
+    return { widths, starts }
+  }
+
+  /**
+   * The columns as the table paints them at `width` px. `sizes` = id → {kind, min, ideal, weight}
+   * (listing.mjs columnFitOf); a table without them, not measured yet or with a width that is not in
+   * px is left as it is.
+   */
+  function columnsAtWidth(columns, sizes, width, selecting) {
+    const cols = columns || []
+    if (!sizes || !(width > 0) || !cols.length || cols.some((c) => !sizes[c.id])) return columns
+    const of = (c) => sizes[c.id]
+    const pinned = cols.filter((c) => c.frozenEdge)
+    const free = cols.filter((c) => !c.frozenEdge)
+    const room = Math.floor(width) - (selecting ? SELECTOR_PX : 0) - sum(pinned.map((c) => of(c).ideal))
+    // no room for a view beside what is pinned: the table's own scroll
+    if (!free.length || room < Math.max(...free.map((c) => of(c).min))) return columns
+    const { widths, starts } = columnWidthsIn(free.map(of), room)
+    const snaps = pinned.some((c) => c.frozenEdge === 'start') ? [] : starts
+    return cols.map((c) => {
+      const { weight, minWidth, maxWidth, ...rest } = c
+      const i = free.indexOf(c)
+      const px = (i < 0 ? of(c).ideal : widths[i]) + 'px'
+      const def = { ...rest, width: px, minWidth: px }
+      if (snaps.indexOf(i) >= 0) def.headerClassName = ((rest.headerClassName || '') + ' ' + SNAP_CLASS).trim()
+      return def
+    })
+  }
+
+  let last = { key: '', columns: null }
+  /** columnsAtWidth for a binding: the same array while nothing changed (a new one redraws the table). */
+  function listingColumnsAt(listing, width) {
+    const l = listing || {}
+    const selecting = !!(l.selectionMode && l.selectionMode.row === 'multiple')
+    const key = JSON.stringify([l.columns, l.columnFit, width, selecting])
+    if (key !== last.key) last = { key, columns: columnsAtWidth(l.columns, l.columnFit, width, selecting) }
+    return last.columns
   }
 
 
@@ -24688,6 +24841,39 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The width the listing's table really has, for its columns (core/columnFit.mjs): the page's margins,
+  // the docked menu and an aside all take from the window's. The table comes and goes with the screens,
+  // so it is looked for after every change of the page; a hidden one (0 px) is not a width.
+
+  /** Calls `listener(px)` with the listing table's width, now and whenever it changes. */
+  function watchTableWidth(listener, doc = typeof document !== 'undefined' ? document : null, win = typeof window !== 'undefined' ? window : null) {
+    if (!doc || !doc.body || !win || !win.ResizeObserver || !win.MutationObserver) return () => {}
+    let table = null
+    let width = 0
+    let queued = false
+    const measure = () => {
+      const box = table && (table.querySelector('.oj-table-scroller') || table)
+      const px = (box && box.clientWidth) || 0
+      if (px > 0 && px !== width) listener(width = px)
+    }
+    const resize = new win.ResizeObserver(measure)
+    const look = () => {
+      queued = false
+      const found = doc.getElementById('mateuTable')
+      if (found !== table) {
+        if (table) resize.unobserve(table)
+        table = found
+        if (table) resize.observe(table)
+      }
+      measure()
+    }
+    const mutation = new win.MutationObserver(() => { if (!queued) { queued = true; win.requestAnimationFrame(look) } })
+    mutation.observe(doc.body, { childList: true, subtree: true })
+    look()
+    return () => { resize.disconnect(); mutation.disconnect() }
+  }
+
+
   // Mounting of third-party WEB COMPONENTS (isElement atom): the wire carries the tag, its
   // attributes and the URL of the module that defines it. It lives outside the reducer because it touches the DOM.
   //
@@ -31713,8 +31899,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // on hover or focus and closes it on leave; one with data-mateu-pop-click, on click. The cells
   // of a listing with @Tooltip(another field) and Popovers (hover/click trigger) go through here.
 
+  /** An id as a selector: oj-table's cells are `table:row_column`. */
+  const cssId = (id) => String(id).replace(/[^\w-]/g, '\\$&')
+
   /** The content's lines (pure). */
   const hoverLinesOf = (text) => String(text || '').split('\n').map((l) => l.trim()).filter(Boolean)
+
+  /** The whole text of a listing cell drawn with an ellipsis; '' when it fits or has its own title. */
+  function cutTextOf(cell) {
+    if (!cell || cell.querySelector('[title], button, input')) return ''
+    const cut = [cell, ...cell.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
+    return cut ? String(cell.textContent || '').trim() : ''
+  }
+
+  const inListing = (node) => (node && node.closest ? node.closest('#mateuTable') : null)
+  /** The cells of a row that are drawn with an ellipsis. */
+  const cutCellsOf = (row) => (row ? [...row.querySelectorAll('td.oj-table-data-cell')].filter(cutTextOf) : [])
 
   function installHover(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuHover) return
@@ -31766,8 +31966,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const tryOpen = (left) => {
         if (anchor !== el) return
         try {
-          if (p.isOpen()) p.close()
-          p.open('#' + el.id)
+          // it closes with an animation, and an open() meanwhile is lost: it opens once closed
+          if (p.isOpen()) {
+            p.addEventListener('ojClose', () => tryOpen(30), { once: true })
+            p.close()
+            return
+          }
+          p.open('#' + cssId(el.id))
         } catch (err) {
           if (left > 0) requestAnimationFrame(() => tryOpen(left - 1))
         }
@@ -31786,13 +31991,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     const hoverTarget = (node) => {
       const el = node && node.closest ? node.closest('[data-mateu-hover]') : null
-      return el && el.getAttribute('data-mateu-hover') ? el : null
+      if (el && el.getAttribute('data-mateu-hover')) return el
+      const cell = node && node.closest ? node.closest('#mateuTable td.oj-table-data-cell') : null
+      return cutTextOf(cell) ? cell : null
     }
-    const show = (el) => {
+    const show = (el, text) => {
       if (closeTimer) { clearTimeout(closeTimer); closeTimer = null }
       if (anchor === el) return
       if (openTimer) clearTimeout(openTimer)
-      openTimer = setTimeout(() => { openTimer = null; open(el, el.getAttribute('data-mateu-hover')) }, 300)
+      openTimer = setTimeout(() => { openTimer = null; open(el, text || el.getAttribute('data-mateu-hover') || cutTextOf(el)) }, 300)
     }
     // it is created right away: when the first hover arrives JET will have had time to upgrade it
     if (doc.body) ensure()
@@ -31805,7 +32012,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
     }, true)
     doc.addEventListener('focusin', (e) => { const el = hoverTarget(e.target); if (el) show(el) }, true)
-    doc.addEventListener('focusout', (e) => { if (hoverTarget(e.target)) scheduleClose() }, true)
+    doc.addEventListener('focusout', (e) => { if (hoverTarget(e.target) || inListing(e.target)) scheduleClose() }, true)
+    // the listing by keyboard: the focus stays on the table and the arrows move its current ROW, so what
+    // that row has cut is said at its first cut cell
+    doc.addEventListener('keyup', (e) => {
+      const table = String(e.key).startsWith('Arrow') && inListing(e.target)
+      if (!table) return
+      const cut = cutCellsOf(table.querySelector('tr.oj-table-body-current-row'))
+      if (cut.length) show(cut[0], cut.map(cutTextOf).join('\n'))
+      else if (anchor) scheduleClose()
+    }, true)
     doc.addEventListener('click', (e) => {
       const el = e.target && e.target.closest ? e.target.closest('[data-mateu-pop-click]') : null
       if (!el || !el.getAttribute('data-mateu-pop-click')) return
@@ -49173,6 +49389,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     listingSearchSizeOf,
     quickFilterValueOf,
     listingEmptyStateOf,
+    listingColumnsAt,
     withQuickFilterEdit,
     filterValuesAfterSmartChange,
     allListingFiltersOf,
@@ -49387,6 +49604,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openOfflineSyncPanel,
     isNarrowViewport,
     watchNarrowViewport,
+    watchTableWidth,
     navigatorOpensAt,
     pendingActions,
     // a dropped double press answers this: the chain that asked stops (R-4)

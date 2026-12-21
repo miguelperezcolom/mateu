@@ -6273,7 +6273,7 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   assert.equal(id.def.width, id.px + 'px')
   // fits header + sort icon + "P-001" — not the 200px it got from oj-table's own sizing
   assert.ok(id.px >= 80 && id.px <= 130, 'id ' + id.px)
-  assert.ok(price.px >= 100 && price.px <= 140, 'price ' + price.px)
+  assert.ok(price.px >= 85 && price.px <= 140, 'price ' + price.px)
   // the widest badge ("Out of stock") + its padding
   assert.ok(status.px >= 130 && status.px <= 170, 'status ' + status.px)
   assert.equal(name.kind, 'grow')
@@ -6291,7 +6291,7 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   // row actions: a single one is as wide as its button, several are one ⋮
   const actions = columnSizingOf({ id: 'a', label: '', dataType: 'actionGroup' }, [{ a: { actions: [{ label: 'Edit' }, { label: 'Delete' }] } }])
   assert.equal(actions.kind, 'fit')
-  assert.ok(actions.px >= 56 && actions.px <= 90, 'actions ' + actions.px)
+  assert.ok(actions.px >= 44 && actions.px <= 56, 'actions ' + actions.px)
   // an in-cell editor needs room for its input
   assert.ok(columnSizingOf({ id: 'q', label: 'Qty', dataType: 'integer', editable: true }, [{ q: 1 }]).px >= 160)
   assert.ok(columnSizingOf({ id: 't', label: 'Notes', dataType: 'string', editable: true }, [{ t: 'a' }]).px >= 256)

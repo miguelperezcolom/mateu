@@ -3140,3 +3140,16 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 .mateu-rows-stacked .mateu-rows-in-place-cell { display: block; border: 0; padding: 0.25rem 0; }
 .mateu-rows-stacked .mateu-rows-in-place-label { display: block; margin-bottom: 0.125rem; }
 .mateu-rows-stacked .mateu-rows-in-place-actions { position: absolute; top: 0.25rem; right: 0.25rem; width: auto; padding: 0; }
+
+/* ── the listing's columns fitted to the table's width (core/columnFit.mjs) ── */
+/* the sort icon's room: JET's 36px on every header was more than the figures under it */
+#mateuTable .oj-table-sort-icon-container { width: 1.5rem; min-width: 1.5rem; }
+#mateuTable .oj-table-sort-icon-container .oj-component-icon { width: 1.5rem; min-width: 0; }
+#mateuTable .oj-table-sort-icon-container > * { margin-inline: auto; }
+/* the row actions take their button and no more */
+#mateuTable td.mateu-actions-cell { padding-inline: 5px; }
+#mateuTable td.mateu-actions-cell oj-button, #mateuTable td.mateu-actions-cell oj-menu-button { margin-inline: 0; }
+/* sideways, the table stops only where a view of whole columns starts */
+#mateuTable .oj-table-scroller:has(.mateu-col-snap) { scroll-snap-type: x mandatory; }
+#mateuTable.oj-table-multiple-row-selection .oj-table-scroller { scroll-padding-inline-start: 36px; }
+#mateuTable .mateu-col-snap { scroll-snap-align: start; }
