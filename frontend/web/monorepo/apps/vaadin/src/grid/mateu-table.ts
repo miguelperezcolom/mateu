@@ -566,7 +566,10 @@ export class MateuTable extends LitElement {
                         // group marker rows are presentation-only — never let them into the
                         // selection the server contract sees
                         const selectedValue = ((e.detail.value ?? []) as any[]).filter(it => !isGroupRow(it))
-                        if (this.emptyArray(this.state[this.id + '_selected_items']) && this.emptyArray(selectedValue)) {
+                        // the same rows again is no change: the grid notifies whenever it is handed a new
+                        // array, and answering with yet another one (the filter above) re-rendered the
+                        // listing, which handed the grid a new array… an endless loop that froze the tab
+                        if (this.sameSelection(this.state[this.id + '_selected_items'] ?? [], selectedValue)) {
                             return
                         }
                         this.state[this.id + '_selected_items'] = selectedValue;
@@ -642,6 +645,11 @@ export class MateuTable extends LitElement {
             <div class="scroll-cue" aria-hidden="true"></div>
             <slot></slot>
        `
+    }
+
+    /** Two selections holding the same rows, in any order. */
+    private sameSelection(a: any[], b: any[]): boolean {
+        return a.length === b.length && a.every(row => b.some(other => this.sameRow(row, other)))
     }
 
     private sameRow(a: any, b: any): boolean {
