@@ -1,0 +1,136 @@
+// A list embedded in a page (a `@subresource` or any orchestrator field: a list in a tab) moves
+// INSIDE its tab: New, open, Edit, Cancel, Back and Save draw the next page of the crud where the
+// list was, and the host page, its address and its window title stay as they are.
+//
+// A crud on a page of its own answers those buttons with a navigation to its `/new`, `/{id}`,
+// `/{id}/edit`. Embedded, that navigation took the browser out of the record. Here it is followed on
+// the server and its page answered in place, as an embedded EditableView does with its editor.
+//
+// What the page needs for the NEXT request travels in its state: that it is embedded, where inside
+// the crud it is, and what the host fixes (its scope: `{bookingId: 7}`) — the forms have no such
+// field, so without it Create would not know whose rows it adds to and Cancel would go back to
+// everybody's (Java's RoutedPage + CrudNavigationAdjuster, Python's island_lists).
+import type { Json } from "../dtos/build.js";
+import { trimTrailingSlashes } from "./paths.js";
+import { viewFields } from "./reflection.js";
+import { normalizeRoute, typeName } from "./registry.js";
+import { currentRequest, withOverride, type RunActionRq } from "./request.js";
+import { requestRoute } from "./routedTabs.js";
+import type { Increment } from "./sync.js";
+import { EMBEDDED_MARKER, HIDE_TITLE_MARKER, SCOPE_MARKER } from "./subresources.js";
+
+/** Where inside the crud the page is: `""` (the listing), `/new`, `/{id}`, `/{id}/edit`. */
+export const INNER_ROUTE_KEY = "_islandRoute";
+/** What the host page fixes of the crud, in the state of the crud's own pages. */
+export const SCOPE_KEY = "_pageScope";
+/** The commands that would tell the whole window what only happened in one of its tabs. */
+const WINDOW_COMMANDS = ["SetWindowTitle", "PushStateToHistory"];
+
+const isSet = (v: unknown): boolean => v === true || ["true", "1"].includes(String(v).toLowerCase());
+const isJson = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
+
+export function isEmbeddedList(rq: RunActionRq): boolean {
+  return (rq.route ?? "").includes(EMBEDDED_MARKER) || isSet(rq.componentState?.[EMBEDDED_MARKER]);
+}
+
+/** The orchestrator's own fields the host gave a value: carried by the page, else (the island's
+ *  first load) the ones its initial data brings. What the page carries wins over a form field of the
+ *  same name. */
+function scopeOf(cls: Function, rq: RunActionRq): Json {
+  const state = rq.componentState ?? {};
+  if (isJson(state[SCOPE_KEY])) return { ...state[SCOPE_KEY] };
+  return Object.fromEntries(
+    viewFields(cls)
+      .filter((f) => state[f.name] !== undefined && state[f.name] !== null)
+      .map((f) => [f.name, state[f.name]]),
+  );
+}
+
+/** Whose rows an embedded listing lists: its own fields, from what the host gave it. */
+export function hydrateScope(cls: Function, view: object, rq: RunActionRq): void {
+  const own = view as Json;
+  for (const f of viewFields(cls)) {
+    const value = rq.componentState?.[f.name];
+    if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
+  }
+}
+
+/** `inner(rq)` for an embedded list: the request put where its page says it is, and the answer kept
+ *  inside the island. `recordTypes`: what its forms edit. */
+export async function insideIsland(
+  cls: Function,
+  baseRoute: string,
+  rq: RunActionRq,
+  inner: (rq: RunActionRq) => Promise<Increment>,
+  recordTypes: (Function | undefined)[] = [],
+): Promise<Increment> {
+  const base = trimTrailingSlashes(baseRoute);
+  const scope = scopeOf(cls, rq);
+  const [path, query] = (rq.route ?? "").split("?", 2);
+  const hidesTitle = (query ?? "").includes(HIDE_TITLE_MARKER) || isSet(rq.componentState?.[HIDE_TITLE_MARKER]);
+  const state: Json = { ...(rq.componentState ?? {}), ...scope };
+  // the island's markers, whichever way the client named it: its own route, or its host's
+  let markers = (query ?? "").includes(EMBEDDED_MARKER) ? query! : `${EMBEDDED_MARKER}=1`;
+  if (hidesTitle && !markers.includes(HIDE_TITLE_MARKER)) markers += `&${HIDE_TITLE_MARKER}=1`;
+  if (Object.keys(scope).length && !markers.includes(SCOPE_MARKER + "=")) markers += `&${SCOPE_MARKER}=` + Object.keys(scope).join(",");
+  const route = "/" + normalizeRoute(path);
+  let innerRoute = route.startsWith(base + "/") ? route.slice(base.length) : "";
+  if (rq.actionId && innerRoute === "" && typeof state[INNER_ROUTE_KEY] === "string") innerRoute = state[INNER_ROUTE_KEY];
+  const cameFrom = innerRoute;
+  const at = (where: string, more: Partial<RunActionRq>): Promise<Increment> => {
+    const moved = { ...rq, route: `${base}${where}?${markers}`, ...more };
+    if ((requestRoute() ?? "").includes(EMBEDDED_MARKER)) return inner(moved);
+    // the mapping reads the listing's title and its fixed filters from the request's route
+    const routing = { ...(currentRequest().routing ?? { flags: [] }), route: moved.route };
+    return withOverride({ routing }, () => inner(moved));
+  };
+  let answer = await at(innerRoute, { componentState: state });
+  const commands = (answer["commands"] as Json[] | undefined) ?? [];
+  const going = commands.find((c) => c["type"] === "NavigateTo");
+  const target = typeof going?.["data"] === "string" ? going["data"] : undefined;
+  if (target !== undefined && (trimTrailingSlashes(target) === base || target.startsWith(base + "/"))) {
+    // one of the crud's own pages: drawn here, with what the navigation had to say
+    innerRoute = trimTrailingSlashes(target.slice(base.length));
+    const page = await at(innerRoute, { actionId: "", parameters: {}, componentState: { ...scope }, knownStructureHash: undefined } as Partial<RunActionRq>);
+    answer = {
+      ...page,
+      commands: [...commands.filter((c) => c !== going), ...((page["commands"] as Json[] | undefined) ?? [])],
+      messages: [...((answer["messages"] as Json[] | undefined) ?? []), ...((page["messages"] as Json[] | undefined) ?? [])],
+    };
+  }
+  const carried: Json = { [EMBEDDED_MARKER]: true };
+  if (hidesTitle) carried[HIDE_TITLE_MARKER] = true;
+  if (Object.keys(scope).length) carried[SCOPE_KEY] = scope;
+  // back on the list: the client keeps one state for the tab, and the record's values left in it
+  // would be read as the list's filters
+  if (cameFrom && !innerRoute) Object.assign(carried, forgotten(state, recordTypes, scope));
+  carried[INNER_ROUTE_KEY] = innerRoute;
+  return keptInside(cls, answer, carried, scope);
+}
+
+function forgotten(state: Json, recordTypes: (Function | undefined)[], scope: Json): Json {
+  const names = new Set(recordTypes.flatMap((t) => (t ? viewFields(t).map((f) => f.name) : [])));
+  return Object.fromEntries(
+    Object.keys(state)
+      .filter((k) => names.has(k.split("-", 1)[0]!) && !(k in scope))
+      .map((k) => [k, null]),
+  );
+}
+
+function keptInside(cls: Function, answer: Increment, carried: Json, scope: Json): Increment {
+  const own = typeName(cls);
+  const fragments = ((answer["fragments"] as Json[] | undefined) ?? []).map((fragment) => {
+    const page = fragment["component"] as Json | undefined;
+    if (page?.["type"] !== "ServerSide" || page["serverSideType"] !== own) return fragment;
+    // the list's own state names its scope as the crud's fields; a form's fields are its record's
+    const initial = page["initialData"] as Json | undefined;
+    const seeds = initial && Object.keys(initial).length ? initial : scope;
+    return {
+      ...fragment,
+      component: { ...page, initialData: { ...seeds, ...carried } },
+      state: { ...seeds, ...((fragment["state"] as Json | undefined) ?? {}), ...carried },
+    };
+  });
+  const commands = ((answer["commands"] as Json[] | undefined) ?? []).filter((c) => !WINDOW_COMMANDS.includes(String(c["type"])));
+  return { ...answer, fragments, commands };
+}

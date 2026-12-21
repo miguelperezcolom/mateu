@@ -41,6 +41,7 @@ from ..mapper.crud_modes import crud_form_mode, without_hidden_inputs
 from ..awaiting import awaited
 from ._base import MixinBase
 from mateu_ui.uidl import Restorable, UserFacingError
+from . import island_lists
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     _whole,
@@ -77,7 +78,13 @@ def _from_conflict_dialog(rq: RunActionRq) -> bool:
 
 class CrudHandlerMixin(MixinBase):
     def handle_crud(self, crud_type, element, base_route, rq: RunActionRq) -> UIIncrement:
-        answer = self._handle_crud(crud_type, element, base_route, rq)
+        if island_lists.is_embedded(rq):
+            answer = island_lists.handle(
+                crud_type, base_route, rq, lambda r: self._handle_crud(crud_type, element, base_route, r),
+                (element,),
+            )
+        else:
+            answer = self._handle_crud(crud_type, element, base_route, rq)
         if _from_conflict_dialog(rq) and answer is not None:
             # a conflict-dialog button: whatever it answers, the dialog it was pressed in closes
             # (the topmost overlay — an edit drawer under it is closed, or not, by the answer)

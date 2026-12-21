@@ -95,7 +95,7 @@ public final class RoutedPage {
     }
     for (var name : EmbeddedOrchestratorFieldBuilder.scopeOf(httpRequest)) {
       if (sent != null && sent.get(name) != null) {
-        scope.put(name, sent.get(name));
+        scope.putIfAbsent(name, sent.get(name));
       }
     }
     if (!scope.isEmpty()) {

@@ -4,7 +4,8 @@
 // same as the other three.
 
 export const METADATA_DEFAULTS: Record<string, Record<string, unknown>> = {
-  App: { layout: "SINGLE_SLOT" },
+  // the renderers walk an app's menu, also the one of an embedded list, which has no entries
+  App: { layout: "SINGLE_SLOT", menu: [] },
   Card: { variants: ["outlined"] },
   CustomField: { colspan: 1 },
   HorizontalLayout: { spacing: true },
