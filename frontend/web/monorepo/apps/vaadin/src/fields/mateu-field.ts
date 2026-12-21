@@ -31,6 +31,7 @@ import "@infra/ui/mateu-rich-text-editor"
 import "@vaadin/email-field"
 import "@vaadin/upload"
 import "@vaadin/list-box"
+import './listBoxScroll'
 import '@vaadin/item'
 import './lazyFieldElements'
 import { mateuFieldStyles } from './mateu-field.styles'

@@ -8,6 +8,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`
+  brings its selected item into view with `scrollIntoView`, which also scrolls the page: a form whose
+  `@Stereotype(listBox)` field started with a value opened scrolled down to it. The selected item is
+  now brought into view inside the list box only (single and multiple selection); moving the focus with
+  the keyboard still scrolls the item into view as before.
+- **A long line in a code block scrolls sideways instead of being cut.** Markdown code blocks
+  (`<mateu-markdown>`, e.g. the Explorer's Code tab) ran past the edge of what held them, cutting long
+  lines with no way to read the rest; they now scroll horizontally.
+
 ## [3.2.0] - 2026-12-21
 
 ### Added
