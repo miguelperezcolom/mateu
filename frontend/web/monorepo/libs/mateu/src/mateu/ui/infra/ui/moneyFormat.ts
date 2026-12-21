@@ -77,3 +77,40 @@ export const formatMoneyValue = (raw: unknown, locale: string = uiLocale()): str
     }
     return formatMoneyNumber(num, own)
 }
+
+/** The decimal mark amounts are written with in `locale`: a comma or a point. */
+const decimalMark = (locale: string): ',' | '.' =>
+    formatMoneyNumber(1.5, locale).includes(',') ? ',' : '.'
+
+/** The amount as a money input shows it WHILE it is edited: every digit it has, nothing grouped. */
+export const moneyEditText = (value: unknown, locale: string = uiLocale()): string => {
+    if (value === null || value === undefined || value === '') return ''
+    const num = Number(value)
+    return Number.isFinite(num) ? String(num).replace('.', decimalMark(locale)) : ''
+}
+
+/**
+ * The number typed (or pasted) into a money input; null when blank or not a number. Both marks are
+ * understood — "1,234.50" and "1.234,50", the last one being the decimals'. With one mark only it is
+ * the decimals', except where the locale groups with it and it stands before exactly three digits:
+ * "1,234" is one thousand… in English, and 1.234 in Spanish.
+ */
+export const parseMoneyText = (text: string, locale: string = uiLocale()): number | null => {
+    const typed = text.replace(/[\s'’]/g, '')
+    if (!typed) return null
+    const last = Math.max(typed.lastIndexOf(','), typed.lastIndexOf('.'))
+    let plain = typed
+    if (last >= 0) {
+        const mark = typed[last]
+        const repeated = typed.indexOf(mark) !== last
+        const mixed = typed.includes(',') && typed.includes('.')
+        const groups = !mixed && (repeated
+            || (mark !== decimalMark(locale) && /^-?[1-9]\d{0,2}[.,]\d{3}$/.test(typed)))
+        plain = groups
+            ? typed.replace(/[.,]/g, '')
+            : typed.slice(0, last).replace(/[.,]/g, '') + '.' + typed.slice(last + 1)
+    }
+    if (!/\d/.test(plain)) return null
+    const num = Number(plain)
+    return Number.isNaN(num) ? null : num
+}

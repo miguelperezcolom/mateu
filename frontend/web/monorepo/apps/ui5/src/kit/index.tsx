@@ -166,6 +166,8 @@ export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button
       type={type === 'submit' ? 'Submit' : undefined}
       tooltip={title}
       accessibleName={rest['aria-label'] as string | undefined}
+      // a field's button (a tree select, a lookup) is named by the field's label
+      accessibleNameRef={rest['aria-labelledby'] as string | undefined}
       accessibilityAttributes={rest['aria-haspopup'] || rest['aria-expanded'] !== undefined
         ? { hasPopup: rest['aria-haspopup'] ? (POPUP_KINDS.has(String(rest['aria-haspopup'])) ? String(rest['aria-haspopup']) : 'menu') : undefined, expanded: rest['aria-expanded'] as boolean | undefined } as never
         : undefined}

@@ -26,6 +26,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   system's own arrow (on Vaadin its arrow was barely a dot, and is now a chevron); on UI5 it is also announced as opening a dialog. Entries that go straight to a
   page are unchanged. New UX rule
   [NAV-09](https://mateu.io/ux-patterns/ux-rules/#navigation-and-shell).
+- **A number declared money is written as money while it can be edited (Vaadin, Aura).** A
+  `@Stereotype(money)` on a `BigDecimal`, a `double`… was a plain number input ("12450.5"); it now shows
+  the amount formatted in the UI's locale ("12,450.50") and the plain number while it has the focus, as
+  the other renderers did. An `Amount` follows the same rule, in its own locale. The field accepts either
+  decimal mark, typed or pasted, and is now a text input with a decimal keyboard: a test or a stylesheet
+  that looked for `vaadin-number-field` inside `mateu-money-field` finds `vaadin-text-field`.
+- **The tree select has a name, and its tree no stray "Label" header (Vaadin, Aura).** Screen readers
+  hear the field's label and its value, and that it opens a tree; its arrow, barely a dot, is now a
+  chevron. On UI5 the button of a tree select or a lookup was not named by its label either.
+- **A nested form's card keeps its padding inside a section (Vaadin, Aura).** Its fields touched the
+  card's border.
 
 ## [3.2.0] - 2026-12-21
 

@@ -46,7 +46,7 @@ import { renderNumberField, renderIntegerField } from './number'
 import { renderBoolField } from './bool'
 import { renderDateRangeField, renderDateField, renderDateTimeField, renderTimeField } from './date'
 import { renderArrayField } from './array'
-import { renderMoneyField, renderStatusField, renderRangeField } from './money'
+import { isNumberDeclaredMoney, renderMoneyField, renderStatusField, renderRangeField } from './money'
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts";
 import { ComboBoxDataProvider } from "@vaadin/combo-box";
 import './mateu-grid'
@@ -813,6 +813,8 @@ export class MateuField extends LitElement {
         // a multiple file upload is a List<String> (dataType array): the upload widget, not the array editor
         if (this.field?.stereotype == 'fileUpload' && this.field?.dataType == 'array') return renderFileUploadField(this, value, label)
         if (this.field?.dataType == 'string') return renderStringField(this, fieldId, value, label, labelText)
+        // before the numeric inputs: a number declared money is an amount, formatted like every other
+        if (isNumberDeclaredMoney(this.field)) return renderMoneyField(this, fieldId, value, label, labelText)
         if (this.field?.dataType == 'number') return renderNumberField(this, fieldId, value, label, labelText)
         if (this.field?.dataType == 'integer') return renderIntegerField(this, fieldId, value, label, labelText)
         // Java emits dataType 'bool', the .NET/Python ports emit 'boolean' — accept both, so a

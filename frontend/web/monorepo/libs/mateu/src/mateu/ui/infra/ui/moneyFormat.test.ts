@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatMoneyNumber, formatMoneyValue, uiLocale } from './moneyFormat'
+import { formatMoneyNumber, formatMoneyValue, moneyEditText, parseMoneyText, uiLocale } from './moneyFormat'
 
 describe('moneyFormat — money follows the UI locale, an Amount its own', () => {
     afterEach(() => {
@@ -44,5 +44,30 @@ describe('moneyFormat — money follows the UI locale, an Amount its own', () =>
         expect(formatMoneyNumber(Number.NaN)).toBe('')
         expect(formatMoneyNumber(5, 'en_GB')).toBe('5.00')
         expect(formatMoneyValue({ value: 5, currency: 'NOT-A-CODE' })).toMatch(/^5[.,]00 NOT-A-CODE$/)
+    })
+})
+
+describe('moneyFormat — an amount being edited', () => {
+    it('shows every digit, ungrouped, with the locale\'s decimal mark', () => {
+        expect(moneyEditText(12450.5, 'en')).toBe('12450.5')
+        expect(moneyEditText(12450.5, 'es-ES')).toBe('12450,5')
+        expect(moneyEditText(0, 'en')).toBe('0')
+        for (const none of [null, undefined, '', 'x']) expect(moneyEditText(none, 'en')).toBe('')
+    })
+
+    it('reads an amount typed or pasted in either notation', () => {
+        for (const [text, locale, value] of [
+            ['98765.4', 'en', 98765.4], ['1,234.50', 'en', 1234.5], ['1.234,50', 'en', 1234.5],
+            ['1,234', 'en', 1234], ['1.234', 'en', 1.234], ['12,5', 'en', 12.5], ['1,234,567', 'en', 1234567],
+            ['12450,5', 'es-ES', 12450.5], ['1.234', 'es-ES', 1234], ['1,234', 'es-ES', 1.234], ['0.125', 'es-ES', 0.125],
+            ['1 234,50', 'fr-FR', 1234.5], ['-12.5', 'en', -12.5], ['12.', 'en', 12], ['.5', 'en', 0.5],
+        ] as [string, string, number][]) expect(parseMoneyText(text, locale), `${text} in ${locale}`).toBe(value)
+        for (const none of ['', '  ', '-', '.', 'abc', '1-2']) expect(parseMoneyText(none, 'en'), none).toBeNull()
+    })
+
+    it('what it shows for editing reads back as the same number', () => {
+        for (const locale of ['en', 'es-ES', 'fr-FR', 'de-CH']) {
+            for (const n of [0, 1.234, 1234, 12450.5, -0.05]) expect(parseMoneyText(moneyEditText(n, locale), locale)).toBe(n)
+        }
     })
 })

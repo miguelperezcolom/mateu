@@ -57,6 +57,12 @@ const polite = () => page.evaluate(() => document.querySelector('[data-mateu-ann
 await sleep(300)
 check('a load announces where the user landed', (await polite()).length > 0, JSON.stringify(await polite()))
 
+// a field drawn as a button (a tree select, a lookup) is named by its label AND what is picked
+await settle('/walk-special')
+check('a tree select is named by its label and its value',
+  (await page.getByRole('button', { name: /^Zone \S/ }).count()) === 1,
+  JSON.stringify(await page.getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label')).filter(Boolean))))
+
 // a rejected save
 await settle('/validation')
 await page.locator('ui5-button', { hasText: /validate|save|submit/i }).first().click()
