@@ -59,7 +59,8 @@ define([
       }
 
       let reg = $application.variables.mateuRegistry;
-      const host = reg && reg.contexts ? reg.contexts[bridge.HOST_ID] : null;
+      // with what was typed and not saved yet: back on its tab a field still shows it
+      const host = bridge.withDraft(reg && reg.contexts ? reg.contexts[bridge.HOST_ID] : null, context.$page.variables.mateuDraft);
       if (!host) {
         return;
       }

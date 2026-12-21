@@ -602,6 +602,19 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(summary).toContainText('EUR');
   });
 
+  test('what was typed in a tab is still there after visiting another tab', async ({ page }) => {
+    // TabShortcutForm: three tabs, one field each
+    await open(page, '/tab-shortcuts');
+    const tab = (name: string) => page.getByRole('tab', { name }).or(page.locator('oj-tab-bar').getByText(name, { exact: true })).filter({ visible: true }).first();
+    const field = (name: RegExp) => page.getByRole('textbox', { name }).filter({ visible: true }).first();
+    await field(/first name/i).fill('Ada');
+    await field(/first name/i).press('Tab');
+    await tab('Contact').click();
+    await expect(field(/email/i)).toBeVisible();
+    await tab('General').click();
+    await expect(field(/first name/i)).toHaveValue('Ada');
+  });
+
   test('a compact app is compact everywhere, and the user can switch back to the ordinary density', async ({ page }) => {
     // CompactBackOfficeApp: @App(density = COMPACT, densityToggle = true)
     await page.addInitScript(() => { try { localStorage.removeItem('mateu-density'); } catch { /* */ } });

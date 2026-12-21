@@ -19,9 +19,10 @@ define([
      * @param {Object} context
      */
     async run(context) {
-      const { $application } = context;
+      const { $application, $page } = context;
       // the re-projection is poc/reproject.mjs (tested): the host content and the island
-      const next = bridge.reprojectedContentOf($application.variables);
+      const next = bridge.reprojectedContentOf($application.variables,
+        $page.variables.mateuIslandDraft, $page.variables.mateuDraft); // what was typed stays
       if (next.hostContent) {
         $application.variables.mateuHostContent = next.hostContent;
         bridge.mountElementsSoon(bridge.elementAtomsOf(next.hostContent));

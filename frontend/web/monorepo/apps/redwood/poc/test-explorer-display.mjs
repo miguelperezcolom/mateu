@@ -159,7 +159,9 @@ test('PlanningBoard: a header row per resource group, today marked, as tall as i
   ], blocks: [] }, 'p')
   assert.deepEqual(p.rows.map((r) => r.label), ['Fleet', 'Van 1', 'Van 2', 'Storage', 'Crates'])
   assert.deepEqual(p.rowIds.split('\u001f'), ['', 'v1', 'v2', '', 'c1'])
-  assert.equal(p.referenceObjects.filter((r) => r.type !== 'area').length, 1)
+  // an area: a line would be drawn over the blocks, across their names
+  assert.deepEqual(p.referenceObjects.filter((r) => r.shortDesc === 'Today').map((r) => r.type), ['area'])
+  assert.ok(p.referenceObjects.every((r) => r.type === 'area'))
   assert.equal(p.ganttStyle.height, (104 + 5 * 48) + 'px')
   assert.equal(p.majorScale, undefined, 'one header row (the days)')
   // nothing moves onto a group's header row

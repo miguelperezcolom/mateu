@@ -76,12 +76,12 @@ export function columnWidthsIn(sizes, room) {
 /**
  * The columns as the table paints them at `width` px. `sizes` = id → {kind, min, ideal, weight}
  * (listing.mjs columnFitOf); a table without them, not measured yet or with a width that is not in
- * px is left as it is.
+ * px is left as it is. `rule` = the px the table draws beside each column, on top of its width.
  */
-export function columnsAtWidth(columns, sizes, width, selecting) {
+export function columnsAtWidth(columns, sizes, width, selecting, rule = 0) {
   const cols = columns || []
   if (!sizes || !(width > 0) || !cols.length || cols.some((c) => !sizes[c.id])) return columns
-  const of = (c) => sizes[c.id]
+  const of = (c) => (rule ? { ...sizes[c.id], min: sizes[c.id].min + rule, ideal: sizes[c.id].ideal + rule } : sizes[c.id])
   const pinned = cols.filter((c) => c.frozenEdge)
   const free = cols.filter((c) => !c.frozenEdge)
   const room = Math.floor(width) - (selecting ? SELECTOR_PX : 0) - sum(pinned.map((c) => of(c).ideal))
@@ -92,7 +92,7 @@ export function columnsAtWidth(columns, sizes, width, selecting) {
   return cols.map((c) => {
     const { weight, minWidth, maxWidth, ...rest } = c
     const i = free.indexOf(c)
-    const px = (i < 0 ? of(c).ideal : widths[i]) + 'px'
+    const px = (i < 0 ? of(c).ideal : widths[i]) - rule + 'px'
     const def = { ...rest, width: px, minWidth: px }
     if (snaps.indexOf(i) >= 0) def.headerClassName = ((rest.headerClassName || '') + ' ' + SNAP_CLASS).trim()
     return def
@@ -104,7 +104,19 @@ let last = { key: '', columns: null }
 export function listingColumnsAt(listing, width) {
   const l = listing || {}
   const selecting = !!(l.selectionMode && l.selectionMode.row === 'multiple')
-  const key = JSON.stringify([l.columns, l.columnFit, width, selecting])
-  if (key !== last.key) last = { key, columns: columnsAtWidth(l.columns, l.columnFit, width, selecting) }
+  // display="grid" draws a 1px rule per column on top of its width: without room for them the table
+  // was some pixels wider than its box, and scrolled sideways
+  const rule = l.display === 'grid' ? 1 : 0
+  const key = JSON.stringify([l.columns, l.columnFit, width, selecting, rule])
+  if (key !== last.key) {
+    let columns = columnsAtWidth(l.columns, l.columnFit, width, selecting, rule)
+    // only the rules keep it from fitting: a second view for a few px is worse than those px of scroll
+    const paged = (cols) => (cols || []).some((c) => String(c.headerClassName || '').includes(SNAP_CLASS))
+    if (rule && paged(columns)) {
+      const loose = columnsAtWidth(l.columns, l.columnFit, width, selecting)
+      if (!paged(loose)) columns = loose
+    }
+    last = { key, columns }
+  }
   return last.columns
 }

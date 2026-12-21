@@ -12,6 +12,8 @@ import { HOST_ID, hostContentOf, entityHeaderOf, withSubresources, islandContent
  *
  * @param {object} vars  the application variables the chains read (mateuRegistry, mateuHostTitle,
  *                       mateuActiveTabs, mateuHostContent, mateuIsland, mateuIslandId, mateuNestedId)
+ * @param {object} [islandDraft]  what was typed in the island (page variable mateuIslandDraft)
+ * @param {object} [draft]        what was typed in the page (page variable mateuDraft)
  */
 /**
  * The page's embedded island (the one the island dance loaded: `mateuIslandId`) projected for the
@@ -23,14 +25,19 @@ export function pageIslandBlocksOf(vars, islandDraft) {
   const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
   const ctx = vars && vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
   if (!ctx || !ctx.tree) return null
-  const draft = islandDraft && typeof islandDraft === 'object' ? islandDraft : {}
-  return islandContentOf(Object.keys(draft).length ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx)
+  return islandContentOf(withDraft(ctx, islandDraft))
 }
 
-export function reprojectedContentOf(vars, islandDraft) {
+/** A context with what was typed and not sent yet over its state: the fields are painted with it. */
+export function withDraft(ctx, draft) {
+  return ctx && draft && typeof draft === 'object' && Object.keys(draft).length
+    ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx
+}
+
+export function reprojectedContentOf(vars, islandDraft, draft) {
   const reg = vars && vars.mateuRegistry
   const contexts = (reg && reg.contexts) || {}
-  const host = contexts[HOST_ID]
+  const host = withDraft(contexts[HOST_ID], draft)
   let hostContent = null
   const shown = Array.isArray(vars.mateuHostContent) ? vars.mateuHostContent : []
   if (host && shown.length && !wizardOf(host)) {
@@ -43,7 +50,7 @@ export function reprojectedContentOf(vars, islandDraft) {
     hostContent = withSubresources(projected, contexts, { activeTabs: vars.mateuActiveTabs })
   }
   let island = null
-  const islandCtx = vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
+  const islandCtx = withDraft(vars.mateuIslandId ? contexts[vars.mateuIslandId] : null, islandDraft)
   if (islandCtx && vars.mateuIsland) {
     let content = islandContentOf(islandCtx)
     const nestedCtx = vars.mateuNestedId ? contexts[vars.mateuNestedId] : null

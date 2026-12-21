@@ -189,6 +189,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   [component reference](https://mateu.io/java-ui-definition/components/).
 - The docs of `Container` and `FullWidth` say what they do: a container is not the page's container, and
   `FullWidth` fills its place, not the browser window.
+- **Redwood: what was typed in a form disappeared from the screen after visiting another tab**, folding a
+  panel or reordering tiles, although it was still sent on save. The fields now keep showing it.
+- **Redwood, `PlanningBoard`:** the line of today is drawn behind the blocks, not across their names.
+- **Redwood, grids edited in their rows:** the row number is on the line of its fields.
+- **Redwood, compact tables** were some pixels wider than their box and scrolled sideways.
+- **Header badges on a record opened from a listing or crud (Java):** `@BadgeInHeader` fields and
+  `HeaderBadgesSupplier` were ignored there, so the badge was missing and its field shown nowhere. The
+  record's page now follows the same rule as any other page.
 - **A `CollectionDetail`, `CalendarPage`, `TodoList` or `GeneralOverview` opened from an app's
   `@Menu` came without its data.** The page was never bound to the request, so a collection said
   "5 items" over an empty list. All renderers (Java backend).

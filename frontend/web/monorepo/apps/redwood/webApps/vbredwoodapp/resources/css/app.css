@@ -3156,9 +3156,9 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
   display: table-cell; vertical-align: top; padding: 0.25rem 0.5rem 0.25rem 0;
 }
 .mateu-rows-in-place-th { padding-bottom: 0.5rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
-.mateu-rows-in-place-head::before { content: ''; display: table-cell; }
+.mateu-rows-in-place-head::before { content: ''; display: table-cell; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell { border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
-.mateu-rows-in-place-number { width: 1.5rem; padding-top: 0.6rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-number { width: 1.5rem; line-height: var(--oj-text-field-height, 2.75rem); border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-th.mateu-num, .mateu-rows-in-place-cell.mateu-num { text-align: end; }
 /* a value that is not edited reads on the editors' line */
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell:has(.mateu-rows-in-place-value) { vertical-align: middle; }
@@ -3172,7 +3172,7 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
   position: relative; margin-bottom: 0.5rem; padding: 0.5rem 0.75rem;
   border: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); border-radius: 0.5rem;
 }
-.mateu-rows-stacked .mateu-rows-in-place-number { display: block; border: 0; padding: 0 0 0.25rem; }
+.mateu-rows-stacked .mateu-rows-in-place-number { display: block; border: 0; line-height: inherit; padding: 0 0 0.25rem; }
 .mateu-rows-stacked .mateu-rows-in-place-cell { display: block; border: 0; padding: 0.25rem 0; }
 .mateu-rows-stacked .mateu-rows-in-place-label { display: block; margin-bottom: 0.125rem; }
 .mateu-rows-stacked .mateu-rows-in-place-actions { position: absolute; top: 0.25rem; right: 0.25rem; width: auto; padding: 0; }
