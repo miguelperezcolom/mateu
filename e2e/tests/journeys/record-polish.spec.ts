@@ -93,7 +93,38 @@ test('a button of the listing and one of the record say what they are doing', as
 
   await open(page, '/polish/departures/D-1', 'Lisbon')
   await page.getByRole('button', { name: 'Resend' }).click()
-  // a record's button asks first unless it says otherwise
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Resend' }).click()
+  // it runs at once: only a button that says so asks first
   await expect(page.locator('.mateu-busy-label')).toHaveText('Sending…')
+})
+
+test('a record\'s button asks first when it says so', async ({ page }) => {
+  await open(page, '/polish/departures/D-1', 'Lisbon')
+  await page.getByRole('button', { name: 'Call off' }).click()
+  await expect(page.getByRole('alertdialog')).toBeVisible()
+})
+
+test('the column chooser of a list in a tab is drawn whole', async ({ page }) => {
+  await open(page, '/polish/trips/T-1', 'Lisbon')
+  const { button, list } = await page.locator('mateu-column-chooser').first().evaluate((chooser) => ({
+    button: chooser.shadowRoot!.querySelector('button')!.getBoundingClientRect().right,
+    list: chooser.getBoundingClientRect().right,
+  }))
+  expect(button).toBeLessThanOrEqual(list + 0.5)
+})
+
+test('a list in a tab opens its form and its records inside the tab', async ({ page }) => {
+  await open(page, '/polish/trips/T-1', 'Lisbon')
+  const title = page.getByRole('heading', { name: 'Trip', exact: true })
+  for (const [press, leave] of [
+    [page.getByRole('button', { name: 'New', exact: true }), 'Cancel'],
+    [page.getByText('5/3/2027', { exact: true }).first(), 'Back to list'],
+  ] as const) {
+    await press.click()
+    await expect(page.getByRole('button', { name: leave, exact: true })).toBeVisible()
+    // the page is drawn once, and is still the one in the address
+    await expect(title).toHaveCount(1)
+    expect(new URL(page.url()).pathname).toMatch(/^\/polish\/trips\/T-1(\/departures)?$/)
+    await page.getByRole('button', { name: leave, exact: true }).click()
+    await expect(page.getByText('Oslo').first()).toBeVisible()
+  }
 })

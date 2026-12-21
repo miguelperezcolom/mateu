@@ -65,4 +65,9 @@ public class DeparturesPolish extends AutoCrud<DeparturesPolish.Departure> {
     Thread.sleep(2000);
     return Message.success("Sent");
   }
+
+  @ViewToolbarButton(confirmationRequired = true)
+  public Message callOff(Departure departure) {
+    return Message.success("Called off");
+  }
 }
