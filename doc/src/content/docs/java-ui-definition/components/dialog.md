@@ -42,6 +42,9 @@ Dialog.builder()
 | `style` | String | — | Inline CSS |
 | `cssClasses` | String | — | CSS class names |
 
+`top`, `left`, `draggable` and `resizable` work on the Vaadin, Primer, SLDS and UI5 renderers; Redwood centres every
+dialog and cannot move or resize it yet.
+
 ## Dialog with form
 
 ```java
