@@ -123,16 +123,18 @@ how to work them out.
 |---|---|---|---|---|
 | IA-01 | The screen has one main task, and it can be said in one sentence that starts with a verb. | [NN/g][nn-task] | **Judgement** | [Choosing a page template](/ux-patterns/choosing-a-page-template/) |
 | IA-02 | Pages and menu entries are the things people work with (bookings, invoices), named as they name them, not tables or modules of the system. | [OOUX][oo-ala], [NN/g][nn-real] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
-| IA-03 | The header of a record gives its identity, its state and three to five key figures, and nothing else but the actions. | [Fiori][sap-header], [Redwood][rw-ace] | **Automatable** for the count and the state; which figures is judgement | [Entity header](/ux-patterns/entity-header/) |
-| IA-04 | Tabs come in the order of how often they are used; the first one, open by default, holds the main task. | [NN/g][nn-tabs] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
+| IA-03 | The header of a record says who it is, what state it is in and what is wrong with it, if anything, with three to five key figures and the actions; nothing else. | [Fiori][sap-header], [Redwood][rw-ace] | **Automatable** for the count and the state; which figures is judgement | [Entity header](/ux-patterns/entity-header/) |
+| IA-04 | Tabs come in the order of how often they are used; the first one, open by default, is where the main task is done, not a "General" tab. | [NN/g][nn-tabs] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
 | IA-05 | What has to be compared or used together is on the same tab, and nothing critical is only in a tab that is closed at first. | [NN/g][nn-tabs] | **Judgement** | [Foldout](/ux-patterns/foldout/) |
-| IA-06 | The attributes were ranked, and the rank decides where each one goes: title, header, default columns, detail, or hidden. | [OOUX][oo-ala], [NN/g][nn-disc] | **Judgement** | [Column chooser](/ux-patterns/column-chooser/) |
+| IA-06 | The attributes were ranked, and the rank decides where each one goes: title, key figure, first columns, last columns, detail, or hidden. | [OOUX][oo-ala], [NN/g][nn-disc] | **Judgement** | [Column chooser](/ux-patterns/column-chooser/) |
 | IA-07 | Every related record that has a page of its own can be opened from here. | [OOUX][oo-ala] | **Automatable** — look for names of other records with no link | [Navigation](/ux-patterns/navigation/) |
 | IA-08 | There are no dead ends: every screen offers a next step or a way on, besides the browser's Back. | [OOUX][oo-ala], [NN/g][nn-ten] | **Automatable** — look for screens with no link and no action in the content | [Navigation](/ux-patterns/navigation/) |
 | IA-09 | Each action sits with the thing it acts on: the record's in its header, a row's in its row, a selection's in the bulk bar. | [OOUX][oo-orca], [NN/g][nn-prox] | **Judgement** | [Bulk actions](/ux-patterns/bulk-actions/) |
 | IA-10 | Frequent actions are in view; rare ones are under "More", and the menu does not hide the one people came for. | [NN/g][nn-disc] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
 | IA-11 | A tab or a menu entry whose content needs attention says so, with a count or a warning, before it is opened. | [NN/g][nn-ten], [Carbon][ca-status] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
 | IA-12 | A tab, link or menu entry has a name that lets people predict what is behind it, in one or two words when it can. | [NN/g][nn-scent], [NN/g][nn-tabs] | **Judgement** | [Navigation](/ux-patterns/navigation/) |
+| IA-13 | The same object looks and works the same wherever it appears: same name, same way to open it, same actions, same colours for its states. | [NN/g][nn-consist] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
+| IA-14 | The most frequent task takes the fewest steps. | [NN/g][nn-cost], [NN/g][nn-task] | **Automatable** — script the tasks and compare their steps | [How UX is evaluated](/ux-patterns/how-ux-is-evaluated/#4-task-metrics) |
 
 ## Listing and filters
 
@@ -357,6 +359,8 @@ rules on a running app, and tells what Mateu should fix from what the app should
 [nn-task]: https://www.nngroup.com/articles/task-analysis/
 [nn-tabs]: https://www.nngroup.com/articles/tabs-used-right/
 [nn-disc]: https://www.nngroup.com/articles/progressive-disclosure/
+[nn-consist]: https://www.nngroup.com/articles/consistency-and-standards/
+[nn-cost]: https://www.nngroup.com/articles/interaction-cost-definition/
 [nn-scent]: https://www.nngroup.com/articles/information-scent/
 [nn-region]: https://www.nngroup.com/articles/common-region/
 [nn-icon]: https://www.nngroup.com/articles/icon-usability/

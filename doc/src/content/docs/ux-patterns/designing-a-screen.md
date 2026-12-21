@@ -265,9 +265,6 @@ public record Service(
     Status status) implements Identifiable {}
 ```
 
-The field must be a crud (`AutoCrud` or another orchestrator): a class that only implements `Listing`
-is counted on the tab, but its rows are not drawn there.
-
 Two routes tie the list and the record together. The code comes from the address, so every booking,
 and every tab of it, has a link of its own:
 
@@ -292,6 +289,18 @@ public class Bookings implements Listing<BookingRow> {
   }
 }
 ```
+
+:::caution[Two shorter ways that lose things on 3.2]
+Nothing fails in either of them, so look at the result:
+
+- **A list that is `Navigable`** also opens a record page, but there the buttons lose their order and
+  their groups, so there is no "More", and the header can lose its badges. Give the page a route of its
+  own and open it with `@RowRoute`, as here.
+- **Other fields in the tabs.** A `@Subresource` whose class only implements `Listing` is drawn as an
+  empty box: use a crud (`AutoCrud`). A `List<Row>` field shows dates and amounts as stored.
+
+Bulk actions do not run inside a `@Subresource` on 3.2 either: put them in the list's own page.
+:::
 
 ![The header of the booking page: title, subtitle, a Confirmed badge, four key figures, Take payment, Send documents and More; below, a warning about travel documents and six tabs, the first two with a count](/images/docs/designing-a-screen/booking-header.png)
 

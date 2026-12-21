@@ -103,7 +103,8 @@ it starts.
 4. Compare the ranking with the screen: title, header, tabs, default columns, buttons, "More". Every
    difference is a candidate finding (IA-03 to IA-06, IA-10).
 5. Follow every relationship. Can the related record be opened? Does the way end anywhere (IA-07,
-   IA-08)?
+   IA-08)? Does the same object look and work the same on every screen (IA-13)?
+6. Count the steps of the most frequent task and compare them with the others (IA-14).
 
 `https://mateu.io/ux-patterns/designing-a-screen/` has the method, what each result becomes in Mateu,
 and an example worked out.

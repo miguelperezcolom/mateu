@@ -34,16 +34,18 @@ architecture (`IA`), UX (the groups about parts and tasks) and graphic design (`
 |---|---|
 | IA-01 | The screen has one main task, and it can be said in one sentence that starts with a verb. |
 | IA-02 | Pages and menu entries are the things people work with (bookings, invoices), named as they name them, not tables or modules of the system. |
-| IA-03 | The header of a record gives its identity, its state and three to five key figures, and nothing else but the actions. |
-| IA-04 | Tabs come in the order of how often they are used; the first one, open by default, holds the main task. |
+| IA-03 | The header of a record says who it is, what state it is in and what is wrong with it, if anything, with three to five key figures and the actions; nothing else. |
+| IA-04 | Tabs come in the order of how often they are used; the first one, open by default, is where the main task is done, not a "General" tab. |
 | IA-05 | What has to be compared or used together is on the same tab, and nothing critical is only in a tab that is closed at first. |
-| IA-06 | The attributes were ranked, and the rank decides where each one goes: title, header, default columns, detail, or hidden. |
+| IA-06 | The attributes were ranked, and the rank decides where each one goes: title, key figure, first columns, last columns, detail, or hidden. |
 | IA-07 | Every related record that has a page of its own can be opened from here. |
 | IA-08 | There are no dead ends: every screen offers a next step or a way on, besides the browser's Back. |
 | IA-09 | Each action sits with the thing it acts on: the record's in its header, a row's in its row, a selection's in the bulk bar. |
 | IA-10 | Frequent actions are in view; rare ones are under "More", and the menu does not hide the one people came for. |
 | IA-11 | A tab or a menu entry whose content needs attention says so, with a count or a warning, before it is opened. |
 | IA-12 | A tab, link or menu entry has a name that lets people predict what is behind it, in one or two words when it can. |
+| IA-13 | The same object looks and works the same wherever it appears: same name, same way to open it, same actions, same colours for its states. |
+| IA-14 | The most frequent task takes the fewest steps. |
 
 ## Listing and filters
 
