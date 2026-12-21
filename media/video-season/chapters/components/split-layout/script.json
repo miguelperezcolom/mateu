@@ -1,0 +1,177 @@
+{
+  "chapter": "C27",
+  "family": "components",
+  "slug": "split-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/split-and-master-detail",
+  "title": {
+    "en": "Split layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Split layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "SplitLayout in Mateu places two panes, master and detail, separated by a splitter the user can drag to resize them. Each pane holds any component.\n\nFilmed on the Mateu Explorer (entry \"Split & master-detail\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nSplitLayout: https://mateu.io/java-ui-definition/components/split-layout/\nMasterDetailLayout: https://mateu.io/java-ui-definition/components/master-detail-layout/\nTry it: the Mateu Explorer, Components → Layout → Split & master-detail (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/split-and-master-detail, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Split layout: in YAML"
+    },
+    {
+      "at": "drag",
+      "en": "Drag the splitter"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Split layout.",
+          "Two panes, and a splitter between them that the user can drag."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/split-and-master-detail/split.yaml",
+        "from": 4,
+        "to": 17
+      },
+      "spec": {
+        "fontSize": 26,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                6,
+                11
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                12,
+                17
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 620
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 740
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A split layout in the Explorer's YAML.",
+          "Its style sets the height.",
+          "The master pane holds a title and a list of rooms,",
+          "and the detail pane, a title and a text."
+        ]
+      }
+    },
+    {
+      "id": "drag",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "drag.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the rooms are on the left, and the detail on the right.",
+          "Drag the splitter, and the panes share the width another way."
+        ]
+      },
+      "extra": 3.5,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same panes are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Split layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Split layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

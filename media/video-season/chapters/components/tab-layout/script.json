@@ -1,0 +1,198 @@
+{
+  "chapter": "C28",
+  "family": "components",
+  "slug": "tab-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/tabs-and-accordions",
+  "title": {
+    "en": "Tab layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Tab layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "TabLayout in Mateu shows several contents in one place, one at a time. A Tab has a label and a content, and may carry a badge, start selected (active) and answer to a keyboard shortcut.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nTabLayout: https://mateu.io/java-ui-definition/components/tab-layout/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Tab layout: in YAML"
+    },
+    {
+      "at": "tabs",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Tab layout.",
+          "Several contents in one place, one at a time."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/tabs-and-accordions/tabs.yaml",
+        "from": 4,
+        "to": 20
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                7,
+                9
+              ],
+              [
+                10,
+                17
+              ],
+              [
+                18,
+                20
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                12,
+                12
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                13,
+                13
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                14,
+                14
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 680
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 800
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A tab layout in the Explorer's YAML.",
+          "Each tab has a label and a content.",
+          "The second one carries a badge,",
+          "starts selected,",
+          "and has a keyboard shortcut: alt two."
+        ]
+      }
+    },
+    {
+      "id": "tabs",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "tabs.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, Amenities is open from the start, with its badge.",
+          "Click Overview, and its text takes the place of the list.",
+          "Then press alt two, and Amenities is back."
+        ]
+      },
+      "extra": 2.5,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same tabs are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Tab layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Tab layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

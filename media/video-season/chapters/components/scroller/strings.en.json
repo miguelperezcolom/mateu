@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Scroller**",
+  "open.sub": "a viewport with its own scrollbar",
+  "code.pill": "`type: Scroller`",
+  "list.pill": "`height: 9rem` · ten rooms",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Scroller · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/scroller",
+  "close.explorer": "Explorer · Layout → Stacks & boxes",
+  "thumb.title": "**Scroller**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,252 @@
+{
+  "chapter": "C20",
+  "family": "components",
+  "slug": "container",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/stacks",
+  "title": {
+    "en": "Container"
+  },
+  "youtube": {
+    "title": "Mateu components · Container (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Container in Mateu wraps one component, to give it a style or to group it. Div is a plain block that holds text or several children. Both take a style and CSS classes, in YAML or in Java.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nContainer: https://mateu.io/java-ui-definition/components/container/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Container: in YAML"
+    },
+    {
+      "at": "boxes",
+      "en": "On the page"
+    },
+    {
+      "at": "divcode",
+      "en": "Div"
+    },
+    {
+      "at": "div",
+      "en": "Text or children"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Container.",
+          "A box around one component, to give it a style or to group it."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/stacks/stacks.yaml",
+        "from": 20,
+        "to": 24
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                21,
+                21
+              ],
+              [
+                23,
+                23
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                22,
+                22
+              ],
+              [
+                24,
+                24
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 300
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 420
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two containers, in the Explorer's YAML.",
+          "Each has a style: a background, some padding, rounded corners.",
+          "And each wraps exactly one component: here, a text."
+        ]
+      }
+    },
+    {
+      "id": "boxes",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "boxes.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, two tinted boxes.",
+          "The container only draws the box: the row around it decides the widths."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "divcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/stacks/stacks.yaml",
+        "from": 39,
+        "to": 42
+      },
+      "spec": {
+        "fontSize": 28,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                41,
+                42
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 260
+        },
+        "pills": [
+          {
+            "key": "divcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 380
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "For more than one child, there is Div, a plain block.",
+          "This one holds a text and a badge."
+        ]
+      }
+    },
+    {
+      "id": "div",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "div.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A Div can also hold plain text, like the first one, with its blue border.",
+          "The second puts its children one after the other."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same boxes are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Container: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Container: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Tab layout**",
+  "open.sub": "badge · active · keyboard shortcut",
+  "code.pill": "`type: TabLayout`",
+  "tabs.pill": "`active: true` · `badge: \"6\"`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Tab layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/tab-layout",
+  "close.explorer": "Explorer · Tabs, accordions & carousel",
+  "thumb.title": "**Tab layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

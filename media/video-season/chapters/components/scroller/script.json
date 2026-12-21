@@ -1,0 +1,166 @@
+{
+  "chapter": "C26",
+  "family": "components",
+  "slug": "scroller",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/stacks",
+  "title": {
+    "en": "Scroller"
+  },
+  "youtube": {
+    "title": "Mateu components · Scroller (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Scroller in Mateu is a viewport around a component whose content may overflow: give it a height and the content scrolls inside it, while the page stays still.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nScroller: https://mateu.io/java-ui-definition/components/scroller/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Scroller: in YAML"
+    },
+    {
+      "at": "list",
+      "en": "Scroll inside"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Scroller.",
+          "A window of a fixed size over content that is longer."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/stacks/stacks.yaml",
+        "from": 46,
+        "to": 52
+      },
+      "spec": {
+        "fontSize": 20,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                47,
+                47
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                48,
+                52
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 330
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 450
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A scroller in the Explorer's YAML.",
+          "Its style sets the height: nine rem, with a border.",
+          "And its content is a list of ten rooms, too long to fit."
+        ]
+      }
+    },
+    {
+      "id": "list",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "list.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the box shows the first six rooms.",
+          "Scroll inside it, and the list moves on to the tenth, while the page stays where it is."
+        ]
+      },
+      "extra": 3.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same lists are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Scroller: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Scroller: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

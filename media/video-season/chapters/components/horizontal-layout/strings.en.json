@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Horizontal layout**",
+  "open.sub": "spacing · alignment · wrap · flexGrows",
+  "code.pill": "`type: HorizontalLayout`",
+  "row.pill": "`spacing` · `verticalAlignment: CENTER`",
+  "growcode.pill": "`flexGrows: [2, 1]`",
+  "grow.pill": "`flexGrows: [2, 1]`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Horizontal layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/horizontal-layout",
+  "close.explorer": "Explorer · Stacks & boxes",
+  "thumb.title": "**Horizontal layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}
