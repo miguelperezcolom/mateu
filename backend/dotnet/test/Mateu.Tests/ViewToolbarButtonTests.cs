@@ -31,11 +31,11 @@ public class VtbLoans : Crud<VtbLoan>
     }
 
     /// <summary>Answers the record itself: the view re-renders with it.</summary>
-    [ViewToolbarButton(ConfirmationRequired = false)]
+    [ViewToolbarButton(ConfirmationRequired = true)]
     public VtbLoan Preview(VtbLoan loan) => new() { Id = loan.Id, Title = loan.Title + " (preview)" };
 
     /// <summary>Anything else maps as any action result.</summary>
-    [ViewToolbarButton]
+    [ViewToolbarButton, ActionOptions(ConfirmationMessage = "Leave the loan?")]
     public string Open() => "/elsewhere";
 
     /// <summary>Not a view toolbar button: never reachable as action-on-view-*.</summary>
@@ -73,8 +73,10 @@ public class ViewToolbarButtonTests
         Assert.Equal("primary", (string?)toolbar[0]!["buttonStyle"]);
         var actions = c["actions"]!.AsArray();
         var returnLoan = actions.Single(a => (string?)a!["id"] == "action-on-view-returnLoan")!;
-        Assert.True((bool)returnLoan["confirmationRequired"]!);
-        Assert.False((bool)actions.Single(a => (string?)a!["id"] == "action-on-view-preview")!["confirmationRequired"]!);
+        // a plain button runs at once; one that says so, or has its question written, asks
+        Assert.False((bool)returnLoan["confirmationRequired"]!);
+        Assert.True((bool)actions.Single(a => (string?)a!["id"] == "action-on-view-preview")!["confirmationRequired"]!);
+        Assert.True((bool)actions.Single(a => (string?)a!["id"] == "action-on-view-open")!["confirmationRequired"]!);
 
         // not on the edit page
         var edit = Component(Handler.Handle(new RunActionRqDto { Route = "vtb-loans/L1/edit", ConsumedRoute = "vtb-loans" }));

@@ -54,16 +54,23 @@ public final class RecordToolbarActions {
         .filter(method -> io.mateu.core.domain.Authorizer.isVisible(method, httpRequest))
         .map(
             method ->
-                FieldActionCollector.withBusyLabelOf(
-                        method,
-                        ToolbarButtons.toolbarAction(
-                            PREFIX + method.getName(),
-                            MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class),
-                            MetaAnnotations.find(method, ViewToolbarButton.class)
-                                .confirmationRequired(),
-                            false))
-                    .withBubble(true))
+                asksWhenItHasAQuestion(
+                    FieldActionCollector.withBusyLabelOf(
+                            method,
+                            ToolbarButtons.toolbarAction(
+                                PREFIX + method.getName(),
+                                MetaAnnotations.find(
+                                    method, io.mateu.uidl.annotations.Action.class),
+                                MetaAnnotations.find(method, ViewToolbarButton.class)
+                                    .confirmationRequired(),
+                                false))
+                        .withBubble(true)))
         .toList();
+  }
+
+  /** A button whose question is written asks it, also when nobody set confirmationRequired. */
+  private static Action asksWhenItHasAQuestion(Action action) {
+    return action.confirmationTexts() == null ? action : action.withConfirmationRequired(true);
   }
 
   /** The action id of the button for a record's {@code @Toolbar} method. */

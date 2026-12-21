@@ -135,7 +135,10 @@ internal sealed partial class ReflectionMapper
             var action = new ActionDto(ActionOnViewPrefix + Naming.CamelCase(m.Name),
                 ValidationRequired: false,
                 ConfirmationRequired: m.Find<ViewToolbarButtonAttribute>()!.ConfirmationRequired);
-            return m.Find<ActionOptionsAttribute>() is { } options ? ActionOptionsOf(action, options) : action;
+            if (m.Find<ActionOptionsAttribute>() is not { } options) return action;
+            var optioned = ActionOptionsOf(action, options);
+            // a button whose question is written asks it
+            return optioned.ConfirmationTexts is null ? optioned : optioned with { ConfirmationRequired = true };
         }).ToList();
 
     // ── Master-detail views ────────────────────────────────────────────────────

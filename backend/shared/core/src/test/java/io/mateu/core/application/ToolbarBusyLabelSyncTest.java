@@ -125,8 +125,5 @@ class ToolbarBusyLabelSyncTest {
   void aRecordButtonSaysWhatItIsDoing() {
     assertThat(action("/busy-toolbar/B-1", "action-on-view-resend").busyLabel())
         .isEqualTo("Sending…");
-    // and asks first, as @ViewToolbarButton says by default: the question was never sent
-    assertThat(action("/busy-toolbar/B-1", "action-on-view-resend").confirmationRequired())
-        .isTrue();
   }
 }

@@ -828,10 +828,13 @@ class CrudMapperMixin(MixinBase):
                 marker = getattr(fn, "__mateu_view_toolbar_button__")
                 action_id = "action-on-view-" + camel_case(name)
                 toolbar.append(Button(label=self.T(marker.label or humanize(name)), action_id=action_id))
-                view_actions.append(with_action_options(Action(
+                action = with_action_options(Action(
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
-                ), crud_type, camel_case(name)))
+                ), crud_type, camel_case(name))
+                if action.confirmation_texts is not None:  # its question is written: it asks it
+                    action = action.model_copy(update={"confirmation_required": True})
+                view_actions.append(action)
             # @split_crud: the list stays beside the record — no way back to it to offer (Java's
             # ViewToolbarBuilder)
             if not getattr(crud_type, "__mateu_split_crud__", False):
