@@ -186,6 +186,9 @@ class DashboardPage(Dashboard):
         title="Revenue", value="1.2", unit="M€", trend=MetricTrend.up, trend_label="+8%"
     )
     occupancy: MetricCard = MetricCard(title="Occupancy", value="87%")
+    overdue: MetricCard = MetricCard(
+        title="Overdue", value="12", trend=MetricTrend.down, lower_is_better=True
+    )
     notes: Annotated[Text, Panel("Notes", subtitle="Today")] = Text(text="All systems nominal")
 
 

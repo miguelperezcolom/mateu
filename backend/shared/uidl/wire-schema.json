@@ -4305,6 +4305,9 @@
         "icon" : {
           "type" : "string"
         },
+        "lowerIsBetter" : {
+          "type" : "boolean"
+        },
         "timeframe" : {
           "type" : "string"
         },

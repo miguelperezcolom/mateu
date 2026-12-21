@@ -45,6 +45,6 @@ Populate fields in the constructor / initializers (call your use cases there). F
 build a `DashboardLayout` (+ `Scoreboard`, `DashboardPanel`, `MetricCard`) from
 `ComponentTreeSupplier.component(...)` when the layout is data-dependent.
 
-`MetricCard` fields: `title`, `value`, `unit`, `timeframe` (the period the number covers — always
+`MetricCard` fields: `title`, `value`, `unit`, `lowerIsBetter` (falling is good: the trend swaps its colour), `timeframe` (the period the number covers — always
 set it), `trend` (up/down/neutral → green/red/grey), `trendLabel`, `icon`, `description`,
 `actionId` (the tile becomes clickable; the handler must be an `@Action` method, as above).

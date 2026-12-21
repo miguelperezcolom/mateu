@@ -17,9 +17,10 @@ const cardSurface = `
     box-sizing: border-box;
 `
 
-const trendColor = (trend?: string) => {
-    if (trend == 'up') return 'var(--lumo-success-text-color, #1a7f37)'
-    if (trend == 'down') return 'var(--lumo-error-text-color, #c5221f)'
+const trendColor = (trend?: string, lowerIsBetter?: boolean) => {
+    const good = lowerIsBetter ? 'down' : 'up'
+    if (trend == good) return 'var(--lumo-success-text-color, #1a7f37)'
+    if (trend == 'up' || trend == 'down') return 'var(--lumo-error-text-color, #c5221f)'
     return 'var(--lumo-secondary-text-color, #666)'
 }
 
@@ -87,7 +88,7 @@ export const renderMetricCard = (component: ClientSideComponent, state?: Compone
             </div>
             ${timeframe?html`<span class="mateu-metric-timeframe" style="font-size: var(--lumo-font-size-xs, .8rem); color: var(--lumo-secondary-text-color, #666);">${timeframe}</span>`:nothing}
             ${metadata.trend || metadata.trendLabel?html`
-                <span style="font-size: var(--lumo-font-size-s, .875rem); color: ${trendColor(metadata.trend)};">
+                <span style="font-size: var(--lumo-font-size-s, .875rem); color: ${trendColor(metadata.trend, metadata.lowerIsBetter)};">
                     ${trendArrow(metadata.trend)} ${metadata.trendLabel??nothing}
                 </span>
             `:nothing}

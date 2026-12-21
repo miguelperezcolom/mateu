@@ -487,6 +487,9 @@ class MetricCard(Component):
     # The period the value covers ("Last 7 days"), shown under the value. Experimental
     # (3.0-alpha.412), like Java's MetricCard.timeframe.
     timeframe: str | None = None
+    # For a metric that is good when it falls (overdue invoices, incidents): the trend keeps its
+    # arrow and swaps its color. Experimental (3.3), like Java's MetricCard.lowerIsBetter.
+    lower_is_better: bool = False
 
 
 @dataclass(frozen=True)

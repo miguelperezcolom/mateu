@@ -29,6 +29,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   are drawn in colour (an amount overdue in red) and which tabs carry a ⚠, also from its data (.NET
   `IToneSupplier`, Python `ToneSupplier`, TypeScript `toneOf`; fluent `KPI.tone` and `Tab.tone`; wire
   `KPIDto.tone`, `TabDto.tone`). Redwood draws the warning on the tab and not the colour of the figure.
+- **`MetricCard.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
+  metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
+  colour. In every backend and renderer.
 
 ### Changed
 
@@ -156,6 +159,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Redwood:** a record opened from a full-width listing starts on its header's left edge (it was 24px
   off); an empty state below other content no longer sticks out of the page's card; and the header of
   an overview or collection page is no longer framed by a second card.
+- **Header badges on a record opened from a listing or crud (Java):** `@BadgeInHeader` fields and
+  `HeaderBadgesSupplier` were ignored there, so the badge was missing and its field shown nowhere. The
+  record's page now follows the same rule as any other page.
 
 ### Changed — a default that changes
 

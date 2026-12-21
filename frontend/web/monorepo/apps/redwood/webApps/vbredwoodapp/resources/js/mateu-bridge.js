@@ -7101,6 +7101,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** A MetricCard (KPI) ready for the template: big value, colored trend, and if it carries
    *  an actionId, a button that launches the action (e.g. the filtered search that explains it). */
 
+  /** A trend's colour: up is the good news, or down for a metric that is better low. */
+  const TREND_COLOR = { up: 'success', down: 'danger', neutral: 'neutral' }
+  function trendColorOf(trend, lowerIsBetter) {
+    const color = TREND_COLOR[trend] || 'neutral'
+    if (!lowerIsBetter) return color
+    return { success: 'danger', danger: 'success' }[color] || color
+  }
+
   function metricOf(m, interp = (x) => x) {
     const trend = m.trend || ''
     const title = interp(m.title || '')
@@ -7120,11 +7128,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       unit,
       timeframe,
       trendText: trend ? (TREND_TEXT[trend] || '') + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
-      trendClass: 'oj-typography-body-sm ' + (trend === 'up' ? 'mateu-trend-up' : trend === 'down' ? 'mateu-trend-down' : 'oj-text-color-secondary'),
+      trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[trendColorOf(trend, m.lowerIsBetter)] || 'oj-text-color-secondary'),
       description,
       // the raw trend, for the scoreboard item (scoreboardTrendOf)
       trend,
       trendLabel,
+      lowerIsBetter: !!m.lowerIsBetter,
       ariaLabel: metricAriaLabel({ title, value, unit, timeframe, trendLabel, description }),
       actionId: m.actionId || '',
       parameters: {},
@@ -7140,15 +7149,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // any other trend ("+112", "stable") → a subtle badge with the arrow, coloured by the trend; the
   // drill-in (actionId) is added by installScoreboards (poc/displayDom.mjs), keyed by the item id, on
   // the card's own item action. MetricCard.icon is not shown: the card is Spectra's, as Spectra draws it.
-  const TREND_COLOR = { up: 'success', down: 'danger', neutral: 'neutral' }
   const PERCENT_TREND = /^\s*([+\-−]?)\s*(\d+(?:[.,]\d+)?)\s*%\s*(.*)$/
 
   /** A metric's trend as the scoreboard draws it: {periodChangeIndicator} for a percentage,
    *  {badge} for anything else, {} without a trend. */
-  function scoreboardTrendOf(trend, trendLabel) {
+  function scoreboardTrendOf(trend, trendLabel, lowerIsBetter) {
     const label = String(trendLabel || '').trim()
     if (!trend && !label) return {}
-    const color = TREND_COLOR[trend] || 'neutral'
+    const color = trendColorOf(trend, lowerIsBetter)
     const pct = label.match(PERCENT_TREND)
     if (pct) {
       const magnitude = Number(pct[2].replace(',', '.'))
@@ -7168,7 +7176,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       title: metric.title,
       metric: [metric.value, metric.unit].filter((s) => s != null && String(s).trim() !== '').join(' '),
       meta: [metric.timeframe, metric.description].filter((s) => s && String(s).trim()).join(' · '),
-      ...scoreboardTrendOf(metric.trend, metric.trendLabel),
+      ...scoreboardTrendOf(metric.trend, metric.trendLabel, metric.lowerIsBetter),
     }
   }
 

@@ -13,6 +13,8 @@ export interface MetricCard {
   trendLabel?: string;
   /** The period the value covers ("Last 7 days", "Q3 2026"), shown under the value. Experimental. */
   timeframe?: string;
+  /** A falling value is the good news: the trend swaps its color. Experimental. */
+  lowerIsBetter?: boolean;
   icon?: string;
   description?: string;
   actionId?: string;
