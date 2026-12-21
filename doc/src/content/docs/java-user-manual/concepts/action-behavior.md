@@ -72,10 +72,10 @@ public Message markAvailable(List<Product> selection) {
 }
 ```
 
-Use `confirmationRequired = false` to skip the default confirmation dialog:
+It needs a selection and does not ask for confirmation. Use `rowsSelectedRequired = false` for a button that needs no rows:
 
 ```java
-@ListToolbarButton(confirmationRequired = false)
+@ListToolbarButton(rowsSelectedRequired = false)
 public Message refresh(List<Product> selection) {
     return new Message("Refreshed " + selection.size() + " items");
 }

@@ -255,10 +255,10 @@ public class Products extends AutoCrud<Product> {
 }
 ```
 
-To skip confirmation or allow execution without row selection, set the corresponding attribute to `false`:
+To let the button run without a selection, set `rowsSelectedRequired` to `false`:
 
 ```java
-@ListToolbarButton(confirmationRequired = false)
+@ListToolbarButton(rowsSelectedRequired = false)
 public Object refresh(List<Grupo> selection) {
     return Message.builder().text("Refreshed " + selection.size() + " items").build();
 }
@@ -293,11 +293,11 @@ Marks a method as a toolbar button on a detail or editor screen.
 @Target({ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ViewToolbarButton {
-    boolean confirmationRequired() default true;
+    boolean confirmationRequired() default false;
 }
 ```
 
-Like `@ListToolbarButton`, it takes its look from an `@Toolbar` and its behaviour (confirmation texts included) from an `@Action` on the same method. The button asks before it runs, unless you write `confirmationRequired = false`.
+Like `@ListToolbarButton`, it takes its look from an `@Toolbar` and its behaviour (confirmation texts included) from an `@Action` on the same method. The button runs at once. It asks first when you write `confirmationRequired = true`, or a confirmation text in its `@Action`: keep that for what destroys something or cannot be undone.
 
 On a CRUD record's view, the method may take the record shown (and the CRUD, and the `HttpRequest`). When it answers only with a `Message` (or a list of them), the view shows the record again, reloaded from the store, so a button that changes the record ("Return loan") needs no `UICommand.navigateTo(...)` to refresh it. Any other answer (a navigation, an overlay…) is used as it is.
 
@@ -305,7 +305,7 @@ On a CRUD record's view, the method may take the record shown (and the CRUD, and
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
-| `confirmationRequired` | `boolean` | `true` | Show a confirmation dialog before executing. |
+| `confirmationRequired` | `boolean` | `false` | Show a confirmation dialog before executing. |
 
 ### Example
 
@@ -313,9 +313,14 @@ On a CRUD record's view, the method may take the record shown (and the CRUD, and
 public class OrderDetailPage {
     String orderId;
 
-    @ViewToolbarButton(confirmationRequired = false)
+    @ViewToolbarButton
     void printOrder() {
         pdfService.print(orderId);
+    }
+
+    @ViewToolbarButton(confirmationRequired = true)
+    void cancelOrder() {
+        orderService.cancel(orderId);
     }
 }
 ```

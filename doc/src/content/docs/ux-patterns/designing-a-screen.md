@@ -303,8 +303,8 @@ public class Bookings implements Listing<BookingRow> {
 ```
 
 A tab that only shows, such as the history, can be a plain `Listing` instead of a crud. A list keeps its
-own buttons inside a tab (*New*, *Delete*, a `@ListToolbarButton`), except on Redwood, which does not draw
-them there yet: on Redwood give the list a page of its own when people act on its rows.
+own buttons inside a tab (*New*, *Delete*, a `@ListToolbarButton`), and what they open,
+a new record or one of its rows, opens inside the tab.
 
 ![The header of the booking page: title, subtitle, a Confirmed badge, four key figures with what is left to pay in red, Take payment, Send documents and More; below, a warning about travel documents and six tabs, the first two with a count and the second with a warning sign](/images/docs/designing-a-screen/booking-header.png)
 
