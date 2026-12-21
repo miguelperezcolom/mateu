@@ -202,6 +202,14 @@ class ActionsAndCommandsSyncTest {
     /** Batch work: a long ceiling, and safe for the client to re-send after a network blip. */
     @Action(timeoutMillis = 120000, idempotent = true)
     void recalculateTotals() {}
+
+    /** A slow write whose button says what is happening while it runs. */
+    @Toolbar
+    @Action(busyLabel = "  Publishing…  ")
+    void publish() {}
+
+    @Action(busyLabel = "   ")
+    void blankBusyLabel() {}
   }
 
   /** Class-level triggers, subscriptions and emits name. */
@@ -627,6 +635,31 @@ class ActionsAndCommandsSyncTest {
     assertThat(action.confirmationTexts().message()).isEqualTo("Really delete?");
     assertThat(action.confirmationTexts().confirmationText()).isEqualTo("Yes");
     assertThat(action.confirmationTexts().denialText()).isEqualTo("No");
+  }
+
+  @Test
+  void theBusyLabelTravelsOnTheActionDtoTrimmedAndBlankIsNone() {
+    var component = syncComponent("/toolbar");
+    assertThat(action(component, "publish").busyLabel()).isEqualTo("Publishing…");
+    assertThat(action(component, "blankBusyLabel").busyLabel()).isNull();
+    // not declared: the button keeps its own label beside the spinner, nothing on the wire
+    assertThat(action(component, "save").busyLabel()).isNull();
+  }
+
+  @Test
+  void theFluentActionCarriesTheBusyLabelAndTheOldConstructorsLeaveItNull() {
+    var fluent = io.mateu.uidl.fluent.Action.builder().id("x").busyLabel("Saving…").build();
+    assertThat(fluent.busyLabel()).isEqualTo("Saving…");
+    var beforeBusyLabel =
+        new io.mateu.uidl.fluent.Action(
+            "x", false, false, false, false, null, null, null, null, null, null, false, null, false,
+            null, 0, false, null, null, null, null);
+    assertThat(beforeBusyLabel.busyLabel()).isNull();
+    var beforeOffline =
+        new io.mateu.uidl.fluent.Action(
+            "x", false, false, false, false, null, null, null, null, null, null, false, null, false,
+            null, 0, false, null, null, null);
+    assertThat(beforeOffline.busyLabel()).isNull();
   }
 
   @Test

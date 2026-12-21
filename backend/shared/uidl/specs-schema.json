@@ -478,6 +478,9 @@
         "offline" : {
           "$ref" : "#/$defs/OfflinePolicy"
         },
+        "busyLabel" : {
+          "type" : "string"
+        },
         "access" : {
           "$ref" : "#/$defs/Access",
           "description" : "Who may run this action: not advertised to a caller whose token does not satisfy it, buttons naming it are disabled, and a call that reaches the server anyway answers 403."

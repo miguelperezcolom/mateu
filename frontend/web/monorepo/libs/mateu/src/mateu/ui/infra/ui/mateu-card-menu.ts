@@ -92,7 +92,7 @@ export class MateuCardMenu extends LitElement {
             <button class="trigger ${item.selected ? 'active' : ''}" type="button" data-access-key-target
                     aria-haspopup="true" aria-expanded="${this.open ? 'true' : 'false'}"
                     @click="${() => { this.open = !this.open }}">
-                ${item.text}<span class="chevron" aria-hidden="true">▾</span>
+                ${item.text}<span class="chevron" aria-hidden="true"></span>
             </button>
             ${this.open ? html`
                 <div class="panel" role="menu" aria-label="${item.text ?? ''}">
@@ -124,7 +124,7 @@ export class MateuCardMenu extends LitElement {
     static styles = css`
         :host { position: relative; display: inline-flex; }
         .trigger {
-            font: inherit; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center;
+            font: inherit; font-weight: 500; background: none; border: 0; cursor: pointer; display: inline-flex; align-items: center;
             gap: 0.25rem; padding: 0.5rem 0.75rem; border-radius: var(--lumo-border-radius-m, 6px);
             color: var(--lumo-body-text-color, inherit);
         }
@@ -133,7 +133,12 @@ export class MateuCardMenu extends LitElement {
         .trigger:focus-visible, .card:focus-visible, .action:focus-visible {
             outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: 2px;
         }
-        .chevron { font-size: 0.75em; opacity: 0.7; }
+        /* drawn, not a glyph: the "▾" of the theme fonts is little more than a dot */
+        .chevron {
+            width: 0.4em; height: 0.4em; margin-inline: 0.2em 0.1em; box-sizing: border-box;
+            border: solid currentColor; border-width: 0 0.11em 0.11em 0; transform: translateY(-0.1em) rotate(45deg);
+        }
+        .trigger[aria-expanded="true"] .chevron { transform: translateY(0.1em) rotate(-135deg); }
         .panel {
             position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 1000;
             display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.5rem;

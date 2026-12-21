@@ -141,7 +141,8 @@ A landing page: `HeroSection` (`title`, `subtitle`, `centered`, `tone`, `content
   server when the source is `proxy: true`) or `steps` (client flow: `Navigate`, `RunAction`,
   `Emit`, `CloseOverlay`, `MarkClean`, `MarkDirty`). Options: `validationRequired`,
   `confirmationRequired` + `confirmationTexts: {title, message, confirmationText, denialText}`,
-  `rowsSelectedRequired`, `access`, `shortcut`.
+  `rowsSelectedRequired`, `access`, `shortcut`, `busyLabel` (what the pressed button says beside its
+  spinner while the action runs).
 - `restAction`: `source` (`{ref: …}` or inline), `successMessage`, `successRoute`, `resultPath`
   (`""` merges the response into the state), `forEachSelectedRow: true` (one call per checked row,
   `${state.id}` = that row's id).

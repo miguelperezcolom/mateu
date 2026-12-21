@@ -393,10 +393,20 @@ describe('the renderer hooks the shared chrome calls', () => {
         const items = [{ text: 'Orders', route: '/orders' }] as any
         const out = mountTemplate(renderer.renderTopNav(items, onSelect, 'top'))
         const bar = out.querySelector('vaadin-menu-bar')!
-        expect(bar.getAttribute('theme')).toBe('tertiary contrast')
+        expect(bar.getAttribute('theme')).toBe('tertiary contrast dropdown-indicators')
         expect(bar.getAttribute('class')).toBe('top')
         bar.dispatchEvent(new CustomEvent('item-selected', { detail: { value: items[0] } }))
         expect(onSelect).toHaveBeenCalledWith(items[0])
+    })
+
+    it('only an entry that opens a submenu is announced as one, and the ☰ button takes no chevron', async () => {
+        const items = [{ text: 'Orders', route: '/orders' }, { text: 'Reports', children: [{ text: 'Monthly', route: '/monthly' }] }] as any
+        const bar = mountTemplate(renderer.renderTopNav(items, vi.fn())).querySelector('vaadin-menu-bar') as any
+        await bar.updateComplete
+        const popups = Array.from(bar.querySelectorAll('vaadin-menu-bar-button:not([slot])')).map((b: any) => [b.textContent.trim(), b.getAttribute('aria-haspopup'), b.getAttribute('aria-expanded')])
+        expect(popups).toEqual([['Orders', null, null], ['Reports', 'true', 'false']])
+        const button = mountTemplate(renderer.renderTopNav([{ text: '☰', children: items }] as any, vi.fn(), 'menu-button'))
+        expect(button.querySelector('vaadin-menu-bar')!.getAttribute('theme')).toBe('tertiary contrast')
     })
 
     it('a tree listing is a mateu-vaadin-tree with the rows, columns and selection', () => {

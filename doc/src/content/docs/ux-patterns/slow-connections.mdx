@@ -1,6 +1,6 @@
 ---
 title: Slow connections
-description: How Mateu behaves when the backend is slow or the network is unreliable — busy feedback, per-action timeouts, retries, offline banner and loading skeletons.
+description: How Mateu behaves when the backend is slow or the network is unreliable — the busy button, per-action timeouts, retries, offline banner and loading skeletons.
 ---
 
 import YouTube from '../../../components/YouTube.astro';
@@ -26,15 +26,96 @@ On a fast backend nobody notices the network. On a slow one, the same UI produce
 
 ### Busy feedback on the control you pressed
 
-The pressed control is marked busy — dimmed and pulsing, `pointer-events: none`, `aria-busy="true"` — for as long as the action runs. This is deliberately *local*: the global loading veil answers "is the app busy?", but the question a user on a slow link is actually asking is "did my click register?".
+The pressed control is marked busy — `aria-busy="true"`, `pointer-events: none` — for as long as the
+action runs. This is deliberately *local*: the global loading veil answers "is the app busy?", but
+the question a user on a slow link is actually asking is "did my click register?".
 
-The marker is the `data-mateu-pending` attribute, so a renderer or an app stylesheet can restyle it:
+#### The busy button
+
+A button shows a **spinner inside it** while its action runs and keeps its exact width — no layout
+jump. Beside the spinner it says the action's **busy label** if it declares one, or its own label if
+not:
+
+```java
+@Button
+@Action(busyLabel = "Saving…")
+public Message save() { … }
+```
+
+| | Idle | While the action runs |
+|---|---|---|
+| `@Action(busyLabel = "Saving…")` | **Save** | ◌ **Saving…** |
+| no busy label | **Publish** | ◌ **Publish** |
+| icon-only button | ⟳ | ◌ (the spinner alone, so it keeps its width) |
+
+A busy label longer than the button is cut short with an ellipsis rather than widening it; a
+button too tight for its own label beside the spinner shows the spinner alone. The other
+backends and YAML say the same thing:
+
+```csharp
+[Button, ActionOptions(BusyLabel = "Saving…")]
+public Message Save() => …;
+```
+
+```python
+@button()
+@action_options(busy_label="Saving…")
+def save(self): ...
+```
+
+```yaml
+actions:
+  - id: save
+    busyLabel: Saving…
+    restAction:
+      source: {ref: person-save}
+```
+
+The busy label is a label like any other: it is translated per request (`busyLabel =
+"${i18n.actions.saving}"`), and it travels on the action (`busyLabel` on the wire), so every
+renderer draws it.
+
+**The rest of the screen stays usable.** A run whose pressed control shows the wait raises **no
+page-wide veil**: other buttons, the fields and the menu keep working while the button spins. Only
+the action already running is protected — see [No double submission](#no-double-submission). A run
+with nothing on screen to show it (a keyboard shortcut, a trigger) still gets the veil after 600 ms,
+and so does a navigation started while a button is busy. Navigating away while a button is busy is
+safe: the answer for a screen that is no longer there is dropped without a word.
+
+**Accessibility.** The button stays `aria-busy="true"`, and its accessible name does not change (the
+spinner and the busy text are `aria-hidden`; the button's own label is only made transparent, so
+its width and name are kept). The busy label is announced **once**, through the polite live region,
+when the run starts — also for a run started by a keyboard shortcut. The end is not announced: the
+result's own message (a toast, the next screen) already speaks for it, so nothing is said twice.
+With `prefers-reduced-motion` the spinner stands still.
+
+Each renderer draws it with its design system's own busy indicator where there is one:
+
+| Renderer | Spinner |
+|---|---|
+| Vaadin (Lumo) / Vaadin Aura | a ring in the button's text colour, the style of Lumo's own loader (Vaadin has no spinner component) |
+| Redwood / Visual Builder | a ring in Redwood's tokens and the button's text colour (JET's smallest progress circle is taller than a line of button text); `oj-c-button` gets it in its start-icon slot |
+| Primer | Primer React's own `Spinner` (small) |
+| SLDS | `slds-spinner` (x-small; inverse on brand, destructive and success buttons) |
+| UI5 | the `ui5-button`'s own `loading` state (UI5's busy indicator over the button). UI5 draws nothing else inside its button, so there the busy label is announced but not shown |
+| React Native | React Native Paper's button `loading` (its `ActivityIndicator`), with the busy text and the button's measured width |
+| IntelliJ plugin | the platform's own animated busy icon (`AnimatedIcon.Default`) on the wire's buttons; the platform has no reduce-motion setting, so it always turns |
+
+The marker is the `data-mateu-pending` attribute (and `data-mateu-busy` on a button carrying the
+spinner), so a renderer or an app stylesheet can restyle it:
 
 ```css
 [data-mateu-pending] { outline: 2px solid var(--brand-accent); }
+.mateu-busy-spinner { --mateu-busy-spinner-width: 3px; }
 ```
 
-> The busy state animates the control's own opacity rather than drawing a `::after` spinner. A pseudo-element on a shadow host is not painted, and `vaadin-button`, `ui5-button` and `oj-c-button` are all shadow hosts — a pseudo-element spinner would show on a plain `<button>` and silently vanish everywhere else.
+> The spinner is a real element inside the button, not a `::after`. A pseudo-element on a shadow
+> host is not painted, and `vaadin-button`, `ui5-button` and `oj-c-button` are all shadow hosts — a
+> pseudo-element spinner would show on a plain `<button>` and silently vanish everywhere else. A
+> light-DOM child is slotted, so it paints inside them. Controls that cannot hold a child (a link, a
+> menu item, an `<input>`) keep a pulsing opacity instead.
+
+What every renderer does is pinned by one corpus, `conformance/client/busy-button.json`.
 
 ### No double submission
 
@@ -131,8 +212,9 @@ It exits non-zero on the first failed check, so it can gate a change to the tran
 This renderer has its own transport (`apps/redwood/poc/transport.mjs`, plain `fetch`), so the
 guarantees are implemented again in `poc/resilience.mjs` rather than inherited. The behaviour is
 the same — per-action timeout, reads retried automatically and writes never, honest connectivity
-tracking, no double submit, plain-language errors, busy bar, offline band, loading skeleton, busy
-state on the pressed control, and a Retry that re-runs the whole action.
+tracking, no double submit, plain-language errors, busy bar, offline band, loading skeleton, the
+busy button (`poc/busy.mjs`: spinner and busy label on the pressed control, and no busy bar for a run
+it shows), and a Retry that re-runs the whole action.
 
 Three differences worth knowing, all forced by `fetch`:
 
@@ -152,4 +234,4 @@ cd e2e && node vb-slow-network-probe.mjs
 - [Empty states and skeletons](/ux-patterns/empty-states-and-skeletons/) — the developer-declared `Skeleton` component
 - [Autosave](/ux-patterns/autosave/) — `background` actions, which are exempt from all of the above by design
 
-**See it live in the Explorer:** [Offline banner and reconnection](https://explorer.mateu.io/behaviour/resilience-a11y/offline-banner) · [Pending indicator, no double submit, retries](https://explorer.mateu.io/behaviour/resilience-a11y/pending-indicator) · [Skeleton while a route loads](https://explorer.mateu.io/behaviour/resilience-a11y/skeleton-loading) · [Timeouts & idempotent retries](https://explorer.mateu.io/behaviour/actions/timeouts-retries)
+**See it live in the Explorer:** [Busy button: spinner and busy label](https://explorer.mateu.io/behaviour/resilience-a11y/busy-button) · [Offline banner and reconnection](https://explorer.mateu.io/behaviour/resilience-a11y/offline-banner) · [Pending indicator, no double submit, retries](https://explorer.mateu.io/behaviour/resilience-a11y/pending-indicator) · [Skeleton while a route loads](https://explorer.mateu.io/behaviour/resilience-a11y/skeleton-loading) · [Timeouts & idempotent retries](https://explorer.mateu.io/behaviour/actions/timeouts-retries)

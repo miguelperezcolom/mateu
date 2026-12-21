@@ -958,6 +958,7 @@ class ActionExtrasPage {
     href: "https://mateu.io",
     js: "console.log('hi')",
     customEvent: "order-picked",
+    busyLabel: "Working…",
   })
   act(): Message {
     return new Message("Done");

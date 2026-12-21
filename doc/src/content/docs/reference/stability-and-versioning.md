@@ -257,7 +257,7 @@ same concepts.
 - `io.mateu.core.infra.declarative.orchestrators.welcome.Welcome`: `heroOverline`, `heroTone`
 - `io.mateu.core.infra.declarative.orchestrators.wizard.Wizard`: `beforeStepNavigate`, `display`, `stepSkippable`
 - `io.mateu.uidl.annotations.AI`: `conversations`, `followLabel`, `followingLabel`
-- `io.mateu.uidl.annotations.Action`: `offline`
+- `io.mateu.uidl.annotations.Action`: `busyLabel`, `offline`
 - `io.mateu.uidl.annotations.App`: `accessKeys`, `defaultColorScheme`, `density`, `densityToggle`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `pageWidth`, `presence`, `webMcp`
 - `io.mateu.uidl.annotations.Button`: `confirm`, `disabledReason`, `enabledWhen`, `forGrid`, `groupPrimary`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.FileUpload`: `INLINE`, `maxBytes`, `multiple`, `storage`
@@ -311,7 +311,7 @@ same concepts.
 - `io.mateu.uidl.data.RouteTable`: `params`
 - `io.mateu.uidl.data.Tab`: `lazy`
 - `io.mateu.uidl.data.UICommand`: `announce`, `announceAssertive`, `print`, `updateHeaderValue`
-- `io.mateu.uidl.fluent.Action`: `offline`
+- `io.mateu.uidl.fluent.Action`: `busyLabel`, `offline`
 - `io.mateu.uidl.fluent.AppShell`: `accessKeys`, `ai`, `contextSelectors`, `density`, `densityToggle`, `globalSearch`, `headerActions`, `headerValues`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `liveUpdates`, `mobileQr`, `notifications`, `presence`, `shortcuts`, `webMcp`
 - `io.mateu.uidl.fluent.Form`: `badges`, `banners`, `confirmOnNavigationIfDirty`, `fabs`, `kpis`, `overline`, `peerNav`, `recordSwitcher`, `template`, `timestamp`, `titlePlaceholder`
 - `io.mateu.uidl.fluent.Listing`: `bulkBar`, `dragType`, `groupColumns`, `groupDisplay`, `preSearch`, `rowStatusField`, `rowToneWhen`, `summaryPosition`

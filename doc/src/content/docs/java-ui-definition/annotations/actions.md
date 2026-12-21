@@ -43,6 +43,7 @@ public @interface Action {
     String shortcut() default "";
     int timeoutMillis() default 0;
     boolean idempotent() default false;
+    String busyLabel() default "";
 }
 ```
 
@@ -71,6 +72,7 @@ public @interface Action {
 | `shortcut` | `String` | `""` | Keyboard shortcut that runs the action (see [Keyboard shortcuts](#keyboard-shortcuts)). |
 | `timeoutMillis` | `int` | `0` | Client-side ceiling for the request; past it the user is told the server took too long. `0` keeps the client default. |
 | `idempotent` | `boolean` | `false` | Safe to re-send: the client may retry it by itself on a transient failure (reads are retried anyway). |
+| `busyLabel` | `String` | `""` | What the pressed button says beside its spinner while the action runs (`"Saving…"`). Blank keeps the button's own label. Translated like any label; announced once to screen readers; no effect on a `background` action. See [the busy button](/ux-patterns/slow-connections/#the-busy-button). |
 
 ### Example
 
@@ -93,6 +95,18 @@ public class OrderForm {
 ```
 
 `@Action` is most useful when combined with `@Toolbar` to place the button in a specific location on the screen.
+
+A slow action can say what it is doing while it runs — the button shows a spinner and the busy
+label, keeps its width, and the rest of the screen stays usable:
+
+```java
+@Toolbar
+@Action(validationRequired = true, busyLabel = "Saving…")
+Message save() {
+    orderRepository.save(this);
+    return Message.success("Saved");
+}
+```
 
 ---
 

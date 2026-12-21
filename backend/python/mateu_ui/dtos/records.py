@@ -335,6 +335,9 @@ class Action(Wire):
     #: ``"queue"`` when the native app may keep the action in its offline send queue and send it
     #: later with an Idempotency-Key; None = fail while offline (ActionDto.offline). Experimental.
     offline: str | None = None
+    #: What the pressed button says while the action runs (a spinner is always shown inside it);
+    #: None keeps the button's own label (ActionDto.busyLabel). Experimental (busy button, 3.2).
+    busy_label: str | None = None
 
 
 class ConfirmationTextsRecord(Wire):

@@ -265,13 +265,19 @@ define([
       // different chains and threading the event through all of them would be forgotten in the next one.
       bridge.trackPressedControls();
       bridge.setTransportHooks({
-        onStart: () => { $application.variables.mateuBusy = true; bridge.markPressedControlBusy(); bridge.noteAgentTransport(1); },
-        onSettle: ({ failure }) => {
+        onStart: ({ actionId } = {}) => {
+          // the busy button (busy.mjs): a pressed control that shows its own wait (spinner, busy label)
+          // keeps the page-wide busy bar away — the rest of the page stays usable meanwhile
+          const shown = bridge.markPressedControlBusy({ actionId, registry: $application.variables.mateuRegistry });
+          if (!shown || shown.veil !== 'hidden') $application.variables.mateuBusy = true;
+          bridge.noteAgentTransport(1);
+        },
+        onSettle: ({ actionId, failure }) => {
           $application.variables.mateuBusy = false;
           bridge.noteAgentTransport(-1);
           // WebMCP: an answer may have changed the screen — its tools are read again once quiet
           bridge.webMcpScreenChanged();
-          bridge.clearPressedControlBusy();
+          bridge.clearPressedControlBusy({ actionId });
           // 'cancelled' is our own decision (navigation, abort): it is never news.
           if (failure && failure.kind !== 'cancelled') {
             $application.variables.mateuLastError = failure.message;

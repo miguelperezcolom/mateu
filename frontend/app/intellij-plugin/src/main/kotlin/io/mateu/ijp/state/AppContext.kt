@@ -197,8 +197,11 @@ class AppContext(val session: AppSession) {
             val button = ref.get() ?: return@removeAll true
             val template = button.getClientProperty(io.mateu.ijp.ui.LABEL_TEMPLATE) as? String ?: return@removeAll true
             val label = io.mateu.ijp.state.Expressions.interpolate(template, exprCtx)
-            button.text = io.mateu.ijp.ui.plain(label)
-            button.accessibleContext.accessibleName = label
+            // a busy button keeps its busy face: the new label is what it gets back when the run ends
+            if (!io.mateu.ijp.ui.BusyButtons.deferLabel(button, io.mateu.ijp.ui.plain(label), label)) {
+                button.text = io.mateu.ijp.ui.plain(label)
+                button.accessibleContext.accessibleName = label
+            }
             false
         }
     }
@@ -598,6 +601,8 @@ class AppContext(val session: AppSession) {
         origin: io.mateu.ijp.api.ActionOrigin? = null,
         onDone: ((Boolean) -> Unit)? = null,
     ) {
+        // said at most once, whichever way the run ends — a pressed button waits on it to stop being busy
+        val onDone = onDone?.let { once(it) }
         // where it came from (RunActionRqDto.origin): the caller's say, else silent = a trigger
         val told = io.mateu.ijp.api.ActionOrigin.defaultFor(origin, silent)
         if (contentPane == null || disposed) { onDone?.invoke(false); return }
@@ -744,11 +749,15 @@ class AppContext(val session: AppSession) {
                     com.fasterxml.jackson.databind.node.NullNode.instance
                 },
                 onOk = {
-                    // a task the stream left running is resumed (the server keeps it for a grace period)
-                    session.streamEnded(taskIds)
-                    releaseView(taskIds)
-                    polling.actionSucceeded(generation, actionId)
-                    onDone?.invoke(true)
+                    try {
+                        // a task the stream left running is resumed (the server keeps it for a grace period)
+                        session.streamEnded(taskIds)
+                        releaseView(taskIds)
+                        polling.actionSucceeded(generation, actionId)
+                        onDone?.invoke(true)
+                    } finally {
+                        onDone?.invoke(false)
+                    }
                 },
                 onErr = {
                     session.streamEnded(taskIds)
@@ -783,18 +792,23 @@ class AppContext(val session: AppSession) {
                 )
             },
             onOk = { increment ->
-                currentComponentState = HashMap()
-                applyIncrement(increment)
-                // A handler that threw is answered with an error message (the server's error
-                // boundary), not an HTTP error: the action FAILED, as on the web — a Kanban move
-                // puts its card back, and no OnSuccess runs (final review M10).
-                val failed = increment.path("messages").any { it.path("variant").asText("") == "error" }
-                if (failed) {
+                // an answer that fails to render still ends the run (a busy button is put back)
+                try {
+                    currentComponentState = HashMap()
+                    applyIncrement(increment)
+                    // A handler that threw is answered with an error message (the server's error
+                    // boundary), not an HTTP error: the action FAILED, as on the web — a Kanban move
+                    // puts its card back, and no OnSuccess runs (final review M10).
+                    val failed = increment.path("messages").any { it.path("variant").asText("") == "error" }
+                    if (failed) {
+                        onDone?.invoke(false)
+                    } else {
+                        // OnSuccess triggers (the polling loop) — only if still on the screen that dispatched it
+                        polling.actionSucceeded(generation, actionId)
+                        onDone?.invoke(true)
+                    }
+                } finally {
                     onDone?.invoke(false)
-                } else {
-                    // OnSuccess triggers (the polling loop) — only if still on the screen that dispatched it
-                    polling.actionSucceeded(generation, actionId)
-                    onDone?.invoke(true)
                 }
             },
             onErr = {
@@ -832,6 +846,7 @@ class AppContext(val session: AppSession) {
         parameters: Map<String, Any?>? = null,
         onDone: ((Boolean) -> Unit)? = null,
     ) {
+        val onDone = onDone?.let { once(it) }
         val source = rest.path("source")
         // the call's own parameters (a kanban move's _cardId/_toColumnId and the moved card's item)
         // sit over the state its templates read — the proxied leg merges them the same way server-side
@@ -872,7 +887,7 @@ class AppContext(val session: AppSession) {
                     apiClient.fetchExternal(url, method, headers, body)
                 } }
             },
-            onOk = { json ->
+            onOk = { json -> try {
                 // resultPath: a string (possibly empty = whole response) merges into the state;
                 // null/absent (a @RestAction fire-and-toast) merges nothing.
                 val resultPath = rest.get("resultPath")
@@ -894,7 +909,10 @@ class AppContext(val session: AppSession) {
                 val message = Expressions.interpolate(rest.get("successMessage")?.asText("").orEmpty(), after)
                 if (message.isNotBlank()) showMessage(message, "success")
                 onDone?.invoke(true)
-            },
+            } finally {
+                // a result that fails to merge still ends the run (a busy button is put back)
+                onDone?.invoke(false)
+            } },
             onErr = {
                 val refused = it as? io.mateu.ijp.api.ServiceRestException
                 when {
@@ -1488,16 +1506,55 @@ class AppContext(val session: AppSession) {
      * a welcome tile's «Open the Met») NAVIGATES there: its `actionId` only echoes the label, and run
      * as an action the server answered 403. A whole URL opens in the browser. Any other runs its action.
      */
-    fun pressButton(actionId: String, route: String, parameters: Map<String, Any?> = emptyMap()) {
+    fun pressButton(
+        actionId: String,
+        route: String,
+        parameters: Map<String, Any?> = emptyMap(),
+        control: javax.swing.AbstractButton? = null,
+        controlLabel: String? = null,
+    ) {
         // `artworks/${'$'}{state.id}/edit`: resolved when PRESSED — the record's state arrives after the
         // toolbar was drawn (a `data:` source, __restdata__)
         val target = io.mateu.ijp.state.Expressions.interpolate(route, mapOf<String, Any?>("state" to currentComponentState, "appState" to appState)).trim()
         when {
+            target.isEmpty() && control != null -> runPressed(actionId, parameters, control, controlLabel)
             target.isEmpty() -> runAction(actionId, parameters.ifEmpty { null })
             io.mateu.ijp.ui.RowOpen.isExternal(target) -> io.mateu.ijp.ui.SafeHtml.browse(target)
             else -> openRoute(target)
         }
     }
+
+    /** Actions a pressed button started and whose run has not ended (EDT only). */
+    private val pressedRuns = HashSet<String>()
+
+    /**
+     * The busy button (conformance/client/busy-button.json): a run started by pressing [control]
+     * shows IntelliJ's spinner inside it with the action's `busyLabel` (else its own label; the
+     * spinner alone for an icon-only one), keeps its width and accessible name, announces the busy
+     * label once, and refuses a second press of the same action until the run ends — while the rest
+     * of the view stays usable. Marked busy only once the request is on its way (after any question
+     * runAction asks first), and put back however the run ends, even with the view closed.
+     */
+    private fun runPressed(actionId: String, parameters: Map<String, Any?>, control: javax.swing.AbstractButton, controlLabel: String?) {
+        if (io.mateu.ijp.ui.BusyButtons.isBusy(control) || actionId in pressedRuns) return
+        val presentation = busyPresentation(wireActionOf(actionId), controlLabel, pressed = true)
+        pressedRuns.add(actionId)
+        var ended = false
+        runAction(actionId, parameters.ifEmpty { null }) {
+            ended = true
+            pressedRuns.remove(actionId)
+            io.mateu.ijp.ui.BusyButtons.stopLater(control)
+        }
+        // ended already: refused or answered on the spot (a guard, a client flow) — no busy flash
+        if (ended) return
+        if (io.mateu.ijp.ui.BusyButtons.start(control, presentation)) {
+            presentation.announce?.let { io.mateu.ijp.ui.announce(control, it, assertive = false) }
+        }
+    }
+
+    /** The wire ActionDto of [actionId]: the view's own declaration, else the app's catalogue. */
+    fun wireActionOf(actionId: String): JsonNode? =
+        screen.actionOf(actionId) ?: ShellFlows.resolve(actionId, screen.actionDefs, session.actionCatalogue)
 
     /** Opens a route the way a server NavigateTo does (also the page header's previous/next
      *  record links). */
@@ -1956,6 +2013,12 @@ class AppContext(val session: AppSession) {
 
     // ── misc ─────────────────────────────────────────────────────────────────────────
     private fun loadingLabel(): JComponent = JLabel("Loading…")
+
+    /** [callback], called at most once (the first answer wins). */
+    private fun once(callback: (Boolean) -> Unit): (Boolean) -> Unit {
+        var called = false
+        return { ok -> if (!called) { called = true; callback(ok) } }
+    }
 
     private fun background(work: () -> JsonNode, onOk: (JsonNode) -> Unit, onErr: (Throwable) -> Unit) {
         session.executor.submit {

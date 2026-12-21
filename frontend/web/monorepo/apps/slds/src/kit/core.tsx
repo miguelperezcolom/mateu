@@ -49,7 +49,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   const classes = cx('slds-button', BUTTON_VARIANT[variant] ?? 'slds-button_neutral', block && 'slds-button_stretch', size === 'small' && 'mateu-button_small', size === 'large' && 'mateu-button_large', alignContent === 'start' && 'mateu-button_start', className)
   const body = (
     <>
-      {loading && <span className="mateu-button-spinner" aria-hidden="true" />}
+      {loading && <Spinner size="small" srText={null} className="mateu-button-spinner" aria-hidden="true" />}
       {renderIcon(leadingVisual, 'slds-button__icon slds-button__icon_left')}
       <span className="mateu-button-label">{children}</span>
       {count !== undefined && count !== null && count !== '' && <span className="slds-badge slds-badge_lightest slds-m-left_x-small mateu-button-count">{count}</span>}

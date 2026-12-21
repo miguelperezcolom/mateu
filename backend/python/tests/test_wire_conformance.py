@@ -1429,6 +1429,7 @@ class ActionExtrasPage:
         confirmation_message="It cannot be undone", confirmation_text="Delete",
         confirmation_denial_text="Keep",
         href="https://mateu.io", js="console.log('hi')", custom_event="order-picked",
+        busy_label="Working…",
     )
     def act(self):
         return Message("Done")

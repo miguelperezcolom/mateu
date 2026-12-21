@@ -73,6 +73,24 @@ test.describe('Shell menu (/shell)', () => {
     expect(problems).toEqual([]);
   });
 
+  test('an entry that opens a submenu says so; a page entry does not', async ({ page }) => {
+    await page.goto('/shell');
+    const reports = menuItem(page, 'Reports');
+    // the chevron is a pseudo-element of the button's suffix part (decorative: not in the name)
+    const chevron = (name: string) => menuItem(page, name).evaluate((el) =>
+      getComputedStyle(el.shadowRoot!.querySelector('[part="suffix"]')!, '::after').content);
+    await expect(reports).toHaveAttribute('aria-haspopup', 'true');
+    await expect(reports).toHaveAttribute('aria-expanded', 'false');
+    expect(await chevron('Reports')).not.toBe('none');
+    await reports.click();
+    await expect(reports).toHaveAttribute('aria-expanded', 'true');
+
+    await page.goto('/shell');
+    await expect(menuItem(page, 'Probe')).not.toHaveAttribute('aria-haspopup', /.*/);
+    expect(await chevron('Probe')).toBe('none');
+    await expect(page.getByRole('navigation').getByRole('button', { name: 'Quick' })).toHaveAttribute('aria-haspopup', 'true');
+  });
+
   test('an @EyesOnly entry is not offered to an anonymous visitor', async ({ page }) => {
     await page.goto('/shell');
     await expect(menuItem(page, 'Probe')).toBeVisible();

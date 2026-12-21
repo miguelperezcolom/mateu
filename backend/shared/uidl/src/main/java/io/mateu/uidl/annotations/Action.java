@@ -143,6 +143,16 @@ public @interface Action {
   boolean idempotent() default false;
 
   /**
+   * What the pressed button says while this action runs, e.g. {@code "Saving…"}. The button always
+   * shows a spinner inside it while busy and keeps its width; blank (the default) keeps its own
+   * label beside the spinner. Announced once to screen readers when the run starts. Translated like
+   * any other label ({@code ${i18n.key}} works). No effect on a {@link #background()} action, which
+   * shows no busy state at all.
+   */
+  @Experimental("busy button (since 3.2)")
+  String busyLabel() default "";
+
+  /**
    * What the mobile app does when this action cannot reach the server. {@link OfflinePolicy#QUEUE}
    * keeps it in the app's send queue and sends it when the connection is back — once: the request
    * carries an {@code Idempotency-Key} the server remembers, so a repeat never runs twice.

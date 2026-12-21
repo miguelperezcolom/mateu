@@ -4,14 +4,15 @@ group: resilience-a11y
 title: "Pending indicator, no double submit, retries"
 covers: [behaviour:pending-indicator]
 description: |
-  While an action runs, the control you pressed is marked busy (`aria-busy`, a pulsing host) and a
-  second press sends **nothing** — reads are exempt, so type-ahead keeps working. After 600 ms a veil
-  says the server is working. Transport failures are classified (offline, timeout, server…) and shown
+  While an action runs, the control you pressed is marked busy (`aria-busy`, a spinner inside a
+  button — see the *Busy button* entry) and a second press sends
+  **nothing** — reads are exempt, so type-ahead keeps working. The rest of the screen stays usable;
+  a run with no pressed control to show it (a shortcut, a trigger) gets a veil after 600 ms. Transport failures are classified (offline, timeout, server…) and shown
   in plain words; a **read** (or an action marked `@Action(idempotent = true)`) that times out or gets a
   5xx is retried automatically (twice, with backoff); a write never is — its error offers **Retry**.
   `@Action(timeoutMillis)` sets the ceiling.
 
-  **Try it:** press **Slow save** twice quickly: the button pulses, and the message counts ONE more
+  **Try it:** press **Slow save** twice quickly: the button shows a spinner, and the message counts ONE more
   save. Press **Flaky read**: the first attempt times out and is retried by itself ("Read OK…"). Press
   **Write that times out**: a plain-language error with a **Retry** control.
 examples:

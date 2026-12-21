@@ -27,6 +27,11 @@ export interface MateuButtonProps {
   compact?: boolean;
   style?: StyleProp<ViewStyle>;
   loading?: boolean;
+  /**
+   * The words beside the spinner while `loading` (core/busyButton.ts: the action's busy label,
+   * "Saving…"). The button keeps its width (the busy words ellipsize) and its accessible name.
+   */
+  busyText?: string | null;
   /** a Material icon after the label (the wire's iconOnRight) */
   iconRight?: string;
   /** the wire's `size`: small | large */
@@ -36,7 +41,10 @@ export interface MateuButtonProps {
 /** A wire button as a Material button: primary → filled, secondary → tonal, tertiary → text,
  *  anything else → outlined; `color` (error, success, warning, contrast) paints it, `size`
  *  small/large, icons before (`icon`) and after (`iconRight`) the label. */
-export function MateuButton({ label, onPress, buttonStyle, color, disabled, accessibilityLabel, accessibilityHint, icon, compact, style, loading, iconRight, size }: MateuButtonProps) {
+export function MateuButton({ label, onPress, buttonStyle, color, disabled, accessibilityLabel, accessibilityHint, icon, compact, style, loading, busyText, iconRight, size }: MateuButtonProps) {
+  // the busy button keeps its width (no layout jump): measured at rest, locked while busy words show
+  const [restWidth, setRestWidth] = useState<number | null>(null);
+  const showsBusyText = !!loading && !!busyText && busyText !== label;
   const { mode, danger } = buttonLook(buttonStyle, color);
   const paint = buttonColor(color) ?? (danger ? buttonColor('error') : null);
   const colors = paint
@@ -54,15 +62,17 @@ export function MateuButton({ label, onPress, buttonStyle, color, disabled, acce
       icon={icon}
       compact={compact || dims === 'small'}
       loading={loading}
-      accessibilityLabel={accessibilityLabel ?? (iconRight ? label : undefined)}
+      // the accessible name stays the control's own (the busy words are said once by the controller)
+      accessibilityLabel={accessibilityLabel ?? (iconRight || showsBusyText ? label : undefined)}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled }}
-      style={[mode === 'outlined' && paint ? { borderColor: paint.fill } : null, styles.button, style]}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      onLayout={loading ? undefined : (e: { nativeEvent: { layout: { width: number } } }) => setRestWidth(e.nativeEvent.layout.width)}
+      style={[mode === 'outlined' && paint ? { borderColor: paint.fill } : null, styles.button, style, showsBusyText && restWidth ? { width: restWidth } : null]}
       contentStyle={[styles.buttonContent, dims === 'small' ? styles.buttonContentSmall : dims === 'large' ? styles.buttonContentLarge : null]}
       labelStyle={[styles.buttonLabel, dims === 'small' ? styles.buttonLabelSmall : dims === 'large' ? styles.buttonLabelLarge : null]}
       {...colors}
     >
-      {iconRight ? <>{label}{' '}<MaterialCommunityIcons name={iconRight as never} size={dims === 'small' ? 14 : 16} color={ink ?? theme.disabled} /></> : label}
+      {showsBusyText ? busyText : iconRight ? <>{label}{' '}<MaterialCommunityIcons name={iconRight as never} size={dims === 'small' ? 14 : 16} color={ink ?? theme.disabled} /></> : label}
     </Button>
   );
 }

@@ -7,7 +7,8 @@
  * It OVERLAYS the content (a zero-height host with an absolute 4dp bar, pointerEvents none): nothing
  * moves when it comes or goes, and nothing under it stops taking touches. A screen reader hears a
  * polite "Loading…" once per wait (not per request, not repeatedly); the bar itself is hidden from it.
- * With the platform's "reduce motion" on, the bar stands still (a full static strip) instead of
+ * While a pressed button shows the wait itself (its spinner, core/busyButton.ts) the bar stays away:
+ * one indicator per request. With the platform's "reduce motion" on, the bar stands still (a full static strip) instead of
  * sweeping.
  *
  * Placement (CLAUDE.md "ONE BAR"): the drawer shell's own top bar, or the hub's bar when the UI does
@@ -45,13 +46,21 @@ const announceWait = () => announceLive(loadingTexts(uiLocale()).loading, false)
  *  GA-5.7), else the app's one counter. */
 export function ServerActivityBar({ activity }: { activity?: ServerActivity } = {}) {
   const ctx = useOptionalAppContext();
-  const busy = delayedBusyOf(activity ?? ctx?.session.activity ?? serverActivity, announceWait);
-  const [visible, setVisible] = useState(busy.visible);
+  const counter = activity ?? ctx?.session.activity ?? serverActivity;
+  const busy = delayedBusyOf(counter, announceWait);
+  const [waiting, setVisible] = useState(busy.visible);
+  // a pressed control showing the wait itself (its spinner, core/busyButton.ts) keeps the bar away
+  const [held, setHeld] = useState(counter.ownIndicatorShown);
+  const visible = waiting && !held;
   const reduceMotion = useReduceMotion();
   useEffect(() => {
     setVisible(busy.visible);
     return busy.subscribe(setVisible);
   }, [busy]);
+  useEffect(() => {
+    setHeld(counter.ownIndicatorShown);
+    return counter.subscribeOwnIndicator(setHeld);
+  }, [counter]);
 
   return (
     <View style={styles.host} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

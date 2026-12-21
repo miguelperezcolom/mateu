@@ -4,7 +4,8 @@ import { test, expect, Page } from '@playwright/test';
 // it yet, used to show the route's skeleton AND, 200 ms later, the veil with its spinner on top of it
 // (3.0.19, reported on a real app behind Keycloak); a slow action showed the pressed button pulsing
 // and, after 3 s, the veil and its spinner over it. The skeleton / the pressed control now ARE the
-// indicator, and the veil stays invisible (it still blocks a second click).
+// indicator: under a skeleton the veil stays invisible (it still blocks a second click); under a busy
+// button (a spinner inside it) there is no veil at all, and the rest of the screen stays usable.
 
 /** Which progress indicators are on screen now: the veil (its spinner), the skeleton, the pre-boot loader. */
 const indicators = (page: Page) => page.evaluate(() => {
@@ -80,6 +81,19 @@ test.describe('one loading indicator per request', () => {
     await opener.click();
     await page.waitForTimeout(150);
     expect(await opener.getAttribute('data-mateu-pending'), 'the pressed control shows the wait').not.toBeNull();
+    // the busy button: a spinner INSIDE the pressed control, its width kept
+    expect(await opener.locator('.mateu-busy .mateu-busy-spinner').count(), 'a spinner inside the button').toBe(1);
+    // nothing blocks the rest of the screen: no veil frame is mounted for this run
+    const blocking = await page.evaluate(() => {
+      const frames: string[] = [];
+      const walk = (root: Document | ShadowRoot) => root.querySelectorAll('*').forEach((el) => {
+        if (el.classList.contains('loader-frame') && (el as HTMLElement).style.pointerEvents === 'all') frames.push(el.className);
+        if (el.shadowRoot) walk(el.shadowRoot);
+      });
+      walk(document);
+      return frames;
+    });
+    expect(blocking, 'no veil blocks the screen while the button is busy').toEqual([]);
     const { most, seen } = await watch(page, 3600);
     expect(most, `indicators over the pressed control: ${seen.join(' → ')}`).toBe(0);
   });

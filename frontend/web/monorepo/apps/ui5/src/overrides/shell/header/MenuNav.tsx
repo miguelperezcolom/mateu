@@ -10,6 +10,7 @@ import { isCurrentDestination } from '@rn/core/uxRules'
 import { tx } from '@mr/i18n/texts'
 import { octiconOf } from '@mr/views/render/catalogue/display/shared'
 import { iconName } from '@kit'
+import { opensDialog } from '@app/ui5/dialogTab'
 
 const iconOf = (m: MenuItem) => iconName(octiconOf((m as { icon?: unknown }).icon))
 
@@ -90,7 +91,8 @@ export function SideNav({ menu, h, label = tx('mainMenu'), searchable = false, c
 
 /**
  * The menu as Fiori's icon tab bar under the shell bar: a leaf is a tab, a group a tab whose
- * entries open from it (MENU_ON_TOP), or — with `onHub` (TILES) — the page of its tiles.
+ * entries open from it (MENU_ON_TOP), or — with `onHub` (TILES) — the page of its tiles. A tab that
+ * opens something (sub-items, a cards dialog) carries Fiori's arrow.
  */
 export function TabsNav({ items, h, label = tx('mainMenu'), onHub, hub }: { items: MenuItem[]; h: MenuHandlers; label?: string; onHub?: (g: MenuItem) => void; hub?: MenuItem | null }) {
   const entries = items.filter((m) => !m.separator)
@@ -103,7 +105,7 @@ export function TabsNav({ items, h, label = tx('mainMenu'), onHub, hub }: { item
     return (
       // text only, as a Fiori app's own navigation is (an icon in a tab is drawn in a circle — the
       // filter-by-status look of an icon tab bar, not navigation)
-      <Tab key={k} data-key={k} text={m.label ?? ''} selected={current || undefined} disabled={m.disabled || undefined}
+      <Tab key={k} ref={isCardsGroup(m) ? opensDialog : undefined} data-key={k} text={m.label ?? ''} selected={current || undefined} disabled={m.disabled || undefined}
         items={showSubs ? <>{subs.filter((s) => !s.separator).map((s, j) => tab(s, `${k}.${subs.indexOf(s) >= 0 ? subs.indexOf(s) : j}`, true))}</> : undefined} />
     )
   }

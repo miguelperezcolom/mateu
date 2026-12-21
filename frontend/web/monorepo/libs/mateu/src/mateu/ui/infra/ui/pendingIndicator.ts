@@ -27,7 +27,21 @@
  * `pointer-events: none` on the busy control is the visible half of the double-submit guard whose
  * authoritative half is {@link ./pendingActions} — the guard refuses duplicates even when the
  * press arrives by keyboard, where there is no pointer to block.
+ *
+ * THE BUSY BUTTON (busyButton.ts, conformance/client/busy-button.json). A button-like control gets
+ * a real element INSIDE it — `<span class="mateu-busy">` holding a spinner and the busy text (the
+ * action's `busyLabel`, else the control's own label) — laid over its own content, which stays in
+ * place but transparent. So the control keeps its exact width (no layout jump), its accessible name
+ * is untouched (the overlay is aria-hidden, the content is hidden with opacity/colour, never
+ * `visibility`, which would drop it from the accessibility tree), and nothing the design system or
+ * React owns inside the control is mutated. A light-DOM child of a shadow host is slotted, so this
+ * paints inside `vaadin-button` where a `::after` never did. The pulse is dropped for such a
+ * control — one indicator — and kept for the rest (links, menu items, inputs, which cannot hold a
+ * child). A renderer swaps the spinner for its design system's own with {@link setBusySpinner}.
  */
+
+import { busyPresentation } from './busyButton.ts'
+import { announce } from '../a11y/announcer.ts'
 
 const STYLE_MARKER = 'data-mateu-pending-styles'
 
@@ -44,6 +58,45 @@ const CSS = `
 @keyframes mateu-pending-pulse {
     0%, 100% { opacity: .45; }
     50% { opacity: .85; }
+}
+/* The busy button: its own content stays (the width is kept) but is not seen; the overlay is. */
+[data-mateu-pending][data-mateu-busy] { animation: none; opacity: 1; color: transparent !important; }
+[data-mateu-busy] > :not(.mateu-busy) { opacity: 0 !important; }
+.mateu-busy {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .35em;
+    padding: 0 .3em;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 1 !important;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+}
+.mateu-busy-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Lumo's own loader (the combo box's, the grid's) — a ring on a faint track — in the text colour,
+   so it reads on a primary, tertiary or error button alike; Aura picks up the same rules. */
+.mateu-busy-spinner {
+    flex: none;
+    box-sizing: border-box;
+    width: var(--mateu-busy-spinner-size, .9em);
+    height: var(--mateu-busy-spinner-size, .9em);
+    border-radius: 50%;
+    border: var(--mateu-busy-spinner-width, 2px) solid currentColor;
+    border-color: currentColor currentColor transparent transparent;
+    border-color: currentColor currentColor color-mix(in srgb, currentColor 25%, transparent) color-mix(in srgb, currentColor 25%, transparent);
+    animation: mateu-busy-spin 1s linear infinite;
+}
+@keyframes mateu-busy-spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+    /* still and dotted: "busy" without movement */
+    .mateu-busy-spinner { animation: none; border-style: dotted; border-color: currentColor; }
 }
 `
 
@@ -97,25 +150,108 @@ export const anyPending = (): boolean => {
     return false
 }
 
+/** Controls that can hold the busy overlay: a child of theirs is painted inside them. */
+const SPINNER_HOSTS = ['button', '[role="button"]', 'vaadin-button', 'vaadin-menu-bar-button'].join(', ')
+
+const defaultSpinner = (): Element => {
+    const spinner = document.createElement('span')
+    spinner.className = 'mateu-busy-spinner'
+    return spinner
+}
+
+let spinnerFactory: () => Element = defaultSpinner
+
+/**
+ * Replaces the spinner drawn inside a busy control with the design system's own (an element with
+ * its own markup and classes). The element is put inside `.mateu-busy`, before the busy text.
+ * Without an argument, back to the built-in ring.
+ */
+export const setBusySpinner = (factory?: () => Element): void => {
+    spinnerFactory = factory ?? defaultSpinner
+}
+
+/** What the control says now — its `label` attribute (a design system's web component) or text. */
+export const visibleLabelOf = (element: Element): string => {
+    const attribute = element.getAttribute('label')
+    if (attribute && attribute.trim()) return attribute.trim()
+    let text = ''
+    // text and elements only: a template's comment markers (Lit's `<!--?lit$…$-->`) are not words
+    element.childNodes.forEach(node => {
+        if (node.nodeType === Node.TEXT_NODE) text += node.textContent ?? ''
+        else if (node instanceof Element && !node.classList.contains('mateu-busy')) text += ' ' + (node.textContent ?? '')
+    })
+    return text.replace(/\s+/g, ' ').trim()
+}
+
+/** What a busy control had before, to put it back exactly. */
+const restore = new WeakMap<Element, { overlay: Element, position: string | null }>()
+
+export interface PendingOptions {
+    /** The action's busy label (`@Action(busyLabel)`); none keeps the control's own label. */
+    busyLabel?: string | null
+}
+
 /**
  * Marks `element` busy. Idempotent — marking an already-busy element changes nothing, so the
  * repeat presses the guard rejects do not disturb the indicator.
  */
-export const markPending = (element: Element | null | undefined): void => {
+export const markPending = (element: Element | null | undefined, options: PendingOptions = {}): void => {
     if (!element || element.hasAttribute('data-mateu-pending')) return
     const root = rootOf(element)
     if (root) ensureStyles(root)
     element.setAttribute('data-mateu-pending', '')
     element.setAttribute('aria-busy', 'true')
     marked.add(element)
+    if (element.matches(SPINNER_HOSTS)) showBusyButton(element, options)
 }
 
-/** Clears the busy state. Safe on an element that was never marked. */
+const showBusyButton = (element: Element, options: PendingOptions): void => {
+    const shown = busyPresentation({ action: { busyLabel: options.busyLabel }, label: visibleLabelOf(element), pressed: true })
+    const style = element instanceof HTMLElement ? element.style : undefined
+    const computed = typeof getComputedStyle === 'function' ? getComputedStyle(element) : undefined
+    const overlay = document.createElement('span')
+    overlay.className = 'mateu-busy'
+    overlay.setAttribute('aria-hidden', 'true')
+    overlay.setAttribute('data-mateu-busy-overlay', '')
+    // the colour the label had, read BEFORE the control's own text turns transparent
+    if (computed?.color) overlay.style.color = computed.color
+    overlay.appendChild(spinnerFactory())
+    if (shown.text) {
+        const label = document.createElement('span')
+        label.className = 'mateu-busy-label'
+        label.textContent = shown.text
+        overlay.appendChild(label)
+    }
+    // the overlay is laid over the control: it needs a positioned box to fill
+    const position = style ? style.position : null
+    if (style && (!computed || computed.position === 'static' || computed.position === '')) style.position = 'relative'
+    element.setAttribute('data-mateu-busy', '')
+    element.appendChild(overlay)
+    restore.set(element, { overlay, position })
+    // the control's OWN label that does not fit beside the spinner (a tight button) is not cut to
+    // "Publi…": the spinner shows alone — the width is kept, and the name is still the control's.
+    // A busy label the app chose is kept, cut with an ellipsis.
+    if (!options.busyLabel?.trim()) {
+        const label = overlay.querySelector('.mateu-busy-label')
+        if (label && label.scrollWidth > label.clientWidth + 1) label.remove()
+    }
+}
+
+/**
+ * Clears the busy state. Safe on an element that was never marked, and on one that already left
+ * the page (the screen was navigated away while it ran).
+ */
 export const clearPending = (element: Element | null | undefined): void => {
     if (!element) return
     element.removeAttribute('data-mateu-pending')
     element.removeAttribute('aria-busy')
     marked.delete(element)
+    const saved = restore.get(element)
+    if (!saved) return
+    restore.delete(element)
+    saved.overlay.remove()
+    element.removeAttribute('data-mateu-busy')
+    if (element instanceof HTMLElement) element.style.position = saved.position ?? ''
 }
 
 /**
@@ -169,4 +305,15 @@ export const decorable = (element: Element | null | undefined): Element | undefi
 export const pressedControl = (event: Event | undefined): Element | undefined => {
     const target = event?.currentTarget
     return target instanceof Element ? target : undefined
+}
+
+/**
+ * Says the action's busy label to screen readers, once, as its run starts (busyButton.ts): politely,
+ * so it never interrupts. Called once per run — the double-submit guard refuses a repeat before it
+ * gets here — and never at the end: the result's own message speaks for that.
+ */
+export const announceBusy = (action: { busyLabel?: string | null, background?: boolean | null } | null | undefined,
+                             control: Element | null | undefined): void => {
+    const shown = busyPresentation({ action, label: null, pressed: !!control })
+    if (shown.announce) announce(shown.announce, { politeness: 'polite' })
 }

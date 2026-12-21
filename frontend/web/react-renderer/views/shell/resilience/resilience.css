@@ -1,7 +1,24 @@
-/* the pressed control: its host pulses (a ::after on a component would not reach every button) */
-[data-mateu-pending] { animation: mateu-pending-pulse 1s ease-in-out infinite; cursor: progress; }
+/* the pressed control (resilience/pressedControl.ts): a control the busy button cannot draw inside
+   pulses (a ::after on a component would not reach every button) */
+[data-mateu-pending] { cursor: progress; }
+[data-mateu-pending]:not([data-mateu-busy]) { animation: mateu-pending-pulse 1s ease-in-out infinite; }
 @keyframes mateu-pending-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .55 } }
-@media (prefers-reduced-motion: reduce) { [data-mateu-pending] { animation: none; opacity: .7 } }
+@media (prefers-reduced-motion: reduce) { [data-mateu-pending]:not([data-mateu-busy]) { animation: none; opacity: .7 } }
+
+/* the busy button: the design system's spinner + the busy label in an aria-hidden overlay INSIDE the
+   control, its own content transparent (not hidden: the accessible name stays) — the width never moves.
+   `data-mateu-busy="own"`: the control draws its own loading state (a ui5-button's `loading`) */
+[data-mateu-busy="overlay"] { position: relative; }
+[data-mateu-busy="overlay"][data-mateu-busy] { color: transparent; }
+[data-mateu-busy="overlay"] > :not(.mateu-busy-overlay) { opacity: 0; }
+.mateu-busy-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  gap: var(--base-size-6, 6px); padding-inline: inherit; overflow: hidden; white-space: nowrap;
+  pointer-events: none; font: inherit;
+}
+.mateu-busy-spinner { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 1rem; min-height: 1rem; }
+.mateu-busy-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .mateu-busy-spinner *, .mateu-busy-spinner *::before, .mateu-busy-spinner *::after { animation: none !important; } }
 
 .mateu-busy-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; pointer-events: none; }
 .mateu-busy-bar > * { border-radius: 0; }

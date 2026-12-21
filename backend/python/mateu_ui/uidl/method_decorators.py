@@ -341,6 +341,7 @@ def action_options(
     confirmation_denial_text: str | None = None,
     confirmation_required: bool = False,
     offline: "OfflinePolicy | str" = "FAIL",
+    busy_label: str | None = None,
 ):
     """Per-action transport knobs. Composes with ``@button``/``@toolbar``/``@fab`` on the same
     method — it says nothing about the UI, only how the CLIENT should call this action.
@@ -366,6 +367,11 @@ def action_options(
     (Java's ``@Action(offline)``). ``OfflinePolicy.QUEUE`` keeps it in the app's send queue and
     sends it once when the connection is back, with an ``Idempotency-Key`` the server honours. Only
     for writes that still make sense later, possibly after other changes.
+
+    ``busy_label`` (experimental, since 3.2): what the pressed button says while the action runs
+    (``"Saving…"``; Java's ``@Action(busyLabel)``) — the client always shows a spinner inside the
+    busy button. Unset or blank keeps the button's own label; trimmed and translated like the
+    button labels (``${i18n.key}`` works). No effect on background actions.
     """
     offline_policy = coerce_enum(offline, OfflinePolicy, "@action_options(offline)")
 
@@ -384,6 +390,7 @@ def action_options(
             "confirmation_denial_text": confirmation_denial_text,
             "confirmation_required": confirmation_required,
             "offline": offline_policy,
+            "busy_label": busy_label,
         })
         return fn
 

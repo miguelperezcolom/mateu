@@ -76,6 +76,7 @@ export class SSEService implements Service {
                 bubbles: true,
                 composed: true,
                 detail: {
+                    actionId
                 }
             }))
         }

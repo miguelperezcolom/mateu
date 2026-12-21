@@ -40,6 +40,8 @@ const signatureOf = new WeakMap<AbortController, string>()
 /** Default ceiling for a sync call. Overridable per action via `@Action(timeoutMillis = …)`. */
 const DEFAULT_TIMEOUT_MS = 60000
 
+/** The id of the last logical call reported (wrap): each call's events carry their own. */
+let requestSequence = 0
 /** Mateu calls (sync endpoint) this tab has in flight, background ones included. */
 let callsInFlight = 0
 export const mateuCallsInFlight = (): number => callsInFlight
@@ -134,11 +136,15 @@ export class AxiosMateuApiClient implements MateuApiClient {
     async wrap<T>(call: () => Promise<T>, initiator: HTMLElement, background: boolean,
                   actionId: string, retry?: () => void, quiet = false,
                   isStale?: () => boolean): Promise<T> {
+        // one id per logical call, on every event of it: the caller counts the calls in flight
+        const requestId = ++requestSequence
         if (!background) {
             initiator.dispatchEvent(new CustomEvent('backend-called-event', {
                 bubbles: true,
                 composed: true,
                 detail: {
+                    actionId,
+                    requestId
                 }
             }))
         }
@@ -150,7 +156,8 @@ export class AxiosMateuApiClient implements MateuApiClient {
                 bubbles: true,
                 composed: true,
                 detail: {
-                    actionId
+                    actionId,
+                    requestId
                 }
             }))
             throw new StaleResponse(actionId, outcome)
@@ -162,7 +169,8 @@ export class AxiosMateuApiClient implements MateuApiClient {
                 bubbles: true,
                 composed: true,
                 detail: {
-                    actionId
+                    actionId,
+                    requestId
                 }
             }))
             return response
@@ -176,7 +184,8 @@ export class AxiosMateuApiClient implements MateuApiClient {
                     bubbles: true,
                     composed: true,
                     detail: {
-                        actionId
+                        actionId,
+                        requestId
                     }
                 }))
             } else {
@@ -191,6 +200,7 @@ export class AxiosMateuApiClient implements MateuApiClient {
                     composed: true,
                     detail: {
                         actionId,
+                        requestId,
                         reason: this.serialize(reason),
                         failure,
                         retry

@@ -8,6 +8,7 @@
     "component" : {
       "actions" : [ {
         "background" : true,
+        "busyLabel" : "Working…",
         "confirmationRequired" : true,
         "confirmationTexts" : {
           "confirmationText" : "Delete",

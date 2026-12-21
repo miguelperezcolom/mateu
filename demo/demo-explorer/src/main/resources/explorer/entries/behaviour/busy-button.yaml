@@ -1,0 +1,22 @@
+id: busy-button
+area: behaviour
+group: resilience-a11y
+title: "Busy button: spinner and busy label"
+covers: [behaviour:busy-button]
+description: |
+  While an action runs, the button you pressed shows a **spinner inside it** and keeps its width.
+  `@Action(busyLabel = "Saving…")` (C# `[ActionOptions(BusyLabel = …)]`, Python
+  `@action_options(busy_label=…)`, YAML `busyLabel:`) makes it say what it is doing; without one it
+  keeps its own label beside the spinner. The busy label is announced once to screen readers; the
+  button stays `aria-busy` and refuses a second press, but **nothing else is blocked**: no page-wide
+  veil comes for its run, so the other buttons, the fields and the menu stay usable.
+
+  **Try it:** press **Save changes** — it says *Saving…* with a spinner for 3 s. Meanwhile type in *Notes*
+  and press **Ping**: both answer at once. **Publish** shows its own label beside the spinner;
+  **Export**'s long busy label is cut short instead of widening the button.
+examples:
+  - title: "Busy buttons"
+    java: io.mateu.explorer.examples.behaviour.busybutton.BusyButtons
+code:
+  - {label: "C#", path: src/main/ports/behaviour/busy-button/BusyButtons.cs}
+  - {label: Python, path: src/main/ports/behaviour/busy-button/busy_buttons.py}

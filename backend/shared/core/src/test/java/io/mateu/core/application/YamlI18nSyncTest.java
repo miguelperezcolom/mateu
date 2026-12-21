@@ -49,6 +49,21 @@ class YamlI18nSyncTest {
             routes:
               - route: hello
                 layout: hello.yaml
+              - route: saving
+                layout: saving.yaml
+            """,
+            // a declared action's busy label is a label like the others: translated per request
+            "saving.yaml",
+            """
+            type: Form
+            title: Saving
+            content:
+              - {type: Button, label: "${i18n.actions.save}", actionId: save}
+            actions:
+              - id: save
+                busyLabel: "${i18n.actions.saving}"
+                restAction:
+                  source: {url: "https://api.example/x", method: POST}
             """,
             "hello.yaml",
             """
@@ -76,6 +91,7 @@ class YamlI18nSyncTest {
               farewell: Goodbye
               actions:
                 save: Save
+                saving: Saving…
             """,
             "translations/es.yaml",
             """
@@ -84,7 +100,7 @@ class YamlI18nSyncTest {
             messages:
               greeting:
                 title: Hola
-              actions: {save: Guardar}
+              actions: {save: Guardar, saving: Guardando…}
             """,
             // anywhere under specs/ui with an explicit type
             "i18n/french.yaml",
@@ -133,6 +149,17 @@ class YamlI18nSyncTest {
           assertThat(load(mateu, "/hello", "fr-FR")).contains("\"Bonjour\"");
           assertThat(load(mateu, "/hello", "de")).contains("\"Hello\"").contains("\"Save\"");
           assertThat(load(mateu, "/hello", null)).contains("\"Hello\"");
+          return null;
+        });
+  }
+
+  @Test
+  void aDeclaredActionsBusyLabelIsTranslatedLikeAnyLabel() {
+    withMateu(
+        List.of(),
+        mateu -> {
+          assertThat(load(mateu, "/saving", "es")).contains("\"busyLabel\":\"Guardando…\"");
+          assertThat(load(mateu, "/saving", "en")).contains("\"busyLabel\":\"Saving…\"");
           return null;
         });
   }
