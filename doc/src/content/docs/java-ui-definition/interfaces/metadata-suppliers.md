@@ -172,6 +172,55 @@ routes:
 
 ---
 
+# ToneSupplier
+
+Colours a key figure or marks a tab from the data: an amount still due in red, a warning on the tab
+with something to check.
+
+```java
+public interface ToneSupplier {
+    StatusType toneOf(String name);
+}
+```
+
+It is asked once for each `@KPI` (with the name of its field or method) and once for each tab (with
+its `key`, then with its label). Answer `INFO`, `SUCCESS`, `WARNING` or `DANGER`; `null` or `NONE`
+leave it as it is.
+
+## Usage
+
+```java
+public class BookingRecord implements ToneSupplier {
+
+    @KPI String pending;
+
+    @Subresource(tab = "Services", load = Subresource.Load.EAGER)
+    Services services;
+
+    @Override
+    public StatusType toneOf(String name) {
+        return switch (name) {
+            case "pending" -> overdue() ? StatusType.DANGER : null;
+            case "Services" -> unconfirmed() > 0 ? StatusType.WARNING : null;
+            default -> null;
+        };
+    }
+}
+```
+
+| | What it looks like |
+|---|---|
+| Key figure | its value in the tone's colour (on Redwood the header has no room for a colour) |
+| Tab in `WARNING` or `DANGER` | a ⚠ before its count, or alone when it has no count |
+| Tab in `INFO` or `SUCCESS` | its count in the tone's colour, where the design system can colour it; nothing without a count |
+
+Colour alone does not say what is wrong: keep the reason in the text, a badge or a notice.
+
+The other backends: .NET `IToneSupplier.ToneOf`, Python `ToneSupplier.tone_of`, TypeScript
+`toneOf(name)`. In a fluent page, set `tone` on the `KPI` or the `Tab`.
+
+---
+
 # DetailContentSupplier
 
 Replaces the content of a record's read-only detail page — a CRUD's `/{id}` page, an editable view in

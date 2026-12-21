@@ -1420,3 +1420,12 @@ export const VISITOR_PASS_THROUGH = {
   App: 1, Page: 1, Form: 1, Crud: 1, HeroSection: 1, EmptyState: 1, NotFound: 1, ProgressBar: 1,
   Dialog: 1, Drawer: 1,
 }
+
+/**
+ * What a tab's badge says (`Tab.badge`, `Tab.tone`): in warning and danger a warning sign goes before
+ * the count, or stands alone (conformance/client/tab-badge.json).
+ */
+export function tabBadgeOf(m, interp = (x) => x) {
+  const count = m.badge === null || m.badge === undefined ? '' : interp(String(m.badge))
+  return [m.tone === 'warning' || m.tone === 'danger' ? '⚠' : '', count].filter(Boolean).join(' ')
+}

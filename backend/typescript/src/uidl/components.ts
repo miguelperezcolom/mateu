@@ -308,7 +308,7 @@ export const ListingComponent = fluent<
 // ── Archetype building blocks: tabs, foldouts, task queues, calendars, gantt charts ─────────────
 
 export const TabLayout = fluent<ComponentProps & { orientation?: string; variant?: string; groupRelationship?: string; adaptable?: boolean }>("TabLayout");
-export const Tab = fluent<ComponentProps & { label?: string; active?: boolean; badge?: string; shortcut?: string; routeKey?: string }>("Tab");
+export const Tab = fluent<ComponentProps & { label?: string; active?: boolean; badge?: string; tone?: "info" | "success" | "warning" | "danger"; shortcut?: string; routeKey?: string }>("Tab");
 
 /** One lateral panel of a {@link FoldoutLayout}: `open` is its initial state. */
 export interface FoldoutPanel {

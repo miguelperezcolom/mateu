@@ -13,6 +13,7 @@ import io.mateu.uidl.annotations.Fab;
 import io.mateu.uidl.annotations.Footer;
 import io.mateu.uidl.annotations.GeneratedValue;
 import io.mateu.uidl.annotations.Header;
+import io.mateu.uidl.annotations.KPI;
 import io.mateu.uidl.annotations.Line;
 import io.mateu.uidl.annotations.MappedValue;
 import io.mateu.uidl.annotations.Menu;
@@ -53,6 +54,7 @@ import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Identifiable;
 import io.mateu.uidl.interfaces.Listing;
 import io.mateu.uidl.interfaces.LookupLabelSupplier;
+import io.mateu.uidl.interfaces.ToneSupplier;
 import io.mateu.uidl.interfaces.ValueGenerator;
 import java.util.Collection;
 import java.util.List;
@@ -120,6 +122,39 @@ public final class ParityConformanceFixtures {
 
     @Tab(value = "Details", shortcut = "alt+2")
     public String city = "London";
+  }
+
+  // ── tones ──────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * {@code ToneSupplier}: a key figure and a tab that need attention, beside others that do not.
+   */
+  @UI("/conformance/tones")
+  @Title("Order")
+  public static class Tones implements ToneSupplier {
+    @KPI public String total = "1,240 €";
+
+    @KPI public String pending = "992 €";
+
+    @Tab(value = "Lines", key = "lines")
+    public String product = "Desk";
+
+    @Tab(value = "Notes", key = "remarks")
+    public String note = "None";
+
+    @Tab("History")
+    public String last = "Created";
+
+    @Override
+    public StatusType toneOf(String name) {
+      return switch (name) {
+        case "pending" -> StatusType.DANGER;
+        case "lines" -> StatusType.WARNING;
+        case "Notes" -> StatusType.INFO;
+        case "total" -> StatusType.NONE;
+        default -> null;
+      };
+    }
   }
 
   // ── tabs-in-sections ──────────────────────────────────────────────────────────────────────

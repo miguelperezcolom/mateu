@@ -10324,8 +10324,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             id: ids[i],
             // the count of its EAGER @Subresource travels with the tab («Subnets (12)»)
             label: interp(tab.metadata.label || tab.metadata.caption || 'Tab ' + (i + 1)),
-            // its badge (a count): a chip after the label
-            badge: tab.metadata.badge != null && String(tab.metadata.badge) !== '' ? interp(String(tab.metadata.badge)) : '',
+            // its badge (a count; ⚠ before it, or alone, on a tab in warning or danger): a chip after
+            // the label (conformance/client/tab-badge.json)
+            badge: tabBadgeOf(tab.metadata, interp),
             // @Tab(key): selecting it pushes its URL (see contentTabSelected)
             routeKey: tab.metadata.routeKey || '',
             // @Tab(load = ON_OPEN) (A5): built the first time it is shown — this strip projects only
@@ -19817,6 +19818,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     CarouselLayout: 1, DashboardLayout: 1, CustomField: 1,
     App: 1, Page: 1, Form: 1, Crud: 1, HeroSection: 1, EmptyState: 1, NotFound: 1, ProgressBar: 1,
     Dialog: 1, Drawer: 1,
+  }
+
+  /**
+   * What a tab's badge says (`Tab.badge`, `Tab.tone`): in warning and danger a warning sign goes before
+   * the count, or stands alone (conformance/client/tab-badge.json).
+   */
+  function tabBadgeOf(m, interp = (x) => x) {
+    const count = m.badge === null || m.badge === undefined ? '' : interp(String(m.badge))
+    return [m.tone === 'warning' || m.tone === 'danger' ? '⚠' : '', count].filter(Boolean).join(' ')
   }
 
 

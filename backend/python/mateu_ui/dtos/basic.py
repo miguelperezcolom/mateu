@@ -226,6 +226,9 @@ class TabMetadata(Wire):
     #: The tab was declared ``Tab(load=TabLoad.ON_OPEN)``: renderers draw its panel only once it
     #: is shown (Java's TabDto.lazy).
     lazy: bool = False
+    #: info, success, warning or danger (the last two draw a warning sign); None for none (Java's
+    #: TabDto.tone).
+    tone: str | None = None
 
 
 class AccordionLayoutMetadata(Wire):

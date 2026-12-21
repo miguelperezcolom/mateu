@@ -414,6 +414,7 @@ public class WireConformanceTests
         // the parity cases of 3.0 GA (ParityFixtures.cs, Java's ParityConformanceFixtures)
         { "page-decorations", typeof(Wire.PageDecorationsPage) },
         { "page-decorations-supplied", typeof(Wire.SuppliedDecorationsPage) },
+        { "tones", typeof(Wire.Tones) },
         { "tab-shortcuts", typeof(Wire.TabShortcuts) },
         { "tabs-in-sections", typeof(Wire.TabsInSections) },
         { "listing-column-options", typeof(Wire.ShipmentsListing) },

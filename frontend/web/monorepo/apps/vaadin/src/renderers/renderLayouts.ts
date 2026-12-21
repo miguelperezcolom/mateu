@@ -1,3 +1,4 @@
+import { tabBadgeOf } from '@infra/ui/headerTones.ts'
 import Component from "@mateu/shared/apiClients/dtos/Component";
 import { justifyContentOf } from "@infra/ui/layout/justifyContent.ts";
 import FormLayout from "@mateu/shared/apiClients/dtos/componentmetadata/FormLayout";
@@ -417,10 +418,12 @@ export const renderTabLayout = (container: LitElement, component: ClientSideComp
             `
 }
 
-/** The count an eager @Subresource tab carries ("Subnets 12"). */
+const BADGE_THEME = { info: '', success: 'success', warning: 'warning', danger: 'error' }
+
+/** The count an eager @Subresource tab carries ("Subnets 12"), in the tone its page gives the tab. */
 const tabBadge = (tab: ClientSideComponent) => {
-    const badge = (tab.metadata as Tab).badge
-    return badge ? html` <span theme="badge pill small contrast" style="margin-inline-start: .35em;">${badge}</span>` : nothing
+    const { text, tone } = tabBadgeOf(tab.metadata as Tab)
+    return text ? html` <span theme="badge pill small ${tone ? BADGE_THEME[tone] : 'contrast'}" style="margin-inline-start: .35em;">${text}</span>` : nothing
 }
 
 export const renderTab = (container: LitElement, tab: ClientSideComponent, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData, tabId?: string) => {

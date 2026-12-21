@@ -257,6 +257,7 @@ class FormLayoutBuilder {
                                   .shortcut(pair.first().shortcut())
                                   .routeKey(pair.first().key())
                                   .lazy(LazyTabs.isLazy(pair.second()))
+                                  .tone(Tones.ofTab(instance, pair.first().key(), getTabName(pair)))
                                   .badge(
                                       Subresources.badge(
                                           pair.second(),

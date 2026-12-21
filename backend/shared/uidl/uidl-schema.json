@@ -5524,7 +5524,7 @@
       }
     },
     "KPI" : {
-      "description" : "A small key-performance-indicator pair showing a title and a value.",
+      "description" : "A small key-performance-indicator pair showing a title and a value. tone (info, success, warning, danger) makes the value of a page's key figure stand out; null for none.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5542,6 +5542,9 @@
           "type" : "string"
         },
         "cssClasses" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         },
         "note" : {
@@ -9167,6 +9170,9 @@
         },
         "lazy" : {
           "type" : "boolean"
+        },
+        "tone" : {
+          "type" : "string"
         },
         "note" : {
           "type" : "string",

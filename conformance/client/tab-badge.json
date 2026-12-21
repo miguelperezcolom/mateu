@@ -1,0 +1,47 @@
+{
+  "description": "What a tab's badge says (Tab.badge + Tab.tone): in warning and danger a warning sign goes before the count, or stands alone, so the tone is never told by colour only. An unknown tone is none.",
+  "tabBadge": [
+    {
+      "badge": null,
+      "tone": null,
+      "text": "",
+      "shownTone": null
+    },
+    {
+      "badge": "6",
+      "tone": null,
+      "text": "6",
+      "shownTone": null
+    },
+    {
+      "badge": "6",
+      "tone": "warning",
+      "text": "⚠ 6",
+      "shownTone": "warning"
+    },
+    {
+      "badge": "",
+      "tone": "danger",
+      "text": "⚠",
+      "shownTone": "danger"
+    },
+    {
+      "badge": "6",
+      "tone": "info",
+      "text": "6",
+      "shownTone": "info"
+    },
+    {
+      "badge": null,
+      "tone": "success",
+      "text": "",
+      "shownTone": "success"
+    },
+    {
+      "badge": "6",
+      "tone": "purple",
+      "text": "6",
+      "shownTone": null
+    }
+  ]
+}

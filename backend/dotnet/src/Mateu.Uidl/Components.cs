@@ -1730,6 +1730,8 @@ public sealed record TabPanel(string Label, IComponent Content)
 {
     /// <summary>A count shown on the tab.</summary>
     public string? Badge { get; init; }
+    /// <summary>info, success, warning or danger; the last two draw a warning sign.</summary>
+    public string? Tone { get; init; }
     /// <summary>The tab's panel is drawn when first opened.</summary>
     public bool Lazy { get; init; }
     /// <summary>The keyboard shortcut that opens the tab (e.g. <c>alt+1</c>).</summary>

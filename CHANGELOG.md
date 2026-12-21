@@ -8,6 +8,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **A tone on key figures and tabs.** A page that implements `ToneSupplier` says which `@KPI` figures
+  are drawn in colour (an amount overdue in red) and which tabs carry a ⚠, also from its data (.NET
+  `IToneSupplier`, Python `ToneSupplier`, TypeScript `toneOf`; fluent `KPI.tone` and `Tab.tone`; wire
+  `KPIDto.tone`, `TabDto.tone`). Redwood draws the warning on the tab and not the colour of the figure.
+
 ### Fixed
 
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry

@@ -1,3 +1,4 @@
+import { headerToneOf } from '@infra/ui/headerTones.ts'
 import { SELECTION_CHANGED_EVENT } from "@infra/ui/selectionGate";
 import { actionState, type ActionScope } from "@infra/ui/actionTree.ts";
 import { ActionBarFit, actionScopeOf, runActionItem } from "@infra/ui/actionBar.ts";
@@ -664,10 +665,10 @@ export class MateuContentHeader extends LitElement {
                                 <span class="header-fact-label">${this.evalLabel(kpi.title)}</span>
                                 ${kpi.actionId ? html`
                                     <span class="fact-value-row">
-                                        <span class="header-fact-value">${this.factText(kpi.text)}</span>
+                                        <span class="header-fact-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.factText(kpi.text)}</span>
                                         ${renderFactAction({ ...kpi, label: kpi.title })}
                                     </span>
-                                ` : html`<span class="header-fact-value">${this.factText(kpi.text)}</span>`}
+                                ` : html`<span class="header-fact-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.factText(kpi.text)}</span>`}
                             </div>
                         `) : nothing}
                         ${metadata?.header?.map((component: Component) => renderComponent(this, component, this.baseUrl, this.state ?? {}, this.data ?? {}, this.appState, this.appData))}
@@ -683,7 +684,7 @@ export class MateuContentHeader extends LitElement {
                     ${metadata.kpis.map((kpi) => html`
                         <div class="kpi-pair">
                             <span class="kpi-label">${this.evalLabel(kpi.title)}</span>
-                            <span class="kpi-value">${this.factText(kpi.text)}</span>
+                            <span class="kpi-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.factText(kpi.text)}</span>
                             ${renderFactAction({ ...kpi, label: kpi.title })}
                         </div>
                     `)}
@@ -818,6 +819,11 @@ export class MateuContentHeader extends LitElement {
         .kpi-value {
             font-weight: 600;
         }
+        /* a key figure's tone (ToneSupplier) */
+        [data-tone='info'] { color: var(--lumo-primary-text-color, #1a5fb4); }
+        [data-tone='success'] { color: var(--lumo-success-text-color, #1d7a3e); }
+        [data-tone='warning'] { color: var(--lumo-warning-text-color, #8a5300); }
+        [data-tone='danger'] { color: var(--lumo-error-text-color, #b3261e); }
 
         /* The action cluster stays on one line and moves/wraps as a unit; updated() measures it
            against the header row to decide how many trailing secondaries overflow into the menu. */

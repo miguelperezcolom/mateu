@@ -80,6 +80,12 @@ interface FormSection {
 
 export const NESTED_ACTION_PREFIX = "nested-form-action-";
 
+/** The tone the page gives to a key figure or a tab (`ToneSupplier`); undefined for none. */
+const toneOf = (page: object | null | undefined, name: string): string | undefined => {
+  const tone = page ? supplier<(name: string) => string | null | undefined>(page, "toneOf")?.(name) : undefined;
+  return tone && tone !== "none" ? tone : undefined;
+};
+
 /** A multilingual value on the wire: language → text (kept whole in the state). */
 export class MultilingualTexts {}
 
@@ -1024,6 +1030,7 @@ export class Mapper {
           badge: subresourceBadge(g.fields, instance),
           shortcut: g.shortcut || undefined,
           lazy: lazy || undefined,
+          tone: (g.key ? toneOf(instance, g.key) : undefined) ?? toneOf(instance, label),
         }),
         { children: content },
       );
@@ -1307,7 +1314,7 @@ export class Mapper {
     const out: Json[] = [];
     for (const m of methodsWith(cls, "kpi")) {
       const value = m.fn.call(instance);
-      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], text: value === null || value === undefined ? "" : String(value) });
+      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], text: value === null || value === undefined ? "" : String(value), tone: toneOf(instance, m.name) });
     }
     for (const f of viewFields(cls)) {
       const k = f.marker<Json>("kpi");
@@ -1315,7 +1322,7 @@ export class Mapper {
       // timestamp are its value (Java's PageMetadataExtractor)
       if (!k || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
-      out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)) });
+      out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)), tone: toneOf(instance, f.name) });
     }
     return out;
   }

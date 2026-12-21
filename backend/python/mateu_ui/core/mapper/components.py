@@ -503,7 +503,7 @@ class ComponentMapperMixin(MixinBase):
         if isinstance(c, fluent.Tab):
             return self._fluent_client(
                 TabMetadata(label=self.T(c.label), active=c.active, shortcut=c.shortcut or None,
-                            badge=c.badge, lazy=c.lazy),
+                            badge=c.badge, lazy=c.lazy, tone=c.tone),
                 c,
                 # an empty tab still has its panel (Java's TabMapper: Children.orEmptySlot)
                 [self._slot_or_empty(c.content)],

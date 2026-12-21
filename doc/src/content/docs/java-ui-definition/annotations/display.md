@@ -66,6 +66,9 @@ public class DashboardPage {
 }
 ```
 
+To colour a figure from the data (an amount overdue in red), implement
+[`ToneSupplier`](/java-ui-definition/interfaces/metadata-suppliers/#tonesupplier).
+
 ![KPI tiles on a dashboard page](/images/docs/components/kpi.png)
 
 ---

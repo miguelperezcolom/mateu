@@ -15,6 +15,8 @@ import lombok.Builder;
  *     for none
  * @param lazy the tab is built when first opened ({@code @Tab(load = ON_OPEN)}): renderers draw its
  *     panel the first time it is shown, so the islands inside it load then
+ * @param tone info, success, warning or danger; null for none. In warning and danger renderers draw
+ *     a warning sign beside the badge, or on its own
  */
 @Builder
 public record TabDto(
@@ -24,5 +26,6 @@ public record TabDto(
     String shortcut,
     String routeKey,
     String badge,
-    boolean lazy)
+    boolean lazy,
+    String tone)
     implements ComponentMetadataDto {}
