@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { rendererOf, skipKnownGaps } from './renderers';
 
 /**
@@ -42,6 +42,15 @@ const focusedText = (page: Page) => page.evaluate(() => {
   }
   return `${textOf(el)} ${textOf(row)} ${hosts.join(' ')}`;
 });
+
+/** Ticks a checkbox. The fallback clicks the input itself, and only while it is still unticked: check()
+ *  also gives up when the box takes the click a moment late, and a second click would undo it. */
+const tick = async (box: Locator) => {
+  await box.check({ timeout: 3000 }).catch(async () => {
+    await box.page().waitForTimeout(300);
+    if (!(await box.isChecked())) await box.dispatchEvent('click');
+  });
+};
 
 const stamp = () => Date.now().toString(36).slice(-5);
 
@@ -402,7 +411,7 @@ test.describe('ux tasks (any renderer)', () => {
     // a design system may draw its own box over the native input (SLDS's span takes the pointer):
     // then the input is clicked the way its label would
     const firstRow = page.getByRole('checkbox').nth(1);
-    await firstRow.check({ timeout: 3000 }).catch(() => firstRow.dispatchEvent('click'));
+    await tick(firstRow);
     await expect(firstRow).toBeChecked();
     await expect(openButton).toBeEnabled();
     await openButton.click();
@@ -424,7 +433,7 @@ test.describe('ux tasks (any renderer)', () => {
     const rows = page.getByRole('checkbox').filter({ visible: true });
     const pick = async (n: number) => {
       const box = rows.nth(n);
-      await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+      await tick(box);
       await expect(box).toBeChecked();
     };
     // the first checkbox selects them all: lines L1 and L3
