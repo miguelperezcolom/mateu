@@ -31,6 +31,8 @@ mateu-unsupported {
   line-height: 1.5;
   overflow-wrap: break-word;
 }
+/* the reading width is for text: code blocks and tables take the whole width (Markdown sets the measure) */
+.mateu-markdown > :not(pre, table) { max-width: var(--mateu-markdown-measure, none); }
 .mateu-markdown > :first-child { margin-top: 0; }
 .mateu-markdown > :last-child { margin-bottom: 0; }
 .mateu-markdown p, .mateu-markdown ul, .mateu-markdown ol, .mateu-markdown blockquote, .mateu-markdown pre, .mateu-markdown table {

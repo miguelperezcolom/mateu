@@ -17,6 +17,25 @@ export const FILE_ICONS: Record<string, string> = {
 }
 
 /**
+ * The icon of a file's type, written as a word (`pdf`, `image`) or as a MIME type
+ * (`application/pdf`, `image/png`, `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`).
+ */
+export const fileIcon = (type?: string): string => {
+    const t = (type ?? '').trim().toLowerCase()
+    const [main, rest = ''] = t.split('/')
+    const subtype = rest.split(/[+;]/)[0].trim()
+    const named = FILE_ICONS[t] ?? FILE_ICONS[subtype]
+    if (named) return named
+    if (/spreadsheet|excel|sheet/.test(t)) return FILE_ICONS.sheet
+    if (/word|document\.text|opendocument\.text/.test(rest)) return FILE_ICONS.doc
+    if (/zip|compressed|tar|rar|7z/.test(rest)) return FILE_ICONS.zip
+    if (/json|xml|javascript|html|yaml/.test(rest)) return main === 'image' ? FILE_ICONS.image : FILE_ICONS.code
+    if (main === 'text') return FILE_ICONS.txt
+    if (main === 'image' || main === 'video' || main === 'audio') return FILE_ICONS[main]
+    return 'vaadin:file-o'
+}
+
+/**
  * Dependency-free attachment list: each file shows a type icon, its name and size. A file with a
  * url is a download link; one with an actionId dispatches the standard action-requested event.
  * DS-neutral, dark-mode aware.
@@ -46,7 +65,7 @@ export class MateuFileList extends LitElement {
     `
 
     private icon(type?: string) {
-        return dsIcon((type && FILE_ICONS[type.toLowerCase()]) || 'vaadin:file-o',
+        return dsIcon(fileIcon(type),
             'width: var(--lumo-icon-size-m, 1.5rem); height: var(--lumo-icon-size-m, 1.5rem);')
     }
 

@@ -61,6 +61,7 @@ export class MateuMarkdown extends Base {
         const html = DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
         scrollableCodeBlocks(this)
+        installStyles(this.getRootNode())
         this.#watchTables()
     }
 
@@ -70,7 +71,6 @@ export class MateuMarkdown extends Base {
         this.#tables?.disconnect()
         const wrappers = scrollableTables(this)
         if (!wrappers.length) return
-        installTableStyles(this.getRootNode())
         if (typeof ResizeObserver === 'undefined') return
         this.#tables = new ResizeObserver(() => wrappers.forEach(reachableWhenItScrolls))
         for (const wrapper of wrappers) {
@@ -83,6 +83,16 @@ export class MateuMarkdown extends Base {
         this.#tables?.disconnect()
     }
 }
+
+/**
+ * The reading width is for text: past ~75 characters a line is hard to follow. A code block or a table
+ * is not read that way, and capped with the text it scrolled inside a card with room to spare, so both
+ * take the whole width. The renderer that wants a measure sets it (markdownRenderer.ts); a chat bubble
+ * sets none.
+ */
+export const READING_STYLES = `
+mateu-markdown > :not(pre, .mateu-md-table) { max-width: var(--mateu-markdown-measure, none); }
+`
 
 /**
  * The look of a Markdown table: an outline, a header that reads as one, a line between rows, and room
@@ -120,21 +130,21 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
 const styledRoots = new WeakSet<Node>()
 
 /**
- * The table styles, once per root: the markdown is light DOM of a host that usually sits in a shadow
+ * The styles, once per root: the markdown is light DOM of a host that usually sits in a shadow
  * root, out of reach of the document's style sheets.
  */
-const installTableStyles = (root: Node): void => {
+const installStyles = (root: Node): void => {
     if (styledRoots.has(root)) return
     styledRoots.add(root)
     const target = root as Document | ShadowRoot
     if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined') {
         const sheet = new CSSStyleSheet()
-        sheet.replaceSync(TABLE_STYLES)
+        sheet.replaceSync(READING_STYLES + TABLE_STYLES)
         target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet]
         return
     }
     const style = document.createElement('style')
-    style.textContent = TABLE_STYLES
+    style.textContent = READING_STYLES + TABLE_STYLES
     ;((target as Document).head ?? target).appendChild(style)
 }
 

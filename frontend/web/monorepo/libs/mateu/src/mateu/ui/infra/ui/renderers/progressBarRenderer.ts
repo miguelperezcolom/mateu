@@ -26,6 +26,12 @@ export const PROGRESS_THEME_COLORS: Record<string, string> = {
     contrast: 'var(--lumo-contrast-80pct, #333)',
 }
 
+/**
+ * A bar takes the width of what holds it, like the native ones. A stack that does not stretch its
+ * children (VerticalLayout) shrank it to its text; in a row it keeps a width that can be read.
+ */
+export const PROGRESS_BOX_STYLE = 'align-self: stretch; min-width: min(100%, 8rem); '
+
 export const renderProgressBar = (component: ClientSideComponent, state: Record<string, unknown> = {}) => {
     const metadata = component.metadata as ProgressBar
     const value = metadata.valueKey ? state[metadata.valueKey] as number : metadata.value
@@ -33,7 +39,7 @@ export const renderProgressBar = (component: ClientSideComponent, state: Record<
     const showValue = !metadata.indeterminate && value != null
     const theme = progressBarTheme(metadata.theme)
     return html`
-        <div style="${component.style}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
+        <div style="${PROGRESS_BOX_STYLE}${component.style ?? ''}" class="${component.cssClasses}" slot="${component.slot ?? nothing}">
             <progress
                     style="width:100%;${theme ? ' accent-color: ' + PROGRESS_THEME_COLORS[theme] + ';' : ''}"
                     max="${max}"

@@ -91,6 +91,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   (`<mateu-markdown>`, e.g. the Explorer's Code tab) ran past the edge of what held them, cutting long
   lines with no way to read the rest; they now scroll horizontally, by mouse or, once focused, with the
   arrow keys.
+- **Markdown code blocks and tables use the whole width of what holds them** (every web renderer but
+  Redwood, which already did). The 72 characters a line of text stops at also stopped them, so a table
+  or a code block scrolled inside a card with room to spare. Only the text keeps that reading width; a
+  component that declares its own `max-width` still sets it for everything. They scroll only when they
+  do not fit.
+- **Vaadin and Aura: a `ProgressBar` in a `VerticalLayout` was as wide as its text** (about 125 px); it
+  now takes the width of the stack. A `style` declared on it was applied twice, so `width: 50%` drew a
+  quarter.
+- **Vaadin and Aura: a `FileList` drew the plain file icon for every MIME type** (`application/pdf`,
+  `image/png`, the office ones); only short words such as `pdf` had an icon of their own. On Primer,
+  SLDS and UI5 the word `image` had none.
+- **Vaadin and Aura: an `OfferCard` cut its title and subtitle after one line**; they now wrap.
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards
