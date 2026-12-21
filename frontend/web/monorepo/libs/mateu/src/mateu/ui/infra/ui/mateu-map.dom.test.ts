@@ -80,7 +80,7 @@ describe('mateu-map (DOM)', () => {
         const view = lastMap().opts!.view as InstanceType<typeof ol.View>
         expect(view.opts).toEqual({ center: ['m', 2.6, 39.5], zoom: 10 })
         expect(view.fitted).toBeUndefined()
-        expect(lastMap().target).toBe(el.shadowRoot!.querySelector('#map'))
+        expect(lastMap().target).toBe(el.shadowRoot!.querySelector('.map'))
         el.zoom = '12'
         await el.updateComplete
         await settle(el)
@@ -99,6 +99,26 @@ describe('mateu-map (DOM)', () => {
         expect(fs[0].get('marker')).toEqual(MARKERS[0])
     })
 
+    it('markers without an id (id: null on the wire) are each a feature, and the view fits them all', async () => {
+        await mount({ markers: [
+            { id: null, latitude: 39.57, longitude: 2.65 },
+            { id: null, latitude: 40.41, longitude: -3.70 },
+            { id: null, latitude: 41.38, longitude: 2.17 },
+        ] as never })
+        const map = lastMap()
+        expect(features(map).map(f => f.id)).toEqual(['marker-0', 'marker-1', 'marker-2'])
+        expect((map.opts!.view as InstanceType<typeof ol.View>).fitted![0]).toEqual(['x', -3.70, 39.57, 2.65, 41.38])
+    })
+
+    it('two maps on a page carry no duplicate id', async () => {
+        const a = await mount({ position: '1, 2' })
+        const b = await mount({ position: '3, 4' })
+        for (const el of [a, b]) {
+            expect(el.shadowRoot!.querySelector('[id="map"]')).toBeNull()
+            expect(el.shadowRoot!.querySelector('.map')).not.toBeNull()
+        }
+    })
+
     it('uses the tile provider the wire names', async () => {
         await mount({ position: '1, 2', tileUrl: 'https://tiles/{z}/{x}/{y}.png', attribution: '© Tiles' })
         const osm = layers(lastMap())[0].opts!.source as InstanceType<typeof ol.Base>
@@ -108,7 +128,7 @@ describe('mateu-map (DOM)', () => {
     it('a click on a marker dispatches markerActionId; hovering shows its label and description', async () => {
         const el = await mount({ markers: MARKERS as never, markerActionId: 'openHotel' })
         const map = lastMap()
-        const mapDiv = el.shadowRoot!.querySelector('#map') as HTMLElement
+        const mapDiv = el.shadowRoot!.querySelector('.map') as HTMLElement
         map.hit = MARKERS[0]
         map.handlers.pointermove({ pixel: [1, 1] })
         expect(mapDiv.style.cursor).toBe('pointer')
@@ -137,7 +157,7 @@ describe('mateu-map (DOM)', () => {
         const map = lastMap()
         map.hit = MARKERS[0]
         map.handlers.pointermove({ pixel: [1, 1] })
-        expect((plain.shadowRoot!.querySelector('#map') as HTMLElement).style.cursor).toBe('')
+        expect((plain.shadowRoot!.querySelector('.map') as HTMLElement).style.cursor).toBe('')
         map.handlers.singleclick({ pixel: [1, 1] })
         expect(events).toHaveLength(1)
     })

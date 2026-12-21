@@ -100,6 +100,20 @@ from ..route_registry import RouteRegistry
 from ..yaml_spec_loader import YamlSpecLoader
 
 
+def _whole(value, default: int) -> int:
+    """A page number or page size as the wire sent it: a number, a numeric text — and the default
+    for anything else (absent, null, blank, ``"abc"``, a list, NaN, 0). A size that is not a number
+    used to raise ``ValueError`` and the search answered an error; .NET and TypeScript answer the
+    default page."""
+    if isinstance(value, bool):
+        return default
+    try:
+        number = int(value) if isinstance(value, (int, float)) else int(str(value).strip())
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number or default
+
+
 def _by_attr(name: str):
     """A sort key reading attribute ``name`` of each item (None-safe, mixed-type-safe)."""
 

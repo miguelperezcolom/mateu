@@ -39,13 +39,22 @@ public final class SearchRequestBuilder {
         IdSetFilter.from(httpRequest.runActionRq().componentState()));
   }
 
-  /** No size asked ({@code size} absent or 0): the listing's declared default page size. */
+  /** The page size of a search that asked for none and whose listing declares none. */
+  static final int DEFAULT_PAGE_SIZE = 20;
+
+  /**
+   * No size asked ({@code size} absent, null or blank): the listing's declared default page size,
+   * else {@value #DEFAULT_PAGE_SIZE} — the same answer a crud gives. Never 0: that is "every row"
+   * to a store's default {@code find}, and the one spelling of it the listing guard cannot clamp
+   * (it bounds the size a client SENDS; a client that sends none leaves it nothing to bound).
+   */
   private static Pageable withDeclaredSize(Pageable pageable, Object listing) {
     if (pageable.size() > 0) {
       return pageable;
     }
     int declared = PageSizeSupplier.of(listing);
-    return declared > 0 ? new Pageable(pageable.page(), declared, pageable.sort()) : pageable;
+    return new Pageable(
+        pageable.page(), declared > 0 ? declared : DEFAULT_PAGE_SIZE, pageable.sort());
   }
 
   public static Pageable pageable(HttpRequest httpRequest) {

@@ -202,6 +202,16 @@ class BffAuthEndpointTest {
   }
 
   @Test
+  void aFloodOfAbandonedLoginsDoesNotLockEveryoneOut() {
+    // anyone can start a sign-in (a plain GET, no session): 10 000 of them never finished used to
+    // fill the store, and for the next ten minutes every real sign-in came back "expired"
+    for (int i = 0; i < 10_000; i++) {
+      endpoint.handle("sso/login", new Rq());
+    }
+    assertThat(signIn()).isNotNull();
+  }
+
+  @Test
   void anUnknownProviderIsNotFound() {
     assertThat(endpoint.handle("nope/login", new Rq()).status()).isEqualTo(404);
     assertThat(endpoint.handle("../x/login", new Rq()).status()).isEqualTo(404);
@@ -376,6 +386,27 @@ class BffAuthEndpointTest {
     var h3 = cookieValue(endpoint.handle("refresh", post(h2)), "mateu_bff");
     assertThat(endpoint.handle("refresh", post(h1)).body()).contains("reuse_detected");
     assertThat(endpoint.handle("refresh", post(h3)).status()).isEqualTo(401);
+  }
+
+  @Test
+  void aSessionRefreshedWithoutEndDoesNotGrowTheStoreWithoutBound() {
+    // every refresh rotates the handle and the store remembers the retired one (presenting it is
+    // a reuse): a signed-in client refreshing in a loop made the store hold one more per request
+    var handle = signIn();
+    for (int i = 0; i < InMemoryBffSessionStore.MAX_HANDLES_PER_SESSION + 50; i++) {
+      var answer = endpoint.handle("refresh", post(handle));
+      if (answer.status() != 200) {
+        break;
+      }
+      handle = cookieValue(answer, "mateu_bff");
+    }
+    assertThat(store.handleCount())
+        .isLessThanOrEqualTo(InMemoryBffSessionStore.MAX_HANDLES_PER_SESSION);
+    // past the cap the session is revoked whole — never trimmed, which would let an old handle
+    // pass for an unknown one: the user signs in again
+    assertThat(store.size()).isZero();
+    assertThat(endpoint.handle("refresh", post(handle)).status()).isEqualTo(401);
+    assertThat(signIn()).isNotNull();
   }
 
   @Test

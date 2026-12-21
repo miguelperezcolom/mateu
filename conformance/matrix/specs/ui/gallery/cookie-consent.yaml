@@ -1,0 +1,17 @@
+# matrix-group: Overlays
+# CookieConsent: a banner shown until dismissed (remembered client-side per cookieName). Every
+# position, each with its own cookieName so all show at once; message, theme, learnMore +
+# learnMoreLink, dismiss text; long texts.
+# Check: on a fresh browser profile every banner shows in its corner/edge; clicking a banner's
+# dismiss button hides only that one, and it stays hidden after a reload.
+type: Form
+title: Cookie consent
+content:
+  - {type: Text, text: "Page content under the banners", container: h3}
+  - {type: Text, text: "The six banners below sit at Top, Bottom, TopLeft, TopRight, BottomLeft and BottomRight."}
+  - {type: CookieConsent, position: Top, cookieName: gallery-cc-top, message: "Top banner: we use cookies to improve your experience.", dismiss: "Got it", learnMore: "Learn more", learnMoreLink: "https://mateu.io/privacy"}
+  - {type: CookieConsent, position: Bottom, cookieName: gallery-cc-bottom, theme: dark, message: "Bottom banner (theme dark): This is a deliberately long cookie message that keeps going well past the width of the banner so wrapping becomes visible — Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung.", dismiss: "Accept all cookies"}
+  - {type: CookieConsent, position: TopLeft, cookieName: gallery-cc-tl, message: "TopLeft: نستخدم ملفات تعريف الارتباط لتحسين تجربتك", dismiss: "موافق"}
+  - {type: CookieConsent, position: TopRight, cookieName: gallery-cc-tr, message: "TopRight: 我们使用 Cookie 来改善您的体验 · クッキーを使用しています", dismiss: "同意"}
+  - {type: CookieConsent, position: BottomLeft, cookieName: gallery-cc-bl, theme: light, message: "BottomLeft (theme light)", learnMore: "Privacy policy", learnMoreLink: "https://mateu.io/privacy"}
+  - {type: CookieConsent, position: BottomRight, cookieName: gallery-cc-br, style: "--gallery-marker: styled;", cssClasses: gallery-cookie}

@@ -145,15 +145,18 @@ public final class UploadTickets {
       return null;
     }
     var body = ticket.substring(0, dot);
-    byte[] signature;
-    String payload;
-    try {
-      signature = Base64.getUrlDecoder().decode(ticket.substring(dot + 1));
-      payload = new String(Base64.getUrlDecoder().decode(body), StandardCharsets.UTF_8);
-    } catch (IllegalArgumentException malformed) {
+    // the signature is compared as TEXT, against the one spelling this server writes: Base64
+    // decodes several texts to the same bytes (unread bits of the last character, "=" padding),
+    // and a ticket's share of files is counted by its text — each other spelling had its own
+    if (!MessageDigest.isEqual(
+        ticket.substring(dot + 1).getBytes(StandardCharsets.UTF_8),
+        base64(hmac(body)).getBytes(StandardCharsets.UTF_8))) {
       return null;
     }
-    if (!MessageDigest.isEqual(signature, hmac(body))) {
+    String payload;
+    try {
+      payload = new String(Base64.getUrlDecoder().decode(body), StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException malformed) {
       return null;
     }
     var parts = payload.split("\\|", -1);

@@ -6,6 +6,9 @@ import io.mateu.core.application.runaction.PartialExpander;
 import io.mateu.core.application.runaction.PartialRegistry;
 import io.mateu.core.application.runaction.RouteRegistry;
 import io.mateu.core.application.runaction.YamlUidlLoader;
+import io.mateu.uidl.data.ActionSection;
+import io.mateu.uidl.data.Button;
+import io.mateu.uidl.data.ButtonGroup;
 import io.mateu.uidl.data.Container;
 import io.mateu.uidl.data.FormField;
 import io.mateu.uidl.data.FormLayout;
@@ -72,6 +75,28 @@ class PartialExpansionTest {
         .isInstanceOf(Text.class)
         .extracting(c -> ((Text) c).text())
         .isEqualTo("Prices include VAT.");
+  }
+
+  @Test
+  void aButtonGroupWhoseItemsMixButtonsAndSectionsDoesNotStopTheExpansion() {
+    // items = [Button, ActionSection]: judged by its first element the list looked like components
+    // and the walker cast the ActionSection to Component — the whole page's expansion was skipped
+    var group =
+        ButtonGroup.builder()
+            .label("More")
+            .items(
+                List.of(
+                    new Button("Print", "print"),
+                    new ActionSection("Export", List.of(new Button("CSV", "exportCsv")))))
+            .build();
+
+    var expanded =
+        PartialExpander.expand(new VerticalLayout(new Partial("legal-notice"), group), null);
+
+    var content = ((VerticalLayout) expanded).content();
+    assertThat(content).hasSize(2);
+    assertThat(content.get(0)).isInstanceOf(Text.class);
+    assertThat(content.get(1)).isSameAs(group);
   }
 
   @Test

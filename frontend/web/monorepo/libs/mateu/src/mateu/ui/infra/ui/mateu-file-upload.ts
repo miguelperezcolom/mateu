@@ -9,7 +9,7 @@ import { icon as dsIcon } from '@infra/ui/renderers/neutralIcon.ts'
 import { credentialHeadersFor } from '@infra/http/credentialScope.ts'
 import {
     acceptsFile, fallbackMaxBytes, fileRefLabel, isHttpUrl, isUploadMode, parseFileRef, tooLargeMessage,
-    uploadConfigOf, valuesOf, withFile, withoutFile, type UploadConfig,
+    uploadConfigOf, displayValuesOf, withFile, withoutFile, type UploadConfig,
 } from '@infra/ui/fileUploads.ts'
 import { UploadCancelled, uploadFile, xhrTransport, type UploadApi } from '@infra/ui/fileUploader.ts'
 
@@ -235,7 +235,8 @@ export class MateuFileUpload extends LitElement {
 
     render(): TemplateResult {
         const config = this.config()
-        const entries = valuesOf(this.value)
+        // what is shown: a file given as an object ({id, name}) shows its name
+        const entries = displayValuesOf(this.value)
         if (!this.editable) {
             return entries.length
                 ? html`${entries.map(v => html`<div class="row">${this.renderEntry(v)}</div>`)}`

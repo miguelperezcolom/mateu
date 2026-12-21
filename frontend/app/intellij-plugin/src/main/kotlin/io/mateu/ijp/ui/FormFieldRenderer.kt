@@ -624,6 +624,8 @@ private fun gridToolButton(icon: () -> javax.swing.Icon, fallbackText: String, t
     val b = javax.swing.JButton()
     runCatching { b.icon = icon() }.onFailure { b.text = plain(fallbackText) }
     b.toolTipText = plainTip(tooltip)
+    // an icon-only button: the name says what it does, as the tooltip shows it
+    b.accessibleName(tooltip)
     b.preferredSize = Dimension(JBUI.scale(28), JBUI.scale(24))
     b.addActionListener { onClick() }
     return b

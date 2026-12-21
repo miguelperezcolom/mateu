@@ -94,6 +94,15 @@ describe('neutral flex layouts', () => {
         expect(el.querySelector('[data-child="x"]')).toBeTruthy()
     })
 
+    it('the wire justifications become CSS: BETWEEN/AROUND/EVENLY → space-*, START/END → flex-*', () => {
+        for (const [justification, css] of [['BETWEEN', 'space-between'], ['AROUND', 'space-around'], ['EVENLY', 'space-evenly'], ['START', 'flex-start'], ['END', 'flex-end']]) {
+            const el = draw(renderHorizontalLayout(container, cs('h', { type: 'HorizontalLayout', justification }), undefined, {}, {}, {}, {}))
+            expect((el.firstElementChild as HTMLElement).style.justifyContent).toBe(css)
+            const col = draw(renderVerticalLayout(container, cs('v', { type: 'VerticalLayout', justification }), undefined, {}, {}, {}, {}))
+            expect((col.firstElementChild as HTMLElement).style.justifyContent).toBe(css)
+        }
+    })
+
     it('vertical layout aligns on the horizontal axis and stays bare when nothing is declared', () => {
         const el = draw(renderVerticalLayout(container, cs('v', { type: 'VerticalLayout', horizontalAlignment: 'stretch' }), undefined, {}, {}, {}, {}))
         const style = el.firstElementChild!.getAttribute('style')!

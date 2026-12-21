@@ -192,3 +192,45 @@ describe('mateu-grid bulk bar', () => {
         expect(bar(g).hasAttribute('hidden')).toBe(true)
     })
 })
+
+/**
+ * A grid whose rows the server searches (@Lookup): asked for once. An EMPTY answer used to be asked
+ * for again on every render — and each answer is a render — so a grid with no rows hammered the
+ * server until the request-loop breaker stopped it with an error toast.
+ */
+describe('mateu-grid with remote rows', () => {
+    afterEach(() => { document.body.innerHTML = '' })
+
+    const mount = async () => {
+        const g = document.createElement('mateu-grid') as MateuGrid
+        g.id = 'guests'
+        g.field = { fieldId: 'guests', dataType: 'array', stereotype: 'grid', columns: [], readOnly: true,
+            remoteCoordinates: { action: 'search-guests' } } as never
+        g.state = {}
+        g.data = {}
+        const asked: string[] = []
+        g.addEventListener('action-requested', (e) => asked.push((e as CustomEvent).detail.actionId))
+        document.body.appendChild(g)
+        await g.updateComplete
+        return { g, asked }
+    }
+
+    it('asks for its rows once, even when the answer is empty', async () => {
+        const { g, asked } = await mount()
+        expect(asked).toEqual(['search-guests'])
+        for (let i = 0; i < 3; i++) {
+            // the (empty) answer lands in data, as the component applies it: a render
+            g.data = { guests: { content: [], totalElements: 0 } }
+            await g.updateComplete
+        }
+        expect(asked).toEqual(['search-guests'])
+    })
+
+    it('asks again for another field', async () => {
+        const { g, asked } = await mount()
+        g.field = { ...(g.field as object), fieldId: 'rooms', remoteCoordinates: { action: 'search-rooms' } } as never
+        await g.updateComplete
+        expect(asked).toEqual(['search-guests', 'search-rooms'])
+    })
+})
+

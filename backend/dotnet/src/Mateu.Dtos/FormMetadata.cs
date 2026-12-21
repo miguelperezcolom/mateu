@@ -4,6 +4,11 @@ namespace Mateu.Dtos;
 
 public record ButtonMetadataDto(string Label, string ActionId) : ComponentMetadataDto
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? IconOnLeft { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? IconOnRight { get; init; }
+
     public bool Disabled { get; init; }
     public string? ButtonStyle { get; init; }
 
@@ -97,6 +102,15 @@ public record FormMetadataDto : ComponentMetadataDto
     /// for a free page. Its slots travel laid out among the children. (Java's FormDto.template.)</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PageTemplateDto? Template { get; init; }
+
+    /// <summary>Components between the title and the content / after it, and the avatar beside
+    /// the title (Java's FormDto); omitted when none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ComponentDto>? Header { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ComponentDto>? Footer { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ComponentDto? Avatar { get; init; }
 }
 
 /// <summary>A page template's own values on the wire: its <see cref="Type"/> (the template record's

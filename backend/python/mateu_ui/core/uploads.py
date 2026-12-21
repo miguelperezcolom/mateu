@@ -96,6 +96,62 @@ def accepts(accept: str | None, name: str | None, content_type: str | None) -> b
     return False
 
 
+#: The type of a file known by its extension alone (see :func:`stored_type`).
+EXTENSION_TYPES = {
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "gif": "image/gif",
+    "webp": "image/webp",
+    "bmp": "image/bmp",
+    "svg": "image/svg+xml",
+    "ico": "image/x-icon",
+    "tif": "image/tiff",
+    "tiff": "image/tiff",
+    "pdf": "application/pdf",
+    "txt": "text/plain",
+    "csv": "text/csv",
+    "json": "application/json",
+    "xml": "application/xml",
+    "html": "text/html",
+    "htm": "text/html",
+    "css": "text/css",
+    "js": "text/javascript",
+    "md": "text/markdown",
+    "zip": "application/zip",
+    "gz": "application/gzip",
+    "tar": "application/x-tar",
+    "doc": "application/msword",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xls": "application/vnd.ms-excel",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "ppt": "application/vnd.ms-powerpoint",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "mp3": "audio/mpeg",
+    "wav": "audio/wav",
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+}
+
+
+def stored_type(accept: str | None, name: str | None, content_type: str | None) -> str | None:
+    """The media type a file the accept rule allowed is STORED under. An entry that names a type
+    (image/*, application/pdf) checked the type the client declared, so that one is kept. A file
+    allowed by its extension alone was accepted on its NAME: the declared type was never checked
+    (a.png declared as text/html passed accept=".png"), and a store that serves a file under its
+    stored type would serve that one as a page. Such a file is stored as the type of its extension, or
+    as plain bytes when the server knows none for it. A field that accepts anything declares nothing
+    to hold the client to. (Java's UploadEndpoint.Accept.storedType.)"""
+    if not (accept or "").strip():
+        return content_type
+    by_type = ",".join(e for e in (accept or "").split(",") if e.strip() and not e.strip().startswith("."))
+    if by_type and accepts(by_type, None, content_type):
+        return content_type
+    extension = (name or "").rsplit(".", 1)[-1].lower() if "." in (name or "") else ""
+    return EXTENSION_TYPES.get(extension, "application/octet-stream")
+
+
 @dataclass(frozen=True)
 class Ticket:
     """What a verified ticket allows."""
@@ -271,5 +327,5 @@ class Uploads:
 
 __all__ = [
     "DEFAULT_MAX_BYTES", "FILE_NAME_HEADER", "TARGET_PATH", "TICKET_HEADER", "UPLOAD_PATH", "Ticket", "Uploads",
-    "accepts", "caller_hash", "format_size",
+    "accepts", "stored_type", "caller_hash", "format_size",
 ]

@@ -34,6 +34,10 @@ quality is measured and enforced.
 
 ## Testing and coverage
 
+- [Quality and testing: the conformance matrix](/quality/conformance-matrix/) — every component in
+  every renderer and against every backend: rendering, geometry, accessibility, keyboard,
+  interactions, contract equality, visual changes and fuzzing, with one command to run it.
+
 - [Testing your UIs](/quality/testing-your-uis/) — the test harness: open a route, read the screen,
   type and press, with no browser (Java, C#, Python).
 - [Unit-testing view models](/java-user-manual/advanced/testing/) — testing actions and view models

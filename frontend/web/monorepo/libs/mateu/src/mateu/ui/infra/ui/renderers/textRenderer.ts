@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import Text from "@mateu/shared/apiClients/dtos/componentmetadata/Text";
 import { TextContainer } from "@mateu/shared/apiClients/dtos/componentmetadata/TextContainer";
 import { html, nothing } from "lit";
@@ -30,7 +31,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.h1 == metadata.container) {
         return html`
             <h1 style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                id="${ifDefined(component.id)}"
+                id="${domIdOf(component.id)}"
                 data-colspan="${ifDefined(colspan)}"
                 slot="${component.slot??nothing}">
                 ${content??nothing}
@@ -40,7 +41,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.h2 == metadata.container) {
         return html`
             <h2 style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                id="${ifDefined(component.id)}"
+                id="${domIdOf(component.id)}"
                 data-colspan="${ifDefined(colspan)}"
                 slot="${component.slot??nothing}">
                 ${content??nothing}
@@ -50,7 +51,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.h3 == metadata.container) {
         return html`
             <h3 style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                id="${ifDefined(component.id)}"
+                id="${domIdOf(component.id)}"
                 data-colspan="${ifDefined(colspan)}"
                 slot="${component.slot??nothing}">
                 ${content??nothing}
@@ -60,7 +61,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.h4 == metadata.container) {
         return html`
             <h4 style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                id="${ifDefined(component.id)}"
+                id="${domIdOf(component.id)}"
                 data-colspan="${ifDefined(colspan)}"
                 slot="${component.slot??nothing}">
                 ${content??nothing}
@@ -70,7 +71,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.h5 == metadata.container) {
         return html`
             <h5 style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                id="${ifDefined(component.id)}"
+                id="${domIdOf(component.id)}"
                 data-colspan="${ifDefined(colspan)}"
                 slot="${component.slot??nothing}">
                 ${content??nothing}
@@ -80,7 +81,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.h6 == metadata.container) {
         return html`
             <h6 style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                id="${ifDefined(component.id)}"
+                id="${domIdOf(component.id)}"
                 data-colspan="${ifDefined(colspan)}"
                 slot="${component.slot??nothing}">
                 ${content??nothing}
@@ -90,7 +91,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.p == metadata.container) {
         return html`
                <p style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                  id="${ifDefined(component.id)}"
+                  id="${domIdOf(component.id)}"
                   data-colspan="${ifDefined(colspan)}"
                   slot="${component.slot??nothing}">
                    ${content??nothing}
@@ -103,7 +104,7 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
         // no form, no handler, no custom element but vaadin-icon (sanitizePolicy.ts)
         return html`
                <div style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                    id="${ifDefined(component.id)}"
+                    id="${domIdOf(component.id)}"
                     data-colspan="${ifDefined(colspan)}"
                     slot="${component.slot??nothing}">${content?safeHtml(content):nothing}</div>
             `
@@ -111,14 +112,14 @@ export const renderText = (component: ClientSideComponent, state: ComponentState
     if (TextContainer.span == metadata.container) {
         return html`
                <span style="${sizeStyle}${component.style}" class="${component.cssClasses}"
-                     id="${ifDefined(component.id)}"
+                     id="${domIdOf(component.id)}"
                      data-colspan="${ifDefined(colspan)}"
                     slot="${component.slot??nothing}">${content??nothing}</span>
             `
     }
     return html`
                <p
-                       id="${ifDefined(component.id)}"
+                       id="${domIdOf(component.id)}"
                        data-colspan="${ifDefined(colspan)}"
                        slot="${component.slot??nothing}">
                    Unknown text container: ${metadata.container} 

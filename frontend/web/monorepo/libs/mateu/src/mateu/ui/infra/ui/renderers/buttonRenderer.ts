@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button";
 import { html, nothing } from "lit";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
@@ -175,7 +176,7 @@ export const groupMember = (group: ClientSideComponent, child: Button, index: nu
 const renderButtonGroup = (component: ClientSideComponent, state?: ComponentState, data?: ComponentData) => {
     const metadata = component.metadata as Button
     const label = interpolate(metadata.label, state, data)
-    return html`<details class="mateu-button-group ${component.cssClasses ?? ''}" id="${component.id}"
+    return html`<details class="mateu-button-group ${component.cssClasses ?? ''}" id="${domIdOf(component.id)}"
             style="position:relative; display:inline-block;${component.style ?? ''}" slot="${component.slot ?? nothing}">
         <summary style="${themeStyle(metadata)} list-style:none;">${metadata.iconOnLeft ? icon(metadata.iconOnLeft) : nothing}${label}${metadata.iconOnRight ? icon(metadata.iconOnRight) : nothing}<span aria-hidden="true">▾</span></summary>
         <div class="mateu-button-group-items"
@@ -195,7 +196,7 @@ const renderSplitButton = (component: ClientSideComponent, state?: ComponentStat
     const primary = { ...component, id: `${component.id}-primary`, metadata: { ...metadata, children: [], split: false },
         style: 'border-start-end-radius:0; border-end-end-radius:0;', cssClasses: '', slot: undefined } as unknown as ClientSideComponent
     const more = chromeText('moreActions')
-    return html`<span class="mateu-split-button ${component.cssClasses ?? ''}" id="${component.id}" role="group"
+    return html`<span class="mateu-split-button ${component.cssClasses ?? ''}" id="${domIdOf(component.id)}" role="group"
             style="display:inline-flex; align-items:stretch; position:relative; gap:1px;${component.style ?? ''}" slot="${component.slot ?? nothing}">
         ${renderButton(primary, state, data)}
         <details class="mateu-split-button-more" style="position:relative; display:inline-flex;"
@@ -224,7 +225,7 @@ export const renderButton = (component: ClientSideComponent, state?: ComponentSt
     const label = builtInButtonLabel(metadata, interpolate(metadata.label, state, data))
     const disabled = metadata.disabled || routeUnresolved(metadata, state, data)
     return html`<button
-            id="${component.id}"
+            id="${domIdOf(component.id)}"
             data-action-id="${metadata.actionId}"
             data-route="${resolvedRoute(metadata, state, data) ?? nothing}"
             @click="${(e:any) => handleButtonClick(e, metadata)}"

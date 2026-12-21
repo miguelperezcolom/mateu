@@ -156,6 +156,28 @@ const renderBrand = (metadata: App, inset = true) => html`
  */
 export const showsLeftMenuBrand = (metadata: App): boolean => !!(metadata.logo || metadata.title)
 
+/** MENU_ON_LEFT's row; `left-menu-open` while the narrow viewport's overlay menu is open. */
+const leftShellClass = (container: MateuApp): string =>
+    container.leftMenuOpen ? 'm-hl mateu-left-shell left-menu-open' : 'm-hl mateu-left-shell'
+
+/**
+ * NARROW_LEFT_MENU: on a narrow viewport (mateu-app styles) MENU_ON_LEFT's menu is an overlay drawer,
+ * closed until this bar's ☰ toggle opens it; the backdrop closes it. Hidden on a wide viewport.
+ */
+const renderLeftMenuBar = (metadata: App, container: MateuApp) => {
+    const expanded = String(container.leftMenuOpen)
+    const title = metadata.title ? html`<h2 class="mateu-left-menu-title">${metadata.title}</h2>` : nothing
+    return html`
+        <div class="mateu-left-menu-bar">
+            <button type="button" class="drawer-toggle mateu-left-menu-toggle"
+                    aria-label="${chromeText('menu')}" title="${chromeText('menu')}"
+                    aria-controls="mateu-left-menu" aria-expanded="${expanded}"
+                    @click="${() => container.toggleLeftMenu()}">${icon('vaadin:menu')}</button>
+            ${title}
+        </div>
+        <div class="mateu-left-menu-backdrop" @click="${() => container.closeLeftMenu(true)}"></div>`
+}
+
 /**
  * A header row's items — brand, menu, widgets — share one text baseline. Centring each box on its
  * own left the 24px title 2.5px below the 16px menu and widgets: with centred boxes the baseline
@@ -843,8 +865,9 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
 
             ${metadata.variant == AppVariant.MENU_ON_LEFT?html`
 
-                <div class="m-hl">
-                    <div class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
+                <div class="${leftShellClass(container)}">
+                    ${renderLeftMenuBar(metadata, container)}
+                    <div id="mateu-left-menu" class="m-scroll mateu-app-left-menu" style="width: 16em; border-right: 2px solid var(--lumo-contrast-5pct);">
                         <div class="m-vl"
                                 @navigation-requested="${container.updateRoute}">
                             ${showsLeftMenuBrand(metadata)?html`

@@ -129,6 +129,25 @@ public class MapTests
         Assert.Equal("Opened port", Assert.Single(inc.Messages).Text);
     }
 
+    [Fact]
+    public void Markers_without_an_id_get_a_stable_one_from_their_position()
+    {
+        // every marker used to travel with "id": null and the renderer, which keys its features by
+        // id, kept only one of them (Java's MapComponentMapper.markersOf)
+        var map = new Mateu.Uidl.Map
+        {
+            Markers =
+            [
+                new MapMarker { Latitude = 1, Longitude = 1, Label = "A" },
+                new MapMarker { Id = "b", Latitude = 2, Longitude = 2, Label = "B" },
+                new MapMarker { Latitude = 3, Longitude = 3, Label = "C" },
+            ],
+        };
+        var meta = Assert.IsType<MapMetadataDto>(
+            Assert.IsType<ClientSideComponentDto>(ComponentMapper.Map(map)).Metadata);
+        Assert.Equal(new[] { "marker-0", "b", "marker-2" }, meta.Markers.Select(k => k.Id ?? "").ToArray());
+    }
+
     private static IEnumerable<JsonElement> Objects(JsonElement el)
     {
         switch (el.ValueKind)

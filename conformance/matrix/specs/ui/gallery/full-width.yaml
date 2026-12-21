@@ -1,0 +1,33 @@
+# matrix-group: Layouts
+# FullWidth: stretches its content to the available width; next to/inside other layouts, empty, long texts.
+type: Form
+title: Full width
+content:
+  - {type: Text, text: "Basic (a bordered box stretched)", container: h3}
+  - type: FullWidth
+    content: {type: Text, text: This text box should span the whole content width, style: "border: 1px solid #888; padding: 0.5rem;"}
+  - {type: Text, text: "Full-width vs. natural width", container: h3}
+  - {type: Container, content: {type: Text, text: Natural width, style: "border: 1px solid #c33; padding: 0.5rem; display: inline-block;"}}
+  - type: FullWidth
+    content: {type: HorizontalLayout, content: [{type: Badge, text: Left}, {type: Badge, text: Right, color: success}], justification: BETWEEN, style: "border: 1px solid #3a3; padding: 0.5rem;"}
+  - {type: Text, text: "Inside a horizontal layout", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Text, text: Before}
+      - {type: FullWidth, content: {type: Text, text: Full width in a row, style: "border: 1px solid #36c; padding: 0.25rem;"}}
+      - {type: Text, text: After}
+  - {type: Text, text: "Wrapping a form layout", container: h3}
+  - type: FullWidth
+    content:
+      type: FormLayout
+      content:
+        - {type: FormField, id: fwName, label: Name}
+        - {type: FormField, id: fwCity, label: City}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: FullWidth}
+  - {type: FullWidth, content: {type: Text, text: ""}}
+  - {type: Text, text: "Long texts", container: h3}
+  - {type: FullWidth, content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}}
+  - {type: FullWidth, content: {type: Text, text: "A deliberately long sentence inside a full-width wrapper that keeps going well past the width of a phone screen so it has to wrap across several lines without overflowing."}}
+  - {type: FullWidth, content: {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}}
+  - {type: FullWidth, content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}}

@@ -24,6 +24,7 @@ from typing import Any, Iterator
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.uidl import Translations
 
 from . import request_context
@@ -201,7 +202,7 @@ class TranslationRegistry:
             if file.suffix not in (".yaml", ".yml"):
                 continue
             try:
-                root = yaml.safe_load(file.read_text(encoding="utf-8"))
+                root = _yaml_safe_load(file.read_text(encoding="utf-8"))
             except Exception as e:  # noqa: BLE001 - a broken file must not take the app down
                 log.warning("Failed to read translations %s: %s", file, e)
                 continue

@@ -51,6 +51,22 @@ describe('renderGrid', () => {
         expect(fromState.items).toEqual([{ name: 'b' }])
     })
 
+    it('the look flags become Lumo grid variants (theme), on plain and tree grids', () => {
+        const flags = { wrapCellContent: true, compact: true, noBorder: true, noRowBorder: true, columnBorders: true, rowStripes: true }
+        for (const tree of [false, true]) {
+            const comp = { type: 'ClientSide', metadata: { type: 'Grid', content: columns, page: { content: [] }, tree, ...flags } }
+            const grid = paint(renderGrid({} as LitElement, comp as never, '', {}, {}, {}, {})).querySelector('vaadin-grid')!
+            expect(grid.getAttribute('theme')!.split(' ').sort())
+                .toEqual(['column-borders', 'compact', 'no-border', 'no-row-borders', 'row-stripes', 'wrap-cell-content'])
+        }
+        const only = { type: 'ClientSide', metadata: { type: 'Grid', content: columns, page: { content: [] }, rowStripes: true, columnBorders: true } }
+        expect(paint(renderGrid({} as LitElement, only as never, '', {}, {}, {}, {})).querySelector('vaadin-grid')!.getAttribute('theme'))
+            .toBe('column-borders row-stripes')
+        // no flag: no theme attribute at all (not theme="null")
+        const plain = { type: 'ClientSide', metadata: { type: 'Grid', content: columns, page: { content: [] } } }
+        expect(paint(renderGrid({} as LitElement, plain as never, '', {}, {}, {}, {})).querySelector('vaadin-grid')!.hasAttribute('theme')).toBe(false)
+    })
+
     it('no rows anywhere: an empty grid, not an error', () => {
         const comp = { type: 'ClientSide', metadata: { type: 'Grid', content: columns } }
         const grid = paint(renderGrid({} as LitElement, comp as never, '', {}, {}, {}, {})).querySelector('vaadin-grid') as HTMLElement & { items: any[] }

@@ -32,9 +32,11 @@ internal static class MoreComponentMapper
         FormSubSection fs => Client(new FormSubSectionMetadataDto(fs.Title), "fieldId", fs.Content.Select(Map), fs),
         MasterDetailLayout md => Client(new MasterDetailLayoutMetadataDto
             {
-                Orientation = md.Orientation.ToString().ToLowerInvariant(),
+                Orientation = md.Orientation?.ToString().ToLowerInvariant(),
+                Variant = md.Variant?.ToString().ToLowerInvariant(),
             }, md.Id,
-            md.Detail is null ? [Map(md.Master)] : [Map(md.Master), Map(md.Detail)], md),
+            // a definition may leave a pane out: only the panes it declares travel
+            new[] { md.Master, md.Detail }.Where(p => p is not null).Select(p => (ComponentDto)Map(p!)), md),
         ContextMenu cm => Client(new ContextMenuMetadataDto(Menu(cm.Menu),
                 cm.Wrapped is null ? null : Map(cm.Wrapped), cm.ActivateOnLeftClick),
             "fieldId", [], cm),
@@ -51,12 +53,14 @@ internal static class MoreComponentMapper
             ml.Id ?? "messageList", [], ml),
         MessageInput mi => Client(new MessageInputMetadataDto(mi.ActionId), mi.Id ?? "messageInput", [], mi),
         VirtualList vl => Client(new VirtualListMetadataDto(new DataPageDto(
-                vl.Content.Select(c => Map(c)).Select(d =>
-                    (object)new DataPageComponentDto(d.Metadata, d.Id, d.Children, d.Style, d.CssClasses, d.Slot)).ToList(), vl.TotalElements ?? vl.Content.Count)),
+                (vl.Page?.Content ?? vl.Content).Select(c => Map(c)).Select(d =>
+                    (object)new DataPageComponentDto(d.Metadata, d.Id, d.Children, d.Style, d.CssClasses, d.Slot)).ToList(),
+                vl.Page?.TotalElements ?? vl.TotalElements ?? vl.Content.Count)),
             "fieldId", [], vl),
         Grid g => Client(new GridMetadataDto(
                 g.Content.Select(c => (ComponentDto)Map(c)).ToList(),
-                g.Rows is null ? null : new DataPageDto(g.Rows, g.TotalElements ?? g.Rows.Count),
+                g.Page is { } page ? new DataPageDto(page.Content, page.TotalElements)
+                : g.Rows is null ? null : new DataPageDto(g.Rows, g.TotalElements ?? g.Rows.Count),
                 g.Tree, g.Size, g.WrapCellContent, g.Compact, g.NoBorder, g.NoRowBorder, g.ColumnBorders,
                 g.RowStripes, g.VaadinGridCellBackground, g.VaadinGridCellPadding),
             g.Id, [], g),
@@ -81,8 +85,7 @@ internal static class MoreComponentMapper
     /// tones/labels travel.</summary>
     private static GridColumnComponentMetadataDto ColumnOf(GridColumn c) => new(c.Id, c.Label)
     {
-        Align = c.Align ?? (c.DataType is "integer" or "number" or "money" || c.Stereotype == "money" ? "end"
-            : c.DataType == "bool" ? "center" : null),
+        Align = c.Align ?? DefaultAlign(c.DataType, c.Stereotype),
         DataType = c.DataType,
         Stereotype = c.Stereotype,
         AutoWidth = c.AutoWidth || c.Width is null,
@@ -113,6 +116,34 @@ internal static class MoreComponentMapper
         ValueLabels = c.ValueLabels is { Count: > 0 } ? c.ValueLabels : null,
         Icons = Icons(c.Icons),
         ToneWhen = ToneRules(c.ToneWhen),
+    };
+
+    /// <summary>Java's GridColumnMapper.getAlignment default: numbers and money at the end, booleans
+    /// centred.</summary>
+    internal static string? DefaultAlign(string? dataType, string? stereotype) =>
+        dataType is "integer" or "number" or "money" || stereotype == "money" ? "end"
+        : dataType == "bool" ? "center" : null;
+
+    /// <summary>A fluent grid column as a crud/grid-field column (Java's GridColumnMapper).</summary>
+    internal static GridColumnMetaDto ColumnMetaOf(GridColumn c) => new(c.Id ?? "", c.Label ?? "")
+    {
+        Align = c.Align ?? DefaultAlign(c.DataType, c.Stereotype),
+        DataType = c.DataType,
+        Stereotype = c.Stereotype,
+        AutoWidth = c.AutoWidth || c.Width is null,
+        Width = c.Width,
+        FlexGrow = c.FlexGrow,
+        Sortable = c.Sortable,
+        Frozen = c.Frozen,
+        Resizable = c.Resizable,
+        Identifier = c.Identifier,
+        ActionId = c.ActionId,
+        TooltipPath = c.TooltipPath,
+        Text = c.Text,
+        Priority = c.Priority,
+        Style = c.Style,
+        Tones = c.Tones is { Count: > 0 } ? c.Tones : null,
+        ValueLabels = c.ValueLabels is { Count: > 0 } ? c.ValueLabels : null,
     };
 
     /// <summary>Icons by value on the wire: null when none, blank tone/label omitted.</summary>
@@ -148,7 +179,7 @@ internal static class MoreComponentMapper
             Separator = o.Separator,
             // a leaf says what picking it does: an action, else where it goes (Java's buildMenu)
             ActionId = IsLeaf(o) ? o.ActionId : null,
-            Route = IsLeaf(o) && o.ActionId is null ? o.Path : null,
+            Route = IsLeaf(o) && o.ActionId is null ? o.Route ?? o.Path : null,
         }).ToList();
 
     private static bool IsLeaf(MenuOption o) => o.Submenu.Count == 0 && !o.Separator;
@@ -193,7 +224,7 @@ internal static class MoreComponentMapper
             Scroller { Content: { } x } => [x],
             FormItem fi => fi.Content,
             FormSubSection fs => fs.Content,
-            MasterDetailLayout md => md.Detail is null ? [md.Master] : [md.Master, md.Detail],
+            MasterDetailLayout md => new[] { md.Master, md.Detail }.OfType<IComponent>(),
             ContextMenu { Wrapped: { } w } => [w],
             VirtualList vl => vl.Content,
             Grid g => g.Content,

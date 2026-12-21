@@ -297,9 +297,9 @@ class MoreTailsSyncTest {
             .initiatorComponentId("qf_app")
             .build());
     assertThat(QuirksForm.seen).isNotNull();
-    // Set fields do not hydrate from wire lists (the collection converter builds a List, which
-    // the writer cannot assign) — the initializer survives.
-    assertThat(QuirksForm.seen.labels).isEmpty();
+    // a Set field takes the wire list, as a Set (it used to keep its initializer: the collection
+    // converter built a List, which the writer could not assign)
+    assertThat(QuirksForm.seen.labels).containsExactly("a", "b");
     assertThat(QuirksForm.seen.ratio).isEqualTo(1.25f);
     // a BigInteger is a field like any number: its digits pour back in intact
     assertThat(QuirksForm.seen.huge).hasToString("123456789012345678901234567890");

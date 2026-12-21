@@ -437,6 +437,11 @@ public class WireConformanceTests
         { "yaml-template", typeof(YamlCase) },
         { "yaml-eyes-only", typeof(YamlCase) },
         { "yaml-environment", typeof(YamlCase) },
+        { "yaml-layout-attributes", typeof(YamlCase) },
+        { "yaml-display-components", typeof(YamlCase) },
+        { "yaml-form-field-attributes", typeof(YamlCase) },
+        { "yaml-menus-buttons", typeof(YamlCase) },
+        { "yaml-slot-layouts", typeof(YamlCase) },
         // wave 2 (date matrices), MatrixConformanceFixtures in Java
         { "matrix-selection", typeof(Wire.InventoryStripPage) },
         { "matrix-selection-action", typeof(Wire.InventoryStripPage) },

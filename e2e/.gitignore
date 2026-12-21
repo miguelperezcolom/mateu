@@ -5,3 +5,4 @@ test-results/
 # scratch probe/one-shot scripts (dotfile-prefixed by convention)
 .*.mjs
 slow-network-shots/
+matrix-results/

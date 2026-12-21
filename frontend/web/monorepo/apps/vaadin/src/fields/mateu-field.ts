@@ -603,11 +603,13 @@ export class MateuField extends LitElement {
 
     fileUploaded = (e:CustomEvent) => {
         const fieldId = this.field?.fieldId??''
-        const value = this.state[fieldId] as any[]
-        value.push({
+        // A NEW list: the field may hold nothing yet (a null File[] — `.push` on it threw, and the
+        // file just uploaded never reached the form), and the state handed down is not ours to edit.
+        const held = this.state?.[fieldId]
+        const value = [...(Array.isArray(held) ? held : []), {
             id: e.detail.xhr.responseText,
             name: e.detail.file.name
-        })
+        }]
 
         this.dispatchEvent(new CustomEvent<ValueChangedDetail>('value-changed', {
             detail: {
@@ -798,7 +800,8 @@ export class MateuField extends LitElement {
         // a multi-valued @Searchable (List / Set / array of ids): chips + «Add» — read-only too
         if (isSearchableMulti(this.field)) return renderSearchableMultiField(this, fieldId, value, label)
         if (readOnlyAsPlainText(this.field, this.inFoldout)) return renderFoldoutReadOnlyField(this, value, label)
-        if (this.field?.readOnly && (this.field.stereotype == 'markdown' || this.field.stereotype == 'html')) return renderReadOnlyMarkupField(this, value, label)
+        // rich text is HTML: read-only it shows the formatted text, not its source
+        if (this.field?.readOnly && (this.field.stereotype == 'markdown' || this.field.stereotype == 'html' || this.field.stereotype == 'richText')) return renderReadOnlyMarkupField(this, value, label)
         // link, icon and color draw their own read-only form (a link, the icon, a swatch) in their
         // branch below: the generic read-only text field showed the raw url / icon name / hex
         if (this.field?.readOnly && !('grid' == this.field.stereotype) && !('status' == this.field.dataType) && !(this.field?.dataType == 'money')

@@ -1,0 +1,83 @@
+# matrix-group: Display
+# Badge: every color, primary/small/pill and their combinations, icons left/right/both/icon-only, empty, long texts, many badges.
+type: Form
+title: Badge
+content:
+  - {type: Text, text: "Colors", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: Normal}
+      - {type: Badge, text: Success, color: success}
+      - {type: Badge, text: Warning, color: warning}
+      - {type: Badge, text: Error, color: error}
+      - {type: Badge, text: Contrast, color: contrast}
+  - {type: Text, text: "Primary (filled) per color", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: Normal, primary: true}
+      - {type: Badge, text: Success, color: success, primary: true}
+      - {type: Badge, text: Warning, color: warning, primary: true}
+      - {type: Badge, text: Error, color: error, primary: true}
+      - {type: Badge, text: Contrast, color: contrast, primary: true}
+  - {type: Text, text: "Small / pill / combinations", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: Primary pill, color: success, primary: true, pill: true}
+      - {type: Badge, text: Small, color: error, small: true}
+      - {type: Badge, text: Small pill, small: true, pill: true}
+      - {type: Badge, text: Small primary pill, color: warning, small: true, primary: true, pill: true}
+  - {type: Text, text: "Icons", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: Verified, iconOnLeft: vaadin:check, color: success}
+      - {type: Badge, text: Next, iconOnRight: vaadin:arrow-right}
+      - {type: Badge, text: Both, iconOnLeft: vaadin:star, iconOnRight: vaadin:star, color: warning}
+      - {type: Badge, text: "", iconOnLeft: vaadin:bell, color: error, primary: true, pill: true}
+  - {type: Text, text: "Empty", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: ""}
+      - {type: Badge}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {type: Badge, text: "مرحبا بالعالم"}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: "A deliberately long badge sentence that keeps going past the width of a phone screen", color: success}
+      - {type: Badge, text: "中文徽章 日本語のバッジ", color: contrast}
+  - {type: Text, text: "Many badges (30, wrapping)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Badge, text: "Tag 1", color: normal}
+      - {type: Badge, text: "Tag 2", color: success}
+      - {type: Badge, text: "Tag 3", color: warning}
+      - {type: Badge, text: "Tag 4", color: error}
+      - {type: Badge, text: "Tag 5", color: contrast}
+      - {type: Badge, text: "Tag 6", color: normal}
+      - {type: Badge, text: "Tag 7", color: success}
+      - {type: Badge, text: "Tag 8", color: warning}
+      - {type: Badge, text: "Tag 9", color: error}
+      - {type: Badge, text: "Tag 10", color: contrast}
+      - {type: Badge, text: "Tag 11", color: normal}
+      - {type: Badge, text: "Tag 12", color: success}
+      - {type: Badge, text: "Tag 13", color: warning}
+      - {type: Badge, text: "Tag 14", color: error}
+      - {type: Badge, text: "Tag 15", color: contrast}
+      - {type: Badge, text: "Tag 16", color: normal}
+      - {type: Badge, text: "Tag 17", color: success}
+      - {type: Badge, text: "Tag 18", color: warning}
+      - {type: Badge, text: "Tag 19", color: error}
+      - {type: Badge, text: "Tag 20", color: contrast}
+      - {type: Badge, text: "Tag 21", color: normal}
+      - {type: Badge, text: "Tag 22", color: success}
+      - {type: Badge, text: "Tag 23", color: warning}
+      - {type: Badge, text: "Tag 24", color: error}
+      - {type: Badge, text: "Tag 25", color: contrast}
+      - {type: Badge, text: "Tag 26", color: normal}
+      - {type: Badge, text: "Tag 27", color: success}
+      - {type: Badge, text: "Tag 28", color: warning}
+      - {type: Badge, text: "Tag 29", color: error}
+      - {type: Badge, text: "Tag 30", color: contrast}

@@ -190,7 +190,7 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                             orchestrator))
                     .groupBy(
                         io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(
-                                orchestrator.rowClass())
+                                orchestrator.rowClass(), httpRequest)
                             .groupBy())
                     .rowStatusField(
                         io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec

@@ -137,7 +137,16 @@ public interface ILinkSupplier
 
 /// <summary>A selectable option; Children makes it a node of a hierarchical option set
 /// ([TreeSelect] fields). (C# analogue of Java's Option.)</summary>
-public sealed record Option(string Value, string Label, IReadOnlyList<Option>? Children = null);
+public sealed record Option(string Value, string Label, IReadOnlyList<Option>? Children = null)
+{
+    /// <summary>The value as authored when it is not text (a YAML <c>value: 501</c>); travels
+    /// instead of <see cref="Value"/>, typed. Null = <see cref="Value"/>.</summary>
+    public object? TypedValue { get; init; }
+    public string? Description { get; init; }
+    public string? Image { get; init; }
+    public string? ImageStyle { get; init; }
+    public string? Icon { get; init; }
+}
 
 /// <summary>Supplies the fixed set of selectable options for a field (C# analogue of Java's
 /// OptionsSupplier). Options may carry Children → hierarchical sets for [TreeSelect].</summary>

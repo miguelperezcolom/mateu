@@ -884,7 +884,7 @@ internal sealed partial class ReflectionMapper
     }
 
     /// <summary>Maps a uidl Option including its children, so hierarchical option sets survive.</summary>
-    internal static OptionDto MapOption(Option option) => new(option.Value, option.Label)
+    internal static OptionDto MapOption(Option option) => new(option.TypedValue ?? option.Value, option.Label)
     {
         Children = (option.Children ?? []).Select(MapOption).ToList(),
     };

@@ -85,6 +85,21 @@ afterEach(() => {
 })
 
 describe('the route load', () => {
+    it('loads again when only the BACKEND changes (two remotes with the same route)', async () => {
+        // routes are relative to their mount, so two federated remotes can both have `/orders`:
+        // going from one to the other changes the base url and nothing else. The reload condition
+        // tested `changed.has('baseurl')` — the attribute's spelling, never the property's — so the
+        // first remote's screen stayed on screen under the second remote's menu entry.
+        const el = await mount({ baseurl: 'https://a.example/app', route: '/orders', consumedroute: '' })
+        expect(mocks.httpRun).toHaveBeenCalledTimes(1)
+        expect(call(0)[1]).toBe('https://a.example/app')
+        el.setAttribute('baseurl', 'https://b.example/app')
+        await el.updateComplete
+        expect(mocks.httpRun).toHaveBeenCalledTimes(2)
+        expect(call(1)[1]).toBe('https://b.example/app')
+        expect(call(1)[4]).toBe('')
+    })
+
     it('asks the server for its route with the empty action id, its consumed route, type and seed state', async () => {
         const el = await mount({ baseurl: '/app', route: '/orders', consumedroute: '/app' },
             { serverSideType: 'com.example.Orders', initialState: { stayId: 7 } })
@@ -250,6 +265,23 @@ describe('actions of the content', () => {
 
         initiator.dispatchEvent(new CustomEvent('server-side-action-requested', { detail: { ...detail, sse: true }, bubbles: true, composed: true }))
         expect(mocks.sseRun).toHaveBeenCalledTimes(1)
+    })
+
+    it('a search superseded by a newer one of the same listing is stale for the transport (latest wins)', async () => {
+        const el = await mount({ baseurl: '/app', route: '/a' })
+        el.applyFragment(fragment(view('Hello')))
+        await el.updateComplete
+        mocks.httpRun.mockClear()
+        const initiator = document.createElement('div')
+        ;(el.shadowRoot ?? el).appendChild(initiator)
+        let newerSent = false
+        initiator.dispatchEvent(new CustomEvent('server-side-action-requested', { bubbles: true, composed: true,
+            detail: { route: '/a', consumedRoute: '', actionId: 'search', serverSideType: 'com.example.View',
+                initiatorComponentId: 'c1', initiator, componentState: {}, parameters: {}, superseded: () => newerSent } }))
+        const isStale = (call()[15] as { isStale: () => boolean }).isStale
+        expect(isStale()).toBe(false)
+        newerSent = true
+        expect(isStale()).toBe(true)
     })
 
     it('an action fired by the PREVIOUS view after the ux moved on is dropped and its initiator told', async () => {

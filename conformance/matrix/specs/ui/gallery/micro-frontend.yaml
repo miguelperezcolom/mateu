@@ -1,0 +1,21 @@
+# matrix-group: Integration
+# MicroFrontend: an island loaded from another route of THIS server (no extra server needed) —
+# other gallery pages embedded with each chrome (NONE, COMPACT, PAGE, unset), resolved by the
+# browser (CLIENT; resolve: SERVER needs a registered remote in mateu.remotes — without one the
+# whole response fails by design, so it is not on this page); a route that does not exist (must fail inline, not
+# break the page).
+type: Form
+title: Micro frontend
+content:
+  - {type: Text, text: "chrome: NONE (only the content of /gallery/badge)", container: h3}
+  - {type: MicroFrontend, baseUrl: "/gallery", route: "/badge", chrome: NONE, style: "display: block; border: 1px dashed #94a3b8; border-radius: 8px; padding: .5rem;"}
+  - {type: Text, text: "chrome: COMPACT (actions, no title) — /gallery/anchor", container: h3}
+  - {type: MicroFrontend, baseUrl: "/gallery", route: "/anchor", chrome: COMPACT, style: "display: block; border: 1px dashed #94a3b8; border-radius: 8px; padding: .5rem; max-height: 320px; overflow: auto;"}
+  - {type: Text, text: "chrome: PAGE (title and actions)", container: h3}
+  - {type: MicroFrontend, baseUrl: "/gallery", route: "/breadcrumbs", chrome: PAGE, style: "display: block; border: 1px dashed #94a3b8; border-radius: 8px; padding: .5rem; max-height: 320px; overflow: auto;"}
+  - {type: Text, text: "resolve: CLIENT (explicit)", container: h3}
+  - {type: MicroFrontend, baseUrl: "/gallery", route: "/badge", resolve: CLIENT, chrome: NONE, style: "display: block; border: 1px dashed #16a34a; border-radius: 8px; padding: .5rem;"}
+  - {type: Text, text: "No chrome set (top-level page)", container: h3}
+  - {type: MicroFrontend, baseUrl: "/gallery", route: "/badge", cssClasses: gallery-mfe, style: "display: block; border: 1px dashed #94a3b8; border-radius: 8px; padding: .5rem;"}
+  - {type: Text, text: "A route that does not exist — must fail inline", container: h3}
+  - {type: MicroFrontend, baseUrl: "/gallery", route: "/does-not-exist", chrome: NONE, style: "display: block; border: 1px dashed #dc2626; border-radius: 8px; padding: .5rem;"}

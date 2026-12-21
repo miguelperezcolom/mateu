@@ -157,8 +157,12 @@ public final class StepUpTokens {
     }
     var body = token.substring(0, dot);
     try {
-      var signature = Base64.getUrlDecoder().decode(token.substring(dot + 1));
-      if (!MessageDigest.isEqual(signature, hmac(body))) {
+      // compared as TEXT, against the one spelling this server writes: Base64 decodes several
+      // texts to the same bytes (unread bits of the last character, "=" padding), and a proof is
+      // remembered as used by its text — each other spelling of a used proof was accepted again
+      if (!MessageDigest.isEqual(
+          token.substring(dot + 1).getBytes(StandardCharsets.UTF_8),
+          base64(hmac(body)).getBytes(StandardCharsets.UTF_8))) {
         return null;
       }
       var parts =

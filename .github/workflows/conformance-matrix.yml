@@ -1,0 +1,222 @@
+# The conformance matrix (conformance/matrix/README.md; docs "Quality and testing"): every component
+# of the gallery in every renderer × backend, checked for rendering, geometry, accessibility,
+# keyboard use, console errors, interactions, backend contract equality, visual changes and
+# wire fuzzing.
+#
+# - Pull requests that touch the framework: the FAST subset — Vaadin on Spring MVC and on the
+#   Python port, desktop + phone light views, 16 fuzz cases, the contract diff MVC ↔ Python ↔
+#   TypeScript, and a visual diff against the last nightly's screenshots (step summary + artifact).
+# - Nightly (and on demand): the FULL matrix — every web renderer on Spring MVC and Vaadin on every
+#   backend, all views (light/dark × desktop/tablet/phone/320 px), 100 fuzz cases; one HTML report;
+#   an issue (label `conformance-matrix`) opened or updated with the reproducer when it fails.
+#
+# Cost: the PR job is one runner for ~20 min and only for paths that can change what renders; the
+# nightly is ~10 runners for ~30 min once a day.
+name: Conformance matrix
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'frontend/web/**'
+      - 'conformance/**'
+      - 'e2e/tests/ux/**'
+      - 'e2e/tests/matrix/**'
+      - 'e2e/sut/modules/sample1/**'
+      - 'e2e/sut/apps/mvc-app1/**'
+      - 'e2e/package-lock.json'
+      - 'e2e/playwright.config.ts'
+      - '.github/workflows/conformance-matrix.yml'
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+    inputs:
+      routes:
+        description: 'Only these gallery pages (comma list; empty = all)'
+        required: false
+        default: ''
+
+concurrency:
+  group: conformance-matrix-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=5000
+    -Daether.connector.http.retryHandler.intervalMax=60000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+  MATRIX_ROUTES: ${{ github.event.inputs.routes }}
+
+jobs:
+  # ── pull requests ─────────────────────────────────────────────────────────────────────────
+  fast:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read # the last nightly's screenshots, for the visual diff
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/conformance-matrix-setup
+      - name: Visual baseline (the last nightly's screenshots)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow conformance-matrix.yml --branch master --event schedule --status success -L 1 --json databaseId -q '.[0].databaseId' || true)
+          if [ -n "$id" ]; then gh run download "$id" -R "$GITHUB_REPOSITORY" -n matrix-shots-vaadin -D conformance/matrix/visual-baseline || true; fi
+          ls conformance/matrix/visual-baseline 2>/dev/null | head || echo "no nightly baseline yet"
+      - name: Fast matrix (Vaadin on Spring MVC; contract diff MVC ↔ Python ↔ TypeScript)
+        # the browser runs on MVC only: the contract diff proves Python and TypeScript answer the
+        # same wire (each backend gets its browser run nightly)
+        run: |
+          MATRIX_FUZZ=16 MATRIX_BROWSER_BACKENDS=mvc conformance/matrix/run.sh --no-build --renderers vaadin \
+            --backends mvc,python,ts
+      - name: Summary
+        if: always()
+        run: cat conformance/matrix/report/summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: conformance-matrix-report
+          path: |
+            conformance/matrix/report/
+            conformance/matrix/results/
+            e2e/matrix-results/
+            !conformance/matrix/results/pyvenv/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # ── nightly: every renderer on Spring MVC ─────────────────────────────────────────────────
+  renderers:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # rn = React Native's web build, against a port backend (README: natives)
+        renderer: [vaadin, aura, redwood, primer, ui5, slds, rn]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/conformance-matrix-setup
+        with:
+          renderer: ${{ matrix.renderer }}
+      - name: Full matrix — ${{ matrix.renderer }}
+        run: conformance/matrix/run.sh --no-build --full --renderers ${{ matrix.renderer }} --backends ${{ matrix.renderer == 'rn' && 'python' || 'mvc' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: matrix-results-${{ matrix.renderer }}
+          path: e2e/matrix-results/
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: matrix-shots-${{ matrix.renderer }}
+          path: e2e/matrix-results/shots/
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # ── nightly: Vaadin on every backend ──────────────────────────────────────────────────────
+  backends:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - { name: java, backends: 'mvc,webflux,quarkus,micronaut,helidon' }
+          - { name: ports, backends: 'mvc,python,ts,dotnet,static' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/conformance-matrix-setup
+        with:
+          dotnet: ${{ matrix.group.name == 'ports' }}
+      - name: Build the other adapters' SUT apps
+        if: matrix.group.name == 'java'
+        run: mvn -B -q package -Dmaven.test.skip=true -Dgpg.skip=true --file e2e/sut/pom.xml -pl apps/webflux-app1,apps/quarkus-app1,apps/micronaut-app1,apps/helidon-app1
+      - name: Full matrix — Vaadin on ${{ matrix.group.backends }}
+        run: MATRIX_FUZZ=0 conformance/matrix/run.sh --no-build --full --renderers vaadin --backends ${{ matrix.group.backends }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: matrix-results-backends-${{ matrix.group.name }}
+          path: |
+            e2e/matrix-results/
+            conformance/matrix/results/wire-diff.json
+            conformance/matrix/results/logs/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ── nightly: one report, and an issue when anything failed ────────────────────────────────
+  report:
+    if: always() && github.event_name != 'pull_request'
+    needs: [renderers, backends]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: cd e2e && npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: matrix-results-*
+          path: all
+      - name: Merge and report
+        run: |
+          mkdir -p e2e/matrix-results
+          for d in all/*/; do
+            src="$d"; [ -d "$d/e2e/matrix-results" ] && src="$d/e2e/matrix-results"
+            cp -r "$src"/. e2e/matrix-results/ 2>/dev/null || true
+          done
+          wire=$(ls all/matrix-results-backends-ports/conformance/matrix/results/wire-diff.json 2>/dev/null || true)
+          if [ -n "$wire" ]; then mkdir -p conformance/matrix/results && cp "$wire" conformance/matrix/results/; fi
+          node conformance/matrix/report.mjs
+          cat conformance/matrix/report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-matrix-report
+          path: conformance/matrix/report/
+          retention-days: 30
+      - name: Open or update the issue
+        if: needs.renderers.result != 'success' || needs.backends.result != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The nightly conformance matrix failed: $RUN_URL (report: artifact \`conformance-matrix-report\`, index.html)."
+            echo
+            cat conformance/matrix/report/summary.md
+            echo
+            echo "#### Reproduce locally"
+            echo '```bash'
+            echo 'conformance/matrix/run.sh --all --full          # everything this machine can run'
+            echo 'conformance/matrix/run.sh --renderers primer --backends mvc --routes <page>   # one renderer, one page'
+            echo 'node conformance/matrix/fuzz-gen.mjs --seed <seed> [--invalid]   # one fuzz case'
+            echo '```'
+          } > issue.md
+          gh label create conformance-matrix -R "$GITHUB_REPOSITORY" --color B60205 --description "Nightly conformance matrix failures" 2>/dev/null || true
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --label conformance-matrix --state open -L 1 --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" --body-file issue.md
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "Conformance matrix: nightly failures" --label conformance-matrix --body-file issue.md; fi

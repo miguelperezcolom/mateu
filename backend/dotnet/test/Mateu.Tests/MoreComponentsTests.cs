@@ -37,6 +37,14 @@ public class MoreComponentsTests
     }
 
     [Fact]
+    public void A_master_detail_layout_carries_its_variant()
+    {
+        var withVariant = Json(new MasterDetailLayout(new Text("m")) { Variant = SplitLayoutVariant.Small });
+        Assert.Contains("\"variant\":\"small\"", withVariant);
+        Assert.DoesNotContain("\"variant\":\"", Json(new MasterDetailLayout(new Text("m"))));
+    }
+
+    [Fact]
     public void A_single_child_slot_without_content_is_an_empty_div()
     {
         foreach (IComponent c in new IComponent[] { new Container(), new FullWidth(), new Scroller() })

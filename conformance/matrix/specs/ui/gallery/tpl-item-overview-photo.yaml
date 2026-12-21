@@ -1,0 +1,19 @@
+# matrix-group: Page templates
+# matrix-state: {"name":"Suite 501","type":"Presidential suite","floor":5,"view":"Sea","rate":640,"about":"Corner suite with a terrace over the bay."}
+# Item overview with a PHOTO (4:3) instead of the avatar, no footer, a single tab.
+type: Form
+title: Item overview (photo)
+subtitle: ${state.name} — ${state.type}
+template:
+  type: ItemOverviewPage
+  photo: {src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'><rect width='400' height='300' fill='rgb(31,78,121)'/><rect y='200' width='400' height='100' fill='rgb(222,199,150)'/><circle cx='320' cy='70' r='34' fill='rgb(255,210,90)'/><path d='M0 190 Q100 170 200 190 T400 190 V200 H0Z' fill='rgb(90,150,200)'/></svg>", alt: Terrace of suite 501}
+  body:
+    - {type: FormField, id: floor, label: Floor, dataType: integer, readOnly: true, propertyRow: true}
+    - {type: FormField, id: view, label: View, readOnly: true, propertyRow: true}
+    - {type: FormField, id: rate, label: Rack rate (EUR), dataType: money, readOnly: true, propertyRow: true}
+content:
+  - type: TabLayout
+    tabs:
+      - type: Tab
+        label: About
+        content: {type: Text, text: "${state.about}"}

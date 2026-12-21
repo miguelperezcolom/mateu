@@ -105,6 +105,8 @@ public final class UploadEndpoint {
     if (!UploadTickets.consume(ticket, granted)) {
       return tooMany();
     }
+    // what the store is told the file is: never a type the field did not check
+    type = Accept.storedType(granted.accept(), name, type);
     var limited = new LimitedInputStream(body, max);
     try {
       var stored =
@@ -385,6 +387,34 @@ public final class UploadEndpoint {
         }
       }
       return false;
+    }
+
+    /**
+     * The media type a file the rule allowed is STORED under. An entry that names a type ({@code
+     * image/*}, {@code application/pdf}) checked the type the client declared, so that one is kept.
+     * A file allowed by its extension alone was accepted on its NAME: the declared type was never
+     * checked ({@code a.png} declared as {@code text/html} passed {@code accept = ".png"}), and a
+     * store that serves a file under its stored type would serve that one as a page. Such a file is
+     * stored as the type of its extension, or as plain bytes when the server knows none for it. A
+     * field that accepts anything declares nothing to hold the client to.
+     */
+    public static String storedType(String accept, String name, String contentType) {
+      if (accept == null || accept.isBlank() || allowsType(accept, contentType)) {
+        return contentType;
+      }
+      var ofName = java.net.URLConnection.guessContentTypeFromName(name == null ? "" : name);
+      return ofName == null ? "application/octet-stream" : ofName;
+    }
+
+    /** Whether an entry naming a media type (not an extension) allows {@code contentType}. */
+    private static boolean allowsType(String accept, String contentType) {
+      var types = new StringBuilder();
+      for (var raw : accept.split(",")) {
+        if (!raw.trim().startsWith(".")) {
+          types.append(raw).append(',');
+        }
+      }
+      return types.length() > 0 && allows(types.toString(), null, contentType);
     }
   }
 

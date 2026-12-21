@@ -21,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.uidl import Environment, SourceOverride
 from mateu_ui.uidl.rest_sources import RestSourceEntry
 
@@ -95,7 +96,7 @@ def all_environments(directory: str | Path | None = None) -> dict[str, Environme
         if file.suffix not in (".yaml", ".yml"):
             continue
         try:
-            root = yaml.safe_load(file.read_text(encoding="utf-8"))
+            root = _yaml_safe_load(file.read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             log.warning("Failed to read environment %s: %s", file, e)
             continue

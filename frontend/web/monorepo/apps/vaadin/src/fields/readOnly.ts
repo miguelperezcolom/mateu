@@ -177,8 +177,8 @@ export function renderReadOnlyField(host: MateuField, fieldId: string, value: Fi
         if (valueToDisplay && (valueToDisplay as any).value) {
             valueToDisplay = (valueToDisplay as any).value
         }
-        if ('fileUpload' == host.field.stereotype) {
-            // read-only file: the file name (a download link when it is a data URI)
+        if ('fileUpload' == host.field.stereotype || 'file' == host.field.dataType) {
+            // read-only file(s): each file's name (a download link when it is a data URI or a url)
             return html`<vaadin-custom-field
                     id="${host.field.fieldId}"
                     label="${label}"

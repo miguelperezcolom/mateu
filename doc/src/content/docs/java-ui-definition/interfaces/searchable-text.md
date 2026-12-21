@@ -21,7 +21,8 @@ public interface SearchableText {
 ```
 
 - If the entity implements `SearchableText`, its `searchableText()` is matched against the search box value.
-- If it does not, the framework falls back to `toString()`.
+- If it does not, the framework falls back to `toString()` plus the row's plain values (text, numbers, enums, dates).
+- A field restricted with `@EyesOnly` is never searched by that fallback: the store does not know the caller, and rows coming back or not would answer guesses about a column the caller may not read. For the same reason, when the row class has such a field its `toString()` is not searched either — a generated one (a record's, Lombok's) prints every field. Implement `SearchableText` to decide the searched text yourself.
 
 Matching is case-insensitive containment.
 

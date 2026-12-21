@@ -6,6 +6,8 @@ Mateu.Core.MateuForbiddenException
 Mateu.Core.RouteEntry
 Mateu.Uidl.AIAttribute
 Mateu.Uidl.Access
+Mateu.Uidl.AccordionLayout
+Mateu.Uidl.AccordionPanel
 Mateu.Uidl.ActionAttribute
 Mateu.Uidl.ActionAuditEvent
 Mateu.Uidl.ActionCatalog
@@ -133,6 +135,7 @@ Mateu.Uidl.Dialog
 Mateu.Uidl.DirectoryMenu
 Mateu.Uidl.DisabledAttribute
 Mateu.Uidl.DisabledUnlessAttribute
+Mateu.Uidl.Div
 Mateu.Uidl.DivStyleAttribute
 Mateu.Uidl.DockedPanel
 Mateu.Uidl.Document
@@ -167,6 +170,8 @@ Mateu.Uidl.Feature
 Mateu.Uidl.FeatureGrid
 Mateu.Uidl.FieldActionAttribute
 Mateu.Uidl.FieldActionEvent
+Mateu.Uidl.FieldButton
+Mateu.Uidl.FieldLink
 Mateu.Uidl.FieldTypeAttribute
 Mateu.Uidl.FieldTypeCatalog
 Mateu.Uidl.FieldTypeEntry
@@ -190,6 +195,7 @@ Mateu.Uidl.FormField
 Mateu.Uidl.FormItem
 Mateu.Uidl.FormLayout
 Mateu.Uidl.FormLayoutAttribute
+Mateu.Uidl.FormSection
 Mateu.Uidl.FormSubSection
 Mateu.Uidl.FormValidationAttribute
 Mateu.Uidl.FragmentCachePolicy
@@ -208,6 +214,7 @@ Mateu.Uidl.GlobalSearchResult
 Mateu.Uidl.Grid
 Mateu.Uidl.GridColumn
 Mateu.Uidl.GridGroupColumn
+Mateu.Uidl.GridPage
 Mateu.Uidl.GridTrack
 Mateu.Uidl.GroupActionAttribute
 Mateu.Uidl.GroupByAttribute
@@ -632,6 +639,7 @@ Mateu.Uidl.VersionAttribute
 Mateu.Uidl.VerticalLayout
 Mateu.Uidl.ViewToolbarButtonAttribute
 Mateu.Uidl.VirtualList
+Mateu.Uidl.VirtualListPage
 Mateu.Uidl.Welcome
 Mateu.Uidl.WelcomeBannerAttribute
 Mateu.Uidl.WelcomePage

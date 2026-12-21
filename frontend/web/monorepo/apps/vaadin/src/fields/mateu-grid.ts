@@ -1,6 +1,6 @@
 import {customElement, property, state} from "lit/decorators.js";
 import { readOnlyGridLayout, fitColumnToWidth, freezeRowEditorButton } from '@infra/ui/foldoutGeometry.ts'
-import { css, html, nothing, TemplateResult } from "lit";
+import { css, html, nothing, PropertyValues, TemplateResult } from "lit";
 import '@vaadin/horizontal-layout'
 import '@vaadin/vertical-layout'
 import '@vaadin/form-layout'
@@ -187,6 +187,14 @@ export class MateuGrid extends MetadataDrivenElement {
         return true
     }
 
+    /** The remote rows of this field were asked for (see render): reset when the field changes. */
+    private remoteRowsRequested = false
+
+    protected willUpdate(changed: PropertyValues) {
+        super.willUpdate(changed)
+        if (changed.has('field')) this.remoteRowsRequested = false
+    }
+
     handleButtonClick = (actionId: string) => {
         this.dispatchEvent(new CustomEvent('action-requested', {
             detail: {
@@ -250,12 +258,18 @@ export class MateuGrid extends MetadataDrivenElement {
 
             if (this.data[this.id] && ((this.data[this.id].searchSignature || filter) && this.data[this.id].searchSignature != filter)) {
                 this.data[this.id] = undefined
+                // rows of another search: these are asked for again
+                this.remoteRowsRequested = false
             }
             if (this.data[this.id]
                 && this.data[this.id].content
                 && this.data[this.id].totalElements) {
                 items = this.data[this.id].content
-            } else {
+            } else if (!this.remoteRowsRequested) {
+                // Once per field, not once per render: an answer with no rows (totalElements 0) is
+                // an answer, and it used to be asked for again on every render — each answer being
+                // one — until the request-loop breaker stopped it (as mateu-field's remote options).
+                this.remoteRowsRequested = true
                 this.dispatchEvent(new CustomEvent('action-requested', {
                     detail: {
                         actionId: coords.action,
