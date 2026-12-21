@@ -108,6 +108,9 @@ test.describe('InlineGridForm (/inline-grid-form) — editable grid fields in th
     await page.locator('mateu-field#lines vaadin-button').first().click();
     const rows = () => page.locator('mateu-field#lines vaadin-grid').evaluate((g: any) => (g.items || []).length);
     await expect.poll(rows).toBe(1);
+    // "+" leaves the focus in the new row's first cell; a row left completely empty would be dropped
+    await page.keyboard.type('Towels');
+    await page.keyboard.press('Tab');
     await page.getByRole('button', { name: 'Recalc' }).click();
     await expect(toast(page, '1 lines')).toBeVisible();
   });

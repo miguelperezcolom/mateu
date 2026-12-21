@@ -21,6 +21,24 @@ const DEFAULT_PIN = '#c74634'
  * `action-requested` with the marker id in `parameters._markerId`. With markers and no position
  * the view fits them (planMapView).
  */
+/**
+ * The OpenLayers feature id of each marker. A marker's own id when it has one; else (a null id — the
+ * wire sends `id: null` for markers without one — or an id another marker already took) one made from
+ * its position in the list. OpenLayers' vector source keeps ONE feature per id: with every id null
+ * the map showed a single marker.
+ */
+export const markerFeatureIds = (markers: { id?: unknown }[]): (string | number)[] => {
+    const taken = new Set<string>()
+    return markers.map((marker, index) => {
+        const own = marker?.id
+        let id: string | number = (typeof own === 'string' && own !== '') || typeof own === 'number' ? own : `marker-${index}`
+        if (taken.has(String(id))) id = `marker-${index}`
+        while (taken.has(String(id))) id = `${id}-${index}`
+        taken.add(String(id))
+        return id
+    })
+}
+
 @customElement('mateu-map')
 export class MateuMap extends LitElement {
 
@@ -44,7 +62,7 @@ export class MateuMap extends LitElement {
     @property()
     attribution: string | undefined
 
-    @query('#map')
+    @query('.map')
     private mapElement!: HTMLDivElement;
 
     private map: OlMap | undefined;
@@ -101,9 +119,10 @@ export class MateuMap extends LitElement {
             this.map = undefined
         }
         const markers = this.markers ?? []
-        const features = markers.map(marker => {
+        const ids = markerFeatureIds(markers)
+        const features = markers.map((marker, index) => {
             const feature = new Feature({ geometry: new Point(fromLonLat([marker.longitude, marker.latitude])) })
-            feature.setId(marker.id)
+            feature.setId(ids[index])
             feature.set('marker', marker)
             feature.setStyle(new Style({
                 image: new CircleStyle({
@@ -169,7 +188,8 @@ export class MateuMap extends LitElement {
         // they do something, each is also a real button — out of sight until the keyboard gets
         // there, then listed over the map's corner.
         const actionable = !!this.markerActionId && (this.markers ?? []).length > 0
-        return html`<div id="map"></div>
+        // a class, not an id: every map on a page used to carry id="map"
+        return html`<div class="map" part="map"></div>
             ${actionable ? html`<ul class="marker-list">
                 ${this.markers.map(m => html`<li><button type="button" title="${m.description ?? ''}"
                     @click="${() => this.openMarker(m)}">${m.label || m.id}</button></li>`)}
@@ -185,7 +205,7 @@ export class MateuMap extends LitElement {
         :host {
             position: relative;
         }
-        #map {
+        .map {
             width: 100%;
             height: 100%;
         }

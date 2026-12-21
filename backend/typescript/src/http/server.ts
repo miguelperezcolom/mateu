@@ -10,6 +10,7 @@
 //
 // Mateu never authenticates: the adapter hands over the identity the HOST authenticated
 // (`principal`), anonymous otherwise. CORS is OFF unless origins are listed.
+import { applySecurityHeaders, securityHeaders, securityHeadersFromEnv, type SecurityHeadersConfig } from "./securityHeaders.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Json } from "../dtos/build.js";
@@ -31,7 +32,7 @@ import { colorSchemeWireValue } from "../core/colorSchemes.js";
 import * as progress from "../core/progress.js";
 import * as observability from "../core/observability.js";
 import * as idempotency from "../core/idempotency.js";
-import { accepts, FILE_NAME_HEADER, fileName as uploadFileName, formatSize, TICKET_HEADER, type Ticket } from "../core/uploads.js";
+import { accepts, storedType, FILE_NAME_HEADER, fileName as uploadFileName, formatSize, TICKET_HEADER, type Ticket } from "../core/uploads.js";
 import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type UploadTarget } from "../uidl/uploads.js";
 import type { ActionAuditListener } from "../uidl/audit.js";
 import { DeliveryQueue, type Delivery } from "../core/progress.js";
@@ -40,6 +41,7 @@ import { MANIFEST_HEADERS, MANIFEST_PATH, mobileManifestJson, type MobileAppOpti
 import { FORWARDED_PREFIX_HEADER, publicBaseOf, trustsForwardedPrefix } from "../core/publicBase.js";
 import { configureSignIn, warnSignInOnStartup, withSignInMeta, type SignInProvider } from "../core/signInProviders.js";
 import { pwaAsset, withPwa } from "./pwa.js";
+import { BffAuthEndpoint, type BffSessionStore, opOf as bffOpOf, PATH as BFF_PATH } from "../core/bffAuth.js";
 
 export const CORRELATION_HEADER = "X-Mateu-Correlation-Id";
 export const BUILD_HEADER = "X-Mateu-Build";
@@ -82,6 +84,8 @@ export interface MateuHttpResponse {
    * streamed body chunk by chunk and calls its iterator's `return()` when the client goes away.
    */
   body: string | Uint8Array | AsyncIterable<string>;
+  /** Every `Set-Cookie` of the answer (an adapter writes each one; there may be several). */
+  setCookies?: string[];
 }
 
 function flatHeadersOf(headers: MateuHttpRequest["headers"]): Record<string, string> {
@@ -148,6 +152,11 @@ export interface MateuHttpOptions extends HandlerOptions {
   baseUrl?: string;
   /** Origins allowed to call the API cross-site; CORS is OFF otherwise (env MATEU_CORS_ALLOWED_ORIGINS). */
   corsOrigins?: string[];
+  /**
+   * The browser security headers (CSP, Permissions-Policy, …) every response carries; merged over
+   * the MATEU_SECURITY_HEADERS_* environment variables. See securityHeaders.ts.
+   */
+  securityHeaders?: SecurityHeadersConfig;
   /** The id every Mateu response carries in X-Mateu-Build (env MATEU_BUILD_ID, else derived). */
   buildId?: string;
   /** A renderer jar (io.mateu:mateu-vaadin, …) or its `static/` folder to serve (env MATEU_UI). */
@@ -191,6 +200,11 @@ export interface MateuHttpOptions extends HandlerOptions {
   publicBasePath?: string;
   /** Honour X-Forwarded-Prefix (env MATEU_FORWARDED_PREFIX_TRUSTED=true); off by default. */
   forwardedPrefixTrusted?: boolean;
+  /**
+   * Where a `bff` sign-in provider keeps its sessions (core/bffAuth.ts). Default: this process's
+   * memory — with several instances, pass a store they share.
+   */
+  bffSessionStore?: BffSessionStore;
 }
 
 function intFromEnv(name: string): number | undefined {
@@ -250,6 +264,7 @@ export class MateuHttp {
   readonly baseUrl: string;
   readonly buildId: string;
   readonly corsOrigins: string[];
+  readonly securityHeaders: Record<string, string>;
   readonly renderer?: page.RendererFiles;
   readonly logger: Logger;
   /** Whether the MCP endpoint is served. */
@@ -269,6 +284,7 @@ export class MateuHttp {
       .map((o) => o.trim())
       .filter(Boolean);
     this.corsOrigins = options.corsOrigins ?? fromEnv;
+    this.securityHeaders = securityHeaders({ ...securityHeadersFromEnv(), ...(options.securityHeaders ?? {}) });
     this.renderer = page.configuredRenderer(options.ui);
     this.mcp = options.mcp ?? truthyEnv("MATEU_MCP_ENABLED");
     // the sidecar's authoring tools call __validate__ over the sync endpoint of an MCP-enabled app
@@ -330,6 +346,8 @@ export class MateuHttp {
     const method = rq.method.toUpperCase();
     const mateuPath = path.includes("/mateu/");
     const response = await this.route(method, path, url, rq);
+    response.headers = { ...response.headers };
+    applySecurityHeaders(response.headers, this.securityHeaders);
     if (mateuPath) {
       response.headers[BUILD_HEADER] = this.buildId;
       this.cors(rq, response);
@@ -351,9 +369,27 @@ export class MateuHttp {
     response.headers["Access-Control-Expose-Headers"] = `${CORRELATION_HEADER}, ${BUILD_HEADER}`;
   }
 
+  private bffEndpoint: BffAuthEndpoint | undefined;
+
+  /** The server half of a `bff` sign-in provider (core/bffAuth.ts), at the root like the uploads. */
+  private async bff(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
+    this.bffEndpoint ??= new BffAuthEndpoint({ store: this.options.bffSessionStore });
+    const trusted = trustsForwardedPrefix(this.options.forwardedPrefixTrusted);
+    const answer = await this.bffEndpoint.handle(bffOpOf(path), {
+      method,
+      query: (name) => url.searchParams.get(name),
+      header: (name) => header(rq.headers, name.toLowerCase()),
+      scheme: "http",
+      base: this.publicBase(rq),
+      trustForwarded: trusted,
+    });
+    return { status: answer.status, headers: answer.headers, body: answer.body, setCookies: answer.cookies };
+  }
+
   private async route(method: string, path: string, url: URL, rq: MateuHttpRequest): Promise<MateuHttpResponse> {
     const base = this.baseUrl;
     const api = base + "/mateu/v3/";
+    if (path.startsWith(BFF_PATH + "/") && (method === "GET" || method === "POST")) return this.bff(method, path, url, rq);
     if (this.mcp && (path === base + "/mateu/mcp" || path === "/mateu/mcp")) {
       if (method === "OPTIONS") return this.preflight(rq);
       if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
@@ -423,8 +459,10 @@ export class MateuHttp {
     if (!Array.isArray(verified)) return verified;
     const [claims, store, ticket] = verified;
     const name = uploadFileName(decodeComponent(header(rq.headers, FILE_NAME_HEADER) ?? ""));
-    const contentType = header(rq.headers, "content-type")?.trim() || "application/octet-stream";
-    if (!accepts(claims.accept, name, contentType)) return this.uploadRefusal(415, "Not accepted", "This type of file is not accepted.");
+    const declaredType = header(rq.headers, "content-type")?.trim() || "application/octet-stream";
+    if (!accepts(claims.accept, name, declaredType)) return this.uploadRefusal(415, "Not accepted", "This type of file is not accepted.");
+    // what the store is told the file is: never a type the field did not check
+    const contentType = storedType(claims.accept, name, declaredType);
     const tooLarge = () => this.uploadRefusal(413, "Too large", `This file is too large (max ${formatSize(claims.maxBytes)}).`);
     const declaredRaw = header(rq.headers, "content-length");
     const declared = declaredRaw && /^\d+$/.test(declaredRaw.trim()) ? Number(declaredRaw) : -1;

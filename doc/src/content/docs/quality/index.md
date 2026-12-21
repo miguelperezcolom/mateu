@@ -11,6 +11,8 @@ quality is measured and enforced.
 
 - [How UX is evaluated](/ux-patterns/how-ux-is-evaluated/) — heuristic reviews, task walkthroughs,
   synthetic users, task metrics, and what each method catches and misses.
+- [UX rules](/ux-patterns/ux-rules/) — what a screen is checked against, starting with whether it
+  looks good and makes sense as a whole.
 - [UX patterns](/ux-patterns/) — the patterns screens are built from, each with its rationale.
 
 ## Accessibility
@@ -31,6 +33,10 @@ quality is measured and enforced.
   requires the outputs to match exactly.
 
 ## Testing and coverage
+
+- [Quality and testing: the conformance matrix](/quality/conformance-matrix/) — every component in
+  every renderer and against every backend: rendering, geometry, accessibility, keyboard,
+  interactions, contract equality, visual changes and fuzzing, with one command to run it.
 
 - [Testing your UIs](/quality/testing-your-uis/) — the test harness: open a route, read the screen,
   type and press, with no browser (Java, C#, Python).

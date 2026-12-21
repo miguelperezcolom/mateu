@@ -1,6 +1,8 @@
 package io.mateu.ijp.ui
 
 import com.fasterxml.jackson.databind.JsonNode
+import io.mateu.ijp.state.ActionConfirmation
+import io.mateu.ijp.state.ConfirmationAsked
 import com.intellij.util.ui.JBUI
 import io.mateu.ijp.state.AppContext
 import java.awt.Component
@@ -33,15 +35,22 @@ object ActionMenus {
     const val MORE_MENU = "mateu.moreMenu"
 
     /**
-     * Asks [question] (OK/Cancel) when there is one; runs [go] only on OK. With no display (a
+     * Asks [question] when there is one — titled and confirmed with the verb of [node], the action
+     * that asks, and turned down with Cancel; runs [go] only when confirmed. With no display (a
      * headless render) a question is never answered yes.
      */
-    fun confirmThen(parent: Component?, question: String?, go: () -> Unit) {
+    fun confirmThen(parent: Component?, question: String?, node: JsonNode? = null, go: () -> Unit) {
         if (question.isNullOrBlank()) { go(); return }
         if (java.awt.GraphicsEnvironment.isHeadless()) return
+        val texts = ActionConfirmation.textsOf(
+            com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode(),
+            ConfirmationAsked(label = node?.path("label")?.textValue()?.takeIf { "\${" !in it }, color = node?.path("color")?.textValue()),
+            MoneyValues.uiLocale(),
+        )
         val choice = JOptionPane.showOptionDialog(
-            parent, plain(question), "Confirm", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE,
-            null, arrayOf("OK", "Cancel"), "Cancel",
+            parent, plain(question), plain(texts.header), JOptionPane.OK_CANCEL_OPTION,
+            if (texts.destructive) JOptionPane.WARNING_MESSAGE else JOptionPane.QUESTION_MESSAGE,
+            null, arrayOf(texts.confirmationText, texts.denialText), texts.denialText,
         )
         if (choice == JOptionPane.OK_OPTION) go()
     }
@@ -70,7 +79,7 @@ object ActionMenus {
                         JMenu(plain(e.label)).also { sub -> fill(sub, e.children, run) }
                     } else {
                         JMenuItem(plain(e.label)).also { leaf ->
-                            leaf.addActionListener { confirmThen(leaf.invokerRoot(), e.confirm) { run(e.node) } }
+                            leaf.addActionListener { confirmThen(leaf.invokerRoot(), e.confirm, e.node) { run(e.node) } }
                         }
                     }
                     item.putClientProperty(NODE, e.node)

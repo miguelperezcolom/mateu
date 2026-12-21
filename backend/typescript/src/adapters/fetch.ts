@@ -32,7 +32,9 @@ export function mateuFetchHandler(mateu: MateuHttp, options: AdapterOptions<Requ
       body,
       principal: options.identity ? ((await options.identity(request)) ?? null) : null,
     });
-    return new Response(responseBodyOf(out), { status: out.status, headers: out.headers });
+    const responseHeaders = new Headers(out.headers);
+    for (const c of out.setCookies ?? []) responseHeaders.append("Set-Cookie", c);
+    return new Response(responseBodyOf(out), { status: out.status, headers: responseHeaders });
   };
 }
 

@@ -1,0 +1,5 @@
+type: UI
+basePath: gallery
+home: overview
+routes:
+  - gallery-routes.yaml

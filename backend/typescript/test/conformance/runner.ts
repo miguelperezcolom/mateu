@@ -68,8 +68,8 @@ function withoutMediatorProtocol(inc: Json, keepFormState = false): Json {
   return inc;
 }
 
-export function expected(kase: string): unknown {
-  return normalise(JSON.parse(readFileSync(join(CORPUS, kase, "expected.json"), "utf8")));
+export function expected(kase: string, root = CORPUS): unknown {
+  return normalise(JSON.parse(readFileSync(join(root, kase, "expected.json"), "utf8")));
 }
 
 export interface Fixtures {
@@ -77,11 +77,11 @@ export interface Fixtures {
   cases: Record<string, Function>;
 }
 
-export async function actual(fixtures: Fixtures, kase: string): Promise<unknown> {
+export async function actual(fixtures: Fixtures, kase: string, root = CORPUS): Promise<unknown> {
   const view = fixtures.cases[kase];
   if (!view) throw new Error(`no fixture for ${kase}`);
-  const specs = join(CORPUS, kase, "specs", "ui");
-  const requestFile = join(CORPUS, kase, "request.json");
+  const specs = join(root, kase, "specs", "ui");
+  const requestFile = join(root, kase, "request.json");
   const req: Json = existsSync(requestFile) ? JSON.parse(readFileSync(requestFile, "utf8")) : {};
   if (view === YamlCase) {
     // a YAML case is served from its own specs alone, as Java boots a Mateu for it: none of the

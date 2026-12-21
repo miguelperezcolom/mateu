@@ -201,6 +201,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
               openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
+              clearConditions={listing.clearConditions}
             />
             {summaryBand && summaryAtBottom(metadata) && summaryBand}
           </div>
@@ -382,6 +383,8 @@ export interface BodyProps {
   openRow: (r: Row) => void; opensRow: (r: Row) => boolean; selectedRow?: (r: Row) => boolean; sort: unknown; onSort: (f: string, d: 'ASC' | 'DESC') => void; selection: Selection
   /** Loads that page (a design system that grows a table asks for the next one). */
   onMore: (page: number) => void
+  /** Set while a search or filters narrow the listing: no rows then means no match, and this clears them. */
+  clearConditions?: () => void
 }
 
 /** The rows, in the layout the listing declares. */
@@ -393,7 +396,8 @@ function ListingBody(p: BodyProps) {
     return (
       <div style={{ gridArea: 'table' }}>
         <Blankslate border>
-          <Blankslate.Heading>{emptyMessageOf(p.live, p.metadata, tx('noData'))}</Blankslate.Heading>
+          <Blankslate.Heading>{emptyMessageOf(p.live, p.metadata, tx(p.clearConditions ? 'nothingMatches' : 'noData'))}</Blankslate.Heading>
+          {p.clearConditions && <Blankslate.PrimaryAction onClick={p.clearConditions}>{tx('clearSearchAndFilters')}</Blankslate.PrimaryAction>}
         </Blankslate>
       </div>
     )

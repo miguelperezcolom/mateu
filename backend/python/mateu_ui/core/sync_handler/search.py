@@ -50,10 +50,12 @@ from ..reflection import methods_with, view_fields
 from .. import multilingual
 from .. import summary_bands
 from mateu_ui.uidl.markers import Multilingual
-from ..validation import editable, violations
+from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
+from ..awaiting import awaited
 from ._base import MixinBase
 from ._common import (
+    _whole,
     _by_attr,
     _sort_key,
     RunActionRq,
@@ -248,8 +250,8 @@ class SearchHandlerMixin(MixinBase):
             reverse = spec.get("direction", "ascending") == "descending"
             items.sort(key=_by_attr(field), reverse=reverse)
         total = len(items)
-        page = int(state.get("page", 0) or 0)
-        size = int(state.get("size", 10) or 10)
+        page = _whole(state.get("page"), 0)
+        size = _whole(state.get("size"), 10)
         if size <= 0:
             size = total or 1
         window = items[page * size : page * size + size]
@@ -293,15 +295,19 @@ class SearchHandlerMixin(MixinBase):
         else:
             hidden = set()
         changed = False
-        if hidden:
+        if row_type is not None:
+            # a sort names a column or a PATH into the row (badge.code, what a search backed by a
+            # database sorts by): either way through a field the caller may not read
             sort = state.get("sort")
             if isinstance(sort, list):
                 kept = [
                     s for s in sort
-                    if not (isinstance(s, dict) and (s.get("fieldId") or s.get("field") or "") in hidden)
+                    if not (isinstance(s, dict) and self._names_what_the_caller_may_not_read(
+                        row_type, str(s.get("fieldId") or s.get("field") or "")))
                 ]
                 if len(kept) != len(sort):
                     state["sort"], changed = kept, True
+        if hidden:
             for key in list(state):
                 base = key[:-5] if key.endswith(("_from")) else key[:-3] if key.endswith("_to") else key
                 if key in hidden or base in hidden:
@@ -317,6 +323,26 @@ class SearchHandlerMixin(MixinBase):
         if size is not None and (size <= 0 or size > cap):
             state["size"], changed = cap, True
         return rq.model_copy(update={"component_state": state}) if changed else rq
+
+    def _names_what_the_caller_may_not_read(self, row_type, path: str) -> bool:
+        """Whether a sort field — a column or a path into the row — goes through or ends in a field
+        the caller may not read (Java's ``ListingQueryGuard.namesWhatTheCallerMayNotRead``). A
+        segment that names no field ends the walk: there is nothing known to refuse."""
+        current = row_type
+        for segment in path.split("."):
+            if not isinstance(current, type):
+                return False
+            try:
+                fields = view_fields(current)
+            except Exception:  # noqa: BLE001 — a type that cannot be reflected names no field
+                return False
+            f = next((p for p in fields if segment in (p.name, camel_case(p.name))), None)
+            if f is None:
+                return False
+            if not self.mapper._permitted(f):
+                return True
+            current = _walked_type(f.type)
+        return False
 
     def row_props(self, row_type) -> list:
         """The fields of a listing row the CALLER may see — ONE filter for the row cells (tree
@@ -347,8 +373,8 @@ class SearchHandlerMixin(MixinBase):
         # (Aggregate()/GroupBy() summaries are still computed in memory over fetch, the analogue
         # of Java's default CrudRepository.summaries over findAll()).
         pageable = Pageable(
-            page=int(state.get("page", 0) or 0),
-            size=int(state.get("size", 10) or 10),
+            page=_whole(state.get("page"), 0),
+            size=_whole(state.get("size"), 10),
             sort=tuple(
                 SortSpec(field=s.get("field", ""), descending=s.get("direction") == "descending")
                 for s in sort
@@ -360,9 +386,9 @@ class SearchHandlerMixin(MixinBase):
 
         if filter_criteria.accepts_criteria(crud.find):
             criteria, example = filter_criteria.extract(element, state)
-            found = crud.find(self.search_text(rq), example, pageable, criteria=criteria)
+            found = awaited(crud.find(self.search_text(rq), example, pageable, criteria=criteria))
         else:
-            found = crud.find(self.search_text(rq), state, pageable)
+            found = awaited(crud.find(self.search_text(rq), state, pageable))
         if found is not None:
             rows = _numbered(
                 [self._row_dict(item, props) for item in found.content], pageable.page, pageable.size
@@ -400,8 +426,8 @@ class SearchHandlerMixin(MixinBase):
             items.sort(key=_by_attr(field), reverse=reverse)
         total = len(items)
         # paginate in memory
-        page = int(state.get("page", 0) or 0)
-        size = int(state.get("size", 10) or 10)
+        page = _whole(state.get("page"), 0)
+        size = _whole(state.get("size"), 10)
         if size <= 0:
             size = total or 1
         window = items[page * size : page * size + size]
@@ -428,7 +454,7 @@ class SearchHandlerMixin(MixinBase):
         state = rq.component_state or {}
         return [
             item
-            for item in crud.fetch(self.search_text(rq))
+            for item in awaited(crud.fetch(self.search_text(rq)))
             if self._matches_filters(item, props, state)
         ]
 
@@ -484,18 +510,61 @@ class SearchHandlerMixin(MixinBase):
             ]
         crud_data["groups"] = groups
 
-    @staticmethod
-    def _attach_summary_band(crud_data: dict, row_type, rows, supplied=None) -> None:
+    def _attach_summary_band(self, crud_data: dict, row_type, rows, supplied=None) -> None:
         """The summary band (``@summary`` on the row class, 3.0.23) next to the page: the one the
         listing returned itself, else computed over ``rows()`` — the WHOLE filtered set of a crud,
         the returned rows of a custom listing (Java's ``ListingData.withSynthesizedSummary`` /
         ``FilteredAutoCrud``). Absent when the row class declares none."""
         if supplied is not None:
             crud_data["summary"] = summary_bands.to_wire(supplied)
+        elif summary_bands.declared(row_type) is not None and self._band_is_the_callers(row_type):
+            crud_data["summary"] = summary_bands.from_rows(row_type, list(rows()))
+        self._without_hidden_summaries(crud_data, row_type)
+
+    def _unreadable(self, row_type) -> set[str]:
+        """The names (as declared and camelCase) of the row fields the caller may not read."""
+        if row_type is None:
+            return set()
+        return {
+            key for p in view_fields(row_type) if not self.mapper._permitted(p)
+            for key in (p.name, camel_case(p.name))
+        }
+
+    def _band_is_the_callers(self, row_type) -> bool:
+        """Whether the ``@summary`` band may be sent whole: it totals every ``Aggregate()`` column,
+        one line per value of its key — not when the caller may not read one of them."""
+        hidden = self._unreadable(row_type)
+        if not hidden:
+            return True
+        by = (summary_bands.declared(row_type) or ("",))[0]
+        return by not in hidden and not any(
+            f.name in hidden for f in view_fields(row_type) if f.has(Aggregate)
+        )
+
+    def _without_hidden_summaries(self, crud_data: dict, row_type) -> None:
+        """Takes out of a listing's answer what it says ABOUT a column the caller may not read
+        (Java's ``DataMapper.withoutHiddenSummaries``): that column's ``Aggregate()`` total, overall
+        and per group, the groups keyed by its values, and the summary band keyed by it or totalling
+        it. The rows leave the column out; its total, the search narrowed to one row, was that
+        row's value. Every listing answer goes through here — a crud's computed summaries, the
+        groups synthesized for a custom listing, the ones it computed itself."""
+        hidden = self._unreadable(row_type)
+        if not hidden:
             return
-        if summary_bands.declared(row_type) is None:
-            return
-        crud_data["summary"] = summary_bands.from_rows(row_type, list(rows()))
+        if isinstance(crud_data.get("aggregates"), dict):
+            crud_data["aggregates"] = {k: v for k, v in crud_data["aggregates"].items() if k not in hidden}
+        if crud_data.get("groups"):
+            group_by = next((f.name for f in view_fields(row_type) if f.has(GroupBy)), None)
+            if group_by is not None and group_by in hidden:
+                crud_data["groups"] = []
+            else:
+                crud_data["groups"] = [
+                    {**g, "aggregates": {k: v for k, v in g["aggregates"].items() if k not in hidden}}
+                    if isinstance(g, dict) and isinstance(g.get("aggregates"), dict) else g
+                    for g in crud_data["groups"]
+                ]
+        if crud_data.get("summary") is not None and not self._band_is_the_callers(row_type):
+            del crud_data["summary"]
 
     def _apply_group_visibility(self, view, groups: list[dict]) -> list[dict]:
         """A ``GroupActionVisibility`` listing is asked per group and per ``@group_action``; the
@@ -665,11 +734,11 @@ class SearchHandlerMixin(MixinBase):
             except Exception:  # noqa: BLE001 - a record with no settable id
                 pass
             return template
-        return (crud.get(id_) if id_ is not None else None) or element()
+        return (awaited(crud.get(id_)) if id_ is not None else None) or element()
 
     @staticmethod
     def delete(crud, id_) -> str:
-        crud.delete(id_)
+        awaited(crud.delete(id_))
         # the audit trail's "on what" (never the record's values)
         observability.record_id(id_)
         return "Deleted"
@@ -702,6 +771,10 @@ class SearchHandlerMixin(MixinBase):
             f"{label}: {message}"
             for label, message in violations(entity, element, fields)
             if message != "Cannot be empty"
+        ] + [
+            # the rows of the grids edited in place are this form's input too
+            broken for f in fields if mapper is not None
+            for broken in row_violations(mapper, f, getattr(entity, f.name, None))
         ]
 
 
@@ -788,14 +861,29 @@ def listing_max_page_size(handler=None) -> int:
         return DEFAULT_MAX_PAGE_SIZE
 
 
+def _walked_type(annotation):
+    """The class a path goes on into: ``X | None`` and ``list[X]`` are X."""
+    import types
+    import typing
+
+    for _ in range(4):
+        origin = typing.get_origin(annotation)
+        args = [a for a in typing.get_args(annotation) if a is not type(None)]
+        if origin in (typing.Union, types.UnionType, typing.Annotated) and args:
+            annotation = args[0]
+        elif origin in (list, set, tuple, frozenset) and args:
+            annotation = args[0]
+        else:
+            break
+    return annotation
+
+
 def _as_int(value):
     if isinstance(value, bool):
         return None
-    if isinstance(value, (int, float)):
-        return int(value)
     try:
-        return int(str(value))
-    except (TypeError, ValueError):
+        return int(value) if isinstance(value, (int, float)) else int(str(value))
+    except (TypeError, ValueError, OverflowError):  # NaN and infinity are no number of rows
         return None
 
 

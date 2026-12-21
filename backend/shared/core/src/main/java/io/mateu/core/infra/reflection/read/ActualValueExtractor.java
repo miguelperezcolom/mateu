@@ -65,6 +65,13 @@ public class ActualValueExtractor {
         // lost.
         return entry.getValue();
       }
+      if (!isFile(f) && ScalarCollectionConverter.applies(f, entry.getValue())) {
+        // a List/Set/array of plain values: each element as the type the field declares, in the
+        // collection shape it declares (a Set and a long[] could not be written at all, a
+        // List<Long> got the JSON Integers as they came)
+        return ScalarCollectionConverter.convert(
+            f, (java.util.Collection<?>) entry.getValue(), instanceFactory, httpRequest);
+      }
       if (List.class.isAssignableFrom(f.getType())) {
         return convertListValue(f, entry.getValue(), instanceFactory, httpRequest);
       }

@@ -49,9 +49,10 @@ public class MateuCsrfWebFluxAutoConfiguration {
             request.getPath().value(), request.getHeaders().getFirst(HttpHeaders.CONTENT_TYPE))
         || CsrfExemption.isMateuUpload(
             request.getPath().value(),
-            request
-                .getHeaders()
-                .getFirst(io.mateu.core.infra.uploads.UploadEndpoint.TICKET_HEADER));
+            request.getHeaders().getFirst(io.mateu.core.infra.uploads.UploadEndpoint.TICKET_HEADER))
+        || CsrfExemption.isBffCall(
+            request.getPath().value(),
+            request.getHeaders().getFirst(io.mateu.core.infra.security.bff.BffAuthEndpoint.HEADER));
   }
 
   @Bean

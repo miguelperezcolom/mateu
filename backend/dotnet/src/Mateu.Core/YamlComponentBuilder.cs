@@ -20,7 +20,9 @@ internal static class YamlComponentBuilder
     /// <summary>A partial chain longer than this is a bug, not a design.</summary>
     private const int MaxDepth = 20;
 
-    private static readonly IDeserializer Yaml = new DeserializerBuilder().Build();
+    // an unquoted scalar keeps its YAML type (2 is a number, true a boolean, as Java's Jackson reads
+    // it): an initialValue, a chart option or an option value travels as what was written
+    private static readonly IDeserializer Yaml = new DeserializerBuilder().WithAttemptingUnquotedStringTypeDeserialization().Build();
 
     /// <summary>Raw YAML → nodes, for callers that splice before building (the partial registry).</summary>
     public static object? Deserialize(string yaml)
@@ -158,7 +160,7 @@ internal static class YamlComponentBuilder
     public static string? PageTypeOf(object? root)
     {
         if (root is not IDictionary<object, object> map || !map.TryGetValue("pageType", out var raw)) return null;
-        var declared = raw?.ToString()?.Trim();
+        var declared = Scalar(raw)?.Trim();
         if (string.IsNullOrEmpty(declared)) return null;
         foreach (var type in Enum.GetValues<Mateu.Uidl.PageType>())
             if (string.Equals(type.ToString(), declared, StringComparison.OrdinalIgnoreCase))
@@ -198,7 +200,7 @@ internal static class YamlComponentBuilder
             return LayoutDelta.Empty;
         static List<string> Strings(IDictionary<object, object> map, string key) =>
             map.TryGetValue(key, out var v) && v is IEnumerable<object> list
-                ? list.Where(i => i is not null).Select(i => i.ToString()!).ToList()
+                ? list.Where(i => i is not null).Select(i => Scalar(i)!).ToList()
                 : [];
         var overrides = new Dictionary<string, LayoutDelta.FieldOverride>();
         if (delta.TryGetValue("overrides", out var o) && o is IDictionary<object, object> map)
@@ -206,7 +208,7 @@ internal static class YamlComponentBuilder
             {
                 if (key?.ToString() is not { } fieldId) continue;
                 var spec = value as IDictionary<object, object>;
-                string? Str(string k) => spec is not null && spec.TryGetValue(k, out var s) ? s?.ToString() : null;
+                string? Str(string k) => spec is not null && spec.TryGetValue(k, out var s) ? Scalar(s) : null;
                 overrides[fieldId] = new LayoutDelta.FieldOverride(
                     Str("label"),
                     int.TryParse(Str("colspan"), out var colspan) ? colspan : null,
@@ -265,17 +267,53 @@ internal static class YamlComponentBuilder
         var map = partials.Types.Resolve(declared);
         return Str(map, "type") switch
         {
-            "VerticalLayout" => new VerticalLayout { Spacing = Bool(map, "spacing"), Content = Children(map, partials, chain) },
-            "HorizontalLayout" => new HorizontalLayout { Spacing = Bool(map, "spacing", true), Content = Children(map, partials, chain) },
+            "VerticalLayout" => new VerticalLayout
+            {
+                Id = Str(map, "id"), Style = VerticalStyle(map), CssClasses = Str(map, "cssClasses"),
+                Spacing = Bool(map, "spacing"), Content = Children(map, partials, chain),
+                Padding = Bool(map, "padding"), Margin = Bool(map, "margin"), SpacingVariant = Str(map, "spacingVariant"),
+                Justification = Str(map, "justification"), HorizontalAlignment = Str(map, "horizontalAlignment"),
+                Wrap = Bool(map, "wrap"), FullWidth = Bool(map, "fullWidth"), FlexGrows = Ints(map, "flexGrows"),
+            },
+            "HorizontalLayout" => new HorizontalLayout
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Spacing = Bool(map, "spacing", true), Content = Children(map, partials, chain),
+                Padding = Bool(map, "padding"), Margin = Bool(map, "margin"), SpacingVariant = Str(map, "spacingVariant"),
+                Justification = Str(map, "justification"), VerticalAlignment = Str(map, "verticalAlignment"),
+                Wrap = Bool(map, "wrap"), FullWidth = Bool(map, "fullWidth"), FlexGrows = Ints(map, "flexGrows"),
+            },
             // Java's FormLayout: up to maxColumns (absent = auto, 100 on the wire)
             "FormLayout" => new FormLayout
             {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
                 MaxColumns = int.TryParse(Str(map, "maxColumns"), out var maxColumns) ? maxColumns : 0,
                 Content = Children(map, partials, chain),
+                AutoResponsive = Bool(map, "autoResponsive"), LabelsAside = Bool(map, "labelsAside"),
+                ColumnWidth = Str(map, "columnWidth"), ExpandColumns = Bool(map, "expandColumns"),
+                ExpandFields = Bool(map, "expandFields"), ItemLabelWidth = Str(map, "itemLabelWidth"),
+                ColumnSpacing = Str(map, "columnSpacing"), ItemRowSpacing = Str(map, "itemRowSpacing"),
+                ItemLabelSpacing = Str(map, "itemLabelSpacing"),
             },
             "FormField" => new FormField
             {
+                Id = Str(map, "fieldId"),
                 FieldId = Str(map, "id") ?? "",
+                Autofocus = Bool(map, "autofocus"),
+                InitialValue = map.TryGetValue("initialValue", out var initialValue) ? Plain(initialValue) : null,
+                Step = double.TryParse(Str(map, "step"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var step) ? step : 0,
+                StepButtonsVisible = Bool(map, "stepButtonsVisible"),
+                Colspan = int.TryParse(Str(map, "colspan"), out var colspan) ? colspan : 0,
+                Attributes = StringMap(map, "attributes"),
+                Link = map.TryGetValue("link", out var l) && l is IDictionary<object, object> link
+                    ? new FieldLink(Str(link, "href") ?? "") { Icon = Str(link, "icon"), Title = Str(link, "title"), Target = Str(link, "target") }
+                    : null,
+                FieldActions = map.ContainsKey("fieldActions")
+                    ? Maps(map, "fieldActions").Select(a => new FieldButton(Str(a, "actionId") ?? "", Str(a, "label") ?? "") { Icon = Str(a, "icon") }).ToList()
+                    : null,
+                Columns = map.ContainsKey("columns")
+                    ? Maps(map, "columns").Select(c => Generic("GridColumn", partials.Types.Resolve(c), partials, chain)).OfType<GridColumn>().ToList()
+                    : null,
                 DataType = Str(map, "dataType") ?? "string",
                 Label = Str(map, "label"),
                 Stereotype = Str(map, "stereotype") ?? "regular",
@@ -289,11 +327,7 @@ internal static class YamlComponentBuilder
                 SliderMin = int.TryParse(Str(map, "sliderMin"), out var sliderMin) ? sliderMin : 0,
                 SliderMax = int.TryParse(Str(map, "sliderMax"), out var sliderMax) ? sliderMax : 0,
                 OptionsColumns = int.TryParse(Str(map, "optionsColumns"), out var optionsColumns) ? optionsColumns : 0,
-                Options = map.TryGetValue("options", out var o) && o is IEnumerable<object> options
-                    ? options.OfType<IDictionary<object, object>>()
-                        .Select(opt => new Option(Str(opt, "value") ?? "", Str(opt, "label") ?? Str(opt, "value") ?? ""))
-                        .ToList()
-                    : [],
+                Options = RichOptions(map),
                 OptionsSource = SourceOf(map, "optionsSource"),
                 Style = Str(map, "style"),
                 CssClasses = Str(map, "cssClasses"),
@@ -308,9 +342,72 @@ internal static class YamlComponentBuilder
             // stayed a div before the message page's golden caught it)
             "Text" => new Text(Str(map, "text") ?? "")
             {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
                 Container = Str(map, "container"),
                 Size = Str(map, "size"),
                 NoMargins = Bool(map, "noMargins"),
+                Variants = Strings(map, "variants"),
+                Attributes = StringMap(map, "attributes"),
+            },
+            // Java's YAML KPI is a Stat: its title the label, its text the value
+            "KPI" => new Stat { Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"), Label = Str(map, "title"), Value = Str(map, "text") },
+            "Card" => new Card
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                TitleContent = Slot(map, "title", partials, chain), Subtitle = Slot(map, "subtitle", partials, chain),
+                Content = Slot(map, "content", partials, chain), Media = Slot(map, "media", partials, chain),
+                Header = Slot(map, "header", partials, chain), HeaderPrefix = Slot(map, "headerPrefix", partials, chain),
+                HeaderSuffix = Slot(map, "headerSuffix", partials, chain), Footer = Slot(map, "footer", partials, chain),
+                // a definition's card has the variants it declares, none by default (Java's record)
+                Variants = Strings(map, "variants") ?? [],
+            },
+            "AccordionLayout" => new AccordionLayout
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Variant = Str(map, "variant"),
+                Panels = Maps(map, "panels").Select(p => AccordionPanelOf(p, partials, chain)).ToList(),
+            },
+            "AccordionPanel" => AccordionPanelOf(map, partials, chain),
+            "FormSection" => new FormSection
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Title = Str(map, "title"), Content = Children(map, partials, chain),
+            },
+            "Div" => new Div
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Content = Str(map, "content"),
+                Children = map.TryGetValue("children", out var dc) && dc is IEnumerable<object> divChildren
+                    ? divChildren.SelectMany(child => InList(child, partials, chain)).ToList()
+                    : [],
+            },
+            // an IconKey constant (User, ArrowLeft…) is the vaadin icon it names (Java's IconKey)
+            "Icon" => new Icon(IconName(Str(map, "icon") ?? Str(map, "name")))
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+            },
+            "Breadcrumbs" => new Breadcrumbs(Str(map, "currentItemText") ?? "")
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Items = Maps(map, "breadcrumbs").Select(b => new Breadcrumb(Str(b, "text") ?? "", Str(b, "link")!)).ToList(),
+            },
+            "TabLayout" => new TabLayout
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Orientation = Str(map, "orientation"), Variant = Str(map, "variant"),
+                GroupRelationship = Enum.TryParse<GroupRelationship>(Str(map, "groupRelationship"), true, out var gr) ? gr : null,
+                Adaptable = Bool(map, "adaptable"),
+                Tabs = Maps(map, "tabs").Select(t => new TabPanel(Str(t, "label") ?? "", TabContent(t, partials, chain)!)
+                {
+                    Active = Bool(t, "active"), Badge = Str(t, "badge"), Lazy = Bool(t, "lazy"), Shortcut = Str(t, "shortcut"),
+                }).ToList(),
+            },
+            "SplitLayout" => new SplitLayout(Slot(map, "master", partials, chain)!, Slot(map, "detail", partials, chain)!)
+            {
+                Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
+                Orientation = Enum.TryParse<Orientation>(Str(map, "orientation"), true, out var so) ? so : null,
+                Variant = Enum.TryParse<SplitLayoutVariant>(Str(map, "variant"), true, out var sv) ? sv : null,
+                FullWidth = Bool(map, "fullWidth"),
             },
             // a C# member cannot share its record's name: the `markdown` key is MarkdownText
             "Markdown" => new Markdown { MarkdownText = Str(map, "markdown") ?? "", Style = Str(map, "style"), CssClasses = Str(map, "cssClasses") },
@@ -330,7 +427,18 @@ internal static class YamlComponentBuilder
                 Generic("FoldoutPanel", new Dictionary<object, object>(map) { ["autoOpen"] = true, ["open"] = false }, partials, chain)
                 ?? new Text("Unsupported component: FoldoutPanel"),
             // the wire type Directory is the C# DirectoryMenu (System.IO.Directory is in every implicit using)
-            "Directory" => Generic(nameof(DirectoryMenu), map, partials, chain),
+            "Directory" => Generic(nameof(DirectoryMenu), WithMenus(map, "menu"), partials, chain),
+            "ContextMenu" => Generic("ContextMenu", WithMenus(map, "menu"), partials, chain) ?? new Text("Unsupported component: ContextMenu"),
+            "MenuBar" => Generic("MenuBar", WithMenus(map, "options"), partials, chain) ?? new Text("Unsupported component: MenuBar"),
+            // a definition's record defaults where they differ from the code API's (Java's records):
+            // no progress maximum, no close button on the header, no master-detail orientation, no
+            // skeleton count unless declared
+            "ProgressBar" => Generic("ProgressBar", WithDefaults(map, ("max", 0)), partials, chain) ?? new Text("Unsupported component: ProgressBar"),
+            "Dialog" => Generic("Dialog", WithDefaults(map, ("closeButtonOnHeader", false)), partials, chain) ?? new Text("Unsupported component: Dialog"),
+            "Skeleton" => Generic("Skeleton", WithDefaults(map, ("count", 0)), partials, chain) ?? new Text("Unsupported component: Skeleton"),
+            "MasterDetailLayout" when !map.ContainsKey("orientation") =>
+                Generic("MasterDetailLayout", map, partials, chain) is MasterDetailLayout md ? md with { Orientation = null }
+                : new Text("Unsupported component: MasterDetailLayout"),
             var other => Generic(other, map, partials, chain) ?? new Text($"Unsupported component: {other}"),
         };
     }
@@ -382,16 +490,19 @@ internal static class YamlComponentBuilder
         if (raw is null) return null;
         var t = Nullable.GetUnderlyingType(target) ?? target;
         if (typeof(IComponent).IsAssignableFrom(t)) return Single(raw, partials, chain);
-        if (t == typeof(string)) return raw is string s ? s : raw.ToString();
-        if (t == typeof(object)) return raw;
-        if (t == typeof(bool)) return bool.TryParse(raw.ToString(), out var b) && b;
-        if (t == typeof(int)) return int.TryParse(raw.ToString(), out var i) ? i : 0;
-        if (t == typeof(long)) return long.TryParse(raw.ToString(), out var l) ? l : 0L;
-        if (t == typeof(double)) return double.TryParse(raw.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0d;
-        if (t == typeof(decimal)) return decimal.TryParse(raw.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 0m;
-        if (t == typeof(DateOnly)) return DateOnly.Parse(raw.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
-        if (t == typeof(DateTime)) return DateTime.Parse(raw.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
-        if (t.IsEnum) return Enum.TryParse(t, raw.ToString(), true, out var e) ? e : null;
+        if (t == typeof(string)) return Scalar(raw);
+        if (t == typeof(object)) return Plain(raw);
+        // the scalar's text in the INVARIANT culture: raw is typed (0.4 is a double), and its plain
+        // ToString() is "0,4" on a server in Spanish, which no longer parses
+        var text = Scalar(raw)!;
+        if (t == typeof(bool)) return bool.TryParse(text, out var b) && b;
+        if (t == typeof(int)) return int.TryParse(text, out var i) ? i : 0;
+        if (t == typeof(long)) return long.TryParse(text, out var l) ? l : 0L;
+        if (t == typeof(double)) return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0d;
+        if (t == typeof(decimal)) return decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 0m;
+        if (t == typeof(DateOnly)) return DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        if (t == typeof(DateTime)) return DateTime.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+        if (t.IsEnum) return Enum.TryParse(t, text, true, out var e) ? e : null;
         if (raw is IDictionary<object, object> dict)
         {
             if (t.IsGenericType && t.GetGenericArguments().Length == 2)
@@ -440,6 +551,9 @@ internal static class YamlComponentBuilder
         NoHeader = Bool(map, "noHeader"),
         Content = Children(map, partials, chain),
         Template = TemplateOf(map, partials, chain),
+        Header = Maps(map, "header").SelectMany(c => InList(c, partials, chain)).ToList(),
+        Footer = Maps(map, "footer").SelectMany(c => InList(c, partials, chain)).ToList(),
+        Avatar = Slot(map, "avatar", partials, chain),
         Toolbar = Maps(map, "toolbar").Select(FormButton).ToList(),
         Buttons = Maps(map, "buttons").Select(FormButton).ToList(),
         Overline = Str(map, "overline"),
@@ -483,17 +597,28 @@ internal static class YamlComponentBuilder
     private static Button FormButton(IDictionary<object, object> b) =>
         Str(b, "type") == "ButtonGroup" ? GroupOf(b, FormButton) : TreeMembers(new(Str(b, "label") ?? "", ActionIdOf(b))
         {
-            ButtonStyle = Str(b, "buttonStyle"),
+            ButtonStyle = ButtonStyleOf(b),
             Disabled = Bool(b, "disabled"),
             Route = RouteLinkOf(b),
+            IconOnLeft = Str(b, "iconOnLeft"),
+            IconOnRight = Str(b, "iconOnRight"),
+            Color = Str(b, "color"),
         }, b);
+
+    /// <summary>A button's declared style; <c>none</c> = not set (Java's WireEnums.toWire).</summary>
+    private static string? ButtonStyleOf(IDictionary<object, object> button) =>
+        Str(button, "buttonStyle") is { } style and not "none" ? style : null;
 
     private static Button ContentYamlButton(IDictionary<object, object> map) =>
         Str(map, "type") == "ButtonGroup" ? GroupOf(map, ContentYamlButton) : TreeMembers(new(Str(map, "label") ?? "", ActionIdOf(map))
         {
-            Primary = Str(map, "buttonStyle") == "primary",
+            Primary = Str(map, "buttonStyle") == "primary", ButtonStyle = ButtonStyleOf(map),
+            Id = Str(map, "id"), Style = Str(map, "style"), CssClasses = Str(map, "cssClasses"),
             Disabled = Bool(map, "disabled"),
             Route = RouteLinkOf(map),
+            IconOnLeft = Str(map, "iconOnLeft"),
+            IconOnRight = Str(map, "iconOnRight"),
+            Color = Str(map, "color"),
         }, map);
 
     /// <summary>The hierarchical-action keys of a YAML button or group (design §B contract):
@@ -521,6 +646,10 @@ internal static class YamlComponentBuilder
             : Button.Group(Str(map, "label") ?? "", members);
         return group with
         {
+            IconOnLeft = Str(map, "iconOnLeft") ?? group.IconOnLeft,
+            IconOnRight = Str(map, "iconOnRight") ?? group.IconOnRight,
+            // a dropdown with nothing behind it is still a group: no colour
+            Color = members.Length == 0 && !map.ContainsKey("primary") ? "" : group.Color,
             Section = Str(map, "section"),
             SeparatorBefore = Bool(map, "separatorBefore") || group.SeparatorBefore,
             VisibleWhen = Str(map, "visibleWhen") ?? group.VisibleWhen,
@@ -629,6 +758,8 @@ internal static class YamlComponentBuilder
             Tones = TonesOf(c),
             Icons = IconsOf(c),
             ToneWhen = ToneRulesOf(c, "toneWhen"),
+            Frozen = Bool(c, "frozen"),
+            ValueLabels = StringMap(c, "valueLabels"),
         }).ToList(),
         Filters = Maps(map, "filters").Select(f => Build(f, partials, chain)).OfType<FormField>().ToList(),
         RowsSource = SourceOf(map, "rowsSource"),
@@ -666,7 +797,7 @@ internal static class YamlComponentBuilder
         GroupDisplay = string.Equals(Str(map, "groupDisplay")?.Trim(), "span", StringComparison.OrdinalIgnoreCase)
             ? Mateu.Uidl.GroupDisplay.Span : null,
         GroupColumns = map.TryGetValue("groupColumns", out var gc) && gc is IEnumerable<object> groupColumns
-            ? groupColumns.Select(x => x?.ToString() ?? "").Where(x => x.Length > 0).ToList() : null,
+            ? groupColumns.Select(x => Scalar(x) ?? "").Where(x => x.Length > 0).ToList() : null,
         SummaryPosition = string.Equals(Str(map, "summaryPosition")?.Trim(), "bottom", StringComparison.OrdinalIgnoreCase)
             ? Mateu.Uidl.SummaryPosition.Bottom : null,
         RowStatusField = Str(map, "rowStatusField"),
@@ -682,8 +813,8 @@ internal static class YamlComponentBuilder
     private static List<Option> OptionsOf(IDictionary<object, object> map) =>
         map.TryGetValue("options", out var o) && o is IEnumerable<object> options
             ? options.Select(opt => opt is IDictionary<object, object> m
-                    ? new Option(Str(m, "value") ?? "", Str(m, "label") ?? Str(m, "value") ?? "")
-                    : new Option(opt?.ToString() ?? "", opt?.ToString() ?? ""))
+                    ? new Option(Str(m, "value") ?? "", Str(m, "label") ?? Str(m, "value") ?? "") { TypedValue = Typed(m, "value") }
+                    : new Option(Scalar(opt) ?? "", Scalar(opt) ?? "") { TypedValue = opt is string ? null : opt })
                 .ToList()
             : [];
 
@@ -708,7 +839,7 @@ internal static class YamlComponentBuilder
     private static IReadOnlyDictionary<string, string>? TonesOf(IDictionary<object, object> column) =>
         column.TryGetValue("tones", out var t) && t is IDictionary<object, object> tones
             ? tones.Where(e => e.Key is string && e.Value is not null)
-                .ToDictionary(e => (string)e.Key, e => e.Value!.ToString()!)
+                .ToDictionary(e => (string)e.Key, e => Scalar(e.Value)!)
             : null;
 
     /// <summary>A <c>{ref, url, itemsPath, valuePath, labelPath, …}</c> node (or a bare name, the
@@ -727,7 +858,7 @@ internal static class YamlComponentBuilder
                 // the server's copy keeps them (a proxied call injects ${secret.X} into them); a
                 // proxied source's headers never travel (RestDataSourceDto's wire members)
                 Headers = m.TryGetValue("headers", out var h) && h is IDictionary<object, object> hm
-                    ? hm.ToDictionary(kv => kv.Key.ToString()!, kv => kv.Value?.ToString() ?? "")
+                    ? hm.ToDictionary(kv => kv.Key.ToString()!, kv => Scalar(kv.Value) ?? "")
                     : null,
                 Body = Str(m, "body"),
                 ItemsPath = Str(m, "itemsPath"),
@@ -753,7 +884,132 @@ internal static class YamlComponentBuilder
     }
 
     private static string? Str(IDictionary<object, object> map, string key)
-        => map.TryGetValue(key, out var v) ? v?.ToString() : null;
+        => map.TryGetValue(key, out var v) ? Scalar(v) : null;
+
+    /// <summary>A VerticalLayout's style, <c>overflow: hidden</c> added when it declares
+    /// <c>hiddenOverflow</c> (Java's VerticalLayoutMapper.styleOf: the flag has no member of its own
+    /// on the wire).</summary>
+    private static string? VerticalStyle(IDictionary<object, object> map)
+    {
+        var style = Str(map, "style");
+        if (!Bool(map, "hiddenOverflow")) return style;
+        var own = style?.Trim() ?? "";
+        return own.Length == 0 ? "overflow: hidden;" : own + (own.EndsWith(';') ? " " : "; ") + "overflow: hidden;";
+    }
+
+    /// <summary>A scalar as the text written: a YAML boolean is <c>true</c>/<c>false</c>, a number
+    /// in invariant culture (Java's Jackson reading a scalar into a String).</summary>
+    internal static string? Scalar(object? v) => v switch
+    {
+        null => null,
+        string s => s,
+        bool b => b ? "true" : "false",
+        IFormattable f => f.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+        _ => v.ToString(),
+    };
+
+    private static IReadOnlyList<string>? Strings(IDictionary<object, object> map, string key) =>
+        map.TryGetValue(key, out var v) && v is IEnumerable<object> seq
+            ? seq.Select(Scalar).OfType<string>().ToList()
+            : null;
+
+    private static IReadOnlyList<int>? Ints(IDictionary<object, object> map, string key) =>
+        map.TryGetValue(key, out var v) && v is IEnumerable<object> seq
+            ? seq.Select(x => int.TryParse(Scalar(x), out var i) ? i : 0).ToList()
+            : null;
+
+    private static IReadOnlyDictionary<string, string>? StringMap(IDictionary<object, object> map, string key) =>
+        map.TryGetValue(key, out var v) && v is IDictionary<object, object> m
+            ? m.Where(e => e.Key is not null && e.Value is not null).ToDictionary(e => Scalar(e.Key)!, e => Scalar(e.Value)!)
+            : null;
+
+    /// <summary>A raw YAML value as plain data: maps keyed by text, lists, typed scalars.</summary>
+    private static object? Plain(object? raw) => raw switch
+    {
+        IDictionary<object, object> m => m.Where(e => e.Key is not null)
+            .ToDictionary(e => Scalar(e.Key)!, e => Plain(e.Value)),
+        IEnumerable<object> seq => seq.Select(Plain).ToList(),
+        _ => raw,
+    };
+
+    /// <summary>A scalar that is not text (a number, a boolean) as authored; null for text.</summary>
+    private static object? Typed(IDictionary<object, object> map, string key) =>
+        map.TryGetValue(key, out var v) && v is not (null or string) && v is not IDictionary<object, object> && v is not IEnumerable<object> ? v : null;
+
+    /// <summary>The one component of a slot key, or null.</summary>
+    private static IComponent? Slot(IDictionary<object, object> map, string key, Ctx partials, List<string> chain) =>
+        map.TryGetValue(key, out var v) ? Single(v, partials, chain) : null;
+
+    /// <summary>A tab's content: its <c>content:</c> (one component, or a list stacked), or null.</summary>
+    private static IComponent? TabContent(IDictionary<object, object> tab, Ctx partials, List<string> chain)
+    {
+        if (!tab.TryGetValue("content", out var content) || content is null) return null;
+        if (content is IEnumerable<object> seq and not IDictionary<object, object>)
+        {
+            var children = seq.SelectMany(child => InList(child, partials, chain)).ToList();
+            return children.Count switch { 0 => null, 1 => children[0], _ => new VerticalLayout { Content = children } };
+        }
+        return Single(content, partials, chain);
+    }
+
+    private static AccordionPanel AccordionPanelOf(IDictionary<object, object> p, Ctx partials, List<string> chain) => new()
+    {
+        Id = Str(p, "id"), Style = Str(p, "style"), CssClasses = Str(p, "cssClasses"),
+        Label = Str(p, "label") ?? "", Active = Bool(p, "active"), Disabled = Bool(p, "disabled"),
+        Content = TabContent(p, partials, chain),
+    };
+
+    /// <summary>The node with these keys set when the definition leaves them out.</summary>
+    private static IDictionary<object, object> WithDefaults(IDictionary<object, object> map, params (string Key, object Value)[] defaults)
+    {
+        var copy = new Dictionary<object, object>(map);
+        foreach (var (key, value) in defaults) copy.TryAdd(key, value);
+        return copy;
+    }
+
+    /// <summary>A menu's entries as the fluent MenuOption reads them: a <c>MenuSeparator</c> is a
+    /// separator, a <c>Menu</c>'s <c>submenu</c> its entries (Java's RouteLink / Menu / MenuSeparator).</summary>
+    private static IDictionary<object, object> WithMenus(IDictionary<object, object> map, string key)
+    {
+        if (!map.TryGetValue(key, out var v) || v is not IEnumerable<object> seq) return map;
+        return new Dictionary<object, object>(map) { [key] = MenuEntries(seq) };
+    }
+
+    private static List<object> MenuEntries(IEnumerable<object> entries) =>
+        entries.Select(e => e is IDictionary<object, object> entry
+            ? Str(entry, "type") == "MenuSeparator"
+                ? new Dictionary<object, object> { ["label"] = "", ["separator"] = true }
+                : entry.TryGetValue("submenu", out var sub) && sub is IEnumerable<object> subs
+                    ? new Dictionary<object, object>(entry) { ["submenu"] = MenuEntries(subs) }
+                    : (object)entry
+            : e).ToList();
+
+    /// <summary>A field's options: plain values, or rich ones (description, image, icon, children).</summary>
+    private static List<Option> RichOptions(IDictionary<object, object> map) =>
+        map.TryGetValue("options", out var o) && o is IEnumerable<object> options
+            ? options.OfType<IDictionary<object, object>>().Select(RichOption).ToList()
+            : [];
+
+    private static Option RichOption(IDictionary<object, object> opt) =>
+        new(Str(opt, "value") ?? "", Str(opt, "label") ?? Str(opt, "value") ?? "",
+            opt.ContainsKey("children") ? RichOptions(new Dictionary<object, object> { ["options"] = opt["children"] }) : null)
+        {
+            TypedValue = Typed(opt, "value"),
+            Description = Str(opt, "description"), Image = Str(opt, "image"),
+            ImageStyle = Str(opt, "imageStyle"), Icon = Str(opt, "icon"),
+        };
+
+    /// <summary>Java's IconKey: a constant (<c>User</c>, <c>ArrowLeft</c>…) is <c>vaadin:</c> and
+    /// its name in kebab case; <c>None</c> no icon; anything else (<c>vaadin:cog</c>) as written.</summary>
+    internal static string IconName(string? key)
+    {
+        var text = (key ?? "").Trim();
+        if (text == "None") return "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(text, "^[A-Z][A-Za-z0-9]*$")) return text;
+        var kebab = System.Text.RegularExpressions.Regex.Replace(text,
+            "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z])(?=[0-9])", "-");
+        return "vaadin:" + kebab.ToLowerInvariant();
+    }
 
     private static bool Bool(IDictionary<object, object> map, string key, bool def = false)
     {

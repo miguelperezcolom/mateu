@@ -78,12 +78,45 @@ selects that row (`ctrl+shift+1` → first row … up to the ninth; top-row digi
 List<GuestData> guests;
 ```
 
+## Editing the rows of a list: in the row or in a form
+
+An editable list inside a form (a `List<Row>` field) is edited **in its rows** or in a **detail
+form** beside or below the grid. When the app says nothing, Mateu picks one with a single rule, the
+same in Java, .NET, Python and TypeScript:
+
+- **in the row** when the row has **1 to 5 fields to fill in**, each of a plain type with an in-cell
+  editor: text, a number (also `@Stereotype(money)`), a boolean, a date, or an enum shown as a
+  choice. Read-only columns are shown and do not count;
+- **in a form** otherwise: more than five such fields, or any multi-line text, upload, date-time,
+  time, lookup or searchable field, nested list or object, a field hidden in the list or in the
+  editor (`@HiddenInList`, `@HiddenInCreate`, `@HiddenInEditor`, a conditional `@Hidden`), a
+  `@Details`, `@EditableOnlyWhenCreating`, `@GeneratedValue`, `@Disabled`, `@DisabledUnless`,
+  `@ReadOnlyUnless` or `@EyesOnly` field, or a row class with its own buttons or toolbar.
+
+Edited in the row, "+" adds an empty row and puts the focus in its first cell; Tab moves through the
+cells, Enter goes down the column (and adds a row after the last one), Escape puts back what the
+cell held. A cell whose constraint fails (`@NotEmpty`, `@Min`…) shows its message in the cell, and
+the form's save is refused until it is fixed. A row added and left completely empty is dropped when
+the form is saved. Where the cells do not fit side by side (a phone), every row is shown as a small
+stacked form with its labels.
+
+**Any explicit choice wins.** To keep a list in a form, declare it:
+
+```java
+@DetailFormCustomisation(position = FormPosition.right)   // or modal, bottom…
+List<OrderLine> lines;
+```
+
+`@MasterDetail` and `@OnRowSelected` also keep the form. In .NET, Python and TypeScript the same
+declaration is `[DetailForm]`, `DetailForm()` (in `Annotated`) and `@detailForm()`; in
+YAML and the fluent `FormField` the `inlineEditing` flag is set explicitly and the rule is not
+applied.
+
 ## Inline editing (`@InlineEditing`)
 
-By default, editing a row of an editable list opens a **separate detail form**. Annotate the list
-field with `@InlineEditing` to edit the rows **directly in the grid cells** instead — no detail form,
-no per-row "Edit" button. See the [Editable table](/ux-patterns/editable-table/) pattern for when to
-reach for it.
+Annotate the list field with `@InlineEditing` to edit the rows **directly in the grid cells** whatever
+their number and types — no detail form, no per-row "Edit" button. See the
+[Editable table](/ux-patterns/editable-table/) pattern for when to reach for it.
 
 ```java
 @InlineEditing

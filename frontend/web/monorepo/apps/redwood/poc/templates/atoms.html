@@ -1187,6 +1187,79 @@
                         </ul>
                       </oj-tab-bar>
                     </oj-bind-if>
+                    <!-- A GRID EDITED IN ITS ROWS (core/gridRows.mjs): a header of labels, a row of editors
+                         per row (each named after its column, its label shown when the rows stack —
+                         tables.mjs installRowsInPlace stacks them under data-stack-below px), a remove
+                         button per row and "+" under them. A cell edits the list through
+                         mateuFieldChanged (its id `<list>#<row>#<column>`); a refused save marks it. -->
+                    <oj-bind-if test="[[ $current.data.isRowsInPlace ]]">
+                      <div class="mateu-rows-in-place oj-sm-margin-4x-bottom" :data-rows-in-place="[[ $current.data.fieldId ]]" :data-stack-below="[[ $current.data.stackBelow ]]">
+                        <oj-bind-if test="[[ !!$current.data.label ]]">
+                          <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></h3>
+                        </oj-bind-if>
+                        <div class="mateu-rows-in-place-table" role="table" :aria-label="[[ $current.data.label ]]">
+                          <div class="mateu-rows-in-place-head" role="row">
+                            <oj-bind-for-each data="[[ $current.data.headers ]]">
+                              <template>
+                                <span class="mateu-rows-in-place-th oj-typography-body-sm oj-typography-bold" role="columnheader" :style="[[ $current.data.style ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
+                              </template>
+                            </oj-bind-for-each>
+                            <span class="mateu-rows-in-place-th" role="columnheader"></span>
+                          </div>
+                          <oj-bind-if test="[[ $current.data.isEmpty ]]">
+                            <div class="mateu-rows-in-place-empty oj-text-color-secondary" role="row"><oj-bind-text value="[[ $current.data.emptyText ]]"></oj-bind-text></div>
+                          </oj-bind-if>
+                          <oj-bind-for-each data="[[ $current.data.rows ]]">
+                            <template>
+                              <div class="mateu-rows-in-place-row" role="row" :data-row-key="[[ $current.data.key ]]">
+                                <span class="mateu-rows-in-place-number oj-typography-bold oj-text-color-secondary"><oj-bind-text value="[[ $current.data.number ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.cells ]]">
+                                  <template>
+                                    <div class="mateu-rows-in-place-cell" role="cell" :data-col="[[ $current.data.column ]]">
+                                      <span class="mateu-rows-in-place-label oj-typography-body-xs oj-typography-bold"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
+                                      <oj-bind-if test="[[ $current.data.isInRowText ]]">
+                                        <oj-input-text class="oj-form-control-full-width" label-edge="none" label-hint="[[ $current.data.label ]]"
+                                          value="[[ $current.data.value ]]" messages-custom="[[ $current.data.messagesCustom ]]"
+                                          :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-input-text>
+                                      </oj-bind-if>
+                                      <oj-bind-if test="[[ $current.data.isInRowNumber ]]">
+                                        <oj-input-number class="oj-form-control-full-width" label-edge="none" label-hint="[[ $current.data.label ]]"
+                                          value="[[ $current.data.value ]]" messages-custom="[[ $current.data.messagesCustom ]]"
+                                          :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-input-number>
+                                      </oj-bind-if>
+                                      <oj-bind-if test="[[ $current.data.isInRowDate ]]">
+                                        <oj-input-date class="oj-form-control-full-width" label-edge="none" label-hint="[[ $current.data.label ]]"
+                                          value="[[ $current.data.value ]]" messages-custom="[[ $current.data.messagesCustom ]]"
+                                          :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-input-date>
+                                      </oj-bind-if>
+                                      <oj-bind-if test="[[ $current.data.isInRowBoolean ]]">
+                                        <oj-switch label-edge="none" label-hint="[[ $current.data.label ]]" value="[[ $current.data.value ]]"
+                                          :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-switch>
+                                      </oj-bind-if>
+                                      <oj-bind-if test="[[ $current.data.isInRowSelect ]]">
+                                        <oj-select-one class="oj-form-control-full-width" label-edge="none" label-hint="[[ $current.data.label ]]"
+                                          options="[[ $current.data.options ]]" value="[[ $current.data.value ]]" messages-custom="[[ $current.data.messagesCustom ]]"
+                                          placeholder="[[ $application.variables.mateuSelectPlaceholder ]]"
+                                          :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-select-one>
+                                      </oj-bind-if>
+                                      <oj-bind-if test="[[ $current.data.isInRowValue ]]">
+                                        <span class="oj-typography-body-md"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></span>
+                                      </oj-bind-if>
+                                    </div>
+                                  </template>
+                                </oj-bind-for-each>
+                                <div class="mateu-rows-in-place-cell mateu-rows-in-place-actions" role="cell">
+                                  <oj-button display="icons" chroming="borderless" :data-action-id="[[ $current.data.removeActionId ]]" :data-row-key="[[ $current.data.key ]]"
+                                    on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-trash"></span><oj-bind-text value="[[ $current.data.removeLabel ]]"></oj-bind-text></oj-button>
+                                </div>
+                              </div>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                        <oj-button class="oj-sm-margin-2x-top mateu-rows-in-place-add" chroming="outlined" :data-action-id="[[ $current.data.addActionId ]]"
+                          on-oj-action="[[ $listeners.mateuListAction ]]"><span slot="startIcon" class="oj-ux-ico-plus"></span><oj-bind-text value="[[ $current.data.addLabel ]]"></oj-bind-text></oj-button>
+                      </div>
+                    </oj-bind-if>
                     <!-- TABLE embedded in the content (a list with columns inside a
                          form). The atom brings the data provider ready-made: there are several per
                          page and one variable per table cannot be declared in advance. -->

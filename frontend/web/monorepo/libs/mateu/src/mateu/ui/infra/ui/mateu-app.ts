@@ -31,6 +31,9 @@ import { linkStyles } from "@infra/ui/linkStyles.ts";
 // DS-neutral stand-ins for the vaadin-menu-bar / vaadin-app-layout types this base class used.
 export type MenuBarItem = { text?: string; route?: string; checked?: boolean; disabled?: boolean; className?: string; component?: unknown; children?: MenuBarItem[]; [key: string]: unknown }
 type MenuBarItemSelectedEvent = CustomEvent<{ value: MenuBarItem }>
+/** vaadin-app-layout's own overlay breakpoint: below it a side menu is an overlay (see the styles). */
+export const NARROW_SHELL_QUERY = '(max-width: 800px), (max-height: 600px)'
+
 type AppLayout = HTMLElement & { drawerOpened?: boolean }
 import type {MateuChat} from "@infra/ui/mateu-chat.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
@@ -143,6 +146,68 @@ export class MateuApp extends ComponentElement {
     @state()
     sectionsOpen = false
 
+    // The side menu (MENU_ON_LEFT, HAMBURGER_MENU, RAIL) on a narrow viewport (NARROW_LEFT_MENU): an
+    // overlay drawer that starts closed, opened by the ☰ toggle, closed by a navigation, Escape or
+    // the backdrop — as vaadin-app-layout does in its overlay mode. On a wide viewport the menu is
+    // beside the page and this flag changes nothing (the CSS ignores it).
+    @state()
+    leftMenuOpen = false
+
+    // whether the viewport is narrow (NARROW_SHELL_QUERY, the CSS's own breakpoint)
+    @state()
+    narrowShell = false
+
+    // HAMBURGER_MENU on a wide viewport: what the user did with the ☰ (undefined = as the app
+    // declared it, @App drawerClosed). A phone does not look at it: its menu starts closed.
+    @state()
+    drawerOpen: boolean | undefined = undefined
+
+    /** HAMBURGER_MENU's ☰: the overlay menu of a narrow viewport, the docked drawer of a wide one. */
+    toggleDrawer = (openNow: boolean) => {
+        if (this.narrowShell) this.toggleLeftMenu()
+        else this.drawerOpen = !openNow
+    }
+
+    private _narrowShellQuery: MediaQueryList | undefined
+    private _narrowShellHandler = () => {
+        this.narrowShell = !!this._narrowShellQuery?.matches
+        // the overlay has no place once the menu is back beside the page
+        if (!this.narrowShell) this.leftMenuOpen = false
+    }
+
+    /** Opens the narrow viewport's left menu and moves the focus to its first entry. */
+    openLeftMenu = async () => {
+        this.leftMenuOpen = true
+        await this.updateComplete
+        // an entry rather than the menu's search box: focusing that would raise the phone's keyboard
+        // over the menu that was asked for
+        const first = this.shadowRoot?.querySelector<HTMLElement>(
+            '#mateu-left-menu :is(button, summary, [href], [tabindex="0"])')
+            ?? this.shadowRoot?.querySelector<HTMLElement>('#mateu-left-menu input')
+        first?.focus()
+    }
+
+    /**
+     * Closes the narrow viewport's left menu. The focus goes back to the ☰ toggle when it was inside
+     * the menu (the menu is hidden: the focus would otherwise fall to the page's body) or when asked.
+     */
+    closeLeftMenu = (refocus = false) => {
+        if (!this.leftMenuOpen) return
+        const menu = this.shadowRoot?.querySelector('#mateu-left-menu')
+        const active = this.shadowRoot?.activeElement
+        const focusWasInside = !!(menu && active && menu.contains(active))
+        this.leftMenuOpen = false
+        if (refocus || focusWasInside) {
+            this.updateComplete.then(() =>
+                this.shadowRoot?.querySelector<HTMLElement>('.mateu-left-menu-toggle')?.focus())
+        }
+    }
+
+    toggleLeftMenu = () => {
+        if (this.leftMenuOpen) this.closeLeftMenu(true)
+        else void this.openLeftMenu()
+    }
+
     @state()
     commandPaletteOpen = false
 
@@ -232,6 +297,8 @@ export class MateuApp extends ComponentElement {
         this._commandPaletteHandler = (e: KeyboardEvent) => {
             // HAMBURGER_SECTIONS: Escape closes the hamburger's sections, wherever the focus is
             if (e.key === 'Escape' && this.sectionsOpen) this.sectionsOpen = false
+            // the side menu of a narrow viewport: Escape closes the overlay menu, the focus back on its toggle
+            if (e.key === 'Escape' && this.leftMenuOpen) this.closeLeftMenu(true)
             // When the command center is on it owns ⌘K and the full-screen palette; stand down.
             if (((this.component as ClientSideComponent)?.metadata as App)?.commandCenterEnabled) return
             if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -246,6 +313,9 @@ export class MateuApp extends ComponentElement {
             }
         }
         document.addEventListener('keydown', this._commandPaletteHandler)
+        this._narrowShellQuery = window.matchMedia?.(NARROW_SHELL_QUERY)
+        this._narrowShellQuery?.addEventListener?.('change', this._narrowShellHandler)
+        this._narrowShellHandler()
         dirtyGuard.install()
         this.addEventListener('compact-changed', this._compactHandler)
         this.addEventListener('page-owns-viewport-changed', this._pageOwnsViewportHandler)
@@ -258,6 +328,7 @@ export class MateuApp extends ComponentElement {
         if (this._commandPaletteHandler) {
             document.removeEventListener('keydown', this._commandPaletteHandler)
         }
+        this._narrowShellQuery?.removeEventListener?.('change', this._narrowShellHandler)
         this.removeEventListener('compact-changed', this._compactHandler)
         this.removeEventListener('page-owns-viewport-changed', this._pageOwnsViewportHandler)
         this.removeEventListener('mateu-open-ai', this._openAiHandler)
@@ -748,6 +819,7 @@ export class MateuApp extends ComponentElement {
         }
         // the root of THIS app's mount: on a non-root mount (@UI("/back-office")) '/' is another
         // app altogether — clicking the title used to leave the app
+        this.closeLeftMenu()
         window.history.pushState(null, '', mountRootPath(this.baseUrl))
         window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
     }
@@ -760,6 +832,8 @@ export class MateuApp extends ComponentElement {
         if (!dirtyGuard.confirmLeave()) {
             return
         }
+        // a navigation closes the narrow viewport's overlay menu
+        this.closeLeftMenu()
         this._selectRoute(consumedRoute, route, _actionId, _baseUrl, serverSideType, uriPrefix)
     }
 
@@ -1389,6 +1463,29 @@ export class MateuApp extends ComponentElement {
         .left-menu-item { display: block; width: 100%; text-align: left; border: none; background: transparent; font: inherit; padding: .5rem .75rem; cursor: pointer; border-radius: var(--lumo-border-radius-m, 6px); color: inherit; }
         .left-menu-item:hover { background: var(--lumo-contrast-5pct, rgba(0,0,0,.05)); }
         .left-menu-group > summary { cursor: pointer; padding: .5rem .75rem; font-weight: 600; }
+
+        /* The side menu on a narrow viewport (NARROW_LEFT_MENU, appRenderer; MENU_ON_LEFT, RAIL and
+           HAMBURGER_MENU): a fixed 16em column left a phone's page ~150px. Under vaadin-app-layout's
+           own overlay breakpoint (NARROW_SHELL_QUERY) the menu becomes an overlay drawer, closed until
+           the ☰ toggle — of a top bar, or of HAMBURGER_MENU's own header — opens it. */
+        .mateu-left-menu-bar, .mateu-left-menu-backdrop { display: none; }
+        .mateu-rail-menu { display: flex; flex-shrink: 0; }
+        .mateu-rail-content { height: 100vh; padding: 2rem 2rem 0; }
+        @media (max-width: 800px), (max-height: 600px) {
+            .mateu-left-shell { flex-direction: column; }
+            .mateu-left-menu-bar { display: flex; align-items: center; gap: .25rem; flex-shrink: 0; min-height: 3rem; padding: 0 .5rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); background: var(--lumo-base-color, #fff); }
+            .mateu-left-menu-toggle > vaadin-icon { width: var(--lumo-icon-size-m, 1.5rem); height: var(--lumo-icon-size-m, 1.5rem); }
+            .mateu-left-menu-bar .mateu-left-menu-title { margin: 0; font-size: var(--lumo-font-size-l, 1.125rem); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+            .m-app-layout > .app-body > .app-drawer,
+            .mateu-left-shell > .mateu-app-left-menu { display: none; position: fixed; inset: 0 auto 0 0; z-index: 1001; width: min(16em, 85vw) !important; max-width: 85vw; box-sizing: border-box; background: var(--lumo-base-color, #fff); box-shadow: var(--lumo-box-shadow-l, 0 0 24px rgba(0,0,0,.25)); }
+            .m-app-layout.left-menu-open > .app-body > .app-drawer,
+            .mateu-left-shell.left-menu-open > .mateu-app-left-menu { display: block; }
+            .mateu-left-shell > .mateu-app-left-menu.mateu-rail-menu { width: auto !important; }
+            .mateu-left-shell.left-menu-open > .mateu-app-left-menu.mateu-rail-menu { display: flex; }
+            .mateu-left-shell > .mateu-rail-content { height: auto; padding: 1rem 1rem 0; }
+            .left-menu-open > .mateu-left-menu-backdrop { display: block; position: fixed; inset: 0; z-index: 1000; background: var(--lumo-shade-20pct, rgba(0,0,0,.3)); }
+            .mateu-left-shell > .app-content { width: auto; flex: 1; min-height: 0; padding-left: 1rem; padding-right: 1rem; }
+        }
 
         .app-content {
             --mateu-content-gutter: 0px;

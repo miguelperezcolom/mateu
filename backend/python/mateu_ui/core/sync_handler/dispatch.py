@@ -435,6 +435,7 @@ class DispatchMixin(MixinBase):
                         wraps,
                     ),
                     rq,
+                    flatten=False,
                 )
             type_ = self.registry.authored_type(yaml_spec.model_view)
         if type_ is None:
@@ -843,7 +844,9 @@ def _with_declared_page_type(
     return ServerSideComponent(
         id="page_" + re.sub(r"[^A-Za-z0-9_-]", "_", route or "root"),
         server_side_type="",
-        route=rq.consumed_route or "_empty",
+        # the consumed route ECHOED, "_empty" only when the request names none (Java's
+        # DefaultMateuService): a mounted page's content load consumed "" and answers ""
+        route=rq.consumed_route if rq.consumed_route is not None else "_empty",
         children=[layout],
         initial_data=dict(state or {}),
         page_type=page_type,
@@ -853,6 +856,11 @@ def _with_declared_page_type(
         style="max-width:900px;margin: auto;",
         validations=required_field_validations(bare),
         confirm_on_navigation_if_dirty=bool(spec is not None and spec.confirm_on_navigation_if_dirty),
+        # a message page owns the viewport (its illustrated background is full-bleed): edge to
+        # edge; every other page leaves the width to inference (Java's SeededYamlPage.pageWidth)
+        page_width="edgeToEdge"
+        if type(getattr(bare, "template", None)).__name__ == "MessagePage"
+        else None,
     )
 
 

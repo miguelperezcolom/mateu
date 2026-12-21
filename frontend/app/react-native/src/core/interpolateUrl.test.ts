@@ -30,6 +30,15 @@ test('reserved and unicode characters are encoded like the server does', () => {
   );
 });
 
+test('a client value cannot extend the host of a configured base', () => {
+  const appState = { host: 'https://api.example.com', base: 'https://api.example.com/v1/' };
+  assert.throws(() => interpolateUrl('${appState.host}${state.x}', { state: { x: '.evil.example' }, appState }));
+  assert.throws(() => interpolateUrl('${appState.host}:${state.port}/x', { state: { port: '8443' }, appState }));
+  assert.equal(interpolateUrl('${appState.base}${state.x}', { state: { x: 'people' }, appState }), 'https://api.example.com/v1/people');
+  assert.equal(interpolateUrl('${appState.host}/people/${state.id}', { state: { id: 7 }, appState }), 'https://api.example.com/people/7');
+  assert.equal(interpolateUrl('${appState.host}?q=${state.q}', { state: { q: 'a b' }, appState }), 'https://api.example.com?q=a%20b');
+});
+
 test('client state cannot choose the origin; a configured one is raw', () => {
   assert.throws(() => interpolateUrl('${state.base}/people', { state: { base: 'http://169.254.169.254' } }));
   assert.throws(() => interpolateUrl('https://${state.host}/people', { state: { host: 'evil' } }));

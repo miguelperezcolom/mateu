@@ -37,7 +37,7 @@ define([
         await bridge.showFieldErrors(refusal.missing, null, { messages: refusal.messages });
         return;
       }
-      const confirmation = bridge.confirmationOf((before.contexts || {})[surfaceId], actionId);
+      const confirmation = bridge.confirmationOf((before.contexts || {})[surfaceId], actionId, undefined, undefined, parameters);
       if (confirmation) {
         $page.variables.mateuConfirm = confirmation;
         const answer = bridge.awaitConfirmation();

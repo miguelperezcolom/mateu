@@ -26,7 +26,7 @@ const run = (version) => {
     // The step runs ONCE, on the first final of a line: start from the pre-release wording it rewrites,
     // whatever the real files say today (after 3.0.0 they already carry the final wording).
     preRelease(join(dir, 'SECURITY.md'), [
-        ['| 3.0.x — the latest 3.0 release | ✅ security fixes, in the next patch release |',
+        [/\| 3\.\d+\.x — the latest 3\.\d+ release \| ✅ security fixes, in the next patch release \|/,
          '| Latest 3.0 beta (until 3.0.0 is out) | ✅ security fixes, in the next beta |'],
     ])
     preRelease(join(dir, 'backend/python/pyproject.toml'), [

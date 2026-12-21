@@ -1,0 +1,114 @@
+# matrix-group: Layouts
+# HorizontalLayout: spacing on/off + variants, padding, margin, vertical alignment, justification, wrap, flexGrows, fullWidth, empty, long texts, many items.
+type: Form
+title: Horizontal layout
+content:
+  - {type: Text, text: "Default (spacing defaults to true in YAML)", container: h3}
+  - type: HorizontalLayout
+    content: [{type: Badge, text: A}, {type: Badge, text: B}, {type: Badge, text: C}]
+  - {type: Text, text: "spacing: false", container: h3}
+  - type: HorizontalLayout
+    spacing: false
+    content: [{type: Badge, text: A}, {type: Badge, text: B}, {type: Badge, text: C}]
+  - {type: Text, text: "spacingVariant xs / s / m / l / xl", container: h3}
+  - {type: HorizontalLayout, spacingVariant: xs, content: [{type: Badge, text: xs}, {type: Badge, text: xs}, {type: Badge, text: xs}]}
+  - {type: HorizontalLayout, spacingVariant: s, content: [{type: Badge, text: s}, {type: Badge, text: s}, {type: Badge, text: s}]}
+  - {type: HorizontalLayout, spacingVariant: m, content: [{type: Badge, text: m}, {type: Badge, text: m}, {type: Badge, text: m}]}
+  - {type: HorizontalLayout, spacingVariant: l, content: [{type: Badge, text: l}, {type: Badge, text: l}, {type: Badge, text: l}]}
+  - {type: HorizontalLayout, spacingVariant: xl, content: [{type: Badge, text: xl}, {type: Badge, text: xl}, {type: Badge, text: xl}]}
+  - {type: Text, text: "padding + margin (bordered)", container: h3}
+  - {type: HorizontalLayout, padding: true, style: "border: 1px solid #888;", content: [{type: Text, text: padding}, {type: Text, text: "true"}]}
+  - {type: HorizontalLayout, margin: true, style: "border: 1px solid #888;", content: [{type: Text, text: margin}, {type: Text, text: "true"}]}
+  - {type: Text, text: "verticalAlignment START / CENTER / END / BASELINE (tall first child)", container: h3}
+  - type: HorizontalLayout
+    verticalAlignment: START
+    style: "border: 1px solid #ccc;"
+    content: [{type: Text, text: Tall, container: h1}, {type: Text, text: START}]
+  - type: HorizontalLayout
+    verticalAlignment: CENTER
+    style: "border: 1px solid #ccc;"
+    content: [{type: Text, text: Tall, container: h1}, {type: Text, text: CENTER}]
+  - type: HorizontalLayout
+    verticalAlignment: END
+    style: "border: 1px solid #ccc;"
+    content: [{type: Text, text: Tall, container: h1}, {type: Text, text: END}]
+  - type: HorizontalLayout
+    verticalAlignment: BASELINE
+    style: "border: 1px solid #ccc;"
+    content: [{type: Text, text: Tall, container: h1}, {type: Text, text: BASELINE}]
+  - {type: Text, text: "justification START / CENTER / END / BETWEEN / AROUND / EVENLY (fullWidth)", container: h3}
+  - {type: HorizontalLayout, fullWidth: true, justification: START, style: "border: 1px solid #ccc;", content: [{type: Badge, text: START}, {type: Badge, text: "2"}, {type: Badge, text: "3"}]}
+  - {type: HorizontalLayout, fullWidth: true, justification: CENTER, style: "border: 1px solid #ccc;", content: [{type: Badge, text: CENTER}, {type: Badge, text: "2"}, {type: Badge, text: "3"}]}
+  - {type: HorizontalLayout, fullWidth: true, justification: END, style: "border: 1px solid #ccc;", content: [{type: Badge, text: END}, {type: Badge, text: "2"}, {type: Badge, text: "3"}]}
+  - {type: HorizontalLayout, fullWidth: true, justification: BETWEEN, style: "border: 1px solid #ccc;", content: [{type: Badge, text: BETWEEN}, {type: Badge, text: "2"}, {type: Badge, text: "3"}]}
+  - {type: HorizontalLayout, fullWidth: true, justification: AROUND, style: "border: 1px solid #ccc;", content: [{type: Badge, text: AROUND}, {type: Badge, text: "2"}, {type: Badge, text: "3"}]}
+  - {type: HorizontalLayout, fullWidth: true, justification: EVENLY, style: "border: 1px solid #ccc;", content: [{type: Badge, text: EVENLY}, {type: Badge, text: "2"}, {type: Badge, text: "3"}]}
+  - {type: Text, text: "flexGrows [2, 1, 1] (fullWidth)", container: h3}
+  - type: HorizontalLayout
+    fullWidth: true
+    flexGrows: [2, 1, 1]
+    content:
+      - {type: Text, text: "grow 2", style: "background: #dde7f5; padding: 0.25rem;"}
+      - {type: Text, text: "grow 1", style: "background: #e5f5dd; padding: 0.25rem;"}
+      - {type: Text, text: "grow 1", style: "background: #f5e5dd; padding: 0.25rem;"}
+  - {type: Text, text: "wrap: true with 30 items", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Badge, text: Item 01}
+      - {type: Badge, text: Item 02}
+      - {type: Badge, text: Item 03}
+      - {type: Badge, text: Item 04}
+      - {type: Badge, text: Item 05}
+      - {type: Badge, text: Item 06}
+      - {type: Badge, text: Item 07}
+      - {type: Badge, text: Item 08}
+      - {type: Badge, text: Item 09}
+      - {type: Badge, text: Item 10}
+      - {type: Badge, text: Item 11}
+      - {type: Badge, text: Item 12}
+      - {type: Badge, text: Item 13}
+      - {type: Badge, text: Item 14}
+      - {type: Badge, text: Item 15}
+      - {type: Badge, text: Item 16}
+      - {type: Badge, text: Item 17}
+      - {type: Badge, text: Item 18}
+      - {type: Badge, text: Item 19}
+      - {type: Badge, text: Item 20}
+      - {type: Badge, text: Item 21}
+      - {type: Badge, text: Item 22}
+      - {type: Badge, text: Item 23}
+      - {type: Badge, text: Item 24}
+      - {type: Badge, text: Item 25}
+      - {type: Badge, text: Item 26}
+      - {type: Badge, text: Item 27}
+      - {type: Badge, text: Item 28}
+      - {type: Badge, text: Item 29}
+      - {type: Badge, text: Item 30}
+  - {type: Text, text: "wrap: false with 12 items (overflow case)", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Badge, text: Unwrapped 01}
+      - {type: Badge, text: Unwrapped 02}
+      - {type: Badge, text: Unwrapped 03}
+      - {type: Badge, text: Unwrapped 04}
+      - {type: Badge, text: Unwrapped 05}
+      - {type: Badge, text: Unwrapped 06}
+      - {type: Badge, text: Unwrapped 07}
+      - {type: Badge, text: Unwrapped 08}
+      - {type: Badge, text: Unwrapped 09}
+      - {type: Badge, text: Unwrapped 10}
+      - {type: Badge, text: Unwrapped 11}
+      - {type: Badge, text: Unwrapped 12}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: HorizontalLayout, content: [], style: "border: 1px dashed #ccc; min-height: 1rem;"}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {type: Text, text: "A deliberately long sentence sharing a row with other children, which has to wrap rather than push them off screen."}
+  - type: HorizontalLayout
+    content:
+      - {type: Text, text: "مرحبا بالعالم"}
+      - {type: Text, text: "هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}
+      - {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}

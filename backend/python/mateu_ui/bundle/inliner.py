@@ -17,6 +17,7 @@ from typing import Any
 
 import yaml
 
+from mateu_ui.core.yaml_text import safe_load as _yaml_safe_load
 from mateu_ui.core.partial_registry import (
     PartialRegistry,
     guarded_by_access_keys,
@@ -128,7 +129,7 @@ class DefinitionInliner:
 
     def _partial(self, ref: str, relative: str) -> Any:
         try:
-            return yaml.safe_load((self._dir / relative).read_text())
+            return _yaml_safe_load((self._dir / relative).read_text())
         except Exception as e:  # noqa: BLE001 - an unreadable partial stays a reference
             log.warning("bundle: could not read partial '%s': %s", ref, e)
             return None
@@ -139,7 +140,7 @@ class DefinitionInliner:
             file = self._dir / COMPONENTS
             if file.is_file():
                 try:
-                    root = yaml.safe_load(file.read_text())
+                    root = _yaml_safe_load(file.read_text())
                     entries = root.get("components") if isinstance(root, dict) else root
                     for entry in entries or []:
                         if isinstance(entry, dict) and entry.get("name") and isinstance(entry.get("component"), dict):

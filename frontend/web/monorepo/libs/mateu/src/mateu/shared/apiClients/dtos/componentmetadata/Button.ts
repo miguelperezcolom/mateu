@@ -17,6 +17,8 @@ export default interface Button extends ComponentMetadata {
     color: ButtonColor
     buttonStyle: ButtonStyle
     size: ButtonSize
+    /** A semantic colour (wire ButtonVariantDto): danger, warning or error. */
+    variant?: 'danger' | 'warning' | 'error'
     parameters: Record<string, unknown>
     separatorBefore: boolean
     children: Button[]

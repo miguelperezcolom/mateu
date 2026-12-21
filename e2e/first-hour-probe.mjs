@@ -23,10 +23,14 @@ const { values: a } = parseArgs({
         crud: { type: 'boolean', default: false },
         shot: { type: 'string' },
         timeout: { type: 'string', default: '30000' },
+        // What the home page is: `products` (the default sample: a call to action, "Browse products")
+        // or `hello` (the Quarkus starter, the quarkus.io blog sample: it opens on Hello — a Name
+        // field and a Greet button — and has no call to action).
+        home: { type: 'string', default: 'products' },
     },
 })
 if (!a.url) {
-    console.error('Usage: node first-hour-probe.mjs --url <app url> [--crud] [--shot <png>]')
+    console.error('Usage: node first-hour-probe.mjs --url <app url> [--crud] [--home products|hello] [--shot <png>]')
     process.exit(2)
 }
 const T = Number(a.timeout)
@@ -79,22 +83,32 @@ const noErrors = (where) => {
     if (pageErrors.length) throw new Error(`page error ${where}: ${pageErrors.join(' | ')}`)
 }
 
+const HELLO_HOME = a.home === 'hello'
+if (!['products', 'hello'].includes(a.home)) { console.error(`--home: products or hello, not ${a.home}`); process.exit(2) }
+const homeRendered = () => HELLO_HOME
+    ? visible(page.getByRole('button', { name: 'Greet', exact: true })).waitFor()
+    : visible(page.getByText('Browse products', { exact: true })).waitFor()
+
 await step('the page loads and the home page renders', async () => {
     const res = await page.goto(a.url)
     if (!res || !res.ok()) throw new Error(`GET ${a.url} answered ${res?.status()}`)
-    await visible(page.getByText('Browse products', { exact: true })).waitFor()
+    await homeRendered()
     noErrors('on the home page')
 })
 
-await step('the home call to action opens the products listing', async () => {
-    await visible(page.getByText('Browse products', { exact: true })).click()
-    await visible(page.getByText(SAMPLE_ROW, { exact: true })).waitFor()
-    noErrors('on the products listing')
-})
+if (HELLO_HOME) {
+    console.log('SKIP  the home call to action opens the products listing (this home, Hello, has none)')
+} else {
+    await step('the home call to action opens the products listing', async () => {
+        await visible(page.getByText('Browse products', { exact: true })).click()
+        await visible(page.getByText(SAMPLE_ROW, { exact: true })).waitFor()
+        noErrors('on the products listing')
+    })
+}
 
 await step('the Products menu entry opens the listing too', async () => {
     await page.goto(a.url)
-    await visible(page.getByText('Browse products', { exact: true })).waitFor()
+    await homeRendered()
     await menuEntry('Products').click()
     await visible(page.getByText(SAMPLE_ROW, { exact: true })).waitFor()
     noErrors('after the menu navigation')

@@ -225,7 +225,7 @@ class CrudMapperMixin(MixinBase):
                 filters=self.crud_filters(element),
                 crudl_type="cards" if hero is not None else "table",
                 group_by=self.group_by_of(element),
-                **listing_shape(element),
+                **self.caller_shape(element),
                 group_actions=self.group_action_buttons(cls),
                 row_status_field=self.row_status_field_of(element),
                 drag_type=self.drag_type_of(cls),
@@ -396,14 +396,29 @@ class CrudMapperMixin(MixinBase):
             if self.visible(f) and not f.has(HiddenInList)
         ]
 
-    @staticmethod
-    def group_by_of(row_type) -> str | None:
+    def group_by_of(self, row_type) -> str | None:
         """The GroupBy() column of a row class (camelCase field id); one per row class — first
-        declared wins. None when the class declares none (mirrors Java's ListingSummarySpec)."""
+        declared wins. None when the class declares none (mirrors Java's ListingSummarySpec) — and
+        when the caller may not read it: a listing is not grouped by a column that is not theirs,
+        and its metadata does not name it."""
         for f in view_fields(row_type):
             if f.has(GroupBy):
-                return camel_case(f.name)
+                return camel_case(f.name) if self._permitted(f) else None
         return None
+
+    def caller_shape(self, row_type) -> dict:
+        """:func:`listing_shape` for THIS caller: no group display nor parent columns of a group
+        column they may not read."""
+        out = listing_shape(row_type)
+        if row_type is not None and ("group_display" in out or "group_columns" in out):
+            grouped = next((f for f in view_fields(row_type) if f.has(GroupBy)), None)
+            hidden = {camel_case(f.name) for f in view_fields(row_type) if not self._permitted(f)}
+            if grouped is not None and not self._permitted(grouped):
+                out.pop("group_display", None)
+                out.pop("group_columns", None)
+            elif "group_columns" in out:
+                out["group_columns"] = [c for c in out["group_columns"] if c not in hidden]
+        return out
 
     @staticmethod
     def editor_type_of(f) -> str:
@@ -607,7 +622,7 @@ class CrudMapperMixin(MixinBase):
                          filters=listing_filters,
                          grid_layout=cls().grid_layout(),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
-                         **listing_shape(row_type),
+                         **self.caller_shape(row_type),
                          group_actions=self.group_action_buttons(cls),
                          row_status_field=(self.row_status_field_of(row_type)
                                            if row_type is not None else None),

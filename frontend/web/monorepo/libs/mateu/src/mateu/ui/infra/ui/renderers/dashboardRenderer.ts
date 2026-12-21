@@ -4,6 +4,7 @@ import DashboardPanel from "@mateu/shared/apiClients/dtos/componentmetadata/Dash
 import DashboardLayout from "@mateu/shared/apiClients/dtos/componentmetadata/DashboardLayout";
 import { html, LitElement, nothing } from "lit";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
+import { dashboardDefaultLayout } from "@infra/ui/renderers/dashboardDefaultLayout.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { interpolateFields } from "@infra/ui/interpolation.ts";
@@ -56,6 +57,13 @@ export const metricCardAccessibleText = (metadata: MetricCard): string => {
         .join(', ')
 }
 
+/** A long figure steps down in size, so the tile shows all of it (it used to run over its neighbour). */
+const valueSize = (value: unknown): string => {
+    const length = String(value ?? '').length
+    if (length > 16) return 'var(--lumo-font-size-xl, 1.375rem)'
+    return length > 10 ? 'var(--lumo-font-size-xxl, 1.75rem)' : 'var(--lumo-font-size-xxxl, 2rem)'
+}
+
 export const renderMetricCard = (component: ClientSideComponent, state?: ComponentState, data?: ComponentData) => {
     const metadata = interpolateFields(component.metadata as MetricCard,
         ['title', 'value', 'unit', 'timeframe', 'trendLabel', 'description'], state, data)
@@ -63,7 +71,7 @@ export const renderMetricCard = (component: ClientSideComponent, state?: Compone
     const timeframe = present(metadata.timeframe) ? metadata.timeframe.trim() : undefined
     return html`
         <div class="mateu-metric-card ${component.cssClasses??''}"
-             style="${cardSurface} display: flex; flex-direction: column; gap: .25rem; min-width: 11rem; flex: 1; ${clickable?'cursor: pointer;':''} ${component.style??''}"
+             style="${cardSurface} display: flex; flex-direction: column; gap: .25rem; max-width: 100%; flex: 1 0 11rem; ${clickable?'cursor: pointer;':''} ${component.style??''}"
              slot="${component.slot??nothing}"
              role="${clickable?'button':'group'}"
              aria-label="${metricCardAccessibleText(metadata)}"
@@ -74,7 +82,7 @@ export const renderMetricCard = (component: ClientSideComponent, state?: Compone
                 ${metadata.icon?icon(metadata.icon, 'color: var(--lumo-tertiary-text-color, #999); width: 1.1em; height: 1.1em;'):nothing}
             </div>
             <div style="display: flex; align-items: baseline; gap: .35rem;">
-                <span style="font-size: var(--lumo-font-size-xxxl, 2rem); font-weight: 600; line-height: 1.1;">${metadata.value}</span>
+                <span class="mateu-metric-value" style="font-size: ${valueSize(metadata.value)}; font-weight: 600; line-height: 1.1; min-width: 0; overflow-wrap: break-word;">${metadata.value}</span>
                 ${metadata.unit?html`<span style="font-size: var(--lumo-font-size-m, 1rem); color: var(--lumo-secondary-text-color, #666);">${metadata.unit}</span>`:nothing}
             </div>
             ${timeframe?html`<span class="mateu-metric-timeframe" style="font-size: var(--lumo-font-size-xs, .8rem); color: var(--lumo-secondary-text-color, #666);">${timeframe}</span>`:nothing}
@@ -133,15 +141,17 @@ export const renderDashboardPanel = (container: LitElement, component: ClientSid
 
 export const renderDashboardLayout = (container: LitElement, component: ClientSideComponent, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData) => {
     const metadata = component.metadata as DashboardLayout
-    const columns = metadata.columns && metadata.columns > 0
+    const declared = !!metadata.columns && metadata.columns > 0
+    const layout = declared ? undefined : dashboardDefaultLayout(component.children)
+    const columns = declared
         ? `repeat(${metadata.columns}, minmax(0, 1fr))`
-        : 'repeat(auto-fit, minmax(20rem, 1fr))'
+        : layout?.columns ?? 'repeat(auto-fit, minmax(min(100%, 20rem), 1fr))'
     return html`
         <div class="mateu-dashboard ${component.cssClasses??''}"
              style="display: grid; grid-template-columns: ${columns}; gap: var(--lumo-space-m, 1rem); align-items: stretch; ${component.style??''}"
              slot="${component.slot??nothing}"
         >
-            ${component.children?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData))}
+            ${(layout?.children ?? component.children)?.map(child => renderComponent(container, child, baseUrl, state, data, appState, appData))}
         </div>
     `
 }

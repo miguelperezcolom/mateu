@@ -1,4 +1,4 @@
-import { getAuthToken, setAuthToken } from '@infra/http/authToken.ts'
+import { getAuthToken, setAuthToken, setTabsShareIdentity } from '@infra/http/authToken.ts'
 import { clearStructureCache } from '@infra/routeStructureCache.ts'
 import type { SessionExpiredContext } from '@infra/http/sessionGuard.ts'
 import { resolveSafeUrl } from '@infra/ui/safeNavigate.ts'
@@ -12,8 +12,10 @@ import {
     pkceChallenge, randomToken, refreshDelay, refreshTokens, tokenFresh, withoutCallbackParams,
 } from './oidc.ts'
 import {
-    oidcRedirectUri, redirectProviderUrl, SignInConfig, SignInProvider, signInPlan, signInRequiredAtBoot,
+    bffEndpoint, bffLoginUrl, oidcRedirectUri, redirectProviderUrl, SignInConfig, SignInProvider, signInPlan,
+    signInRequiredAtBoot,
 } from './signInConfig.ts'
+import { jwtExpiresAt } from '@infra/http/tokenCookie.ts'
 
 /**
  * The built-in sign-in, loaded only when the page declares providers (signIn.ts imports it on
@@ -25,6 +27,12 @@ import {
  *  - a 401 nobody else handled: refresh (oidc) and retry; else sign in again;
  *  - the access token is refreshed a minute before it expires;
  *  - sign-out: end_session at the IdP (oidc) or the framework's `logoutUrl` (redirect).
+ *
+ * A `bff` provider: the server is the OIDC client. Login sends the browser to the server's login
+ * url (it comes back to `returnTo` with an HttpOnly, SameSite=Strict session cookie scoped to
+ * `…/mateu/auth/bff`); the access token is obtained with `POST …/refresh` (credentials included,
+ * `X-Mateu-Bff: 1`) at boot, a minute before it expires and after a 401, and is kept in memory
+ * only; sign-out is `POST …/logout`, then the IdP's end-session url the server returns.
  */
 
 /** The page's side effects, swappable in tests. */
@@ -106,7 +114,7 @@ const scheduleRefresh = (config: SignInConfig) => {
     if (refreshTimer) clearTimeout(refreshTimer)
     refreshTimer = undefined
     const session = readAuthSession()
-    if (session?.kind !== 'oidc' || !session.refreshToken) return
+    if (!(session?.kind === 'bff' || (session?.kind === 'oidc' && session.refreshToken))) return
     const delay = refreshDelay(session.expiresAt, e().now())
     if (delay === undefined) return
     refreshTimer = setTimeout(() => { void refresh(config).catch(() => undefined) }, delay)
@@ -124,11 +132,66 @@ const store = (provider: SignInProvider, tokens: { accessToken: string, refreshT
 
 let refreshing: Promise<boolean> | undefined
 
+/** The BFF answer to `POST …/refresh`. */
+interface BffTokens {
+    accessToken?: string
+    expiresIn?: number
+    provider?: string
+}
+
+/** The BFF session error the server's callback puts on the url it comes back to. */
+export const BFF_ERROR_PARAM = 'mateu_auth_error'
+
+const bffProviders = (config: SignInConfig) => config.providers.filter((p) => p.type === 'bff')
+
+/**
+ * Asks the server for an access token with the HttpOnly session cookie. True when one is stored
+ * (in memory). Any bff provider's endpoint will do: one session cookie, the answer names the provider.
+ */
+const bffRefresh = async (config: SignInConfig): Promise<boolean> => {
+    const session = readAuthSession()
+    const candidates = bffProviders(config)
+    const provider = providerOf(config, session?.providerId)?.type === 'bff' ? providerOf(config, session?.providerId)! : candidates[0]
+    if (!provider) return false
+    const url = bffEndpoint(provider, 'refresh', e().href())
+    if (!url) return false
+    try {
+        const response = await e().fetch(url, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-Mateu-Bff': '1', 'Accept': 'application/json' },
+        })
+        if (!response.ok) {
+            if (session?.kind === 'bff') writeAuthSession(null)
+            setTabsShareIdentity(undefined)
+            return false
+        }
+        const tokens = await response.json() as BffTokens
+        if (!tokens.accessToken) return false
+        const expiresAt = typeof tokens.expiresIn === 'number' ? e().now() + tokens.expiresIn * 1000 : undefined
+        const signedWith = providerOf(config, tokens.provider)?.type === 'bff' ? tokens.provider! : provider.id
+        setAuthToken(tokens.accessToken, { expiresAt })
+        writeAuthSession({ providerId: signedWith, kind: 'bff', expiresAt })
+        // one HttpOnly session for the origin: the tabs act as one user
+        setTabsShareIdentity(true)
+        return true
+    } catch (error) {
+        // eslint-disable-next-line no-console
+        console.warn('mateu: the bff session could not be refreshed', error)
+        return false
+    }
+}
+
 /** Renews the access token with the refresh token. One at a time; true when a new token is stored. */
 export const refresh = (config: SignInConfig): Promise<boolean> => {
     if (refreshing) return refreshing
     refreshing = (async () => {
         const session = readAuthSession()
+        if (session?.kind === 'bff' || (!session && bffProviders(config).length > 0)) {
+            const renewed = await bffRefresh(config)
+            if (renewed) scheduleRefresh(config)
+            return renewed
+        }
         const provider = providerOf(config, session?.providerId)
         if (session?.kind !== 'oidc' || !session.refreshToken || !provider?.issuer || !provider.clientId) return false
         try {
@@ -150,6 +213,13 @@ export const refresh = (config: SignInConfig): Promise<boolean> => {
 
 /** Sends the browser to a provider. Resolves false when it could not (then the chooser says so). */
 export const startSignIn = async (provider: SignInProvider, baseUrl: string, returnTo = e().href()): Promise<boolean> => {
+    if (provider.type === 'bff') {
+        const target = bffLoginUrl(provider, returnTo)
+        if (!target) return false
+        clearStructureCache()
+        writeAuthSession({ providerId: provider.id, kind: 'bff' })
+        return go(target)
+    }
     if (provider.type === 'redirect') {
         const target = redirectProviderUrl(provider, returnTo)
         if (!target) return false
@@ -186,7 +256,18 @@ export type CallbackOutcome = 'none' | 'signed-in' | 'failed'
  * sign-in's). Someone else's `code`/`state` (an app route that uses them) is left alone.
  */
 export const completeCallback = async (config: SignInConfig): Promise<CallbackOutcome> => {
-    const params = callbackParamsOf(new URL(e().href()).search)
+    const here = new URL(e().href())
+    const bffError = here.searchParams.get(BFF_ERROR_PARAM)
+    if (bffError !== null && bffProviders(config).length > 0) {
+        // the server's callback came back with an error (the IdP refused, the code was not redeemed)
+        // eslint-disable-next-line no-console
+        console.warn('mateu: sign-in failed', bffError)
+        here.searchParams.delete(BFF_ERROR_PARAM)
+        e().replaceUrl(here.href)
+        writeAuthSession(null)
+        return 'failed'
+    }
+    const params = callbackParamsOf(here.search)
     if (!params) return 'none'
     const pending = readPendingSignIn(e().now())
     if (!pending || pending.state !== params.state) return 'none'
@@ -223,7 +304,20 @@ export const completeCallback = async (config: SignInConfig): Promise<CallbackOu
 const usableSession = async (config: SignInConfig): Promise<boolean> => {
     const session: AuthSession | null = readAuthSession()
     if (session?.kind === 'redirect') return true
-    if (!getAuthToken()) return false
+    // a bff session is an HttpOnly cookie: ask the server for a token (every load starts with none)
+    if (bffProviders(config).length > 0 && (session?.kind === 'bff' || !getAuthToken())) {
+        if (await refresh(config)) return true
+        if (session?.kind === 'bff' || !getAuthToken()) return false
+    }
+    const token = getAuthToken()
+    if (!token) return false
+    // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a
+    // session — unless it is a JWT that has already expired: then loginOnStart signs in again
+    const leftExpiresAt = session ? undefined : jwtExpiresAt(token)
+    if (leftExpiresAt !== undefined && leftExpiresAt <= e().now()) {
+        setAuthToken(null)
+        return false
+    }
     if (session?.kind === 'oidc' && !tokenFresh(session.expiresAt, e().now())) {
         if (await refresh(config)) return true
         setAuthToken(null)
@@ -303,6 +397,19 @@ export const signOut = async (config: SignInConfig, baseUrl: string): Promise<vo
     clearStructureCache()
     const home = oidcRedirectUri(baseUrl, e().href())
     const provider = providerOf(config, session?.providerId)
+    setTabsShareIdentity(undefined)
+    if (session?.kind === 'bff' && provider) {
+        const url = bffEndpoint(provider, 'logout', e().href())
+        if (url) {
+            try {
+                const response = await e().fetch(url, {
+                    method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', 'Accept': 'application/json' },
+                })
+                const answer = response.ok ? await response.json() as { endSessionUrl?: string } : {}
+                if (answer.endSessionUrl && go(answer.endSessionUrl)) return
+            } catch { /* the cookie may stay until it expires: leave anyway */ }
+        }
+    }
     if (session?.kind === 'oidc' && provider?.issuer && provider.clientId) {
         try {
             const discovery = await discover(provider.issuer)

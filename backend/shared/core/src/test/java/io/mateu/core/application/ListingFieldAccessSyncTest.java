@@ -105,6 +105,11 @@ class ListingFieldAccessSyncTest {
   @Title("Emps")
   public static class EmpsCrud extends AutoCrud<Emp> {
     @Override
+    public boolean csvExportable() {
+      return true;
+    }
+
+    @Override
     public CrudStore<Emp> store() {
       return new CrudStore<>() {
         @Override

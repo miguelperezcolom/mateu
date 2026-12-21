@@ -93,27 +93,52 @@ object Expressions {
     fun interpolateUrl(template: String?, ctx: Map<String, Any?>): String {
         if (template == null || !template.contains("\${")) return template ?: ""
         val origin = originEnd(template)
+        // the url as written so far, placeholders substituted: what tells the authority is still open
+        val resolved = StringBuilder()
+        var last = 0
         return Regex("\\$\\{([^}]+)}").replace(template) { m ->
-            val expr = m.groupValues[1]
-            val value = try {
-                // a list is `a,b`, as JavaScript's String() prints it (and every other leg sends it)
-                jsText(evaluate(expr.trim(), ctx))
-            } catch (e: Exception) {
-                ""
+            resolved.append(template, last, m.range.first)
+            last = m.range.last + 1
+            val replacement = replacementAt(template, m, origin, resolved, ctx)
+            resolved.append(replacement)
+            replacement
+        }
+    }
+
+    private fun replacementAt(
+        template: String, m: MatchResult, origin: Int, resolved: CharSequence, ctx: Map<String, Any?>,
+    ): String {
+        val expr = m.groupValues[1]
+        val value = try {
+            // a list is `a,b`, as JavaScript's String() prints it (and every other leg sends it)
+            jsText(evaluate(expr.trim(), ctx))
+        } catch (e: Exception) {
+            ""
+        }
+        return if (m.range.first < origin) {
+            require(!Regex("^\\s*state\\b").containsMatchIn(expr)) {
+                "A client state value cannot choose the origin of a URL: $template"
             }
-            if (m.range.first < origin) {
-                require(!Regex("^\\s*state\\b").containsMatchIn(expr)) {
+            value
+        } else {
+            val before = template.substring(0, m.range.first).replace(Regex("\\$\\{[^}]*}"), "")
+            if (!before.contains('?') && !before.contains('#')) {
+                // a configured base that names a host and no path (`${appState.api}${state.x}`): what
+                // follows it without a `/` is still the authority, and path encoding keeps
+                // `.evil.example` whole — the client value would pick the host
+                require(!(authorityOpen(resolved) && Regex("^\\s*(state|route)\\b").containsMatchIn(expr))) {
                     "A client state value cannot choose the origin of a URL: $template"
                 }
-                value
-            } else {
-                val before = template.substring(0, m.range.first).replace(Regex("\\$\\{[^}]*}"), "")
-                if (!before.contains('?') && !before.contains('#')) {
-                    require(value != "." && value != "..") { "A dot segment is not a valid path value: $value" }
-                }
-                urlEncode(value)
+                require(value != "." && value != "..") { "A dot segment is not a valid path value: $value" }
             }
+            urlEncode(value)
         }
+    }
+
+    /** Whether the url written so far is absolute and still inside its authority: no `/ ? #` after `://`. */
+    private fun authorityOpen(resolved: CharSequence): Boolean {
+        val scheme = resolved.indexOf("://")
+        return scheme >= 0 && resolved.substring(scheme + 3).none { it == '/' || it == '?' || it == '#' }
     }
 
     /** All but the RFC 3986 unreserved characters percent-encoded (UTF-8, upper-case hex). */

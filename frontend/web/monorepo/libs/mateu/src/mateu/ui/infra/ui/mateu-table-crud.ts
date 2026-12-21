@@ -5,7 +5,7 @@ import "@infra/ui/mateu-bulk-bar.ts";
 import { byLine, isMultiLine, linePairTitle, rowLines, splitLines } from './listingLines'
 import { stampButton } from "@infra/ui/renderers/nodeIdStamp.ts";
 import {customElement, property, state} from "lit/decorators.js";
-import { emptyStateTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
+import { emptyStateTemplate, noMatchesTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
 import "@infra/ui/mateu-skeleton.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import {css, html, LitElement, nothing, PropertyValues, TemplateResult} from "lit";
@@ -67,7 +67,9 @@ import { isListingOwnLoad } from '@infra/http/localRequests.ts';
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { showsPreSearch } from '@infra/ui/listingPreSearch.ts'
 import { defaultPageSize, effectivePageSize, pageSizeOptions, pageSizeUrlParam } from '@infra/ui/listingControls.ts'
+import { conditionKeysOf, hasConditions, type ConditionFilter } from '@infra/ui/listingConditions.ts'
 import { listingEmptyMessage } from '@infra/ui/listingEmptyMessage.ts'
+import { sharesThePageWithAnotherListing } from '@infra/ui/listingUrlScope.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 import { renderComponent } from '@infra/ui/renderers/renderComponent.ts'
 import { keyed } from 'lit/directives/keyed.js'
@@ -663,6 +665,31 @@ export class MateuTableCrud extends LitElement {
 
     search = (e?: Event) => this._runSearch(e)
 
+    private get conditionFilters(): ConditionFilter[] | undefined {
+        return ((this.component as ClientSideComponent | undefined)?.metadata as Crud | undefined)?.filters as ConditionFilter[] | undefined
+    }
+
+    /**
+     * Clears the search and every filter the user set, then searches again — defined only while there
+     * is something to clear, so an empty listing that has it is a search with no hits and one that
+     * has not is an empty store.
+     */
+    get clearConditions(): (() => void) | undefined {
+        return !this.awaitingFirstSearch && hasConditions(this.conditionFilters, this.state) ? this._clearConditions : undefined
+    }
+
+    private _clearConditions = () => {
+        const fieldIds = conditionKeysOf(this.conditionFilters)
+        this.state = { ...this.state, ...Object.fromEntries(fieldIds.map(id => [id, undefined])) }
+        // the enclosing component keeps its own copy of the conditions, unless two listings share it
+        if (!sharesThePageWithAnotherListing(this)) {
+            this.dispatchEvent(new CustomEvent('filter-reset-requested', { detail: { fieldIds }, bubbles: true, composed: true }))
+        }
+        this._runSearch()
+        // the button that had the focus is gone with the empty state
+        this.focusRows()
+    }
+
     /** The filter bar's search (Enter, a chip, Apply, a toggle): page 0, the URL, the rows. */
     private _runSearch(e?: Event) {
         this.beginLoading()
@@ -957,6 +984,8 @@ export class MateuTableCrud extends LitElement {
      *   through `${state.…}` interpolation, and the total it reports is what the pager needs, since
      *   a page of rows cannot say how many rows matched.
      */
+    private _restFetchTurn = 0
+
     private _fetchRowsFromRest = (metadata: Crud, callback: (() => void) | undefined) => {
         // The visible columns, plus whatever the rowRoute needs to identify the record — an id
         // column nobody wants to see is still the thing a detail route is addressed by — and the
@@ -1023,8 +1052,14 @@ export class MateuTableCrud extends LitElement {
                 ? fetchExternalPage(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
                 : fetchExternalRows(src, columnIds, templateResolver(this.state, this.data), fetch, childrenId)
                     .then((rows) => ({ rows, total: null }))
+        // The latest fetch is the only one wanted: a slower answer to an EARLIER search (the
+        // broader "ma" answering after "madrid") used to replace the rows of the one the search
+        // box still describes. An infinite listing's page fetches (a callback each) are all wanted.
+        const turn = ++this._restFetchTurn
+        const supersededFetch = () => !callback && turn !== this._restFetchTurn
         pagePromise
             .then(({ rows: fetched, total }) => {
+                if (supersededFetch()) return
                 // A grid tells its rows apart by `_rowNumber` — the identity the SERVER stamps on the
                 // rows it produces. Rows fetched from an external endpoint never had one, so every
                 // row's id was `undefined`, the grid read them all as the SAME row, and selecting one
@@ -1060,6 +1095,8 @@ export class MateuTableCrud extends LitElement {
             })
             .catch((e) => {
                 console.warn('mateu: external rows fetch failed', e)
+                // (the failure of a search the user has already replaced is not news)
+                if (supersededFetch()) return
                 // The user is told — a 404/401 on the FIRST load left an empty grid and nothing
                 // else, indistinguishable from a listing with no rows. What the service said wins.
                 showToast({ text: restFailureText(e), variant: 'error', position: 'bottomEnd', duration: restFailureDuration(e) }, this)
@@ -1679,6 +1716,8 @@ export class MateuTableCrud extends LitElement {
         const emptyMsg = this.awaitingFirstSearch
             ? chromeText('searchToStart')
             : listingEmptyMessage(this.data, this.state, this.id, this.component?.id)
+        const clearConditions = this.clearConditions
+        const emptyBlock = () => clearConditions ? noMatchesTemplate(emptyMsg, clearConditions) : emptyStateTemplate(emptyMsg)
 
         const formatListValue = (col: GridColumn, item: any) => {
             const val = item[col.id]
@@ -1808,7 +1847,7 @@ export class MateuTableCrud extends LitElement {
 
             return html`
                 <div class="m-listbox" style="width: 100%;">
-                    ${rows.length === 0 ? html`<div class="m-item" disabled>${emptyStateTemplate(emptyMsg)}</div>` : nothing}
+                    ${rows.length === 0 ? html`<div class="m-item" disabled>${emptyBlock()}</div>` : nothing}
                     ${rows.map(item => html`
                         <div role="button" tabindex="0" class="m-item"
                             data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
@@ -1914,7 +1953,7 @@ export class MateuTableCrud extends LitElement {
 
             return html`
                 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--lumo-space-m); padding: var(--lumo-space-s) 0;">
-                    ${rows.length === 0 ? html`<div style="grid-column: 1 / -1;">${emptyStateTemplate(emptyMsg)}</div>` : nothing}
+                    ${rows.length === 0 ? html`<div style="grid-column: 1 / -1;">${emptyBlock()}</div>` : nothing}
                     ${rows.map(item => html`
                         <div role="button" tabindex="0" class="crud-card"
                             data-mateu-row-id="${idField && item[idField] != null ? String(item[idField]) : nothing}"
@@ -1959,7 +1998,7 @@ export class MateuTableCrud extends LitElement {
                 <div class="m-master-detail" style="display: flex; flex-wrap: wrap; height: 100%; min-height: 400px; gap: 0;">
                     <div style="flex: 1 0 260px; max-width: 100%; border-right: 1px solid var(--lumo-contrast-20pct); overflow-y: auto;">
                         <div class="m-listbox" style="width: 100%;">
-                            ${rows.length === 0 ? html`<div class="m-item" disabled>${emptyStateTemplate(emptyMsg)}</div>` : nothing}
+                            ${rows.length === 0 ? html`<div class="m-item" disabled>${emptyBlock()}</div>` : nothing}
                             ${rows.map(item => html`
                                 <div role="button" tabindex="0" class="m-item"
                                     ?selected="${this.selectedItem === item}"
@@ -2072,7 +2111,7 @@ export class MateuTableCrud extends LitElement {
                         ${viewCell ? html`<th role="columnheader"></th>` : nothing}
                     </tr></thead>` : nothing}
                     <tbody>
-                        ${nodes.length === 0 ? html`<tr><td colspan="99" style="padding: 1.5rem; text-align: center; color: var(--lumo-secondary-text-color, #888);">${emptyStateTemplate(emptyMsg)}</td></tr>` : nothing}
+                        ${nodes.length === 0 ? html`<tr><td colspan="99" style="padding: 1.5rem; text-align: center; color: var(--lumo-secondary-text-color, #888);">${emptyBlock()}</td></tr>` : nothing}
                         ${nodes.map(renderTreeRow)}
                     </tbody>
                 </table>`

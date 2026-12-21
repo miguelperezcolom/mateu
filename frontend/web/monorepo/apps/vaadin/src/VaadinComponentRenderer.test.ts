@@ -71,6 +71,18 @@ describe('Button', () => {
         expect(actions).toEqual([{ actionId: 'save', parameters: { x: 1 } }])
     })
 
+    it('variant danger/error → Lumo error, warning → warning; tertiaryInline → tertiary-inline', () => {
+        const themeOf = (metadata: Record<string, unknown>) =>
+            paint(client('Button', { label: 'Go', actionId: 'go', ...metadata })).out.querySelector('vaadin-button')!.getAttribute('theme')!.trim().split(/\s+/)
+        expect(themeOf({ variant: 'danger' })).toEqual(['error'])
+        expect(themeOf({ variant: 'error' })).toEqual(['error'])
+        expect(themeOf({ variant: 'warning' })).toEqual(['warning'])
+        expect(themeOf({ variant: 'danger', buttonStyle: 'primary' })).toEqual(['primary', 'error'])
+        // a colour that already says it is not repeated
+        expect(themeOf({ variant: 'error', color: 'error' })).toEqual(['error'])
+        expect(themeOf({ buttonStyle: 'tertiaryInline' })).toEqual(['tertiary-inline'])
+    })
+
     it('a "normal"/"none" colour and size add no theme', () => {
         const { out } = paint(client('Button', { label: 'Go', actionId: 'go', color: 'normal', size: 'none' }))
         expect(out.querySelector('vaadin-button')!.getAttribute('theme')!.trim()).toBe('')
@@ -169,6 +181,13 @@ describe('Card, Details, Avatar, ProgressBar', () => {
         expect(group.items.length).toBe(3)
     })
 
+    it('an avatar group with no limit (absent, or 0) sets no max-items-visible', () => {
+        for (const limit of [{}, { maxItemsVisible: 0 }]) {
+            const g = paint(client('AvatarGroup', { ...limit, avatars: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] }))
+            expect(g.out.querySelector('vaadin-avatar-group')!.hasAttribute('max-items-visible')).toBe(false)
+        }
+    })
+
     it('a progress bar reads its value from the state key, and is named by its text', () => {
         const { out } = paint(client('ProgressBar', { valueKey: 'pct', min: 0, max: 1, text: 'Importing' }), { pct: 0.4 })
         const bar = out.querySelector('vaadin-progress-bar')!
@@ -222,6 +241,67 @@ describe('Messages, notifications, popovers, virtual lists, menus', () => {
         expect(p.trigger).toEqual(['hover', 'focus'])
         expect(p.hasAttribute('modal')).toBe(false)
         expect(named.out.querySelector('#mateu-popover-rate')!.getAttribute('tabindex')).toBe('0')
+    })
+
+    it('a tooltip is a vaadin-tooltip (hover and focus), not a native title', async () => {
+        const { out } = paint(client('Tooltip', { text: 'Saves the booking', wrapped: client('Button', { label: 'Save', actionId: 'save' }, { id: undefined }) }, { id: 'save-tip' }))
+        const tooltip = out.querySelector('vaadin-tooltip') as HTMLElement & { ariaTarget?: HTMLElement, text?: string }
+        expect(tooltip).not.toBeNull()
+        expect(tooltip.getAttribute('text')).toBe('Saves the booking')
+        expect(tooltip.getAttribute('for')).toBe('mateu-tooltip-save-tip')
+        expect(out.querySelector('[title="Saves the booking"]')).toBeNull()
+        await new Promise((r) => setTimeout(r, 0))
+        // it describes the button, which takes the focus — the wrapper is no extra tab stop
+        expect(tooltip.ariaTarget).toBe(out.querySelector('vaadin-button'))
+        expect(out.querySelector('#mateu-tooltip-save-tip')!.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('an icon-only button is named by its tooltip; a badge under a tooltip is a tab stop; no text, no tooltip', async () => {
+        const icon = paint(client('Tooltip', { text: 'Edit', wrapped: client('Button', { iconOnLeft: 'vaadin:edit', actionId: 'edit' }, { id: undefined }) }))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(icon.out.querySelector('vaadin-button')!.getAttribute('aria-label')).toBe('Edit')
+        const badge = paint(client('Tooltip', { text: 'Three new messages', wrapped: client('Badge', { text: '3' }, { id: undefined }) }, { id: 'b' }))
+        expect(badge.out.querySelector('#mateu-tooltip-b')!.getAttribute('tabindex')).toBe('0')
+        const empty = paint(client('Tooltip', { text: '', wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }) }))
+        expect(empty.out.querySelector('vaadin-tooltip')).toBeNull()
+        expect(empty.out.querySelector('vaadin-button')).not.toBeNull()
+    })
+
+    it('a click popover on a badge / icon / text is a keyboard button that opens on Enter and Space', () => {
+        const { out } = paint(client('Popover', { wrapped: client('Badge', { text: '?' }, { id: undefined }), content: text('a') }, { id: 'badge' }))
+        const trigger = out.querySelector('#mateu-popover-badge') as HTMLElement
+        expect(trigger.getAttribute('tabindex')).toBe('0')
+        expect(trigger.getAttribute('role')).toBe('button')
+        expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+        const clicks = vi.fn()
+        trigger.addEventListener('click', clicks)
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        trigger.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+        expect(clicks).toHaveBeenCalledTimes(2)
+        // a badge is named by its text; an icon has none, so the button gets a name
+        expect(trigger.hasAttribute('aria-label')).toBe(false)
+        const icon = paint(client('Popover', { wrapped: client('Icon', { icon: 'vaadin:info-circle' }, { id: undefined }), content: text('a') }, { id: 'ico' }))
+        expect(icon.out.querySelector('#mateu-popover-ico')!.getAttribute('aria-label')).toBe('Details')
+        // a wrapped button takes focus itself: its wrapper is no extra tab stop
+        const button = paint(client('Popover', { wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }), content: text('a') }, { id: 'btn' }))
+        expect(button.out.querySelector('#mateu-popover-btn')!.hasAttribute('tabindex')).toBe(false)
+    })
+
+    it('a closed popover gives focus back to its trigger, not to <body>', async () => {
+        const { out } = paint(client('Popover', { wrapped: client('Button', { label: 'Go', actionId: 'go' }, { id: undefined }), content: text('a') }, { id: 'back' }))
+        const popover = out.querySelector('vaadin-popover') as HTMLElement
+        const button = out.querySelector('#mateu-popover-back vaadin-button') as HTMLElement
+        ;(document.activeElement as HTMLElement | null)?.blur()
+        expect(document.activeElement).toBe(document.body)
+        popover.dispatchEvent(new CustomEvent('closed'))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(document.activeElement).toBe(button)
+        // a badge trigger: the (focusable) wrapper itself
+        const badge = paint(client('Popover', { wrapped: client('Badge', { text: '?' }, { id: undefined }), content: text('a') }, { id: 'bdg' }))
+        ;(document.activeElement as HTMLElement | null)?.blur()
+        badge.out.querySelector('vaadin-popover')!.dispatchEvent(new CustomEvent('closed'))
+        await new Promise((r) => setTimeout(r, 0))
+        expect(document.activeElement).toBe(badge.out.querySelector('#mateu-popover-bdg'))
     })
 
     it('a virtual list virtualizes the page content', () => {

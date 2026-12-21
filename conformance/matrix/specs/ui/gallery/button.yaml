@@ -1,0 +1,130 @@
+# matrix-group: Forms and fields
+# Button: every buttonStyle, color, size and variant; icons, icon-only, image; disabled (with and
+# without disabledReason), enabledWhen/visibleWhen rules, confirm, shortcut; toolbar and form
+# buttons; long texts. Every button runs `clicked` (an Emit, no server round trip).
+type: Form
+title: Button
+toolbar:
+  - {type: Button, label: Toolbar primary, buttonStyle: primary, actionId: clicked}
+  - {type: Button, label: Toolbar secondary, actionId: clicked}
+  - {type: Button, label: Toolbar disabled, disabled: true, disabledReason: "Toolbar button disabled on purpose", actionId: clicked}
+content:
+  - {type: Text, text: "buttonStyle", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: Default (no style), actionId: clicked}
+      # buttonStyle: none = not set (it used to crash the whole page server-side)
+      - {type: Button, label: none, buttonStyle: none, actionId: clicked}
+      - {type: Button, label: primary, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: secondary, buttonStyle: secondary, actionId: clicked}
+      - {type: Button, label: tertiary, buttonStyle: tertiary, actionId: clicked}
+      - {type: Button, label: tertiaryInline, buttonStyle: tertiaryInline, actionId: clicked}
+  - {type: Text, text: "color (default style)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: none, color: none, actionId: clicked}
+      - {type: Button, label: normal, color: normal, actionId: clicked}
+      - {type: Button, label: success, color: success, actionId: clicked}
+      - {type: Button, label: error, color: error, actionId: clicked}
+      - {type: Button, label: warning, color: warning, actionId: clicked}
+      - {type: Button, label: contrast, color: contrast, actionId: clicked}
+  - {type: Text, text: "color × primary", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: normal, color: normal, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: success, color: success, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: error, color: error, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: warning, color: warning, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: contrast, color: contrast, buttonStyle: primary, actionId: clicked}
+  - {type: Text, text: "color × tertiary", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: success, color: success, buttonStyle: tertiary, actionId: clicked}
+      - {type: Button, label: error, color: error, buttonStyle: tertiary, actionId: clicked}
+      - {type: Button, label: warning, color: warning, buttonStyle: tertiary, actionId: clicked}
+      - {type: Button, label: contrast, color: contrast, buttonStyle: tertiary, actionId: clicked}
+  - {type: Text, text: "size", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: none, size: none, actionId: clicked}
+      - {type: Button, label: small, size: small, actionId: clicked}
+      - {type: Button, label: normal, size: normal, actionId: clicked}
+      - {type: Button, label: large, size: large, actionId: clicked}
+      - {type: Button, label: small primary, size: small, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: large primary, size: large, buttonStyle: primary, actionId: clicked}
+  - {type: Text, text: "variant", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: danger, variant: danger, actionId: clicked}
+      - {type: Button, label: warning, variant: warning, actionId: clicked}
+      - {type: Button, label: error, variant: error, actionId: clicked}
+      - {type: Button, label: danger primary, variant: danger, buttonStyle: primary, actionId: clicked}
+  - {type: Text, text: "Icons and images", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: Icon on the left, iconOnLeft: "vaadin:plus", actionId: clicked}
+      - {type: Button, label: Icon on the right, iconOnRight: "vaadin:arrow-right", actionId: clicked}
+      - {type: Button, label: Both icons, iconOnLeft: "vaadin:star", iconOnRight: "vaadin:arrow-right", buttonStyle: primary, actionId: clicked}
+      - {type: Button, id: iconOnlyEdit, iconOnLeft: "vaadin:edit", actionId: clicked}
+      - {type: Button, id: iconOnlyTrash, iconOnLeft: "vaadin:trash", color: error, buttonStyle: tertiary, actionId: clicked}
+      - {type: Button, id: iconOnlyRight, iconOnRight: "vaadin:cog", buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: With image, image: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiI+PHJlY3Qgd2lkdGg9IjE2IiBoZWlnaHQ9IjE2IiBmaWxsPSIjMzM2Ii8+PC9zdmc+", actionId: clicked}
+  - {type: Text, text: "States", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: Disabled, disabled: true, actionId: clicked}
+      - {type: Button, label: Disabled primary, disabled: true, buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: Disabled with reason, disabled: true, disabledReason: "You need the approver role to do this", actionId: clicked}
+      - {type: Button, label: "enabledWhen false (reason)", enabledWhen: "state.allowed === true", disabledReason: "Tick 'Allowed' first", actionId: clicked}
+      - {type: Button, label: "enabledWhen true", enabledWhen: "1 === 1", actionId: clicked}
+      - {type: Button, label: "visibleWhen false — must NOT show", visibleWhen: "1 === 2", actionId: clicked}
+      - {type: Button, label: "visibleWhen true", visibleWhen: "1 === 1", actionId: clicked}
+      - {type: Button, label: No action at all}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: allowed, label: Allowed, dataType: bool}
+  - {type: Text, text: "Confirm, shortcut, separator, styled", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: Asks first (confirm), confirm: "Really do it?", actionId: clicked}
+      - {type: Button, label: "Shortcut (ctrl+alt+k)", shortcut: "ctrl+alt+k", actionId: clicked}
+      - {type: Button, label: Separator before, separatorBefore: true, actionId: clicked}
+      - {type: Button, label: Inline-styled, style: "min-width: 14rem; font-style: italic;", cssClasses: "gallery-button", actionId: clicked}
+      - {type: Button, label: Navigates (RouteLink), actionable: {type: RouteLink, route: /badge}}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: Button, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", actionId: clicked}
+      - {type: Button, label: "This is a deliberately long sentence used as a button label so that wrapping, truncation and overflow become visible.", buttonStyle: primary, actionId: clicked}
+      - {type: Button, label: "احفظ التغييرات الآن", iconOnLeft: "vaadin:check", actionId: clicked}
+      - {type: Button, label: "保存更改 · 変更を保存 · 변경 저장", actionId: clicked}
+  - {type: Text, text: "Many buttons in one row", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: Button, label: One, actionId: clicked}
+      - {type: Button, label: Two, actionId: clicked}
+      - {type: Button, label: Three, actionId: clicked}
+      - {type: Button, label: Four, actionId: clicked}
+      - {type: Button, label: Five, actionId: clicked}
+      - {type: Button, label: Six, actionId: clicked}
+      - {type: Button, label: Seven, actionId: clicked}
+      - {type: Button, label: Eight, actionId: clicked}
+      - {type: Button, label: Nine, actionId: clicked}
+      - {type: Button, label: Ten, actionId: clicked}
+      - {type: Button, label: Eleven, actionId: clicked}
+      - {type: Button, label: Twelve, actionId: clicked}
+buttons:
+  - {type: Button, label: Form button (secondary), actionId: clicked}
+  - {type: Button, label: Form button (primary), buttonStyle: primary, actionId: clicked}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-button-clicked}]}

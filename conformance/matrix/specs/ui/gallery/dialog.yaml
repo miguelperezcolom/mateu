@@ -1,0 +1,58 @@
+# matrix-group: Overlays
+# Dialog: a Dialog in a page's content opens as soon as the page renders (a definition-only page
+# has no step that opens one: an action that RETURNS a Dialog needs a view model). Two dialogs:
+# a modeless one positioned top/left, draggable + resizable, with a custom header component and
+# noPadding; and the modal one on top with headerTitle, closeButtonOnHeader, width/height, a form
+# in its content and footer buttons (Close runs CloseOverlay).
+# Check: both visible on load; the modal one traps focus (Tab stays inside), Esc / × / "Close"
+# closes it; the modeless one stays usable after.
+type: Form
+title: Dialog
+content:
+  - {type: Text, text: "Page content behind the dialogs", container: h3}
+  - {type: Text, text: "This text sits behind the modal dialog: it must be covered by the modal backdrop until the dialog is closed."}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: behind, label: Field behind the dialog}
+  - type: Dialog
+    id: modelessDialog
+    modeless: true
+    draggable: true
+    resizable: true
+    noPadding: true
+    top: "120px"
+    left: "40px"
+    width: "320px"
+    header:
+      type: HorizontalLayout
+      content:
+        - {type: Icon, icon: InfoCircle}
+        - {type: Text, text: "Custom header component (modeless, draggable, resizable, noPadding)"}
+    content:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+        - {type: Text, text: "مرحبا بالعالم، هذا نص عربي داخل نافذة حوار"}
+        - {type: Text, text: "这是对话框中的中文文本 · ダイアログ内の日本語"}
+  - type: Dialog
+    id: modalDialog
+    headerTitle: "Modal dialog — headerTitle, closeButtonOnHeader, width/height"
+    closeButtonOnHeader: true
+    width: "560px"
+    height: "460px"
+    content:
+      type: VerticalLayout
+      content:
+        - {type: Text, text: "This is a deliberately long sentence inside the dialog body that keeps going well past the width of the dialog so that wrapping, truncation and overflow behaviour all become visible at a glance."}
+        - type: FormLayout
+          content:
+            - {type: FormField, id: dialogName, label: Name, required: true, placeholder: Type a name}
+            - {type: FormField, id: dialogNotes, label: Notes, stereotype: textarea}
+            - {type: FormField, id: dialogRo, label: Read-only, readOnly: true, initialValue: Locked}
+    footer:
+      type: HorizontalLayout
+      content:
+        - {type: Button, label: Close, actionId: closeDialog}
+        - {type: Button, label: Apply, buttonStyle: primary, actionId: closeDialog}
+actions:
+  - {id: closeDialog, steps: [{type: CloseOverlay}]}

@@ -108,6 +108,31 @@ public class ValidationMapper {
     }
   }
 
+  /**
+   * The constraints of a grid row edited in place ({@code RowEditing}), one per cell the user can
+   * fill in: {@code fieldId} is the column, {@code state} in the condition is the row.
+   */
+  public static List<ValidationDto> rowValidations(Class<?> rowClass) {
+    return rowFields(rowClass).stream()
+        .flatMap(
+            field -> ConstraintValidationMapper.getValidationsWithFieldPrefix("", field).stream())
+        .filter(Objects::nonNull)
+        .map(ValidationMapper::mapToValidation)
+        .toList();
+  }
+
+  /** The fields of a row edited in place whose cells take input. */
+  static List<Field> rowFields(Class<?> rowClass) {
+    return getAllFields(rowClass).stream()
+        .filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()))
+        .filter(
+            f ->
+                !MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.Hidden.class)
+                    && !MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.HiddenInList.class)
+                    && !MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.ReadOnly.class))
+        .toList();
+  }
+
   private static Object nestedValue(Field field, Object instance) {
     try {
       var value = io.mateu.core.infra.reflection.read.ValueProvider.getValue(field, instance);

@@ -31,20 +31,26 @@ function fixture(t) {
 
 const run = (script, args, cwd) => spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8' })
 
-test('standalone package contains all eight skills, their resources and the license', (t) => {
+test('standalone package contains all nine skills, their resources and the license', (t) => {
     const output = packageAntigravityPlugin(join(scratch(t), 'mateu'))
     const files = treeFiles(output)
-    assert.equal([...files.keys()].filter((path) => /^skills\/[^/]+\/SKILL.md$/.test(path)).length, 8)
+    assert.equal([...files.keys()].filter((path) => /^skills\/[^/]+\/SKILL.md$/.test(path)).length, 9)
     assert.deepEqual(JSON.parse(files.get('plugin.json')), {
         name: 'mateu',
         description: JSON.parse(readFileSync(join(repoRoot, 'ai/claude-plugin/mateu/.claude-plugin/plugin.json'))).description
     })
     for (const path of ['mateu/reference/crud.md', 'mateu-run/scripts/screenshot.mjs',
+        'mateu-ux-review/reference/rules.md',
         'mateu-yaml/scripts/validate-specs.mjs', 'mateu-yaml/examples/specs/ui/orders.yaml']) {
         assert.deepEqual(files.get(`skills/${path}`), readFileSync(join(repoRoot, 'ai/claude-plugin/mateu/skills', path)))
     }
     assert.deepEqual(files.get('LICENSE.txt'), readFileSync(join(repoRoot, 'LICENSE.txt')))
     assert.equal(checkAntigravityPackage(output).size, files.size)
+})
+
+test('the UX rules of the review skill are the ones in the docs page', () => {
+    const result = run(join(repoRoot, 'scripts/sync-ux-rules.mjs'), ['--check'], repoRoot)
+    assert.equal(result.status, 0, result.stderr)
 })
 
 test('rebuilding is deterministic and removes files left by an earlier generated package', (t) => {

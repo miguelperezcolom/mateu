@@ -200,7 +200,7 @@ export function actionMenuItemsOf(entries, targetOf, prefix = '') {
 export function actionMenuChoiceOf(items, value) {
   const v = String(value)
   for (const item of items || []) {
-    if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, confirm: item.confirm || '' } : null
+    if (item.value === v) return item.isItem && !item.disabled && item.target ? { ...item.target, label: item.label, confirm: item.confirm || '' } : null
     if (item.hasSubmenu && v.startsWith(item.value + '.')) return actionMenuChoiceOf(item.submenu, value)
   }
   return null

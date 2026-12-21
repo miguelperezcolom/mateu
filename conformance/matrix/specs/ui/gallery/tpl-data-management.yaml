@@ -1,0 +1,58 @@
+# matrix-group: Page templates
+# Redwood's Data management page (ux-patterns/data-management.md): the data view (a compact listing
+# of the night audit's bookings) with a summary panel docked at the END and a notes panel at the
+# BOTTOM (DockedPanels: with no server they show while open). The toolbar sits over the data.
+type: Form
+title: Data management
+subtitle: Night audit — 2 January 2027
+toolbar:
+  - {type: Button, label: Close the day, buttonStyle: primary, actionable: {type: RouteLink, route: tpl-message}}
+  - {type: Button, label: New booking, actionable: {type: RouteLink, route: tpl-guided-process}}
+template:
+  type: DataManagementPage
+  end:
+    id: audit-summary
+    title: Today
+    open: true
+    size: 20rem
+    content:
+      type: VerticalLayout
+      content:
+        - {type: MetricCard, title: Room revenue, value: "€14,880", description: 104 rooms sold}
+        - {type: MetricCard, title: No-shows, value: "4", description: "2 to charge, 2 waived", trend: up}
+        - {type: Text, text: "Rows in red are no-shows; yellow ones are still pending a guarantee."}
+  bottom:
+    id: audit-notes
+    title: Notes for the morning shift
+    open: true
+    size: 8rem
+    content: {type: Text, text: "The POS interface was down 02:10–02:40; restaurant charges for that window were posted by hand. لا تنسوا مراجعة الفواتير。 请核对账单。"}
+content:
+  - type: Listing
+    pageSize: 15
+    compact: true
+    rowStripes: true
+    searchable: true
+    rowsSelectionEnabled: true
+    rowRoute: tpl-foldout
+    rowToneWhen:
+      - {expression: "row.status === 'NO_SHOW'", tone: error}
+      - {expression: "row.status === 'PENDING'", tone: warning}
+    filters:
+      - type: FormField
+        id: status
+        label: Status
+        stereotype: multiSelect
+        options:
+          - {value: CONFIRMED, label: Confirmed}
+          - {value: PENDING, label: Pending}
+          - {value: NO_SHOW, label: No-show}
+    rowsSource:
+      url: 'data:application/json,[{"id":1,"ref":"BK-24017","guest":"Ana García","room":"101","roomType":"Single","checkIn":"2027-01-03","checkOut":"2027-01-04","nights":1,"status":"CONFIRMED","total":89,"paid":true,"channel":"Direct"},{"id":2,"ref":"BK-24030","guest":"Lukas Schneider","room":"138","roomType":"Double","checkIn":"2027-01-04","checkOut":"2027-01-06","nights":2,"status":"PENDING","total":284,"paid":false,"channel":"Booking.com"},{"id":3,"ref":"BK-24043","guest":"Donaudampfschifffahrtsgesellschaftskapitänswitwe Brunhilde","room":"175","roomType":"Junior suite","checkIn":"2027-01-05","checkOut":"2027-01-08","nights":3,"status":"CHECKED_IN","total":585,"paid":true,"channel":"Expedia"},{"id":4,"ref":"BK-24056","guest":"عبد الرحمن الهاشمي","room":"212","roomType":"Suite","checkIn":"2027-01-06","checkOut":"2027-01-10","nights":4,"status":"CHECKED_OUT","total":992,"paid":true,"channel":"Travel agent"},{"id":5,"ref":"BK-24069","guest":"山田 太郎","room":"249","roomType":"Family","checkIn":"2027-01-07","checkOut":"2027-01-12","nights":5,"status":"CANCELLED","total":1505,"paid":false,"channel":"Phone"},{"id":6,"ref":"BK-24082","guest":"王小明","room":"286","roomType":"Single","checkIn":"2027-01-08","checkOut":"2027-01-14","nights":6,"status":"NO_SHOW","total":2124,"paid":true,"channel":"Direct"},{"id":7,"ref":"BK-24095","guest":"Marie Dubois","room":"323","roomType":"Double","checkIn":"2027-01-09","checkOut":"2027-01-10","nights":1,"status":"CONFIRMED","total":407,"paid":true,"channel":"Booking.com"},{"id":8,"ref":"BK-24108","guest":"John O’Brien","room":"360","roomType":"Junior suite","checkIn":"2027-01-10","checkOut":"2027-01-12","nights":2,"status":"PENDING","total":920,"paid":false,"channel":"Expedia"},{"id":9,"ref":"BK-24121","guest":"Sofia Rossi","room":"397","roomType":"Suite","checkIn":"2027-01-11","checkOut":"2027-01-14","nights":3,"status":"CHECKED_IN","total":339,"paid":true,"channel":"Travel agent"},{"id":10,"ref":"BK-24134","guest":"Jan Novák","room":"434","roomType":"Family","checkIn":"2027-01-12","checkOut":"2027-01-16","nights":4,"status":"CHECKED_OUT","total":664,"paid":true,"channel":"Phone"},{"id":11,"ref":"BK-24147","guest":"Priya Raman","room":"471","roomType":"Single","checkIn":"2027-01-13","checkOut":"2027-01-18","nights":5,"status":"CANCELLED","total":1095,"paid":false,"channel":"Direct"},{"id":12,"ref":"BK-24160","guest":"Olga Ivanova","room":"508","roomType":"Double","checkIn":"2027-01-14","checkOut":"2027-01-20","nights":6,"status":"NO_SHOW","total":1632,"paid":true,"channel":"Booking.com"},{"id":13,"ref":"BK-24173","guest":"Kenji Watanabe","room":"125","roomType":"Junior suite","checkIn":"2027-01-15","checkOut":"2027-01-16","nights":1,"status":"CONFIRMED","total":325,"paid":true,"channel":"Expedia"},{"id":14,"ref":"BK-24186","guest":"Fatima Zahra Benali","room":"162","roomType":"Suite","checkIn":"2027-01-16","checkOut":"2027-01-18","nights":2,"status":"PENDING","total":756,"paid":false,"channel":"Travel agent"},{"id":15,"ref":"BK-24199","guest":"Miguel Fernández","room":"199","roomType":"Family","checkIn":"2027-01-17","checkOut":"2027-01-20","nights":3,"status":"CHECKED_IN","total":1293,"paid":true,"channel":"Phone"},{"id":16,"ref":"BK-24212","guest":"Emma Johansson","room":"236","roomType":"Single","checkIn":"2027-01-18","checkOut":"2027-01-22","nights":4,"status":"CHECKED_OUT","total":1936,"paid":true,"channel":"Direct"},{"id":17,"ref":"BK-24225","guest":"Chen Jing 陈静","room":"273","roomType":"Double","checkIn":"2027-01-19","checkOut":"2027-01-24","nights":5,"status":"CANCELLED","total":685,"paid":false,"channel":"Booking.com"},{"id":18,"ref":"BK-24238","guest":"Noah Williams","room":"310","roomType":"Junior suite","checkIn":"2027-01-20","checkOut":"2027-01-26","nights":6,"status":"NO_SHOW","total":1140,"paid":true,"channel":"Expedia"},{"id":19,"ref":"BK-24251","guest":"Amira Haddad","room":"347","roomType":"Suite","checkIn":"2027-01-21","checkOut":"2027-01-22","nights":1,"status":"CONFIRMED","total":243,"paid":true,"channel":"Travel agent"},{"id":20,"ref":"BK-24264","guest":"Tomás Silva","room":"384","roomType":"Family","checkIn":"2027-01-22","checkOut":"2027-01-24","nights":2,"status":"PENDING","total":592,"paid":false,"channel":"Phone"},{"id":21,"ref":"BK-24277","guest":"Hannah Müller","room":"421","roomType":"Single","checkIn":"2027-01-23","checkOut":"2027-01-26","nights":3,"status":"CHECKED_IN","total":1047,"paid":true,"channel":"Direct"},{"id":22,"ref":"BK-24290","guest":"Yuki Tanaka","room":"458","roomType":"Double","checkIn":"2027-01-24","checkOut":"2027-01-28","nights":4,"status":"CHECKED_OUT","total":1608,"paid":true,"channel":"Booking.com"},{"id":23,"ref":"BK-24303","guest":"Liam Murphy","room":"495","roomType":"Junior suite","checkIn":"2027-01-25","checkOut":"2027-01-30","nights":5,"status":"CANCELLED","total":2275,"paid":false,"channel":"Expedia"},{"id":24,"ref":"BK-24316","guest":"Zeynep Yılmaz","room":"112","roomType":"Suite","checkIn":"2027-01-26","checkOut":"2027-02-01","nights":6,"status":"NO_SHOW","total":648,"paid":true,"channel":"Travel agent"},{"id":25,"ref":"BK-24329","guest":"Pierre Lefèvre","room":"149","roomType":"Family","checkIn":"2027-01-27","checkOut":"2027-01-28","nights":1,"status":"CONFIRMED","total":161,"paid":true,"channel":"Phone"}]'
+    columns:
+      - {type: GridColumn, id: ref, label: Booking, identifier: true}
+      - {type: GridColumn, id: guest, label: Guest}
+      - {type: GridColumn, id: room, label: Room}
+      - {type: GridColumn, id: status, label: Status, dataType: status}
+      - {type: GridColumn, id: total, label: Total (EUR), dataType: money, align: end}
+      - {type: GridColumn, id: paid, label: Paid, dataType: bool}

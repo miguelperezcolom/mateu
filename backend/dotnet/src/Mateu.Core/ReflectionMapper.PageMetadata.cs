@@ -27,6 +27,46 @@ internal sealed partial class ReflectionMapper
         return validations;
     }
 
+    /// <summary>The constraints of a grid row edited in place (RowEditing), one per cell the user can
+    /// fill in: <c>fieldId</c> is the column, <c>state</c> in the condition is the row.</summary>
+    internal List<ValidationDto> RowValidations(Type rowType)
+    {
+        var validations = new List<ValidationDto>();
+        AddValidations(rowType, RowCells(rowType).ToList(), "", validations, 0);
+        return validations;
+    }
+
+    private static IEnumerable<PropertyInfo> RowCells(Type rowType) =>
+        EditableProperties(rowType).Where(p => p.Find<HiddenAttribute>() is null && !HiddenInList(p));
+
+    /// <summary>"Lines 2 · Concept: Cannot be empty" for every broken cell of the grids edited in
+    /// place: their rows are this form's input (a row with a form of its own is checked when that
+    /// form is sent).</summary>
+    private IEnumerable<string> RowViolations(Type type, object instance, int depth = 0)
+    {
+        foreach (var p in EditableProperties(type).Where(p => p.CanRead && IsEditable(type, p)))
+        {
+            if (p.Find<HiddenAttribute>()?.Value is { } hidden && !string.IsNullOrWhiteSpace(hidden)) continue;
+            if (IsInlineNestedForm(p))
+            {
+                if (depth < 8 && p.GetValue(instance) is { } nested)
+                    foreach (var broken in RowViolations(nested.GetType(), nested, depth + 1)) yield return broken;
+                continue;
+            }
+            if (!RowEditing.InPlace(p) || p.GetValue(instance) is not System.Collections.IEnumerable rows) continue;
+            var number = 0;
+            foreach (var row in rows)
+            {
+                number++;
+                if (row is null) continue;
+                foreach (var (cell, message) in BrokenConstraints(row.GetType(), row, RowCells(row.GetType()).Contains))
+                    yield return $"{LabelOf(p)} {number} · {LabelOf(cell)}: {T(message)}";
+            }
+        }
+    }
+
+    private string LabelOf(PropertyInfo p) => T(p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name));
+
     /// <summary>The constraints of <paramref name="type"/>'s fields under <paramref name="prefix"/>,
     /// in declaration order; an [Inline] nested object's fields are the page's and are added in place
     /// under the prefixed ids, recursively (Java's ValidationMapper.addFieldValidations). A
@@ -197,6 +237,7 @@ internal sealed partial class ReflectionMapper
     internal List<string> Violations(Type type, object instance) =>
         BrokenConstraints(type, instance)
             .Select(b => $"• {T(b.Property.Find<LabelAttribute>()?.Value ?? Naming.Humanize(b.Property.Name))}: {T(b.Message)}")
+            .Concat(RowViolations(type, instance).Select(b => $"• {b}"))
             .ToList();
 
     /// <summary>"Label: message" for every length / range / pattern constraint a CRUD record breaks,
@@ -207,6 +248,7 @@ internal sealed partial class ReflectionMapper
     internal List<string> CrudConstraintViolations(Type element, object entity, string mode) =>
         InCrudForm(mode, () => BrokenConstraints(element, entity, p => !HiddenInForm(p, mode), includeRequired: false))
             .Select(b => $"{T(b.Property.Find<LabelAttribute>()?.Value ?? Naming.Humanize(b.Property.Name))}: {T(b.Message)}")
+            .Concat(RowViolations(element, entity))
             .ToList();
 
     /// <summary>The constraints the instance breaks, in Java's ServerConstraintCheck order per field
@@ -362,7 +404,9 @@ internal sealed partial class ReflectionMapper
                 .Select(b => new BadgeDto(b.Text, b.Color ?? "normal") { Primary = b.Primary, Small = b.Small, Pill = b.Pill })
                 .ToList()
             : EditableProperties(type)
-            .Where(p => p.Find<HeaderBadgeAttribute>() != null)
+            // a property the caller may not read says nothing in the header either: its badge, KPI
+            // and timestamp are its value (Java's PageMetadataExtractor)
+            .Where(p => p.Find<HeaderBadgeAttribute>() != null && ReadableValues.MayRead(p))
             .Select(p => (text: HeaderBadgeText(p, instance), color: p.Find<HeaderBadgeAttribute>()!.Color))
             .Where(x => !string.IsNullOrWhiteSpace(x.text))
             .Select(x => new BadgeDto(x.text!, x.color))
@@ -388,6 +432,7 @@ internal sealed partial class ReflectionMapper
     private static List<KpiDto> Kpis(Type type, object instance)
     {
         var fromFields = EditableProperties(type)
+            .Where(p => ReadableValues.MayRead(p))
             .SelectMany(p => p.FindAll<KpiAttribute>()
                 .Select(k => new KpiDto(k.Title, p.GetValue(instance)?.ToString() ?? "")));
         var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -472,6 +517,7 @@ internal sealed partial class ReflectionMapper
         foreach (var p in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (p.Find<Mateu.Uidl.TimestampAttribute>() is not { } attr) continue;
+            if (!ReadableValues.MayRead(p)) return null;
             var value = p.GetValue(instance);
             if (value is null) return null;
             return string.IsNullOrWhiteSpace(attr.Label) ? value.ToString() : $"{attr.Label} {value}";

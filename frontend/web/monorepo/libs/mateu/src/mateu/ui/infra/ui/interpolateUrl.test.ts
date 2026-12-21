@@ -52,6 +52,18 @@ describe('interpolateUrl', () => {
         expect(() => interpolateUrl('https://${state.host}/people', { host: 'evil' })).toThrow()
     })
 
+    it('a client value cannot extend the host of a configured base', () => {
+        const app = { appState: { host: 'https://api.example.com', base: 'https://api.example.com/v1/' } }
+        // path encoding keeps `.evil.example` whole: right after a base with no path it is the host
+        expect(() => interpolateUrl('${appState.host}${state.x}', { x: '.evil.example' }, {}, app)).toThrow()
+        expect(() => interpolateUrl('${appState.host}:${state.port}/x', { port: '8443' }, {}, app)).toThrow()
+        expect(() => interpolateUrl('${appState.host}.${route.tld}/x', {}, { _routeParams: { tld: 'evil.example' } }, app)).toThrow()
+        // a base that carries a path, or a separator after the host, keeps working
+        expect(interpolateUrl('${appState.base}${state.x}', { x: 'people' }, {}, app)).toBe('https://api.example.com/v1/people')
+        expect(interpolateUrl('${appState.host}/people/${state.id}', { id: 7 }, {}, app)).toBe('https://api.example.com/people/7')
+        expect(interpolateUrl('${appState.host}?q=${state.q}', { q: 'a b' }, {}, app)).toBe('https://api.example.com?q=a%20b')
+    })
+
     it('a dot segment is refused in the path but not in the query', () => {
         expect(() => interpolateUrl('/people/${state.id}', { id: '..' })).toThrow()
         expect(interpolateUrl('/people?id=${state.id}', { id: '..' })).toBe('/people?id=..')

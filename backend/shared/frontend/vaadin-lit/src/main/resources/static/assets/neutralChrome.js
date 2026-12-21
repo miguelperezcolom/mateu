@@ -1,5 +1,5 @@
 
-import{A as e,D as t}from"./vendor-lit.js";var n=e`
+import{M as e,O as t}from"./vendor-lit.js";var n=e`
     .nbtn {
         display: inline-flex;
         align-items: center;

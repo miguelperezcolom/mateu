@@ -8,11 +8,11 @@ import type { Mapper } from "./mapper/mapper.js";
 import { pageTypeOf } from "./mapper/pageType.js";
 import { fieldActionsOf, withActionOptions } from "./mapper/view.js";
 import { camelCase, humanize } from "./naming.js";
-import { methodsWith, viewFields, type FieldInfo } from "./reflection.js";
+import { methodMarkers, methodsWith, viewFields, type FieldInfo } from "./reflection.js";
 import { typeName } from "./registry.js";
 import type { RunActionRq } from "./request.js";
 import { merge, type Increment, type SyncHandler } from "./sync.js";
-import { clientValidations } from "./validation.js";
+import { clientValidations, editable } from "./validation.js";
 import { toWire } from "./values.js";
 
 function completionMethod(cls: Function): [string, string, number | undefined] | undefined {
@@ -93,11 +93,15 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
       style: "width: 100%;",
     });
   } else {
+    // Java's ProgressBar: the current step over every step and the result; "Step 1 of 3 · Guest" as
+    // its text (on the result step, its title alone)
+    const stepName = stepTitle(current);
+    const where = mapper.T("Step {0} of {1}").replace("{0}", String(position + 1)).replace("{1}", String(plainTotal));
     progress = client(
       meta("ProgressBar", {
-        value: resultStep ? (hasResult ? plainTotal + 1 : plainTotal) : position,
+        value: resultStep ? (hasResult ? plainTotal + 1 : plainTotal) : position + 1,
         max: hasResult ? plainTotal + 1 : plainTotal,
-        text: stepTitle(current),
+        text: resultStep ? stepName : stepName?.trim() ? `${where} · ${stepName}` : where,
       }),
       { style: "width: 100%;" },
     );
@@ -131,6 +135,7 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
     if (steps.offeredEarly(current)) extras.push(client(meta("Button", { label: mapper.T(completion![1]), actionId: camelCase(completion![0]) })));
   }
   const bar = client(meta("HorizontalLayout", { justification: "END" }), {
+    style: "margin-top: 1rem;",
     children: resultStep ? [] : [back, ...extras, nxt].filter((b): b is ComponentDto => b !== undefined),
   });
   // @wizardLayout: the step body — the current step alone (default), under a read-only recap of
@@ -291,11 +296,27 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
   const render = (s: number) => handler.fragmentResponse(title, mapWizard(handler.mapper, cls, wizard, route, s), rq);
   const aid = rq.actionId ?? "";
   const completion = steps.completion;
+  // A step is left forward only with its required fields filled in: the browser checks them first
+  // (Next and the completion are validationRequired) and the server checks them again — it is
+  // neither trusted nor the only client (Java's WizardActionDispatcher.requiredMissing).
+  const requiredMissing = (): Increment | undefined => {
+    const missing = viewFields(cls)
+      .filter((f) => stepOf(f) === step && f.has("required") && handler.mapper.visible(f) && editable(handler.mapper, cls, f))
+      .filter((f) => {
+        const v = (wizard as unknown as Json)[f.name];
+        return v === null || v === undefined || (typeof v === "string" && v.trim() === "") || (Array.isArray(v) && !v.length);
+      })
+      .map((f) => handler.mapper.T(f.marker<string>("label") ?? humanize(f.name)));
+    return missing.length ? handler.error(`${handler.mapper.T("Fill in the required fields")}: ${missing.join(", ")}`) : undefined;
+  };
   if (completion && aid === camelCase(completion[0])) {
     if (step !== steps.completing() && !steps.offeredEarly(step)) return handler.error("The wizard cannot complete from this step");
+    const refused = requiredMissing();
+    if (refused) return refused;
     const veto = wizard.beforeStepNavigate(step, steps.total);
     if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
     const fn = (wizard as unknown as Record<string, (...a: unknown[]) => unknown>)[completion[0]]!;
+    handler.ensureMayInvoke(methodMarkers(cls, completion[0]), aid);
     const outcome = await fn.call(wizard, handler.actionRequest(rq));
     if (outcome !== undefined && outcome !== null && !(outcome instanceof Message && outcome.options.variant !== "error")) return handler.mapResult(outcome, rq);
     let response = render(steps.total);
@@ -320,6 +341,8 @@ export async function handleWizard(handler: SyncHandler, cls: Function, rq: RunA
       if (veto !== undefined && veto !== null) return handler.mapResult(veto, rq);
       step = target;
     }
+  } else if (aid === "next" && requiredMissing()) {
+    return requiredMissing()!;
   } else if (aid === "next" && steps.next(step) === undefined) {
     return handler.mapResult(await wizard.complete(), rq);
   } else if (aid === "next") {

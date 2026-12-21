@@ -301,6 +301,9 @@ class AppContext(val session: AppSession) {
     /** What the currently-loaded server-side component declares (actions, flags, validations, rules). */
     private var screen: ScreenDeclarations = ScreenDeclarations.NONE
 
+    /** The wire of the component [screen] was read from: what its actions and records are called. */
+    private var screenTree: JsonNode? = null
+
     /** Nesting of flows applied client-side, bounded so a flow running itself cannot loop. */
     private var flowDepth = 0
 
@@ -664,7 +667,11 @@ class AppContext(val session: AppSession) {
 
         // @Action(confirmationRequired): ask first, with the declared texts — same order as the
         // web's mateu-component (selection guard, validation, then the question).
-        screen.confirmation(actionId)?.let { t ->
+        screen.confirmation(actionId)?.let { action ->
+            val asked = ActionConfirmation.askedOf(
+                action, actionId, screenTree, mapper.valueToTree(currentComponentState), mapper.valueToTree(parameters ?: emptyMap<String, Any?>()),
+            )
+            val t = ActionConfirmation.textsOf(action, asked, io.mateu.ijp.ui.MoneyValues.uiLocale())
             // with no display to ask on (a headless render), the question is never answered yes
             if (java.awt.GraphicsEnvironment.isHeadless()) { onDone?.invoke(false); return }
             val choice = JOptionPane.showOptionDialog(
@@ -966,6 +973,7 @@ class AppContext(val session: AppSession) {
 
     // ── action bubbling / validation (framework-neutral, ported verbatim) ─────────────
     fun captureComponentContext(sscNode: JsonNode, serverSideType: String) {
+        screenTree = sscNode
         screen = ScreenDeclarations.of(sscNode)
         val actionNodes = sscNode.path("actions")
         // the view's own action ids: a wizard's (it advertises `next`) `back` is a step, not a leave

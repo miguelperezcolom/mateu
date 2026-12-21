@@ -1,0 +1,82 @@
+# matrix-group: Display
+# Text: every container (div, p, h1–h6, span), variants b/i/both, sizes xl–xs, noMargins, style, attributes, empty,
+# long texts (unbroken word, sentence, RTL, CJK), many texts.
+type: Form
+title: Text
+content:
+  - {type: Text, text: "Containers", container: h3}
+  - {type: Text, text: "container: div", container: div}
+  - {type: Text, text: "container: p", container: p}
+  - {type: Text, text: "container: h1", container: h1}
+  - {type: Text, text: "container: h2", container: h2}
+  - {type: Text, text: "container: h3", container: h3}
+  - {type: Text, text: "container: h4", container: h4}
+  - {type: Text, text: "container: h5", container: h5}
+  - {type: Text, text: "container: h6", container: h6}
+  - {type: Text, text: "container: span", container: span}
+  - {type: Text, text: "Variants", container: h3}
+  - {type: Text, text: "Bold (b)", variants: [b]}
+  - {type: Text, text: "Italic (i)", variants: [i]}
+  - {type: Text, text: "Bold italic (b, i)", variants: [b, i]}
+  - {type: Text, text: "Sizes", container: h3}
+  - {type: Text, text: "size: xl", size: xl}
+  - {type: Text, text: "size: l", size: l}
+  - {type: Text, text: "size: m", size: m}
+  - {type: Text, text: "size: s", size: s}
+  - {type: Text, text: "size: xs", size: xs}
+  - {type: Text, text: "Heading h2 with size xs (size overrides the element)", container: h2, size: xs}
+  - {type: Text, text: "noMargins", container: h3}
+  - {type: Text, text: "p with margins", container: p, style: "background: #eef;"}
+  - {type: Text, text: "p with noMargins", container: p, noMargins: true, style: "background: #efe;"}
+  - {type: Text, text: "Style, cssClasses and attributes", container: h3}
+  - {type: Text, text: "Payment refused!", variants: [b], style: "color: var(--lumo-error-text-color, #c33);"}
+  - {type: Text, text: "Has title and data-test attributes (hover me)", cssClasses: gallery-text, attributes: {title: "A tooltip from attributes", data-test: gallery-text}}
+  - {type: Text, text: "Inline spans", container: h3}
+  - type: HorizontalLayout
+    spacing: false
+    content: [{type: Text, text: "One ", container: span}, {type: Text, text: "two ", container: span, variants: [b]}, {type: Text, text: three, container: span, variants: [i]}]
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: Text, text: "(empty div, empty h2 and a Text with no text follow)", size: xs}
+  - {type: Text, text: ""}
+  - {type: Text, text: "", container: h2}
+  - {type: Text}
+  - {type: Text, text: "Long texts", container: h3}
+  - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+  - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", container: h1}
+  - {type: Text, text: "A deliberately long sentence that keeps going well past the width of a typical column so that the renderer has to wrap it across several lines without overflowing its container or clipping any of the words at the edge, and it goes on a little more."}
+  - {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار في عنصر نصي بسيط"}
+  - {type: Text, text: "مرحبا بالعالم", container: h2}
+  - {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}
+  - {type: Text, text: "한국어 텍스트도 표시합니다", container: h2}
+  - {type: Text, text: "Line one\nLine two after a newline\n\nLine four after a blank line"}
+  - {type: Text, text: "Many texts (30)", container: h3}
+  - {type: Text, text: "Paragraph 1", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 2", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 3", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 4", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 5", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 6", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 7", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 8", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 9", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 10", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 11", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 12", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 13", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 14", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 15", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 16", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 17", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 18", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 19", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 20", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 21", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 22", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 23", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 24", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 25", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 26", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 27", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 28", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 29", container: p, noMargins: true}
+  - {type: Text, text: "Paragraph 30", container: p, noMargins: true}

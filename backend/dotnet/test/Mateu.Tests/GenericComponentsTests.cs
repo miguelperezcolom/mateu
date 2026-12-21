@@ -16,10 +16,22 @@ public class GenericComponentsTests
     {
         var dto = ComponentMapper.Map(new ConfirmDialog { Header = "Sure?" });
         var meta = Assert.IsType<ConfirmDialogMetadataDto>(dto.Metadata);
-        Assert.Equal("Save", meta.ConfirmText);
+        Assert.Equal("OK", meta.ConfirmText); // neutral, not "Save"
         Assert.Equal("true", meta.OpenedCondition);
         Assert.Empty(dto.Children); // a header-only dialog has no content child
         Assert.Equal("fieldId", dto.Id);
+    }
+
+    /// <summary>A Badge with no colour travels with color "normal" — what Java's Badge.color()
+    /// answers and what the header badges already send (the page-suppliers corpus case).</summary>
+    [Fact]
+    public void A_badge_with_no_colour_is_normal()
+    {
+        var plain = Assert.IsType<BadgeMetadataDto>(ComponentMapper.Map(new Badge { Text = "New" }).Metadata);
+        Assert.Equal("normal", plain.Color);
+        var paid = Assert.IsType<BadgeMetadataDto>(
+            ComponentMapper.Map(new Badge { Text = "Paid", Color = "success" }).Metadata);
+        Assert.Equal("success", paid.Color);
     }
 
     /// <summary>An image carries its text alternative to the wire (Java's ImageDto.alt).</summary>

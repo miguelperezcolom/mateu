@@ -92,6 +92,11 @@ Accept rule: an entry starting with `.` matches the name's extension (case-insen
 matches the content-type prefix; otherwise exact content-type match (case-insensitive, params
 dropped). Empty accept = anything.
 
+Stored type (streamed upload): a file allowed by an entry naming a type keeps the Content-Type the
+client declared; one allowed by its extension ALONE was accepted on its name, so the declared type
+is unchecked and the store receives the type of the extension instead (`application/octet-stream`
+when unknown). `a.png` declared as `text/html` under `accept: .png` is stored as `image/png`.
+
 The JSON-body guard (415 to non-JSON POSTs under `/mateu/v3/`) EXEMPTS exactly `/mateu/v3/upload`;
 the Spring CSRF exemption covers it when the ticket header is present. CORS: the usual Mateu policy.
 

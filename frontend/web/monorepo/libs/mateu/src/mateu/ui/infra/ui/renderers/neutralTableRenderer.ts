@@ -1,7 +1,9 @@
+import { noMatchesTemplate } from '@infra/ui/renderers/emptyStateRenderer.ts'
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { html, nothing } from "lit";
 import { uuidAwareText } from "@infra/ui/uuidCell.ts";
+import { isFreeMap, mapCellText } from "@infra/ui/renderers/columnRenderers/mapCellText.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 
@@ -31,11 +33,13 @@ export const cellText = (row: any, colId: string, money = false): string => {
     if (v == null) return ''
     // an amount of money (an Amount in its own locale/currency, a number declared money)
     if (money && v !== '') return formatMoneyValue(v)
+    // a free-form map (a row record's Map<String, String>) reads as its entries
+    if (isFreeMap(v)) return mapCellText(v)
     if (typeof v === 'object') return v.text ?? v.label ?? v.value ?? ''
     return String(v)
 }
 
-export const renderNeutralTable = (component: ClientSideComponent, rows: any[], emptyMessage?: string) => {
+export const renderNeutralTable = (component: ClientSideComponent, rows: any[], emptyMessage?: string, clearConditions?: () => void) => {
     const columns = extractColumns(component)
     const th = 'text-align:left; padding:.45rem .6rem; border-bottom:2px solid var(--lumo-contrast-20pct,rgba(0,0,0,.2)); font-weight:600; white-space:nowrap; color: var(--lumo-secondary-text-color,#556);'
     const td = 'padding:.4rem .6rem; border-bottom:1px solid var(--lumo-contrast-10pct,rgba(0,0,0,.08)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:24rem;'
@@ -45,7 +49,7 @@ export const renderNeutralTable = (component: ClientSideComponent, rows: any[], 
                 <thead><tr>${columns.map(c => html`<th style="${th}">${c.label}</th>`)}</tr></thead>
                 <tbody>
                     ${(rows ?? []).length === 0
-                        ? html`<tr><td colspan="${Math.max(1, columns.length)}" style="padding:1.5rem; text-align:center; color: var(--lumo-secondary-text-color,#888);">${emptyMessage ?? chromeText('noData')}</td></tr>`
+                        ? html`<tr><td colspan="${Math.max(1, columns.length)}" style="padding:1.5rem; text-align:center; color: var(--lumo-secondary-text-color,#888);">${clearConditions ? noMatchesTemplate(emptyMessage, clearConditions) : emptyMessage ?? chromeText('noData')}</td></tr>`
                         : rows.map(row => html`<tr>${columns.map(c => html`<td style="${td}" title="${cellText(row, c.id, c.money)}">${uuidAwareText(cellText(row, c.id, c.money))}</td>`)}</tr>`)}
                 </tbody>
             </table>

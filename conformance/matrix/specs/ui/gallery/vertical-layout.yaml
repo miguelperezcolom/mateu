@@ -1,0 +1,71 @@
+# matrix-group: Layouts
+# VerticalLayout: spacing + variants, padding, margin, horizontal alignment, justification (fixed height), flexGrows, fullWidth, hiddenOverflow, wrap, empty, long texts, many items.
+type: Form
+title: Vertical layout
+content:
+  - {type: Text, text: "Default", container: h3}
+  - {type: VerticalLayout, content: [{type: Text, text: A}, {type: Text, text: B}, {type: Text, text: C}]}
+  - {type: Text, text: "spacing + padding (bordered)", container: h3}
+  - {type: VerticalLayout, spacing: true, padding: true, style: "border: 1px solid #888;", content: [{type: Text, text: A}, {type: Text, text: B}]}
+  - {type: Text, text: "spacingVariant xs and xl", container: h3}
+  - type: HorizontalLayout
+    content:
+      - {type: VerticalLayout, spacing: true, spacingVariant: xs, style: "border: 1px solid #ccc;", content: [{type: Badge, text: xs}, {type: Badge, text: xs}, {type: Badge, text: xs}]}
+      - {type: VerticalLayout, spacing: true, spacingVariant: xl, style: "border: 1px solid #ccc;", content: [{type: Badge, text: xl}, {type: Badge, text: xl}, {type: Badge, text: xl}]}
+  - {type: Text, text: "margin", container: h3}
+  - {type: VerticalLayout, margin: true, style: "border: 1px solid #888;", content: [{type: Text, text: With margin}]}
+  - {type: Text, text: "horizontalAlignment START / CENTER / END / STRETCH", container: h3}
+  - {type: VerticalLayout, horizontalAlignment: START, style: "border: 1px solid #ccc;", content: [{type: Badge, text: START}]}
+  - {type: VerticalLayout, horizontalAlignment: CENTER, style: "border: 1px solid #ccc;", content: [{type: Badge, text: CENTER}]}
+  - {type: VerticalLayout, horizontalAlignment: END, style: "border: 1px solid #ccc;", content: [{type: Badge, text: END}]}
+  - {type: VerticalLayout, horizontalAlignment: STRETCH, style: "border: 1px solid #ccc;", content: [{type: Badge, text: STRETCH}]}
+  - {type: Text, text: "justification START / CENTER / END / BETWEEN / AROUND / EVENLY (height 10rem)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: VerticalLayout, justification: START, style: "height: 10rem; border: 1px solid #ccc;", content: [{type: Badge, text: START}, {type: Badge, text: "2"}]}
+      - {type: VerticalLayout, justification: CENTER, style: "height: 10rem; border: 1px solid #ccc;", content: [{type: Badge, text: CENTER}, {type: Badge, text: "2"}]}
+      - {type: VerticalLayout, justification: END, style: "height: 10rem; border: 1px solid #ccc;", content: [{type: Badge, text: END}, {type: Badge, text: "2"}]}
+      - {type: VerticalLayout, justification: BETWEEN, style: "height: 10rem; border: 1px solid #ccc;", content: [{type: Badge, text: BETWEEN}, {type: Badge, text: "2"}]}
+      - {type: VerticalLayout, justification: AROUND, style: "height: 10rem; border: 1px solid #ccc;", content: [{type: Badge, text: AROUND}, {type: Badge, text: "2"}]}
+      - {type: VerticalLayout, justification: EVENLY, style: "height: 10rem; border: 1px solid #ccc;", content: [{type: Badge, text: EVENLY}, {type: Badge, text: "2"}]}
+  - {type: Text, text: "flexGrows [1, 3] (height 12rem)", container: h3}
+  - type: VerticalLayout
+    flexGrows: [1, 3]
+    style: "height: 12rem; border: 1px solid #ccc;"
+    content:
+      - {type: Text, text: "grow 1", style: "background: #dde7f5;"}
+      - {type: Text, text: "grow 3", style: "background: #e5f5dd;"}
+  - {type: Text, text: "fullWidth", container: h3}
+  - {type: VerticalLayout, fullWidth: true, style: "border: 1px solid #3a3;", content: [{type: Text, text: Fills the row}]}
+  - {type: Text, text: "hiddenOverflow (height 4rem, 6 lines inside)", container: h3}
+  - type: VerticalLayout
+    hiddenOverflow: true
+    style: "height: 4rem; border: 1px solid #c33;"
+    content: [{type: Text, text: Line 1}, {type: Text, text: Line 2}, {type: Text, text: Line 3}, {type: Text, text: Line 4}, {type: Text, text: Line 5}, {type: Text, text: Line 6}]
+  - {type: Text, text: "wrap (height 8rem, 12 badges)", container: h3}
+  - type: VerticalLayout
+    wrap: true
+    style: "height: 8rem; border: 1px solid #ccc;"
+    content:
+      - {type: Badge, text: W01}
+      - {type: Badge, text: W02}
+      - {type: Badge, text: W03}
+      - {type: Badge, text: W04}
+      - {type: Badge, text: W05}
+      - {type: Badge, text: W06}
+      - {type: Badge, text: W07}
+      - {type: Badge, text: W08}
+      - {type: Badge, text: W09}
+      - {type: Badge, text: W10}
+      - {type: Badge, text: W11}
+      - {type: Badge, text: W12}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: VerticalLayout, content: [], style: "border: 1px dashed #ccc; min-height: 1rem;"}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: VerticalLayout
+    content:
+      - {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}
+      - {type: Text, text: "A deliberately long sentence stacked in a vertical layout that keeps going well past the width of a phone screen so it must wrap."}
+      - {type: Text, text: "مرحبا بالعالم، هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}
+      - {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}

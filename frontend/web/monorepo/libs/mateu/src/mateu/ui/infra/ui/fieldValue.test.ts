@@ -50,6 +50,22 @@ describe('isNoOpCommit', () => {
         // The control reports a string; state may hold the number the server sent.
         expect(isNoOpCommit('5', 5)).toBe(true)
     })
+
+    it('clearing a field that holds ZERO (or false) is an edit', () => {
+        // '' == 0 and '' == false in JavaScript: the cleared control showed nothing while the
+        // state kept the 0, so what the user saw and what was saved disagreed
+        expect(isNoOpCommit('', 0)).toBe(false)
+        expect(isNoOpCommit('  ', 0)).toBe(false)
+        expect(isNoOpCommit('', false)).toBe(false)
+        expect(isNoOpCommit(null, 0)).toBe(false)
+        // …and choosing the option whose value is 0 over an empty state is one too
+        expect(isNoOpCommit(0, '')).toBe(false)
+        expect(isNoOpCommit(0, undefined)).toBe(false)
+        expect(isNoOpCommit(false, '')).toBe(false)
+        // the same zero is still no edit
+        expect(isNoOpCommit('0', 0)).toBe(true)
+        expect(isNoOpCommit(0, 0)).toBe(true)
+    })
 })
 
 describe('colorInputValue', () => {

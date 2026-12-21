@@ -1,0 +1,9 @@
+type: Routes
+basePath: gallery
+routes:
+  - route: ""
+    layout: gallery/app.yaml
+  - route: overview
+    layout: gallery/overview.yaml
+  - route: badge
+    layout: gallery/badge.yaml

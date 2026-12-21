@@ -344,5 +344,75 @@
     },
     "meta" : "<meta name=\"mateu-auth\" content=\"{&quot;loginOnStart&quot;:false,&quot;providers&quot;:[{&quot;id&quot;:&quot;github&quot;,&quot;type&quot;:&quot;redirect&quot;,&quot;label&quot;:&quot;GitHub&quot;,&quot;icon&quot;:&quot;github&quot;,&quot;url&quot;:&quot;/login/github&quot;,&quot;platforms&quot;:[&quot;web&quot;]}]}\">",
     "warnings" : 2
+  }, {
+    "name" : "a bff provider: the server is the OIDC client — the wire names only its login path, web only, never the secret",
+    "settings" : {
+      "mateu.auth.providers" : "sso,acme",
+      "mateu.auth.providers.sso.type" : "bff",
+      "mateu.auth.providers.sso.label" : "Company SSO",
+      "mateu.auth.providers.sso.issuer" : "https://sso.acme.com/realms/acme",
+      "mateu.auth.providers.sso.client-id" : "mateu-web",
+      "mateu.auth.providers.sso.client-secret" : "never-on-the-wire",
+      "mateu.auth.providers.sso.platforms" : "web,mobile",
+      "mateu.auth.providers.acme.issuer" : "https://sso.acme.com/realms/acme",
+      "mateu.auth.providers.acme.client-id" : "mateu-mobile"
+    },
+    "auth" : {
+      "type" : "oidc",
+      "issuer" : "https://sso.acme.com/realms/acme",
+      "clientId" : "mateu-mobile",
+      "scopes" : [ "openid", "profile" ],
+      "loginOnStart" : true,
+      "providers" : [ {
+        "id" : "sso",
+        "type" : "bff",
+        "label" : "Company SSO",
+        "icon" : "key",
+        "url" : "/mateu/auth/bff/sso/login",
+        "platforms" : [ "web" ]
+      }, {
+        "id" : "acme",
+        "type" : "oidc",
+        "label" : "Acme",
+        "icon" : "key",
+        "issuer" : "https://sso.acme.com/realms/acme",
+        "clientId" : "mateu-mobile",
+        "scopes" : [ "openid", "profile" ],
+        "platforms" : [ "web", "mobile", "desktop" ]
+      } ]
+    },
+    "meta" : "<meta name=\"mateu-auth\" content=\"{&quot;loginOnStart&quot;:true,&quot;providers&quot;:[{&quot;id&quot;:&quot;sso&quot;,&quot;type&quot;:&quot;bff&quot;,&quot;label&quot;:&quot;Company SSO&quot;,&quot;icon&quot;:&quot;key&quot;,&quot;url&quot;:&quot;/mateu/auth/bff/sso/login&quot;,&quot;platforms&quot;:[&quot;web&quot;]},{&quot;id&quot;:&quot;acme&quot;,&quot;type&quot;:&quot;oidc&quot;,&quot;label&quot;:&quot;Acme&quot;,&quot;icon&quot;:&quot;key&quot;,&quot;issuer&quot;:&quot;https://sso.acme.com/realms/acme&quot;,&quot;clientId&quot;:&quot;mateu-mobile&quot;,&quot;scopes&quot;:[&quot;openid&quot;,&quot;profile&quot;],&quot;platforms&quot;:[&quot;web&quot;,&quot;mobile&quot;,&quot;desktop&quot;]}]}\">",
+    "warnings" : 0
+  }, {
+    "name" : "unusable bff providers are skipped with a WARN each: no secret, an absolute url; a url path is kept",
+    "settings" : {
+      "mateu.auth.providers" : "nosecret,absolute,proxied",
+      "mateu.auth.providers.nosecret.type" : "bff",
+      "mateu.auth.providers.nosecret.issuer" : "https://id.example",
+      "mateu.auth.providers.nosecret.client-id" : "c",
+      "mateu.auth.providers.absolute.type" : "bff",
+      "mateu.auth.providers.absolute.issuer" : "https://id.example",
+      "mateu.auth.providers.absolute.client-id" : "c",
+      "mateu.auth.providers.absolute.client-secret" : "s",
+      "mateu.auth.providers.absolute.url" : "https://evil.example/login",
+      "mateu.auth.providers.proxied.type" : "bff",
+      "mateu.auth.providers.proxied.issuer" : "https://id.example",
+      "mateu.auth.providers.proxied.client-id" : "c",
+      "mateu.auth.providers.proxied.client-secret" : "s",
+      "mateu.auth.providers.proxied.url" : "/crm/mateu/auth/bff/proxied/login"
+    },
+    "auth" : {
+      "loginOnStart" : true,
+      "providers" : [ {
+        "id" : "proxied",
+        "type" : "bff",
+        "label" : "Proxied",
+        "icon" : "key",
+        "url" : "/crm/mateu/auth/bff/proxied/login",
+        "platforms" : [ "web" ]
+      } ]
+    },
+    "meta" : "<meta name=\"mateu-auth\" content=\"{&quot;loginOnStart&quot;:true,&quot;providers&quot;:[{&quot;id&quot;:&quot;proxied&quot;,&quot;type&quot;:&quot;bff&quot;,&quot;label&quot;:&quot;Proxied&quot;,&quot;icon&quot;:&quot;key&quot;,&quot;url&quot;:&quot;/crm/mateu/auth/bff/proxied/login&quot;,&quot;platforms&quot;:[&quot;web&quot;]}]}\">",
+    "warnings" : 2
   } ]
 }

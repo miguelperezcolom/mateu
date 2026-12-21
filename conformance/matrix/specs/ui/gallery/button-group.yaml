@@ -1,0 +1,147 @@
+# matrix-group: Forms and fields
+# ButtonGroup: dropdown (label + buttons), split button (primary + buttons), icons, menu abilities
+# (submenu, section, separator, enabledWhen/disabledReason, visibleWhen, confirm) in content,
+# toolbar and form buttons; many items; long texts. Every member runs `clicked`.
+# matrix-task: open-overlay  — click "Documents": a menu with a Print submenu, an EXPORT section and disabled items
+type: Form
+title: Button group
+toolbar:
+  - type: ButtonGroup
+    primary: {type: Button, label: Save, buttonStyle: primary, actionId: clicked}
+    buttons:
+      - {type: Button, label: Save as draft, actionId: clicked}
+      - {type: Button, label: Save and close, actionId: clicked}
+  - type: ButtonGroup
+    label: Export
+    iconOnLeft: "vaadin:download"
+    buttons:
+      - {type: Button, label: CSV, actionId: clicked}
+      - {type: Button, label: PDF, actionId: clicked}
+content:
+  - {type: Text, text: "Dropdown and split button", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - type: ButtonGroup
+        id: dropdownExport
+        label: Export
+        buttons:
+          - {type: Button, label: CSV, actionId: clicked}
+          - {type: Button, label: Excel, actionId: clicked}
+          - {type: Button, label: PDF, actionId: clicked}
+      - type: ButtonGroup
+        id: splitSave
+        primary: {type: Button, label: Save, buttonStyle: primary, actionId: clicked}
+        buttons:
+          - {type: Button, label: Save as draft, actionId: clicked}
+          - {type: Button, label: Save and close, actionId: clicked}
+      - type: ButtonGroup
+        label: With icons
+        iconOnLeft: "vaadin:cog"
+        iconOnRight: "vaadin:chevron-down"
+        buttons:
+          - {type: Button, label: Settings, iconOnLeft: "vaadin:cog", actionId: clicked}
+          - {type: Button, label: Delete, iconOnLeft: "vaadin:trash", color: error, actionId: clicked}
+  - {type: Text, text: "Menu abilities (submenu, sections, separator, rules, confirm)", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - type: ButtonGroup
+        id: documentsMenu
+        label: Documents
+        items:
+          - {type: Button, label: Invoice, actionId: clicked}
+          - type: ButtonGroup
+            label: Print
+            items:
+              - {type: Button, label: Labels, actionId: clicked}
+              - {type: Button, label: Delivery note, actionId: clicked}
+              - type: ButtonGroup
+                label: Third level
+                items:
+                  - {type: Button, label: Deep item, actionId: clicked}
+                  - type: ButtonGroup
+                    label: Fourth level (inlined under a heading)
+                    items:
+                      - {type: Button, label: Deepest item, actionId: clicked}
+          - type: ActionSection
+            label: Export
+            items:
+              - {type: Button, label: CSV, actionId: clicked}
+              - {type: Button, label: PDF, actionId: clicked, confirm: "Export as PDF?"}
+          - {type: MenuSeparator}
+          - {type: Button, label: Archive (disabled by rule), actionId: clicked, enabledWhen: "state.allowed === true", disabledReason: "Tick 'Allowed' first"}
+          - {type: Button, label: Disabled with reason, actionId: clicked, disabled: true, disabledReason: "Not available today"}
+          - {type: Button, label: Hidden — must NOT show, actionId: clicked, visibleWhen: "1 === 2"}
+          - {type: Button, label: In a section via Button.section, actionId: clicked, section: Misc}
+          - {type: Button, label: After a separator, actionId: clicked, separatorBefore: true}
+      - type: ButtonGroup
+        label: Disabled group
+        disabledReason: "The whole group is disabled"
+        enabledWhen: "1 === 2"
+        buttons:
+          - {type: Button, label: Never runs, actionId: clicked}
+      - type: ButtonGroup
+        label: Hidden group — must NOT show
+        visibleWhen: "1 === 2"
+        buttons:
+          - {type: Button, label: Never shows, actionId: clicked}
+  - type: FormLayout
+    content:
+      - {type: FormField, id: allowed, label: Allowed, dataType: bool}
+  - {type: Text, text: "Edge cases", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - {type: ButtonGroup, label: Empty group, buttons: []}
+      - type: ButtonGroup
+        label: One item
+        buttons:
+          - {type: Button, label: Only item, actionId: clicked}
+      - type: ButtonGroup
+        label: Many items
+        buttons:
+          - {type: Button, label: Item 1, actionId: clicked}
+          - {type: Button, label: Item 2, actionId: clicked}
+          - {type: Button, label: Item 3, actionId: clicked}
+          - {type: Button, label: Item 4, actionId: clicked}
+          - {type: Button, label: Item 5, actionId: clicked}
+          - {type: Button, label: Item 6, actionId: clicked}
+          - {type: Button, label: Item 7, actionId: clicked}
+          - {type: Button, label: Item 8, actionId: clicked}
+          - {type: Button, label: Item 9, actionId: clicked}
+          - {type: Button, label: Item 10, actionId: clicked}
+          - {type: Button, label: Item 11, actionId: clicked}
+          - {type: Button, label: Item 12, actionId: clicked}
+          - {type: Button, label: Item 13, actionId: clicked}
+          - {type: Button, label: Item 14, actionId: clicked}
+          - {type: Button, label: Item 15, actionId: clicked}
+          - {type: Button, label: Item 16, actionId: clicked}
+          - {type: Button, label: Item 17, actionId: clicked}
+          - {type: Button, label: Item 18, actionId: clicked}
+          - {type: Button, label: Item 19, actionId: clicked}
+          - {type: Button, label: Item 20, actionId: clicked}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: HorizontalLayout
+    wrap: true
+    content:
+      - type: ButtonGroup
+        label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"
+        buttons:
+          - {type: Button, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", actionId: clicked}
+          - {type: Button, label: "This is a deliberately long sentence used as a menu item so that wrapping and truncation become visible at a glance.", actionId: clicked}
+      - type: ButtonGroup
+        primary: {type: Button, label: "احفظ", buttonStyle: primary, actionId: clicked}
+        buttons:
+          - {type: Button, label: "احفظ كمسودة", actionId: clicked}
+      - type: ButtonGroup
+        label: "导出 · エクスポート · 내보내기"
+        buttons:
+          - {type: Button, label: "中文项目", actionId: clicked}
+buttons:
+  - type: ButtonGroup
+    primary: {type: Button, label: Submit, buttonStyle: primary, actionId: clicked}
+    buttons:
+      - {type: Button, label: Submit and new, actionId: clicked}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: gallery-button-clicked}]}

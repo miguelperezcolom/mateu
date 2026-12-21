@@ -7,7 +7,7 @@
  *
  * What a native app can use: `oidc` providers whose `platforms` include `mobile`. A `redirect`
  * provider (the host framework's own login: Spring `oauth2Login`, a SAML login page, form login) is
- * NOT offered even when it lists `mobile`: it ends with a session COOKIE in the system browser, which
+ * NOT offered even when it lists `mobile` (nor a `bff` one, the server-held session of 3.1): it ends with a session COOKIE in the system browser, which
  * never reaches the app — there is no token to send back as `Authorization: Bearer`.
  *
  * A manifest from a server older than the list carries only the single provider keys

@@ -2,13 +2,14 @@
 // same policy as the web renderers (libs/mateu infra/http/authToken.ts + tokenCookie.ts and
 // infra/auth/authSession.ts), ported because this renderer shares no code with them.
 //
-//  - The token: a COOKIE `__mateu_auth_token` by default (`Path` = the mount, `SameSite=Strict`,
-//    `Secure` on https, no Domain, `Max-Age` = the token's life when known, else a session cookie).
-//    It is the client's STORE, not the credential the server reads: requests keep carrying
-//    `Authorization: Bearer` (resilience.mjs). A script-written cookie cannot be HttpOnly, so an XSS
-//    reads it as it would read localStorage.
+//  - The token: in MEMORY by default (since 3.1) — nothing a script injected into the page could
+//    read later; pair it with a `bff` sign-in provider (the server keeps the refresh token behind an
+//    HttpOnly cookie). Requests carry `Authorization: Bearer` (resilience.mjs).
 //    `<meta name="mateu-auth-token-storage" content="localStorage|sessionStorage|memory|cookie">`
-//    picks another store. Writing never loses it: cookies disabled, a write that does not read
+//    picks another store; the script-readable ones (`cookie` — `Path` = the mount, `SameSite=Strict`,
+//    `Secure` on https, `Max-Age` = the token's life — localStorage, sessionStorage) are DEPRECATED
+//    and warn once. In memory mode a token some bootstrap left in the cookie or a web storage is
+//    moved to memory and deleted there, with one deprecation warning. Writing never loses it: cookies disabled, a write that does not read
 //    back, or a token too big for a cookie → sessionStorage, else memory. Reading: cookie →
 //    the declared storage → sessionStorage → localStorage → memory. Writing or clearing removes
 //    every other copy.
@@ -16,7 +17,9 @@
 //    request and the refresh + id tokens overflow 4 KB). Split: the descriptor (no secrets) in
 //    localStorage, the refresh/id tokens (`__mateu_auth_session_secrets`) in sessionStorage, both
 //    tagged with one random key so an earlier sign-in's secrets never merge into a newer
-//    descriptor; with a declared web storage both halves go there, with `memory` in memory.
+//    descriptor; with a declared web storage both halves go there; with `memory` (the default) the
+//    descriptor goes to sessionStorage (no secret; it must survive the trip to a redirect/bff
+//    login) and the secrets stay in memory.
 
 const TOKEN_KEY = '__mateu_auth_token'
 const SESSION_KEY = '__mateu_auth_session'
@@ -50,7 +53,7 @@ const tokenStoreGet = (name, key) => { try { const s = tokenWebStore(name); retu
 const tokenStoreSet = (name, key, value) => { try { const s = tokenWebStore(name); if (!s) return false; s.setItem(key, value); return true } catch (e) { return false } }
 const tokenStoreRemove = (name, key) => { try { const s = tokenWebStore(name); if (s) s.removeItem(key) } catch (e) { /* nothing to do */ } }
 
-/** The store in effect: declared (configureTokenStore / the meta), else the cookie. */
+/** The store in effect: declared (configureTokenStore / the meta), else memory. */
 export function tokenStorage() {
   if (declaredTokenStorage) return declaredTokenStorage
   try {
@@ -59,7 +62,19 @@ export function tokenStorage() {
     const content = meta ? meta.getAttribute('content') : null
     if (TOKEN_STORAGES.includes(content)) return content
   } catch (e) { /* no document: the default */ }
-  return 'cookie'
+  return 'memory'
+}
+
+const warnedOnce = new Set()
+function warnOnce(key, message) {
+  if (warnedOnce.has(key)) return
+  warnedOnce.add(key)
+  try { console.warn(message) } catch (e) { /* no console */ }
+}
+const SCRIPT_READABLE_HINT = 'a script injected into the page (XSS) can read it and steal the session. '
+  + 'Keep the token in memory (the default) with a `bff` sign-in provider — see https://mateu.io/java-user-manual/advanced/token-storage/'
+const warnIfScriptReadable = (storage) => {
+  if (storage !== 'memory') warnOnce('storage:' + storage, `mateu: storing the Bearer token in ${storage} is deprecated: ` + SCRIPT_READABLE_HINT)
 }
 
 /** Test hook / explicit setting: `{ storage, cookiePath, jar }` (null jar = the document's). */
@@ -135,16 +150,35 @@ function writeTokenCookie(token, expiresAt) {
   return ok
 }
 
-function locateToken() {
-  if (tokenStorage() === 'memory') return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+function locateScriptReadable(first) {
   const cookie = cookieValueOf(tokenJar.read(), TOKEN_KEY)
   if (cookie) return { at: 'cookie', token: cookie }
-  const order = tokenStorage() === 'localStorage' ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
+  const order = first === 'localStorage' ? ['localStorage', 'sessionStorage'] : ['sessionStorage', 'localStorage']
   for (const at of order) {
     const token = tokenStoreGet(at, TOKEN_KEY)
     if (token) return { at, token }
   }
-  return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+  return null
+}
+
+function locateToken() {
+  if (tokenStorage() === 'memory') {
+    // a copy left (or written again, e.g. by a page refreshing it there) in a script-readable place wins
+    // over memory: it is the newest, and it is moved to memory at once
+    const legacy = locateScriptReadable('sessionStorage')
+    if (legacy) {
+      // migrate: moved to memory, the script-readable copy DELETED (an old browser keeps nothing stealable)
+      warnOnce('legacy:' + legacy.at, `mateu: moved the Bearer token from ${legacy.at} '${TOKEN_KEY}', where something outside Mateu `
+        + '(or an older Mateu) left it, to memory and deleted it there. Writing it there is deprecated: ' + SCRIPT_READABLE_HINT)
+      memoryStoredToken = legacy.token
+      clearTokenEverywhere('memory')
+      return { at: 'memory', token: legacy.token }
+    }
+    return memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null
+  }
+  warnIfScriptReadable(tokenStorage())
+  return locateScriptReadable(tokenStorage() === 'localStorage' ? 'localStorage' : 'sessionStorage')
+    || (memoryStoredToken ? { at: 'memory', token: memoryStoredToken } : null)
 }
 
 /** The token (cookie first, see the header), or null. Never throws. */
@@ -178,6 +212,7 @@ function clearTokenEverywhere(except) {
 export function writeStoredToken(token, { expiresAt } = {}) {
   if (!token) { clearTokenEverywhere(); return }
   const storage = tokenStorage()
+  warnIfScriptReadable(storage)
   const chain = storage === 'memory' ? ['memory'] : storage === 'cookie' ? ['cookie', 'sessionStorage', 'memory'] : [storage, 'memory']
   for (const at of chain) {
     let ok
@@ -192,7 +227,7 @@ export function writeStoredToken(token, { expiresAt } = {}) {
 
 const sessionStoresOf = () => {
   switch (tokenStorage()) {
-    case 'memory': return { descriptor: null, secrets: null }
+    case 'memory': return { descriptor: 'sessionStorage', secrets: null }
     case 'sessionStorage': return { descriptor: 'sessionStorage', secrets: 'sessionStorage' }
     case 'localStorage': return { descriptor: 'localStorage', secrets: 'localStorage' }
     default: return { descriptor: 'localStorage', secrets: 'sessionStorage' }
@@ -247,4 +282,5 @@ export function resetTokenStore() {
   memoryDescriptor = null
   memorySecrets = null
   tokenWrittenPaths.clear()
+  warnedOnce.clear()
 }

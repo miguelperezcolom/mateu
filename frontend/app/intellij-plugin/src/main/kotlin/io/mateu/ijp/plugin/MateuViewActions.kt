@@ -88,7 +88,7 @@ private fun actionsOf(ctx: AppContext, entries: List<ActionTree.MenuEntry>): Arr
                             e.presentation.description = entry.reason
                         }
                         override fun actionPerformed(e: AnActionEvent) =
-                            ActionMenus.confirmThen(ctx.contentPane, entry.confirm) { ActionMenus.pressing(ctx)(entry.node) }
+                            ActionMenus.confirmThen(ctx.contentPane, entry.confirm, entry.node) { ActionMenus.pressing(ctx)(entry.node) }
                     }
                 }
             }
@@ -120,7 +120,7 @@ private class MateuToolbarAction(
     }
     override fun actionPerformed(e: AnActionEvent) {
         val question = spec.node?.let { ActionTree.actionState(it, ctx.actionScope(spec.listingId)).confirm }
-        ActionMenus.confirmThen(ctx.contentPane, question) { ctx.pressButton(spec.actionId, spec.route, spec.parameters) }
+        ActionMenus.confirmThen(ctx.contentPane, question, spec.node) { ctx.pressButton(spec.actionId, spec.route, spec.parameters) }
     }
 }
 

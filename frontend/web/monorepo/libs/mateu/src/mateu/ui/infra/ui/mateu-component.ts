@@ -37,7 +37,7 @@ import { shortcutMatchesEvent } from './shortcuts'
 import { isCharacterKeyShortcut, singleKeyShortcutsOn } from './appShortcuts'
 import { resolveComponentState } from './common'
 import { collectHostSaveIslands, withIslands } from './hostSaveIslands'
-import { notify as showToast } from "@application/Notifier.ts";
+import { dismissKeyedToast, notify as showToast, toastMark, VALIDATION_TOAST } from "@application/Notifier.ts";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
 import { embeddingChromeOf, insideIsland } from "@infra/ui/embeddedChrome.ts";
@@ -76,12 +76,13 @@ import {getCatalogueAction} from "@infra/ui/actionCatalogue.ts";
 import {inAppRoute} from "@infra/ui/shellFlows.ts";
 import type UICommand from "@mateu/shared/apiClients/dtos/UICommand.ts";
 import {applySizing, SizableHost} from "@infra/ui/sizing.ts";
-import { confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
+import { confirmationAskedOf, confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
 import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { fabStyles } from '@infra/ui/layout/fabRail.ts'
 import { safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { runJs } from '@infra/ui/runJs.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
+import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors } from '@infra/ui/gridRows.ts'
 import { dirtyGuard, enclosingOverlay } from '@infra/ui/dirtyGuard.ts'
 import { isConflictDialogAnswer, isLeaveAction } from '@infra/ui/leaveActions.ts'
 import { hasSelection, SELECTION_CHANGED_EVENT } from '@infra/ui/selectionGate.ts'
@@ -89,6 +90,7 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
 import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
+import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
 
@@ -332,6 +334,19 @@ export class MateuComponent extends ComponentElement {
                 }
             }
         }
+        // The cells of the grids edited in place: each shows the first rule of its column it breaks
+        // (gridRows.ts); the rows the user added and left empty are not checked — the server drops them.
+        const cellErrors: Record<string, RowErrors> = {}
+        for (const grid of rowGridsOf(this.component)) {
+            if (fieldsToValidate && !fieldsToValidate.includes(grid.fieldId)) continue
+            const found = rowErrors(this.state?.[grid.fieldId], rowValidationsOf(grid), rowColumnsOf(grid),
+                (condition, row) => evaluateExpression(condition, row, data, { appState: this.appState, appData: this.appData, component: this.component }))
+            if (found.texts.length === 0) continue
+            valid = false
+            cellErrors[grid.fieldId] = found
+            newData['errors'][grid.fieldId] = [...(newData['errors'][grid.fieldId] ?? []), ...found.texts]
+        }
+        newData['rowErrors'] = cellErrors
         // A field a client-side RULE makes required (`<field>.required`, e.g. the VAT number of a
         // company): refused empty like a declared @NotEmpty. The rule used to reach the browser and
         // change nothing — the empty value was sent and saved.
@@ -532,8 +547,15 @@ export class MateuComponent extends ComponentElement {
                         const timerId = trigger.actionId
                         const existing = this._autoSaveTimers.get(timerId)
                         if (existing !== undefined) clearTimeout(existing)
+                        // The save is of the view the user was typing in. Lit reuses this element
+                        // across a route change, and the timer used to fire on whatever view held
+                        // it by then: the NEXT screen's `save` ran, unasked, with that screen's
+                        // type and state. A form that left the page fires nothing either.
+                        const view = viewKeyOf(serverSideComponent)
                         this._autoSaveTimers.set(timerId, setTimeout(() => {
                             this._autoSaveTimers.delete(timerId)
+                            if (!this.isConnected
+                                || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                             this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                 detail: { actionId: trigger.actionId, _origin: { kind: 'trigger' } },
                                 bubbles: true,
@@ -694,6 +716,8 @@ export class MateuComponent extends ComponentElement {
                         initiatorComponent.notifyValidationErrors()
                         return
                     }
+                    // what the last refusal said has been corrected
+                    dismissKeyedToast(VALIDATION_TOAST)
                 }
                 _pendingInitiatorComponent = null
                 const finalDetail = {
@@ -702,7 +726,8 @@ export class MateuComponent extends ComponentElement {
                 }
                 // an action-tree item that declared its own `confirm` already asked (actionBar.ts)
                 if (action && action.confirmationRequired && !detail._confirmed) {
-                    this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin))
+                    this.callAfterConfirmation(action, () => this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin),
+                        detail.actionId, detail.parameters)
                 } else {
                     this.requestActionCallToServerOrBubble(finalDetail, serverSideComponent, action, origin)
                 }
@@ -712,18 +737,28 @@ export class MateuComponent extends ComponentElement {
                 if (!parameters['initiatorState']) {
                     parameters['initiatorState'] = this.state
                 }
-                if (!_pendingInitiatorComponent) {
+                // The initiator is remembered only WHILE the action bubbles (the dispatch is
+                // synchronous, re-dispatches by an event interceptor included). It used to stay
+                // until an owner ran the action — so a bubble the owner refused ("select some rows
+                // first", a leave the user declined) or that nobody claimed left it behind, and the
+                // next validated action of any other component checked this one instead of itself.
+                const outermost = !_pendingInitiatorComponent
+                if (outermost) {
                     _pendingInitiatorComponent = this
                 }
-                this.dispatchEvent(new CustomEvent(e.type, {
-                    detail: {
-                        ...e.detail,
-                        _originElement: origin,
-                        parameters
-                    },
-                    bubbles: true,
-                    composed: true
-                }))
+                try {
+                    this.dispatchEvent(new CustomEvent(e.type, {
+                        detail: {
+                            ...e.detail,
+                            _originElement: origin,
+                            parameters
+                        },
+                        bubbles: true,
+                        composed: true
+                    }))
+                } finally {
+                    if (outermost) _pendingInitiatorComponent = null
+                }
             }
 
         }
@@ -771,6 +806,9 @@ export class MateuComponent extends ComponentElement {
         return true
     }
 
+    /** this form raised a validation toast: it goes when the form does (its drawer closed, its step left) */
+    private _validationToast: number | undefined
+
     notifyValidationErrors = () => {
         const errors = (this.data?.errors ?? {}) as Record<string, string[]>
         const labelMap = this.buildFieldLabelMap()
@@ -786,12 +824,14 @@ export class MateuComponent extends ComponentElement {
             })
         })
         if (lines.length === 0) {
-            this.notify(chromeText('validationErrors'))
+            showToast({ text: chromeText('validationErrors'), variant: 'error', position: 'bottomEnd', duration: 3000, key: VALIDATION_TOAST }, this)
+            this._validationToast = toastMark()
             return
         }
         const text = chromeText('validationErrors') + '\n'
             + lines.map(({ label, msg }) => label ? `• ${label}: ${msg}` : `• ${msg}`).join('\n')
-        showToast({ text, variant: 'error', position: 'bottomEnd', duration: Math.max(3000, 1500 + lines.length * 1000) }, this)
+        showToast({ text, variant: 'error', position: 'bottomEnd', duration: Math.max(3000, 1500 + lines.length * 1000), key: VALIDATION_TOAST }, this)
+        this._validationToast = toastMark()
         this.focusFirstInvalidField()
     }
 
@@ -815,6 +855,7 @@ export class MateuComponent extends ComponentElement {
         // and the bulk path (once, after every row). A successRoute still holding ${ (an id the
         // response never supplied) is left alone; pointed back at the listing it reloads it.
         const announce = () => {
+            dismissKeyedToast(VALIDATION_TOAST)
             if (restActionSettlesTheForm(rest, (this.component as ServerSideComponent | undefined)?.actions?.find((a) => a.id === actionId))) {
                 this.formerState = { ...this.state }
                 this.dispatchEvent(new CustomEvent('clean', { detail: { reason: 'load' }, bubbles: true, composed: true }))
@@ -1008,10 +1049,12 @@ export class MateuComponent extends ComponentElement {
         crud?.search?.()
     }
 
-    callAfterConfirmation = (action: Action, callback: Function) => {
+    callAfterConfirmation = (action: Action, callback: Function, actionId: string = action.id, parameters?: Record<string, unknown>) => {
         // The modal lives in <body>: it goes away with this component (a navigation while it is
         // open), and so do its listeners.
-        openConfirmDialog(confirmationDialogTexts(action), () => callback(), this.connection.signal)
+        // The id asked for, not the declared one: a wildcard (`action-on-row-*`) names no action.
+        const asked = confirmationAskedOf(action, actionId, this.component, this.state, parameters)
+        openConfirmDialog(confirmationDialogTexts({ ...action, id: actionId }, asked), () => callback(), this.connection.signal)
     }
 
     /**
@@ -1199,6 +1242,7 @@ export class MateuComponent extends ComponentElement {
             // press was heard.
             const control = decorable(origin)
             this._pendingOrigins.set(detail.actionId, control)
+            this._pendingToastMarks.set(detail.actionId, toastMark())
             markPending(control)
         }
 
@@ -1210,6 +1254,20 @@ export class MateuComponent extends ComponentElement {
         // action has no initiatorState and keeps its own state.
         // One Save across levels: a validated action (the host's Save) carries the state of every
         // loaded island inside this component that takes part in its save (hostSaveIslands.ts).
+        // A listing's search is a READ whose latest request is the only one wanted: type "ma",
+        // then "madrid", and the broader — slower — search answers last. Applied in arrival order
+        // its rows replaced the ones the search box still describes. Each search of a listing (or
+        // of this component, when it names none) supersedes the previous one still in flight, whose
+        // answer the transport then drops like that of a view no longer on screen. An infinite
+        // listing's page fetches (they carry a callback each) are all wanted.
+        let superseded: (() => boolean) | undefined
+        if (detail.actionId === 'search' && !detail.callback) {
+            const key = String((detail.parameters as { crudId?: unknown } | undefined)?.crudId ?? '')
+            const turn = (this._searchTurns.get(key) ?? 0) + 1
+            this._searchTurns.set(key, turn)
+            superseded = () => this._searchTurns.get(key) !== turn
+        }
+
         const ownState = resolveComponentState(this.state, detail.parameters, detail.actionId)
         const componentState = action?.validationRequired
             ? withIslands(ownState, collectHostSaveIslands(this))
@@ -1233,6 +1291,8 @@ export class MateuComponent extends ComponentElement {
                 callback: detail.callback,
                 callbackonly: detail.callbackonly,
                 callbackToken: detail.callbackToken??this.callbackToken,
+                // a newer search of the same listing was sent since (see above)
+                superseded,
                 // where it came from: the detail's own _origin (triggers, events), an agent scope or
                 // the user's last click/key, with the control and its field (actionOrigin.ts)
                 origin: actionOriginOf(detail as never, origin)
@@ -1255,7 +1315,11 @@ export class MateuComponent extends ComponentElement {
                         e.stopPropagation()
                         if (trigger.timeoutMillis > 0) {
                             const callbackToken = this.callbackToken
+                            // (a tick of the view that scheduled it only — see the AutoSave timer)
+                            const view = viewKeyOf(serverSideComponent)
                             setTimeout(() => {
+                                if (!this.isConnected
+                                    || viewKeyOf(this.component as ServerSideComponent | undefined) !== view) return
                                 this.manageActionRequestedEvent(new CustomEvent('action-requested', {
                                     detail: {
                                         actionId: trigger.actionId,
@@ -1359,8 +1423,14 @@ export class MateuComponent extends ComponentElement {
         return null
     }
 
+    /** The latest search sent per listing id ('' = this component's own): see requestActionCallToServer. */
+    private _searchTurns = new Map<string, number>()
+
     /** Controls decorated as busy by this component, by action id, so each can be un-decorated. */
     private _pendingOrigins = new Map<string, Element | undefined>()
+
+    /** When each of those runs started: its success retires a validation toast older than that. */
+    private _pendingToastMarks = new Map<string, number>()
 
     /**
      * Releases the in-flight slot (and the control's busy state) for `actionId`, or for every
@@ -1373,6 +1443,7 @@ export class MateuComponent extends ComponentElement {
             pendingActions.end(pendingKey(this.id, id))
             clearPending(this._pendingOrigins.get(id))
             this._pendingOrigins.delete(id)
+            this._pendingToastMarks.delete(id)
         })
     }
 
@@ -1386,6 +1457,8 @@ export class MateuComponent extends ComponentElement {
         const path = typeof e.composedPath === 'function' ? e.composedPath() : []
         if ((path[0] ?? e.target) !== this) return
         const actionId = (e as CustomEvent).detail?.actionId
+        const started = this._pendingToastMarks.get(actionId)
+        if (e.type === 'backend-succeeded-event' && started !== undefined) dismissKeyedToast(VALIDATION_TOAST, started)
         this._releasePending(actionId)
         // the proxied leg of a REST write (`__restfetch__`) that failed in transport never reaches
         // its callback: what it held is given back here (an answer reaches it — no harm twice)
@@ -1490,6 +1563,8 @@ export class MateuComponent extends ComponentElement {
         // now, or the same action would stay blocked if the component is mounted again.
         this._releasePending()
         this._releaseRestWrite()
+        if (this._validationToast !== undefined) dismissKeyedToast(VALIDATION_TOAST, this._validationToast)
+        this._validationToast = undefined
     }
 
     render() {

@@ -1882,8 +1882,8 @@ tapaba contenido. El chat pasa a ser un botón de la cabecera global, como en el
 - **Editor de fila**: un campo de sólo lectura vacío («Line», «Total» de una habitación nueva) es
   rótulo + «—», sin caja ni foco; el foco inicial va al primer campo editable. En la tabla de la
   lista editable, sus celdas vacías dicen «—».
-- **Confirmación**: los textos genéricos en el idioma de la interfaz (`confirmationDefaultsOf`,
-  es → «Sí»/«No»).
+- **Confirmación**: lo que la acción no declara lo redacta `poc/confirmation.mjs` en el idioma de la
+  interfaz: el verbo de la acción como título y botón, el registro o cuántos como texto, y Cancelar.
 
 ## Chrome i18n y paridad del chat (2026-10-10)
 

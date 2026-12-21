@@ -1,5 +1,5 @@
 
-import{D as e,E as t,S as n,a as r,i,j as a,o}from"./vendor-lit.js";import{i as s,n as c,o as l,t as u}from"./neutralChrome.js";import{Mt as d}from"./mateu-vaadin-aura.js";var f=160,p=56,m=220,h=110,g=60,_={ACTION:`#3B82F6`,JOIN:`#8B5CF6`,FORK:`#F59E0B`,END:`#EF4444`,USER_TASK:`#10B981`,PROCESS:`#6366F1`},v={ACTION:`▶`,JOIN:`⟨`,FORK:`⟩`,END:`◼`,USER_TASK:`👤`,PROCESS:`⚙`},y=[`ACTION`,`JOIN`,`FORK`,`END`,`USER_TASK`,`PROCESS`];function b(){return`step-`+Math.random().toString(36).slice(2,8)}var x=class extends n{constructor(...e){super(...e),this.value=`{"name":"New Workflow","steps":[]}`,this.wf={name:`New Workflow`,steps:[]},this.positions={},this.selectedId=null,this.showMeta=!1,this.draggingId=null,this.dragOffset={x:0,y:0},this.svgEl=null,this.onMouseMove=e=>{if(!this.draggingId||!this.svgEl)return;let t=this.toSvgPoint(e);this.positions={...this.positions,[this.draggingId]:{x:Math.max(0,t.x-this.dragOffset.x),y:Math.max(0,t.y-this.dragOffset.y)}}},this.onMouseUp=()=>{this.draggingId=null,window.removeEventListener(`mousemove`,this.onMouseMove),window.removeEventListener(`mouseup`,this.onMouseUp)}}updated(e){if(e.has(`value`)){try{this.wf=JSON.parse(this.value)}catch{}this.autoLayout()}}autoLayout(){let e=this.wf.steps??[],t={};e.forEach(e=>{t[e.id]=0});let n=!0;for(;n;)n=!1,e.forEach(e=>{if(e.preconditionStepId!=null&&t[e.preconditionStepId]!==void 0){let r=t[e.preconditionStepId]+1;r>t[e.id]&&(t[e.id]=r,n=!0)}});let r={};e.forEach(e=>{let n=t[e.id]??0;(r[n]??=[]).push(e.id)});let i={...this.positions},a=!1;Object.entries(r).forEach(([e,t])=>{let n=Number(e);t.forEach((e,t)=>{i[e]||(i[e]={x:g+n*m,y:g+t*h},a=!0)})}),a&&(this.positions=i)}emit(){let e=JSON.stringify(this.wf,null,2);this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}updateWf(e){this.wf={...this.wf,...e},this.emit()}updateStep(e,t){this.wf={...this.wf,steps:this.wf.steps.map(n=>n.id===e?{...n,...t}:n)},this.emit()}addStep(){let e=b(),t={id:e,type:`ACTION`,name:`New Step`};this.wf={...this.wf,steps:[...this.wf.steps??[],t]};let n=Object.values(this.positions).map(e=>e.y),r=n.length?Math.max(...n)+h:g;this.positions={...this.positions,[e]:{x:g,y:r}},this.selectedId=e,this.emit()}deleteStep(e){this.wf={...this.wf,steps:this.wf.steps.filter(t=>t.id!==e).map(t=>t.preconditionStepId===e?{...t,preconditionStepId:void 0}:t)};let{[e]:t,...n}=this.positions;this.positions=n,this.selectedId===e&&(this.selectedId=null),this.emit()}onNodeMouseDown(e,t){e.preventDefault(),this.draggingId=t;let n=this.positions[t]??{x:0,y:0};this.svgEl=e.currentTarget.closest(`svg`);let r=this.toSvgPoint(e);this.dragOffset={x:r.x-n.x,y:r.y-n.y},window.addEventListener(`mousemove`,this.onMouseMove),window.addEventListener(`mouseup`,this.onMouseUp)}toSvgPoint(e){if(!this.svgEl)return{x:0,y:0};let t=this.svgEl.getBoundingClientRect();return{x:e.clientX-t.left,y:e.clientY-t.top}}canvasSize(){let e=Object.values(this.positions),t=e.length?Math.max(...e.map(e=>e.x))+f+g:600,n=e.length?Math.max(...e.map(e=>e.y))+p+g:400;return{w:Math.max(t,600),h:Math.max(n,400)}}render(){let{w:e,h:n}=this.canvasSize(),r=this.wf.steps??[];return t`
+import{C as e,D as t,M as n,O as r,a as i,o as a,s as o}from"./vendor-lit.js";import{i as s,n as c,o as l,t as u}from"./neutralChrome.js";import{Pt as d}from"./mateu-vaadin-aura.js";var f=160,p=56,m=220,h=110,g=60,_={ACTION:`#3B82F6`,JOIN:`#8B5CF6`,FORK:`#F59E0B`,END:`#EF4444`,USER_TASK:`#10B981`,PROCESS:`#6366F1`},v={ACTION:`▶`,JOIN:`⟨`,FORK:`⟩`,END:`◼`,USER_TASK:`👤`,PROCESS:`⚙`},y=[`ACTION`,`JOIN`,`FORK`,`END`,`USER_TASK`,`PROCESS`];function b(){return`step-`+Math.random().toString(36).slice(2,8)}var x=class extends e{constructor(...e){super(...e),this.value=`{"name":"New Workflow","steps":[]}`,this.wf={name:`New Workflow`,steps:[]},this.positions={},this.selectedId=null,this.showMeta=!1,this.draggingId=null,this.dragOffset={x:0,y:0},this.svgEl=null,this.onMouseMove=e=>{if(!this.draggingId||!this.svgEl)return;let t=this.toSvgPoint(e);this.positions={...this.positions,[this.draggingId]:{x:Math.max(0,t.x-this.dragOffset.x),y:Math.max(0,t.y-this.dragOffset.y)}}},this.onMouseUp=()=>{this.draggingId=null,window.removeEventListener(`mousemove`,this.onMouseMove),window.removeEventListener(`mouseup`,this.onMouseUp)}}updated(e){if(e.has(`value`)){try{this.wf=JSON.parse(this.value)}catch{}this.autoLayout()}}autoLayout(){let e=this.wf.steps??[],t={};e.forEach(e=>{t[e.id]=0});let n=!0;for(;n;)n=!1,e.forEach(e=>{if(e.preconditionStepId!=null&&t[e.preconditionStepId]!==void 0){let r=t[e.preconditionStepId]+1;r>t[e.id]&&(t[e.id]=r,n=!0)}});let r={};e.forEach(e=>{let n=t[e.id]??0;(r[n]??=[]).push(e.id)});let i={...this.positions},a=!1;Object.entries(r).forEach(([e,t])=>{let n=Number(e);t.forEach((e,t)=>{i[e]||(i[e]={x:g+n*m,y:g+t*h},a=!0)})}),a&&(this.positions=i)}emit(){let e=JSON.stringify(this.wf,null,2);this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}updateWf(e){this.wf={...this.wf,...e},this.emit()}updateStep(e,t){this.wf={...this.wf,steps:this.wf.steps.map(n=>n.id===e?{...n,...t}:n)},this.emit()}addStep(){let e=b(),t={id:e,type:`ACTION`,name:`New Step`};this.wf={...this.wf,steps:[...this.wf.steps??[],t]};let n=Object.values(this.positions).map(e=>e.y),r=n.length?Math.max(...n)+h:g;this.positions={...this.positions,[e]:{x:g,y:r}},this.selectedId=e,this.emit()}deleteStep(e){this.wf={...this.wf,steps:this.wf.steps.filter(t=>t.id!==e).map(t=>t.preconditionStepId===e?{...t,preconditionStepId:void 0}:t)};let{[e]:t,...n}=this.positions;this.positions=n,this.selectedId===e&&(this.selectedId=null),this.emit()}onNodeMouseDown(e,t){e.preventDefault(),this.draggingId=t;let n=this.positions[t]??{x:0,y:0};this.svgEl=e.currentTarget.closest(`svg`);let r=this.toSvgPoint(e);this.dragOffset={x:r.x-n.x,y:r.y-n.y},window.addEventListener(`mousemove`,this.onMouseMove),window.addEventListener(`mouseup`,this.onMouseUp)}toSvgPoint(e){if(!this.svgEl)return{x:0,y:0};let t=this.svgEl.getBoundingClientRect();return{x:e.clientX-t.left,y:e.clientY-t.top}}canvasSize(){let e=Object.values(this.positions),t=e.length?Math.max(...e.map(e=>e.x))+f+g:600,n=e.length?Math.max(...e.map(e=>e.y))+p+g:400;return{w:Math.max(t,600),h:Math.max(n,400)}}render(){let{w:e,h:n}=this.canvasSize(),r=this.wf.steps??[];return t`
             <div class="root">
                 ${this.renderToolbar()}
                 ${this.showMeta?this.renderMeta():``}
@@ -63,31 +63,31 @@ import{D as e,E as t,S as n,a as r,i,j as a,o}from"./vendor-lit.js";import{i as 
                     `:``}
                 </div>
             </div>
-        `}renderArrow(t){if(!t.preconditionStepId)return e``;let n=this.positions[t.preconditionStepId],r=this.positions[t.id];if(!n||!r)return e``;let i=n.x+f,a=n.y+p/2,o=r.x,s=r.y+p/2,c=(i+o)/2;return e`
+        `}renderArrow(e){if(!e.preconditionStepId)return r``;let t=this.positions[e.preconditionStepId],n=this.positions[e.id];if(!t||!n)return r``;let i=t.x+f,a=t.y+p/2,o=n.x,s=n.y+p/2,c=(i+o)/2;return r`
             <path d="M${i},${a} C${c},${a} ${c},${s} ${o},${s}"
                   fill="none" stroke="#94a3b8" stroke-width="2"
                   marker-end="url(#arrow)"/>
-        `}renderNode(t){let n=this.positions[t.id]??{x:g,y:g},r=_[t.type]??`#64748b`,i=v[t.type]??`•`,a=this.selectedId===t.id;return e`
-            <g transform="translate(${n.x},${n.y})"
+        `}renderNode(e){let t=this.positions[e.id]??{x:g,y:g},n=_[e.type]??`#64748b`,i=v[e.type]??`•`,a=this.selectedId===e.id;return r`
+            <g transform="translate(${t.x},${t.y})"
                style="cursor:grab"
-               @mousedown="${e=>this.onNodeMouseDown(e,t.id)}"
-               @click="${e=>{e.stopPropagation(),this.selectedId=t.id}}">
+               @mousedown="${t=>this.onNodeMouseDown(t,e.id)}"
+               @click="${t=>{t.stopPropagation(),this.selectedId=e.id}}">
                 <rect width="${f}" height="${p}" rx="8"
                       fill="white"
-                      stroke="${a?r:`#e2e8f0`}"
+                      stroke="${a?n:`#e2e8f0`}"
                       stroke-width="${a?2.5:1.5}"
                       filter="url(#shadow)"/>
                 <!-- type badge -->
-                <rect x="0" y="0" width="32" height="${p}" rx="8" fill="${r}" clip-path="inset(0 -8px 0 0 round 8px)"/>
-                <rect x="24" y="0" width="8" height="${p}" fill="${r}"/>
+                <rect x="0" y="0" width="32" height="${p}" rx="8" fill="${n}" clip-path="inset(0 -8px 0 0 round 8px)"/>
+                <rect x="24" y="0" width="8" height="${p}" fill="${n}"/>
                 <text x="16" y="${33}" text-anchor="middle"
                       font-size="14" fill="white">${i}</text>
                 <!-- name -->
                 <text x="44" y="${p/2-6}" font-size="11" fill="#1e293b" font-weight="600">
-                    ${t.name.length>16?t.name.slice(0,15)+`…`:t.name}
+                    ${e.name.length>16?e.name.slice(0,15)+`…`:e.name}
                 </text>
-                <text x="44" y="${36}" font-size="9" fill="#94a3b8">${t.id}</text>
-                <text x="44" y="${48}" font-size="9" fill="${r}">${t.type}</text>
+                <text x="44" y="${36}" font-size="9" fill="#94a3b8">${e.id}</text>
+                <text x="44" y="${48}" font-size="9" fill="${n}">${e.type}</text>
             </g>
         `}renderPanel(){let e=this.wf.steps.find(e=>e.id===this.selectedId);if(!e)return``;let n=this.wf.steps.filter(t=>t.id!==e.id),r=(e,n)=>t`
             <div class="field">
@@ -153,7 +153,7 @@ import{D as e,E as t,S as n,a as r,i,j as a,o}from"./vendor-lit.js";import{i as 
                         @change="${t=>this.updateStep(e.id,{childWorkflowDefinitionId:t.target.value||void 0})}"/>`):``}
                 </div>
             </div>
-        `}exportJson(){let e=JSON.stringify(this.wf,null,2),t=new Blob([e],{type:`application/json`}),n=URL.createObjectURL(t),r=document.createElement(`a`);r.href=n,r.download=(this.wf.name??`workflow`).replace(/\s+/g,`-`).toLowerCase()+`.json`,r.click(),URL.revokeObjectURL(n)}static{this.styles=[l,a`
+        `}exportJson(){let e=JSON.stringify(this.wf,null,2),t=new Blob([e],{type:`application/json`}),n=URL.createObjectURL(t),r=document.createElement(`a`);r.href=n,r.download=(this.wf.name??`workflow`).replace(/\s+/g,`-`).toLowerCase()+`.json`,r.click(),URL.revokeObjectURL(n)}static{this.styles=[l,n`
         :host { display: block; height: 100%; font-family: var(--lumo-font-family, sans-serif); }
 
         .root { display: flex; flex-direction: column; height: 100%; background: var(--lumo-base-color, #fff); }
@@ -231,4 +231,4 @@ import{D as e,E as t,S as n,a as r,i,j as a,o}from"./vendor-lit.js";import{i as 
         .inp:focus { border-color: #3B82F6; }
         textarea.inp { resize: vertical; }
         input[readonly].inp { background: #f8fafc; color: #94a3b8; }
-    `]}};d([r()],x.prototype,`value`,void 0),d([r()],x.prototype,`fieldId`,void 0),d([i()],x.prototype,`wf`,void 0),d([i()],x.prototype,`positions`,void 0),d([i()],x.prototype,`selectedId`,void 0),d([i()],x.prototype,`showMeta`,void 0),x=d([o(`mateu-workflow`)],x);export{x as MateuWorkflow};
+    `]}};d([a()],x.prototype,`value`,void 0),d([a()],x.prototype,`fieldId`,void 0),d([i()],x.prototype,`wf`,void 0),d([i()],x.prototype,`positions`,void 0),d([i()],x.prototype,`selectedId`,void 0),d([i()],x.prototype,`showMeta`,void 0),x=d([o(`mateu-workflow`)],x);export{x as MateuWorkflow};

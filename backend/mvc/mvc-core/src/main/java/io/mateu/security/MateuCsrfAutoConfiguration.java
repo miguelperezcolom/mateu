@@ -38,7 +38,10 @@ public class MateuCsrfAutoConfiguration {
           CsrfExemption.isMateuJsonCall(request.getRequestURI(), request.getContentType())
               || CsrfExemption.isMateuUpload(
                   request.getRequestURI(),
-                  request.getHeader(io.mateu.core.infra.uploads.UploadEndpoint.TICKET_HEADER));
+                  request.getHeader(io.mateu.core.infra.uploads.UploadEndpoint.TICKET_HEADER))
+              || CsrfExemption.isBffCall(
+                  request.getRequestURI(),
+                  request.getHeader(io.mateu.core.infra.security.bff.BffAuthEndpoint.HEADER));
 
   @Bean
   public Customizer<CsrfConfigurer<HttpSecurity>> mateuCsrfExemption() {

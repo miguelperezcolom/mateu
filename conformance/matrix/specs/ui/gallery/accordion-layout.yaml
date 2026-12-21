@@ -1,0 +1,75 @@
+# matrix-group: Layouts
+# AccordionLayout: every variant, active/disabled panels, rich and empty panels, long labels, many panels.
+type: Form
+title: Accordion layout
+content:
+  - {type: Text, text: "Default (second panel active)", container: h3}
+  - type: AccordionLayout
+    panels:
+      - {type: AccordionPanel, label: Section 1, content: {type: Text, text: Content for section 1}}
+      - {type: AccordionPanel, label: Section 2, active: true, content: {type: Text, text: Content for section 2}}
+      - {type: AccordionPanel, label: Section 3, content: {type: Text, text: Content for section 3}}
+  - {type: Text, text: "Variant filled", container: h3}
+  - type: AccordionLayout
+    variant: filled
+    panels:
+      - {type: AccordionPanel, label: Filled A, active: true, content: {type: Text, text: Filled panel body}}
+      - {type: AccordionPanel, label: Filled B, content: {type: Text, text: Filled panel body}}
+  - {type: Text, text: "Variant small", container: h3}
+  - type: AccordionLayout
+    variant: small
+    panels:
+      - {type: AccordionPanel, label: Small A, active: true, content: {type: Text, text: Small panel body}}
+      - {type: AccordionPanel, label: Small B, content: {type: Text, text: Small panel body}}
+  - {type: Text, text: "Variant reverse", container: h3}
+  - type: AccordionLayout
+    variant: reverse
+    panels:
+      - {type: AccordionPanel, label: Reverse A, active: true, content: {type: Text, text: Reverse panel body (toggle on the other side)}}
+      - {type: AccordionPanel, label: Reverse B, content: {type: Text, text: Reverse panel body}}
+  - {type: Text, text: "Disabled panel", container: h3}
+  - type: AccordionLayout
+    panels:
+      - {type: AccordionPanel, label: Enabled, content: {type: Text, text: Can open}}
+      - {type: AccordionPanel, label: Disabled (cannot open), disabled: true, content: {type: Text, text: You should never see this}}
+      - {type: AccordionPanel, label: Disabled but active, disabled: true, active: true, content: {type: Text, text: Disabled and active body}}
+  - {type: Text, text: "Panel holding a form", container: h3}
+  - type: AccordionLayout
+    panels:
+      - type: AccordionPanel
+        label: Personal data
+        active: true
+        content:
+          type: FormLayout
+          content:
+            - {type: FormField, id: accName, label: Name}
+            - {type: FormField, id: accEmail, label: Email}
+      - {type: AccordionPanel, label: Address, content: {type: FormLayout, content: [{type: FormField, id: accStreet, label: Street}]}}
+  - {type: Text, text: "Empty states", container: h3}
+  - {type: AccordionLayout, panels: []}
+  - type: AccordionLayout
+    panels:
+      - {type: AccordionPanel, label: Panel with no content, active: true}
+      - {type: AccordionPanel, label: "", content: {type: Text, text: Panel with an empty label}}
+  - {type: Text, text: "Long texts", container: h3}
+  - type: AccordionLayout
+    panels:
+      - {type: AccordionPanel, label: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung", active: true, content: {type: Text, text: "Donaudampfschifffahrtsgesellschaftskapitänswitwenrentenversicherung"}}
+      - {type: AccordionPanel, label: "This panel label is a deliberately long sentence that keeps going past the width of a phone screen so it must wrap or truncate gracefully", content: {type: Text, text: Long label body}}
+      - {type: AccordionPanel, label: "مرحبا بالعالم، هذا عنوان عربي", content: {type: Text, text: "هذا نص عربي طويل لاختبار الاتجاه من اليمين إلى اليسار"}}
+      - {type: AccordionPanel, label: "中文标题 日本語のタイトル", content: {type: Text, text: "这是一个用于测试中文换行的较长句子它没有空格日本語のテキストも表示します"}}
+  - {type: Text, text: "Many panels (12)", container: h3}
+  - type: AccordionLayout
+    panels:
+      - {type: AccordionPanel, label: Panel 1, content: {type: Text, text: Body 1}}
+      - {type: AccordionPanel, label: Panel 2, content: {type: Text, text: Body 2}}
+      - {type: AccordionPanel, label: Panel 3, content: {type: Text, text: Body 3}}
+      - {type: AccordionPanel, label: Panel 4, content: {type: Text, text: Body 4}}
+      - {type: AccordionPanel, label: Panel 5, content: {type: Text, text: Body 5}}
+      - {type: AccordionPanel, label: Panel 6, active: true, content: {type: Text, text: Body 6}}
+      - {type: AccordionPanel, label: Panel 7, content: {type: Text, text: Body 7}}
+      - {type: AccordionPanel, label: Panel 8, content: {type: Text, text: Body 8}}
+      - {type: AccordionPanel, label: Panel 9, content: {type: Text, text: Body 9}}
+      - {type: AccordionPanel, label: Panel 10, content: {type: Text, text: Body 10}}
+      - {type: AccordionPanel, label: Panel 11, content: {type: Text, text: Body 11}}
+      - {type: AccordionPanel, label: Panel 12, content: {type: Text, text: Body 12}}

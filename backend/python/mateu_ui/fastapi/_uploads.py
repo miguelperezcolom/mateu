@@ -25,6 +25,7 @@ from mateu_ui.core.uploads import (
     UPLOAD_PATH,
     Uploads,
     accepts,
+    stored_type,
     file_name,
     format_size,
 )
@@ -124,6 +125,8 @@ def add_upload_endpoints(
         content_type = (request.headers.get("content-type") or "").strip() or "application/octet-stream"
         if not accepts(claims.accept, name, content_type):
             return _not_accepted()
+        # what the store is told the file is: never a type the field did not check
+        content_type = stored_type(claims.accept, name, content_type) or "application/octet-stream"
         # a body declared too large is refused BEFORE it counts as one of the ticket's files (Java's
         # UploadEndpoint order): a refused upload must not use up the ticket
         declared = _content_length(request)

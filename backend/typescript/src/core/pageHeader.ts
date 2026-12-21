@@ -40,7 +40,8 @@ export function expandFormHeader(metadata: Node): void {
         if (s && typeof s === 'object') {
             metadata.switcher = {
                 options: list(s.options).map((o) => ({ value: o.value, label: o.label, description: o.description })),
-                value: s.value,
+                // RecordSwitcher.value is a String in Java: a number authored (`value: 501`) travels as "501"
+                value: s.value === undefined || s.value === null ? s.value : String(s.value),
                 type: s.type === 'context' ? 'context' : 'object',
                 label: s.label,
                 searchable: s.searchable === true,

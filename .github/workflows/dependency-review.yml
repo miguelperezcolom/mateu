@@ -1,0 +1,49 @@
+name: Dependency review
+
+# Every pull request: refuse a new or changed dependency with a known vulnerability of high or
+# critical severity, or with a licence outside the allow-list below. Part of the secure development
+# lifecycle (doc/src/content/docs/reference/secure-development-lifecycle.md, "Verification").
+#
+# The allow-list is what the repository already ships with (GitHub's dependency graph, 2026-12-17),
+# compatible with Mateu's Apache-2.0 licence: permissive licences, the weak copylefts of libraries used
+# unmodified (EPL, MPL, LGPL — sharp's libvips —, Artistic-2.0 in the VS Code packaging tools), CC
+# licences of bundled data/docs, OFL for fonts. Dual-licensed packages pass on their permissive
+# option. Strong copyleft (GPL, AGPL), source-available and non-commercial licences are not on it.
+# Packages whose metadata GitHub reads as a non-SPDX "LicenseRef" are allowed by name.
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          license-check: true
+          vulnerability-check: true
+          comment-summary-in-pr: on-failure
+          allow-licenses: >-
+            MIT, MIT-0, MIT-Wu, Apache-2.0, BSD-2-Clause, BSD-2-Clause-Views, BSD-3-Clause, ISC, 0BSD,
+            Zlib, Unlicense, CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-4.0, BlueOak-1.0.0, Python-2.0,
+            PSF-2.0, UPL-1.0, EPL-1.0, EPL-2.0, MPL-2.0, CDDL-1.0, CDDL-1.1, AFL-2.1, AFL-3.0,
+            Artistic-2.0, LGPL-2.1-only, LGPL-2.1-or-later, LGPL-3.0-only, LGPL-3.0-or-later,
+            GPL-2.0-only WITH Classpath-exception-2.0, OFL-1.1, Unicode-3.0, Unicode-DFS-2016, W3C,
+            BSL-1.0
+          allow-dependencies-licenses: >-
+            pkg:npm/bpmn-js, pkg:npm/%40figma/plugin-typings, pkg:npm/typed-rest-client,
+            pkg:npm/%40vscode/vsce-sign, pkg:npm/%40vscode/vsce-sign-darwin-arm64,
+            pkg:npm/%40vscode/vsce-sign-darwin-x64, pkg:npm/%40vscode/vsce-sign-linux-x64,
+            pkg:npm/%40vscode/vsce-sign-linux-arm, pkg:npm/%40vscode/vsce-sign-linux-arm64,
+            pkg:npm/%40vscode/vsce-sign-alpine-x64, pkg:npm/%40vscode/vsce-sign-alpine-arm64,
+            pkg:npm/%40vscode/vsce-sign-win32-x64, pkg:npm/%40vscode/vsce-sign-win32-arm64,
+            pkg:maven/org.projectlombok/lombok, pkg:maven/org.codehaus.mojo/build-helper-maven-plugin,
+            pkg:maven/org.graalvm.sdk/nativeimage, pkg:maven/jaxen/jaxen, pkg:maven/org.jdom/jdom2,
+            pkg:maven/com.google.re2j/re2j, pkg:maven/org.junit.jupiter/junit-jupiter

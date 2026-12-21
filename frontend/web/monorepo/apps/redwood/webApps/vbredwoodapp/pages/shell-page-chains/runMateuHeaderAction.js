@@ -26,17 +26,19 @@ define([
      */
     async run(context, { actionId, route, confirm, menuItems, value }) {
       const { $application, $page } = context;
+      let label;
 
       // a pick in a dropdown (submenus, sections): the menu model names its action/route and question
       if (menuItems) {
         const pick = bridge.actionMenuChoiceOf(menuItems, value);
         if (!pick) return;
-        ({ actionId, route, confirm } = pick);
+        ({ actionId, route, confirm, label } = pick);
       }
 
       // its own question before it runs; «No», ✕ or Esc run nothing
       if (confirm) {
-        $page.variables.mateuHeaderConfirm = { ...bridge.confirmationDefaultsOf(), message: confirm };
+        $page.variables.mateuHeaderConfirm = bridge.headerConfirmationOf($application.variables.mateuHeaderActions,
+          actionId || route, label, confirm);
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuHeaderConfirm', method: 'open' });
         if (!(await answer)) return;

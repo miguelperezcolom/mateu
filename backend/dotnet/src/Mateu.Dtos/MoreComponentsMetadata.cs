@@ -38,10 +38,12 @@ public record FormItemMetadataDto : ComponentMetadataDto;
 public record FormSubSectionMetadataDto(string? Title) : ComponentMetadataDto;
 
 /// <summary>Mirrors MasterDetailLayoutDto: master and detail travel as children; the orientation
-/// (horizontal | vertical) says how they are laid out.</summary>
+/// (horizontal | vertical) says how they are laid out; the variant (small | minimal) the divider's
+/// look, as on a SplitLayout.</summary>
 public record MasterDetailLayoutMetadataDto : ComponentMetadataDto
 {
     public string? Orientation { get; init; }
+    public string? Variant { get; init; }
 }
 
 /// <summary>One entry of a menu component (the members Java's ContextMenuMapper/DirectoryMapper/

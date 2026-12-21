@@ -1,0 +1,337 @@
+{
+  "commands" : [ {
+    "data" : "Fields",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "children" : [ {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "money",
+              "fieldId" : "money",
+              "label" : "Money",
+              "stereotype" : "money",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "dateRange",
+              "fieldId" : "period",
+              "label" : "Period",
+              "stereotype" : "dateRange",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "autofocus" : true,
+              "colspan" : 1,
+              "dataType" : "string",
+              "description" : "A helper text",
+              "fieldId" : "described",
+              "label" : "Described",
+              "stereotype" : "regular",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 2,
+              "dataType" : "string",
+              "fieldId" : "initial",
+              "initialValue" : "From initialValue",
+              "label" : "Initial",
+              "stereotype" : "regular",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "integer",
+              "fieldId" : "limits",
+              "label" : "Limits",
+              "step" : 2.0,
+              "stepButtonsVisible" : true,
+              "stereotype" : "regular",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "cssClasses" : "gallery-field",
+            "metadata" : {
+              "colspan" : 1,
+              "cssClasses" : "gallery-field",
+              "dataType" : "string",
+              "fieldId" : "styled",
+              "label" : "Styled",
+              "stereotype" : "regular",
+              "style" : "max-width: 12rem;",
+              "type" : "FormField"
+            },
+            "style" : "max-width: 12rem;",
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "attributes" : [ {
+                "key" : "data-test",
+                "value" : "tagged"
+              } ],
+              "colspan" : 1,
+              "dataType" : "string",
+              "fieldId" : "tagged",
+              "label" : "Tagged",
+              "stereotype" : "regular",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "string",
+              "fieldActions" : [ {
+                "actionId" : "lookUp",
+                "icon" : "vaadin:search",
+                "label" : "Look up"
+              }, {
+                "actionId" : "clear",
+                "label" : "Clear"
+              } ],
+              "fieldId" : "linked",
+              "label" : "Linked",
+              "link" : {
+                "href" : "https://mateu.io",
+                "icon" : "vaadin:external-link",
+                "target" : "_blank",
+                "title" : "Open"
+              },
+              "stereotype" : "regular",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "string",
+              "fieldId" : "shipping",
+              "label" : "Shipping",
+              "options" : [ {
+                "description" : "Arrives tomorrow",
+                "icon" : "vaadin:truck",
+                "label" : "Express",
+                "value" : "x"
+              }, {
+                "label" : "Standard",
+                "value" : "y"
+              } ],
+              "stereotype" : "radio",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "dataType" : "string",
+              "fieldId" : "region",
+              "label" : "Region",
+              "options" : [ {
+                "children" : [ {
+                  "label" : "Spain",
+                  "value" : "es"
+                } ],
+                "label" : "Europe",
+                "value" : "eu"
+              } ],
+              "stereotype" : "treeSelect",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "colspan" : 1,
+              "columns" : [ {
+                "metadata" : {
+                  "autoWidth" : true,
+                  "dataType" : "string",
+                  "label" : "Name",
+                  "stereotype" : "regular",
+                  "type" : "GridColumn"
+                },
+                "type" : "ClientSide"
+              }, {
+                "metadata" : {
+                  "align" : "end",
+                  "autoWidth" : true,
+                  "dataType" : "integer",
+                  "label" : "Qty",
+                  "stereotype" : "regular",
+                  "type" : "GridColumn"
+                },
+                "type" : "ClientSide"
+              } ],
+              "dataType" : "array",
+              "fieldId" : "lines",
+              "label" : "Lines",
+              "stereotype" : "grid",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "attributes" : [ {
+                "key" : "languages",
+                "value" : "en"
+              } ],
+              "colspan" : 1,
+              "dataType" : "string",
+              "fieldId" : "greeting",
+              "label" : "Greeting",
+              "stereotype" : "multilingual",
+              "type" : "FormField"
+            },
+            "type" : "ClientSide"
+          } ],
+          "metadata" : {
+            "maxColumns" : 2,
+            "type" : "FormLayout"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "actionId" : "options",
+            "color" : "normal",
+            "iconOnLeft" : "vaadin:cog",
+            "iconOnRight" : "vaadin:chevron-down",
+            "label" : "Options",
+            "type" : "Button"
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "autoFocusOnSearchText" : true,
+            "columns" : [ {
+              "metadata" : {
+                "autoWidth" : true,
+                "dataType" : "string",
+                "frozen" : true,
+                "identifier" : true,
+                "label" : "Booking",
+                "stereotype" : "regular",
+                "type" : "GridColumn"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "align" : "end",
+                "autoWidth" : true,
+                "dataType" : "integer",
+                "label" : "Nights",
+                "stereotype" : "regular",
+                "type" : "GridColumn"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "align" : "center",
+                "autoWidth" : true,
+                "dataType" : "bool",
+                "label" : "Paid",
+                "stereotype" : "regular",
+                "type" : "GridColumn"
+              },
+              "type" : "ClientSide"
+            }, {
+              "metadata" : {
+                "autoWidth" : true,
+                "dataType" : "status",
+                "label" : "Status",
+                "stereotype" : "regular",
+                "type" : "GridColumn",
+                "valueLabels" : {
+                  "NO_SHOW" : "No-show"
+                }
+              },
+              "type" : "ClientSide"
+            } ],
+            "crudlType" : "table",
+            "filtersLayout" : "auto",
+            "gridLayout" : "auto",
+            "pageSize" : 10,
+            "searchOnEnter" : true,
+            "searchable" : false,
+            "title" : "Bookings",
+            "type" : "Crud"
+          },
+          "sizing" : "fill",
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "avatar" : {
+            "metadata" : {
+              "name" : "Ada Lovelace",
+              "type" : "Avatar"
+            },
+            "style" : ";width: 4rem;height: 4rem;",
+            "type" : "ClientSide"
+          },
+          "footer" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Footer area",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "header" : [ {
+            "metadata" : {
+              "container" : "div",
+              "text" : "Header area",
+              "type" : "Text"
+            },
+            "type" : "ClientSide"
+          } ],
+          "title" : "Fields",
+          "toolbar" : [ {
+            "actionId" : "export",
+            "iconOnLeft" : "vaadin:download",
+            "label" : "Export",
+            "type" : "Button"
+          } ],
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "money" : {
+          "currency" : "EUR",
+          "value" : 99.9
+        },
+        "period" : {
+          "from" : "2026-12-01",
+          "to" : "2026-12-05"
+        }
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "style" : "max-width:900px;margin: auto;",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "money" : {
+        "currency" : "EUR",
+        "value" : 99.9
+      },
+      "period" : {
+        "from" : "2026-12-01",
+        "to" : "2026-12-05"
+      }
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

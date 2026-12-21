@@ -19,7 +19,7 @@
 
 import { chromeText } from './i18n.mjs'
 import { setBuiltInReauthentication } from './resilience.mjs'
-import { readStoredSession, readStoredToken, writeStoredSession, writeStoredToken } from './authStore.mjs'
+import { jwtExpiresAtOf, readStoredSession, readStoredToken, writeStoredSession, writeStoredToken } from './authStore.mjs'
 
 export const SIGN_IN_ICONS = ['google', 'microsoft', 'apple', 'github', 'facebook', 'x', 'linkedin', 'gitlab', 'okta', 'auth0', 'keycloak', 'key']
 const SIGN_IN_PLATFORMS = ['web', 'mobile', 'desktop']
@@ -37,19 +37,20 @@ export function signInProviderOf(raw) {
   if (!raw || typeof raw !== 'object') return null
   const id = signInText(raw.id)
   const type = (signInText(raw.type) || '').toLowerCase()
-  if (!id || (type !== 'oidc' && type !== 'redirect')) return null
+  if (!id || (type !== 'oidc' && type !== 'redirect' && type !== 'bff')) return null
   const issuer = signInText(raw.issuer)
   const clientId = signInText(raw.clientId)
   const url = signInText(raw.url)
   if (type === 'oidc' && (!issuer || !clientId)) return null
-  if (type === 'redirect' && !url) return null
+  if ((type === 'redirect' || type === 'bff') && !url) return null
   const icon = (signInText(raw.icon) || 'key').toLowerCase()
   const platforms = (signInList(raw.platforms) || []).map((s) => s.toLowerCase()).filter((s) => SIGN_IN_PLATFORMS.includes(s))
   const scopes = signInList(raw.scopes)
   const provider = {
     id, type, label: signInText(raw.label) || id, icon: SIGN_IN_ICONS.includes(icon) ? icon : 'key',
     scopes: type === 'oidc' ? (scopes && scopes.length ? scopes : ['openid', 'profile']) : [],
-    platforms: platforms.length ? platforms : (type === 'oidc' ? SIGN_IN_PLATFORMS.slice() : ['web']),
+    // a bff session is an HttpOnly cookie of the web origin: web only, whatever it declares
+    platforms: type === 'bff' ? ['web'] : platforms.length ? platforms : (type === 'oidc' ? SIGN_IN_PLATFORMS.slice() : ['web']),
     continueParam: raw.continueParam !== false,
   }
   if (type === 'oidc') { provider.issuer = issuer.replace(/\/+$/, ''); provider.clientId = clientId } else provider.url = url
@@ -313,9 +314,64 @@ const scheduleSignInRefresh = (config) => {
   if (signInRefreshTimer) clearTimeout(signInRefreshTimer)
   signInRefreshTimer = null
   const s = readSignInSession()
-  if (!s || s.kind !== 'oidc' || !s.refreshToken || s.expiresAt == null) return
+  if (!s || !(s.kind === 'bff' || (s.kind === 'oidc' && s.refreshToken)) || s.expiresAt == null) return
   const delay = Math.max(5000, s.expiresAt - 60000 - sie().now())
   signInRefreshTimer = setTimeout(() => { refreshSignIn(config).catch(() => undefined) }, delay)
+}
+
+// ── bff providers: the server is the OIDC client; the page holds only a short-lived access token in
+// memory, obtained with POST …/mateu/auth/bff/refresh (credentials included, X-Mateu-Bff: 1) — the
+// same flow as libs/mateu infra/auth/signInFlow.ts
+export const BFF_ERROR_PARAM = 'mateu_auth_error'
+const bffProvidersOf = (config) => config.providers.filter((p) => p.type === 'bff')
+
+/** `…/<id>/login` → `…/<op>` on the page's origin; undefined for another origin. */
+export function bffEndpointOf(provider, operation, currentHref) {
+  if (!provider || !provider.url) return undefined
+  try {
+    const url = new URL(provider.url, currentHref)
+    if (url.origin !== new URL(currentHref).origin) return undefined
+    url.search = ''
+    url.hash = ''
+    url.pathname = url.pathname.replace(/\/[^/]+\/login\/?$/, '/' + operation)
+    return url.pathname.endsWith('/' + operation) ? url.href : undefined
+  } catch (e) { return undefined }
+}
+
+/** The bff login url + `returnTo=<the current URL>`, same origin only. */
+export function bffLoginUrlOf(provider, currentHref) {
+  if (!provider || !provider.url) return undefined
+  try {
+    const url = new URL(provider.url, currentHref)
+    if (url.origin !== new URL(currentHref).origin) return undefined
+    url.searchParams.set('returnTo', currentHref)
+    return url.href
+  } catch (e) { return undefined }
+}
+
+async function bffRefreshSignIn(config) {
+  const s = readSignInSession()
+  const declared = s && signInProviderById(config, s.providerId)
+  const provider = declared && declared.type === 'bff' ? declared : bffProvidersOf(config)[0]
+  const url = provider && bffEndpointOf(provider, 'refresh', sie().href())
+  if (!url) return false
+  try {
+    const response = await sie().fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', Accept: 'application/json' } })
+    if (!response.ok) {
+      if (s && s.kind === 'bff') writeSignInSession(null)
+      return false
+    }
+    const tokens = await response.json()
+    if (!tokens || !tokens.accessToken) return false
+    const expiresAt = typeof tokens.expiresIn === 'number' ? sie().now() + tokens.expiresIn * 1000 : undefined
+    const named = signInProviderById(config, tokens.provider)
+    writeSignInToken(tokens.accessToken, expiresAt)
+    writeSignInSession({ providerId: named && named.type === 'bff' ? named.id : provider.id, kind: 'bff', expiresAt })
+    return true
+  } catch (e) {
+    console.warn('mateu: the bff session could not be refreshed', e)
+    return false
+  }
 }
 
 let signInRefreshing = null
@@ -324,6 +380,11 @@ export function refreshSignIn(config) {
   if (signInRefreshing) return signInRefreshing
   signInRefreshing = (async () => {
     const s = readSignInSession()
+    if ((s && s.kind === 'bff') || (!s && bffProvidersOf(config).length > 0)) {
+      const renewed = await bffRefreshSignIn(config)
+      if (renewed) scheduleSignInRefresh(config)
+      return renewed
+    }
     const provider = s && signInProviderById(config, s.providerId)
     if (!s || s.kind !== 'oidc' || !s.refreshToken || !provider) return false
     try {
@@ -343,6 +404,12 @@ export function refreshSignIn(config) {
 
 /** Sends the browser to a provider; false when it could not start. */
 export async function startSignIn(provider, baseUrl, returnTo = sie().href()) {
+  if (provider.type === 'bff') {
+    const target = bffLoginUrlOf(provider, returnTo)
+    if (!target) return false
+    writeSignInSession({ providerId: provider.id, kind: 'bff' })
+    return signInGo(target)
+  }
   if (provider.type === 'redirect') {
     const target = redirectProviderUrlOf(provider, returnTo)
     if (!target) return false
@@ -370,7 +437,15 @@ export async function startSignIn(provider, baseUrl, returnTo = sie().href()) {
 /** Completes OUR callback on the URL: 'none' | 'signed-in' | 'failed'. */
 export async function completeSignInCallback(config) {
   const env = sie()
-  const params = oidcCallbackOf(new URL(env.href()).search)
+  const here = new URL(env.href())
+  if (here.searchParams.has(BFF_ERROR_PARAM) && bffProvidersOf(config).length > 0) {
+    console.warn('mateu: sign-in failed', here.searchParams.get(BFF_ERROR_PARAM))
+    here.searchParams.delete(BFF_ERROR_PARAM)
+    env.replaceUrl(here.href)
+    writeSignInSession(null)
+    return 'failed'
+  }
+  const params = oidcCallbackOf(here.search)
   if (!params) return 'none'
   const pending = readSignInPending()
   if (!pending || pending.state !== params.state) return 'none'
@@ -406,7 +481,17 @@ export async function completeSignInCallback(config) {
 async function usableSignInSession(config) {
   const s = readSignInSession()
   if (s && s.kind === 'redirect') return true
-  if (!storedSignInToken()) return false
+  // a bff session is an HttpOnly cookie: every load asks the server for a token
+  if (bffProvidersOf(config).length > 0 && ((s && s.kind === 'bff') || !storedSignInToken())) {
+    if (await refreshSignIn(config)) return true
+    if ((s && s.kind === 'bff') || !storedSignInToken()) return false
+  }
+  const token = storedSignInToken()
+  if (!token) return false
+  // a token the page (or an older Mateu) left, with no sign-in of ours behind it, counts as a session —
+  // unless it is a JWT that already expired: then loginOnStart signs in again (libs/mateu signInFlow.ts)
+  const leftExpiresAt = s ? undefined : jwtExpiresAtOf(token)
+  if (leftExpiresAt !== undefined && leftExpiresAt <= sie().now()) { writeSignInToken(null); return false }
   if (s && s.kind === 'oidc' && s.expiresAt != null && s.expiresAt - 30000 <= sie().now()) {
     if (await refreshSignIn(config)) return true
     writeSignInToken(null)
@@ -498,6 +583,16 @@ export async function signOut() {
   }
   const home = oidcRedirectUriOf(active.baseUrl, sie().href())
   const provider = s && signInProviderById(active.config, s.providerId)
+  if (s && s.kind === 'bff' && provider) {
+    const url = bffEndpointOf(provider, 'logout', sie().href())
+    if (url) {
+      try {
+        const response = await sie().fetch(url, { method: 'POST', credentials: 'include', headers: { 'X-Mateu-Bff': '1', Accept: 'application/json' } })
+        const answer = response.ok ? await response.json() : {}
+        if (answer && answer.endSessionUrl && signInGo(answer.endSessionUrl)) return
+      } catch (e) { /* leave anyway */ }
+    }
+  }
   if (s && s.kind === 'oidc' && provider) {
     try {
       const discovery = await discoverIssuer(provider.issuer)

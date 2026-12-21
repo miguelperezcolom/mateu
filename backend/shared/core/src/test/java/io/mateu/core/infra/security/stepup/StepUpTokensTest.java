@@ -68,6 +68,35 @@ class StepUpTokensTest {
     assertThat(StepUpGate.consume(proof, "totp", binding)).isFalse();
   }
 
+  /** Every other spelling of a token's signature that Base64 decodes to the same bytes. */
+  static java.util.List<String> respellings(String token) {
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    var out = new java.util.ArrayList<String>();
+    var head = token.substring(0, token.length() - 1);
+    // the last character of an unpadded 32-byte signature carries 4 bits: 2 are not read
+    int last = alphabet.indexOf(token.charAt(token.length() - 1));
+    for (int spare = 0; spare < 4; spare++) {
+      var respelled = head + alphabet.charAt((last & ~3) | spare);
+      if (!respelled.equals(token)) {
+        out.add(respelled);
+      }
+      out.add(respelled + "=");
+    }
+    return out;
+  }
+
+  @Test
+  void aUsedProofIsNotAcceptedAgainInAnotherSpelling() {
+    var proof =
+        StepUpTokens.proof(StepUpTokens.readChallenge(StepUpTokens.challenge("totp", 60, binding)));
+    assertThat(StepUpGate.consume(proof, "totp", binding)).isTrue();
+    // the same proof, its signature spelled with other unread bits or with padding: single use
+    // is remembered by the token's text, so each spelling ran the confirmed action once more
+    for (var respelled : respellings(proof)) {
+      assertThat(StepUpGate.consume(respelled, "totp", binding)).as(respelled).isFalse();
+    }
+  }
+
   @Test
   void totpMatchesTheRfc6238Vector() {
     // RFC 6238 appendix B, SHA-1 secret "12345678901234567890", T = 59 s: 94287082 (8 digits)

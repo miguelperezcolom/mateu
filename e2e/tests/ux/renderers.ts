@@ -9,7 +9,7 @@ import { gotoVbReady } from '../../vb-ready.mjs';
  * through this file: how a screen is known to be painted, which themes it offers, and the
  * NAMED gaps it has today.
  */
-export type RendererId = 'vaadin' | 'aura' | 'redwood' | 'primer' | 'ui5' | 'slds';
+export type RendererId = 'vaadin' | 'aura' | 'redwood' | 'primer' | 'ui5' | 'slds' | 'rn';
 
 export interface Renderer {
   id: RendererId;
@@ -123,6 +123,17 @@ export const RENDERERS: Record<RendererId, Renderer> = {
     id: 'slds',
     ...common,
     gaps: {},
+  },
+  // React Native through its web build (react-native-web), in direct mode: `?route=` picks the screen
+  // (App.tsx). Used by the conformance matrix (conformance/matrix/README.md), not by the ux-* projects.
+  rn: {
+    id: 'rn',
+    ...common,
+    themes: ['light'],
+    open: async (page, url) => {
+      const u = new URL(url);
+      await openSettled(page, `${u.origin}/?route=${encodeURIComponent(u.pathname)}`);
+    },
   },
 };
 

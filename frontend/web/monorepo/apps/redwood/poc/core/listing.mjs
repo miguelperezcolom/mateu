@@ -194,7 +194,7 @@ export function nestedListingAtomOf(node, ctx) {
   const text = (v) => (v == null ? '' : typeof v === 'object' ? String(v.value ?? v.message ?? v.label ?? '') : String(v))
   const imageCol = columns.find((c) => c.stereotype === 'image')
   const titleCol = columns.find((c) => c.identifier && c !== imageCol) || columns.find((c) => c !== imageCol)
-  const cellOf = (row, c) => text(labelColumn(c) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
+  const cellOf = (row, c) => text(labelColumn(c, rows) ? row[c.id + LABEL_CELL_SUFFIX] : row[c.id])
   const asCards = md.gridLayout === 'cards' || !!md.showCards
   // a relative rowRoute (`./${row.id}`) opens one level below the route on screen
   const routeOf = (row) => rowRouteOf(md.rowRoute, row, { state, data: (ctx && ctx.data) || {} }, routeOnScreen())
@@ -216,7 +216,7 @@ export function nestedListingAtomOf(node, ctx) {
       __target: external ? '_blank' : '', __rel: external ? 'noopener noreferrer' : '' }
   })
   const tableColumns = asCards ? [] : columns.map((c, i) => {
-    const field = labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id
+    const field = labelColumn(c, rows) ? c.id + LABEL_CELL_SUFFIX : c.id
     // its first page only, as it came: no sorting (a header arrow that sorted nothing)
     const def = { headerText: c.label || c.id, field, id: c.id, sortable: 'disabled' }
     if (c.stereotype === 'image') def.template = 'cellNestedImage'
@@ -267,9 +267,28 @@ export function nestedListingAtomOf(node, ctx) {
  * `new ListingData<>(page, "Pick a warehouse")` kept showing "No data".
  */
 export function listingEmptyMessageOf(loaded, md) {
+  return ownEmptyMessageOf(loaded, md) || chromeText('noData')
+}
+
+/** The empty message the listing itself gives (its answer's, else its metadata's); '' when none. */
+function ownEmptyMessageOf(loaded, md) {
   const own = loaded && typeof loaded.emptyStateMessage === 'string' ? loaded.emptyStateMessage.trim() : ''
   if (own) return loaded.emptyStateMessage
-  return (md && md.emptyStateMessage) || chromeText('noData')
+  return (md && md.emptyStateMessage) || ''
+}
+
+/**
+ * The empty state of the listing for the conditions applied: with a search text or a filter set,
+ * no rows means nothing MATCHES, and the state offers to clear them (its primary action); without
+ * any, the store is empty and it keeps its text. The listing's own message wins in both.
+ */
+export function listingEmptyStateOf(listing, filterValues, searchText) {
+  const l = listing || {}
+  const narrowed = !!listingQueryOf(filterValues, searchText)
+  return {
+    text: narrowed && !l.ownEmptyMessage ? chromeText('nothingMatches') : l.emptyStateMessage || '',
+    action: narrowed ? { label: chromeText('clearSearchAndFilters') } : null,
+  }
 }
 
 /** Projection of the LISTING (Crud component): columns + rows (from the data axis) + search.
@@ -571,7 +590,7 @@ export function listingBaseOf(ctx, opts = {}) {
       def.template = 'cellClip'
     }
     // an enum is read by its label («In house», not IN_HOUSE): the cell reads <id>__labelCell
-    if (!def.template && labelColumn(c)) {
+    if (!def.template && labelColumn(c, content)) {
       def.field = c.id + LABEL_CELL_SUFFIX
     }
     // column WIDTH. A DECLARED width (@ColumnWidth: width + flexGrow "0" + tooltipPath on the
@@ -658,6 +677,7 @@ export function listingBaseOf(ctx, opts = {}) {
     declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
     servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
     emptyStateMessage: listingEmptyMessageOf(loaded, md),
+    ownEmptyMessage: ownEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
     defaultSizedColumns: defaultSized,
@@ -1529,6 +1549,7 @@ export const LABEL_CELL_SUFFIX = '__labelCell'
 
 /** What a cell shows for a raw value: the column's label for it, or the value itself. */
 export function valueLabelOf(c, value) {
+  if (isFreeMap(value) && !isMoneyColumn(c)) return mapCellText(value)
   // an amount of money reads formatted: "89.50" in the UI's locale, an Amount in its own ("€89.50")
   if (isMoneyColumn(c) && value != null && value !== '') return moneyText(value)
   // a TOTALLED number column (@Aggregate) reads like its total and subtotals (1,122 beside 5,432)
@@ -1561,15 +1582,33 @@ export function alignOf(c) {
 
 const isTotalledNumberColumn = (c) => !!c && !!c.aggregate && ['integer', 'number', 'double', 'decimal', 'long', 'float'].indexOf(c.dataType) >= 0
 
-export function labelColumn(c) {
-  return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c))) && !c.editable
+export function labelColumn(c, rows) {
+  return !!(c && ((c.valueLabels && Object.keys(c.valueLabels).length) || isBoolColumn(c) || isMoneyColumn(c) || isTemporalColumn(c) || isTotalledNumberColumn(c)
+      // a column of free-form maps (a row record's Map<String, String>) reads as their entries
+      || (Array.isArray(rows) && rows.some((r) => r && isFreeMap(r[c.id]))))) && !c.editable
     && c.dataType !== 'status' && c.dataType !== 'actionGroup' && c.stereotype !== 'primary'
+}
+
+/**
+ * A free-form map (a row record's Map<String, String> — a web component's attributes) reads as its
+ * entries, "value: 4, max: 5", not "[object Object]". A structured value (an option {value, label},
+ * a status {type, message}, an amount {currency, value, locale}) is not one. An empty map reads as
+ * nothing. PINNED COPY of libs/mateu/.../columnRenderers/mapCellText.ts: keep the rule the same.
+ */
+const MAP_STRUCTURED_KEYS = new Set(['value', 'label', 'text', 'message', 'name', 'type', 'currency', 'locale'])
+export function isFreeMap(v) {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return false
+  const keys = Object.keys(v)
+  return keys.length === 0 || keys.some((k) => !MAP_STRUCTURED_KEYS.has(k))
+}
+export function mapCellText(v) {
+  return Object.entries(v).map(([k, x]) => `${k}: ${x == null ? '' : typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(', ')
 }
 
 /** Each column with labels gets <id>__labelCell = the text the cell paints (VB
  *  CSP: the template cannot look up a map). The row stays intact. */
 export function labelCellRows(rows, columns) {
-  const cols = (columns || []).map((c) => c.metadata || c).filter(labelColumn)
+  const cols = (columns || []).map((c) => c.metadata || c).filter((c) => labelColumn(c, rows))
   if (!cols.length) return rows
   return rows.map((row) => {
     const out = { ...row }

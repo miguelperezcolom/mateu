@@ -68,6 +68,24 @@ describe('choice field', () => {
     })
 })
 
+describe('choice field with remote options and none to offer', () => {
+    it('asks once: an EMPTY answer is an answer, not a reason to ask again on every render', async () => {
+        // each answer is a render, and a render with no options asked again: a loop of requests
+        // that only the request-loop breaker (and its error toast) stopped
+        const field = { fieldId: 'f', remoteCoordinates: { action: 'search-f' } } as any
+        const { actions, el } = await mount({ field })
+        for (let i = 0; i < 3; i++) {
+            el.data = { f: { content: [], totalElements: 0 } }
+            await el.updateComplete
+        }
+        expect(actions.map(a => a.actionId)).toEqual(['search-f'])
+        // another field asks for its own
+        el.field = { fieldId: 'g', remoteCoordinates: { action: 'search-g' } } as any
+        await el.updateComplete
+        expect(actions.map(a => a.actionId)).toEqual(['search-f', 'search-g'])
+    })
+})
+
 describe('choice field fed by a REST source', () => {
     it('lists the source\'s options, and a multiple choice toggles their values', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{ id: 7, name: 'Apollo 11' }, { id: 25, name: 'Artemis III' }]), {

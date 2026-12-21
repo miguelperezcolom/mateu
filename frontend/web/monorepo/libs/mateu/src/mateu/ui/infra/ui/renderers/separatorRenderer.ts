@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import Separator from "@mateu/shared/apiClients/dtos/componentmetadata/Separator";
 import { html, nothing } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
@@ -12,7 +13,7 @@ export const renderSeparator = (component: ClientSideComponent) => {
     return html`
         <hr style="border: none; border-top: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); width: 100%; margin: var(--lumo-space-s, .5rem) 0; ${component.style??''}"
             class="${component.cssClasses??nothing}"
-            id="${ifDefined(component.id??undefined)}"
+            id="${domIdOf(component.id)}"
             data-colspan="${ifDefined(colspan)}"
             slot="${component.slot??nothing}"/>
     `

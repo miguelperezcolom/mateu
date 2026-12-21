@@ -156,6 +156,8 @@
                                                                       "metadata" : {
                                                                         "autoWidth" : true,
                                                                         "dataType" : "string",
+                                                                        "editable" : true,
+                                                                        "editorType" : "text",
                                                                         "label" : "Code",
                                                                         "stereotype" : "regular",
                                                                         "type" : "GridColumn"
@@ -165,19 +167,11 @@
                                                                       "metadata" : {
                                                                         "autoWidth" : true,
                                                                         "dataType" : "string",
+                                                                        "editable" : true,
+                                                                        "editorType" : "integer",
                                                                         "label" : "Price",
                                                                         "stereotype" : "regular",
                                                                         "type" : "GridColumn"
-                                                                      },
-                                                                      "type" : "ClientSide"
-                                                                    }, {
-                                                                      "metadata" : {
-                                                                        "actionId" : "conditions-prices-rates_select",
-                                                                        "dataType" : "string",
-                                                                        "stereotype" : "button",
-                                                                        "text" : "Edit",
-                                                                        "type" : "GridColumn",
-                                                                        "width" : "3rem"
                                                                       },
                                                                       "type" : "ClientSide"
                                                                     } ],
@@ -185,6 +179,7 @@
                                                                     "fieldId" : "conditions-prices-rates",
                                                                     "formColumns" : 1,
                                                                     "formPosition" : "right",
+                                                                    "inlineEditing" : true,
                                                                     "itemIdPath" : "_rowNumber",
                                                                     "label" : "Rates",
                                                                     "minHeightWhenDetailVisible" : "16rem",

@@ -12,5 +12,13 @@ public enum SignInProviderType {
    * {@code Challenge}, SAML, form login…): the client sends the browser to the provider's url and
    * the framework sets a session cookie.
    */
-  redirect
+  redirect,
+  /**
+   * Mateu's own SERVER is the OpenID Connect client (a confidential one: its client secret is read
+   * from {@code mateu.auth.providers.<id>.client-secret} and never leaves the server). It keeps the
+   * refresh token, gives the browser an opaque HttpOnly {@code SameSite=Strict} cookie that rotates
+   * on every use, and hands out short-lived access tokens the page keeps only in memory and sends
+   * as {@code Authorization: Bearer}. Web only. Since 3.1.
+   */
+  bff
 }

@@ -1,7 +1,7 @@
 // CRUDs and capability listings: the listing page, its search, and the record forms (new / view /
 // edit) — Java's ListRouteResolver / PageListingBuilder / CrudFormComponentBuilder, the ports'
 // map_crud / map_listing / map_entity_form and handle_crud / handle_listing.
-import { lookMembers, lookOf } from "./actionEnablement.js";
+import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
@@ -19,8 +19,8 @@ import { enumMembers, methodsWith, viewFields, type FieldInfo, type FieldType } 
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
-import { clientValidations, editable, violations } from "./validation.js";
-import { rowCell } from "./values.js";
+import { clientValidations, editable, rowViolations, violations } from "./validation.js";
+import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
@@ -64,8 +64,8 @@ function localDateTime(d: Date): string {
 /** The text a `@groupBy` group is keyed and labelled by (Java's String.valueOf). */
 /** One summary per `@groupBy` value over the returned rows, in order of appearance — for a listing
  *  that computed none (Java's ListingData.withSynthesizedGroups). */
-function synthesizedGroups(items: unknown[], rowType: Function): Json[] | undefined {
-  const group = groupByOf(rowType);
+function synthesizedGroups(items: unknown[], rowType: Function, mayRead: MayRead): Json[] | undefined {
+  const group = groupByOf(rowType, mayRead);
   if (!group || !items.length) return undefined;
   const counts = new Map<string, number>();
   for (const item of items) {
@@ -157,8 +157,14 @@ function withoutTechnicalId(fields: FieldInfo[], rowsClickable: boolean): FieldI
   return fields.filter((f) => !(f.name === "id" && !f.has("label")));
 }
 
-function groupByOf(rowType: Function): string | undefined {
-  return viewFields(rowType).find((f) => f.has("groupBy"))?.name;
+/** Whether the caller may read a row field (the mapper's `permitted`). */
+type MayRead = (f: FieldInfo) => boolean;
+
+/** The `@groupBy` column of a row class — none for a caller who may not read it: a listing is not
+ *  grouped by a column that is not theirs, and its metadata does not name it. */
+function groupByOf(rowType: Function, mayRead: MayRead): string | undefined {
+  const f = viewFields(rowType).find((x) => x.has("groupBy"));
+  return f && mayRead(f) ? f.name : undefined;
 }
 
 function rowStatusFieldOf(rowType: Function): string | undefined {
@@ -186,18 +192,19 @@ function iconsWire(icons: { value: string; icon: string; tone?: string; label?: 
 }
 
 /** The parent-span grouping members of a listing (groupDisplay "span" + groupColumns, declared else [groupBy]). */
-function groupSpanOf(rowType: Function): Json {
+function groupSpanOf(rowType: Function, mayRead: MayRead): Json {
   const f = viewFields(rowType).find((x) => x.has("groupBy"));
-  if (!f || f.marker("groupDisplay") !== "span") return {};
-  const declared = f.marker<string[]>("groupColumns");
+  if (!f || !mayRead(f) || f.marker("groupDisplay") !== "span") return {};
+  const hidden = new Set(viewFields(rowType).filter((x) => !mayRead(x)).map((x) => x.name));
+  const declared = f.marker<string[]>("groupColumns")?.filter((c) => !hidden.has(c));
   return { groupDisplay: "span", groupColumns: declared?.length ? declared : [f.name] };
 }
 
 /** The listing-level wave-1 members of a row class (row tones, span grouping, summary position). */
-function rowClassListingMembers(rowType: Function): Json {
+function rowClassListingMembers(rowType: Function, mayRead: MayRead): Json {
   return {
     rowToneWhen: toneRulesWire(classMarker<ToneRule[]>(rowType, "toneWhen")),
-    ...groupSpanOf(rowType),
+    ...groupSpanOf(rowType, mayRead),
     summaryPosition: classMarker<{ position?: string }>(rowType, "summary")?.position === "bottom" ? "bottom" : undefined,
   };
 }
@@ -211,9 +218,17 @@ function compareIgnoreCase(a: string, b: string): number {
 /** The summary band (`@summary` on the row class) over the given rows — Java's SummaryBands.fromRows:
  *  one line per distinct `by` value (case-insensitive order), one value per `@aggregate` column in
  *  declaration order. Undefined when the row class declares no band. */
-export function summaryBandOf(rowType: Function, rows: unknown[]): Json | undefined {
+/** Whether the `@summary` band of a row class may be sent to this caller: it totals every
+ *  `@aggregate` column, one line per value of its key — so when the caller may not read one of
+ *  them it is left out whole, the listing's own band too (Java's DataMapper.withoutHiddenSummaries). */
+export function bandIsTheCallers(rowType: Function, mayRead: MayRead): boolean {
+  const by = classMarker<{ by?: string }>(rowType, "summary")?.by;
+  return viewFields(rowType).every((f) => mayRead(f) || !(f.has("aggregate") || f.name === by));
+}
+
+export function summaryBandOf(rowType: Function, rows: unknown[], mayRead: MayRead = () => true): Json | undefined {
   const declared = classMarker<{ by?: string }>(rowType, "summary");
-  if (!declared) return undefined;
+  if (!declared || !bandIsTheCallers(rowType, mayRead)) return undefined;
   const aggregates = viewFields(rowType).filter((f) => f.has("aggregate"));
   const lineOf = (label: string | undefined, members: unknown[]): Json =>
     stripUndefined({
@@ -382,11 +397,13 @@ export class CrudMapper {
     return [buttons, actions];
   }
 
+  private readonly mayRead: MayRead = (f) => this.mapper.permitted(f);
+
   mapCrud(cls: Function, element: Function, route: string, instance: CrudBase<unknown>): Json {
     const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
     // HeroSearch: a centered hero header over the listing, results as cards, no auto-search
     const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true ? (instance as unknown as { heroTitle(): string | undefined; heroSubtitle(): string | undefined; heroImage(): string | undefined }) : undefined;
-    const grouped = groupByOf(element) !== undefined;
+    const grouped = groupByOf(element, this.mayRead) !== undefined;
     const columns: ComponentDto[] = [];
     for (const f of withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true)) {
       columns.push(this.column(f, columns.length ? undefined : "view", grouped));
@@ -409,9 +426,9 @@ export class CrudMapper {
         toolbar,
         filters: this.crudFilters(element),
         crudlType: hero ? "cards" : "table",
-        groupBy: groupByOf(element),
+        groupBy: groupByOf(element, this.mayRead),
         rowStatusField: rowStatusFieldOf(element),
-        ...rowClassListingMembers(element),
+        ...rowClassListingMembers(element, this.mayRead),
         compact: compact || undefined,
         rowsSelectionEnabled: true,
         bulkBar: instance.bulkBar() === true || undefined,
@@ -453,7 +470,7 @@ export class CrudMapper {
     const title = classMarker<string>(cls, "title") ?? humanize(cls.name);
     const caps = capabilities(cls);
     const rowsClickable = caps.navigable || caps.editable;
-    const grouped = groupByOf(rowType) !== undefined;
+    const grouped = groupByOf(rowType, this.mayRead) !== undefined;
     const columns: ComponentDto[] = [];
     const rowFields = viewFields(rowType).filter((f) => this.mapper.gridRowType(f) === null && this.mapper.visible(f));
     for (const f of withoutTechnicalId(rowFields, rowsClickable)) {
@@ -498,9 +515,9 @@ export class CrudMapper {
         bulkBar: instance.bulkBar() === true || undefined,
         filters: listingFilters,
         gridLayout: lt.options.gridLayout ?? instance.gridLayout(),
-        groupBy: groupByOf(rowType),
+        groupBy: groupByOf(rowType, this.mayRead),
         rowStatusField: rowStatusFieldOf(rowType),
-        ...rowClassListingMembers(rowType),
+        ...rowClassListingMembers(rowType, this.mayRead),
         compact: compact || undefined,
         // @pageSize / PageSizeSupplier: the listing's DEFAULT page size (undefined = 10)
         pageSize: declaredPageSize(instance) || undefined,
@@ -658,7 +675,9 @@ function inRange(value: unknown, t: FieldType, from: unknown, to: unknown): bool
   if (blank(from) && blank(to)) return true;
   if (value === null || value === undefined) return false;
   if (t.kind === "date" || t.kind === "dateTime") {
-    const day = value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
+    // the day the row SHOWS (rowCell / toWire write a Date's local day): its UTC day is the day
+    // before for a local midnight east of Greenwich, and the row fell out of its own date
+    const day = value instanceof Date ? isoDate(value) : String(value).slice(0, 10);
     if (!blank(from) && day < String(from).trim().slice(0, 10)) return false;
     if (!blank(to) && day > String(to).trim().slice(0, 10)) return false;
     return true;
@@ -706,6 +725,11 @@ function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
   return words.every((w) => haystack.includes(w));
 }
 
+const RECORD_NO_LONGER_EXISTS = "This record no longer exists. Reload the list to see the current records.";
+
+/** The most rows one bulk action reads again — the bound an export has (Java's StoredSelection). */
+const MAX_SELECTED_ROWS = 10_000;
+
 export class CrudHandler {
   readonly crudMapper: CrudMapper;
 
@@ -715,6 +739,24 @@ export class CrudHandler {
 
   private get mapper(): Mapper {
     return this.handler.mapper;
+  }
+
+  private readonly mayRead: MayRead = (f) => this.mapper.permitted(f);
+
+  /** Whether a sort field — a column, or a PATH into the row (badge.code, what a search backed by
+   *  a database sorts by) — goes through or ends in a field the caller may not read (Java's
+   *  ListingQueryGuard.namesWhatTheCallerMayNotRead). A segment naming no field ends the walk. */
+  private namesWhatTheCallerMayNotRead(rowType: Function, path: string): boolean {
+    let current: Function | undefined = rowType;
+    for (const segment of path.split(".")) {
+      if (!current) return false;
+      const f: FieldInfo | undefined = viewFields(current).find((p) => p.name === segment);
+      if (!f) return false;
+      if (!this.mapper.permitted(f)) return true;
+      const type: FieldInfo["type"] = f.type.kind === "list" ? f.type.of : f.type;
+      current = type.kind === "class" ? type.cls : undefined;
+    }
+    return false;
   }
 
   rowProps(rowType: Function): FieldInfo[] {
@@ -737,8 +779,9 @@ export class CrudHandler {
     const out = { ...state };
     if (rowType) {
       const hidden = new Set(viewFields(rowType).filter((p) => !this.mapper.permitted(p)).map((p) => p.name));
+      if (Array.isArray(out["sort"]))
+        out["sort"] = (out["sort"] as Json[]).filter((s) => !(s && typeof s === "object" && this.namesWhatTheCallerMayNotRead(rowType, String(s["fieldId"] ?? s["field"] ?? ""))));
       if (hidden.size) {
-        if (Array.isArray(out["sort"])) out["sort"] = (out["sort"] as Json[]).filter((s) => !hidden.has(String(s["fieldId"] ?? s["field"] ?? "")));
         for (const key of Object.keys(out)) {
           const base = key.endsWith("_from") ? key.slice(0, -5) : key.endsWith("_to") ? key.slice(0, -3) : key;
           if (hidden.has(key) || hidden.has(base)) delete out[key];
@@ -786,12 +829,12 @@ export class CrudHandler {
     const state = this.guardedState(withDeclaredPageSize(rq.componentState ?? {}, crud), element);
     const props = this.rowProps(element);
     const text = typeof state["searchText"] === "string" ? (state["searchText"] as string) : "";
-    const group = groupByOf(element);
+    const group = groupByOf(element, this.mayRead);
     let sort = this.pageable(state).sort;
     if (group && !(sort.length && sort[0]!.field === group)) sort = [{ field: group, direction: "ascending" }, ...sort.filter((s) => s.field !== group)];
     const items = ((await crud.fetch(text)) ?? []).filter((i) => matchesText(i as Json, props, text) && matchesFilters(i as Json, props, state));
     // @summary: the band over the WHOLE filtered set, so it follows the filters (3.0.23)
-    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items));
+    return this.pageRows(items, props, state, rq, sort, summaryBandOf(element, items, this.mayRead));
   }
 
   async listingSearch(view: ListingBase<unknown>, rq: RunActionRq): Promise<Increment> {
@@ -809,16 +852,16 @@ export class CrudHandler {
       const crudData: Json = stripUndefined({
         page: { content: rows, pageSize: found.pageSize ?? request.pageable.size, pageNumber: request.pageable.page, totalElements: found.totalElements },
         // @summary: the listing's own band, else one from the rows it returned (3.0.23)
-        summary: found.summary ?? summaryBandOf(lt.row, found.rows),
+        summary: bandIsTheCallers(lt.row, this.mayRead) ? (found.summary ?? summaryBandOf(lt.row, found.rows)) : undefined,
       });
-      const groups = synthesizedGroups(found.rows, lt.row);
+      const groups = synthesizedGroups(found.rows, lt.row, this.mayRead);
       if (groups) crudData["groups"] = groups;
       return increment({ fragments: [{ targetComponentId: this.handler.target(rq), data: { crud: crudData }, action: "Replace" }] });
     }
     const items = found instanceof ListingData ? found.rows : (found ?? []);
-    const own = found instanceof ListingData ? (found.summary as Json | undefined) : undefined;
-    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items));
-    const groups = synthesizedGroups(items, lt.row);
+    const own = found instanceof ListingData && bandIsTheCallers(lt.row, this.mayRead) ? (found.summary as Json | undefined) : undefined;
+    const answer = this.pageRows(items, props, state, rq, undefined, own ?? summaryBandOf(lt.row, items, this.mayRead));
+    const groups = synthesizedGroups(items, lt.row, this.mayRead);
     if (groups) (((answer["fragments"] as Json[])[0]!["data"] as Json)["crud"] as Json)["groups"] = groups;
     return answer;
   }
@@ -972,6 +1015,51 @@ export class CrudHandler {
     throw new MateuForbiddenException(`no such action '${aid}' on ${crudType.name}`);
   }
 
+  /** `rq` with its selection read again from the crud (Java's StoredSelection). The browser posts
+   *  the selected rows whole (`crud_selected_items`); the `enabledWhen` re-check over `selection`
+   *  and the rows handed to the method both read them, so a row with a real id and values of the
+   *  caller's choosing satisfied the rule and reached the method as the record. Each row is read
+   *  again with `get(id)` and the stored one takes its place, as the caller may read it (the shape
+   *  a listing sends). A row the crud does not have is not selected, a row named twice counts once,
+   *  more than MAX_SELECTED_ROWS are refused before the crud is asked, and a failure of `get`
+   *  stops the action.
+   *
+   *  The limit: a view with no `get` (a plain Listing) has no store to ask and keeps the posted
+   *  rows; its action must use only their ids and load what it acts on. */
+  private async withStoredSelection(view: object, element: Function, rq: RunActionRq): Promise<RunActionRq> {
+    const get = (view as { get?: (id: string) => unknown }).get;
+    if (typeof get !== "function") return rq;
+    const reread = async (state: unknown): Promise<Json | undefined> => {
+      const posted = (state as Json | null | undefined)?.["crud_selected_items"];
+      if (!Array.isArray(posted) || !posted.length) return undefined;
+      const byId = new Map<string, Json>();
+      for (const row of posted as Json[]) {
+        const id = row && typeof row === "object" ? row["id"] : undefined;
+        if (id !== undefined && id !== null && !byId.has(String(id))) byId.set(String(id), row);
+      }
+      if (byId.size > MAX_SELECTED_ROWS) throw new UserFacingException(`Too many rows selected: at most ${MAX_SELECTED_ROWS} at a time.`);
+      const props = this.rowProps(element);
+      const stored: Json[] = [];
+      for (const [id, row] of byId) {
+        const found = await get.call(view, id);
+        if (found === null || found === undefined) continue;
+        const wire = this.rowDict(found, props);
+        // what the client keeps beside the row's own values (its position, its marks)
+        for (const [key, value] of Object.entries(row)) if (key.startsWith("_") && !(key in wire)) wire[key] = value;
+        stored.push(wire);
+      }
+      return { ...(state as Json), crud_selected_items: stored };
+    };
+    const state = await reread(rq.componentState);
+    const initiator = await reread((rq.parameters as Json | undefined)?.["initiatorState"]);
+    if (!state && !initiator) return rq;
+    return {
+      ...rq,
+      ...(state ? { componentState: state } : {}),
+      ...(initiator ? { parameters: { ...(rq.parameters as Json), initiatorState: initiator } } : {}),
+    };
+  }
+
   private selectedRows(element: Function, rq: RunActionRq): object[] {
     const raw = (rq.componentState?.["crud_selected_items"] as Json[]) ?? [];
     return raw
@@ -986,7 +1074,11 @@ export class CrudHandler {
   private async actionOnRows(view: object, cls: Function, element: Function, rq: RunActionRq, name: string): Promise<Increment> {
     const m = methodsWith(cls, "listToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-row-${name}' on ${cls.name}`);
-    if (!this.mapper.authorized(m.markers["eyesOnly"] as AccessGate)) throw new MateuForbiddenException("Forbidden");
+    this.handler.ensureMayInvoke(m.markers, `action-on-row-${name}`);
+    // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+    rq = await this.withStoredSelection(view, element, rq);
+    ensureEnabled(view, m.markers, `action-on-row-${name}`, rq);
+    idempotency.checkpoint();
     const rq2 = { ...this.handler.actionRequest(rq), selectedRows: this.selectedRows(element, rq) };
     const result = await m.fn.call(view, rq2);
     return this.handler.mapResult(result, rq);
@@ -995,14 +1087,25 @@ export class CrudHandler {
   private async actionOnView(crud: CrudBase<unknown>, cls: Function, element: Function, id: string | undefined, rq: RunActionRq, name: string): Promise<Increment> {
     const m = methodsWith(cls, "viewToolbarButton").find((x) => camelCase(x.name) === name);
     if (!m) throw new MateuForbiddenException(`no such action 'action-on-view-${name}' on ${cls.name}`);
-    const entity = await this.getOrNew(crud, element, id);
+    this.handler.ensureMayInvoke(m.markers, `action-on-view-${name}`);
+    idempotency.checkpoint();
+    // the record as the page shows it — on a detached copy: an in-memory get() may hand out the
+    // stored instance, and an action persists nothing by itself
+    const entity = structuredCloneObject(await this.getOrNew(crud, element, id));
     this.handler.bindState(entity, rq.componentState ?? {});
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
     return this.handler.mapResult(result, rq);
   }
 
   private async crudSave(crud: CrudBase<unknown>, element: Function, id: string | undefined, rq: RunActionRq, baseRoute: string): Promise<Increment> {
-    const entity = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
+    const stored = id !== undefined ? ((await crud.get(id)) as object | null | undefined) : undefined;
+    // a save at a route naming a record that is not stored edits nothing: refused, never inserted —
+    // a crud whose canCreate() is false created records this way (Java's
+    // FilteredAutoCrud.toEditedEntity, .NET's CrudSave: the same text)
+    if (id !== undefined && !stored) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
+    // the edit binds onto a DETACHED copy: an in-memory get() hands out the stored instance itself,
+    // and a refused save (a missing field, a broken constraint) must persist NOTHING (.NET's CopyOf)
+    const entity = stored ? structuredCloneObject(stored) : newChild(element);
     const mode = id === undefined ? "new" : "edit";
     const state = withoutHiddenInputs(element, rq.componentState ?? {}, mode);
     await withOverride({ crudMode: mode }, async () => this.handler.bindState(entity, state));
@@ -1025,7 +1128,9 @@ export class CrudHandler {
         .map((f) => f.marker<string>("label") ?? humanize(f.name));
       const br = violations(entity, element, fields)
         .filter(([, msg]) => msg !== "Cannot be empty")
-        .map(([l, msg]) => `${l}: ${msg}`);
+        .map(([l, msg]) => `${l}: ${msg}`)
+        // the rows of the grids edited in place are this form's input too
+        .concat(fields.flatMap((f) => rowViolations(this.mapper, f, (entity as Json)[f.name])));
       return [miss, br];
     });
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
@@ -1059,7 +1164,7 @@ export class CrudHandler {
     if (caps.editable && aid === "save") {
       const rowId = id ?? this.rowId(rq);
       const editor = rowId !== undefined ? ((await view["edit"]!(rowId)) as object | null) : null;
-      if (!editor) throw new UserFacingException("This record no longer exists. Reload the list to see the current records.");
+      if (!editor) throw new UserFacingException(RECORD_NO_LONGER_EXISTS);
       const state = { ...(rq.componentState ?? {}) };
       delete state["id"];
       await withOverride({ crudMode: "edit" }, async () => this.handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, state, "edit")));
@@ -1120,9 +1225,16 @@ export class CrudHandler {
 function structuredCloneObject<T extends object>(o: T): T {
   const copy = Object.create(Object.getPrototypeOf(o)) as T;
   for (const [k, v] of Object.entries(o)) {
-    (copy as Record<string, unknown>)[k] = v && typeof v === "object" && !(v instanceof Date) && !Array.isArray(v) ? structuredCloneObject(v as object) : Array.isArray(v) ? [...v] : v;
+    (copy as Record<string, unknown>)[k] = Array.isArray(v) ? v.map((x) => (isDataObject(x) ? structuredCloneObject(x) : x)) : isDataObject(v) ? structuredCloneObject(v) : v;
   }
   return copy;
+}
+
+/** A nested data object or a row: an object whose state is its own enumerable fields — not a
+ *  Date, a Map, a Set, a buffer… (their state is internal: they are shared, as before). */
+function isDataObject(v: unknown): v is object {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  return !(v instanceof Date || v instanceof Map || v instanceof Set || v instanceof RegExp || v instanceof Promise || ArrayBuffer.isView(v) || v instanceof ArrayBuffer);
 }
 
 /** A row value as it travels: a status chip, a mapped text, or the value (Java's StatusFieldMapper / MappedValueFieldMapper). */

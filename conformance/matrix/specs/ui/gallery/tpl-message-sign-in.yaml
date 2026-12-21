@@ -1,0 +1,21 @@
+# matrix-group: Page templates
+# matrix-task: tpl-message-sign-in
+# Message page as a SIGN-IN step: a field in the card, the slate background, a wider card (width),
+# the primary action and footer links. With no server, Next goes to the welcome page.
+type: Form
+title: Message page (sign-in)
+subtitle: Hotel Miramar back office
+toolbar:
+  - {type: Button, label: Next, buttonStyle: primary, actionId: next}
+template:
+  type: MessagePage
+  background: slate
+  width: 30rem
+  footer:
+    - {type: Anchor, text: Terms of use, url: /gallery/tpl-multimedia}
+    - {type: Anchor, text: Privacy, url: /gallery/tpl-multimedia}
+content:
+  - {type: FormField, id: username, label: Username or email, required: true, autofocus: true}
+  - {type: Anchor, text: "Forgot your username?", url: /gallery/tpl-not-found}
+actions:
+  - {id: next, validationRequired: true, steps: [{type: Navigate, route: tpl-welcome}]}

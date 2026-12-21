@@ -1,7 +1,7 @@
 # wizard-step-2
 
 Pins the wizard's SECOND step (`request.json`: `actionId: next` from the first step with its
-required email filled in): the progress bar one step on ("Plan", value 1 of 3), the plan step's
+required email filled in): the progress bar one step on ("Step 2 of 2 · Plan", value 2 of 3), the plan step's
 form, and the navigation bar with Back and the completion button ("Sign up", dispatching
 `signUp`) instead of Next — the penultimate step is where the completion lives.
 

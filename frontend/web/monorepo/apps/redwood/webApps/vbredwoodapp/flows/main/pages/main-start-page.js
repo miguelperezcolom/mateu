@@ -19,6 +19,11 @@ define(['resources/js/mateu-bridge'], (bridge) => {
       return bridge.quickFilterValueOf(filterValues, input);
     }
 
+    /** What the listing says when it has no rows: an empty store, or a search with no hits. */
+    emptyState(listing, filterValues, searchText) {
+      return bridge.listingEmptyStateOf(listing, filterValues, searchText);
+    }
+
     /**
      * The listing rows as the SERVER sorted them: the page's data provider without the local
      * sorting. oj-table, when a header is clicked, asks the provider for the current page with

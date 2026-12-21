@@ -19,7 +19,7 @@ public class RoomRow
 [UI("field-crud"), Title("Rooms"), FormLayout(Columns = 2)]
 public class RoomsForm
 {
-    public List<RoomRow> Rooms { get; set; } = [new() { Name = "101" }, new() { Name = "102" }];
+    [DetailForm] public List<RoomRow> Rooms { get; set; } = [new() { Name = "101" }, new() { Name = "102" }];
 
     [InlineEditing] public List<RoomRow> Quick { get; set; } = [];
 
