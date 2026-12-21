@@ -193,6 +193,8 @@ leave it as it is.
 public class BookingRecord implements ToneSupplier {
 
     @KPI String pending;
+    boolean overdue;
+    int unconfirmed;
 
     @Subresource(tab = "Services", load = Subresource.Load.EAGER)
     Services services;
@@ -200,8 +202,8 @@ public class BookingRecord implements ToneSupplier {
     @Override
     public StatusType toneOf(String name) {
         return switch (name) {
-            case "pending" -> overdue() ? StatusType.DANGER : null;
-            case "Services" -> unconfirmed() > 0 ? StatusType.WARNING : null;
+            case "pending" -> overdue ? StatusType.DANGER : null;
+            case "Services" -> unconfirmed > 0 ? StatusType.WARNING : null;
             default -> null;
         };
     }
