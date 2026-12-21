@@ -39,10 +39,11 @@ class BusyButtonRenderTest : BasePlatformTestCase() {
         server.executor = java.util.concurrent.Executors.newCachedThreadPool()
         server.createContext("/") { ex ->
             requests.add(mapper.readTree(ex.requestBody.readAllBytes()))
-            release.await(5, TimeUnit.SECONDS)
+            // a test that never releases its answer gets a timeout answer instead of a hung server
+            val code = if (release.await(5, TimeUnit.SECONDS)) status else 504
             val bytes = """{"fragments":[],"messages":[],"commands":[]}""".toByteArray()
             ex.responseHeaders.add("Content-Type", "application/json")
-            ex.sendResponseHeaders(status, bytes.size.toLong())
+            ex.sendResponseHeaders(code, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
         }
         server.start()
