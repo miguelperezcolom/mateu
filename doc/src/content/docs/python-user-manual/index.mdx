@@ -676,7 +676,8 @@ def save(self) -> Message:
 
 @button()
 @action_options(timeout_millis=120000, idempotent=True, busy_label="Recalculating…")
-def recalculate_totals(self) -> Message: ...
+def recalculate_totals(self) -> Message:
+    return Message("Totals recalculated")
 ```
 
 ## Dashboards, foldouts & UX-pattern components
