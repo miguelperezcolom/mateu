@@ -14,7 +14,11 @@ import './mateu-field'
 import { modifiersMatch } from '@components/shortcuts'
 import MetadataDrivenElement from "@infra/ui/MetadataDrivenElement";
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts";
-import { renderColumnOrGroup } from "../grid/renderColumn.ts";
+import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
+import { renderColumnOrGroup, renderEditableCell } from "../grid/renderColumn.ts";
+import { isBlankRow, rowColumnsOf, rowKey, rowsStacked } from "@infra/ui/gridRows.ts";
+import { formatNumberCell } from "@infra/ui/columnAlign.ts";
+import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import {GridActiveItemChangedEvent, GridItemToggleEvent, GridSelectedItemsChangedEvent} from "@vaadin/grid/all-imports";
 import { badge } from "@infra/ui/badgeStyles.ts";
@@ -27,6 +31,7 @@ import {dialogRenderer} from "@vaadin/dialog/lit";
 import {nanoid} from "nanoid";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types"
 import { chromeText } from '@infra/ui/chromeTexts.ts'
+import { emptyGridText } from '@infra/ui/emptyGridText.ts'
 import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import '@infra/ui/mateu-bulk-bar.ts'
 import { actionScopeOf } from '@infra/ui/actionBar.ts'
@@ -122,14 +127,100 @@ export class MateuGrid extends MetadataDrivenElement {
     private hoverCellPartNameGenerator = (_column: unknown, model: { item?: unknown }) =>
         model?.item != null && model.item === this.hoveredItem ? 'hovered-cell' : ''
 
+    /** This grid's own width, for a grid edited in its cells: too narrow for them, rows stack. */
+    @state()
+    private width = 0
+
+    private resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(entries => {
+        const width = Math.round(entries[0]?.contentRect.width ?? 0)
+        if (width !== this.width) this.width = width
+    })
+
+    /** The row whose cell has the focus (move up / move down act on it). */
+    @state()
+    private focusedRow: Record<string, unknown> | null = null
+
+    /** "+" was pressed with this many rows: the first cell of the row it adds takes the focus. */
+    private focusAfterAdd: number | null = null
+
     connectedCallback() {
         super.connectedCallback()
         document.addEventListener('keydown', this._onRowKey)
+        this.resizeObserver?.observe(this)
     }
 
     disconnectedCallback() {
         super.disconnectedCallback()
         document.removeEventListener('keydown', this._onRowKey)
+        this.resizeObserver?.disconnect()
+    }
+
+    /** A cell of `row` took the focus (renderEditableCell). */
+    rowFocused = (row: Record<string, unknown>) => {
+        this.focusedRow = row
+    }
+
+    /** Asks the server for a new row; its first cell takes the focus once it is there. */
+    private addRow() {
+        this.focusAfterAdd = this.currentItems().length
+        this.dispatchEvent(new CustomEvent('action-requested', {
+            detail: { actionId: this.id + '_add' },
+            bubbles: true, composed: true
+        }))
+    }
+
+    /** Moves the focused row one place up or down (the server keeps the order with the form). */
+    private moveFocusedRow(direction: 'up' | 'down') {
+        const row = this.focusedRow
+        if (!row) return
+        this.state[this.id + '_selected_items'] = [row]
+        this.dispatchEvent(new CustomEvent('action-requested', {
+            detail: { actionId: this.id + (direction === 'up' ? '_move-up' : '_move-down') },
+            bubbles: true, composed: true
+        }))
+    }
+
+    /** The editor of `column` in the row filed under `key`, once it is drawn. */
+    private editorOf(key: string, column?: string): HTMLElement | null {
+        const selector = `[data-row-key="${CSS.escape(key)}"]` + (column ? `[data-col="${CSS.escape(column)}"]` : '')
+        return this.renderRoot.querySelector<HTMLElement>(selector)
+    }
+
+    private focusEditor(key: string, column?: string, tries = 4) {
+        requestAnimationFrame(() => {
+            const editor = this.editorOf(key, column)
+            if (editor) {
+                editor.focus()
+                return
+            }
+            if (tries > 0) this.focusEditor(key, column, tries - 1)
+        })
+    }
+
+    /** Enter in a cell: the same column of the next row; after the last one, a new row (unless the
+        last one is a row just added and still empty). */
+    moveDown = (row: Record<string, unknown>, column: string) => {
+        const items = this.currentItems()
+        const at = items.indexOf(row)
+        if (at >= 0 && at < items.length - 1) {
+            const next = items[at + 1]
+            const index = at + 1
+            ;this.renderRoot.querySelector<HTMLElement & { scrollToIndex?: (i: number) => void }>('vaadin-grid')?.scrollToIndex?.(index)
+            this.focusEditor(rowKey(next, index), column)
+        } else if (at === items.length - 1 && !isBlankRow(row)) {
+            this.addRow()
+        }
+    }
+
+    protected updated(changed: PropertyValues) {
+        super.updated(changed)
+        const items = this.currentItems()
+        if (this.focusAfterAdd !== null && Array.isArray(items) && items.length > this.focusAfterAdd) {
+            this.focusAfterAdd = null
+            const index = items.length - 1
+            ;this.renderRoot.querySelector<HTMLElement & { scrollToIndex?: (i: number) => void }>('vaadin-grid')?.scrollToIndex?.(index)
+            this.focusEditor(rowKey(items[index], index))
+        }
     }
 
     /** The grid's current rows (local collection or fetched remote content). */
@@ -300,7 +391,9 @@ export class MateuGrid extends MetadataDrivenElement {
         }
 
         // Inline editing: just the grid with editable cells — no detail form / master-detail layout.
+        // Where the cells do not fit side by side (a phone), every row is a stacked form.
         if (this.field?.inlineEditing) {
+            if (!this.field.readOnly && rowsStacked(this.width, rowColumnsOf(this.field))) return this.renderStackedRows(items)
             return this.renderMaster(items)
         }
 
@@ -337,21 +430,25 @@ export class MateuGrid extends MetadataDrivenElement {
             // Master + inline detail editor. A plain flex layout instead of vaadin-master-detail-layout:
             // that component renders the slotted detail as an off-screen overlay in the current Vaadin
             // version (the detail form never became visible), so the row's "Edit" appeared to do nothing.
-            // Column by default (detail below the grid); row when @DetailPosition is left/right.
+            // Column by default (detail below the grid); row when @DetailPosition is left/right — and
+            // column again where the two do not fit side by side (a phone, a drawer: the container
+            // query in the styles, so it is the grid's own width that counts).
             const side = this.field?.formPosition
             const horizontal = side === 'left' || side === 'right'
             // The detail container must stay in the DOM even when hidden (applyFragment targets it by
             // id), so we toggle visibility rather than presence.
             return html`
-            <div style="display: flex; flex-direction: ${horizontal ? 'row' : 'column'}; gap: var(--lumo-space-m, 1rem); width: 100%; ${showDetail && this.field?.minHeightWhenDetailVisible ? 'min-height: ' + this.field?.minHeightWhenDetailVisible + ';' : ''}">
-                <div style="${horizontal ? 'flex: 1; min-width: 0;' : 'width: 100%;'}${side === 'left' ? ' order: 2;' : ''}">
+            <div class="master-detail">
+              <div class="panes ${horizontal ? `side ${side}` : ''}" style="${showDetail && this.field?.minHeightWhenDetailVisible ? 'min-height: ' + this.field?.minHeightWhenDetailVisible + ';' : ''}">
+                <div class="master">
                     ${this.renderMaster(items)}
                 </div>
-                <div style="${showDetail ? '' : 'display: none;'}${horizontal ? 'flex: 1; min-width: 0;' : 'width: 100%;'}${side === 'left' ? ' order: 1;' : ''}${this.field?.formStyle ?? ''}">
-                    <div id="container" style="padding: 0 2rem 2rem; background-color: var(--lumo-base-color);">
+                <div class="detail" style="${showDetail ? '' : 'display: none;'}${this.field?.formStyle ?? ''}">
+                    <div id="container">
                         <mateu-component id="${this.field?.fieldId}-container"></mateu-component>
                     </div>
                 </div>
+              </div>
             </div>`
         }
 
@@ -427,7 +524,7 @@ export class MateuGrid extends MetadataDrivenElement {
         )}`):undefined)}
                     ?all-rows-visible=${layout.allRowsVisible}
             >
-                <span slot="empty-state">${this.field?.label ? `No ${this.field.label.toLowerCase()} added yet.` : 'No items added yet.'}</span>
+                <span slot="empty-state">${emptyGridText(this.field?.label)}</span>
                 ${((this.field?.readOnly || this.field?.inlineEditing) && !gridHasBulkBar(this.field))?nothing:html`
                     <vaadin-grid-selection-column drag-select></vaadin-grid-selection-column>
                 `}
@@ -484,23 +581,20 @@ export class MateuGrid extends MetadataDrivenElement {
             ${(this.field?.readOnly)?nothing:
               this.field?.inlineEditing?html`
                     <vaadin-horizontal-layout theme="spacing">
-                        <!-- Inline mode: rows are removed with the per-row trash button, so the
-                             toolbar only needs the "add" action. -->
-                        <vaadin-button theme="tertiary icon" title="${chromeText('addRow')}" aria-label="${chromeText('addRow')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
-                            detail: { actionId: this.id + '_add' },
-                            bubbles: true, composed: true
-                        }))}"><vaadin-icon icon="vaadin:plus"></vaadin-icon></vaadin-button>
+                        <!-- Inline mode: rows are removed with the per-row trash button; up and down
+                             move the row being edited. -->
+                        ${this.renderRowsToolbar()}
                     </vaadin-horizontal-layout>
                 `:html`
-                    <vaadin-horizontal-layout theme="spacing">
-                        <vaadin-button theme="tertiary icon" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+                    <vaadin-horizontal-layout theme="wrap">
+                        <vaadin-button theme="tertiary" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_add' },
             bubbles: true, composed: true
-        }))}"><vaadin-icon icon="vaadin:plus"></vaadin-icon></vaadin-button>
-                        <vaadin-button theme="tertiary icon error" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
+        }))}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>
+                        <vaadin-button theme="tertiary error" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
             detail: { actionId: this.id + '_remove' },
             bubbles: true, composed: true
-        }))}"><vaadin-icon icon="vaadin:minus"></vaadin-icon></vaadin-button>
+        }))}"><vaadin-icon icon="vaadin:minus" slot="prefix"></vaadin-icon>${chromeText('removeRow')}</vaadin-button>
                         <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" @click="${() => this.dispatchEvent(new CustomEvent('action-requested', {
                             detail: { actionId: this.id + '_move-up' },
                             bubbles: true, composed: true
@@ -512,6 +606,42 @@ export class MateuGrid extends MetadataDrivenElement {
                     </vaadin-horizontal-layout>
                 `}
         </vaadin-vertical-layout>`;
+    }
+
+    private renderRowsToolbar(): TemplateResult {
+        return html`<vaadin-button theme="tertiary" @click="${() => this.addRow()}"><vaadin-icon icon="vaadin:plus" slot="prefix"></vaadin-icon>${chromeText('addRow')}</vaadin-button>
+            <vaadin-button theme="tertiary icon" title="${chromeText('moveUp')}" aria-label="${chromeText('moveUp')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('up')}"><vaadin-icon icon="vaadin:arrow-up"></vaadin-icon></vaadin-button>
+            <vaadin-button theme="tertiary icon" title="${chromeText('moveDown')}" aria-label="${chromeText('moveDown')}" ?disabled="${!this.focusedRow}" @click="${() => this.moveFocusedRow('down')}"><vaadin-icon icon="vaadin:arrow-down"></vaadin-icon></vaadin-button>`
+    }
+
+    /**
+     * The rows of a grid edited in its cells where the cells do not fit side by side: each row a
+     * stacked form — its number, its fields with their labels, and its remove button.
+     */
+    private renderStackedRows(items: Record<string, unknown>[]): TemplateResult {
+        type Column = GridColumn & { editable?: boolean }
+        const columns = ((this.field?.columns ?? []) as { metadata?: Column }[])
+            .map(c => (c?.metadata ?? c) as Column).filter(c => c?.id && c.stereotype !== 'button')
+        return html`<div class="stacked" role="list" aria-label="${ifDefined(gridAccessibleName(this.field))}">
+            ${(items ?? []).length === 0 ? html`<div class="stacked-empty">${emptyGridText(this.field?.label)}</div>` : nothing}
+            ${(items ?? []).map((row, index: number) => html`
+                <div class="stacked-row" role="listitem">
+                    <div class="stacked-head">
+                        <span class="stacked-number">${index + 1}</span>
+                        <vaadin-button theme="tertiary icon error" title="${chromeText('removeRow')}" aria-label="${chromeText('removeRow')}"
+                            @click="${() => {
+                                this.state[this.id + '_selected_items'] = [row]
+                                this.dispatchEvent(new CustomEvent('action-requested', {
+                                    detail: { actionId: this.id + '_remove' }, bubbles: true, composed: true
+                                }))
+                            }}"><vaadin-icon icon="vaadin:trash"></vaadin-icon></vaadin-button>
+                    </div>
+                    ${columns.map(column => column.editable
+                        ? renderEditableCell(row, column, this, this.state, { label: true })
+                        : html`<div class="stacked-readonly"><span class="stacked-label">${column.label}</span><span>${formatNumberCell(valueLabel(row[column.id], column.valueLabels), column.dataType, document.documentElement.lang) ?? ''}</span></div>`)}
+                </div>`)}
+            <vaadin-horizontal-layout theme="spacing">${this.renderRowsToolbar()}</vaadin-horizontal-layout>
+        </div>`
     }
 
     /**
@@ -549,6 +679,28 @@ export class MateuGrid extends MetadataDrivenElement {
         vaadin-grid[clickable]::part(hovered-cell) {
             background-color: var(--lumo-primary-color-10pct);
             cursor: pointer;
+        }
+
+        :host { display: block; width: 100%; }
+        .master-detail { container-type: inline-size; width: 100%; }
+        .stacked { display: flex; flex-direction: column; gap: var(--lumo-space-s, .5rem); width: 100%; }
+        .stacked-row { display: flex; flex-direction: column; gap: var(--lumo-space-xs, .25rem);
+            padding: var(--lumo-space-s, .5rem) var(--lumo-space-m, 1rem);
+            border: 1px solid var(--lumo-contrast-10pct); border-radius: var(--lumo-border-radius-m, .5rem); }
+        .stacked-head { display: flex; align-items: center; justify-content: space-between; }
+        .stacked-number { font-weight: 600; color: var(--lumo-secondary-text-color); }
+        .stacked-readonly { display: flex; flex-direction: column; font-size: var(--lumo-font-size-s); }
+        .stacked-label { color: var(--lumo-secondary-text-color); font-size: var(--lumo-font-size-xs); }
+        .stacked-empty { color: var(--lumo-secondary-text-color); }
+        .panes { display: flex; flex-direction: column; gap: var(--lumo-space-m, 1rem); width: 100%; }
+        .master, .detail { width: 100%; min-width: 0; box-sizing: border-box; }
+        .detail { max-width: 100%; }
+        .detail #container { padding: 0 0 2rem; background-color: var(--lumo-base-color); }
+        @container (min-width: 40rem) {
+            .panes.side { flex-direction: row; }
+            .panes.side > * { flex: 1; width: auto; }
+            .panes.left > .master { order: 2; }
+            .detail #container { padding: 0 2rem 2rem; }
         }
     `
 }

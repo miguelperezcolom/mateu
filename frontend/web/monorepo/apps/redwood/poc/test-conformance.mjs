@@ -16,6 +16,8 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { confirmationAskedOf, confirmationTextsOf } from './confirmation.mjs'
+import { isBlankRow, rowErrors, rowsStacked } from './core/gridRows.mjs'
 import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
 import { effectivePageSize, pageSizeOptionsOf, pageSizeUrlParamOf, quickFiltersSplitOf, LISTING_PAGE_SIZE_FALLBACK, LISTING_PAGE_SIZE_MAX, STANDARD_PAGE_SIZES } from './listingControls.mjs'
 import { filterDescriptorOf, filterChipsOf } from './core/listing.mjs'
@@ -267,6 +269,19 @@ for (const [group, c, run] of actionCases) {
   try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
 }
 
+// ── the question before an action that demands a confirmation (confirmation-texts.json) ──────────
+const confirmationCorpus = JSON.parse(readFileSync(corpusFile('confirmation-texts.json'), 'utf8'))
+const confirmationCount = confirmationCorpus.asked.length + confirmationCorpus.texts.length
+for (const c of confirmationCorpus.asked) {
+  try { assert.deepEqual(confirmationAskedOf(c.action, c.actionId, c.tree, c.state, c.parameters), c.expected); passed++ }
+  catch (e) { failures.push(`confirmation (asked): ${c.name}: ${e.message}`) }
+}
+for (const c of confirmationCorpus.texts) {
+  const { header: title, message, confirmationText: confirmText, denialText: denyText, destructive } = c.expected
+  try { assert.deepEqual(confirmationTextsOf(c.action, c.asked, c.lang), { title, message, confirmText, denyText, destructive }); passed++ }
+  catch (e) { failures.push(`confirmation (texts): ${c.name}: ${e.message}`) }
+}
+
 // ── page size + quick filters of a listing (conformance/client/listing-controls.json) ────────────
 const listingControls = JSON.parse(readFileSync(corpusFile('listing-controls.json'), 'utf8'))
 const lcPage = listingControls.pageSize
@@ -429,7 +444,7 @@ for (const c of tabPaths.paths) {
 
 const total = expressions.cases.length + routeParams.cases.length + routeParams.syncPaths.length
   + sourceTemplates.cases.length + rowRoutes.cases.length + sideways.sideways.length + sideways.landings.length + kanbanOrder.sort.length + kanbanOrder.move.length + foldoutAuto.cases.length + signInFlow.cases.length + serviceErrors.cases.length
-  + levelSwitcherCount + actionCases.length + lcCount + matrixCount
+  + levelSwitcherCount + actionCases.length + confirmationCount + lcCount + matrixCount
   + tabPaths.selected.length + tabPaths.paths.length
   + densityCorpus.cases.length + toneRules.cells.length + toneRules.rows.length + groupSpan.cases.length
 if (failures.length) {
@@ -437,4 +452,16 @@ if (failures.length) {
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, tab paths, density, tone rules, group span, matrix selection/editing)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, confirmations, tab paths, density, tone rules, group span, matrix selection/editing)`)
+
+// ── the rows of a grid edited in its cells (grid-rows.json) ─────────────────────────────────────
+{
+  const gridRowsCorpus = JSON.parse(readFileSync(corpusFile('grid-rows.json'), 'utf8'))
+  // the conditions are the servers' own, read with the row as `state` (Redwood's CSP-safe evaluator)
+  const evaluateRow = (condition, row) => evaluateExpression(condition, { state: row, data: {} })
+  let n = 0
+  for (const c of gridRowsCorpus.blank) { assert.equal(isBlankRow(c.row), c.blank, `grid rows, blank — ${c.name}`); n++ }
+  for (const c of gridRowsCorpus.errors) { assert.deepEqual(rowErrors(c.rows, c.validations, c.columns, evaluateRow), c.expected, `grid rows, errors — ${c.name}`); n++ }
+  for (const c of gridRowsCorpus.stacked) { assert.equal(rowsStacked(c.width, c.columns), c.stacked, `grid rows, stacked — ${c.name}`); n++ }
+  console.log(`grid rows: ${n} corpus cases`)
+}

@@ -32,7 +32,7 @@ class WizardStepListSyncTest {
   public record Room(String type, int adults) {}
 
   public static class RoomsStep implements WizardStep {
-    public List<Room> rooms = new ArrayList<>();
+    @io.mateu.uidl.annotations.DetailFormCustomisation public List<Room> rooms = new ArrayList<>();
   }
 
   public static class Notes implements WizardStep {
@@ -57,6 +57,7 @@ class WizardStepListSyncTest {
   public record Guest(String name) {}
 
   public static class GuestsStep implements WizardStep {
+    @io.mateu.uidl.annotations.DetailFormCustomisation
     public List<Guest> guests = new ArrayList<>();
   }
 

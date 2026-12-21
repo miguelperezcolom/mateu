@@ -356,6 +356,7 @@ public class WireConformanceTests
         { "foldout-detail", typeof(Wire.FoldoutDetailView) },
         { "view-toolbar-button", typeof(Wire.ViewToolbarProductsCrud) },
         { "grid-field-detail", typeof(Wire.GridFieldDetail) },
+        { "grid-field-in-place", typeof(Wire.GridFieldInPlace) },
         { "fluent-crudl-options", typeof(Wire.FluentCrudlOptionsPage) },
         { "crud-hidden-constraints-edit", typeof(Wire.SeatsCrud) },
         { "crud-hidden-constraints-new", typeof(Wire.SeatsCrud) },

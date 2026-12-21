@@ -2,6 +2,8 @@
 // the search response, the paging counters, the sort cycle, which filters count as applied, how
 // they are written into the component state, the mobile row shortcut and the column definitions.
 // Pure TypeScript, so node's runner tests it; the .tsx keeps only hooks and views.
+import { chromeLanguageOf, type ChromeLanguage } from '../core/chromeLanguage.ts';
+import { conditionKeysOf, hasConditions, type ConditionFilter } from '../shared/mateuLib.ts';
 import { cellActionOf, isDisplayColumn, type RowOpen } from '../core/rowOpen.ts';
 import { toneOfStatusWord } from '../core/readOnlyDisplay.ts';
 import { cellIcon, firstRuleTone, rowTone, type CellIcon, type IconEntry, type ToneRule } from '../core/toneRules.ts';
@@ -40,6 +42,34 @@ export function emptyMessageOf(data: unknown, metadata: Dict, fallback = 'No dat
   const declared = metadata['emptyStateMessage'];
   if (typeof declared === 'string' && declared.trim()) return declared;
   return fallback;
+}
+
+/** A search with no hits, and the way back to the whole listing (the web's chromeTexts, same words). */
+const NO_HITS_WORDS: Record<ChromeLanguage, { message: string; clear: string }> = {
+  en: { message: 'Nothing matches your search or filters.', clear: 'Clear search and filters' },
+  es: { message: 'Nada coincide con la búsqueda o los filtros.', clear: 'Quitar búsqueda y filtros' },
+  fr: { message: 'Rien ne correspond à la recherche ou aux filtres.', clear: 'Effacer la recherche et les filtres' },
+  de: { message: 'Nichts entspricht der Suche oder den Filtern.', clear: 'Suche und Filter entfernen' },
+  pt: { message: 'Nada corresponde à pesquisa ou aos filtros.', clear: 'Limpar pesquisa e filtros' },
+  it: { message: 'Niente corrisponde alla ricerca o ai filtri.', clear: 'Rimuovi ricerca e filtri' },
+};
+
+/**
+ * What an empty listing shows: nothing there at all, or nothing matching what the user asked for —
+ * then with the label of the button that clears it. The listing's own message wins in both.
+ */
+export function emptyStateOf(
+  data: unknown, metadata: Dict, filters: readonly ConditionFilter[], state: Dict, locale?: string | null,
+): { message: string; clear: string | null } {
+  if (!hasConditions(filters, state)) return { message: emptyMessageOf(data, metadata), clear: null };
+  const words = NO_HITS_WORDS[chromeLanguageOf(locale)];
+  return { message: emptyMessageOf(data, metadata, words.message), clear: words.clear };
+}
+
+/** The state without the conditions the user set (the route's scope and everything else stay). */
+export function withoutConditions(filters: readonly ConditionFilter[], state: Dict): Dict {
+  const conditions = new Set(conditionKeysOf(filters));
+  return Object.fromEntries(Object.entries(state).filter(([key]) => !conditions.has(key)));
 }
 
 /** The page object (rows + paging counters), whether the data is the envelope or the bare page. */

@@ -2,6 +2,8 @@ package io.mateu.core.domain.out.fragmentmapper.mappers;
 
 import static io.mateu.core.domain.out.fragmentmapper.ComponentToFragmentDtoMapper.mapComponentToDto;
 
+import io.mateu.core.domain.out.componentmapper.RowEditing;
+import io.mateu.core.infra.JsonSerializer;
 import io.mateu.dtos.*;
 import io.mateu.uidl.data.FormField;
 import io.mateu.uidl.data.NavLink;
@@ -115,7 +117,14 @@ public class FieldMapper {
             formField, attributes, httpRequest);
     if (attributes != null) {
       return attributes.entrySet().stream()
-          .map(e -> new PairDto(e.getKey(), e.getValue()))
+          .map(
+              e ->
+                  new PairDto(
+                      e.getKey(),
+                      // the cells' constraints are data, not text (GridColumnBuilder)
+                      RowEditing.VALIDATIONS_ATTRIBUTE.equals(e.getKey())
+                          ? JsonSerializer.fromJson(e.getValue()).get("rows")
+                          : e.getValue()))
           .toList();
     }
     return null;

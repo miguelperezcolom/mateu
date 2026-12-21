@@ -56,6 +56,19 @@ export const emptyStateTemplate = (message?: string, icon?: string, title?: stri
     `
 }
 
+/**
+ * A listing narrowed by a search or filters that has no rows: what is missing is a match, not data,
+ * so it says so (the listing's own message still wins) and offers the way out.
+ */
+export const noMatchesTemplate = (message: string | undefined, clear: () => void): TemplateResult => html`
+    <div class="mateu-no-matches">
+        ${emptyStateTemplate(message ?? chromeText('nothingMatches'), 'vaadin:search')}
+        <button type="button" class="mateu-clear-conditions"
+                style="display: block; margin: calc(-1 * var(--lumo-space-m, 1rem)) auto var(--lumo-space-l, 1.5rem); font: inherit; font-weight: 500; cursor: pointer; padding: .4rem .9rem; border: none; border-radius: var(--lumo-border-radius-m, 6px); background: transparent; color: var(--lumo-primary-text-color, #3b5bdb);"
+                @click="${clear}">${chromeText('clearSearchAndFilters')}</button>
+    </div>
+`
+
 export const renderEmptyState = (component: ClientSideComponent) => {
     const metadata = component.metadata as EmptyState
     return html`

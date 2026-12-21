@@ -5,6 +5,11 @@ description: Edit a collection's rows directly in the grid cells, without a per-
 
 **Status:** ✅ Implemented — `@InlineEditing`
 
+Since the release after 3.1.1 a list of few plain columns (at most five fields to fill in, each with
+an in-cell editor) is edited in its rows **without** the annotation; see
+[Grids — in the row or in a form](/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form)
+for the rule and how to keep the form.
+
 ## Intent
 
 Let users edit a collection — order lines, a price list, a roster, a set of parameters — **directly in

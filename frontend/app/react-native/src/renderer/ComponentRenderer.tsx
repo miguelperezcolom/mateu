@@ -242,7 +242,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       const press = pressButton(metadata, { state, data }, () => runClaimed(id, parameters), label);
       const disabled = !actState.enabled || press.disabled;
       const confirmed = (go: () => void) => () => void runConfirmed(actState.confirm,
-        (q) => controller.session.confirmAction(itemConfirmation(q, metadata, actionMenuWords(uiLocale()))), go);
+        (q) => controller.session.confirmAction(itemConfirmation(q, { ...metadata, label }, actionMenuWords(uiLocale()))), go);
       const onPress = popoverTrigger
         ? () => {
             popoverTrigger();

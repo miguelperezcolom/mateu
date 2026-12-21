@@ -101,6 +101,7 @@ in the same change.
 | [Custom components](/java-ui-definition/custom-components/) (`CustomComponent(name, props, content)` — a genuinely NEW rendering as data; the per-renderer escape hatch). The WIRE is data and identical across backends; the RENDERING is per-renderer (`registerCustomComponent`, degrading to `<mateu-unsupported>`) | ✅ | ✅ | ✅ |
 | Sizing intent (`hug`/`fill`/`fixed:<len>` as portable data on the component; a listing infers `fill`) | ✅ | ✅ | ✅ |
 | Editable grids / inline CRUD editing (`@InlineEditing` + update-row) | ✅ | ✅ | ✅ |
+| A list of at most five plain fields edited in its rows by default (one rule per backend: `RowEditing` / `row_editing` / `rowEditing`; `@DetailFormCustomisation`/`DetailForm` keeps the form) | ✅ | ✅ | ✅ |
 | Bulk list actions (`@ListToolbarButton` + typed selection) | ✅ | ✅ | ✅ |
 | Listing aggregates & grouping (`@Aggregate`/`@GroupBy` + summaries) | ✅ | ✅ | ✅ |
 | Listing cells by value and by rule (`@IconFor`, `@ToneWhen` on a field and on the row class — .NET `[IconFor]`/`[ToneWhen]`, Python `IconFor`/`ToneWhen` markers + `@tone_when`) and parent rows drawn once per group (`@GroupBy(display = SPAN, columns)`) (cases `cell-icons-tones`, `group-span`) | ✅ | ✅ | ✅ |
@@ -485,6 +486,7 @@ gaps" on its page: [Primer](/design-systems/github-primer/), [SAP Fiori](/design
 | Sorting, cards/list/tree layouts, empty states | ✅ | ✅ | ✅ (tree = JTree; cards/list adapt to the table) | ✅ |
 | A listing's `rowRoute` that resolves to a whole URL (`${row.imageLarge}`, `https://…`) opens outside the app — only http(s)/mailto/tel | ✅ new tab | ✅ new tab | ✅ system browser | ✅ system browser |
 | Inline editing (@InlineEditing, update-row) | ✅ | ✅ | ✅ (row form) | ✅ (row form) |
+| A form's list of few plain columns edited in its rows by default ("+" focuses the new row, errors in the cell, Enter/Escape, stacked rows on a phone) | ✅ | ✅ | ✅ (in-cell editors; errors come from the server) | ➖ keeps its row form (no in-row editor) |
 | Date picker | ✅ | ✅ | ✅ (calendar popup) | ✅ (own calendar) |
 | Remote lookup select (@Lookup / searchable) | ✅ | ✅ | ✅ | ✅ |
 | Full field-stereotype set (radio, multiSelect, slider, stepper, stars, color, image upload, money, markdown…) | ✅ | ✅ radio, multi-select, checkboxes, toggle, number (`oj-input-number`), money/`Amount` (`oj-sp-input-currency`), email/link (`oj-sp-input-email`/`-url`), textarea, dates, lookups, file/image/signature/photo, slider (`oj-slider`), stars (`oj-rating-gauge`), color, rich text (Spectra `oj-sp-input-rich-text-2`, CKEditor-based: HTML, legacy Quill Delta read), markdown/html read-only | ✅ | ✅ |

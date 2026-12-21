@@ -3,6 +3,8 @@ import type React from 'react'
 /** The layout properties a wire `style` may set on a design system's layout (the look stays the design system's). */
 export const LAYOUT_STYLE = [
   'width', 'max-width', 'min-width', 'gap', 'padding',
+  // the distance to what is above (a wizard's buttons under its fields)
+  'margin-top',
   // how a box shares a row (an item overview's 22rem panel beside a growing main column)
   'flex', 'flex-grow', 'flex-shrink', 'flex-basis', 'align-self', 'align-items', 'justify-content',
   // a pinned panel: only `sticky` is honoured (fixed/absolute would let data cover the page)

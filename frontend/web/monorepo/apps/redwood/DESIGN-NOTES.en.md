@@ -1881,8 +1881,8 @@ covered content. The chat becomes a button in the global header, as in the Vaadi
 - **Row editor**: an empty read-only field («Line», «Total» of a new room) is
   label + «—», with no box or focus; the initial focus goes to the first editable field. In the
   editable list's table, its empty cells say «—».
-- **Confirmation**: the generic texts in the interface's language (`confirmationDefaultsOf`,
-  es → «Sí»/«No»).
+- **Confirmation**: what the action does not declare is worded by `poc/confirmation.mjs` in the interface's
+  language: the action's verb as title and confirm button, the record or how many as text, and Cancel.
 
 ## Chrome i18n and chat parity (2026-10-10)
 

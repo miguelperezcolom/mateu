@@ -77,6 +77,7 @@ internal sealed partial class SyncHandler
         // state) — the same rule a YAML layout follows in GuardYamlAccess.
         if (instance is IComponentTreeSupplier)
             state = MateuCatalogs.WithoutLocked(instance.GetType().FullName ?? instance.GetType().Name, state, MateuCatalogs.AppWideLockedBy());
+        state = RowEditing.WithoutBlankRows(instance.GetType(), state);
         foreach (var p in ReflectionMapper.EditableProperties(instance.GetType()))
         {
             // Mass-assignment guard: a field hidden ([EyesOnly]) or locked ([ReadOnlyUnless]) for
@@ -92,7 +93,11 @@ internal sealed partial class SyncHandler
                 continue;
             }
             if (!state.TryGetValue(key, out var raw) || raw is null) continue;
-            if (ReflectionMapper.GridRowType(p) is { } rowType && Protects(rowType)
+            if (ReflectionMapper.GridRowType(p) is { } rowType
+                // one by one as well when the cells are the form's own inputs: a single one cleared or
+                // half typed would otherwise keep the whole list from being read
+                && (Protects(rowType)
+                    || (RowEditing.InPlace(p) && rowType.GetConstructor(Type.EmptyTypes) is not null))
                 && raw is JsonElement { ValueKind: JsonValueKind.Array } rows
                 && BindRows(instance, p, rowType, rows) is { } bound)
             {

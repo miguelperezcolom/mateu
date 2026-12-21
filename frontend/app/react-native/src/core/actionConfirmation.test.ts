@@ -19,11 +19,11 @@ test('the declared texts are what the dialog shows', () => {
   );
 });
 
-test('each missing text falls back on its own; a delete names its outcome', () => {
+test('each missing text falls back on its own: the action\'s verb and Cancel', () => {
   const t = confirmationOf({ id: 'retry', confirmationRequired: true, confirmationTexts: { message: 'Retry them?', title: ' ' } })!;
-  assert.equal(t.header, 'One moment, please');
+  assert.equal(t.header, 'Retry');
   assert.equal(t.message, 'Retry them?');
-  assert.equal(t.confirmationText, 'Yes');
+  assert.equal(t.confirmationText, 'Retry');
   const d = confirmationOf({ id: 'delete', confirmationRequired: true, confirmationTexts: null })!;
-  assert.deepEqual([d.header, d.confirmationText, d.denialText, d.destructive], ['Delete the selected items?', 'Delete', 'Cancel', true]);
+  assert.deepEqual([d.header, d.confirmationText, d.denialText, d.destructive], ['Delete', 'Delete', 'Cancel', true]);
 });

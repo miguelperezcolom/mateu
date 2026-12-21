@@ -150,8 +150,8 @@ What changed in the generator, so in every Mateu app:
   (it left the last step open for editing under the toast).
 - **Destructive actions are guarded and explicit.** A selection-dependent action (Delete) is
   disabled until rows are selected instead of answering with an error; its confirmation is a real
-  modal dialog that takes the focus and says what will happen ("Delete the selected items? — Cancel
-  / Delete").
+  modal dialog that takes the focus and says what will happen ("“Ann Lee” will be deleted. This cannot be
+  undone. — Cancel / Delete").
 - **Accessible names and contrast.** Boolean cells, progress bars, in-cell editors, lookups, icon
   buttons and hidden-label fields are named; informative text no longer uses placeholder grey; text
   on data-supplied colours picks a readable ink. (Redwood has since become light only.)

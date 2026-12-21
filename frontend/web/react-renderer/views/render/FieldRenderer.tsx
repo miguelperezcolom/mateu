@@ -239,7 +239,7 @@ const propertyCell: Rule = ({ m, dataType, raw, label, controlId }) => {
 }
 
 // a grid: an array of rows (@Stereotype(grid), or an array with columns)
-const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, controller, state, commit, shell }) => {
+const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, controller, state, commit, shell, required, help }) => {
   if (!(stereotype === 'grid' || (dataType === 'array' && Array.isArray(m['columns']) && (m['columns'] as unknown[]).length > 0))) return NOT_MINE
   const rows = Array.isArray(raw) ? (raw as Dict[]) : []
   const selectionAction = typeof m['onItemSelectionActionId'] === 'string' ? (m['onItemSelectionActionId'] as string) : ''
@@ -263,8 +263,15 @@ const grid: Rule = ({ m, stereotype, dataType, raw, editable, fieldId, label, co
         onCellAction={(actionId, row) => void controller.runAction(actionId, row)} />
     ))
   }
-  return shell(() => (
+  // a grid edited in its rows shows its broken cells in the cells, not again under the grid
+  const cellErrors = controller.rowErrors?.[fieldId]
+  const frame = cellErrors
+    ? (render: () => React.ReactNode) => <FieldShell label={label} required={required && editable} help={help || undefined}>{render}</FieldShell>
+    : shell
+  return frame(() => (
     <GridField
+      cellErrors={cellErrors?.cells}
+      onAdd={editable && m['inlineEditing'] === true ? () => void controller.runAction(`${fieldId}_add`) : undefined}
       label={label}
       columns={gridColumnsOf(m['columns'], rows)}
       rows={rows}

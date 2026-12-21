@@ -53,7 +53,7 @@ export function EmbeddedAppBar({ controller, extras }: { controller: MateuViewCo
   const run = (node: ActionNode, confirm: string | null, afterSheet = false) => {
     setSheet(null);
     setMoreOpen(false);
-    const go = () => void runConfirmed(confirm, (q) => session.confirmAction(itemConfirmation(q, undefined, words)), () => {
+    const go = () => void runConfirmed(confirm, (q) => session.confirmAction(itemConfirmation(q, node, words)), () => {
       if (node.actionId) void controller.runAppExtrasAction(node.actionId);
       else if (node.route) session.openView({ label: node.label ?? '', route: node.route, consumedRoute: '', serverSideType: '' });
     });

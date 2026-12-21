@@ -22,6 +22,7 @@ import {
   textField,
   timestamp,
   title,
+  type,
   ui,
   zones,
   autoLayout,
@@ -1393,6 +1394,11 @@ class FieldActionsForm {
   }
 }
 
+enum InvoiceLineKind {
+  ROOM = "ROOM",
+  MINIBAR = "MINIBAR",
+}
+
 class LineRow {
   product = "";
   @details() notes = "";
@@ -1404,6 +1410,32 @@ class GridFieldDetail {
   @listOf(LineRow)
   @detailForm({ position: "bottom", columns: 1, style: "padding: 1rem;", theme: "compact", minHeightWhenDetailVisible: "20rem" })
   lines = [Object.assign(new LineRow(), { product: "Desk", notes: "Oak" })];
+}
+
+class InvoiceLineRow {
+  @hidden() id = "l1";
+  @required() concept = "Double room";
+  @type(InvoiceLineKind) kind = InvoiceLineKind.ROOM;
+  @min(1) quantity = 2;
+  invoiced = true;
+  @readOnly() total = "240";
+}
+
+class InvoicePartyRow {
+  @required() name = "Ada";
+  taxId = "X1";
+  street = "Mayor 1";
+  city = "Palma";
+  postcode = "07001";
+  country = "ES";
+}
+
+// Where a list's rows are edited when nothing is declared: in the grid when the row is small.
+@ui("/conformance/grid-field-in-place")
+@title("Invoice lines")
+class GridFieldInPlace {
+  @listOf(InvoiceLineRow) lines = [new InvoiceLineRow()];
+  @listOf(InvoicePartyRow) parties = [new InvoicePartyRow()];
 }
 
 class Profile {
@@ -1779,6 +1811,7 @@ const cases: Record<string, Function> = {
   "field-actions": FieldActionsForm,
   "field-action-run": FieldActionsForm,
   "grid-field-detail": GridFieldDetail,
+  "grid-field-in-place": GridFieldInPlace,
   "editable-view": ProfileView,
   "foldout-detail": FoldoutDetailView,
   "editable-view-edit": ProfileView,
