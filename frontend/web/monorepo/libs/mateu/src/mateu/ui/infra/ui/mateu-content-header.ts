@@ -99,6 +99,12 @@ export const actionsOverflow = (item: Box, siblings: Box[], cluster: Box, row: B
     cluster.right > row.right + 1 || siblings.some((s) => s.height > 0 && item.top >= s.bottom - 1)
 
 
+/**
+ * On a phone (or in a panel as narrow) the title takes the whole line, so the actions are ALWAYS on
+ * a line below it: that is their place there, not a sign that they do not fit.
+ */
+export const STACKED_HEADER_WIDTH = 600
+
 /** The automatic previous / next travel as these pseudo routes inside the header (goToPeer). */
 const SIDEWAYS = 'mateu-sideways:'
 
@@ -122,6 +128,10 @@ export class MateuContentHeader extends LitElement {
 
     @property()
     appData: ComponentData = {}
+
+    /** One line — title, key figures, actions — while the page scrolls under it (mateu-page pins it). */
+    @property({ type: Boolean, reflect: true })
+    compact = false
 
     // "More ▾" overflow (actionBar.ts, §B4): the buttons stay inline as long as they FIT — measured,
     // not a count; when they don't, the primaries keep their place and the rest go into the menu.
@@ -175,7 +185,7 @@ export class MateuContentHeader extends LitElement {
      *  overflows the header (wrapped to a new line or past the right edge). Monotonic → converges. */
     protected updated(changed: Map<PropertyKey, unknown>) {
         if (changed.has('metadata') || changed.has('state') || changed.has('data')) this._followPageTitle()
-        if (changed.has('metadata') || changed.has('data')) {
+        if (changed.has('metadata') || changed.has('data') || changed.has('compact')) {
             if (this._fit.reset()) { this.requestUpdate(); return }
         }
         // Inside a dialog the header is as wide as its content, and moving a button into the menu
@@ -189,7 +199,8 @@ export class MateuContentHeader extends LitElement {
         // the flex item of the row holding the cluster (the row itself in the no-header layout)
         let item: HTMLElement = cluster
         while (item.parentElement && item.parentElement !== row) item = item.parentElement
-        const siblings = item === cluster && cluster.parentElement !== row
+        const stacked = row.getBoundingClientRect().width <= STACKED_HEADER_WIDTH && !this.compact
+        const siblings = stacked || (item === cluster && cluster.parentElement !== row)
             ? []
             : [...row.children].filter((c) => c !== item).map((c) => c.getBoundingClientRect())
         const overflowing = actionsOverflow(
@@ -635,7 +646,7 @@ export class MateuContentHeader extends LitElement {
                 <div style="display: flex; gap: var(--lumo-space-m, 1rem); width: 100%; align-items: center; flex-wrap: wrap;" class="form-header">
                     ${backButtons.map(this.renderBackChevron)}
                     ${metadata.avatar ? renderComponent(this, metadata.avatar, this.baseUrl, this.state ?? {}, this.data ?? {}, this.appState, this.appData) : nothing}
-                    <div style="flex: 1; min-width: min(22rem, 100%); overflow: ${metadata.switcher ? 'visible' : 'hidden'};">
+                    <div class="header-title-block" style="flex: 1; min-width: min(22rem, 100%); overflow: ${metadata.switcher ? 'visible' : 'hidden'};">
                         ${overline ? html`<div class="page-overline">${safeHtml(possiblyHtml(overline, this.state ?? {}, this.data ?? {}))}</div>` : nothing}
                         ${(metadata?.title || titlePlaceholder) && level == 0?html`
                             <div style="display: flex; align-items: center; gap: var(--lumo-space-s, .5rem); min-width: 0;">
@@ -654,11 +665,11 @@ export class MateuContentHeader extends LitElement {
                         ${metadata?.title && level == 3?html`<h5 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">${this.renderTitle(metadata)}</h5>`:nothing}
                         ${metadata?.title && level > 3?html`<h6 style="margin: 0; margin-block-end: 0px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%;">${this.renderTitle(metadata)}</h6>`:nothing}
 
-                        ${metadata?.subtitle ? html`<span style="display: inline-block; margin-block-end: 0.83em;">${safeHtml(possiblyHtml(metadata?.subtitle, this.state ?? {}, this.data ?? {}))}</span>` : nothing}
+                        ${metadata?.subtitle ? html`<span class="page-subtitle" style="display: inline-block; margin-block-end: 0.83em;">${safeHtml(possiblyHtml(metadata?.subtitle, this.state ?? {}, this.data ?? {}))}</span>` : nothing}
                         ${metadata?.timestamp ? html`<span class="page-timestamp" style="display: block; color: var(--lumo-secondary-text-color, #6b7280); font-size: var(--lumo-font-size-s, .875rem);">${this.factText(metadata.timestamp)}</span>` : nothing}
                         ${this.renderPresence(level)}
                     </div>
-                    <div style="display: flex; gap: var(--lumo-space-m, 1rem); align-items: center;">
+                    <div class="header-side">
                         ${!(metadata as any).kpisBelow ? metadata?.kpis?.map((kpi) => html`
                             <div class="header-fact">
                                 <span class="header-fact-label">${this.evalLabel(kpi.title)}</span>
@@ -690,7 +701,7 @@ export class MateuContentHeader extends LitElement {
                 </div>
             ` : nothing}
             ${metadata.badges && metadata.badges.length > 0 && !(metadata as any).kpisBelow ? html`
-                <div style="display: flex; gap: var(--lumo-space-s, .5rem); padding-bottom: var(--lumo-space-s, .5rem);">
+                <div class="header-badges" style="display: flex; flex-wrap: wrap; gap: var(--lumo-space-s, .5rem); padding-bottom: var(--lumo-space-s, .5rem);">
                     ${metadata.badges.map((b) => renderBadgeMetadata(b, this.state ?? {}, this.data ?? {}, { pill: true }))}
                 </div>
             ` : nothing}
@@ -818,6 +829,45 @@ export class MateuContentHeader extends LitElement {
         .kpi-value {
             font-weight: 600;
         }
+
+        /* Key figures, header widgets and actions, beside the title. Never wider than the header: on a
+           phone they wrap under each other instead of running off the right edge. */
+        .header-side {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: var(--lumo-space-s, .5rem) var(--lumo-space-m, 1rem);
+            min-width: 0;
+            max-width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            .header-badges { padding-top: var(--lumo-space-s, .5rem); }
+        }
+
+        /* Pinned (mateu-page): one line with what the user keeps needing — whose record this is, its
+           key figures, its actions. */
+        :host([compact]) {
+            display: flex;
+            align-items: center;
+            gap: var(--lumo-space-m, 1rem);
+            box-sizing: border-box;
+            height: var(--mateu-compact-header-h, 3rem);
+            padding-top: 0;
+            overflow: hidden;
+        }
+        :host([compact]) .breadcrumbs-bar,
+        :host([compact]) .header-badges,
+        :host([compact]) .page-overline,
+        :host([compact]) .page-subtitle,
+        :host([compact]) .page-timestamp,
+        :host([compact]) mateu-presence-chip { display: none !important; }
+        :host([compact]) .form-header { flex-wrap: nowrap !important; min-width: 0; flex: 1; }
+        :host([compact]) .form-header h2 { font-size: var(--lumo-font-size-l, 1.125rem); line-height: 1.3; }
+        :host([compact]) .form-header > .header-title-block { min-width: 8rem !important; }
+        :host([compact]) .header-side { flex-wrap: nowrap; flex: 0 0 auto; }
+        :host([compact]) .kpi-row { flex-wrap: nowrap; padding: 0; gap: var(--lumo-space-m, 1rem); }
+        :host([compact]) .header-fact { flex-direction: row; align-items: baseline; gap: .35rem; }
 
         /* The action cluster stays on one line and moves/wraps as a unit; updated() measures it
            against the header row to decide how many trailing secondaries overflow into the menu. */

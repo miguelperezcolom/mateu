@@ -8,7 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed — a default that changes
+
+- **A record's header stays in view** (Vaadin and Aura). When a page with key figures (`@KPI`) scrolls, its header is
+  pinned as one line: title, key figures and actions. Nothing below it moves when it changes. Pages
+  without key figures, pages with a section index (their header was pinned already) and windows below
+  600 px are as before.
+
 ### Fixed
+
+- **A record's actions are on the page on a phone** (Vaadin and Aura). At 390 px the key figures and
+  the buttons ran off the right edge together; they now wrap, and the buttons that fit stay buttons.
+- **A date typed and confirmed quickly no longer hides the page from screen readers** (Vaadin and
+  Aura). Confirming a date with Enter before the calendar had opened left everything else, a dialog's own
+  buttons included, with `aria-hidden`.
 
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
