@@ -25,6 +25,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   [the busy button](https://mateu.io/ux-patterns/slow-connections/#the-busy-button); Explorer:
   *Busy button: spinner and busy label*.
 
+## [3.1.2] - 2026-12-21
+
 ### Changed — a default that changes
 
 - **A list of few plain columns inside a form is edited in its rows.** An editable `List<Row>` field
