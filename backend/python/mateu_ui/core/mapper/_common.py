@@ -275,6 +275,12 @@ def with_action_options(action: Action, cls, action_id: str) -> Action:
     return action
 
 
+def asks_what_it_writes(action: Action) -> Action:
+    """A toolbar button asks before running if its flag is set or its question is written (Java's
+    ToolbarButtons.toolbarAction)."""
+    return action if action.confirmation_texts is None else action.model_copy(update={"confirmation_required": True})
+
+
 def returns_long_task_run(fn) -> bool:
     """Whether ``fn`` declares ``-> LongTaskRun`` (resolved, or by its spelling when the
     annotation cannot be resolved). An unannotated method says nothing."""

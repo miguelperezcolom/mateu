@@ -1145,10 +1145,16 @@ internal sealed partial class ReflectionMapper
                 ConfirmationRequired: bulk.ConfirmationRequired,
                 RowsSelectedRequired: button.RowsSelectedRequired,
                 Bubble: bubble);
-            actions.Add(m.Find<ActionOptionsAttribute>() is { } options ? ActionOptionsOf(action, options) : action);
+            actions.Add(AsksWhatItWrites(m.Find<ActionOptionsAttribute>() is { } options
+                ? ActionOptionsOf(action, options) : action));
         }
         return (buttons, actions);
     }
+
+    /// <summary>A toolbar button asks before running if its flag is set or its question is written
+    /// (Java's ToolbarButtons.toolbarAction).</summary>
+    private static ActionDto AsksWhatItWrites(ActionDto action) =>
+        action.ConfirmationTexts is null ? action : action with { ConfirmationRequired = true };
 
     private ButtonDto MapButton(MethodInfo m)
     {

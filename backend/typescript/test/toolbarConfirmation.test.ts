@@ -29,6 +29,9 @@ class AskedBookings extends Crud(AskedBooking) {
   @listToolbarButton("Cancel all", { confirmationRequired: true })
   cancelAll(): void {}
 
+  @listToolbarButton("Release all") @actionOptions({ confirmationMessage: "The guests will be told." })
+  releaseAll(): void {}
+
   @viewToolbarButton("Resend")
   resend(): void {}
 
@@ -65,6 +68,7 @@ describe("what a crud's toolbar asks", () => {
 
   test("one that says so, or has its question written, asks", async () => {
     expect(await asks("/asked", "action-on-row-cancelAll")).toBe(true);
+    expect(await asks("/asked", "action-on-row-releaseAll")).toBe(true);
     expect(await asks("/asked/B-1", "action-on-view-callOff")).toBe(true);
     expect(await asks("/asked/B-1", "action-on-view-writeOff")).toBe(true);
   });

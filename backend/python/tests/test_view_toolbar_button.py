@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name  # noqa: E402
 from mateu_ui.core.action_guard import MateuForbiddenException  # noqa: E402
-from mateu_ui.uidl import Crud, Message, Navigate, action_options, ui, view_toolbar_button  # noqa: E402
+from mateu_ui.uidl import Crud, Message, Navigate, action_options, list_toolbar_button, ui, view_toolbar_button  # noqa: E402
 
 MODULE = sys.modules[__name__]
 STATUS: dict[str, str] = {}
@@ -50,6 +50,19 @@ class Loans(Crud[Loan]):
     @action_options(confirmation_message="Write the loan off?")
     def write_off(self, loan: Loan):
         STATUS[loan.id] = "LOST"
+
+    @list_toolbar_button("Remind")
+    def remind(self, selection):
+        pass
+
+    @list_toolbar_button("Recall", confirmation_required=True)
+    def recall(self, selection):
+        pass
+
+    @list_toolbar_button("Write all off")
+    @action_options(confirmation_message="Write them off?")
+    def write_all_off(self, selection):
+        pass
 
     def not_a_button(self, loan: Loan):
         STATUS[loan.id] = "HACKED"
@@ -89,6 +102,18 @@ def test_the_view_page_offers_the_buttons_before_back_and_edit():
     assert actions["action-on-view-giveBack"]["confirmationRequired"] is False
     assert actions["action-on-view-giveBackAndGo"]["confirmationRequired"] is True
     assert actions["action-on-view-writeOff"]["confirmationRequired"] is True
+
+
+def test_a_list_button_asks_by_the_same_rule():
+    inc = handler().handle(RunActionRq(
+        route="loans", server_side_type=type_name(Loans),
+    )).model_dump(by_alias=True, mode="json")
+    actions = {a["id"]: a for a in inc["fragments"][0]["component"]["actions"]}
+    asks = {k: a["confirmationRequired"] for k, a in actions.items()}
+    assert asks["action-on-row-remind"] is False
+    assert asks["action-on-row-recall"] is True
+    assert asks["action-on-row-writeAllOff"] is True
+    assert asks["delete"] is True
 
 
 def test_a_message_answer_shows_the_message_and_the_reloaded_record():

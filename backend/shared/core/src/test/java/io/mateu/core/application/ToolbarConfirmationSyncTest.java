@@ -72,6 +72,10 @@ class ToolbarConfirmationSyncTest {
 
     @ListToolbarButton(confirmationRequired = true)
     public void cancelAll(List<Booking> selection) {}
+
+    @ListToolbarButton
+    @Action(confirmationMessage = "The guests will be told.")
+    public void releaseAll(List<Booking> selection) {}
   }
 
   private static TestMateu mateu;
@@ -116,6 +120,7 @@ class ToolbarConfirmationSyncTest {
   void aListButtonAsksOnlyWhenItSaysSoAndDeleteAlwaysDoes() {
     assertThat(asks("/asking-toolbar", "action-on-row-confirm")).isFalse();
     assertThat(asks("/asking-toolbar", "action-on-row-cancelAll")).isTrue();
+    assertThat(asks("/asking-toolbar", "action-on-row-releaseAll")).isTrue();
     assertThat(asks("/asking-toolbar", "delete")).isTrue();
   }
 }

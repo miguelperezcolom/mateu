@@ -96,6 +96,11 @@ export class AuditHistory extends Listing(AuditEntry, { searchable: true, filter
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
 const FULL_WIDTH = "width: 100%;";
 
+/** A toolbar button asks before running if its flag is set or its question is written (Java's
+ *  ToolbarButtons.toolbarAction). */
+const asksWhatItWrites = (action: Json): Json => (action["confirmationTexts"] ? { ...action, confirmationRequired: true } : action);
+
+
 const STEREOTYPE_WEIGHTS: Record<string, number> = {
   icon: 1.0,
   combobox: 2.0,
@@ -389,9 +394,11 @@ export class CrudMapper {
         }),
       );
       actions.push(
-        withActionOptions(
-          stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, bubble: bubble || undefined }),
-          m.markers,
+        asksWhatItWrites(
+          withActionOptions(
+            stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, bubble: bubble || undefined }),
+            m.markers,
+          ),
         ),
       );
     }
@@ -579,9 +586,7 @@ export class CrudMapper {
           const marker = vm.markers["viewToolbarButton"] as { label?: string; confirmationRequired: boolean };
           const actionId = "action-on-view-" + camelCase(vm.name);
           toolbar.push({ type: "Button", label: m.T(marker.label || humanize(vm.name)), actionId });
-          const viewAction = withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers);
-          // a button whose question is written asks it
-          viewActions.push(viewAction["confirmationTexts"] ? { ...viewAction, confirmationRequired: true } : viewAction);
+          viewActions.push(asksWhatItWrites(withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers)));
         }
         toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
         if (opts.canEdit !== false) toolbar.push({ type: "Button", label: "Edit", actionId: "edit" });

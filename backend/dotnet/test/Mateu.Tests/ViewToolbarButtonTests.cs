@@ -38,6 +38,15 @@ public class VtbLoans : Crud<VtbLoan>
     [ViewToolbarButton, ActionOptions(ConfirmationMessage = "Leave the loan?")]
     public string Open() => "/elsewhere";
 
+    [ListToolbarButton]
+    public void Remind(List<VtbLoan> loans) { }
+
+    [ListToolbarButton(confirmationRequired: true)]
+    public void Recall(List<VtbLoan> loans) { }
+
+    [ListToolbarButton, ActionOptions(ConfirmationMessage = "Write them off?")]
+    public void WriteOff(List<VtbLoan> loans) { }
+
     /// <summary>Not a view toolbar button: never reachable as action-on-view-*.</summary>
     public string Secret() => "/secret";
 }
@@ -81,6 +90,17 @@ public class ViewToolbarButtonTests
         // not on the edit page
         var edit = Component(Handler.Handle(new RunActionRqDto { Route = "vtb-loans/L1/edit", ConsumedRoute = "vtb-loans" }));
         Assert.DoesNotContain(PageMeta(edit)["toolbar"]!.AsArray(), b => ((string?)b!["actionId"])!.StartsWith("action-on-view-"));
+    }
+
+    [Fact]
+    public void A_list_button_asks_by_the_same_rule()
+    {
+        var actions = Component(Handler.Handle(new RunActionRqDto { Route = "vtb-loans", ConsumedRoute = "vtb-loans" }))["actions"]!.AsArray();
+        bool Asks(string id) => (bool)actions.Single(a => (string?)a!["id"] == id)!["confirmationRequired"]!;
+        Assert.False(Asks("action-on-row-remind"));
+        Assert.True(Asks("action-on-row-recall"));
+        Assert.True(Asks("action-on-row-writeOff"));
+        Assert.True(Asks("delete"));
     }
 
     [Fact]

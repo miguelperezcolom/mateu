@@ -96,6 +96,7 @@ from ._common import (
     enum_set_element_type,
     is_enum,
     listing_types,
+    asks_what_it_writes,
     with_action_options,
 )
 
@@ -511,13 +512,13 @@ class CrudMapperMixin(MixinBase):
                 **{"rows_selected_required": marker.rows_selected_required,
                    **action_enablement.wire_members(fn)},
             ))
-            action = with_action_options(Action(
+            action = asks_what_it_writes(with_action_options(Action(
                 id=action_id,
                 validation_required=False,
                 confirmation_required=marker.confirmation_required,
                 rows_selected_required=marker.rows_selected_required,
                 bubble=bubble,
-            ), cls, camel_case(name))
+            ), cls, camel_case(name)))
             actions.append(action)
         return buttons, actions
 
@@ -828,13 +829,10 @@ class CrudMapperMixin(MixinBase):
                 marker = getattr(fn, "__mateu_view_toolbar_button__")
                 action_id = "action-on-view-" + camel_case(name)
                 toolbar.append(Button(label=self.T(marker.label or humanize(name)), action_id=action_id))
-                action = with_action_options(Action(
+                view_actions.append(asks_what_it_writes(with_action_options(Action(
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
-                ), crud_type, camel_case(name))
-                if action.confirmation_texts is not None:  # its question is written: it asks it
-                    action = action.model_copy(update={"confirmation_required": True})
-                view_actions.append(action)
+                ), crud_type, camel_case(name))))
             # @split_crud: the list stays beside the record — no way back to it to offer (Java's
             # ViewToolbarBuilder)
             if not getattr(crud_type, "__mateu_split_crud__", False):
