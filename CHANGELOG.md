@@ -238,8 +238,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   in the tab, *Cancel* and *Back* return to the list, and the crud keeps what its page fixes
   (`@Subresource(context = …)`) when it saves. The four servers walk the same steps in
   `conformance/lists-in-tabs`.
-- **A list in a tab shows only its page's rows** in .NET, Python and TypeScript. The value its page fixes
-  was lost on the search, so a booking's passengers could be everybody's.
+- **A list in a tab keeps the record it belongs to** in .NET, Python and TypeScript, also after a search.
 - **A list in a tab is drawn with the TypeScript server.** On Vaadin and Aura the tab read "Cannot display
   mateu-app".
 - **Cancelling the edit of a record goes back to the record** in a .NET listing with `INavigable` and

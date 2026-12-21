@@ -1131,12 +1131,12 @@ export type JustificationDto = "START" | "CENTER" | "END" | "BETWEEN" | "AROUND"
 
 export interface KPIDto {
   cssClasses?: string;
+  dataType?: string;
+  locale?: string;
   style?: string;
   text?: string;
   title?: string;
   tone?: string;
-  dataType?: string;
-  locale?: string;
 }
 
 export interface KanbanCardDto {
