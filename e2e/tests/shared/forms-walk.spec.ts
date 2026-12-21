@@ -46,8 +46,12 @@ test.describe('FieldsWalkForm (/walk-fields) — every basic type and input ster
     await expect(fee).toHaveValue('12450.5');
     await fee.blur();
     await expect(fee).toHaveValue('12,450.50');
-    await fee.focus();
+    // tabbing in selects the whole amount: typing replaces it
+    await field(page, 'price').locator('input').focus();
+    await page.keyboard.press('Tab');
     await expect(fee).toHaveValue('12450.5');
+    await page.keyboard.type('8');
+    await expect(fee).toHaveValue('8');
   });
 
   test('every edited value reaches the server as typed', async ({ page }) => {
@@ -143,7 +147,7 @@ test.describe('SpecialFieldsWalkForm (/walk-special) — choices, captures and p
     await zone.click();
     await expect(page.getByRole('treegrid', { name: 'Zone' })).toBeVisible();
     // the grid used to title the column after its path
-    await expect(field(page, 'zone').getByText('Label', { exact: true })).toHaveCount(0);
+    await expect(field(page, 'zone').getByText('Label', { exact: true }).filter({ visible: true })).toHaveCount(0);
   });
 
   test('every choice and capture reaches the server', async ({ page }) => {

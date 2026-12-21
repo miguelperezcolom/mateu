@@ -152,9 +152,22 @@ export class MateuMoneyField extends LitElement {
         if (this.editing || (e.target as HTMLElement).localName !== 'input') return
         this.draft = moneyEditText(this.amount?.value, this.writtenIn)
         this.editing = true
+        // The plain number goes in NOW, not on the next render: a value changed later drops the
+        // selection, and typing then appended to the old figure.
+        const input = e.target as HTMLInputElement
+        const pressed = this.pressed
+        this.pressed = false
+        if (input.value === this.draft) return
+        input.value = this.draft
+        // Reached with the keyboard (or by a script): all of it is selected, as a browser does on Tab.
+        // A click puts the caret where it lands.
+        if (!pressed) input.select()
     }
 
-    private stopEditing = () => { this.editing = false }
+    /** A pointer is going down on the field: the focus that follows is a click's. */
+    private pressed = false
+
+    private stopEditing = () => { this.editing = false; this.pressed = false }
 
     typed = (e: Event) => {
         const text = (e.target as HTMLInputElement).value
@@ -207,6 +220,7 @@ export class MateuMoneyField extends LitElement {
                     autocomplete="off"
                     allowed-char-pattern="[\\d.,\\-\\s'’]"
                     placeholder="${this.placeholder ?? nothing}"
+                    @pointerdown="${(e: Event) => { this.pressed = (e.target as HTMLElement).localName === 'input' }}"
                     @focusin="${this.startEditing}"
                     @focusout="${this.stopEditing}"
                     @input="${this.typed}"

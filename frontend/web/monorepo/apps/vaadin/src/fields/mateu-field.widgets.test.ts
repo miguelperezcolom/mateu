@@ -321,6 +321,24 @@ describe('mateu-field: text-like widgets', () => {
         expect(shownAmount(money)).toBe('98,765.40')
     })
 
+    it('tabbing into an amount keeps all of it selected, so typing replaces it', async () => {
+        const { root } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 1250.5 })
+        const money = root.querySelector('mateu-money-field') as any
+        await money.updateComplete
+        const input = document.createElement('input')
+        money.shadowRoot.querySelector('vaadin-text-field').appendChild(input)
+        input.value = '1,250.50'
+        input.dispatchEvent(new Event('focusin', { bubbles: true }))
+        expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(['1250.5', 0, 6])
+        // a click leaves the caret to the browser
+        input.dispatchEvent(new Event('focusout', { bubbles: true }))
+        input.value = '1,250.50'
+        input.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        input.dispatchEvent(new Event('focusin', { bubbles: true }))
+        expect(input.value).toBe('1250.5')
+        expect(input.selectionStart).toBe(input.selectionEnd)
+    })
+
     it('emptying a number declared money unsets it, and a mark on the way to a number commits nothing', async () => {
         const { root, changes } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 12 })
         const money = root.querySelector('mateu-money-field') as any
