@@ -1,0 +1,226 @@
+{
+  "chapter": "C17",
+  "family": "components",
+  "slug": "accordion-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/tabs-and-accordions",
+  "title": {
+    "en": "Accordion layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Accordion layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Accordions in Mateu: an AccordionLayout is a stack of AccordionPanels, each with a label and its content; active opens one on the first render and disabled shows a panel that does not open. Written as data (YAML) or fluent Java.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAccordionLayout: https://mateu.io/java-ui-definition/components/accordion-layout/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Accordion layout: in YAML"
+    },
+    {
+      "at": "live",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Accordions.",
+          "A stack of panels that open and close, to show one part of a page at a time."
+        ]
+      }
+    },
+    {
+      "id": "yamlcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/tabs-and-accordions/tabs.yaml",
+        "from": 21,
+        "to": 34
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                21,
+                22
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                24,
+                27
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                31,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 620
+        },
+        "pills": [
+          {
+            "key": "yamlcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 740
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "An accordion written as data, in the Explorer.",
+          "An accordion layout holds panels, here with the filled variant.",
+          "Each panel has a label and its content. Active opens it on the first render.",
+          "And a disabled panel shows, but does not open."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, Breakfast starts open.",
+          "Open Parking, and Breakfast closes: one panel at a time.",
+          "The spa panel is disabled: its heading is greyed out and does not open."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/tabs/FluentTabs.java",
+        "from": 36,
+        "to": 41
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                36,
+                41
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 360
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 480
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same accordion in fluent Java: a builder, and a list of panels."
+        ]
+      }
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same accordions are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Accordion layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Accordion layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

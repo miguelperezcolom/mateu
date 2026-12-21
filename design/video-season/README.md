@@ -78,7 +78,7 @@ are under [`media/video-season/chapters/components/`](../../media/video-season/c
 | C096 | `components/grid` | `/components/listings-and-data/grid` | YAML + Java; the link cells are not clicked |
 | C042 | `components/card` | `/components/display/card` | "Hold for 24 h" is not pressed (filmed on 3.1.2) |
 
-Product bugs found while filming (recorded around, not painted over):
+Product bugs found while filming (recorded around, not painted over; both fixed in PR #1567):
 
 1. **Vaadin: a form with a pre-selected list box opens scrolled down to it.** `/behaviour/forms/stereotype-choices`
    loads with the Explorer's container at `scrollTop≈806`: `vaadin-list-box` (ListMixin `_scrollToItem`) calls
@@ -91,6 +91,30 @@ Product bugs found while filming (recorded around, not painted over):
 
 Seen, not bugs: on Vaadin a `List<enum>` renders as a checkbox group (by design, `array.ts`); the filter bar's date
 range uses native `<input type=date>`; a `money` column without a currency shows no symbol.
+
+## Batch 2 — Vaadin Lumo, Mateu 3.1.2 and 3.2.0 (2026-12-21)
+
+The next 15 component videos in table order that press no server action. 3.2.0 reached Maven Central while they were
+being filmed: C004, C009, C010 and C011 run on 3.1.2, the other eleven on 3.2.0 (each description names its version).
+C015 `form` presses an action and is the first of the next batch. **Not uploaded.**
+
+C002 `number-fields` · C004 `checkbox-toggle` · C006 `combobox-lookups` · C007 `slider-stars-colour` ·
+C008 `rich-text-markdown` · C009 `tree-select` · C010 `file-and-image-upload` · C011 `signature-photo` ·
+C012 `editable-grid-field` · C013 `subform` · C014 `read-only-text` · C016 `form-layout` ·
+C017 `accordion-layout` · C018 `board-layout` · C019 `carousel-layout`
+
+Product bugs found while filming (open):
+
+3. **Vaadin: an editable `@Stereotype(money)` number is not formatted.** On `/behaviour/forms/stereotype-money` the
+   subtotal shows `12450.5`, before and after editing, while the Explorer entry promises a thousands separator and
+   two decimals. `renderNumberField` (`apps/vaadin/src/fields/number.ts`) does not look at the stereotype. The video
+   shows it as a plain number input and only calls the read-only amounts formatted.
+4. **Vaadin: the open tree select shows a "Label" column header**, and its field has no accessible name.
+   `apps/vaadin/src/fields/mateu-vaadin-tree-select.ts`: `<vaadin-grid-tree-column path="label">` has no header of
+   its own, so Vaadin derives one from the path. The header is visible in the video.
+5. **Vaadin: the card of a nested form has no inner padding** (cosmetic). On `/behaviour/forms/nested-forms` the
+   Contact fields touch the card's border: the nested `vaadin-card[theme=outlined]` computes `padding: 0`, the outer
+   card 16px. Visible in `subform`.
 
 ## Existing videos (33 published Mateu videos)
 
@@ -114,8 +138,8 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | C007 | Fields | `slider-stars-colour` | Slider, star rating and colour picker | `/java-ui-definition/field-types/` | `/behaviour/forms/field-types-basic` | — |  |
 | C008 | Fields | `rich-text-markdown` | Rich text, Markdown and HTML editors | `/java-ui-definition/field-types/` | `/behaviour/forms/stereotype-rich-text` | — |  |
 | C009 | Fields | `tree-select` | Tree select | `/java-ui-definition/field-types/` | `/behaviour/forms/stereotype-tree-select` | — |  |
-| C010 | Fields | `file-and-image-upload` | File upload and image upload | `/java-ui-definition/file-uploads/` | `/behaviour/forms/stereotype-images` | — |  |
-| C011 | Fields | `signature-photo` | Signature and photo capture | `/java-ui-definition/field-types/` | `/behaviour/forms/stereotype-capture` | — |  |
+| C010 | Fields | `file-and-image-upload` | File upload and image upload | `/java-ui-definition/file-uploads/` | `/behaviour/forms/capture-and-images` | — |  |
+| C011 | Fields | `signature-photo` | Signature and photo capture | `/java-ui-definition/field-types/` | `/behaviour/forms/capture-and-images` | — |  |
 | C012 | Fields | `editable-grid-field` | Editable grid field (a list edited in place) | `/ux-patterns/editable-table/` | `/behaviour/forms/editable-grid-field` | — |  |
 | C013 | Fields | `subform` | Subforms (@Inline nested forms) | `/java-ui-definition/components/subform/` | `/behaviour/forms/nested-forms` | — |  |
 | C014 | Fields | `read-only-text` | Read-only fields: @PlainText and @Multiline | `/java-ui-definition/field-types/` | `/behaviour/forms/plain-text` | — |  |

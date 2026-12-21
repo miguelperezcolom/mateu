@@ -3,92 +3,213 @@
   "family": "components",
   "slug": "select-and-choices",
   "source": "Mateu 3.1.2; demo/demo-explorer entry behaviour/forms/stereotype-choices (RoomPreferences.java); doc java-ui-definition/field-types.md, ux-patterns/layout-inference.md (rule 3)",
-  "title": { "en": "Select, radio buttons and multi-choice" },
+  "title": {
+    "en": "Select, radio buttons and multi-choice"
+  },
   "youtube": {
     "title": "Mateu components · Select, radio buttons and multi-choice (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
     "description": "Choices in Mateu come from the field's type. An enum is a select; with @AutoLayout (layout inference) an enum of up to four constants becomes radio buttons, and @UseRadioButtons forces them at any size. A List of an enum is a multi-choice (drawn as a group of checkboxes on %RENDERER%), and @Stereotype picks another widget, such as a list box. Enum constants are humanised for display (TWIN_BEDS reads \"Twin beds\"), and a @Label on a constant wins.\n\nFilmed on the Mateu Explorer (entry \"Choices & enum labels\"), running Mateu 3.1.2 on the %RENDERER% renderer. The same form is also in the Explorer's C# and Python ports.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nLayout inference: https://mateu.io/ux-patterns/layout-inference/\nTry it: the Mateu Explorer, Behaviour → Forms → Choices & enum labels (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/stereotype-choices, light colour scheme. Choices are made, Save is NOT pressed (the busy button lands in 3.1.3).\n- Product bug seen while filming (recorded around, see the season README): on Vaadin the page opens scrolled down to the pre-selected list box.",
+    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/stereotype-choices, light colour scheme. Choices are made, Save is NOT pressed (the busy button shipped in 3.2.0, after this was filmed).\n- Product bug seen while filming (recorded around, see the season README): on Vaadin the page opens scrolled down to the pre-selected list box.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source file that draws it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
-    { "at": "open", "en": "Choices" },
-    { "at": "code", "en": "The declaration" },
-    { "at": "single", "en": "Radio buttons and the select" },
-    { "at": "multi", "en": "Multi-choice and the list box" },
-    { "at": "where", "en": "Every renderer" }
+    {
+      "at": "open",
+      "en": "Choices: the declaration"
+    },
+    {
+      "at": "single",
+      "en": "Radio buttons and the select"
+    },
+    {
+      "at": "multi",
+      "en": "Multi-choice and the list box"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
   ],
   "scenes": [
     {
       "id": "open",
       "view": "title",
-      "spec": { "eyebrow": "open.eyebrow", "title": "open.title", "sub": "open.sub", "subAt": "c1", "size": 96 },
-      "narration": { "en": [
-        "Select, radio buttons and multi-choice.",
-        "When a field can only take some values, Mateu offers them as choices, and the field's type picks the widget."
-      ] }
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1",
+        "size": 96
+      },
+      "narration": {
+        "en": [
+          "Select, radio buttons and multi-choice.",
+          "When a field can only take some values, Mateu offers them as choices, and the field's type picks the widget."
+        ]
+      }
     },
     {
       "id": "code",
       "view": "code",
-      "code": { "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/stereotypechoices/RoomPreferences.java", "from": 26, "to": 66 },
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/stereotypechoices/RoomPreferences.java",
+        "from": 26,
+        "to": 66
+      },
       "spec": {
         "fontSize": 25,
         "emphasis": [
-          { "at": "c1", "match": [], "lines": [[31, 52]] },
-          { "at": "c2", "match": [], "lines": [[43, 44]] },
-          { "at": "c3", "match": [], "lines": [[54, 58]] },
-          { "at": "c4", "match": [], "lines": [[60, 66]] }
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                31,
+                52
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                43,
+                44
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                54,
+                58
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                60,
+                66
+              ]
+            ]
+          }
         ],
-        "pills": [ { "key": "code.pill", "from": "c0+0.3", "right": 120, "y": 940 } ]
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
       },
-      "narration": { "en": [
-        "This is a page of the Mateu Explorer: a guest's room preferences.",
-        "Three enums declare the values.",
-        "A constant reads as words on screen, unless a Label annotation names it.",
-        "An enum field is a single choice; with layout inference on, a small enum becomes radio buttons, and Use Radio Buttons forces them.",
-        "A List of an enum is a multi-choice, and a stereotype picks another widget, such as a list box."
-      ] }
+      "narration": {
+        "en": [
+          "This is a page of the Mateu Explorer: a guest's room preferences.",
+          "Three enums declare the values.",
+          "A constant reads as words on screen, unless a Label annotation names it.",
+          "An enum field is a single choice; with layout inference on, a small enum becomes radio buttons, and Use Radio Buttons forces them.",
+          "A List of an enum is a multi-choice, and a stereotype picks another widget, such as a list box."
+        ]
+      }
     },
     {
       "id": "single",
       "view": "live",
-      "spec": { "app": "Mateu Explorer · %RENDERER%", "pills": [ { "key": "single.pill", "from": "c0+0.3", "to": "c2", "right": 140, "y": 930 }, { "key": "single.pill2", "from": "c2", "right": 140, "y": 930 } ] },
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "single.pill",
+            "from": "c0+0.3",
+            "to": "c2",
+            "right": 140,
+            "y": 930
+          },
+          {
+            "key": "single.pill2",
+            "from": "c2",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
       "extra": 1.5,
-      "narration": { "en": [
-        "Here is the page, on %RENDERER%.",
-        "The bed has three options, so they are radio buttons: every option in sight, one click to choose.",
-        "The floor has six, so it is a select. Open it: the constants read as words, and the last one shows its label, Penthouse.",
-        "The alternative floor has the same six options, drawn as radio buttons because the field asks for them."
-      ] }
+      "narration": {
+        "en": [
+          "Here is the page, on %RENDERER%.",
+          "The bed has three options, so they are radio buttons: every option in sight, one click to choose.",
+          "The floor has six, so it is a select. Open it: the constants read as words, and the last one shows its label, Penthouse.",
+          "The alternative floor has the same six options, drawn as radio buttons because the field asks for them."
+        ]
+      }
     },
     {
       "id": "multi",
       "view": "live",
-      "spec": { "app": "Mateu Explorer · %RENDERER%", "pills": [ { "key": "multi.pill", "from": "c0+0.3", "right": 140, "y": 930 } ] },
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "multi.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
       "extra": 1.5,
-      "narration": { "en": [
-        "Extras is a list, so you may pick several. On %RENDERER% a multi-choice is a group of checkboxes.",
-        "The second list asks for checkboxes explicitly, and looks the same.",
-        "And the bed, once more, as a list box: the options stay open on the page, and the chosen one is ticked."
-      ] }
+      "narration": {
+        "en": [
+          "Extras is a list, so you may pick several. On %RENDERER% a multi-choice is a group of checkboxes.",
+          "The second list asks for checkboxes explicitly, and looks the same.",
+          "And the bed, once more, as a list box: the options stay open on the page, and the chosen one is ticked."
+        ]
+      }
     },
     {
       "id": "where",
       "view": "title",
-      "spec": { "eyebrow": "where.eyebrow", "title": "where.title", "sub": "where.sub", "subAt": "c1", "size": 84 },
-      "narration": { "en": [
-        "The Explorer has this form in C# and Python as well.",
-        "And nothing in it names a design system: each renderer draws these choices with its own select, radio buttons and checkboxes."
-      ] }
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "The Explorer has this form in C# and Python as well.",
+          "And nothing in it names a design system: each renderer draws these choices with its own select, radio buttons and checkboxes."
+        ]
+      }
     },
     {
       "id": "close",
       "view": "close",
-      "spec": { "line": "close.line", "next": "close.next", "links": ["close.guide", "close.explorer"] },
-      "narration": { "en": [
-        { "text": "Choices: declared as types, drawn as the right widget. The guide is on mateu.io.", "say": "Choices: declared as types, drawn as the right widget. The guide is on mateu dot io." }
-      ] }
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Choices: declared as types, drawn as the right widget. The guide is on mateu.io.",
+            "say": "Choices: declared as types, drawn as the right widget. The guide is on mateu dot io."
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,0 +1,164 @@
+{
+  "chapter": "C4",
+  "family": "components",
+  "slug": "checkbox-toggle",
+  "source": "Mateu 3.1.2; demo/demo-explorer /behaviour/forms/field-types-basic",
+  "title": {
+    "en": "Checkbox and toggle"
+  },
+  "youtube": {
+    "title": "Mateu components · Checkbox and toggle (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Booleans in Mateu: a boolean field is a checkbox, labelled with the field's name; @Stereotype(toggle) draws the same boolean as an on/off switch.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.1.2 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme. No action button is pressed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Checkbox and toggle: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Checkboxes and toggles.",
+          "A boolean field is a checkbox. Ask for a toggle, and the same boolean is a switch."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/fieldtypesbasic/EveryBasicField.java",
+        "from": 21,
+        "to": 44
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                25,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                43,
+                44
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two booleans from the Explorer's page with every basic field.",
+          "A plain boolean is a checkbox, labelled with the field's name.",
+          "With the toggle stereotype, the same type is drawn as an on and off switch."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Here they are on %RENDERER%. Both start as true.",
+          "Click the checkbox, and Flag is false.",
+          "Click the switch, and Active is off.",
+          "Click again, and they are back on."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same booleans are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Checkbox and toggle: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Checkbox and toggle: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
