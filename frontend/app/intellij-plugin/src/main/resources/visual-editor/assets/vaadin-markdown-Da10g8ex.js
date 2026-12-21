@@ -1,4 +1,4 @@
-import{Ci as e,Fr as t,zr as n}from"./index-r7-WWrRk.js";import{b as r,d as i,f as a,g as o,v as s}from"./vaadinCanvasRenderer-Wt14m9ch.js";import{renderMarkdownToElement as c}from"./markdown-helpers-U60UMBMf.js";var l=e`
+import{Di as e,Ur as t,zr as n}from"./index-DubJ4mPr.js";import{b as r,d as i,f as a,g as o,v as s}from"./vaadinCanvasRenderer-aaarWlYK.js";import{renderMarkdownToElement as c}from"./markdown-helpers-BcfMchwT.js";var l=e`
   @layer vaadin.base {
     vaadin-markdown {
       line-height: 1.6;
@@ -181,7 +181,7 @@ import{Ci as e,Fr as t,zr as n}from"./index-r7-WWrRk.js";import{b as r,d as i,f 
       }
     }
   }
-`,u=class extends i(s(a(o(t)))){static get is(){return`vaadin-markdown`}static get styles(){return e`
+`,u=class extends i(s(a(o(n)))){static get is(){return`vaadin-markdown`}static get styles(){return e`
       :host {
         display: block;
       }
@@ -189,4 +189,4 @@ import{Ci as e,Fr as t,zr as n}from"./index-r7-WWrRk.js";import{b as r,d as i,f 
       :host([hidden]) {
         display: none !important;
       }
-    `}get slotStyles(){return[l]}static get properties(){return{content:{type:String,sync:!0},lineBreaks:{type:Boolean,value:!1,sync:!0}}}render(){return n`<slot></slot>`}updated(e){super.updated(e),(e.has(`content`)||e.has(`lineBreaks`))&&c(this,this.content,{lineBreaks:this.lineBreaks})}};r(u);
+    `}get slotStyles(){return[l]}static get properties(){return{content:{type:String,sync:!0},lineBreaks:{type:Boolean,value:!1,sync:!0}}}render(){return t`<slot></slot>`}updated(e){super.updated(e),(e.has(`content`)||e.has(`lineBreaks`))&&c(this,this.content,{lineBreaks:this.lineBreaks})}};r(u);

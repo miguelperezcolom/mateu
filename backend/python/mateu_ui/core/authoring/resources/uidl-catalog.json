@@ -1759,7 +1759,7 @@
     } ]
   }, {
     "type" : "KPI",
-    "description" : "A small key-performance-indicator pair showing a title and a value. tone (info, success, warning, danger) makes the value of a page's key figure stand out; null for none.",
+    "description" : "A small key-performance-indicator pair showing a title and a value. `tone` (info, success, warning, danger) makes the value of a page's key figure stand out; `null` for none.",
     "attributes" : [ {
       "name" : "title",
       "type" : "string"
