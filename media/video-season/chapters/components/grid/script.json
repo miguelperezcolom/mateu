@@ -1,0 +1,266 @@
+{
+  "chapter": "C96",
+  "family": "components",
+  "slug": "grid",
+  "source": "Mateu 3.1.2; demo/demo-explorer entry components/listings-and-data/grid (specs/ui/explorer/components/grid/loans.yaml, ArtworkGrid.java); doc java-ui-definition/components/grid.md",
+  "title": {
+    "en": "Grid"
+  },
+  "youtube": {
+    "title": "Mateu components · Grid (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Grid is Mateu's plain data table: you give it the columns (GridColumn) and a page of rows, and it draws them. GridGroupColumn puts one header over several columns; a column can be frozen, sortable, aligned, typed (money, date…) or clickable through an action; tree: true shows rows that carry children. No search, filters or CRUD: that is what Listing and the CRUD archetypes add on top.\n\nFilmed on the Mateu Explorer (entry \"Grid, GridColumn & GridGroupColumn\"): the same component authored in YAML and in Java, running Mateu 3.1.2 on the %RENDERER% renderer. Grid is a Java and YAML component; the C# and Python ports draw their tables as listings and grid fields.\n\nDocs: https://mateu.io/java-ui-definition/components/grid/\nTry it: the Mateu Explorer, Components → Listings & data → Grid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/components/listings-and-data/grid, light colour scheme. A column is sorted and a tree row expanded; the clickable Title column is NOT clicked (it runs an action, and the busy button lands in 3.1.3).",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "A plain data table"
+    },
+    {
+      "at": "yamlcode",
+      "en": "Columns and rows in YAML"
+    },
+    {
+      "at": "yaml",
+      "en": "Groups, sorting, money and dates"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java: a clickable column and a tree"
+    },
+    {
+      "at": "where",
+      "en": "Where it runs"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Grid: Mateu's plain data table.",
+          "You give it the columns and the rows. Search, filters and editing are what Listing and the CRUD pages add on top."
+        ]
+      }
+    },
+    {
+      "id": "yamlcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/grid/loans.yaml",
+        "from": 3,
+        "to": 24
+      },
+      "spec": {
+        "fontSize": 19,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                7,
+                8
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                9,
+                15
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                16,
+                16
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                17,
+                24
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "yamlcode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 960
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Here is one in YAML, from the Mateu Explorer: artworks out on loan.",
+          "Each GridColumn has an id and a label; the first is frozen, Artist is sortable.",
+          "A GridGroupColumn puts one header, Loan, over three columns, two of them dates.",
+          "The insured value is money, aligned to the end.",
+          "And the rows are a page of plain maps, keyed by column id."
+        ]
+      }
+    },
+    {
+      "id": "yaml",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "yaml.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "narration": {
+        "en": [
+          "And here it is, drawn by %RENDERER%.",
+          "The Loan header spans its three columns.",
+          "Artist is sortable: one click, and the rows are in order.",
+          "Dates and money are formatted for you, with the amounts aligned to the end."
+        ]
+      }
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/grid/ArtworkGrid.java",
+        "from": 47,
+        "to": 64
+      },
+      "spec": {
+        "fontSize": 20,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                51,
+                51
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                57,
+                63
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 960
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same component in Java, with the fluent builders.",
+          "This Title column has an action id, so each title becomes a link that runs that action with the row's values.",
+          "And this grid sets tree to true: its rows carry children."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "to": "c1",
+            "right": 140,
+            "y": 930
+          },
+          {
+            "key": "java.pill2",
+            "from": "c1",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "narration": {
+        "en": [
+          "On screen, the titles are links.",
+          "And in the tree grid, a department opens to show the rows inside it."
+        ]
+      }
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Grid is a Java and YAML component; the C# and Python ports draw their tables as listings and grid fields.",
+          "And the declaration names no design system: each renderer draws the table with its own grid."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Grid: columns and rows, nothing more. The guide is on mateu.io.",
+            "say": "Grid: columns and rows, nothing more. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
