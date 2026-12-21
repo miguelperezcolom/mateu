@@ -15567,13 +15567,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const SNAP_CLASS = 'mateu-col-snap'
   /** oj-table's own selection column. */
   const SELECTOR_PX = 36
+  /** What the column that names the row keeps of a longer content. */
+  const IDENTITY_MIN = 144
 
   const sum = (list) => list.reduce((a, b) => a + b, 0)
 
-  /** Adds `extra` px to the widths, in proportion to `shares`; the sum comes out exact. */
+  /** Adds `extra` px (negative: takes) to the widths, in proportion to `shares`; the sum comes out exact. */
   function spread(widths, shares, extra) {
     const total = sum(shares)
-    if (extra <= 0 || total <= 0) return widths
+    if (!extra || total <= 0) return widths
     let left = extra
     const out = widths.map((w, i) => { const add = Math.floor((extra * shares[i]) / total); left -= add; return w + add })
     const last = shares.reduce((at, s, i) => (s > 0 ? i : at), 0)
@@ -15594,8 +15596,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The widths (px) of the scrolling columns in `room` px, and the indexes where each view starts. */
   function columnWidthsIn(sizes, room) {
     const least = sizes.map((s) => (s.kind === 'identity' ? s.ideal : s.min))
-    const spare = room - sum(least)
-    if (spare >= 0) return { widths: fill(sizes, least, spare), starts: [] }
+    // a long name gives way, down to a floor larger than the other texts', before the table scrolls
+    const over = sum(least) - room
+    if (over > 0) {
+      const give = sizes.map((s, i) => (s.kind === 'identity' ? least[i] - Math.max(s.min, Math.min(s.ideal, IDENTITY_MIN)) : 0))
+      if (sum(give) >= over) return { widths: spread(least, give, -over), starts: [] }
+    }
+    if (over <= 0) return { widths: fill(sizes, least, -over), starts: [] }
     let widths = least.slice()
     const starts = [0]
     let from = 0

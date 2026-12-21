@@ -84,6 +84,9 @@ test('with room, the identity and the texts take their content first, then share
   const wide = columnWidthsIn(sizes, 1000)
   assert.deepEqual([total(wide.widths), wide.widths[2]], [1000, 90])
   assert.ok(wide.widths[3] - 100 > 2 * (wide.widths[1] - 140), 'by weight')
+  // a long name gives way before the table scrolls, but keeps more than the other texts
+  assert.deepEqual(columnWidthsIn([size('identity', 96, 320), size('text', 100, 300), size('whole', 90)], 340), { widths: [150, 100, 90], starts: [] })
+  assert.equal(columnWidthsIn([size('identity', 96, 320), size('text', 100, 300), size('whole', 90)], 330).starts.length, 2)
   // only figures: they share the width instead of leaving a gap
   assert.deepEqual(columnWidthsIn([size('whole', 100), size('whole', 300)], 800).widths, [200, 600])
 })
