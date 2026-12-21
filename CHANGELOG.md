@@ -101,6 +101,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **A date typed and confirmed quickly no longer hides the page from screen readers** (Vaadin and
   Aura). Confirming a date with Enter before the calendar had opened left everything else, a dialog's own
   buttons included, with `aria-hidden`.
+- **Markdown tables look like tables on Vaadin** (Lumo and Aura): an outline, a header row that reads as
+  one and lines up with its cells, a line between rows and room in the cells, in light and dark. A table
+  wider than its place scrolls sideways inside its own box, by keyboard too, instead of running past it.
+  Before, the browser's bare table was shown: header centred over left-aligned cells, no lines. Primer, SLDS
+  and UI5 already had this.
+- **The component descriptions are whole again.** The catalogue (`uidl-catalog.json`, the schemas, the
+  docs' component list and the Explorer) dropped the markup a description quotes ("a horizontal divider
+  line ()", "a simple of text items") and quoted an internal plan. Code in them is now code, and the plan
+  is gone from the public Javadoc.
+- The docs of `Container` and `FullWidth` say what they do: a container is not the page's container, and
+  `FullWidth` fills its place, not the browser window.
 
 ### Changed — a default that changes
 

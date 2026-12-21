@@ -297,7 +297,7 @@
       }
     },
     "ActionSection" : {
-      "description" : "A named section inside a menu (ButtonGroup.items()): its items are drawn under the heading label, separated from the rest of the menu.",
+      "description" : "A named section inside a menu (ButtonGroup.items()): its items are drawn under the heading `label`, separated from the rest of the menu.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -364,7 +364,7 @@
       }
     },
     "AddOnPicker" : {
-      "description" : "Priced extras with a live running total (e.g. upsell packages at check-in): a responsive grid of AddOn cards, each with a +/✓ toggle, and a header-right total (totalLabel + currency + sum of added prices, computed client-side).",
+      "description" : "Priced extras with a live running total (e.g. upsell packages at check-in): a responsive grid of AddOn cards, each with a +/✓ toggle, and a header-right total (`totalLabel` + `currency` + sum of added prices, computed client-side).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -415,7 +415,7 @@
       }
     },
     "AdvancedCreateEditPage" : {
-      "description" : "Redwood's Advanced create and edit page template (Spectra oj-sp-advanced-create-edit): a transactional page that creates or edits an object with many attributes, grouped in sections.",
+      "description" : "Redwood's Advanced create and edit page template (Spectra `oj-sp-advanced-create-edit`): a transactional page that creates or edits an object with many attributes, grouped in sections.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -432,7 +432,7 @@
       }
     },
     "Anchor" : {
-      "description" : "A hyperlink with text that opens a URL, optionally in another window (target).",
+      "description" : "A hyperlink with text that opens a URL, optionally in another window (`target`).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1231,7 +1231,7 @@
       }
     },
     "BulletedList" : {
-      "description" : "A plain bulleted list — renders as a simple of text items.",
+      "description" : "A plain bulleted list — renders as a simple `<ul>` of text items.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1273,7 +1273,7 @@
       }
     },
     "Button" : {
-      "description" : "A button of a component tree (the fluent counterpart of @Button/@Toolbar): a label and/or icons, an appearance (ButtonStyle, ButtonColor, ButtonSize) and what it does — an actionId the enclosing component runs (an action method of the same name), or a handler of its own (runnable/callable). parameters travel to the action.",
+      "description" : "A button of a component tree (the fluent counterpart of `@Button`/`@Toolbar`): a label and/or icons, an appearance (ButtonStyle, ButtonColor, ButtonSize) and what it does — an `actionId` the enclosing component runs (an action method of the same name), or a handler of its own (`runnable`/`callable`). `parameters` travel to the action.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1376,7 +1376,7 @@
       "enum" : [ "none", "success", "error", "warning", "contrast", "normal" ]
     },
     "ButtonGroup" : {
-      "description" : "A group of buttons shown together: a dropdown — one trigger labelled label opening its buttons — or, when it has a primary, a SPLIT button: the primary action runs from the button itself and an adjacent ▾ opens the other buttons (the group's label is not drawn then).",
+      "description" : "A group of buttons shown together: a dropdown — one trigger labelled `label` opening its `buttons` — or, when it has a `primary`, a SPLIT button: the primary action runs from the button itself and an adjacent ▾ opens the other `buttons` (the group's `label` is not drawn then).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1455,7 +1455,7 @@
       "enum" : [ "danger", "warning", "error" ]
     },
     "Calendar" : {
-      "description" : "A calendar with events. month is the ANCHOR date: any day of the month to show in the month and list views, the day of the day view, a day of the week in the week view.",
+      "description" : "A calendar with events. `month` is the ANCHOR date: any day of the month to show in the month and list views, the day of the day view, a day of the week in the week view.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1557,7 +1557,7 @@
       "enum" : [ "month", "week", "day", "list" ]
     },
     "CalloutCard" : {
-      "description" : "A highlighted call-to-action block: an icon, a title, a description and an optional CTA button (ctaLabel + actionId). theme tints it — one of \"info\", \"success\", \"warning\" or \"danger\" (default info).",
+      "description" : "A highlighted call-to-action block: an icon, a title, a description and an optional CTA button (`ctaLabel` + `actionId`). `theme` tints it — one of `\"info\"`, `\"success\"`, `\"warning\"` or `\"danger\"` (default info).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1611,7 +1611,7 @@
       }
     },
     "Card" : {
-      "description" : "A card: optional media, a header (prefix, title, subtitle, suffix), the content and a footer — each slot any component.",
+      "description" : "A card: optional media, a header (prefix, title, subtitle, suffix), the `content` and a footer — each slot any component.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -1998,7 +1998,7 @@
       }
     },
     "CollectionDetailPage" : {
-      "description" : "Redwood's Collection detail page template (Spectra oj-sp-collection-detail-page): a collection beside the detail of the item selected in it.",
+      "description" : "Redwood's Collection detail page template (Spectra `oj-sp-collection-detail-page`): a collection beside the detail of the item selected in it.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2055,7 +2055,7 @@
       }
     },
     "CommentThread" : {
-      "description" : "A read-only discussion thread: a list of Comments, each with an author, text, timestamp and nested replies.",
+      "description" : "A read-only discussion thread: a list of Comments, each with an author, text, timestamp and nested `replies`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2097,7 +2097,7 @@
       }
     },
     "ComparisonCard" : {
-      "description" : "A side-by-side comparison of two values (e.g. two periods, plans or options): a title, a left and right label+value, and a delta with a trend (\"up\" / \"down\" / \"flat\") between them.",
+      "description" : "A side-by-side comparison of two values (e.g. two periods, plans or options): a `title`, a left and right label+value, and a `delta` with a `trend` (`\"up\"` / `\"down\"` / `\"flat\"`) between them.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2408,7 +2408,7 @@
       } ]
     },
     "ComponentRef" : {
-      "description" : "A reference to a named business component in the ComponentCatalog (coherence-plan .13): drop new ComponentRef(\"AgencySelector\") anywhere a component goes and it stands for that catalogue entry's bound composition.",
+      "description" : "A reference to a named business component in the ComponentCatalog: drop `new ComponentRef(\"AgencySelector\")` anywhere a component goes and it stands for that catalogue entry's bound composition.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2748,7 +2748,7 @@
       "enum" : [ "Top", "Bottom", "TopLeft", "TopRight", "BottomLeft", "BottomRight" ]
     },
     "CustomComponent" : {
-      "description" : "A genuinely NEW component type the platform does not ship (coherence-plan .14): the explicit, relegated per-renderer escape hatch.",
+      "description" : "A genuinely NEW component type the platform does not ship: the explicit, relegated per-renderer escape hatch.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2841,7 +2841,7 @@
       }
     },
     "DashboardLandingPage" : {
-      "description" : "Redwood's Dashboard landing page template (Spectra oj-sp-dashboard-landing-page): a scoreboard of key metrics over the page's panels.",
+      "description" : "Redwood's Dashboard landing page template (Spectra `oj-sp-dashboard-landing-page`): a scoreboard of key metrics over the page's panels.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2858,7 +2858,7 @@
       }
     },
     "DashboardLayout" : {
-      "description" : "A responsive grid of dashboard tiles (Scoreboard, DashboardPanel, MetricCard or any other component). columns fixes the number of grid columns; 0 (the default) lets the renderer pick a responsive column count.",
+      "description" : "A responsive grid of dashboard tiles (Scoreboard, DashboardPanel, MetricCard or any other component). `columns` fixes the number of grid columns; 0 (the default) lets the renderer pick a responsive column count.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2954,7 +2954,7 @@
       }
     },
     "Data" : {
-      "description" : "An action result that sets the enclosing component's DATA — values the screen reads (options, search results, anything referenced as ${data.…}) without being part of the form state. newState, when set, also replaces the state.",
+      "description" : "An action result that sets the enclosing component's DATA — values the screen reads (options, search results, anything referenced as `${data.…}`) without being part of the form state. `newState`, when set, also replaces the state.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -2989,7 +2989,7 @@
       }
     },
     "DataManagementPage" : {
-      "description" : "Redwood's Data management page template (Spectra oj-sp-data-management-page): a data set to review and manage — a table, a grid, a Gantt — with panels docked beside it (end, the template's innerEnd) and below it (bottom, its innerBottom), each a DockedPanel shown when open.",
+      "description" : "Redwood's Data management page template (Spectra `oj-sp-data-management-page`): a data set to review and manage — a table, a grid, a Gantt — with panels docked beside it (`end`, the template's `innerEnd`) and below it (`bottom`, its `innerBottom`), each a DockedPanel shown when `open`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -3339,7 +3339,7 @@
       "enum" : [ "s", "m", "l", "xl" ]
     },
     "DropZone" : {
-      "description" : "A place to DROP dragged listing rows (a listing marked @DragRows(type)): a titled area — a card, a column, an item of a list of destinations — wrapping any content.",
+      "description" : "A place to DROP dragged listing rows (a listing marked `@DragRows(type)`): a titled area — a card, a column, an item of a list of destinations — wrapping any `content`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -3448,7 +3448,7 @@
       "enum" : [ "NONE", "COMPACT", "PAGE" ]
     },
     "EmbeddedView" : {
-      "description" : "Embeds a routed view (a @UI class or a routes.yaml view model — e.g. a Wizard) as an INDEPENDENT server-side component: it renders inside the host tree but routes its OWN actions back to itself (its step navigation, saves, etc.), unlike ModelViewComponent, which renders the view inline and lets its actions bubble to the host.",
+      "description" : "Embeds a routed view (a `@UI` class or a `routes.yaml` view model — e.g. a `Wizard`) as an INDEPENDENT server-side component: it renders inside the host tree but routes its OWN actions back to itself (its step navigation, saves, etc.), unlike ModelViewComponent, which renders the view inline and lets its actions bubble to the host.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -3542,7 +3542,7 @@
       }
     },
     "EntityHeader" : {
-      "description" : "A persistent context banner for the entity a flow operates on (e.g. the guest of a check-in wizard): the title with its badges (Chips), a subtitle, key facts (Fact label-over-value pairs) and one highlighted metric on the right (metricLabel, big accent-colored metricValue, metricCaption).",
+      "description" : "A persistent context banner for the entity a flow operates on (e.g. the guest of a check-in wizard): the `title` with its `badges` (Chips), a `subtitle`, key `facts` (Fact label-over-value pairs) and one highlighted metric on the right (`metricLabel`, big accent-colored `metricValue`, `metricCaption`).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -3959,7 +3959,7 @@
       "enum" : [ "vertical", "horizontal" ]
     },
     "FoldoutPage" : {
-      "description" : "Redwood's Foldout layout page template (Spectra oj-sp-foldout-layout, as a page): an always-visible overview of a business object beside two or more panels of associated information that fold out.",
+      "description" : "Redwood's Foldout layout page template (Spectra `oj-sp-foldout-layout`, as a page): an always-visible overview of a business object beside two or more panels of associated information that fold out.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -4039,7 +4039,7 @@
       }
     },
     "Form" : {
-      "description" : "A page: a header (title, subtitle, toolbar…) over its content — what a YAML page authors as type: Form.",
+      "description" : "A page: a header (title, subtitle, toolbar…) over its content — what a YAML page authors as `type: Form`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -4162,7 +4162,7 @@
       }
     },
     "FormEditor" : {
-      "description" : "A form-definition editor component. value is the JSON FormDefinition string. id names the state key the edited definition is written to (a field of the view model).",
+      "description" : "A form-definition editor component. `value` is the JSON FormDefinition string. `id` names the state key the edited definition is written to (a field of the view model).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -4433,7 +4433,7 @@
       }
     },
     "FormLayout" : {
-      "description" : "A responsive form grid: its content (fields, rows) flows into up to maxColumns columns, with labels on top or, with labelsAside, to the left of each field.",
+      "description" : "A responsive form grid: its `content` (fields, rows) flows into up to `maxColumns` columns, with labels on top or, with `labelsAside`, to the left of each field.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -4854,7 +4854,7 @@
       }
     },
     "GeneralOverviewPage" : {
-      "description" : "Redwood's General overview page template (Spectra oj-sp-general-overview-page): one business object's information in the main area with a complementary panel beside it.",
+      "description" : "Redwood's General overview page template (Spectra `oj-sp-general-overview-page`): one business object's information in the main area with a complementary panel beside it.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5150,7 +5150,7 @@
       "enum" : [ "alternative", "sequential", "simultaneous" ]
     },
     "GuidedProcessPage" : {
-      "description" : "Redwood's Guided process page template (Spectra oj-sp-guided-process): a process broken into GuidedProcessSteps the user goes through one at a time.",
+      "description" : "Redwood's Guided process page template (Spectra `oj-sp-guided-process`): a process broken into GuidedProcessSteps the user goes through one at a time.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5255,7 +5255,7 @@
       }
     },
     "HeroSearchPage" : {
-      "description" : "Redwood's Hero search page template (Spectra oj-sp-hero-search-page): a search-first landing page — a hero with the page's title and description over the search and its results.",
+      "description" : "Redwood's Hero search page template (Spectra `oj-sp-hero-search-page`): a search-first landing page — a hero with the page's title and description over the search and its results.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5340,7 +5340,7 @@
       "enum" : [ "START", "CENTER", "END", "STRETCH" ]
     },
     "HorizontalLayout" : {
-      "description" : "Lays its content out side by side, with optional spacing, alignment and wrapping (wrap lets a child drop below the others on a narrow screen; flexGrows gives each child its share of the width).",
+      "description" : "Lays its `content` out side by side, with optional spacing, alignment and wrapping (`wrap` lets a child drop below the others on a narrow screen; `flexGrows` gives each child its share of the width).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5495,7 +5495,7 @@
       }
     },
     "ItemOverviewPage" : {
-      "description" : "Redwood's Item overview page template (Spectra oj-sp-item-overview-page): the item's overview panel beside the page's main area.",
+      "description" : "Redwood's Item overview page template (Spectra `oj-sp-item-overview-page`): the item's overview panel beside the page's main area.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5672,7 +5672,7 @@
       }
     },
     "Ledger" : {
-      "description" : "A folio/invoice breakdown with a total: lines (LedgerLine) rendered as concept-left, monospace-amount-right rows (negative amounts in error red, included lines show their label instead of an amount), then a divider and the totalLabel with the big total (null → the client computes the sum of non-included amounts).",
+      "description" : "A folio/invoice breakdown with a total: `lines` (LedgerLine) rendered as concept-left, monospace-amount-right rows (negative amounts in error red, included lines show their label instead of an amount), then a divider and the `totalLabel` with the big `total` (`null` → the client computes the sum of non-included amounts).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5957,7 +5957,7 @@
       "enum" : [ "table", "card" ]
     },
     "Map" : {
-      "description" : "A street map: tiles centred on position (\"lat, lon\") at zoom, with optional markers.",
+      "description" : "A street map: tiles centred on `position` (\"lat, lon\") at `zoom`, with optional `markers`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -6423,7 +6423,7 @@
       }
     },
     "Menu" : {
-      "description" : "A menu entry built in code (the fluent counterpart of a @Menu field): a label, the path it navigates to, or a submenu of further entries; selected, disabled and hidden as their names say.",
+      "description" : "A menu entry built in code (the fluent counterpart of a `@Menu` field): a `label`, the `path` it navigates to, or a `submenu` of further entries; `selected`, `disabled` and `hidden` as their names say.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -6712,7 +6712,7 @@
       }
     },
     "Meter" : {
-      "description" : "Consumption against a limit (e.g. balance vs preauthorization): a small-caps label, the formatted value big with the unit symbol appended, a progress track filled to value/max, and a muted caption (absent → the computed fill percent).",
+      "description" : "Consumption against a limit (e.g. balance vs preauthorization): a small-caps `label`, the formatted `value` big with the `unit` symbol appended, a progress track filled to `value/max`, and a muted `caption` (absent → the computed fill percent).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -6882,7 +6882,7 @@
       "enum" : [ "up", "down", "neutral" ]
     },
     "MicroFrontend" : {
-      "description" : "Embeds a UI served from another backend (baseUrl) or route inside the current page.",
+      "description" : "Embeds a UI served from another backend (`baseUrl`) or route inside the current page.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -6940,7 +6940,7 @@
       }
     },
     "MultimediaContentPage" : {
-      "description" : "Redwood's Multimedia content page template (Spectra oj-sp-multimedia-content-page): a welcome-style banner over content in sections with media, and a vertical anchor navigator to move between the sections.",
+      "description" : "Redwood's Multimedia content page template (Spectra `oj-sp-multimedia-content-page`): a welcome-style banner over content in sections with media, and a vertical anchor navigator to move between the sections.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7144,7 +7144,7 @@
       }
     },
     "OfferCard" : {
-      "description" : "A current-vs-upgrade offer card: an optional image header, a floating tag chip, title + subtitle, features as outline chips and a footer.",
+      "description" : "A current-vs-upgrade offer card: an optional `image` header, a floating `tag` chip, `title` + `subtitle`, `features` as outline chips and a footer.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7269,7 +7269,7 @@
       }
     },
     "OnLoadTrigger" : {
-      "description" : "Runs actionId when the component loads. background = true runs it as a silent refresh — no loading veil, no busy affordance — which is what a status poll wants: a detail that re-fetches itself every couple of seconds should update in place, not dim the whole page on every tick.",
+      "description" : "Runs `actionId` when the component loads. `background = true` runs it as a silent refresh — no loading veil, no busy affordance — which is what a status poll wants: a detail that re-fetches itself every couple of seconds should update in place, not dim the whole page on every tick.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7295,7 +7295,7 @@
       }
     },
     "OnSuccessTrigger" : {
-      "description" : "After calledActionId succeeds, runs actionId (optionally after timeoutMillis). background = true runs it as a silent refresh (no loading veil) — what a self-re-scheduling poll wants: refresh → wait → refresh → … must not dim the page on every tick.",
+      "description" : "After `calledActionId` succeeds, runs `actionId` (optionally after `timeoutMillis`). `background = true` runs it as a silent refresh (no loading veil) — what a self-re-scheduling poll wants: `refresh` → wait → `refresh` → … must not dim the page on every tick.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7368,7 +7368,7 @@
       }
     },
     "OrgChart" : {
-      "description" : "A read-only hierarchy chart (org chart, category tree) of a single root OrgNode.",
+      "description" : "A read-only hierarchy chart (org chart, category tree) of a single `root` OrgNode.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7556,7 +7556,7 @@
       }
     },
     "PaymentPicker" : {
-      "description" : "A payment method picker with context and confirm CTA: a row of segmented buttons (PaymentMethod, initial selection seeded from selected, toggled client-side), an optional success-tinted context chip (contextLabel over contextValue) and a primary confirmLabel button dispatching actionId with { \"_method\": selectedId }.",
+      "description" : "A payment method picker with context and confirm CTA: a row of segmented buttons (PaymentMethod, initial selection seeded from `selected`, toggled client-side), an optional success-tinted context chip (`contextLabel` over `contextValue`) and a primary `confirmLabel` button dispatching `actionId` with `{ \"_method\": selectedId }`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7661,7 +7661,7 @@
       }
     },
     "PlanningBoard" : {
-      "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between from and to, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
+      "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between `from` and `to`, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7755,7 +7755,7 @@
       }
     },
     "Popover" : {
-      "description" : "A popover: the wrapped component, and the content shown in a small floating panel next to it — on click by default, or on hover/focus with trigger = hover (read-only details: a rate breakdown, a reservation summary).",
+      "description" : "A popover: the `wrapped` component, and the `content` shown in a small floating panel next to it — on click by default, or on hover/focus with `trigger = hover` (read-only details: a rate breakdown, a reservation summary).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7836,7 +7836,7 @@
       }
     },
     "PricingTable" : {
-      "description" : "A pricing / plan-comparison table: a row of PricingPlan cards side by side, one optionally marked featured (highlighted).",
+      "description" : "A pricing / plan-comparison table: a row of PricingPlan cards side by side, one optionally marked `featured` (highlighted).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -7913,7 +7913,7 @@
       }
     },
     "ProcessMonitor" : {
-      "description" : "A monitored-automations health board: a bordered list of ProcessItem rows, each with a colored status dot, the process name and involved systems, OK/warning/error counters and an optional fix button dispatching the item's actionId with no parameters.",
+      "description" : "A monitored-automations health board: a bordered list of ProcessItem rows, each with a colored status dot, the process name and involved systems, OK/warning/error counters and an optional fix button dispatching the item's `actionId` with no parameters.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8218,7 +8218,7 @@
       }
     },
     "RemoteMenu" : {
-      "description" : "A section of a federated shell served by another app: the shell asks baseUrl for its menu and puts it where this entry is, and a deep link under one of that app's routes is mounted from it.",
+      "description" : "A section of a federated shell served by another app: the shell asks `baseUrl` for its menu and puts it where this entry is, and a deep link under one of that app's routes is mounted from it.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8264,7 +8264,7 @@
       "enum" : [ "CLIENT", "SERVER" ]
     },
     "ResourceGrid" : {
-      "description" : "An availability/selection grid (e.g. a room picker): a CSS grid of ResourceItem cards with a fixed columns count (0/absent → responsive auto-fill).",
+      "description" : "An availability/selection grid (e.g. a room picker): a CSS grid of ResourceItem cards with a fixed `columns` count (0/absent → responsive auto-fill).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8350,7 +8350,7 @@
       }
     },
     "ResponsiveGrid" : {
-      "description" : "One responsive grid — THE general layout foundation (coherence-plan .9).",
+      "description" : "One responsive grid — THE general layout foundation.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8717,7 +8717,7 @@
       }
     },
     "Separator" : {
-      "description" : "A horizontal divider line () separating contents inside a section, form or any layout.",
+      "description" : "A horizontal divider line (`<hr>`) separating contents inside a section, form or any layout.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8806,7 +8806,7 @@
       "enum" : [ "text", "card", "grid", "form" ]
     },
     "Slotted" : {
-      "description" : "Places a component into a named slot of a template (coherence-plan .7).",
+      "description" : "Places a component into a named slot of a template.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8898,7 +8898,7 @@
       "enum" : [ "small", "minimal" ]
     },
     "Stat" : {
-      "description" : "A compact KPI stat: a label, a big value (with optional unit), a delta with a trend direction (\"up\" / \"down\" / \"flat\") and an inline sparkline drawn from spark.",
+      "description" : "A compact KPI stat: a label, a big value (with optional unit), a delta with a trend direction (`\"up\"` / `\"down\"` / `\"flat\"`) and an inline sparkline drawn from `spark`.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -8958,7 +8958,7 @@
       }
     },
     "State" : {
-      "description" : "An action result that sets the enclosing component's STATE from an object's fields — typically return new State(this); after the action changed the view model's fields, so the form shows the new values without re-rendering the whole screen.",
+      "description" : "An action result that sets the enclosing component's STATE from an object's fields — typically `return new State(this);` after the action changed the view model's fields, so the form shows the new values without re-rendering the whole screen.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9136,7 +9136,7 @@
       "enum" : [ "object", "context" ]
     },
     "Tab" : {
-      "description" : "One tab of a TabLayout: a label (with an optional badge) and the content it shows. active makes it the tab selected on first render; shortcut (e.g. \"alt+1\") selects it from the keyboard; lazy builds it when first opened.",
+      "description" : "One tab of a TabLayout: a `label` (with an optional `badge`) and the `content` it shows. `active` makes it the tab selected on first render; `shortcut` (e.g. `\"alt+1\"`) selects it from the keyboard; `lazy` builds it when first opened.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9251,7 +9251,7 @@
       "enum" : [ "small", "minimal", "centered", "bordered", "equalWidth" ]
     },
     "TaskProgress" : {
-      "description" : "A subtask completion banner (e.g. \"pax 1/4 registered\"): a label, done/total pills (filled up to done) and a right-aligned button (actionLabel + actionId, dispatched with no parameters; hidden when absent).",
+      "description" : "A subtask completion banner (e.g. \"pax 1/4 registered\"): a `label`, `done`/`total` pills (filled up to `done`) and a right-aligned button (`actionLabel` + `actionId`, dispatched with no parameters; hidden when absent).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9302,7 +9302,7 @@
       }
     },
     "TaskQueue" : {
-      "description" : "A grouped work queue rail (e.g. \"Llegadas hoy\" / \"Salidas hoy\"): vertical groups (QueueGroup) of clickable cards (QueueItem).",
+      "description" : "A grouped work queue rail (e.g. \"Llegadas hoy\" / \"Salidas hoy\"): vertical `groups` (QueueGroup) of clickable cards (QueueItem).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9423,7 +9423,7 @@
       }
     },
     "Text" : {
-      "description" : "A piece of text: a block (div) by default, or a paragraph, a span or a heading (TextContainer h1…h6), with an optional TextSize and variants. text may carry ${…} templates over the component's state and data. noMargins drops the container's block margins (for tight captions).",
+      "description" : "A piece of text: a block (`div`) by default, or a paragraph, a span or a heading (TextContainer `h1`…`h6`), with an optional TextSize and variants. `text` may carry `${…}` templates over the component's state and data. `noMargins` drops the container's block margins (for tight captions).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9610,7 +9610,7 @@
       }
     },
     "TrendChart" : {
-      "description" : "A read-only lightweight line/area chart: a single series of values plotted as an SVG line (optionally area-filled), with optional x-axis labels, min/max markers and a hover tooltip.",
+      "description" : "A read-only lightweight line/area chart: a single series of `values` plotted as an SVG line (optionally area-filled), with optional x-axis `labels`, min/max markers and a hover tooltip.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9699,7 +9699,7 @@
       "enum" : [ "START", "CENTER", "END", "BETWEEN", "AROUND", "EVENLY", "BASELINE" ]
     },
     "VerticalLayout" : {
-      "description" : "Stacks its content vertically, with optional spacing, padding and alignment (flexGrows gives each child its share of the height).",
+      "description" : "Stacks its `content` vertically, with optional spacing, padding and alignment (`flexGrows` gives each child its share of the height).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9810,7 +9810,7 @@
       }
     },
     "WelcomePage" : {
-      "description" : "Redwood's Welcome page template (Spectra oj-sp-welcome-page): a welcome banner over the page's tiles.",
+      "description" : "Redwood's Welcome page template (Spectra `oj-sp-welcome-page`): a welcome banner over the page's tiles.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -9824,7 +9824,7 @@
       }
     },
     "Workflow" : {
-      "description" : "A workflow-definition editor component. value is the JSON WorkflowDefinition string. id names the state key the edited definition is written to (a field of the view model).",
+      "description" : "A workflow-definition editor component. `value` is the JSON WorkflowDefinition string. `id` names the state key the edited definition is written to (a field of the view model).",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {

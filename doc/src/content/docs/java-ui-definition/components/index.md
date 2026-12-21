@@ -26,7 +26,7 @@ explains it.
 | [MasterDetailLayout](master-detail-layout/) | Side-by-side master and detail |
 | [Scroller](scroller/) | Scrollable container |
 | [Container](container/) | Centred, width-constrained wrapper |
-| [FullWidth](full-width/) | Full-width wrapper |
+| [FullWidth](full-width/) | Stretches a component across its place |
 
 ## Forms and inputs
 

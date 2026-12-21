@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The mount's catalogue of named business components (coherence-plan #13): reusable bound
- * compositions declared once and referenced by name.
+ * The mount's catalogue of named business components: reusable bound compositions declared once and
+ * referenced by name.
  *
  * <p>Two producers feed one table, exactly like {@link RestSourceCatalog} and {@link RouteTable}:
  * {@code @BusinessComponent} declarations + {@code ComponentCatalogSupplier} beans are the DERIVED

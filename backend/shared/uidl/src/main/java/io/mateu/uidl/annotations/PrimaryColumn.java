@@ -7,10 +7,9 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a listing/CRUD row field as the rich <b>primary</b> column (coherence-plan #6): the field's
- * value is the cell TITLE, with an optional secondary caption line and an optional leading
- * avatar/icon, composed into one cell — the 80% "primary" table pattern without hand-building the
- * cell.
+ * Marks a listing/CRUD row field as the rich <b>primary</b> column: the field's value is the cell
+ * TITLE, with an optional secondary caption line and an optional leading avatar/icon, composed into
+ * one cell — the 80% "primary" table pattern without hand-building the cell.
  *
  * <ul>
  *   <li>{@code caption} — the name of another row field whose value is shown as the secondary line
