@@ -1,7 +1,7 @@
 # Mateu video season — every component, every page template, every feature
 
-**Status:** phase 1 (plan + first batch of 5 component videos on Vaadin Lumo, rendered, NOT uploaded).
-**Product version filmed:** Mateu 3.1.2 (`demo/demo-explorer` on the released 3.1.2 jars).
+**Status:** 20 component videos on Vaadin Lumo rendered and frame-checked (batches 1 and 2), NOT uploaded.
+**Product version filmed:** Mateu 3.1.2 and, from 2026-12-21, 3.2.0 (`demo/demo-explorer` on the released jars).
 **Pipeline:** [`media/video-season`](../../media/video-season/) — the pipeline that made the Mateu deep dives
 (`mateu-native-demo/video`, itself a copy of the EventConductor video pipeline), moved into this repo and
 generalised: one script per video, the renderer is a parameter.
@@ -30,6 +30,16 @@ never a painted-over shot.
 
 Order of production on each renderer: C (in table order) → T → F. Within a family, a video whose
 "Needs" release is not out yet moves to the end until it is (today: only the 3.3 live component).
+
+**On hold (2026-12-21) until the design review of Mateu's default look ends**, because it can change what these
+show: page templates, record/detail pages, dashboards, navigation/shell, and listings as whole pages. That is
+all of family T; in C, `dashboard-layout` (C031), `entity-header` (C046), `breadcrumbs` (C091), `listing` (C097)
+and `app-shell` (C117), skipped in table order and marked `HOLD`; and the F rows that film such a page. The other
+component videos go on, from C015 `form`: what they teach (declaration and behaviour) stays valid if spacing or
+type changes a little.
+
+**To re-shoot** once the fixes of bugs 3 to 5 (batch 2) are released: `number-fields` (C002), `tree-select` (C009)
+and `subform` (C013).
 
 ## Production rules (from the EC and Mateu series, unchanged)
 
@@ -159,7 +169,7 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | C028 | Layout | `tab-layout` | TabLayout (+ Tab) | `/java-ui-definition/components/tab-layout/` | `/components/layout/tabs-and-accordions` | — |  |
 | C029 | Layout | `separator` | Separator | `/java-ui-definition/layouts/` | `/components/layout/stacks` | — |  |
 | C030 | Layout | `foldout-layout` | FoldoutLayout (+ FoldoutPanel) | `/ux-patterns/foldout/` | `/components/layout/foldout-layout` | — |  |
-| C031 | Layout | `dashboard-layout` | DashboardLayout (+ DashboardPanel) | `/ux-patterns/dashboard/` | `/components/layout/board-and-dashboard-layout` | — |  |
+| C031 | Layout | `dashboard-layout` | DashboardLayout (+ DashboardPanel) | `/ux-patterns/dashboard/` | `/components/layout/board-and-dashboard-layout` | — | HOLD (design review) |
 | C032 | Display | `text` | Text | `/java-ui-definition/components/text/` | `/components/display/text` | — |  |
 | C033 | Display | `markdown` | Markdown | `/java-ui-definition/components/markdown/` | `/components/display/text` | — |  |
 | C034 | Display | `anchor` | Anchor | `/java-ui-definition/components/anchor/` | `/components/display/text` | — |  |
@@ -174,7 +184,7 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | C043 | Display | `empty-state` | EmptyState | `/ux-patterns/empty-states-and-skeletons/` | `/components/display/notices` | — |  |
 | C044 | Display | `skeleton` | Skeleton | `/ux-patterns/empty-states-and-skeletons/` | `/components/display/notices` | — |  |
 | C045 | Display | `not-found` | NotFound | `/ux-patterns/not-found/` | `/components/display/notices` | — |  |
-| C046 | Display | `entity-header` | EntityHeader | `/ux-patterns/entity-header/` | `/components/display/headers` | — |  |
+| C046 | Display | `entity-header` | EntityHeader | `/ux-patterns/entity-header/` | `/components/display/headers` | — | HOLD (design review) |
 | C047 | Display | `hero-section` | HeroSection | `/ux-patterns/hero-search/` | `/components/display/headers` | — |  |
 | C048 | Display | `details` | Details | `/java-ui-definition/components/details/` | `/components/display/card` | — |  |
 | C049 | Display | `tooltip` | Tooltip | `/java-ui-definition/components/tooltip/` | `/components/display/card` | — |  |
@@ -219,13 +229,13 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | C088 | Actions & navigation | `context-menu` | ContextMenu | `/java-ui-definition/actions/` | `/components/actions-and-navigation/menus` | 3.2.0 busy button |  |
 | C089 | Actions & navigation | `action-panel` | ActionPanel | `/ux-patterns/action-panel/` | `/components/actions-and-navigation/action-panel` | 3.2.0 busy button |  |
 | C090 | Actions & navigation | `directory` | Directory | `/java-ui-definition/components/directory/` | `/components/actions-and-navigation/menus` | — |  |
-| C091 | Actions & navigation | `breadcrumbs` | Breadcrumbs | `/java-ui-definition/components/breadcrumbs/` | `/components/actions-and-navigation/breadcrumbs` | — |  |
+| C091 | Actions & navigation | `breadcrumbs` | Breadcrumbs | `/java-ui-definition/components/breadcrumbs/` | `/components/actions-and-navigation/breadcrumbs` | — | HOLD (design review) |
 | C092 | Overlays | `dialog` | Dialog | `/java-ui-definition/components/dialog/` | `/components/overlays/dialog` | 3.2.0 busy button |  |
 | C093 | Overlays | `confirm-dialog` | ConfirmDialog | `/java-ui-definition/components/confirm-dialog/` | `/components/overlays/dialog` | 3.2.0 busy button |  |
 | C094 | Overlays | `drawer` | Drawer | `/ux-patterns/drawer/` | `/components/overlays/drawer` | — |  |
 | C095 | Overlays | `notification` | Notification | `/java-ui-definition/components/notification/` | `/components/overlays/notification` | — |  |
 | C096 | Listings & data | `grid` | Grid (+ GridColumn, GridGroupColumn) | `/java-ui-definition/components/grid/` | `/components/listings-and-data/grid` | — | BATCH 1 |
-| C097 | Listings & data | `listing` | Listing | `/java-user-manual/build/listing/` | `/components/listings-and-data/listing` | — |  |
+| C097 | Listings & data | `listing` | Listing | `/java-user-manual/build/listing/` | `/components/listings-and-data/listing` | — | HOLD (design review) |
 | C098 | Listings & data | `tree-grid` | Tree grid | `/java-ui-definition/components/tree-grid/` | `/components/listings-and-data/grid (Java tree) + /behaviour/listings/grid-layouts` | — |  |
 | C099 | Listings & data | `virtual-list` | VirtualList | `/java-ui-definition/components/virtual-list/` | `/components/listings-and-data/virtual-list` | — |  |
 | C100 | Listings & data | `task-queue` | TaskQueue | `/ux-patterns/task-queue/` | `/components/listings-and-data/task-queue` | — |  |
@@ -245,7 +255,7 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | C114 | Composition & plumbing | `micro-frontend` | MicroFrontend | `/java-ui-definition/components/micro-frontend/` | `/components/composition/micro-frontend` | — | existing: deep dive 14 Federation + N-min 8 Architectures (its doc page embeds one) |
 | C115 | Composition & plumbing | `content-slot` | ContentSlot (+ Slotted) | `/java-ui-definition/components/content-slot/` | `/components/composition/content-slot` | — |  |
 | C116 | Composition & plumbing | `future-component` | FutureComponent | `/java-ui-definition/component-catalogue/` | `/components/composition/embedded-view` | — |  |
-| C117 | Composition & plumbing | `app-shell` | AppShell | `/concepts/app-shell-and-menus/` | `/components/composition/app-shell` | — |  |
+| C117 | Composition & plumbing | `app-shell` | AppShell | `/concepts/app-shell-and-menus/` | `/components/composition/app-shell` | — | HOLD (design review) |
 | C118 | Composition & plumbing | `state` | State (+ AppData, AppState, Data) | `/concepts/state-and-triggers/` | `/components/composition/state` | — |  |
 | C119 | NEW | `live-component` | The live (server-pushed) component | `(new page, 3.3)` | `(new Explorer entry, 3.3)` | 3.3 | new feature: docs + own video |
 
