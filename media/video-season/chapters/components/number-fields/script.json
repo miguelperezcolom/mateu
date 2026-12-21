@@ -1,0 +1,264 @@
+{
+  "chapter": "C2",
+  "family": "components",
+  "slug": "number-fields",
+  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/field-types-basic, /behaviour/forms/stereotype-money",
+  "title": {
+    "en": "Number fields"
+  },
+  "youtube": {
+    "title": "Mateu components · Number fields (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Number fields in Mateu: an int or a double is a number input, with its label taken from the field's name. Money is a stereotype: @Stereotype(money) on a number, drawn read-only (@PlainText) as an amount with thousands separator and two decimals; the Amount type carries its own currency and locale.\n\nFilmed on the Mateu Explorer (entries \"Every basic field type\" and \"Money fields\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Money fields (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, http://localhost:8640/behaviour/forms/stereotype-money, light colour scheme. No action button is pressed. Known gap (Vaadin, 3.2.0): an EDITABLE @Stereotype(money) number is a plain number input, not formatted; the video shows it as such.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Number fields: int and double"
+    },
+    {
+      "at": "basic",
+      "en": "On the page"
+    },
+    {
+      "at": "moneycode",
+      "en": "Money"
+    },
+    {
+      "at": "money",
+      "en": "Amounts on the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Number fields.",
+          "An int, a double or a BigDecimal: the Java type picks a number input, and money has a stereotype of its own."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/fieldtypesbasic/EveryBasicField.java",
+        "from": 21,
+        "to": 25
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                23,
+                23
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                24,
+                24
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 330
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 450
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two number fields, from the Explorer's page with every basic field.",
+          "An int is an integer field,",
+          "and a double a decimal one. Each label comes from the field's name."
+        ]
+      }
+    },
+    {
+      "id": "basic",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "basic.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, both are number inputs, already holding their initial values.",
+          "Type a whole number in Integer,",
+          "and a decimal number in Decimal. The screen's state now holds the new numbers."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "id": "moneycode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/stereotypemoney/InvoiceTotals.java",
+        "from": 17,
+        "to": 33
+      },
+      "spec": {
+        "fontSize": 26,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                20,
+                21
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                23,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                27,
+                27
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "moneycode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Money is a stereotype.",
+          "Here it is on a BigDecimal the user edits.",
+          "Read-only, with PlainText, a double marked as money is drawn as an amount.",
+          "And the Amount type carries its own currency and locale."
+        ]
+      }
+    },
+    {
+      "id": "money",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "money.pill",
+            "from": "c1",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On the page, the subtotal is an editable number input.",
+          "The credit limit is read-only: thousands separator and two decimals.",
+          "And the deposit is an Amount in euros, formatted the British way."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same number fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Number fields: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Number fields: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

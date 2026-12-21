@@ -1,6 +1,6 @@
 {
- "tag": "v3.1.1",
- "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.1.1/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
+ "tag": "v3.2.0",
+ "base": "https://cdn.jsdelivr.net/gh/miguelperezcolom/mateu@v3.2.0/backend/shared/frontend/vaadin-lit/src/main/resources/static/",
  "index": "_index.html",
  "files": [
   "assets/AxiosMateuApiClient.js",
@@ -56,10 +56,10 @@
  ],
  "digests": {
   "_index.html": "f3daa33e85abc219f008a3c6bc15a9de9a23bf80c3545ee93d279333a7a118a7",
-  "assets/AxiosMateuApiClient.js": "a6fe1e310645a263fe38991fd703d71c6c44a27dbc1b5b6053b4b947bea06193",
+  "assets/AxiosMateuApiClient.js": "9ee9296f861e823f0fea2ffb349f54f8253407fd6df941fa99ec0420355c2928",
   "assets/THIRD-PARTY-LICENSES.txt": "1619e432f7c287284ea438c472776173bc98652dcb3d0e487fec60168424178d",
   "assets/authToken.js": "1af698b83a1698b779eef43c578574546058c32373a2679685e69612a32cbb79",
-  "assets/chromeTexts.js": "7a1313f191e3cb4571c5937df60db16698fe4452db19fc40508861e13bdce767",
+  "assets/chromeTexts.js": "6889bfb594cae69b3b94125daeaabc3394fec27248b7ed68644141c509cbaf64",
   "assets/dirtyGuard.js": "74114d45c6eca7f89045c16f7c40b1187e7c67803b7e0c633caca37637341167",
   "assets/expression.js": "10338926d69b807a5e8cffec9ae097906013591d96180030aec8bb04c45008b6",
   "assets/index.css": "23a43cffd54a7c341ff648dc3730a47e668d739c88bbd787cfd0d1e40dd0f05f",
@@ -79,9 +79,9 @@
   "assets/mateu-sign-in.js": "d70f4ca8f00aaae37de9b8ebf933de372a3381eddaf3d31bba7b2dfa56c2b1d7",
   "assets/mateu-sign-out-corner.js": "9edd704fcff5b418e113dce642a42404c56f9914886850dd138a9ad118106867",
   "assets/mateu-signature-pad.js": "5b8b56a397a8baee7d327cbd6abc0aa5c1dc455917b6f4f46f65ef793f7fe664",
-  "assets/mateu-task-center.js": "3b539059b290e6d4ffc2720c180b4a8ef399aae745611da5e9135de12b7b2367",
+  "assets/mateu-task-center.js": "2ab16a5ae64f986192d1b604e36165402e4aebbe3de75a904c3e969db458990b",
   "assets/mateu-theme.js": "dc07cadf7579b641392b17fd663f3dfa39bdafb838092f32a66e6480b5a9b6cf",
-  "assets/mateu-vaadin.js": "28f52d8d9609e3907f5dfbcc384bcf143d452f7b2b08dbbf99b406eacfce1647",
+  "assets/mateu-vaadin.js": "7ccb43c1840d2efa0abe6532b7ef7da1eac440280fcdf6025a3750193c1665c4",
   "assets/mateu-workflow.js": "863f38b7466b73ba91aaf40e7e13e0fe380e3e96d37c6159918635c741b3917f",
   "assets/neutralChrome.js": "10748f810cca62dcfc36296ee28aa0aebcab4c3abbfc80f1fc4fb03bc23236ca",
   "assets/reattach.js": "3246110264398890c938629781f1f8acfc79fe5cabeb1327225defeae772a9f8",
@@ -103,7 +103,7 @@
   "assets/vendor-vaadin.js": "12ccd321a97c6909514c0e2c86d7492fd67150393660d393aded59366aa40f33",
   "assets/vendor.js": "7c34bd078b9e434993e0d1de2b14ba53b24f0236a850086964342a46212fbd27",
   "assets/webMcpHost.js": "e987f616b8d7a1358c2834922aead4b924eb83e7376901a4288a501055f8d7bb",
-  "assets/webOffline.js": "d279031fe1dd53157b1adbf94cf307aef1810b94dd6e79451a0353b7ed1d3e0a",
+  "assets/webOffline.js": "58da7fd46426a1ac4c1d22c01486bbf17c3865ae86ecce4fb6bec2211f5423eb",
   "index.html": "220d660231b415b960ec341b17766773df706a22c074c6717cbf91269d49819e",
   "myassets/background.svg": "07efb6ee40e2cab361cfa980a7d1403c83a46dbfdfe192f55200e337b1f68b41"
  }

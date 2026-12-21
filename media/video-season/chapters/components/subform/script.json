@@ -1,0 +1,177 @@
+{
+  "chapter": "C13",
+  "family": "components",
+  "slug": "subform",
+  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/nested-forms",
+  "title": {
+    "en": "Subforms"
+  },
+  "youtube": {
+    "title": "Mateu components · Subforms (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Subforms in Mateu: a field typed as another class is a nested form in its own card; with @Inline its fields are laid out directly in the parent @Section. The nested class may carry its own actions: @Toolbar methods sit on the section's title row, @Button methods under its content, and they run against the nested object.\n\nFilmed on the Mateu Explorer (entry \"Nested forms & @Inline\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nSubform: https://mateu.io/java-ui-definition/components/subform/\nForms: https://mateu.io/java-ui-definition/forms/\nTry it: the Mateu Explorer, Behaviour → Forms → Nested forms & @Inline (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/nested-forms, light colour scheme. No action button is pressed (Validate, Clear, Save).",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Subforms: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Subforms.",
+          "A field whose type is another class becomes a form inside the form."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/nestedforms/CustomerForm.java",
+        "from": 16,
+        "to": 53
+      },
+      "spec": {
+        "fontSize": 19,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                22,
+                22
+              ],
+              [
+                33,
+                36
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                24,
+                26
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                42,
+                52
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A customer form from the Explorer.",
+          "The contact field is typed Contact: it becomes a sub form with its own card.",
+          "The billing address is marked Inline: its fields go straight into the Billing address section.",
+          "And the nested class carries its own actions: a toolbar button on the section title, a button below its content."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the contact's email and phone sit in a card of their own.",
+          "The address fields are laid out directly in the Billing address section,",
+          "with Validate on its title row, and Clear under its fields. Those actions run against the address object."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same subforms are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Subforms: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Subforms: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

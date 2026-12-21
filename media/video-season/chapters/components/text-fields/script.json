@@ -1,0 +1,241 @@
+{
+  "chapter": "C1",
+  "family": "components",
+  "slug": "text-fields",
+  "source": "Mateu 3.1.2; demo/demo-explorer entry behaviour/forms/field-types-basic (EveryBasicField.java + the Python port); doc java-ui-definition/components/form-field.md",
+  "title": {
+    "en": "Text fields"
+  },
+  "youtube": {
+    "title": "Mateu components · Text fields (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Text fields in Mateu: you declare a field and its type picks the widget. A String is a text field; @Stereotype turns the same String into an email field, a password field (with a show/hide button), a multi-line text area or a link.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.1.2 on the %RENDERER% renderer. The same form also exists in the Explorer's C# and Python ports.\n\nDocs: https://mateu.io/java-ui-definition/components/form-field/\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme. Typed values are not saved; no action button is pressed (the busy button shipped in 3.2.0, after this was filmed).",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Text fields: the declaration"
+    },
+    {
+      "at": "text",
+      "en": "A text field"
+    },
+    {
+      "at": "stereo",
+      "en": "Email, password, text area, link"
+    },
+    {
+      "at": "ports",
+      "en": "Python, and every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Text fields: where most forms begin.",
+          "In Mateu you do not place a widget. You declare a field, and its type picks the widget."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/fieldtypesbasic/EveryBasicField.java",
+        "from": 18,
+        "to": 42
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                22,
+                22
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                30,
+                42
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This is the Java behind a page of the Mateu Explorer.",
+          "A plain String field becomes a text field, with its label taken from the field's name.",
+          "The same String with a stereotype becomes an email field, a password field, a text area, or a link."
+        ]
+      }
+    },
+    {
+      "id": "text",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "text.pill",
+            "from": "c1",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And this is the page it draws, running on %RENDERER%.",
+          "The text field is a single-line input, already holding the field's initial value.",
+          "Type in it, and the new value is part of the screen's state: the server reads it with the next action."
+        ]
+      },
+      "extra": 2.0
+    },
+    {
+      "id": "stereo",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "stereo.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Further down, the stereotypes.",
+          "The email field is an email input.",
+          "The password field hides what you type, and its eye button shows it.",
+          "The text area takes several lines.",
+          "And the link field shows the address with a button to open it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0,
+        0.6,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "ports",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/ports/behaviour/field-types-basic/every_basic_field.py",
+        "from": 8,
+        "to": 21
+      },
+      "spec": {
+        "fontSize": 25,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 640
+        },
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                11,
+                11
+              ],
+              [
+                19,
+                21
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "ports.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 760
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The Explorer has the same form in C# and Python too.",
+          "In Python the type and the stereotype go in the annotation: the screen is the same."
+        ]
+      }
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Text fields: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Text fields: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

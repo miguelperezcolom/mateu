@@ -1,0 +1,253 @@
+{
+  "chapter": "C42",
+  "family": "components",
+  "slug": "card",
+  "source": "Mateu 3.1.2; demo/demo-explorer entry components/display/card (specs/ui/explorer/components/card/cards.yaml, FluentCard.java); doc java-ui-definition/components/card.md",
+  "title": {
+    "en": "Card"
+  },
+  "youtube": {
+    "title": "Mateu components · Card (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Card in Mateu: a box that groups one thing, such as a room or a person. It has slots (media, headerPrefix, title, subtitle, headerSuffix, content and footer), each of them any component, and variants: outlined, elevated, horizontal, stretchMedia and coverMedia.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"): cards authored in YAML and in Java, running Mateu 3.1.2 on the %RENDERER% renderer. Details, Tooltip and Popover have videos of their own.\n\nDocs: https://mateu.io/java-ui-definition/components/card/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/components/display/card, light colour scheme. The footer buttons are NOT pressed (the busy button shipped in 3.2.0, after this was filmed).",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Card: Slots and variants in YAML"
+    },
+    {
+      "at": "yaml",
+      "en": "Outlined, elevated, horizontal"
+    },
+    {
+      "at": "javacode",
+      "en": "The same in Java"
+    },
+    {
+      "at": "where",
+      "en": "Where it runs"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Card: a box that groups one thing.",
+          "A room, a person, an offer: a header, some content and, if it needs one, an action."
+        ]
+      }
+    },
+    {
+      "id": "yamlcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/card/cards.yaml",
+        "from": 10,
+        "to": 30
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                10,
+                18
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                13,
+                16
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                17,
+                18
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                19,
+                30
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "yamlcode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 960
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Here are three cards in YAML, from the Mateu Explorer.",
+          "A card is made of slots, and every slot takes any component.",
+          "This one has an image as media, a title and a subtitle, and a badge with the price at the end of its header.",
+          "Then the content, and a button in the footer.",
+          "Variants change its frame: outlined, elevated, or horizontal, with the media beside the rest."
+        ]
+      }
+    },
+    {
+      "id": "yaml",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "yaml.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "narration": {
+        "en": [
+          "And here they are, on %RENDERER%.",
+          "The outlined card: the image on top, the header with its price, the text and the footer button.",
+          "The elevated one has an avatar before its title.",
+          "And the horizontal card puts the picture on the left."
+        ]
+      }
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/card/FluentCard.java",
+        "from": 29,
+        "to": 43
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                29,
+                35
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                42
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 960
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the same slots are builder methods.",
+          "Here the footer button carries its own handler, a lambda that runs on the server when it is pressed."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.0,
+      "narration": {
+        "en": [
+          "And the Java card on screen: the same kind of card, written in another language."
+        ]
+      }
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in either declaration names a design system.",
+          "Each renderer draws the card with its own surface, borders and shadows."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Card: slots and variants, declared once. The guide is on mateu.io.",
+            "say": "Card: slots and variants, declared once. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
