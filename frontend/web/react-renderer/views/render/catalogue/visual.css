@@ -96,7 +96,8 @@
 .mv-matrix .mv-matrix-section-header { margin-inline-start: var(--base-size-8); color: var(--fgColor-default); font-weight: var(--base-text-weight-normal); }
 .mv-matrix .mv-matrix-add { text-align: center; }
 .mv-matrix-filter { max-width: 20rem; }
-.mv-matrix-selection { display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8); padding: var(--base-size-4) var(--base-size-8); background: var(--bgColor-accent-muted); border-radius: var(--borderRadius-medium); }
+/* always in view: it sticks to the bottom of the window while any of the grid is on screen */
+.mv-matrix-selection { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8); padding: var(--base-size-4) var(--base-size-8); background: linear-gradient(var(--bgColor-accent-muted), var(--bgColor-accent-muted)), var(--bgColor-default); border-radius: var(--borderRadius-medium); }
 .mv-matrix-legend { display: flex; flex-wrap: wrap; gap: var(--base-size-16); margin: 0; padding: 0; list-style: none; font: var(--text-body-shorthand-small); }
 .mv-matrix-legend li { display: inline-flex; align-items: center; gap: var(--base-size-8); }
 .mv-matrix-swatch { width: 1rem; height: 1rem; border-radius: var(--borderRadius-small); border: var(--borderWidth-thin) solid var(--borderColor-muted); }

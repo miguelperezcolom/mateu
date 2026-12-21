@@ -18,6 +18,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `GD-14`, and the `mateu-ux-review` skill gives a verdict for each layer, starting with the
   information architecture.
 
+### Changed
+
+- **A month of days fits in the matrix grid.** On Vaadin and Vaadin Aura a `MatrixGrid` with 13 columns
+  or more spans the page and its columns are as narrow as their figures (31 days at 1440 px; 12 before),
+  its headings stack the weekday over the day, the compact density applies (rows of about 24 px), and the
+  grid takes the height left in the window instead of stopping at 36rem. `danger` is now a solid fill
+  with white text, at 3:1 or more against an open cell in light and in dark; `info`, `success` and
+  `warning` are easier to tell apart in dark. Nothing to declare. Docs:
+  [matrix grid](https://mateu.io/ux-patterns/matrix-grid/#sizes-density-and-colours).
+
 ### Fixed
 
 - **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`
@@ -47,6 +57,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   chevron. On UI5 the button of a tree select or a lookup was not named by its label either.
 - **A nested form's card keeps its padding inside a section (Vaadin, Aura).** Its fields touched the
   card's border.
+- **Selecting a range in a matrix grid no longer selects its text**, and the Selection bar stays in view
+  at the bottom of the window (Vaadin and Vaadin Aura; the bar also in Primer, UI5 and SLDS). Opening a
+  cell's editor no longer widens its column.
 
 ## [3.2.0] - 2026-12-21
 
