@@ -8,6 +8,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-21
+
 ### Added
 
 - **The busy button.** While an action runs, the button you pressed shows a spinner inside it and
