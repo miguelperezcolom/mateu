@@ -43,7 +43,9 @@ public class UserCard {
 
 **Target:** `FIELD`
 
-No attributes. Renders the field as a Key Performance Indicator tile — a large numeric metric with a label, intended for dashboard pages.
+No attributes. Shows the field in the page's header, as its label over its value, instead of in the form: the figures a record is judged by.
+
+On Vaadin and Aura the header of a page with key figures stays in view: once it has scrolled away it is pinned as one line with the title, the key figures and the actions (not below 600 px). For the tiles of a dashboard use a `MetricCard`.
 
 ```java
 @Target(ElementType.FIELD)
