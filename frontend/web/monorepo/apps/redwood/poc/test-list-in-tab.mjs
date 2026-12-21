@@ -33,7 +33,7 @@ const form = { type: 'ServerSide', id: 'isl_new', serverSideType: 'Passengers', 
 const PEOPLE = [{ id: 'P1', name: 'Ada', document: 'X1', _rowNumber: 0 }, { id: 'P2', name: 'Leo', document: 'X2', _rowNumber: 1 }]
 
 /** A server for the list: answers its loads and actions, and keeps what it was asked. */
-const served = async (fn) => {
+const served = async (fn, inPlace = false) => {
   const saved = globalThis.fetch
   const asked = []
   const fragment = (component, state, data) => ({ fragments: [{ targetComponentId: 'isl', action: 'Replace', component, state, data }], commands: [], messages: [] })
@@ -42,6 +42,9 @@ const served = async (fn) => {
     asked.push(body)
     const inner = String(body.route).split('?')[0].slice('/passengers'.length)
     const answer = body.actionId === 'search' ? fragment(null, null, { crud: { page: { content: PEOPLE, totalElements: 2 } } })
+      // a server that draws the crud's next page where its list was, instead of saying where it goes
+      : inPlace && body.actionId === 'new' ? fragment(form, { _islandRoute: '/new' })
+      : inPlace && body.actionId === 'cancel-new' ? fragment({ ...listing, id: 'isl_list2' }, { _islandRoute: '', locator: 'TK' })
       : body.actionId === 'new' ? { ...fragment(null, { _route: '/new' }), commands: [{ type: 'PushStateToHistory', data: '/bookings/TK/new' }, { type: 'SetWindowTitle', data: 'Passengers' }] }
       : body.actionId === 'cancel-new' ? fragment(null, { _route: '/list' })
       : body.actionId === 'delete' ? { fragments: [], commands: [], messages: [{ text: 'Deleted' }] }
@@ -106,6 +109,16 @@ test('New and Cancel move inside the tab, and the window stays the page\'s', () 
   assert.equal(asked.at(-1).actionId, 'search', 'back on the list, its rows are read again')
   assert.equal(atomsOf(reg).find((a) => a.isGrid).rows.length, 2)
 }))
+
+test('a server that answers the page itself moves it too, and the list comes back with its rows', () => served(async (asked) => {
+  let reg = await runSurfaceAction(await loaded(), 'isl', 'new', {})
+  assert.equal(asked.at(-1).actionId, 'new', 'nothing else to load')
+  assert.ok(!atomsOf(reg).some((a) => a.isGrid))
+  reg = await runSurfaceAction(reg, 'isl', 'cancel-new', {})
+  assert.equal(asked.at(-1).actionId, 'search')
+  assert.equal(asked.at(-1).componentState.locator, 'TK')
+  assert.equal(atomsOf(reg).find((a) => a.isGrid).rows.length, 2)
+}, true))
 
 test('the page draws the buttons and hears what is marked', () => {
   const atoms = readFileSync(join(here, 'templates', 'atoms.html'), 'utf8')
