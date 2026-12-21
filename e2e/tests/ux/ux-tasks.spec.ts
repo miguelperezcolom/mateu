@@ -71,7 +71,9 @@ test.describe('ux tasks (any renderer)', () => {
     await button(page, /^(New|Create|Add)$/).click();
     await expect(field(page, 'Title')).toBeVisible({ timeout: 15000 });
     await button(page, /^(Save|Create)$/).click();
-    await expect(page.getByText(/must not be empty|Cannot be empty|Required|validation errors/i).first()).toBeVisible();
+    // Redwood hides its "Required" hint once the field says "Enter a value.": the one in sight counts
+    await expect(page.getByText(/must not be empty|Cannot be empty|Required|Enter a value|validation errors/i)
+      .filter({ visible: true }).first()).toBeVisible();
   });
 
   test('the menu reaches a screen and the browser Back returns', async ({ page }) => {
