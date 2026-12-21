@@ -65,6 +65,9 @@ class EmbeddedRoutedCrudInTabSyncTest {
           new RoomType("r2", "5", "Suite"),
           new RoomType("r3", "6", "Single"));
 
+  /** Whose rows the crud was listing when it saved one. */
+  static final List<String> SAVED_FOR = new ArrayList<>();
+
   /** The scope lives in a shared base class, as in the backoffice's ContractCrud. */
   public abstract static class HotelScopedCrud<E extends Identifiable> extends AutoCrud<E> {
     String hotelId;
@@ -91,7 +94,8 @@ class EmbeddedRoutedCrudInTabSyncTest {
 
         @Override
         public String save(RoomType entity) {
-          return entity.id;
+          SAVED_FOR.add(String.valueOf(hotelId));
+          return entity.id == null ? "r9" : entity.id;
         }
 
         @Override
@@ -228,6 +232,88 @@ class EmbeddedRoutedCrudInTabSyncTest {
       assertThat(apps.get(0).serverSideType()).as(page).isEqualTo(RoomTypes.class.getName());
       assertThat(apps.get(0).homeRoute()).as(page).startsWith("/ertroomtypes?");
     }
+  }
+
+  @Test
+  void newAndOpenStayInTheTabInsteadOfDrawingTheHostPageInIt() {
+    // what the browser sends from a list in a tab: the crud's type and state, the HOST's route
+    var island = onlyIsland(mateu.sync("/ertsubcontracts/5"));
+    var state = new HashMap<String, Object>((Map<String, Object>) island.initialData());
+    state.put("_route", "list");
+    state.put("idFieldForRow", "id");
+    for (var action : List.of("new", "view", "edit")) {
+      var sent = new HashMap<>(state);
+      if ("edit".equals(action)) {
+        sent.put("_route", "/r1");
+        sent.put("id", "r1");
+      }
+      var answer =
+          mateu.run(
+              RunActionRqDto.builder()
+                  .route("/ertsubcontracts/5")
+                  .consumedRoute("")
+                  .serverSideType(RoomTypes.class.getName())
+                  .actionId(action)
+                  .initiatorComponentId("page_rooms")
+                  .componentState(sent)
+                  .parameters(Map.of("id", "r1"))
+                  .build());
+      assertThat(String.valueOf(answer))
+          .as(action)
+          .doesNotContain(SubresourceContractPage.class.getName());
+      // the island is told its inner route; the page's address and title stay the page's
+      assertThat(answer.fragments()).as(action).singleElement();
+      assertThat(answer.fragments().get(0).component()).as(action).isNull();
+      assertThat(((Map<?, ?>) answer.fragments().get(0).state()).get("_route"))
+          .as(action)
+          .isEqualTo("new".equals(action) ? "/new" : "view".equals(action) ? "/r1" : "/r1/edit");
+      assertThat(answer.commands() == null ? List.of() : answer.commands())
+          .extracting(c -> String.valueOf(((io.mateu.dtos.UICommandDto) c).type()))
+          .as(action)
+          .doesNotContain("PushStateToHistory", "SetWindowTitle");
+    }
+  }
+
+  @Test
+  void theCrudsOwnPagesKeepWhatTheHostFixes() {
+    SAVED_FOR.clear();
+    var island = onlyIsland(mateu.sync("/ertsubcontracts/5"));
+    var given = new HashMap<String, Object>((Map<String, Object>) island.initialData());
+    var form =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/ertroomtypes/new?_embeddedMediator=1&_hideTitle=1&_scope=hotelId")
+                .consumedRoute("/ertroomtypes")
+                .serverSideType(RoomTypes.class.getName())
+                .actionId("")
+                .initiatorComponentId("ux_rooms")
+                .componentState(given)
+                .parameters(Map.of())
+                .build());
+    var typed = new HashMap<String, Object>((Map<String, Object>) form.fragments().get(0).state());
+    typed.put("name", "Loft");
+    for (var action : List.of("cancel-new", "create")) {
+      var answer =
+          mateu.run(
+              RunActionRqDto.builder()
+                  .route("/ertsubcontracts/5")
+                  .consumedRoute("")
+                  .serverSideType(RoomTypes.class.getName())
+                  .actionId(action)
+                  .initiatorComponentId("page_rooms")
+                  .componentState(typed)
+                  .parameters(Map.of("initiatorState", typed))
+                  .build());
+      assertThat(answer.fragments()).as(action + ": " + answer.messages()).isNotEmpty();
+      assertThat(((Map<?, ?>) answer.fragments().get(0).state()).get("hotelId"))
+          .as(action)
+          .isEqualTo("5");
+      assertThat(answer.commands() == null ? List.of() : answer.commands())
+          .extracting(c -> String.valueOf(((io.mateu.dtos.UICommandDto) c).type()))
+          .as(action)
+          .doesNotContain("PushStateToHistory", "SetWindowTitle");
+    }
+    assertThat(SAVED_FOR).containsExactly("5");
   }
 
   /**

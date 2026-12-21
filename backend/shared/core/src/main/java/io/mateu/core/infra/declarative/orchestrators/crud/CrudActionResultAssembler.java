@@ -1,5 +1,6 @@
 package io.mateu.core.infra.declarative.orchestrators.crud;
 
+import io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.SplitCrud;
 import io.mateu.uidl.data.State;
@@ -33,7 +34,9 @@ final class CrudActionResultAssembler {
                   ? result.targetComponentId()
                   : httpRequest.runActionRq().initiatorComponentId()));
     }
-    if (!refreshesTheListingInPlace(result)) {
+    // a list in a tab moves inside its tab: the address and the window's title are its page's
+    var embedded = EmbeddedOrchestratorFieldBuilder.isEmbeddedRequest(httpRequest);
+    if (!embedded && !refreshesTheListingInPlace(result)) {
       list.add(
           UICommand.pushStateToHistory(orchestrator.pathForHistory(result.route(), httpRequest)));
     }
@@ -44,7 +47,7 @@ final class CrudActionResultAssembler {
       list.add(UICommand.markAsClean());
     }
     list.addAll(result.commands());
-    var windowTitleCommand = orchestrator.setWindowTitle(httpRequest);
+    var windowTitleCommand = embedded ? null : orchestrator.setWindowTitle(httpRequest);
     if (windowTitleCommand != null) {
       list.add(windowTitleCommand);
     }
