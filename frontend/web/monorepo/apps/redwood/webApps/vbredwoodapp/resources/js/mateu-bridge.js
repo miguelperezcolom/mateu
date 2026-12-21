@@ -11883,7 +11883,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
         return out
       })
-      const toolbar = chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route)
+      // a button that needs marked rows (Delete: the guard on the button, or on the action this list
+      // declares) waits for them, as on Vaadin; the nestedListingSelected chain turns it on and off
+      const advertised = (ctx.tree && ctx.tree.actions) || []
+      const rowsMarked = hasNestedSelection(a.islandId)
+      const toolbar = (chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route))
+        .map((b) => (b.rowsSelectedRequired || advertised.some((x) => x && x.id === b.actionId && x.rowsSelectedRequired)
+          ? { ...b, needsRows: true, disabled: !!b.disabled || !rowsMarked } : b))
       const grid = {
         isGrid: true,
         isSubresourceGrid: true,
@@ -14010,6 +14016,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const selection = selectionOfKeySet(keySet)
     if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
     else nestedSelections.delete(String(key))
+  }
+
+  /** Whether rows are marked on a nested listing or a list in a tab (its key: the island's id). */
+  function hasNestedSelection(key) {
+    const selection = nestedSelectionOf(key)
+    return !!selection && (selection.all || selection.keys.length > 0)
+  }
+
+  /** Turns the buttons of a list that need marked rows (data-needs-rows: Delete) on with the first
+   *  marked row and off with the last, as on Vaadin: a selection does not paint the page again. */
+  function gateNestedToolbar(table, key) {
+    const box = table && table.parentElement
+    if (!box || typeof box.querySelectorAll !== 'function') return
+    const on = hasNestedSelection(key)
+    for (const b of box.querySelectorAll('.mateu-nested-toolbar [data-needs-rows]')) b.disabled = !on
   }
 
   /** Forgets what was marked on a nested listing (its rows were reloaded). */
@@ -49684,6 +49705,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     clearTableSelection,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    gateNestedToolbar,
     surfaceNeedsRows,
     toggleSelectionKey,
     selectedRowsOf,
