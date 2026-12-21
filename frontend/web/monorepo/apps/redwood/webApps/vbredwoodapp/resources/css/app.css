@@ -2120,7 +2120,8 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-color-swatch { width: 2.5rem; height: 2rem; padding: 0; border: 1px solid var(--oj-core-border-color, #ccc); border-radius: 4px; background: none; }
 @media (prefers-reduced-motion: reduce) { .mateu-timeline-dot { transition: none; } }
 .mateu-checklist oj-checkboxset { display: block; }
-.mateu-atom-richtext table { border-collapse: collapse; margin-block: 8px; }
+/* wider than its place, a table scrolls inside its own box; its card cut it off */
+.mateu-atom-richtext table { border-collapse: collapse; margin-block: 8px; display: block; width: fit-content; max-width: 100%; overflow-x: auto; }
 .mateu-atom-richtext th, .mateu-atom-richtext td { border: 1px solid var(--oj-core-divider-color, #ddd); padding: 4px 10px; text-align: start; }
 .mateu-atom-richtext th { background: var(--oj-core-neutral-contrast, rgba(0,0,0,.04)); }
 .mateu-atom-richtext th[align="center"], .mateu-atom-richtext td[align="center"] { text-align: center; }

@@ -139,10 +139,19 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   wider than its place scrolls sideways inside its own box, by keyboard too, instead of running past it.
   Before, the browser's bare table was shown: header centred over left-aligned cells, no lines. Primer, SLDS
   and UI5 already had this.
+- **A popover opened with a click keeps its inner padding** (Vaadin and Aura). Its text, or a list's
+  bullets, touched the edge of the panel; one opened with the pointer already had the padding.
+- **Lists show their bullets on SLDS.** The design system's own reset removed the markers, so a
+  `BulletedList`, a `@BulletedList` field and the lists of a Markdown text read as loose lines (a
+  numbered one without its numbers).
+- **Redwood: a Markdown table wider than its place scrolls inside its own box.** Its card cut the last
+  columns off, with no way to reach them on a phone.
 - **The component descriptions are whole again.** The catalogue (`uidl-catalog.json`, the schemas, the
   docs' component list and the Explorer) dropped the markup a description quotes ("a horizontal divider
   line ()", "a simple of text items") and quoted an internal plan. Code in them is now code, and the plan
   is gone from the public Javadoc.
+- `BulletedList` and `HeroSection` have a page of their own in the
+  [component reference](https://mateu.io/java-ui-definition/components/).
 - The docs of `Container` and `FullWidth` say what they do: a container is not the page's container, and
   `FullWidth` fills its place, not the browser window.
 - **A `CollectionDetail`, `CalendarPage`, `TodoList` or `GeneralOverview` opened from an app's

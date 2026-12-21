@@ -47,6 +47,9 @@ mateu-unsupported {
 .mateu-markdown h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted); }
 .mateu-markdown h3 { font-size: 1.25em; }
 .mateu-markdown ul, .mateu-markdown ol { padding-left: 2em; }
+/* declared, because SLDS's reset takes the markers away */
+.mateu-markdown ul { list-style: disc; }
+.mateu-markdown ol { list-style: decimal; }
 .mateu-markdown a { color: var(--fgColor-accent); text-decoration: none; }
 .mateu-markdown a:hover { text-decoration: underline; }
 .mateu-markdown code {
