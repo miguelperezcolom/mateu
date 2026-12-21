@@ -187,6 +187,7 @@ what good and bad look like.
 | NAV-06 | Below the first level, a trail shows the levels above by name; the current page is last and is not a link. | [NN/g][nn-bread] | **Partly** — renderer `drill-down` checks the names | [Deep nesting](/ux-patterns/deep-nesting/) |
 | NAV-07 | The browser tab names the screen, so several open tabs can be told apart. | [WCAG 2.4.2][w-title] | **Automated** — shared `shell-header` | [Accessibility](/ux-patterns/accessibility/) |
 | NAV-08 | People who use it all day have a faster way: search, shortcuts, saved views. | [NN/g][nn-ten], [NN/g][nn-complex] | **Automated** for the command palette — shared `shell-header`; the rest is looked at | [Global search](/ux-patterns/global-search/) |
+| NAV-09 | A menu entry that opens a submenu says so: it carries an arrow, and an entry that goes straight to a page does not. | [NN/g][nn-menu] | **Automated** — shared `shell-menu`; the Primer, UI5 and SLDS conformance probes | [Navigation](/ux-patterns/navigation/#top-navigation-bar) |
 
 ## Messages and errors
 

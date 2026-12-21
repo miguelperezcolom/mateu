@@ -222,6 +222,7 @@ function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: Menu
       <a href="#" className="slds-context-bar__label-action" aria-current={here || current ? 'page' : undefined} onClick={press}
         aria-haspopup={isCardsGroup(item) ? 'dialog' : undefined} aria-disabled={item.disabled || undefined}>
         <span className="slds-truncate" title={item.label}>{item.label}</span>
+        {isCardsGroup(item) && <ChevronDownIcon size={12} className="slds-icon slds-icon_x-small slds-icon-text-default slds-m-left_xx-small" />}
       </a>
     </li>
   )
