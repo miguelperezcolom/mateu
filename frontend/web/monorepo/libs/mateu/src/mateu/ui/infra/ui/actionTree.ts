@@ -19,6 +19,7 @@ export interface ActionNode {
     disabled?: boolean
     rowsSelectedRequired?: boolean
     buttonStyle?: string
+    color?: string
     separatorBefore?: boolean
     section?: string
     enabledWhen?: string

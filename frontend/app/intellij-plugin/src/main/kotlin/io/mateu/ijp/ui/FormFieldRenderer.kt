@@ -392,11 +392,16 @@ private fun editableGridField(ctx: AppContext, fieldId: String, metadata: JsonNo
         if (inlineEditing) {
             val fresh = LinkedHashMap<String, Any?>()
             for ((id, _, colType) in cols) fresh[id] = if (colType in BOOL_TYPES) false else null
-            fresh["_rowNumber"] = rowsLive.size
+            // an id of its own, and `_initial`: a row added and left empty is dropped on save (the
+            // servers' RowEditing; conformance/client/grid-rows.json)
+            fresh["_rowNumber"] = "new-" + java.util.UUID.randomUUID()
+            fresh["_initial"] = LinkedHashMap<String, Any?>()
             rowsLive.add(fresh)
             model.fireTableRowsInserted(rowsLive.size - 1, rowsLive.size - 1)
             val last = rowsLive.size - 1
             table.setRowSelectionInterval(last, last)
+            // the focus in the new row's first cell, ready to type
+            if (cols.isNotEmpty() && table.editCellAt(last, 0)) table.editorComponent?.requestFocusInWindow()
             ctx.markUserEdit()
         } else {
             editRowInDialog(null)

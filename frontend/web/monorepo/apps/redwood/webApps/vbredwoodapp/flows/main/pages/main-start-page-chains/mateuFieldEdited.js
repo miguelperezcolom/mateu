@@ -70,7 +70,12 @@ define([
         const hostState = (($application.variables.mateuRegistry.contexts || {})[bridge.HOST_ID] || {}).state || {};
         // one END of a date range (`<field>#from|to`) edits the whole {from, to}
         const range = bridge.rangeEditOf(fieldId, draft, hostState, detail.value);
-        if (range) {
+        // a cell of a grid edited in its rows (`<list>#<row>#<column>`): the list's new rows
+        const cell = bridge.hostCellEditOf(fieldId, draft, hostState, detail.value);
+        if (cell) {
+          fieldId = cell.fieldId;
+          draft[fieldId] = cell.value;
+        } else if (range) {
           fieldId = range.fieldId;
           draft[fieldId] = range.value;
         } else {

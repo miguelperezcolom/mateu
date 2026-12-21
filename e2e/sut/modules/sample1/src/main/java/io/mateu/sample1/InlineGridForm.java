@@ -1,6 +1,7 @@
 package io.mateu.sample1;
 
 import io.mateu.uidl.annotations.Button;
+import io.mateu.uidl.annotations.DetailFormCustomisation;
 import io.mateu.uidl.annotations.InlineEditing;
 import io.mateu.uidl.annotations.Label;
 import io.mateu.uidl.annotations.Lookup;
@@ -9,6 +10,7 @@ import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.FieldStereotype;
+import io.mateu.uidl.data.FormPosition;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.Option;
@@ -40,7 +42,9 @@ public class InlineGridForm {
   @Stereotype(FieldStereotype.grid)
   List<Line> lines = new ArrayList<>();
 
+  // Declared: a grid this small is edited in its rows by default; this one keeps the side form.
   @Label("Extras")
+  @DetailFormCustomisation(position = FormPosition.right)
   @Stereotype(FieldStereotype.grid)
   List<Line> extras = new ArrayList<>();
 

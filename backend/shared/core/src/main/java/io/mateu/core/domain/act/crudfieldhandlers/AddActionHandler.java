@@ -5,8 +5,7 @@ import static io.mateu.core.infra.JsonSerializer.fromJson;
 import static io.mateu.core.infra.JsonSerializer.toJson;
 import static io.mateu.core.infra.declarative.orchestrators.wizard.Wizard.addRowNumber;
 
-import io.mateu.core.infra.reflection.MetaAnnotations;
-import io.mateu.uidl.annotations.InlineEditing;
+import io.mateu.core.domain.out.componentmapper.RowEditing;
 import io.mateu.uidl.data.State;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
@@ -28,9 +27,9 @@ public class AddActionHandler {
     // from the field's generic type.
     var rowClass = CrudFieldHandlerHelper.rowClass(field, fieldId, httpRequest);
 
-    // Inline-editing grids render no detail form (the container the form would target does not
+    // Grids edited in place render no detail form (the container the form would target does not
     // exist): "+" appends an empty row to the list, to be edited in place.
-    if (MetaAnnotations.isPresent(field, InlineEditing.class)) {
+    if (RowEditing.inPlace(field)) {
       _show_detail.put(fieldId, false);
       _editing.put(fieldId, false);
       var inlineState = CrudFieldHandlerHelper.newStateMap(httpRequest, _show_detail, _editing);
@@ -39,8 +38,7 @@ public class AddActionHandler {
           (List<Map<String, Object>>) httpRequest.runActionRq().componentState().get(fieldId);
       rows = rows == null ? new ArrayList<>() : new ArrayList<>(rows);
       Map<String, Object> row = fromJson(toJson(emptyRow));
-      row.put("_rowNumber", UUID.randomUUID().toString());
-      rows.add(row);
+      rows.add(RowEditing.newRow(row));
       inlineState.put(fieldId, rows);
       return new State(inlineState);
     }

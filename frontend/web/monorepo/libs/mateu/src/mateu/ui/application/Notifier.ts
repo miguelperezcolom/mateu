@@ -80,6 +80,40 @@ export const toastLifetime = (message: ToastMessage, hasControls: boolean): numb
  */
 const keyed = new Map<string, () => void>()
 
+/**
+ * The key of a "There are validation errors" toast. It stays like any error — but only while it can
+ * be true: the next action that succeeds, or the user moving on, retires it
+ * ({@link dismissKeyedToast}), and a second refusal replaces it instead of piling up.
+ */
+export const VALIDATION_TOAST = 'mateu-validation'
+
+/** The title of the server's own refusal of an invalid form (Java ServerConstraintCheck.TITLE). */
+const SERVER_VALIDATION_TITLE = 'There are validation errors'
+
+/** The same message, keyed when it is a validation refusal of the server. */
+const withValidationKey = (message: ToastMessage): ToastMessage =>
+    !message?.key && message?.variant === 'error' && message.title === SERVER_VALIDATION_TITLE
+        ? { ...message, key: VALIDATION_TOAST } : message
+
+/** How many toasts were shown so far: what a toast shown later is told apart by. */
+let shownCount = 0
+const shownAs = new Map<string, number>()
+
+/** A mark of now, for {@link dismissKeyedToast}'s `shownBefore`. */
+export const toastMark = (): number => shownCount
+
+/**
+ * Closes the toast on screen with `key`, if any. With `shownBefore` (a {@link toastMark}), only if it
+ * was already there then: an action's success retires the refusal it answers to, not one that came
+ * with its own answer.
+ */
+export const dismissKeyedToast = (key: string, shownBefore: number = shownCount): void => {
+    const close = keyed.get(key)
+    if (!close || (shownAs.get(key) ?? 0) > shownBefore) return
+    keyed.delete(key)
+    try { close() } catch { /* already gone */ }
+}
+
 /** Closes the toast on screen with `key` (if any) and remembers how to close the new one. */
 export const replaceKeyedToast = (key: string | null | undefined, close: () => void): void => {
     if (!key) return
@@ -127,5 +161,8 @@ export function notify(message: ToastMessage, initiator: HTMLElement): void {
         recent.push({ variant: message.variant ?? 'info', ...(message.title ? { title: message.title } : {}), text: message.text ?? '' })
         if (recent.length > RECENT_MAX) recent.splice(0, recent.length - RECENT_MAX)
     }
-    current.show(message, initiator)
+    const keyedMessage = withValidationKey(message)
+    shownCount++
+    if (keyedMessage?.key) shownAs.set(keyedMessage.key, shownCount)
+    current.show(keyedMessage, initiator)
 }

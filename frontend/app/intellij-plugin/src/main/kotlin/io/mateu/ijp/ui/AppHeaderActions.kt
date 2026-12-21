@@ -52,7 +52,7 @@ fun appHeaderActions(ctx: AppContext, appMetadata: JsonNode): JComponent? {
             }
         } else {
             button.addActionListener {
-                ActionMenus.confirmThen(button, ActionTree.actionState(node, scope()).confirm) { run(node) }
+                ActionMenus.confirmThen(button, ActionTree.actionState(node, scope()).confirm, node) { run(node) }
             }
         }
         ActionMenus.applyState(button, node, scope())

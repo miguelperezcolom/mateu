@@ -1,0 +1,2080 @@
+{
+  "description": "What the framework asks before an action that demands a confirmation, when the app declares no texts of its own. `asked`: what the screen knows of the question (the action's label and color, how many records, the name of the only one). `texts`: the dialog worded from it. Every renderer runs both: libs/mateu confirmationTexts.ts, Redwood poc/confirmation.mjs, React Native actionConfirmation.ts (also Primer, UI5, SLDS), the IntelliJ plugin's ActionConfirmation.kt.",
+  "asked": [
+    {
+      "name": "one selected row: its id and its next text column",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "id",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "id",
+                        "label": "Id",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "nights",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "nights",
+                        "label": "Nights",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "id": "BK-7",
+            "guest": "Ann",
+            "nights": 2
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      }
+    },
+    {
+      "name": "several selected rows: how many",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "id",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "id",
+                        "label": "Id",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "nights",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "nights",
+                        "label": "Nights",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "id": "BK-7",
+            "guest": "Ann",
+            "nights": 2
+          },
+          {
+            "id": "BK-8",
+            "guest": "Li",
+            "nights": 1
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 2
+      }
+    },
+    {
+      "name": "a first column that is a name is enough",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "email",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "email",
+                        "label": "Email",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "guest": "Ann",
+            "email": "a@x"
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 1,
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "a first column that is a number takes the next text column",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "room",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "room",
+                        "label": "Room",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "kind",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "kind",
+                        "label": "Kind",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "room": 204,
+            "kind": "Suite"
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 1,
+        "name": "204 · Suite"
+      }
+    },
+    {
+      "name": "the identifier column goes first",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "kind",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "kind",
+                        "label": "Kind",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "code",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "code",
+                        "label": "Code",
+                        "dataType": "string",
+                        "stereotype": "regular",
+                        "identifier": true
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "code": "R-1",
+            "kind": "Suite"
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 1,
+        "name": "R-1 · Suite"
+      }
+    },
+    {
+      "name": "a value that is no text names nothing",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "status",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "status",
+                        "label": "Status",
+                        "dataType": "status",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "status": {
+              "type": "SUCCESS",
+              "message": "Paid"
+            },
+            "guest": "Ann"
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 1,
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "with no columns, the row's name or its id",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "children": []
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "id": "7",
+            "name": "Ann"
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "count": 1,
+        "name": "Ann"
+      }
+    },
+    {
+      "name": "with nothing to call it by, only the count",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "children": []
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "x": true
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "count": 1
+      }
+    },
+    {
+      "name": "a row's menu action: its label and its row",
+      "action": {
+        "id": "action-on-row-*"
+      },
+      "actionId": "action-on-row-checkIn",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": []
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "id",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "id",
+                        "label": "Id",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "nights",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "nights",
+                        "label": "Nights",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "id": "BK-7",
+            "guest": "Ann",
+            "nights": 2
+          }
+        ]
+      },
+      "parameters": {
+        "_clickedRow": {
+          "id": "BK-8",
+          "guest": "Li",
+          "nights": 1,
+          "actions": {
+            "actions": [
+              {
+                "methodNameInCrud": "checkIn",
+                "label": "Check in"
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-8 · Li"
+      }
+    },
+    {
+      "name": "a row's action column: the column's label",
+      "action": {
+        "id": "action-on-row-release"
+      },
+      "actionId": "action-on-row-release",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": []
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "id",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "id",
+                        "label": "Id",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "nights",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "nights",
+                        "label": "Nights",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "release",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "release",
+                        "label": "Release",
+                        "dataType": "action",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {},
+      "parameters": {
+        "_clickedRow": {
+          "id": "BK-8",
+          "guest": "Li",
+          "nights": 1
+        }
+      },
+      "expected": {
+        "label": "Release",
+        "count": 1,
+        "name": "BK-8 · Li"
+      }
+    },
+    {
+      "name": "an action that does not work on the selection says nothing of it",
+      "action": {
+        "id": "sendAll"
+      },
+      "actionId": "sendAll",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Send all",
+                  "actionId": "sendAll",
+                  "color": "error"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "id",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "id",
+                        "label": "Id",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "nights",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "nights",
+                        "label": "Nights",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "id": "BK-7",
+            "guest": "Ann",
+            "nights": 2
+          },
+          {
+            "id": "BK-8",
+            "guest": "Li",
+            "nights": 1
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Send all",
+        "color": "error"
+      }
+    },
+    {
+      "name": "a record page's action names the page",
+      "action": {
+        "id": "action-on-view-release"
+      },
+      "actionId": "action-on-view-release",
+      "tree": {
+        "children": [
+          {
+            "metadata": {
+              "type": "Page",
+              "title": "Room 204",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Release",
+                  "actionId": "action-on-view-release"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "state": {},
+      "parameters": {},
+      "expected": {
+        "label": "Release",
+        "name": "Room 204"
+      }
+    },
+    {
+      "name": "a form's action does not call the page a record",
+      "action": {
+        "id": "sendAll"
+      },
+      "actionId": "sendAll",
+      "tree": {
+        "children": [
+          {
+            "metadata": {
+              "type": "Page",
+              "title": "Newsletter",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Send",
+                  "actionId": "sendAll"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "state": {},
+      "parameters": {},
+      "expected": {
+        "label": "Send"
+      }
+    },
+    {
+      "name": "a template is not a label nor a title",
+      "action": {
+        "id": "action-on-view-x"
+      },
+      "actionId": "action-on-view-x",
+      "tree": {
+        "children": [
+          {
+            "metadata": {
+              "type": "Page",
+              "title": "${state.name}",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Do ${state.name}",
+                  "actionId": "action-on-view-x"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "state": {},
+      "parameters": {},
+      "expected": {}
+    },
+    {
+      "name": "an enum column reads as its label",
+      "action": {
+        "id": "delete",
+        "rowsSelectedRequired": true
+      },
+      "actionId": "delete",
+      "tree": {
+        "type": "ServerSide",
+        "children": [
+          {
+            "type": "ClientSide",
+            "metadata": {
+              "type": "Page",
+              "title": "Bookings",
+              "toolbar": [
+                {
+                  "type": "Button",
+                  "label": "Delete",
+                  "actionId": "delete"
+                }
+              ]
+            },
+            "children": [
+              {
+                "type": "ClientSide",
+                "metadata": {
+                  "type": "Crudl",
+                  "columns": [
+                    {
+                      "id": "id",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "id",
+                        "label": "Id",
+                        "dataType": "string",
+                        "stereotype": "regular"
+                      }
+                    },
+                    {
+                      "id": "guest",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "guest",
+                        "label": "Guest",
+                        "dataType": "string",
+                        "stereotype": "regular",
+                        "valueLabels": {
+                          "DBL": "Double"
+                        }
+                      }
+                    },
+                    {
+                      "id": "nights",
+                      "type": "ClientSide",
+                      "metadata": {
+                        "type": "GridColumn",
+                        "id": "nights",
+                        "label": "Nights",
+                        "dataType": "integer",
+                        "stereotype": "regular"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "state": {
+        "crud_selected_items": [
+          {
+            "id": "R-1",
+            "guest": "DBL"
+          }
+        ]
+      },
+      "parameters": {},
+      "expected": {
+        "label": "Delete",
+        "count": 1,
+        "name": "R-1 · Double"
+      }
+    }
+  ],
+  "texts": [
+    {
+      "name": "en: a delete names its one record",
+      "lang": "en",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Delete",
+        "message": "“BK-7 · Ann” will be deleted. This cannot be undone.",
+        "confirmationText": "Delete",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "en: a delete says how many records",
+      "lang": "en",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Delete",
+        "message": "3 records will be deleted. This cannot be undone.",
+        "confirmationText": "Delete",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "en: a delete of one record with no name",
+      "lang": "en",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1
+      },
+      "expected": {
+        "header": "Delete",
+        "message": "The selected record will be deleted. This cannot be undone.",
+        "confirmationText": "Delete",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "en: a delete that knows no record",
+      "lang": "en",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {},
+      "expected": {
+        "header": "Delete",
+        "message": "This cannot be undone.",
+        "confirmationText": "Delete",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "en: an action names its one record",
+      "lang": "en",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "This applies to “BK-7 · Ann”.",
+        "confirmationText": "Check in",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: an action says how many records",
+      "lang": "en",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 12
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "This applies to 12 records.",
+        "confirmationText": "Check in",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: an action on one record with no name",
+      "lang": "en",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "This applies to the selected record.",
+        "confirmationText": "Check in",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: an action that knows no record",
+      "lang": "en",
+      "action": {
+        "id": "sendAll"
+      },
+      "asked": {
+        "label": "Send"
+      },
+      "expected": {
+        "header": "Send",
+        "message": "Do you want to continue?",
+        "confirmationText": "Send",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "en: an action called Cancel is not answered with Cancel",
+      "lang": "en",
+      "action": {
+        "id": "cancelIt"
+      },
+      "asked": {
+        "label": "Cancel",
+        "count": 2
+      },
+      "expected": {
+        "header": "Cancel",
+        "message": "This applies to 2 records.",
+        "confirmationText": "Cancel",
+        "denialText": "Go back",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: a delete names its one record",
+      "lang": "es",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Eliminar",
+        "message": "Se eliminará «BK-7 · Ann». No se puede deshacer.",
+        "confirmationText": "Eliminar",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "es: a delete says how many records",
+      "lang": "es",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Eliminar",
+        "message": "Se eliminarán 3 registros. No se puede deshacer.",
+        "confirmationText": "Eliminar",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "es: a delete of one record with no name",
+      "lang": "es",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1
+      },
+      "expected": {
+        "header": "Eliminar",
+        "message": "Se eliminará el registro seleccionado. No se puede deshacer.",
+        "confirmationText": "Eliminar",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "es: a delete that knows no record",
+      "lang": "es",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {},
+      "expected": {
+        "header": "Eliminar",
+        "message": "No se puede deshacer.",
+        "confirmationText": "Eliminar",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "es: an action names its one record",
+      "lang": "es",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Se aplicará a «BK-7 · Ann».",
+        "confirmationText": "Check in",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: an action says how many records",
+      "lang": "es",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 12
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Se aplicará a 12 registros.",
+        "confirmationText": "Check in",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: an action on one record with no name",
+      "lang": "es",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Se aplicará al registro seleccionado.",
+        "confirmationText": "Check in",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: an action that knows no record",
+      "lang": "es",
+      "action": {
+        "id": "sendAll"
+      },
+      "asked": {
+        "label": "Send"
+      },
+      "expected": {
+        "header": "Send",
+        "message": "¿Quieres continuar?",
+        "confirmationText": "Send",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "es: an action called Cancel is not answered with Cancel",
+      "lang": "es",
+      "action": {
+        "id": "cancelIt"
+      },
+      "asked": {
+        "label": "Cancelar",
+        "count": 2
+      },
+      "expected": {
+        "header": "Cancelar",
+        "message": "Se aplicará a 2 registros.",
+        "confirmationText": "Cancelar",
+        "denialText": "Volver",
+        "destructive": false
+      }
+    },
+    {
+      "name": "fr: a delete names its one record",
+      "lang": "fr",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Supprimer",
+        "message": "« BK-7 · Ann » sera supprimé. Cette action est irréversible.",
+        "confirmationText": "Supprimer",
+        "denialText": "Annuler",
+        "destructive": true
+      }
+    },
+    {
+      "name": "fr: a delete says how many records",
+      "lang": "fr",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Supprimer",
+        "message": "3 enregistrements seront supprimés. Cette action est irréversible.",
+        "confirmationText": "Supprimer",
+        "denialText": "Annuler",
+        "destructive": true
+      }
+    },
+    {
+      "name": "fr: a delete of one record with no name",
+      "lang": "fr",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1
+      },
+      "expected": {
+        "header": "Supprimer",
+        "message": "L'enregistrement sélectionné sera supprimé. Cette action est irréversible.",
+        "confirmationText": "Supprimer",
+        "denialText": "Annuler",
+        "destructive": true
+      }
+    },
+    {
+      "name": "fr: a delete that knows no record",
+      "lang": "fr",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {},
+      "expected": {
+        "header": "Supprimer",
+        "message": "Cette action est irréversible.",
+        "confirmationText": "Supprimer",
+        "denialText": "Annuler",
+        "destructive": true
+      }
+    },
+    {
+      "name": "fr: an action names its one record",
+      "lang": "fr",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "S'applique à « BK-7 · Ann ».",
+        "confirmationText": "Check in",
+        "denialText": "Annuler",
+        "destructive": false
+      }
+    },
+    {
+      "name": "fr: an action says how many records",
+      "lang": "fr",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 12
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "S'applique à 12 enregistrements.",
+        "confirmationText": "Check in",
+        "denialText": "Annuler",
+        "destructive": false
+      }
+    },
+    {
+      "name": "fr: an action on one record with no name",
+      "lang": "fr",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "S'applique à l'enregistrement sélectionné.",
+        "confirmationText": "Check in",
+        "denialText": "Annuler",
+        "destructive": false
+      }
+    },
+    {
+      "name": "fr: an action that knows no record",
+      "lang": "fr",
+      "action": {
+        "id": "sendAll"
+      },
+      "asked": {
+        "label": "Send"
+      },
+      "expected": {
+        "header": "Send",
+        "message": "Voulez-vous continuer ?",
+        "confirmationText": "Send",
+        "denialText": "Annuler",
+        "destructive": false
+      }
+    },
+    {
+      "name": "fr: an action called Cancel is not answered with Cancel",
+      "lang": "fr",
+      "action": {
+        "id": "cancelIt"
+      },
+      "asked": {
+        "label": "Annuler",
+        "count": 2
+      },
+      "expected": {
+        "header": "Annuler",
+        "message": "S'applique à 2 enregistrements.",
+        "confirmationText": "Annuler",
+        "denialText": "Revenir",
+        "destructive": false
+      }
+    },
+    {
+      "name": "de: a delete names its one record",
+      "lang": "de",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Löschen",
+        "message": "„BK-7 · Ann“ wird gelöscht. Dies kann nicht rückgängig gemacht werden.",
+        "confirmationText": "Löschen",
+        "denialText": "Abbrechen",
+        "destructive": true
+      }
+    },
+    {
+      "name": "de: a delete says how many records",
+      "lang": "de",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Löschen",
+        "message": "3 Datensätze werden gelöscht. Dies kann nicht rückgängig gemacht werden.",
+        "confirmationText": "Löschen",
+        "denialText": "Abbrechen",
+        "destructive": true
+      }
+    },
+    {
+      "name": "de: a delete of one record with no name",
+      "lang": "de",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1
+      },
+      "expected": {
+        "header": "Löschen",
+        "message": "Der ausgewählte Datensatz wird gelöscht. Dies kann nicht rückgängig gemacht werden.",
+        "confirmationText": "Löschen",
+        "denialText": "Abbrechen",
+        "destructive": true
+      }
+    },
+    {
+      "name": "de: a delete that knows no record",
+      "lang": "de",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {},
+      "expected": {
+        "header": "Löschen",
+        "message": "Dies kann nicht rückgängig gemacht werden.",
+        "confirmationText": "Löschen",
+        "denialText": "Abbrechen",
+        "destructive": true
+      }
+    },
+    {
+      "name": "de: an action names its one record",
+      "lang": "de",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Dies gilt für „BK-7 · Ann“.",
+        "confirmationText": "Check in",
+        "denialText": "Abbrechen",
+        "destructive": false
+      }
+    },
+    {
+      "name": "de: an action says how many records",
+      "lang": "de",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 12
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Dies gilt für 12 Datensätze.",
+        "confirmationText": "Check in",
+        "denialText": "Abbrechen",
+        "destructive": false
+      }
+    },
+    {
+      "name": "de: an action on one record with no name",
+      "lang": "de",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Dies gilt für den ausgewählten Datensatz.",
+        "confirmationText": "Check in",
+        "denialText": "Abbrechen",
+        "destructive": false
+      }
+    },
+    {
+      "name": "de: an action that knows no record",
+      "lang": "de",
+      "action": {
+        "id": "sendAll"
+      },
+      "asked": {
+        "label": "Send"
+      },
+      "expected": {
+        "header": "Send",
+        "message": "Möchten Sie fortfahren?",
+        "confirmationText": "Send",
+        "denialText": "Abbrechen",
+        "destructive": false
+      }
+    },
+    {
+      "name": "de: an action called Cancel is not answered with Cancel",
+      "lang": "de",
+      "action": {
+        "id": "cancelIt"
+      },
+      "asked": {
+        "label": "Abbrechen",
+        "count": 2
+      },
+      "expected": {
+        "header": "Abbrechen",
+        "message": "Dies gilt für 2 Datensätze.",
+        "confirmationText": "Abbrechen",
+        "denialText": "Zurück",
+        "destructive": false
+      }
+    },
+    {
+      "name": "pt: a delete names its one record",
+      "lang": "pt",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Excluir",
+        "message": "“BK-7 · Ann” será excluído. Esta ação não pode ser desfeita.",
+        "confirmationText": "Excluir",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "pt: a delete says how many records",
+      "lang": "pt",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Excluir",
+        "message": "3 registros serão excluídos. Esta ação não pode ser desfeita.",
+        "confirmationText": "Excluir",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "pt: a delete of one record with no name",
+      "lang": "pt",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1
+      },
+      "expected": {
+        "header": "Excluir",
+        "message": "O registro selecionado será excluído. Esta ação não pode ser desfeita.",
+        "confirmationText": "Excluir",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "pt: a delete that knows no record",
+      "lang": "pt",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {},
+      "expected": {
+        "header": "Excluir",
+        "message": "Esta ação não pode ser desfeita.",
+        "confirmationText": "Excluir",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    },
+    {
+      "name": "pt: an action names its one record",
+      "lang": "pt",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Aplica-se a “BK-7 · Ann”.",
+        "confirmationText": "Check in",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "pt: an action says how many records",
+      "lang": "pt",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 12
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Aplica-se a 12 registros.",
+        "confirmationText": "Check in",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "pt: an action on one record with no name",
+      "lang": "pt",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Aplica-se ao registro selecionado.",
+        "confirmationText": "Check in",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "pt: an action that knows no record",
+      "lang": "pt",
+      "action": {
+        "id": "sendAll"
+      },
+      "asked": {
+        "label": "Send"
+      },
+      "expected": {
+        "header": "Send",
+        "message": "Deseja continuar?",
+        "confirmationText": "Send",
+        "denialText": "Cancelar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "pt: an action called Cancel is not answered with Cancel",
+      "lang": "pt",
+      "action": {
+        "id": "cancelIt"
+      },
+      "asked": {
+        "label": "Cancelar",
+        "count": 2
+      },
+      "expected": {
+        "header": "Cancelar",
+        "message": "Aplica-se a 2 registros.",
+        "confirmationText": "Cancelar",
+        "denialText": "Voltar",
+        "destructive": false
+      }
+    },
+    {
+      "name": "it: a delete names its one record",
+      "lang": "it",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Elimina",
+        "message": "«BK-7 · Ann» verrà eliminato. L'operazione non può essere annullata.",
+        "confirmationText": "Elimina",
+        "denialText": "Annulla",
+        "destructive": true
+      }
+    },
+    {
+      "name": "it: a delete says how many records",
+      "lang": "it",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Elimina",
+        "message": "3 record verranno eliminati. L'operazione non può essere annullata.",
+        "confirmationText": "Elimina",
+        "denialText": "Annulla",
+        "destructive": true
+      }
+    },
+    {
+      "name": "it: a delete of one record with no name",
+      "lang": "it",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 1
+      },
+      "expected": {
+        "header": "Elimina",
+        "message": "Il record selezionato verrà eliminato. L'operazione non può essere annullata.",
+        "confirmationText": "Elimina",
+        "denialText": "Annulla",
+        "destructive": true
+      }
+    },
+    {
+      "name": "it: a delete that knows no record",
+      "lang": "it",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {},
+      "expected": {
+        "header": "Elimina",
+        "message": "L'operazione non può essere annullata.",
+        "confirmationText": "Elimina",
+        "denialText": "Annulla",
+        "destructive": true
+      }
+    },
+    {
+      "name": "it: an action names its one record",
+      "lang": "it",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1,
+        "name": "BK-7 · Ann"
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Si applica a «BK-7 · Ann».",
+        "confirmationText": "Check in",
+        "denialText": "Annulla",
+        "destructive": false
+      }
+    },
+    {
+      "name": "it: an action says how many records",
+      "lang": "it",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 12
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Si applica a 12 record.",
+        "confirmationText": "Check in",
+        "denialText": "Annulla",
+        "destructive": false
+      }
+    },
+    {
+      "name": "it: an action on one record with no name",
+      "lang": "it",
+      "action": {
+        "id": "action-on-row-x"
+      },
+      "asked": {
+        "label": "Check in",
+        "count": 1
+      },
+      "expected": {
+        "header": "Check in",
+        "message": "Si applica al record selezionato.",
+        "confirmationText": "Check in",
+        "denialText": "Annulla",
+        "destructive": false
+      }
+    },
+    {
+      "name": "it: an action that knows no record",
+      "lang": "it",
+      "action": {
+        "id": "sendAll"
+      },
+      "asked": {
+        "label": "Send"
+      },
+      "expected": {
+        "header": "Send",
+        "message": "Vuoi continuare?",
+        "confirmationText": "Send",
+        "denialText": "Annulla",
+        "destructive": false
+      }
+    },
+    {
+      "name": "it: an action called Cancel is not answered with Cancel",
+      "lang": "it",
+      "action": {
+        "id": "cancelIt"
+      },
+      "asked": {
+        "label": "Annulla",
+        "count": 2
+      },
+      "expected": {
+        "header": "Annulla",
+        "message": "Si applica a 2 record.",
+        "confirmationText": "Annulla",
+        "denialText": "Torna indietro",
+        "destructive": false
+      }
+    },
+    {
+      "name": "the record page's title names the record",
+      "lang": "en",
+      "action": {
+        "id": "action-on-view-release"
+      },
+      "asked": {
+        "label": "Release",
+        "name": "Room 204"
+      },
+      "expected": {
+        "header": "Release",
+        "message": "This applies to “Room 204”.",
+        "confirmationText": "Release",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "the app's own label of a delete is the verb",
+      "lang": "en",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "label": "Remove",
+        "count": 2
+      },
+      "expected": {
+        "header": "Remove",
+        "message": "2 records will be deleted. This cannot be undone.",
+        "confirmationText": "Remove",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "a button painted as an error is destructive",
+      "lang": "en",
+      "action": {
+        "id": "purge"
+      },
+      "asked": {
+        "label": "Purge",
+        "color": "error"
+      },
+      "expected": {
+        "header": "Purge",
+        "message": "Do you want to continue?",
+        "confirmationText": "Purge",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "with no label the action's id is written as words",
+      "lang": "en",
+      "action": {
+        "id": "action-on-row-checkOut"
+      },
+      "asked": {
+        "count": 1,
+        "name": "Ann"
+      },
+      "expected": {
+        "header": "Check out",
+        "message": "This applies to “Ann”.",
+        "confirmationText": "Check out",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "every declared text wins",
+      "lang": "es",
+      "action": {
+        "id": "cancel",
+        "confirmationTexts": {
+          "title": "Cancel processes",
+          "message": "This stops them.",
+          "confirmationText": "Cancel them",
+          "denialText": "Keep running"
+        }
+      },
+      "asked": {
+        "label": "Cancelar",
+        "count": 2
+      },
+      "expected": {
+        "header": "Cancel processes",
+        "message": "This stops them.",
+        "confirmationText": "Cancel them",
+        "denialText": "Keep running",
+        "destructive": false
+      }
+    },
+    {
+      "name": "each declared text wins on its own, a blank one is not declared",
+      "lang": "en",
+      "action": {
+        "id": "retry",
+        "confirmationTexts": {
+          "title": "  ",
+          "message": "Retry them now?",
+          "confirmationText": "",
+          "denialText": ""
+        }
+      },
+      "asked": {
+        "label": "Retry",
+        "count": 2
+      },
+      "expected": {
+        "header": "Retry",
+        "message": "Retry them now?",
+        "confirmationText": "Retry",
+        "denialText": "Cancel",
+        "destructive": false
+      }
+    },
+    {
+      "name": "a declared confirm button equal to Cancel",
+      "lang": "en",
+      "action": {
+        "id": "x",
+        "confirmationTexts": {
+          "confirmationText": "Cancel"
+        }
+      },
+      "asked": {
+        "label": "Void"
+      },
+      "expected": {
+        "header": "Void",
+        "message": "Do you want to continue?",
+        "confirmationText": "Cancel",
+        "denialText": "Go back",
+        "destructive": false
+      }
+    },
+    {
+      "name": "a language with no catalogue is English",
+      "lang": "nl",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Delete",
+        "message": "3 records will be deleted. This cannot be undone.",
+        "confirmationText": "Delete",
+        "denialText": "Cancel",
+        "destructive": true
+      }
+    },
+    {
+      "name": "a regional language is its language",
+      "lang": "es-MX",
+      "action": {
+        "id": "delete"
+      },
+      "asked": {
+        "count": 3
+      },
+      "expected": {
+        "header": "Eliminar",
+        "message": "Se eliminarán 3 registros. No se puede deshacer.",
+        "confirmationText": "Eliminar",
+        "denialText": "Cancelar",
+        "destructive": true
+      }
+    }
+  ]
+}

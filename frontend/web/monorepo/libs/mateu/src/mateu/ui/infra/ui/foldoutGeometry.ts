@@ -220,12 +220,14 @@ export function textWidthCh(text: string): number {
 /**
  * An editable grid's per-row editor button (the `_select` column the server adds last, "Edit") is
  * frozen to the END: a row with many fields is a wide grid, and the button sat past the horizontal
- * scroll. Done here, not on the wire, so it holds whatever backend drew the grid.
+ * scroll. And it is as wide as its text: the 3rem it travels with cut "Edit" to "Edi", and longer
+ * words in other languages further. Done here, not on the wire, so it holds whatever backend drew
+ * the grid.
  */
 export function freezeRowEditorButton<T extends { metadata?: object }>(column: T): T {
-    const md = column?.metadata as { id?: string; stereotype?: string } | undefined
+    const md = column?.metadata as { id?: string; stereotype?: string; text?: string } | undefined
     if (!md || md.id !== '_select' || md.stereotype !== 'button') return column
-    return { ...column, metadata: { ...md, frozenToEnd: true } }
+    return { ...column, metadata: { ...md, frozenToEnd: true, width: `calc(${Math.ceil(textWidthCh(md.text ?? ''))}ch + 2.5rem)` } }
 }
 
 /** A vertical scroller met under the pointer: where it is and how far it can go. */

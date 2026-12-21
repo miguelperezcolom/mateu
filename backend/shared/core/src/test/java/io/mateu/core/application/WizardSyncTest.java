@@ -251,12 +251,13 @@ class WizardSyncTest {
   }
 
   @Test
-  void syncShowsAProgressBarStartingAtZeroOverAllSteps() {
+  void syncSaysWhichStepOfHowManyItIsAndCountsIt() {
     var increment = mateu.sync("/simple-wizard");
 
     var progress = single(findAllMetadata(component(increment), ProgressBarDto.class));
-    assertThat(progress.value()).isEqualTo(0.0);
+    assertThat(progress.value()).isEqualTo(1.0); // never an empty bar
     assertThat(progress.max()).isEqualTo(3); // 2 editable steps + result step
+    assertThat(progress.text()).startsWith("Step 1 of 2 · ");
   }
 
   @Test
@@ -323,7 +324,8 @@ class WizardSyncTest {
     // the edited first-step answer is preserved in the wizard's flattened state
     assertThat(secondState).containsEntry("name", "Eva");
     var progress = single(findAllMetadata(component(second), ProgressBarDto.class));
-    assertThat(progress.value()).isEqualTo(1.0);
+    assertThat(progress.value()).isEqualTo(2.0);
+    assertThat(progress.text()).startsWith("Step 2 of 2 · ");
   }
 
   @Test
@@ -370,6 +372,7 @@ class WizardSyncTest {
     assertThat(resultState).containsEntry("position", 2).containsEntry("message", "Hello Eva (42)");
     var progress = single(findAllMetadata(component(result), ProgressBarDto.class));
     assertThat(progress.value()).isEqualTo(progress.max());
+    assertThat(progress.text()).doesNotContain("Step "); // the result is none of the steps
   }
 
   @Test
@@ -412,7 +415,8 @@ class WizardSyncTest {
     assertThat(secondState).containsEntry("position", 2).containsEntry("plan", "FREE");
     var progress = single(findAllMetadata(component(second), ProgressBarDto.class));
     assertThat(progress.max()).isEqualTo(3); // account + plan + result (company excluded)
-    assertThat(progress.value()).isEqualTo(1.0);
+    assertThat(progress.value()).isEqualTo(2.0);
+    assertThat(progress.text()).startsWith("Step 2 of 2 · ");
   }
 
   @Test

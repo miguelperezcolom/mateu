@@ -1,3 +1,5 @@
+import { dismissKeyedToast, VALIDATION_TOAST } from '@application/Notifier.ts'
+
 /**
  * Announced on `window` whenever Mateu moves the browser URL (a pushState of its own, back/forward).
  *
@@ -8,5 +10,7 @@
 export const URL_CHANGED_EVENT = 'mateu-url-changed'
 
 export const announceUrlChange = () => {
+    // the user moved on: what was wrong with the form they left is no longer news
+    dismissKeyedToast(VALIDATION_TOAST)
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event(URL_CHANGED_EVENT))
 }

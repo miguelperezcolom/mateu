@@ -122,4 +122,23 @@ class GridColumnBuilderTest {
         .filteredOn(c -> !"_select".equals(((GridColumn) c).id()))
         .allMatch(c -> !((GridColumn) c).editable());
   }
+
+  @Test
+  void theEditButtonSpeaksTheUsersLanguage() throws Exception {
+    var field = PlainHost.class.getDeclaredField("lines");
+    var formField =
+        (FormField)
+            GridColumnBuilder.createCrudForField(
+                field,
+                "",
+                false,
+                new PlainHost(),
+                httpRequest().withHeader("Accept-Language", "es-ES,es;q=0.9"));
+
+    assertThat(formField.columns())
+        .map(GridColumn.class::cast)
+        .filteredOn(c -> "_select".equals(c.id()))
+        .singleElement()
+        .satisfies(c -> assertThat(c.text()).isEqualTo("Editar"));
+  }
 }

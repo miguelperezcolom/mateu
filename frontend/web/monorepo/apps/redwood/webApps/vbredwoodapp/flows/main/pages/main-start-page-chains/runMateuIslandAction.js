@@ -63,7 +63,7 @@ define([
         }
       }
       // the action's (or its button's `confirm`) question first; «No», ✕ or Esc send nothing
-      const confirmation = bridge.confirmationOf(islandContext, actionId, undefined, componentState);
+      const confirmation = bridge.confirmationOf(islandContext, actionId, undefined, componentState, parameters);
       if (confirmation) {
         $page.variables.mateuConfirm = confirmation;
         const answer = bridge.awaitConfirmation();

@@ -162,6 +162,11 @@ export function cssToRn(css: string | null | undefined, only?: ReadonlySet<strin
         if (sides) SIDES.forEach((s, i) => { style[`${prop}${s}`] = sides[i]; });
         break;
       }
+      case 'margin-top': {
+        const top = cssLength(value);
+        if (top !== null) style.marginTop = top;
+        break;
+      }
       case 'padding-block':
       case 'margin-block':
       case 'padding-inline':
@@ -244,7 +249,7 @@ export function cssToRn(css: string | null | undefined, only?: ReadonlySet<strin
 /** The looks of a box (colour, padding, border, radius) — never its size or flex. */
 export const BOX_LOOKS = new Set([
   'background', 'background-color', 'padding', 'padding-block', 'padding-inline', 'border', 'border-top',
-  'border-right', 'border-bottom', 'border-left', 'border-radius', 'opacity', 'margin', 'margin-block', 'margin-inline',
+  'border-right', 'border-bottom', 'border-left', 'border-radius', 'opacity', 'margin', 'margin-top', 'margin-block', 'margin-inline',
 ]);
 
 /** Sizes a box declares (width, height and their bounds). */

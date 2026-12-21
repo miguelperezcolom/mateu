@@ -716,6 +716,8 @@ export const RICH_ATOM_FLAGS = [
   'isAppFrame', 'isIslandBanner',
   // a Listing nested in a templated page's content (core/listing.mjs nestedListingAtomOf)
   'isNestedListing',
+  // a grid field edited in its rows (core/gridRows.mjs)
+  'isRowsInPlace',
   // a long VirtualList (JET's virtualised oj-list-view)
   'isVirtualList',
   // a layout box (isCells) holding any of the above: core/content.mjs cellsAtomOf

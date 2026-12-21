@@ -2453,6 +2453,48 @@ class WireConformanceTest {
   }
 
   /**
+   * Where a list's rows are edited when nothing is declared (RowEditing): in the grid when the row
+   * has at most five fields to fill in, all plain; in the row's own form otherwise.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/grid-field-in-place")
+  @Title("Invoice lines")
+  public static class GridFieldInPlace {
+    public List<InvoiceLine> lines = new ArrayList<>(List.of(new InvoiceLine()));
+
+    public List<InvoiceParty> parties = new ArrayList<>(List.of(new InvoiceParty()));
+
+    public enum LineKind {
+      ROOM,
+      MINIBAR
+    }
+
+    public static class InvoiceLine {
+      @Hidden public String id = "l1";
+
+      @NotEmpty public String concept = "Double room";
+
+      public LineKind kind = LineKind.ROOM;
+
+      @Min(1)
+      public int quantity = 2;
+
+      public boolean invoiced = true;
+
+      @io.mateu.uidl.annotations.ReadOnly public String total = "240";
+    }
+
+    public static class InvoiceParty {
+      @NotEmpty public String name = "Ada";
+      public String taxId = "X1";
+      public String street = "Mayor 1";
+      public String city = "Palma";
+      public String postcode = "07001";
+      public String country = "ES";
+    }
+  }
+
+  /**
    * Every option of the fluent listing (Java's fluent {@code Listing}, the ports' {@code
    * ListingComponent}) that the ports did not carry before 3.0 GA: page size and first page,
    * header/footer/pre-search components, the toolbar and group actions, the row detail path and its
@@ -3592,6 +3634,7 @@ class WireConformanceTest {
           "editable-view-edit",
           "view-toolbar-button",
           "grid-field-detail",
+          "grid-field-in-place",
           "fluent-crudl-options",
           "hero-search-filters",
           "page-no-breadcrumbs",
@@ -3784,6 +3827,7 @@ class WireConformanceTest {
             ProfileView.class,
             ProductsWithViewButton.class,
             GridFieldDetail.class,
+            GridFieldInPlace.class,
             FluentCrudlOptionsPage.class,
             SeatsCrud.class,
             HeroBooks.class,
