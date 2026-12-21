@@ -49,6 +49,10 @@ import { columnAlign, formatNumberCell } from "@infra/ui/columnAlign.ts";
 import { formatTemporalCell } from "@infra/ui/dateFormat.ts";
 import { uiLocale } from "@infra/ui/uiLocale.ts";
 import { isCellEdit, noteEditStart } from "./inlineCellCommit.ts";
+import { editorWidthRem, rowKey } from "@infra/ui/gridRows.ts";
+
+/** What each cell editor held when it got the focus (Escape puts it back). */
+const editStartValues = new WeakMap<object, unknown>()
 
 // Per-row cache of lookup labels, keyed by the row object itself so the synthetic "<col>-label"
 // keys never end up on the row that round-trips to the server (the Java row class has no such
@@ -81,14 +85,58 @@ const toNumber = (raw: any, integer = false): number | null => numericCommitValu
 // fires when the grid binds the next row's value, and used to reach the PREVIOUS row's listener —
 // and only for the row the edit started on and a value that differs from that row's own
 // (inlineCellCommit.ts).
-const renderEditableCell = (
+/** The grid a cell is drawn in, as the cell reads it (mateu-grid in a form, a listing's table). */
+type CellHost = LitElement & {
+    field?: { fieldId?: string }
+    data?: { rowErrors?: Record<string, { cells?: Record<string, Record<string, string>> }> }
+    state?: ComponentState
+    rowFocused?: (row: Record<string, unknown>) => void
+    moveDown?: (row: Record<string, unknown>, column: string) => void
+}
+/** A cell editor as the keys read it. */
+type CellEditor = HTMLElement & { value?: unknown, opened?: boolean }
+
+export const renderEditableCell = (
     item: any,
     column: GridColumn,
     container: LitElement,
     state: ComponentState,
+    options: { label?: boolean } = {},
 ) => {
-    const gridFieldId = (container as any)?.field?.fieldId
-    const startEdit = (e: Event) => noteEditStart(e.currentTarget, item)
+    const host = container as CellHost
+    const gridFieldId = host?.field?.fieldId
+    const key = rowKey(item, 0)
+    // a refused form action: the first rule of this column the row breaks (gridRows.ts)
+    const error: string | undefined = gridFieldId
+        ? host?.data?.rowErrors?.[gridFieldId]?.cells?.[key]?.[column.id]
+        : undefined
+    const startEdit = (e: Event) => {
+        noteEditStart(e.currentTarget, item)
+        if (e.type === 'focusin') {
+            editStartValues.set(e.currentTarget as object, (e.currentTarget as CellEditor).value)
+            host?.rowFocused?.(item)
+        }
+    }
+    // Enter commits and goes down the column (a new row after the last one), Escape puts back what the
+    // cell held when it got the focus — while no overlay of the editor (a combo's list, a calendar) is
+    // open, which has these keys for itself. Form grids only: a listing commits each cell as it goes.
+    const keys = (e: KeyboardEvent) => {
+        startEdit(e)
+        const editor = e.currentTarget as CellEditor
+        if (!gridFieldId || editor.opened) return
+        if (e.key === 'Enter' && !e.isComposing) {
+            e.preventDefault()
+            e.stopPropagation()
+            editor.dispatchEvent(new Event('change', { bubbles: true }))
+            host?.moveDown?.(item, column.id)
+        } else if (e.key === 'Escape' && editStartValues.has(editor)) {
+            const before = editStartValues.get(editor)
+            if (editor.value !== before) {
+                e.stopPropagation()
+                editor.value = before
+            }
+        }
+    }
     const commit = (e: Event, value: any) => {
         if (!isCellEdit(e.currentTarget, item, column.id, value)) {
             return
@@ -123,33 +171,34 @@ const renderEditableCell = (
     const s = v == null ? '' : String(v)
     // An in-cell editor has no visible label of its own: name it after its column, or a screen
     // reader announces a bare "edit text" (WCAG 4.1.2 / 1.3.1 — 12 unnamed inputs on one listing).
+    // Stacked (a row as a form, on a narrow screen) it shows its label.
     const name = column.label ?? column.id
+    const label = options.label ? name : undefined
     switch (column.editorType) {
         case 'boolean':
-            return html`<vaadin-checkbox accessible-name="${name}" ?checked=${!!v} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, !!(e.currentTarget as HTMLInputElement).checked)}></vaadin-checkbox>`
+            return html`<vaadin-checkbox accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} ?checked=${!!v} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, !!(e.currentTarget as HTMLInputElement).checked)}></vaadin-checkbox>`
         case 'integer':
-            return html`<vaadin-integer-field accessible-name="${name}" theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, toNumber(valueOf(e), true))}></vaadin-integer-field>`
+            return html`<vaadin-integer-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, toNumber(valueOf(e), true))}></vaadin-integer-field>`
         case 'number':
-            return html`<vaadin-number-field accessible-name="${name}" theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, toNumber(valueOf(e)))}></vaadin-number-field>`
+            return html`<vaadin-number-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, toNumber(valueOf(e)))}></vaadin-number-field>`
         case 'date':
-            return html`<vaadin-date-picker accessible-name="${name}" theme="small" style="width:100%;" .i18n=${datePickerI18n()} .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-date-picker>`
+            return html`<vaadin-date-picker accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .i18n=${datePickerI18n()} .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-date-picker>`
         case 'time':
-            return html`<vaadin-time-picker accessible-name="${name}" theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-time-picker>`
+            return html`<vaadin-time-picker accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-time-picker>`
         case 'datetime':
-            return html`<vaadin-date-time-picker accessible-name="${name}" theme="small" style="width:100%;" .i18n=${datePickerI18n()} .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-date-time-picker>`
+            return html`<vaadin-date-time-picker accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .i18n=${datePickerI18n()} .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-date-time-picker>`
         case 'select':
-            return html`<vaadin-combo-box accessible-name="${name}"
+            return html`<vaadin-combo-box accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''}
                 theme="small" style="width:100%;"
                 .items=${(column.editorOptions ?? []).map(o => ({ label: o.label, value: String(o.value) }))}
                 item-label-path="label" item-value-path="value"
                 .value=${s}
-                @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit}
+                @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys}
                 @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-combo-box>`
         case 'lookup': {
             // Remote search-as-you-type: the combo box's dataProvider dispatches the per-column
             // search action (search-<gridField>-<column>, handled by SearchFieldActionRunner) and
             // feeds the returned options back to the combo box.
-            const gridFieldId = (container as any)?.field?.fieldId
             const searchActionId = `search-${gridFieldId}-${column.id}`
             const dataKey = `${gridFieldId}-${column.id}`
             const opts = column.editorOptions ?? []
@@ -170,12 +219,12 @@ const renderEditableCell = (
                     composed: true,
                 }))
             }
-            return html`<vaadin-combo-box accessible-name="${name}"
+            return html`<vaadin-combo-box accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''}
                 theme="small" style="width:100%;"
                 item-label-path="label" item-id-path="value"
                 .dataProvider=${dataProvider}
                 .selectedItem=${selected}
-                @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit}
+                @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys}
                 @change=${(e: Event) => {
                     // `change` is the user's pick; selected-item-changed also fires when the grid
                     // binds another row's item into a recycled combo
@@ -186,7 +235,7 @@ const renderEditableCell = (
                 }}></vaadin-combo-box>`
         }
         default:
-            return html`<vaadin-text-field accessible-name="${name}" theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${startEdit} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-text-field>`
+            return html`<vaadin-text-field accessible-name="${name}" label="${label ?? nothing}" data-row-key="${key}" data-col="${column.id}" ?invalid=${!!error} .errorMessage=${error ?? ''} theme="small" style="width:100%;" .value=${s} @focusin=${startEdit} @pointerdown=${startEdit} @keydown=${keys} @change=${(e: Event) => commit(e, valueOf(e))}></vaadin-text-field>`
     }
 }
 
@@ -297,10 +346,10 @@ export const renderColumn = (mateuColumn: GridColumn,
                                 text-align="${columnAlign(mateuColumn.align, mateuColumn.dataType, mateuColumn.stereotype)??nothing}"
                                 ?frozen="${mateuColumn.frozen}"
                                 ?frozen-to-end="${mateuColumn.frozenToEnd}"
-                                ?auto-width="${mateuColumn.autoWidth}"
+                                ?auto-width="${mateuColumn.autoWidth && !mateuColumn.editable}"
                                 flex-grow="${mateuColumn.flexGrow??nothing}"
                                 ?resizable="${mateuColumn.resizable}"
-                                width="${mateuColumn.width??nothing}"
+                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorWidthRem(mateuColumn.editorType) + 'rem' : nothing)}"
                                 .direction="${sortDirectionOf(state, mateuColumn.id)}"
                                 data-data-type="${mateuColumn.dataType}"
                                 data-stereotype="${mateuColumn.stereotype}"
@@ -335,10 +384,10 @@ export const renderColumn = (mateuColumn: GridColumn,
                                 text-align="${columnAlign(mateuColumn.align, mateuColumn.dataType, mateuColumn.stereotype)??nothing}"
                                 ?frozen="${mateuColumn.frozen}"
                                 ?frozen-to-end="${mateuColumn.frozenToEnd}"
-                                ?auto-width="${mateuColumn.autoWidth}"
+                                ?auto-width="${mateuColumn.autoWidth && !mateuColumn.editable}"
                                 flex-grow="${mateuColumn.flexGrow??nothing}"
                                 ?resizable="${mateuColumn.resizable}"
-                                width="${mateuColumn.width??nothing}"
+                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorWidthRem(mateuColumn.editorType) + 'rem' : nothing)}"
                                 data-data-type="${mateuColumn.dataType}"
                                 data-stereotype="${mateuColumn.stereotype}"
                                 ${headerRenderer(colLabel)}
@@ -371,10 +420,10 @@ export const renderColumn = (mateuColumn: GridColumn,
                                 text-align="${columnAlign(mateuColumn.align, mateuColumn.dataType, mateuColumn.stereotype)??nothing}"
                                 ?frozen="${mateuColumn.frozen}"
                                 ?frozen-to-end="${mateuColumn.frozenToEnd}"
-                                ?auto-width="${mateuColumn.autoWidth}"
+                                ?auto-width="${mateuColumn.autoWidth && !mateuColumn.editable}"
                                 flex-grow="${mateuColumn.flexGrow??nothing}"
                                 ?resizable="${mateuColumn.resizable}"
-                                width="${mateuColumn.width??nothing}"
+                                width="${mateuColumn.width ?? (mateuColumn.editable ? editorWidthRem(mateuColumn.editorType) + 'rem' : nothing)}"
                                 data-data-type="${mateuColumn.dataType}"
                                 data-stereotype="${mateuColumn.stereotype}"
                                 .xcolumn="${mateuColumn}"

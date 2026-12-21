@@ -9,7 +9,7 @@ the row type — into the grid's detail container (``<field>-container``), which
 beside (or over) the grid. ``_show_detail`` / ``_editing`` maps in the state say, per field, whether
 the editor is open and whether it edits an existing row.
 
-An ``InlineEditing()`` grid has no editor (its cells are the editor): ``_add`` appends an empty row
+A grid edited in place (``row_editing``) has no editor (its cells are the editor): ``_add`` appends an empty row
 in place instead.
 """
 
@@ -27,8 +27,8 @@ from mateu_ui.dtos import (
     UIFragment,
     UIIncrement,
 )
-from mateu_ui.uidl import InlineEditing
 
+from .. import row_editing
 from ..mapper import ReflectionMapper
 from ..mapper.fields import LIST_FIELD_ACTION_SUFFIXES, is_list_field
 from ..naming import camel_case, humanize
@@ -70,12 +70,11 @@ class GridFieldHandlerMixin(MixinBase):
             return out
 
         if suffix == "_add":
-            if field.has(InlineEditing) or row_type is None:
+            if row_type is None or row_editing.in_place(self.mapper, field):
                 show[fid] = False
                 editing[fid] = False
                 out = new_state()
-                empty = self._row_map(row_type) if row_type is not None else {}
-                empty["_rowNumber"] = uuid.uuid4().hex
+                empty = row_editing.new_row(self._row_map(row_type) if row_type is not None else {})
                 out[fid] = _numbered(rows) + [empty]
                 return self._state_only(out, rq)
             show[fid] = True

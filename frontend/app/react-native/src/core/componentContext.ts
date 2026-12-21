@@ -2,7 +2,6 @@
 // functions: the per-action flags, action ownership and the bubbling target, the trigger plan
 // (@AutoSave, @SubscribeTo), failed validations, event payload stamping, an App shell's home
 // target and a message's toast. Pure TypeScript, tested by node's runner.
-import { confirmationOf, type ConfirmationDialogTexts } from './actionConfirmation.ts';
 import { asArray, str } from './viewWire.ts';
 
 type Json = Record<string, any>;
@@ -12,7 +11,7 @@ export interface ActionFlags {
   ids: string[];
   validationRequired: Record<string, boolean>;
   rowsSelectedRequired: Record<string, boolean>;
-  confirmation: Record<string, ConfirmationDialogTexts>;
+  confirmation: Record<string, Json>;
   /** Actions answered as a STREAM of increments (`ActionDto.sse` — a LongTask). */
   sse: Record<string, boolean>;
   bubble: Record<string, boolean>;
@@ -50,8 +49,7 @@ export function actionFlagsOf(actions: unknown): ActionFlags {
     flags.ids.push(id);
     flags.validationRequired[id] = a['validationRequired'] === true;
     flags.rowsSelectedRequired[id] = a['rowsSelectedRequired'] === true;
-    const confirmation = confirmationOf(a);
-    if (confirmation) flags.confirmation[id] = confirmation;
+    if (a['confirmationRequired'] === true) flags.confirmation[id] = a;
     if (a['sse'] === true) flags.sse[id] = true;
     flags.bubble[id] = a['bubble'] === true;
     if (a['restAction'] && typeof a['restAction'] === 'object') flags.restData[id] = a['restAction'] as Json;

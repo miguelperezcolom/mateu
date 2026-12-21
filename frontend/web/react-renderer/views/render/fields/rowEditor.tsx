@@ -5,6 +5,7 @@ import type { MateuViewController } from '@rn/core/MateuViewController'
 import { useController, ViewHost } from '@mr/render/ViewHost'
 import { GridCellValue, type GridColumn } from './grid'
 import { tx } from '@mr/i18n/texts'
+import { emptyGridText } from '@infra/ui/emptyGridText.ts'
 
 type Dict = Record<string, unknown>
 
@@ -79,7 +80,7 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
         </thead>
         <tbody>
           {rows.length === 0 && (
-            <tr><td colSpan={columns.length + 2}><Text style={{ color: 'var(--fgColor-muted)' }}>No {label.toLowerCase() || 'items'} added yet.</Text></td></tr>
+            <tr><td colSpan={columns.length + 2}><Text style={{ color: 'var(--fgColor-muted)' }}>{emptyGridText(label)}</Text></td></tr>
           )}
           {rows.map((row, i) => {
             const n = Number(row['_rowNumber'])

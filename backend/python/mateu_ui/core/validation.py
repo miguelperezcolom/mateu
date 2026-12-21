@@ -16,6 +16,7 @@ from typing import Any
 from mateu_ui.dtos import ValidationRecord
 from mateu_ui.uidl import (
     Hidden,
+    HiddenInList,
     Label,
     Max,
     Min,
@@ -153,6 +154,42 @@ def client_validations(
     return out
 
 
+def _row_cells(mapper, row_type) -> list:
+    return [
+        f for f in validated_fields(mapper, row_type) if not f.has(Hidden) and not f.has(HiddenInList)
+    ]
+
+
+def row_validations(mapper, row_type) -> list[ValidationRecord]:
+    """The constraints of a grid row edited in place (``row_editing``), one per cell the user can fill
+    in: ``field_id`` is the column, ``state`` in the condition is the row."""
+    return [
+        ValidationRecord(condition=condition, field_id=camel_case(f.name), message=mapper.T(message))
+        for f in _row_cells(mapper, row_type)
+        for condition, message in field_constraints(f, "")
+    ]
+
+
+def row_violations(mapper, f, rows) -> list[str]:
+    """"Lines 2 · Concept: Cannot be empty" for every broken cell of a grid edited in place: its rows
+    are the form's input (a row with a form of its own is checked when that form is sent)."""
+    from . import row_editing
+
+    if not isinstance(rows, (list, tuple)) or not row_editing.in_place(mapper, f):
+        return []
+    return [
+        f"{_label(f)} {i} · {_label(cell)}: {mapper.T(message)}"
+        for i, row in enumerate(rows, start=1)
+        if row is not None
+        for cell in _row_cells(mapper, type(row))
+        for message in field_violations(cell, getattr(row, cell.name, None))
+    ]
+
+
+def _label(f) -> str:
+    return f.marker(Label).value if f.has(Label) else humanize(f.name)
+
+
 def _inline_nested(f) -> bool:
     from mateu_ui.uidl import Inline
 
@@ -284,6 +321,7 @@ def _violations(mapper, cls, instance, depth: int) -> list[str]:
         label = f.marker(Label).value if f.has(Label) else humanize(f.name)
         for message in field_violations(f, getattr(instance, f.name, None)):
             out.append(f"{label}: {mapper.T(message)}")
+        out.extend(row_violations(mapper, f, getattr(instance, f.name, None)))
     return out
 
 
@@ -298,6 +336,8 @@ __all__ = [
     "describe",
     "field_constraints",
     "field_violations",
+    "row_violations",
+    "row_validations",
     "form_violations",
     "required_condition",
     "editable",

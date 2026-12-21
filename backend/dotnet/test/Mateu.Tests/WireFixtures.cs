@@ -1762,6 +1762,37 @@ public class ConformanceLineRow
     public string Notes { get; set; } = "";
 }
 
+/// <summary>Where a list's rows are edited when nothing is declared (grid-field-in-place).</summary>
+[UI("conformance/grid-field-in-place"), Title("Invoice lines")]
+public class GridFieldInPlace
+{
+    public List<InvoiceLineRow> Lines { get; set; } = [new()];
+
+    public List<InvoicePartyRow> Parties { get; set; } = [new()];
+}
+
+public enum InvoiceLineKind { ROOM, MINIBAR }
+
+public class InvoiceLineRow
+{
+    [Hidden] public string Id { get; set; } = "l1";
+    [Required] public string Concept { get; set; } = "Double room";
+    public InvoiceLineKind Kind { get; set; } = InvoiceLineKind.ROOM;
+    [Range(1, double.PositiveInfinity)] public int Quantity { get; set; } = 2;
+    public bool Invoiced { get; set; } = true;
+    [ReadOnly] public string Total { get; set; } = "240";
+}
+
+public class InvoicePartyRow
+{
+    [Required] public string Name { get; set; } = "Ada";
+    public string TaxId { get; set; } = "X1";
+    public string Street { get; set; } = "Mayor 1";
+    public string City { get; set; } = "Palma";
+    public string Postcode { get; set; } = "07001";
+    public string Country { get; set; } = "ES";
+}
+
 /// <summary>Every option of the fluent listing the port did not carry before 3.0 GA, on one
 /// listing (fluent-crudl-options).</summary>
 [UI("conformance/fluent-crudl-options"), Title("Fluent listing options")]

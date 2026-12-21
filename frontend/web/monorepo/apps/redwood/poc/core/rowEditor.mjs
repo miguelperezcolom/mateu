@@ -2,6 +2,7 @@ import { HOST_ID, collectFields } from './tree.mjs'
 import { RICH_TEXT_STEREOTYPES } from './atoms.mjs'
 import { converterOf, dateConverterOf, heldAppScope, interpolate } from './content.mjs'
 import { bulkFieldOfAction, confirmOfActionIn, selectionOf } from '../actionTree.mjs'
+import { confirmationAskedOf, confirmationTextsOf } from '../confirmation.mjs'
 import { withGridFieldSelections } from '../tables.mjs'
 import { ROW_LINES_FIELD, STATUS_BADGE, findByType, humanizeConstant, isBlank, listingOf, statusTypeOfValue, withoutDefaultSizing } from './listing.mjs'
 import { chromeText, chromeLanguage, moneyText } from '../i18n.mjs'
@@ -1122,41 +1123,41 @@ export function overlayTransportOf(reg, actionId) {
   }
 }
 
-// The generic texts of the confirmation dialog, in the interface language (the document's
-// lang, which copy.mjs sets to the browser's — like pagingLangOf): a console in Spanish doesn't
-// ask «Yes / No».
-export function confirmationDefaultsOf(lang) {
-  const l = chromeLanguage(lang)
-  return { title: chromeText('confirmTitle', null, l), message: chromeText('confirmMessage', null, l),
-    confirmText: chromeText('confirmYes', null, l), denyText: chromeText('confirmNo', null, l) }
-}
-
 /**
  * The confirmation dialog the action asks for before leaving (`confirmationRequired`), or null
- * if it asks for none. Each text falls back to the generic one on its own — as in Vaadin
- * (confirmationTexts.ts): an action that only declares the message brings the rest empty.
+ * if it asks for none. Each text falls back on its own to the framework's (confirmation.mjs), worded
+ * from what the screen knows: the action's button, the clicked or selected rows, the record's page.
  */
-export function confirmationOf(ctx, actionId, lang, state) {
+export function confirmationOf(ctx, actionId, lang, state, parameters) {
   const action = declaredActionOf(ctx, actionId)
-  const defaults = confirmationDefaultsOf(lang)
+  const tree = ctx && ctx.tree
+  // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
+  const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
+  const st = state || (ctx && ctx.state) || {}
+  const own = bulkField ? withGridFieldSelections(st) : st
+  const asked = confirmationAskedOf(action, String(actionId || ''), tree,
+    bulkField ? { crud_selected_items: selectionOf(own, bulkField) } : own, parameters)
   if (!action || !action.confirmationRequired) {
     // a BUTTON may ask its own question (`confirm`, hierarchical actions: a menu item that confirms
     // without an Action entry of its own), interpolated with the state and the selected rows
-    const st = state || (ctx && ctx.state) || {}
-    // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
-    const bulkField = ctx && ctx.tree ? bulkFieldOfAction(ctx.tree, actionId) : ''
-    const question = ctx && ctx.tree ? confirmOfActionIn(ctx.tree, actionId,
-      { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(bulkField ? withGridFieldSelections(st) : st, bulkField) }) : null
-    return question ? { ...defaults, message: question } : null
+    const question = tree ? confirmOfActionIn(tree, actionId,
+      { state: st, data: ctx.data || {}, ...heldAppScope(), selection: selectionOf(own, bulkField) }) : null
+    return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
   }
-  const texts = action.confirmationTexts || {}
-  const pick = (value, fallback) => (value != null && String(value).trim() ? String(value) : fallback)
-  return {
-    title: pick(texts.title, defaults.title),
-    message: pick(texts.message, defaults.message),
-    confirmText: pick(texts.confirmationText, defaults.confirmText),
-    denyText: pick(texts.denialText, defaults.denyText),
-  }
+  return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+}
+
+/** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */
+export function rowConfirmationOf(reg, actionId, row, question, lang) {
+  const host = reg && reg.contexts && reg.contexts[HOST_ID]
+  return confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } },
+    confirmationAskedOf(null, actionId, host && host.tree, null, { _clickedRow: row }), lang)
+}
+
+/** An app HEADER action's own question (`confirm`): `label` is a menu pick's, else its button's. */
+export function headerConfirmationOf(headerActions, actionId, label, question, lang) {
+  const asked = label ? { label } : confirmationAskedOf(null, String(actionId || ''), headerActions, null)
+  return confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang)
 }
 
 // The pending answer of the confirmation dialog: the chain that launches the action awaits the

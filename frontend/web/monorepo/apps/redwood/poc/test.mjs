@@ -68,7 +68,7 @@ import {
   listActionOf, listActionRequestOf, rowEditorOf, rowValueChangeActionOf, rowFieldsOf, rowNestedEditOf, rowNestedOpOf, rowStateOf, validateRow, pendingLookupsOf, lookupRequestOf,
   isModalRowEditor, fieldListOf, formSectionsOf, secondaryActionOf, interpolate, ROW_VALIDATING_VERBS,
   wizardStepViewOf, isRichAtom, validationOf, formErrorsOf, formRefusalOf, selectPlaceholder,
-  backToolbarButton, pageToolbarOf, declaredActionOf, actionTransportOf, overlayTransportOf, confirmationOf, confirmationDefaultsOf,
+  backToolbarButton, pageToolbarOf, declaredActionOf, actionTransportOf, overlayTransportOf, confirmationOf,
   awaitConfirmation, answerConfirmation, queryFiltersOf, formLookupsOf, markLookupsLoaded, filtersOf, LOOKUP_LOADED,
   searchableIdsOf, searchableChipsOf, searchPickerOf, pickerSearchStateOf, withContextState, withSearchableIds,
   IDS_PARAM, idsChipLabelOf, splitListingQuery, listingQueryOf, listingUrlOf,
@@ -3665,6 +3665,7 @@ test('rowedit: la lista modal es EDITABLE — "+" debajo, Editar/Quitar por fila
   assert.equal(grid.addActionId, 'rooms_add')
   assert.ok(!grid.columns.some((c) => c.field === '_select'), 'la columna-botón del wire no se pinta como columna de datos')
   assert.equal(grid.columns[grid.columns.length - 1].template, 'cellListRowActions')
+  assert.equal(grid.columns[grid.columns.length - 1].frozenEdge, 'end', 'the row actions stay on screen on a phone')
   // the list is not a text field of the generic form (an input "Rooms" used to come out under the table)
   assert.ok(!fieldListOf(host.tree, host.state).some((f) => f.fieldId === 'rooms'))
   // a just-added room (no line or total: the server sets them) says «—» in those
@@ -4553,9 +4554,9 @@ test('confirmación: «Activate» pide confirmar con sus textos; los que no decl
   const activate = confirmationOf(host, 'activate')
   assert.equal(activate.title, 'Activate this integration?')
   assert.match(activate.message, /Real-time traffic/)
-  // the action does not declare the buttons: they fall back, each on its own, to the generic ones
-  assert.equal(activate.confirmText, 'Yes')
-  assert.equal(activate.denyText, 'No')
+  // the action does not declare the buttons: each falls back on its own, to the action's verb and Cancel
+  assert.equal(activate.confirmText, 'Activate')
+  assert.equal(activate.denyText, 'Cancel')
   // and it goes to the view, which is the one declaring it
   const routed = actionTransportOf({ ...host, outbound: { serverSideType: 'Crud' } }, 'activate')
   assert.equal(routed.outbound.serverSideType, 'io.mateu.ecdemo1.integrations.ui.pages.IntegrationViewModel')
@@ -4563,23 +4564,19 @@ test('confirmación: «Activate» pide confirmar con sus textos; los que no decl
   assert.equal(confirmationOf(host, 'edit'), null)
   // a wildcard does not hide the exact one, and the exact one with its own texts wins
   const ctx = { tree: { type: 'ServerSide', actions: [{ id: 'action-on-row-*' }, { id: 'action-on-row-seed', confirmationRequired: true, confirmationTexts: { title: 'T', message: 'M', confirmationText: 'Crear', denialText: 'Cancelar' } }] } }
-  assert.deepEqual(confirmationOf(ctx, 'action-on-row-seed'), { title: 'T', message: 'M', confirmText: 'Crear', denyText: 'Cancelar' })
+  assert.deepEqual(confirmationOf(ctx, 'action-on-row-seed'), { title: 'T', message: 'M', confirmText: 'Crear', denyText: 'Cancelar', destructive: false })
   assert.equal(declaredActionOf(ctx, 'action-on-row-other').id, 'action-on-row-*')
   assert.equal(confirmationOf(ctx, 'action-on-row-other'), null)
 })
 
-test('confirmación: los textos genéricos van en el idioma de la interfaz (Sí / No en español)', () => {
+test('confirmación: lo que no declara va en el idioma de la interfaz', () => {
   const host = reduceContexts(empty(), fx('crud-view-integration')).contexts[HOST_ID]
   const es = confirmationOf(host, 'activate', 'es-ES')
-  assert.equal(es.confirmText, 'Sí')
-  assert.equal(es.denyText, 'No')
+  assert.equal(es.denyText, 'Cancelar')
   // what the action declares still wins
   assert.equal(es.title, 'Activate this integration?')
-  assert.deepEqual(confirmationDefaultsOf('es'), { title: 'Un momento, por favor', message: '¿Estás seguro?', confirmText: 'Sí', denyText: 'No' })
-  assert.equal(confirmationDefaultsOf('de-DE').confirmText, 'Ja')
   // a language without translation falls back to English
-  assert.equal(confirmationDefaultsOf('ja-JP').confirmText, 'Yes')
-  assert.equal(confirmationOf(host, 'activate', 'en-GB').confirmText, 'Yes')
+  assert.equal(confirmationOf(host, 'activate', 'ja-JP').denyText, 'Cancel')
 })
 
 atest('confirmación: la chain espera la respuesta; abrir otra da la anterior por denegada', async () => {

@@ -155,7 +155,9 @@ Action.builder()
         .build()
 ```
 
-`ConfirmationTexts(title, message, confirmLabel, denyLabel)` customizes the dialog. Omitting it uses default texts.
+`ConfirmationTexts(title, message, confirmLabel, denyLabel)` customizes the dialog. A text you leave out is worded
+by Mateu: the action's own label as title and confirm button, the record it applies to (or how many) as
+message, and *Cancel*. See [Bulk actions](/ux-patterns/bulk-actions/#what-an-undeclared-confirmation-says).
 
 ---
 

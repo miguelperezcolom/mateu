@@ -38,6 +38,11 @@ The call-to-action dispatches the standard action mechanism — same contract as
 On the Redwood renderer the block is Spectra's `oj-sp-empty-state` and the call to action is the
 component's own primary action (Spectra draws it as a small outlined button under the texts).
 
+A listing tells an **empty store** from a **search with no hits**. With a search text or a filter set
+and no rows, it says «Nothing matches your search or filters.» and offers **Clear search and filters**,
+which drops every condition and searches again; with none set it keeps its empty text. Your own
+`emptyStateMessage` wins in both cases, and the way to clear stays.
+
 ## Skeletons
 
 `Skeleton` renders a shimmering placeholder that mimics the shape of the loading content. Variants: `text` (lines), `card` (a tile), `grid` (table rows), `form` (label + field pairs); `count` repeats the shape.

@@ -42,7 +42,8 @@ define([
       }
       // its own question (`confirm`) before anything leaves; «No», ✕ or Esc send nothing
       if (confirm) {
-        context.$page.variables.mateuConfirm = { ...bridge.confirmationDefaultsOf(), message: confirm };
+        context.$page.variables.mateuConfirm = bridge.rowConfirmationOf(context.$application.variables.mateuRegistry,
+          'action-on-row-' + methodName, rows.find((r) => String(r._rowNumber) === String(rowKey)), confirm);
         const answer = bridge.awaitConfirmation();
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) return;
