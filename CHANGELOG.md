@@ -93,7 +93,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   arrow keys.
 - **Markdown code blocks and tables use the whole width of what holds them** (every web renderer but
   Redwood, which already did). The 72 characters a line of text stops at also stopped them, so a table
-  or a code block scrolled inside a card with room to spare. Only the text keeps that reading width; a
+  or a code block scrolled inside a card with room to spare. Only the text keeps that reading width (a line
+  that is only code, such as a file's path, does not); a
   component that declares its own `max-width` still sets it for everything. They scroll only when they
   do not fit. On Vaadin, Aura and Redwood a long path or address in the text breaks into the next line
   instead of being cut at the edge of a phone.
