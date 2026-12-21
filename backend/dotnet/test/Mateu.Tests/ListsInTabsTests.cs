@@ -43,7 +43,7 @@ public sealed class ListsInTabsTests
         return guest.Id;
     }
 
-    /// <summary>Whose rows: the booking its page fixes, or everybody's.</summary>
+    /// <summary>Whose rows: the booking its page fixes, or none when it has its own route.</summary>
     public abstract class OfBooking : Crud<Guest>
     {
         public string? BookingId { get; set; }

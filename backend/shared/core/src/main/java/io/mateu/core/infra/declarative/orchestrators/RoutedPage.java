@@ -42,8 +42,8 @@ public final class RoutedPage {
   /**
    * What the host page fixes of the crud embedded in it (a {@code @Subresource}'s context: {@code
    * {bookingId: 7}}), in the state of the crud's own pages. The page's model has no such field, so
-   * its Create reached a crud that no longer knew whose rows it lists, and Cancel went back to
-   * everybody's.
+   * its Create reached a crud that no longer knew which record it belongs to, and Cancel lost the
+   * page's scope.
    */
   public static final String SCOPE_KEY = "_pageScope";
 

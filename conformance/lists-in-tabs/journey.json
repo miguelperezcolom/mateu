@@ -2,7 +2,7 @@
   "about": "A list in a tab moves INSIDE its tab. The four servers build the page below and walk these steps with a small client that sends what a browser sends and accepts either way of answering: the next page of the crud, or the inner route the tab loads next (`_route`, state only). What must be the same is what the user gets.",
   "page": "/conformance/lists-in-tabs/bookings/7",
   "lists": {
-    "guests": "a crud with a route of its own (a menu entry shows everybody's)",
+    "guests": "a crud with a route of its own (a menu entry of its own, with no page scope)",
     "notes": "a crud with no route, known only by the page",
     "calls": "a listing that declares what it can do (navigable, editable, creatable), with no route"
   },

@@ -90,7 +90,7 @@ class ListsInTabsJourneyTest {
     return guest.id;
   }
 
-  /** Whose rows: the booking its page fixes, or everybody's. */
+  /** Whose rows: the booking its page fixes, or none when it has its own route. */
   public abstract static class OfBooking extends AutoCrud<Guest> {
     String bookingId;
 

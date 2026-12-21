@@ -8,7 +8,7 @@ the server and its page answered in place, as an embedded EditableView does with
 
 What the page needs for the NEXT request travels in its state: that it is embedded, where inside the
 crud it is, and what the host fixes (its scope: ``{bookingId: 7}``) — the forms have no such field, so
-without it Create would not know whose rows it adds to and Cancel would go back to everybody's
+without it Create would not know which record its rows belong to and Cancel would lose the page's scope
 (Java's ``RoutedPage`` + ``CrudNavigationAdjuster``).
 """
 

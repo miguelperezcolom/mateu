@@ -49,7 +49,7 @@ def _save(booking, guest):
 
 
 class OfBooking(Crud[Guest]):
-    """Whose rows: the booking its page fixes, or everybody's."""
+    """Whose rows: the booking its page fixes, or none when it has its own route."""
 
     booking_id: str | None = None
 

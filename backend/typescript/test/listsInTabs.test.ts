@@ -27,7 +27,7 @@ const keep = (booking: string | null, g: Guest): string => {
   return g.id;
 };
 
-/** Whose rows: the booking its page fixes, or everybody's. */
+/** Whose rows: the booking its page fixes, or none when it has its own route. */
 class OfBooking extends Crud(Guest) {
   bookingId: string | null = null;
   fetch(): Guest[] {
