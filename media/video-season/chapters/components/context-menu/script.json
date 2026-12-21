@@ -1,0 +1,249 @@
+{
+  "chapter": "C88",
+  "family": "components",
+  "slug": "context-menu",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/menus",
+  "title": {
+    "en": "Context menu"
+  },
+  "youtube": {
+    "title": "Mateu components · Context menu (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ContextMenu in Mateu wraps any component and gives it a menu, with the right button or with a click.\n\nFilmed on the Mateu Explorer (entry \"MenuBar, ContextMenu & Directory\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nActions: https://mateu.io/java-ui-definition/actions/\nTry it: the Mateu Explorer, Components → Actions & navigation → MenuBar, ContextMenu & Directory (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/menus, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Context menu: in YAML"
+    },
+    {
+      "at": "card",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Context menu.",
+          "What you can do with something, right where it is."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/menus/menus.yaml",
+        "from": 21,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                26,
+                29
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                23,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                22,
+                22
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 505
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 625
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A painting with a menu, in the Explorer's YAML.",
+          "What's wrapped is any component. Here, a card.",
+          "And the menu, with its options.",
+          "It opens with the right button. This line makes the left one work too."
+        ]
+      }
+    },
+    {
+      "id": "card",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "card.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the card looks like any other.",
+          "Press it, and the menu opens under the mouse."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/menus/CollectionMenus.java",
+        "from": 35,
+        "to": 39
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                38,
+                38
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 330
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 450
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the same pieces.",
+          "And this time, what's wrapped is just a text."
+        ]
+      }
+    },
+    {
+      "id": "go",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "go.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Choose an option, and it takes you there."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same menus are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Context menu: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Context menu: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

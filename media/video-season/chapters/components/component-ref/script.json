@@ -1,0 +1,283 @@
+{
+  "chapter": "C110",
+  "family": "components",
+  "slug": "component-ref",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/partial",
+  "title": {
+    "en": "Component reference"
+  },
+  "youtube": {
+    "title": "Mateu components · Component reference (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ComponentRef in Mateu calls one of your own components by its name. You declare it once, in a catalogue, and every page uses it, from YAML or from Java.\n\nFilmed on the Mateu Explorer (entry \"Partial & ComponentRef (reuse by name)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Composition & plumbing → Partial & ComponentRef (reuse by name) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/partial, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Component reference: the catalogue"
+    },
+    {
+      "at": "usecode",
+      "en": "By its name"
+    },
+    {
+      "at": "prices",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "From Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Component reference.",
+          "Your own components, called by their name."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/partial/BusinessComponents.java",
+        "from": 20,
+        "to": 30
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                23,
+                23
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                24,
+                30
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 646
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 766
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The ticket prices of a museum, in Java. This is a catalogue of your own components.",
+          "Each one has a name.",
+          "And what it's made of."
+        ]
+      }
+    },
+    {
+      "id": "usecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/partial/reuse.yaml",
+        "from": 13,
+        "to": 13
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                13,
+                13
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 160
+        },
+        "pills": [
+          {
+            "key": "usecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 280
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And in a page, you only say the name."
+        ]
+      }
+    },
+    {
+      "id": "prices",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "prices.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the prices are there. The page doesn't know how they're made."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/partial/MuseumInfo.java",
+        "from": 19,
+        "to": 22
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                22,
+                22
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "From Java, the same name.",
+          "When a price changes, you change it in one place."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And here it is, next to the opening hours."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same pieces are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Component reference: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Component reference: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

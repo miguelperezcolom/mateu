@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Chat**",
+  "open.sub": "your agent · on your page",
+  "code.pill": "`type: Chat` · `sseUrl`",
+  "agentcode.pill": "`POST` → server-sent events",
+  "ask.pill": "`sseUrl: /explorer-api/docent`",
+  "bookcode.pill": "`MessageList` · `MessageInput`",
+  "book.pill": "`post()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Chat · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ai",
+  "close.explorer": "Explorer · Interactive widgets → Chat, MessageList & MessageInput",
+  "thumb.title": "**Chat**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

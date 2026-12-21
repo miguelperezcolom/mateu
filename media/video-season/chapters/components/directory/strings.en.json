@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Directory**",
+  "open.sub": "all the places to go · in sections",
+  "code.pill": "`type: Directory` · `menu`",
+  "links.pill": "`Menu` → a section · `RouteLink` → a link",
+  "javacode.pill": "`Directory.builder()`",
+  "go.pill": "`route: /components/visualisation/gantt`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Directory · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/directory",
+  "close.explorer": "Explorer · MenuBar, ContextMenu & Directory",
+  "thumb.title": "**Directory**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

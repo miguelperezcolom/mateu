@@ -1,0 +1,297 @@
+{
+  "chapter": "C85",
+  "family": "components",
+  "slug": "button",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/button",
+  "title": {
+    "en": "Button"
+  },
+  "youtube": {
+    "title": "Mateu components · Button (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Button in Mateu has a style, a colour, a size and icons, and it does something: it goes to a page, runs a method, or carries its own code in Java.\n\nFilmed on the Mateu Explorer (entry \"Button, ButtonGroup & split buttons\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nButton: https://mateu.io/java-ui-definition/components/button/\nTry it: the Mateu Explorer, Components → Actions & navigation → Button, ButtonGroup & split buttons (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/button, light colour scheme. The Java buttons only return a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Button: in YAML"
+    },
+    {
+      "at": "styles",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "A button with its code"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Button.",
+          "What it looks like, and what it does."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/button/buttons.yaml",
+        "from": 7,
+        "to": 10
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                7,
+                9
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                10,
+                10
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Four buttons, in the Explorer's YAML.",
+          "The style says how important it is: primary, secondary or tertiary.",
+          "And one of them can't be pressed."
+        ]
+      }
+    },
+    {
+      "id": "morecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/button/buttons.yaml",
+        "from": 14,
+        "to": 24
+      },
+      "spec": {
+        "fontSize": 26,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                14,
+                17
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                21,
+                24
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 575
+        },
+        "pills": [
+          {
+            "key": "morecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 695
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "There's more to choose.",
+          "A colour, for good news or for danger.",
+          "And a size, and an icon on each side."
+        ]
+      }
+    },
+    {
+      "id": "styles",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "styles.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, you see at once which one matters most.",
+          "The colours say what to expect.",
+          "And the icons go with the text."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/button/FluentButtons.java",
+        "from": 29,
+        "to": 33
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                32,
+                32
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 330
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 450
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, a button carries its own code.",
+          "Whatever it returns is the answer. Here, a message."
+        ]
+      }
+    },
+    {
+      "id": "press",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "press.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press one, and the server says hello.",
+          "Press another, and this time it's an error."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same buttons are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Button: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Button: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

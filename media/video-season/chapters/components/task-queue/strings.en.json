@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Task queue**",
+  "open.sub": "what is next · and the one you are on",
+  "code.pill": "`type: TaskQueue` · `groups`",
+  "queue.pill": "`title` · `caption` · `badges`",
+  "javacode.pill": "`_item`",
+  "pick.pill": "`pick()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Task queue · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/task-queue",
+  "close.explorer": "Explorer · Components → Listings & data → TaskQueue",
+  "thumb.title": "**Task queue**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

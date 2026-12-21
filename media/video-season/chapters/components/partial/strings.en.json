@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Partial**",
+  "open.sub": "write it once · put it where you need it",
+  "code.pill": "opening-hours.yaml",
+  "usecode.pill": "`type: Partial` · `ref`",
+  "twice.pill": "`ref: …/opening-hours.yaml`",
+  "javacode.pill": "`new Partial(\"…\")`",
+  "java.pill": "`new Partial(\"…\")`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Partial · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/define/yaml/partials",
+  "close.explorer": "Explorer · Partial & ComponentRef (reuse by name)",
+  "thumb.title": "**Partial**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

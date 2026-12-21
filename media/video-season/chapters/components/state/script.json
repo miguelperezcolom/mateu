@@ -1,0 +1,308 @@
+{
+  "chapter": "C118",
+  "family": "components",
+  "slug": "state",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/state",
+  "title": {
+    "en": "State"
+  },
+  "youtube": {
+    "title": "Mateu components · State (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "In Mateu a method can return the values a page remembers: State and Data for one component, AppState and AppData for the whole app. The texts read them with ${…}.\n\nFilmed on the Mateu Explorer (entry \"State, Data, AppState & AppData\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nState and triggers: https://mateu.io/concepts/state-and-triggers/\nTry it: the Mateu Explorer, Components → Composition & plumbing → State, Data, AppState & AppData (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/state, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "State: in Java"
+    },
+    {
+      "at": "mine",
+      "en": "On the page"
+    },
+    {
+      "at": "appcode",
+      "en": "For the whole app"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "State.",
+          "What a page remembers, and who can read it."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/state/StateAndData.java",
+        "from": 38,
+        "to": 42
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                39,
+                40
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                41,
+                42
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 355
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 475
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Four lines of text, in Java. Each one reads a value.",
+          "The first two belong to this component.",
+          "And the others, to the whole app."
+        ]
+      }
+    },
+    {
+      "id": "statecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/state/StateAndData.java",
+        "from": 61,
+        "to": 68
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                61,
+                64
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                66,
+                68
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        },
+        "pills": [
+          {
+            "key": "statecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 620
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A method can return those values.",
+          "State is what changes: it comes back to the server with every action.",
+          "Data is only for reading."
+        ]
+      }
+    },
+    {
+      "id": "mine",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "mine.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, there are no visitors yet.",
+          "Return the state, and there's one.",
+          "Return the data, and you see when."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "appcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/state/StateAndData.java",
+        "from": 70,
+        "to": 76
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                70,
+                72
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                74,
+                76
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "appcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And for the whole app, the same two.",
+          "App state goes with every request, like the language.",
+          "App data is there for any page to read."
+        ]
+      }
+    },
+    {
+      "id": "app",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "app.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The language, for everyone.",
+          "And the museum we're in."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same pages are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "State: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "State: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

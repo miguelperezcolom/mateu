@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Drop zone**",
+  "open.sub": "drag it · leave it where it goes",
+  "code.pill": "`dragType(\"artwork\")`",
+  "zonecode.pill": "`accept(\"artwork\")`",
+  "one.pill": "`pack()` → runs on the server",
+  "methodcode.pill": "`_draggedIds`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Drop zone · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/drag-to-a-destination",
+  "close.explorer": "Explorer · DropZone (drag rows to a destination)",
+  "thumb.title": "**Drop zone**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

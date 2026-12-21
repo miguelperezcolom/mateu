@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Menu bar**",
+  "open.sub": "a row of menus, inside a page",
+  "code.pill": "`type: MenuBar` · `options`",
+  "bar.pill": "`Menu` · `RouteLink` · `MenuSeparator`",
+  "javacode.pill": "`MenuBar.builder()`",
+  "go.pill": "`route: /components/visualisation/calendar`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Menu bar · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/records/menu-bar",
+  "close.explorer": "Explorer · MenuBar, ContextMenu & Directory",
+  "thumb.title": "**Menu bar**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

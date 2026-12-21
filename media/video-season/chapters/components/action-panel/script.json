@@ -1,0 +1,253 @@
+{
+  "chapter": "C89",
+  "family": "components",
+  "slug": "action-panel",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/action-panel",
+  "title": {
+    "en": "Action panel"
+  },
+  "youtube": {
+    "title": "Mateu components · Action panel (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ActionPanel in Mateu puts dozens of actions behind one button: in groups, with how many things are waiting in each, and the ones with something to do first.\n\nFilmed on the Mateu Explorer (entry \"ActionPanel ('I want to…')\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAction panel: https://mateu.io/ux-patterns/action-panel/\nTry it: the Mateu Explorer, Components → Actions & navigation → ActionPanel (\"I want to…\") (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/action-panel, light colour scheme. The actions only return a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Action panel: in Java"
+    },
+    {
+      "at": "open",
+      "en": "On the page"
+    },
+    {
+      "at": "run",
+      "en": "An action that runs"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Action panel.",
+          "Everything you can do, behind one button."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/actionpanel/ArtworkActions.java",
+        "from": 22,
+        "to": 35
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                23,
+                24
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                29,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 724
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 844
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A panel of actions, in Java.",
+          "The button has its words, and a shortcut for the keyboard.",
+          "Behind it, the actions go in groups."
+        ]
+      }
+    },
+    {
+      "id": "itemcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/actionpanel/ArtworkActions.java",
+        "from": 47,
+        "to": 53
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                49,
+                50
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                51,
+                52
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "itemcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Each action is like a button.",
+          "It names the method to run, with its own parameters.",
+          "And it can say how many things are waiting there."
+        ]
+      }
+    },
+    {
+      "id": "open",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "open.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, press it, and there they all are.",
+          "The ones with something to do come first, in bold.",
+          "And you can hide the ones that are empty."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "run",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "run.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Choose one,",
+          "and the server gets the method and its parameters."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same panels are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Action panel: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Action panel: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

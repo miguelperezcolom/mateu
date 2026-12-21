@@ -198,6 +198,51 @@ Found while filming (open, not in these videos):
 15. **`Stat` paints a fall in red even when it is good news** (*Cancellations*, −5, in the Explorer). The next release gives
     `MetricCard` a `lowerIsBetter`; `Stat` has none.
 
+## Batch 6 — scripts only, to be filmed on Mateu 3.3.0 (2026-12-21)
+
+All 62 videos are filmed again, in one go, once 3.3.0 is on Maven Central. Until then these scripts are written and
+dry-run (every locator resolves, every press does what the narration says) against the Explorer with the fixes of
+3.3.0, **with no final render**. Not uploaded.
+
+Fixed in 3.3.0 and now scripted: C050 `popover`, C054 `cookie-consent`, C066 `progress-bar`.
+
+C033 `markdown` · C068 `task-progress` · C069 `checklist` · C070 `status-list` · C071 `ledger` · C072 `process-monitor` ·
+C073 `chart` · C074 `trend-chart` · C075 `funnel` · C076 `heatmap` · C077 `gantt` · C078 `calendar` · C079 `map` ·
+C080 `org-chart` · C081 `bpmn` · C082 `kanban` · C083 `planning-board` · C084 `matrix-grid` · C085 `button` ·
+C086 `button-group` · C087 `menu-bar` · C088 `context-menu` · C089 `action-panel` · C090 `directory` · C092 `dialog` ·
+C093 `confirm-dialog` · C094 `drawer` · C098 `tree-grid` · C100 `task-queue` · C101 `resource-grid` · C102 `drop-zone` ·
+C103 `record-merge` · C104 `add-on-picker` · C105 `payment-picker` · C106 `chat` · C107 `form-editor` · C108 `workflow` ·
+C109 `partial` · C110 `component-ref` · C112 `element` · C113 `embedded-view` · C114 `micro-frontend` ·
+C115 `content-slot` · C116 `future-component` · C118 `state`
+
+Not scripted yet: C095 `notification` and C099 `virtual-list` (findings 22 and 21), C111 `custom-component` (nothing to
+show without a renderer registered in the front end; the Explorer registers none). Still on hold: C031, C046, C091,
+C097, C117, and C119 `live-component` (3.3). C079 `map` needs the internet for its tiles. The chat's agent is a small
+endpoint of the Explorer that knows three paintings; the videos say so. Buttons, actions and picks only return a
+message or keep the change in the view's state.
+
+Found while scripting (open, not in these videos). Not regressions: 17 and 20–25 behave the same on the released 3.2.0; 16, 18 and 19 were not compared.
+
+16. **`ProcessMonitor` says "1 warnings",** and its words *warnings* / *errors* are fixed English
+    (`libs/mateu/.../mateu-process-monitor.ts`, lines 76–77).
+17. **Vaadin: a Java `Chart` with only a height, inside a `VerticalLayout`, is 300 px wide** (charts page, Java panel).
+18. **`Gantt`: a task with progress 0 does not show its colour,** and a month that only shows a sliver reads "S".
+19. **SLDS: the timeline's line crosses the events' titles; UI5: a clickable timeline event shows its title twice.**
+20. **Selecting a row in the DropZone page's listing freezes the tab** (`/components/listings-and-data/drop-zone`): the
+    selection re-renders `mateu-table`, whose `updated()` clears the grid's cache, which fires the selection again — an
+    endless loop (`apps/vaadin/src/grid/mateu-table.ts`, `updated` and `@selected-items-changed`). Dragging one row
+    works; dragging several checked rows can't be filmed.
+21. **Vaadin: in a `VirtualList` row, a `HorizontalLayout` stacks its texts and stretches its badge to the full width**
+    (`/components/listings-and-data/virtual-list`).
+22. **`Notification` returned from an action replaces the panel that holds the button** (the response is a fragment
+    `Replace` on the button's container with `ClientSide` `Notification`): the toast shows, the buttons are gone.
+23. **`Dialog`'s `draggable`, `resizable`, `top` and `left` do nothing on the web** (`libs/mateu/.../mateu-dialog.ts`
+    never reads them), though the Explorer's text and the dialog itself say "drag me by the header".
+24. **Opening a dialog while a modeless one is open replaces it, and then the new dialog's `Close` does nothing**
+    (`/components/overlays/dialog`: *Open a modeless…*, then *Open a dialog*, then *Close*).
+25. **An `EmbeddedView` of a reflected form shows the host page's breadcrumb inside the island after one of its actions**
+    (*Arrive* on `/components/composition/embedded-view`).
+
 ## Existing videos (33 published Mateu videos)
 
 The 16 "Mateu in N minutes" episodes, the 17 deep dives and the framework clips

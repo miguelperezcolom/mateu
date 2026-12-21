@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Micro frontend**",
+  "open.sub": "a page of another app · inside yours",
+  "code.pill": "`type: MicroFrontend` · `route`",
+  "pagecode.pill": "exhibition-page.yaml",
+  "compact.pill": "`chrome: COMPACT`",
+  "javacode.pill": "`chrome(EmbeddedChrome.PAGE)`",
+  "chromes.pill": "`PAGE` · `NONE`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Micro frontend · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/micro-frontend",
+  "close.explorer": "Explorer · MicroFrontend",
+  "thumb.title": "**Micro frontend**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

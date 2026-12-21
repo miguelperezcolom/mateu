@@ -1,0 +1,305 @@
+{
+  "chapter": "C86",
+  "family": "components",
+  "slug": "button-group",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/button",
+  "title": {
+    "en": "Button group"
+  },
+  "youtube": {
+    "title": "Mateu components · Button group (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ButtonGroup in Mateu puts several buttons in the place of one: a menu that opens, or a main button with the rest behind its arrow.\n\nFilmed on the Mateu Explorer (entry \"Button, ButtonGroup & split buttons\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nButton group: https://mateu.io/java-ui-definition/components/button-group/\nTry it: the Mateu Explorer, Components → Actions & navigation → Button, ButtonGroup & split buttons (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/button, light colour scheme. The Java buttons only return a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Button group: in YAML"
+    },
+    {
+      "at": "groups",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Button group.",
+          "Several buttons, in the place of one."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/button/button-groups.yaml",
+        "from": 14,
+        "to": 20
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                15,
+                16
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                18,
+                20
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three ways to export, in the Explorer's YAML.",
+          "The group has a label, and an icon if you want one.",
+          "And inside, the buttons."
+        ]
+      }
+    },
+    {
+      "id": "splitcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/button/button-groups.yaml",
+        "from": 9,
+        "to": 13
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                10,
+                10
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                12,
+                13
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "splitcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The other kind has a main button.",
+          "Primary is what people do most of the time.",
+          "The rest stays behind the arrow."
+        ]
+      }
+    },
+    {
+      "id": "groups",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "groups.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, save is one click, and the arrow has the others.",
+          "Export is only a menu."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/button/FluentButtonGroups.java",
+        "from": 36,
+        "to": 44
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                36,
+                36
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                37,
+                42
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 549
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 669
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, split builds the one with a main button.",
+          "And each button carries its own code."
+        ]
+      }
+    },
+    {
+      "id": "press",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "press.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Open the rest,",
+          "choose one, and the server does that."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same groups are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Button group: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Button group: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

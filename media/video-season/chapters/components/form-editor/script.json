@@ -1,0 +1,194 @@
+{
+  "chapter": "C107",
+  "family": "components",
+  "slug": "form-editor",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/form-editor",
+  "title": {
+    "en": "Form editor"
+  },
+  "youtube": {
+    "title": "Mateu components · Form editor (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "FormEditor in Mateu is an editor you can put in your own app: your users add, move and set up the fields of a form, and get it back as data.\n\nFilmed on the Mateu Explorer (entry \"FormEditor & Workflow (visual editors)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Interactive widgets → FormEditor & Workflow (visual editors) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/form-editor, light colour scheme. The edits stay in the browser.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Form editor: in YAML"
+    },
+    {
+      "at": "fields",
+      "en": "On the page"
+    },
+    {
+      "at": "add",
+      "en": "A new field"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Form editor.",
+          "Let your users design the form."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/form-editor/editors.yaml",
+        "from": 6,
+        "to": 14
+      },
+      "spec": {
+        "fontSize": 28,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                8,
+                8
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                10,
+                14
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 520
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 640
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "What it opens is a form, written as data.",
+          "Its name, and what it's for.",
+          "And its fields, with the type of each one."
+        ]
+      }
+    },
+    {
+      "id": "fields",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "fields.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, each field is a row, with its type.",
+          "Press one, and you see all it can have."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "add",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "add.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Add a field, give it a name, and it's in the form."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same editors are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Form editor: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Form editor: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

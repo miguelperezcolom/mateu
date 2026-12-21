@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Drawer**",
+  "open.sub": "the detail, from the side · without leaving the page",
+  "code.pill": "`public Drawer openDetails()`",
+  "details.pill": "`size(DrawerSize.m)` · `maximizable`",
+  "morecode.pill": "`position(DrawerPosition.bottom)`",
+  "bottom.pill": "`position` · `collapsible`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Drawer · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/drawer",
+  "close.explorer": "Explorer · Components → Overlays → Drawer",
+  "thumb.title": "**Drawer**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

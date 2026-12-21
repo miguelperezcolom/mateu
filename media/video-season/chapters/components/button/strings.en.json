@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Button**",
+  "open.sub": "a style, a colour, a size · and what it does",
+  "code.pill": "`buttonStyle`",
+  "morecode.pill": "`color` · `size` · `iconOnLeft`",
+  "styles.pill": "`buttonStyle` · `color` · `size`",
+  "javacode.pill": "`callable(() -> …)`",
+  "press.pill": "`callable` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Button · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/button",
+  "close.explorer": "Explorer · Button, ButtonGroup & split buttons",
+  "thumb.title": "**Button**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,307 @@
+{
+  "chapter": "C106",
+  "family": "components",
+  "slug": "chat",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/chat",
+  "title": {
+    "en": "Chat"
+  },
+  "youtube": {
+    "title": "Mateu components · Chat (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Chat in Mateu puts your agent on a page: you give it the address, and the answers come in as they are written. MessageList and MessageInput are the same pieces for a conversation you run yourself.\n\nFilmed on the Mateu Explorer (entry \"Chat, MessageList & MessageInput\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAI: https://mateu.io/ai/\nTry it: the Mateu Explorer, Components → Interactive widgets → Chat, MessageList & MessageInput (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/chat, light colour scheme. The agent on this page is a small endpoint that knows three paintings: there's no model behind it.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Chat: in YAML"
+    },
+    {
+      "at": "ask",
+      "en": "On the page"
+    },
+    {
+      "at": "bookcode",
+      "en": "Your own conversation"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Chat.",
+          "Your agent, on your page."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/chat/chat.yaml",
+        "from": 4,
+        "to": 6
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                4,
+                4
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                5
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 257
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 377
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A chat, in the Explorer's YAML.",
+          "It only needs an address: the one of your agent."
+        ]
+      }
+    },
+    {
+      "id": "agentcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/chat/DocentAgent.java",
+        "from": 24,
+        "to": 32
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                26,
+                26
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                31,
+                32
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 618
+        },
+        "pills": [
+          {
+            "key": "agentcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 738
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And this is the agent. This one is very small.",
+          "It gets the message.",
+          "It knows three paintings, and answers about one of them. Yours would ask a model."
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "ask.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, ask about a painting.",
+          "And the answer comes in as the agent writes it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "bookcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/chat/VisitorBook.java",
+        "from": 34,
+        "to": 49
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                36,
+                48
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                49,
+                49
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 863
+        },
+        "pills": [
+          {
+            "key": "bookcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 983
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Without an agent, you have the two pieces.",
+          "A list of messages, from your data.",
+          "And a box to write in, that runs your method."
+        ]
+      }
+    },
+    {
+      "id": "book",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "book.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A visitor writes in the book.",
+          "And the message is on the list."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same chats are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Chat: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Chat: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

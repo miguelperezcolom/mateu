@@ -1,0 +1,295 @@
+{
+  "chapter": "C92",
+  "family": "components",
+  "slug": "dialog",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/overlays/dialog",
+  "title": {
+    "en": "Dialog"
+  },
+  "youtube": {
+    "title": "Mateu components · Dialog (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Dialog in Mateu is something your method returns: a title, any content and its buttons, over the page. It can stop the page, or leave it working behind.\n\nFilmed on the Mateu Explorer (entry \"Dialog & ConfirmDialog\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDialog: https://mateu.io/java-ui-definition/components/dialog/\nTry it: the Mateu Explorer, Components → Overlays → Dialog & ConfirmDialog (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/dialog, light colour scheme. Asking for the loan only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Dialog: in Java"
+    },
+    {
+      "at": "modal",
+      "en": "On the page"
+    },
+    {
+      "at": "freecode",
+      "en": "One that lets you work"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Dialog.",
+          "Something your method returns, over the page."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/dialog/DialogExamples.java",
+        "from": 42,
+        "to": 53
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                43,
+                45
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                46,
+                52
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 636
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 756
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A button runs this method, and the method returns a dialog.",
+          "It has a title and a width.",
+          "And its content is any component."
+        ]
+      }
+    },
+    {
+      "id": "footcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/dialog/DialogExamples.java",
+        "from": 86,
+        "to": 88
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                87,
+                87
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 257
+        },
+        "pills": [
+          {
+            "key": "footcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 377
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The buttons under it run methods too.",
+          "This one closes the dialog, and leaves a message on the page."
+        ]
+      }
+    },
+    {
+      "id": "modal",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "modal.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the page stays behind, in the dark.",
+          "Ask for the loan, and the dialog closes with an answer."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "freecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/dialog/DialogExamples.java",
+        "from": 68,
+        "to": 79
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                71,
+                71
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                74,
+                74
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 695
+        },
+        "pills": [
+          {
+            "key": "freecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 815
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This one doesn't stop you.",
+          "With modeless, the page behind it stays as it is.",
+          "And this puts a close button in its header."
+        ]
+      }
+    },
+    {
+      "id": "modeless",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "modeless.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The page is not in the dark now.",
+          "And it closes from its own button, on top."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same dialogs are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Dialog: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Dialog: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
