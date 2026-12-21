@@ -11,6 +11,11 @@ import { chromeText } from './i18n.mjs'
 // take JET's display="grid" table density (listing.mjs listingBaseOf reads appDensity()). Font
 // sizes are untouched.
 //
+// `dense` (experimental, design/dense-mode.md) is the app's own third level: labels above short
+// fields, 13px text, rows of about 24px. A narrow window or a coarse pointer takes `compact`
+// instead (a finger needs the height). Decided when the app opens, not while the window is resized:
+// the forms and grids on screen were projected for one of the two.
+//
 // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
 // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
 // only with densityToggle; its click is heard here by delegation (no VB chain).
@@ -27,20 +32,29 @@ export function densityOf(value) {
 export function effectiveDensity(appDensity, densityToggle, stored) {
   if (densityToggle === true) {
     const choice = densityOf(stored)
-    if (choice) return choice
+    // the switch has two states: the app's own dense level answers to 'compact' too
+    if (choice) return choice === 'compact' && appDensity === 'dense' ? 'dense' : choice
   }
-  return appDensity === 'compact' ? 'compact' : 'default'
+  return appDensity === 'compact' || appDensity === 'dense' ? appDensity : 'default'
+}
+
+/** The media query under which a dense app is drawn compact. */
+export const DENSE_NOT_HERE = '(max-width: 767px), (pointer: coarse)'
+
+/** The density this window can take: dense only with the room and the pointer for it. */
+export function densityHere(density, win = typeof window !== 'undefined' ? window : null) {
+  return density === 'dense' && win && typeof win.matchMedia === 'function' && win.matchMedia(DENSE_NOT_HERE).matches ? 'compact' : density
 }
 
 /** What flipping the switch stores: the opposite of what is applied. */
 export function afterDensityToggle(appDensity, stored) {
-  return effectiveDensity(appDensity, true, stored) === 'compact' ? 'default' : 'compact'
+  return effectiveDensity(appDensity, true, stored) === 'default' ? 'compact' : 'default'
 }
 
 let densityShell = null
 let appliedDensity = 'default'
 
-/** The density applied now ('compact' | 'default') — the listing projection reads it. */
+/** The density applied now ('dense' | 'compact' | 'default') — the projections read it. */
 export function appDensity() { return appliedDensity }
 
 const densityStorage = () => {
@@ -53,10 +67,10 @@ const storedDensity = () => {
 
 /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
 export function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
-  appliedDensity = density === 'compact' ? 'compact' : 'default'
+  appliedDensity = density === 'compact' || density === 'dense' ? densityHere(density, doc && doc.defaultView) : 'default'
   if (!doc || !doc.documentElement) return appliedDensity
   const root = doc.documentElement
-  if (appliedDensity === 'compact') root.setAttribute(DENSITY_ATTRIBUTE, 'compact')
+  if (appliedDensity !== 'default') root.setAttribute(DENSITY_ATTRIBUTE, appliedDensity)
   else root.removeAttribute(DENSITY_ATTRIBUTE)
   paintDensityToggle(doc)
   return appliedDensity
@@ -72,8 +86,8 @@ function paintDensityToggle(doc, frames = 30) {
   }
   const offered = !!(densityShell && densityShell.densityToggle === true)
   button.hidden = !offered
-  button.setAttribute('aria-pressed', appliedDensity === 'compact' ? 'true' : 'false')
-  button.classList.toggle('mateu-density-on', appliedDensity === 'compact')
+  button.setAttribute('aria-pressed', appliedDensity !== 'default' ? 'true' : 'false')
+  button.classList.toggle('mateu-density-on', appliedDensity !== 'default')
   const label = chromeText('compactView')
   if (button.getAttribute('title') !== label) button.setAttribute('title', label)
 }
@@ -90,10 +104,10 @@ export function toggleDensity(doc = typeof document !== 'undefined' ? document :
   if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
   // the opposite of what is APPLIED (equal to afterDensityToggle while storage works; in private mode
   // nothing is stored, and the switch must still go both ways)
-  const next = appliedDensity === 'compact' ? 'default' : 'compact'
+  const next = appliedDensity === 'default' ? 'compact' : 'default'
   const s = densityStorage()
   try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
-  applyDensity(next, doc)
+  applyDensity(effectiveDensity(densityShell.density, true, next), doc)
   // the table on screen takes the new density now (the next projection reads appDensity())
   if (doc && doc.querySelectorAll) {
     doc.querySelectorAll('#mateuTable').forEach((t) => {

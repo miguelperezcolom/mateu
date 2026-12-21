@@ -216,7 +216,7 @@
       "type" : "FIXED | FULL_WIDTH | EDGE_TO_EDGE | AUTO"
     }, {
       "name" : "density",
-      "type" : "DEFAULT | COMPACT"
+      "type" : "DEFAULT | COMPACT | DENSE"
     }, {
       "name" : "densityToggle",
       "type" : "boolean"

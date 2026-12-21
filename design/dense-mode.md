@@ -1,7 +1,7 @@
 # A denser mode, opt-in
 
-Status: proposal, nothing implemented. Decision needed: the name of the level and whether it is offered
-to end users (see *Open questions*).
+Status: approved with the recommendations of *Open questions*. Step 1 is done (Redwood forms, tables,
+matrix grid and planning board); steps 2 and 3 are not.
 
 ## The need
 
@@ -81,6 +81,27 @@ Left as they are: welcome and hero pages, wizards, dashboards' cards, dialogs' t
 
 Every step needs the accessibility suite and the text at 200% zoom in dense, because fixed heights are
 what usually cuts text.
+
+## What step 1 measured
+
+Redwood, 1440 × 900, the first screen without scrolling:
+
+| Screen | Ordinary | Dense |
+|---|---|---|
+| Invoice form, 7 fields: height | 320px | 193px (40% less) |
+| Invoice form: editable lines that fit under it | 3 | 7 |
+| Create form with 14 fields: fields in sight | 8 | 11 |
+| Listing: rows in sight | 11 | 20 |
+| Planning board, 28 days: rooms and days in sight | 11 and 21 | 20 and 28 |
+| Rate grid, 31 days: rows and days in sight | 8 and 10 | 16 and 31 |
+
+What it taught:
+
+- Most of a form's gain is not the field's height but the help line reserved under each one: dense
+  keeps none, so a field moves what is below it when it shows an error.
+- A month of days leaves 37px a column at 1440px. Cells there are 11.5px, not 13px: "Closed" and "129 €"
+  still fit, a four-figure price with its currency makes the grid scroll.
+- The level is decided when the app opens. Resizing the window across 768px does not change it.
 
 ## Open questions
 

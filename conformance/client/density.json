@@ -7,7 +7,7 @@
     { "name": "the switch on, nothing stored: the app's density", "appDensity": "compact", "densityToggle": true, "stored": null, "expected": "compact" },
     { "name": "the user's choice wins over a compact app", "appDensity": "compact", "densityToggle": true, "stored": "default", "expected": "default" },
     { "name": "the user's choice wins over a default app", "appDensity": null, "densityToggle": true, "stored": "compact", "expected": "compact" },
-    { "name": "an unknown stored value is ignored", "appDensity": null, "densityToggle": true, "stored": "dense", "expected": "default" },
-    { "name": "an unknown app density is the default", "appDensity": "dense", "densityToggle": false, "stored": null, "expected": "default" }
+    { "name": "an unknown stored value is ignored", "appDensity": null, "densityToggle": true, "stored": "airy", "expected": "default" },
+    { "name": "an unknown app density is the default", "appDensity": "airy", "densityToggle": false, "stored": null, "expected": "default" }
   ]
 }

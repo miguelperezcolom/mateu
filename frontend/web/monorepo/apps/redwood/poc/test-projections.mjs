@@ -24,7 +24,8 @@ import {
 } from './reduceContexts.mjs'
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
 import * as prefs from './prefs.mjs'
-import { syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
+import { planningAtomOf, hostContentOf as hostContentOfForDense, matrixSpecOf as matrixSpecOfForDense, denseMatrixWidths } from './reduceContexts.mjs'
+import { effectiveDensity, syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
 import { readFileSync as readPageFile } from 'node:fs'
 const webApp = (rel) => readPageFile(new URL('../webApps/vbredwoodapp/' + rel, import.meta.url), 'utf8')
 import { createChatProgress, classifyChatPayload, projectChatScreen, chatTurnOf, chatTurnTextOf, chatToolStepsOf, formatToolDuration, withAttachments, createSseParser } from './chat.mjs'
@@ -1218,6 +1219,44 @@ test('app density: compact on the root, the switch only when offered, a stored c
   // the switch is in the shell header, labelled by the chrome text
   const shell = webApp('pages/shell-page.html')
   assert.ok(shell.includes('id="mateuDensityToggle"') && shell.includes('appBundle.compactView'))
+})
+
+test('app density: dense puts the label above the field, sizes the matrix and the board for a month, and is compact on a phone', () => {
+  const attrs = new Map()
+  const docIn = (narrow) => ({
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: () => null, addEventListener() {}, querySelectorAll: () => [],
+    defaultView: { matchMedia: () => ({ matches: narrow }), addEventListener() {} },
+  })
+  const form = { tree: { type: 'ClientSide', metadata: { type: 'FormLayout', maxColumns: 2 }, children: [
+    { type: 'ClientSide', metadata: { type: 'FormField', fieldId: 'name', label: 'Name', dataType: 'string' } }] }, state: {}, data: {} }
+  const layout = () => (hostContentOfForDense(form, null, { title: '' }) || []).flatMap((b) => b.items).find((a) => a.isFormLayout)
+  const board = (to) => planningAtomOf({ from: '2026-12-01', to, resources: [{ id: 'r', label: 'Room' }], blocks: [] }, 'p')
+  const days = Array.from({ length: 31 }, (_, i) => ({ id: 'd' + i, label: 'Mon ' + (i + 1) }))
+  const spec = matrixSpecOfForDense({ columns: days, sections: [{ id: 's', title: 'Best rate', rows: [{ id: 'k', label: 'King', cells: days.map(() => ({ value: '129 €' })) }] }] }, 'm')
+  try {
+    assert.equal(syncDensity({ density: 'dense' }, docIn(true)), 'compact', 'a finger needs the height')
+    assert.equal(attrs.get('data-mateu-density'), 'compact')
+    assert.equal(layout().labelEdge, 'inside')
+    assert.equal(board('2026-12-28').viewportStart, undefined)
+    assert.equal(syncDensity({ density: 'dense' }, docIn(false)), 'dense')
+    assert.equal(attrs.get('data-mateu-density'), 'dense')
+    assert.deepEqual([layout().labelEdge, layout().assistance], ['top', 'reflow'])
+    assert.equal(listingOf(controlsCtx({ columns: orderCols })).display, 'grid')
+    const month = board('2026-12-31')
+    assert.deepEqual([month.viewportStart, month.viewportEnd, month.majorScale], ['2026-12-01T00:00:00', '2027-01-01T00:00:00', 'months'])
+    assert.equal(month.minorConverter.format('2026-12-07T00:00:00'), '7')
+    assert.equal(board('2027-01-15').viewportStart, undefined, 'longer than a month: it scrolls')
+  } finally { syncDensity(null, docIn(false)) }
+  // 31 days and their row labels in a 1440px window; where they cannot fit, a value stays whole
+  const w = denseMatrixWidths(spec, 1440)
+  assert.ok(parseInt(w.header, 10) + 31 * parseInt(w.column, 10) <= 1296, JSON.stringify(w))
+  assert.ok(parseInt(denseMatrixWidths(spec, 900).column, 10) >= 5 * 5.7)
+  assert.equal(denseMatrixWidths({ ...spec, columns: spec.columns.slice(0, 3) }, 1440).column, '104px', 'few columns are no wider than the ordinary ones')
+  // the switch has two states: a dense app goes between its own level and the ordinary one
+  assert.equal(effectiveDensity('dense', true, 'compact'), 'dense')
+  assert.equal(effectiveDensity('dense', true, 'default'), 'default')
+  assert.equal(afterDensityToggle('dense', null), 'default')
 })
 
 test('app density: the switch is heard by delegation, other tabs are followed, the table on screen re-densifies', () => {

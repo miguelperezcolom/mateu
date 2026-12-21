@@ -45,6 +45,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   open, and the server refuses the call. Every backend. It used to compare with a row selection these
   pages do not have, so such a button could never be enabled.
 
+- **A dense mode, opt-in** (experimental): `@App(density = Density.DENSE)`, YAML `density: dense`. For staff who
+  work all day on one screen: labels above short fields, smaller text, rows of about 26px, and a month of
+  days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Redwood and the Java backend
+  for now; the other renderers draw the ordinary density. A phone or a touch screen draws it as `COMPACT`.
+
 ### Changed
 
 - **A month of days fits in the matrix grid.** On Vaadin and Vaadin Aura a `MatrixGrid` with 13 columns

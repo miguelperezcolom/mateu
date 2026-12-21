@@ -37,6 +37,14 @@ class AppDensitySyncTest {
   }
 
   @SuppressWarnings("unused")
+  @UI("/density-dense")
+  @Title("Dense")
+  @App(density = Density.DENSE)
+  public static class DenseApp {
+    @Menu String home = "/";
+  }
+
+  @SuppressWarnings("unused")
   @UI("/density-toggle")
   @Title("Toggle")
   @App(densityToggle = true)
@@ -48,7 +56,7 @@ class AppDensitySyncTest {
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(PlainApp.class, CompactApp.class, ToggleApp.class);
+    mateu = TestMateu.withUis(PlainApp.class, CompactApp.class, DenseApp.class, ToggleApp.class);
   }
 
   @AfterAll
@@ -76,6 +84,11 @@ class AppDensitySyncTest {
   }
 
   @Test
+  void aDenseAppSaysSo() {
+    assertThat(app("/density-dense").density()).isEqualTo("dense");
+  }
+
+  @Test
   void theUsersSwitchIsOnlyThereWhenTheAppTurnsItOn() {
     var app = app("/density-toggle");
     assertThat(app.density()).isNull();
@@ -89,6 +102,10 @@ class AppDensitySyncTest {
     assertThat(io.mateu.core.application.runaction.YamlAppLoader.densityOf("COMPACT"))
         .isEqualTo(Density.COMPACT);
     assertThat(io.mateu.core.application.runaction.YamlAppLoader.densityOf("dense"))
+        .isEqualTo(Density.DENSE);
+    assertThat(io.mateu.core.application.runaction.YamlAppLoader.densityOf("airy"))
+        .isEqualTo(Density.DEFAULT);
+    assertThat(io.mateu.core.application.runaction.YamlAppLoader.densityOf(null))
         .isEqualTo(Density.DEFAULT);
   }
 }

@@ -2156,6 +2156,55 @@ html[data-mateu-density="compact"] {
   --oj-collection-list-cell-padding-vertical: var(--oj-core-spacing-1x);
 }
 
+/* DENSE (@App(density = DENSE), experimental, design/dense-mode.md): JET's own size tokens, smaller.
+   Nothing that is clicked goes under 24px; text stays in rem, so it follows the browser's zoom. */
+html[data-mateu-density="dense"] {
+  --oj-typography-body-md-font-size: 0.8125rem;
+  --oj-typography-body-sm-font-size: 0.75rem;
+  --oj-typography-body-xs-font-size: 0.6875rem;
+  --oj-text-field-height: 1.625rem;
+  --oj-text-field-text-to-edge-padding: 0.5rem;
+  --oj-text-field-icon-to-edge-padding: 0.25rem;
+  --oj-text-field-icon-to-text-padding: 0.25rem;
+  --oj-text-field-inside-edge-height: 2.25rem;
+  --oj-text-field-inside-edge-padding-top: 0.75rem;
+  --oj-label-inside-edge-position-top: 0.125rem;
+  --oj-label-font-size: 0.6875rem;
+  --oj-form-layout-top-edge-label-to-value-padding: 0.125rem;
+  --oj-form-layout-margin-bottom: 0.375rem;
+  --oj-form-layout-column-gutter: 1rem;
+  --oj-button-height: 1.625rem;
+  --oj-button-sm-height: 1.625rem;
+  --oj-button-font-size: 0.8125rem;
+  --oj-button-sm-font-size: 0.8125rem;
+  --oj-radio-checkbox-row-height: 1.5rem;
+  --oj-collection-grid-row-height: 1.5rem;
+  --oj-collection-grid-header-height: 1.625rem;
+  --oj-collection-grid-cell-padding: 0.375rem;
+  --oj-collection-grid-cell-padding-vertical: 0.0625rem;
+  --oj-collection-list-row-height: 1.5rem;
+  --oj-collection-list-cell-padding-vertical: 0.125rem;
+  --oj-table-header-row-height: 1.75rem;
+}
+html[data-mateu-density="dense"] .mateu-planning .oj-gantt-row { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+html[data-mateu-density="dense"] .mateu-planning :is(.oj-gantt-row-label, .oj-gantt-minor-axis-label, .oj-gantt-major-axis-label, .oj-gantt-task-label) { font-size: 0.75rem; }
+
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-header-cell { font-size: 0.75rem; padding-inline: 0.125rem; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell { font-size: 0.71875rem; padding-inline: 1px; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-column-header-cell { white-space: normal; text-align: center; line-height: 1.1; }
+
+/* one word per line where the column is a day wide: "Thu 24" broke by its length, "Fri 25" did not */
+html[data-mateu-density="dense"] .mateu-matrix .mateu-matrix-narrow-day { word-spacing: 3rem; }
+/* JET indents a child row by 64px, more than half its label's column */
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-tree-spacer[style*="width"] { margin-inline-end: -2.25rem; }
+/* the core pack's buttons (oj-c-button) have sizes of their own */
+html[data-mateu-density="dense"] oj-c-button > button { height: 1.625rem; font-size: 0.8125rem; }
+/* a section title drawn alone above its form leaves an empty body between them */
+html[data-mateu-density="dense"] .mateu-sp-section-header + oj-form-layout { margin-top: -1.25rem; }
+html[data-mateu-density="dense"] .oj-table-data-cell { font-size: 0.8125rem; vertical-align: middle; }
+/* a dense form keeps no help line under its last row: less to take back before the next section */
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.75rem; }
+
 /* @Fab: stacked above the shell FAB (72px at 24px from the edge), same column */
 .mateu-fabs { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
 .mateu-fab { --oj-button-height: 56px; --oj-button-border-radius: 50%; box-shadow: var(--oj-core-box-shadow-md, 0 4px 12px rgba(0,0,0,.2)); border-radius: 50%; }
