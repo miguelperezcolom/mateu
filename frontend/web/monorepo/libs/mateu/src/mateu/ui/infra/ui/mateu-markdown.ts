@@ -91,6 +91,7 @@ export class MateuMarkdown extends Base {
  * sets none.
  */
 export const READING_STYLES = `
+mateu-markdown { overflow-wrap: break-word; }
 mateu-markdown > :not(pre, .mateu-md-table) { max-width: var(--mateu-markdown-measure, none); }
 `
 

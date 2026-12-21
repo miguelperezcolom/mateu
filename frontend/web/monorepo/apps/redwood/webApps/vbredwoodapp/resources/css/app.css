@@ -1900,6 +1900,8 @@ button.mateu-pop-trigger { background: none; border-top: 0; border-left: 0; bord
 
 /* Rich text (P2 #23): the sanitised HTML of a richText/html/markdown with Redwood's
    typography — contained margins, indented lists, code and quotes with the theme tokens. */
+/* a long path or URL breaks instead of running past a phone's edge */
+.mateu-atom-richtext { overflow-wrap: break-word; }
 .mateu-atom-richtext > :first-child { margin-top: 0; }
 .mateu-atom-richtext > :last-child { margin-bottom: 0; }
 .mateu-atom-richtext p, .mateu-atom-richtext ul, .mateu-atom-richtext ol, .mateu-atom-richtext pre,

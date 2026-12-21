@@ -95,13 +95,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Redwood, which already did). The 72 characters a line of text stops at also stopped them, so a table
   or a code block scrolled inside a card with room to spare. Only the text keeps that reading width; a
   component that declares its own `max-width` still sets it for everything. They scroll only when they
-  do not fit.
+  do not fit. On Vaadin, Aura and Redwood a long path or address in the text breaks into the next line
+  instead of being cut at the edge of a phone.
 - **Vaadin and Aura: a `ProgressBar` in a `VerticalLayout` was as wide as its text** (about 125 px); it
   now takes the width of the stack. A `style` declared on it was applied twice, so `width: 50%` drew a
   quarter.
 - **Vaadin and Aura: a `FileList` drew the plain file icon for every MIME type** (`application/pdf`,
   `image/png`, the office ones); only short words such as `pdf` had an icon of their own. On Primer,
   SLDS and UI5 the word `image` had none.
+- **UI5: the percentage beside a progress bar is a whole number** (1 of 3 read `33.33333333333333%`).
 - **Vaadin and Aura: an `OfferCard` cut its title and subtitle after one line**; they now wrap.
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
