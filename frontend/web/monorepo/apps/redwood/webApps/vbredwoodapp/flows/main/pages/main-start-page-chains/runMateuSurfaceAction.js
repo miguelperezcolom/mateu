@@ -37,6 +37,12 @@ define([
         await bridge.showFieldErrors(refusal.missing, null, { messages: refusal.messages });
         return;
       }
+      // a list in a tab: its Delete asks for rows before asking whether to delete them
+      if (bridge.surfaceNeedsRows((before.contexts || {})[surfaceId], surfaceId, actionId)) {
+        $page.variables.mateuToastText = bridge.chromeText('selectRowsFirst');
+        await Actions.callComponentMethod(context, { selector: '#mateuToast', method: 'open' });
+        return;
+      }
       const confirmation = bridge.confirmationOf((before.contexts || {})[surfaceId], actionId, undefined, undefined, parameters);
       if (confirmation) {
         $page.variables.mateuConfirm = confirmation;

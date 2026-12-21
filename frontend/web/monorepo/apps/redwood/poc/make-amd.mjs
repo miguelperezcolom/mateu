@@ -462,6 +462,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     clearTableSelection,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    surfaceNeedsRows,
     toggleSelectionKey,
     selectedRowsOf,
     rowAsArrived,

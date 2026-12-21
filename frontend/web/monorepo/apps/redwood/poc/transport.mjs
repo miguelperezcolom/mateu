@@ -18,7 +18,8 @@ import { trustShellBase, trustDeclaredRemoteBases, isTrustedOrigin } from './hos
 import { neutralizeUntrusted } from './untrusted.mjs'
 import { noteProgress, progressCommandsOf, withoutProgressCommands, isEmptyIncrement, setTaskTransport, recoverUnfinishedTasks } from './tasks.mjs'
 import { noteDetachedMessages } from './inbox.mjs'
-import { pageFlowOf } from './shellFlows.mjs'
+import { withSurfaceSelection, clearNestedSelection } from './core/listing.mjs'
+import { pageFlowOf, isEmbeddedMediator } from './shellFlows.mjs'
 import { actionOriginOf } from './actionOrigin.mjs'
 import { viaOffline, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
 import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice } from './stepUp.mjs'
@@ -888,18 +889,53 @@ export async function loadSubresource(base, reg, sub, extra = {}) {
     return { ...reg, contexts: { ...reg.contexts, [sub.id]: { id: sub.id, kind: 'island', tree: { type: 'ServerSide', id: sub.id, children: [] }, state: {}, data: {}, dirty: false, outbound, embeddedApp: app } } }
   }
   let next = reduceContexts(reg, sub.chrome || sub.windowless ? withoutWindowCommands(answer) : answer)
+  // what the parent gave it (its scope) travels with every inner page it loads later
+  if (isEmbeddedMediator({ outbound })) outbound.seed = sub.componentState || {}
   next = { ...next, contexts: { ...next.contexts, [sub.id]: { ...next.contexts[sub.id], outbound } } }
-  for (const triggerActionId of onLoadTriggers(next.contexts[sub.id])) {
-    const ctx = next.contexts[sub.id]
-    const listing = listingOf(ctx)
-    const componentState = { ...(sub.componentState || {}), ...(ctx.state || {}), page: 0, size: (listing && listing.pageSize) || 10 }
-    const increment = await runMateuAction(base, ctx, sub.route, triggerActionId, componentState, extra)
-    if (increment) next = reduceContexts(next, increment)
-  }
+  next = await runSurfaceOnLoad(next, sub.id, sub.route, sub.componentState, extra)
   // an embedded island leaves the window as the HOST named it: its load does not take the host's
   // title (nor its history push) away from the chains that apply them after loading the blocks
   if (sub.chrome || sub.windowless) next = { ...next, effects: { ...next.effects, ...hostWindowEffectsOf(reg) } }
   return next
+}
+
+/** The OnLoad triggers of a surface just loaded (a list's `search`), with the state it was given. */
+async function runSurfaceOnLoad(reg, surfaceId, route, seed, extra) {
+  let next = reg
+  for (const triggerActionId of onLoadTriggers(next.contexts[surfaceId])) {
+    const ctx = next.contexts[surfaceId]
+    const listing = listingOf(ctx)
+    const componentState = { ...(seed || {}), ...(ctx.state || {}), page: 0, size: (listing && listing.pageSize) || 10 }
+    const increment = await runMateuAction(ctx.outbound.baseUrl, ctx, route, triggerActionId, componentState, extra)
+    if (increment) next = reduceContexts(next, increment)
+  }
+  return next
+}
+
+/**
+ * A list in a tab MOVES inside the tab: New, a row's record, Edit, Back answer a state-only fragment
+ * whose `_route` is the inner page to load. The list's own context loads it; the page around it,
+ * its address and its title stay as they are. The registry unchanged when nothing moved.
+ */
+async function followSurfaceRoute(previousState, reg, surfaceId, increment, extra) {
+  const ctx = reg.contexts[surfaceId]
+  if (!isEmbeddedMediator(ctx)) return reg
+  const outbound = ctx.outbound
+  const innerRoute = routeFlipOf(previousState, ctx, increment)
+  if (!innerRoute) return reg
+  const seed = outbound.seed || {}
+  const answer = await loadRoute(outbound.baseUrl, innerRoute, surfaceId, {
+    ...extra,
+    consumedRoute: outbound.consumedRoute,
+    serverSideType: outbound.serverSideType,
+    componentState: { ...seed, ...(ctx.state || {}) },
+  })
+  // a new page in that context: nothing of the previous one carries over
+  let next = reduceContexts(withoutContext(reg, surfaceId), withoutWindowCommands(answer))
+  if (!next.contexts[surfaceId]) return reg
+  clearNestedSelection(surfaceId)
+  next = { ...next, contexts: { ...next.contexts, [surfaceId]: { ...next.contexts[surfaceId], outbound } } }
+  return runSurfaceOnLoad(next, surfaceId, innerRoute, seed, extra)
 }
 
 /** The app a MicroFrontend's answer is (its fragment is a ClientSide App: the app's shell), or null:
@@ -958,12 +994,13 @@ export async function runSurfaceAction(reg, surfaceId, actionId, parameters, ext
   const flow = pageFlowOf(reg, actionId, { state: { ...(ctx.state || {}), ...(parameters || {}) }, appState: extra.appState || {} }, surfaceId)
   const increment = flow
     ? { commands: flow, fragments: [], messages: [] }
-    : await runMateuAction(outbound.baseUrl, ctx, outbound.route || '', actionId, ctx.state || {},
+    : await runMateuAction(outbound.baseUrl, ctx, outbound.route || '', actionId, withSurfaceSelection(ctx.state || {}, ctx, surfaceId),
       { ...extra, parameters: parameters || {} })
   if (!increment) return reg
   // the increment is reduced AS the surface's (initiator): its MarkAsClean/Dirty land on it and the
   // bus events it emits carry it as their source
-  let next = reduceContexts(reg, increment, { initiator: surfaceId })
+  // (a list in a tab neither names nor moves the window: a server that says so is not followed)
+  let next = reduceContexts(reg, isEmbeddedMediator(ctx) ? withoutWindowCommands(increment) : increment, { initiator: surfaceId })
   const toasts = [...(next.effects.toasts || [])]
   // where the surface's answer (or flow) sends the page: the reductions below must not lose it
   const navigate = next.effects.navigate || null
@@ -973,6 +1010,9 @@ export async function runSurfaceAction(reg, surfaceId, actionId, parameters, ext
   // nothing delivered = the SAME registry back: its toasts are the ones already taken (twice on screen)
   if (delivered !== next) toasts.push(...(delivered.effects.toasts || []))
   next = delivered
+  const moved = await followSurfaceRoute(ctx.state, next, surfaceId, increment, extra)
+  if (moved !== next) toasts.push(...(moved.effects.toasts || []))
+  next = moved
   // the ConfirmDialogs the answer RETURNED: the chain asks them, then runs the pick on this surface
   const returnedConfirms = returnedConfirmDialogsOf(increment)
   // an answer that re-rendered the host brings fresh inline islands: register them (no I/O)

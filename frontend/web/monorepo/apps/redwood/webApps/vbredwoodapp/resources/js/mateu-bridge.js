@@ -10717,7 +10717,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
         const toolbar = chrome === 'NONE' ? [] : (m.toolbar || []).filter((b) => b && b.actionId)
         // a surface's toolbar is ITS own (fromPageToolbar is the host's, projected to the header band)
-        if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
+        if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }),
+          // (over its first field, not touching it)
+          ...(surfacePage ? { barClass: 'oj-sm-justify-content-flex-end oj-sm-margin-4x-bottom' } : {}), buttons: toolbar.map(buttonOf) }, container)
         if (surfacePage) {
           // its banners, under its header: a closeable one gets its ✕ and a timed one goes by itself
           // (notify.mjs installBannerDismissal); one the user (or its timeout) dismissed stays dismissed
@@ -11824,8 +11826,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
         const mark = (list) => {
           const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-          // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
-          return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
+          // a MicroFrontend's, an inline island's, a list's record or its New form: the actions go back
+          // to IT (dispatchHostBlockAction → surface)
+          return tagSurfaceActions(items, a.islandId)
         }
         const items = mark(inner ? inner.flatMap((b) => b.items) : [])
         if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
@@ -11844,7 +11847,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the per-row actions have no place in the query-only table
         .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
       const page = (((ctx.data || {}).crud || {}).page) || {}
-      const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      // the column that opens the record (or runs an action on its row): the cell is a link
+      const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
+      const rows = !links.length ? named : named.map((r, i) => {
+        const out = { ...r }
+        for (const c of links) {
+          const shown = labelColumn(c) ? r[c.id + LABEL_CELL_SUFFIX] : r[c.id]
+          out[c.id + GRID_ACTION_CELL_SUFFIX] = { text: shown == null ? '' : String(shown), actionId: c.actionId, parameters: (page.content || [])[i] }
+        }
+        return out
+      })
+      const toolbar = chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route)
       const grid = {
         isGrid: true,
         isSubresourceGrid: true,
@@ -11854,7 +11868,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         columns: wire.map((c) => {
           const def = c.dataType === 'status'
             ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
-            : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
+            : links.includes(c)
+              ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
+              : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
           const align = alignOf(c)
           if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
           return def
@@ -11869,6 +11885,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
         selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
         dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
+        // its own buttons (New, Delete, its @ListToolbarButton…) and what is marked in it: they act on
+        // this list, not on the page around it (tagSurfaceActions, runSurfaceAction)
+        toolbar,
+        hasToolbar: toolbar.length > 0,
+        nestedKey: a.islandId,
       }
       // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
       Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
@@ -11882,9 +11903,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
         : []
       const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
-      if (items.length <= 1) return [grid]
+      if (items.length <= 1) return tagSurfaceActions([grid], a.islandId)
       const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-      return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
+      return tagSurfaceActions(marked, a.islandId)
     }
     const filled = blocks.map((block) => ({
       ...block,
@@ -11953,7 +11974,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (layout !== 'cards' && layout !== 'list' && layout !== 'masterDetail') return {}
     const node = { ...crud, metadata: { ...md, gridLayout: 'cards' } }
     const nested = nestedListingAtomOf(node, { ...ctx, data: { ...(ctx.data || {}), [nestedListingKeyOf(node)]: { page } } })
-    const out = { ...nested, isGrid: false, title: grid.label || nested.title }
+    const out = { ...nested, isGrid: false, title: grid.label || nested.title, toolbar: grid.toolbar, hasToolbar: grid.hasToolbar, nestedKey: grid.nestedKey }
     if (layout === 'cards') return out
     // list / master-detail: the identifier titles each line, its @Priority 1–2 columns are its caption
     const columns = leafColumnsOf(md.columns).map((c) => c.metadata || c).filter((c) => c.id && c.dataType !== 'actionGroup')
@@ -13946,10 +13967,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // selection, written by the nestedListingSelected chain). A nested listing's rows are not the
   // page's listing, so they have no place in mateuListingSelection.
   const nestedSelections = new Map()
+  // …and the table each was marked on: a list painted again (its rows reloaded) is a new table with
+  // nothing marked, and the marks go by row number — kept, they would point at other rows
+  const nestedSelectionTables = new Map()
+  const nestedSelectionOf = (key) => {
+    const table = nestedSelectionTables.get(String(key))
+    if (table && table.isConnected === false) clearNestedSelection(key)
+    return nestedSelections.get(String(key))
+  }
 
   /** What is marked on a nested listing: oj-table's KeySet (`detail.value.row`), kept as a selection. */
-  function setNestedSelection(key, keySet) {
+  function setNestedSelection(key, keySet, table) {
     if (!key) return
+    // a table leaving the page says it has nothing marked: not the one on screen now
+    if (table && table.isConnected === false) return
+    if (table) nestedSelectionTables.set(String(key), table)
     const selection = selectionOfKeySet(keySet)
     if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
     else nestedSelections.delete(String(key))
@@ -13958,6 +13990,29 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Forgets what was marked on a nested listing (its rows were reloaded). */
   function clearNestedSelection(key) {
     nestedSelections.delete(String(key))
+    nestedSelectionTables.delete(String(key))
+  }
+
+  /**
+   * The componentState of an action of a SURFACE that is a list of its own (a crud in a tab): its
+   * marked rows as crud_selected_items. A surface with no list on screen is left as it is.
+   */
+  function withSurfaceSelection(componentState, ctx, surfaceId) {
+    const crud = findByType(ctx && ctx.tree, 'Crud')
+    if (!crud) return componentState
+    const rows = ((((ctx.data || {}).crud || {}).page) || {}).content || []
+    return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(surfaceId)) })
+  }
+
+  /** Does this action of a list in a tab need rows, with none marked? (`rowsSelectedRequired`, on the
+   *  declared action or on the button itself.) */
+  function surfaceNeedsRows(ctx, surfaceId, actionId) {
+    const crud = findByType(ctx && ctx.tree, 'Crud')
+    if (!crud || !actionId) return false
+    const required = ((ctx.tree && ctx.tree.actions) || []).some((a) => a && a.id === actionId && a.rowsSelectedRequired)
+      || flatActionLeavesOf((crud.metadata && crud.metadata.toolbar) || [], { state: ctx.state || {}, data: {} })
+        .some((b) => b.actionId === actionId && b.rowsSelectedRequired)
+    return required && !withSurfaceSelection({}, ctx, surfaceId).crud_selected_items.length
   }
 
   /**
@@ -13976,7 +14031,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!owner) return componentState
     const key = nestedListingKeyOf(owner)
     const rows = (((host.data || {})[key] || {}).page || {}).content || []
-    return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelections.get(key)) })
+    return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(key)) })
   }
 
   // rows with @Status columns: the {type, message} value gets stamped with the JET badge
@@ -29023,8 +29078,29 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // content button of a form in a drawer or dialog inert (GA review 2, N-1)
       if (ctx && ctx.surface && declaredActionOf({ tree: ctx.surface }, actionId)) return true
       if (((ctx && ctx.declaredActions) || []).some((a) => a && a.id === actionId)) return true
+      // a list embedded in the page: its own New, its record's Edit and Back are its server's, which
+      // declares none of them on the wire
+      if (isEmbeddedMediator(ctx) && actionIdsDrawnBy(ctx.tree).has(actionId)) return true
     }
     return !!catalogueActionOf(reg && reg.shell, actionId)
+  }
+
+  /** Was this context loaded as a mediator INSIDE a page (a crud in a tab)? */
+  function isEmbeddedMediator(ctx) {
+    return /[?&]_embeddedMediator=1(&|$)/.test(String((ctx && ctx.outbound && ctx.outbound.route) || ''))
+  }
+
+  /** Every action id a tree's buttons and columns name. */
+  function actionIdsDrawnBy(tree) {
+    const out = new Set()
+    const walk = (n) => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) { n.forEach(walk); return }
+      if (typeof n.actionId === 'string' && n.actionId) out.add(n.actionId)
+      Object.values(n).forEach(walk)
+    }
+    walk(tree)
+    return out
   }
 
   function pageFlowOf(reg, actionId, scope, contextId = HOST_ID) {
@@ -39083,6 +39159,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** An absolute base url on another origin than the page's (false outside a browser). */
   function isForeignBase(base) {
     if (!base || !/^https?:\/\//i.test(String(base))) return false
@@ -39948,18 +40025,53 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { ...reg, contexts: { ...reg.contexts, [sub.id]: { id: sub.id, kind: 'island', tree: { type: 'ServerSide', id: sub.id, children: [] }, state: {}, data: {}, dirty: false, outbound, embeddedApp: app } } }
     }
     let next = reduceContexts(reg, sub.chrome || sub.windowless ? withoutWindowCommands(answer) : answer)
+    // what the parent gave it (its scope) travels with every inner page it loads later
+    if (isEmbeddedMediator({ outbound })) outbound.seed = sub.componentState || {}
     next = { ...next, contexts: { ...next.contexts, [sub.id]: { ...next.contexts[sub.id], outbound } } }
-    for (const triggerActionId of onLoadTriggers(next.contexts[sub.id])) {
-      const ctx = next.contexts[sub.id]
-      const listing = listingOf(ctx)
-      const componentState = { ...(sub.componentState || {}), ...(ctx.state || {}), page: 0, size: (listing && listing.pageSize) || 10 }
-      const increment = await runMateuAction(base, ctx, sub.route, triggerActionId, componentState, extra)
-      if (increment) next = reduceContexts(next, increment)
-    }
+    next = await runSurfaceOnLoad(next, sub.id, sub.route, sub.componentState, extra)
     // an embedded island leaves the window as the HOST named it: its load does not take the host's
     // title (nor its history push) away from the chains that apply them after loading the blocks
     if (sub.chrome || sub.windowless) next = { ...next, effects: { ...next.effects, ...hostWindowEffectsOf(reg) } }
     return next
+  }
+
+  /** The OnLoad triggers of a surface just loaded (a list's `search`), with the state it was given. */
+  async function runSurfaceOnLoad(reg, surfaceId, route, seed, extra) {
+    let next = reg
+    for (const triggerActionId of onLoadTriggers(next.contexts[surfaceId])) {
+      const ctx = next.contexts[surfaceId]
+      const listing = listingOf(ctx)
+      const componentState = { ...(seed || {}), ...(ctx.state || {}), page: 0, size: (listing && listing.pageSize) || 10 }
+      const increment = await runMateuAction(ctx.outbound.baseUrl, ctx, route, triggerActionId, componentState, extra)
+      if (increment) next = reduceContexts(next, increment)
+    }
+    return next
+  }
+
+  /**
+   * A list in a tab MOVES inside the tab: New, a row's record, Edit, Back answer a state-only fragment
+   * whose `_route` is the inner page to load. The list's own context loads it; the page around it,
+   * its address and its title stay as they are. The registry unchanged when nothing moved.
+   */
+  async function followSurfaceRoute(previousState, reg, surfaceId, increment, extra) {
+    const ctx = reg.contexts[surfaceId]
+    if (!isEmbeddedMediator(ctx)) return reg
+    const outbound = ctx.outbound
+    const innerRoute = routeFlipOf(previousState, ctx, increment)
+    if (!innerRoute) return reg
+    const seed = outbound.seed || {}
+    const answer = await loadRoute(outbound.baseUrl, innerRoute, surfaceId, {
+      ...extra,
+      consumedRoute: outbound.consumedRoute,
+      serverSideType: outbound.serverSideType,
+      componentState: { ...seed, ...(ctx.state || {}) },
+    })
+    // a new page in that context: nothing of the previous one carries over
+    let next = reduceContexts(withoutContext(reg, surfaceId), withoutWindowCommands(answer))
+    if (!next.contexts[surfaceId]) return reg
+    clearNestedSelection(surfaceId)
+    next = { ...next, contexts: { ...next.contexts, [surfaceId]: { ...next.contexts[surfaceId], outbound } } }
+    return runSurfaceOnLoad(next, surfaceId, innerRoute, seed, extra)
   }
 
   /** The app a MicroFrontend's answer is (its fragment is a ClientSide App: the app's shell), or null:
@@ -40018,12 +40130,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const flow = pageFlowOf(reg, actionId, { state: { ...(ctx.state || {}), ...(parameters || {}) }, appState: extra.appState || {} }, surfaceId)
     const increment = flow
       ? { commands: flow, fragments: [], messages: [] }
-      : await runMateuAction(outbound.baseUrl, ctx, outbound.route || '', actionId, ctx.state || {},
+      : await runMateuAction(outbound.baseUrl, ctx, outbound.route || '', actionId, withSurfaceSelection(ctx.state || {}, ctx, surfaceId),
         { ...extra, parameters: parameters || {} })
     if (!increment) return reg
     // the increment is reduced AS the surface's (initiator): its MarkAsClean/Dirty land on it and the
     // bus events it emits carry it as their source
-    let next = reduceContexts(reg, increment, { initiator: surfaceId })
+    // (a list in a tab neither names nor moves the window: a server that says so is not followed)
+    let next = reduceContexts(reg, isEmbeddedMediator(ctx) ? withoutWindowCommands(increment) : increment, { initiator: surfaceId })
     const toasts = [...(next.effects.toasts || [])]
     // where the surface's answer (or flow) sends the page: the reductions below must not lose it
     const navigate = next.effects.navigate || null
@@ -40033,6 +40146,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // nothing delivered = the SAME registry back: its toasts are the ones already taken (twice on screen)
     if (delivered !== next) toasts.push(...(delivered.effects.toasts || []))
     next = delivered
+    const moved = await followSurfaceRoute(ctx.state, next, surfaceId, increment, extra)
+    if (moved !== next) toasts.push(...(moved.effects.toasts || []))
+    next = moved
     // the ConfirmDialogs the answer RETURNED: the chain asks them, then runs the pick on this surface
     const returnedConfirms = returnedConfirmDialogsOf(increment)
     // an answer that re-rendered the host brings fresh inline islands: register them (no I/O)
@@ -49464,6 +49580,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     clearTableSelection,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    surfaceNeedsRows,
     toggleSelectionKey,
     selectedRowsOf,
     rowAsArrived,

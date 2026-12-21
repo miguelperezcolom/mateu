@@ -1113,10 +1113,21 @@ export function withListingSelection(componentState, listing, rows, selection) {
 // selection, written by the nestedListingSelected chain). A nested listing's rows are not the
 // page's listing, so they have no place in mateuListingSelection.
 const nestedSelections = new Map()
+// …and the table each was marked on: a list painted again (its rows reloaded) is a new table with
+// nothing marked, and the marks go by row number — kept, they would point at other rows
+const nestedSelectionTables = new Map()
+const nestedSelectionOf = (key) => {
+  const table = nestedSelectionTables.get(String(key))
+  if (table && table.isConnected === false) clearNestedSelection(key)
+  return nestedSelections.get(String(key))
+}
 
 /** What is marked on a nested listing: oj-table's KeySet (`detail.value.row`), kept as a selection. */
-export function setNestedSelection(key, keySet) {
+export function setNestedSelection(key, keySet, table) {
   if (!key) return
+  // a table leaving the page says it has nothing marked: not the one on screen now
+  if (table && table.isConnected === false) return
+  if (table) nestedSelectionTables.set(String(key), table)
   const selection = selectionOfKeySet(keySet)
   if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
   else nestedSelections.delete(String(key))
@@ -1125,6 +1136,29 @@ export function setNestedSelection(key, keySet) {
 /** Forgets what was marked on a nested listing (its rows were reloaded). */
 export function clearNestedSelection(key) {
   nestedSelections.delete(String(key))
+  nestedSelectionTables.delete(String(key))
+}
+
+/**
+ * The componentState of an action of a SURFACE that is a list of its own (a crud in a tab): its
+ * marked rows as crud_selected_items. A surface with no list on screen is left as it is.
+ */
+export function withSurfaceSelection(componentState, ctx, surfaceId) {
+  const crud = findByType(ctx && ctx.tree, 'Crud')
+  if (!crud) return componentState
+  const rows = ((((ctx.data || {}).crud || {}).page) || {}).content || []
+  return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(surfaceId)) })
+}
+
+/** Does this action of a list in a tab need rows, with none marked? (`rowsSelectedRequired`, on the
+ *  declared action or on the button itself.) */
+export function surfaceNeedsRows(ctx, surfaceId, actionId) {
+  const crud = findByType(ctx && ctx.tree, 'Crud')
+  if (!crud || !actionId) return false
+  const required = ((ctx.tree && ctx.tree.actions) || []).some((a) => a && a.id === actionId && a.rowsSelectedRequired)
+    || flatActionLeavesOf((crud.metadata && crud.metadata.toolbar) || [], { state: ctx.state || {}, data: {} })
+      .some((b) => b.actionId === actionId && b.rowsSelectedRequired)
+  return required && !withSurfaceSelection({}, ctx, surfaceId).crud_selected_items.length
 }
 
 /**
@@ -1143,7 +1177,7 @@ export function withNestedSelection(componentState, host, actionId, nestedKey) {
   if (!owner) return componentState
   const key = nestedListingKeyOf(owner)
   const rows = (((host.data || {})[key] || {}).page || {}).content || []
-  return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelections.get(key)) })
+  return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(key)) })
 }
 
 // rows with @Status columns: the {type, message} value gets stamped with the JET badge
