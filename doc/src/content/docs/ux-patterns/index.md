@@ -26,6 +26,9 @@ Seven principles drive every pattern in this catalogue. Each exists to eliminate
 | 06 | **Recoverability** | Every error must be correctable. Confirm destructive actions, undo reversible ones, never lose work in progress. |
 | 07 | **Consistency** | Patterns repeat predictably. What a user learns on one screen works on all. |
 
+Making a screen from scratch? [Designing a screen](/ux-patterns/designing-a-screen/) goes from what the
+screen is about to how it looks, in three layers, with an example worked out to the end.
+
 How these principles are checked — heuristic reviews, task walkthroughs, synthetic users, task
 metrics and accessibility probes on every renderer — is described in
 [How Mateu's UX is evaluated](/ux-patterns/how-ux-is-evaluated/).

@@ -21,22 +21,53 @@ Fix first:
 
 ## Screens
 
-| Screen | Made from | Looks good? | Makes sense? | Verdict | Screenshot |
-|---|---|---|---|---|---|
-| `/orders` | plain class, no hints | Yes: clean, aligned, rows first | Partly: the customer is the ninth column | Acceptable: the order of the columns hides who the order is for | `shots/orders-light-1440.png` |
+| Screen | Made from | Information architecture | UX | Graphic design | Verdict | Screenshot |
+|---|---|---|---|---|---|---|
+| `/orders` | plain class, no hints | Acceptable: the customer is the ninth column | Good | Good: clean, aligned, rows first | Acceptable: the order of the columns hides who the order is for | `shots/orders-light-1440.png` |
 
-*Made from*: plain class or YAML with no hints, with hints, or composed by hand.
+*Made from*: plain class or YAML with no hints, with hints, or composed by hand. Each layer and the verdict are *good*, *acceptable* or *needs work*; the verdict is never
+better than the worst layer.
+
+## 1. Information architecture
+
+**Verdict:** … — <the reason, in one sentence>
+
+**Main task of each screen:** `/orders` — find an order and see whether it can ship. *(assumed)*
+
+| Object | Relationships | Calls to action | Attributes, most important first |
+|---|---|---|---|
+| Order | one customer, many lines | ship, cancel | number, customer, state, total, date |
+
+<Where the screen and this table disagree: header, tabs, default columns, actions, links.>
+
+Rules broken: IA-06 …
+
+## 2. UX
+
+**Verdict:** … — <the reason, in one sentence>
+
+<Pattern, behaviour, messages, accessibility. What the tasks below showed.>
+
+Rules broken: LST-02 …
+
+## 3. Graphic design
+
+**Verdict:** … — <the reason, in one sentence>
+
+<Hierarchy (blur test), type, spacing, alignment, colour, density, icons, light and dark.>
+
+Rules broken: none
 
 ## Findings
 
 | ID | Priority | Screen | Finding | Method | Reference | Status |
 |---|---|---|---|---|---|---|
-| LST-COLUMNS | P2 | `/orders` | **Observed.** The customer is the ninth column and is off screen at 1440 (`shots/orders-light-1440.png`). Fault: **both** — the class declares it ninth, and the default shows all of them. Suggest: … | whole screen | SCR-04, LST-02 | open |
+| LST-COLUMNS | P2 | `/orders` | **Observed.** The customer is the ninth column and is off screen at 1440 (`shots/orders-light-1440.png`). Fault: **both** — the class declares it ninth, and the default shows all of them. Suggest: … | information architecture | SCR-04, IA-06, LST-02 | open |
 
 - **ID**: short and stable, so it can be followed in the next review.
 - **Finding**: observed or assumed, the evidence, whose fault (generator, app, both, upstream) and a
   suggestion.
-- **Method**: whole screen, rules, task, measurement (say which tool).
+- **Method**: whole screen, information architecture, rules, task, measurement (say which tool).
 - **Reference**: the rule ids. If there is none, say what principle it breaks.
 - **Status**: open, fixed, deferred (why), upstream.
 

@@ -1,6 +1,6 @@
 ---
 name: mateu-ux-review
-description: Review the UX of a running app made with Mateu — whether each screen looks good and makes sense first, then 100 checkable rules, task walkthroughs and accessibility — with evidence for every finding, P1 to P3 priorities, and generator faults told apart from app faults. Use when asked to review, evaluate or audit the UX or usability of a Mateu app, a Mateu renderer or an operations console built with Mateu. Triggers on UX review, usability review, heuristic evaluation, does this screen look good, does this screen make sense, is this UI usable, review the console, UX audit, synthetic users, cognitive walkthrough.
+description: Review the UX of a running app made with Mateu — whether each screen looks good and makes sense first, then a verdict per layer (information architecture, UX, graphic design) from a list of checkable rules, task walkthroughs and accessibility — with evidence for every finding, P1 to P3 priorities, and generator faults told apart from app faults. Use when asked to review, evaluate or audit the UX or usability of a Mateu app, a Mateu renderer or an operations console built with Mateu. Triggers on UX review, usability review, heuristic evaluation, does this screen look good, does this screen make sense, information architecture review, visual design review, is this UI usable, review the console, UX audit, synthetic users, cognitive walkthrough.
 ---
 
 # Reviewing the UX of a Mateu app
@@ -77,10 +77,39 @@ and bad look like and give you ids to cite.
 with no layout hints. That is what most developers will ship, so judge it as a finished screen. If
 an ordinary screen only reads well after adding hints, the default has a finding.
 
-## 4. Go through the rules
+## 4. Go layer by layer
 
-Take the groups that apply to the screen. For each rule write *yes*, *no* or *does not apply*;
-nothing is skipped in silence. Measure what can be measured (contrast, target size, sideways
+A screen has three layers. Take them **in this order**, and give each one a verdict of its own (good,
+acceptable or needs work) with the reason:
+
+| Layer | Rules | How |
+|---|---|---|
+| 1. **Information architecture**: is it about the right thing, and is each thing in its place? | `IA` | See below |
+| 2. **UX**: can people do the work quickly and without mistakes? | `LST`, `REC`, `FRM`, `WIZ`, `DSH`, `NAV`, `MSG`, `STA`, `ACT`, `A11Y` | The groups that apply, and the tasks of step 5 |
+| 3. **Graphic design**: does the look help? | `GD` | On the screenshots, light and dark; blur one for GD-01 |
+
+The verdict of the screen is never better than its worst layer. A fault in one layer often shows in the
+next: six equal buttons look like a graphic problem, and are a problem of priorities. Report it where
+it starts.
+
+**The information architecture pass.** Do it before the other two, because it can make them pointless:
+
+1. Say the main task of the screen in one sentence that starts with a verb. If you cannot, that is the
+   first finding (IA-01).
+2. Write the ORCA table of the screen from what it shows: its **o**bjects, their **r**elationships,
+   the **c**alls to action and the **a**ttributes.
+3. Rank the attributes and the actions by how much the tasks of step 1 need them. The ranking is yours,
+   so mark it as assumed unless somebody who does the work confirmed it.
+4. Compare the ranking with the screen: title, header, tabs, default columns, buttons, "More". Every
+   difference is a candidate finding (IA-03 to IA-06, IA-10).
+5. Follow every relationship. Can the related record be opened? Does the way end anywhere (IA-07,
+   IA-08)? Does the same object look and work the same on every screen (IA-13)?
+6. Count the steps of the most frequent task and compare them with the others (IA-14).
+
+`https://mateu.io/ux-patterns/designing-a-screen/` has the method, what each result becomes in Mateu,
+and an example worked out.
+
+For each rule write *yes*, *no* or *does not apply*; nothing is skipped in silence. Measure what can be measured (contrast, target size, sideways
 scrolling, focus) instead of judging it by eye.
 
 An automated rule in the docs is proved on Mateu's own test screens, not on this app.
@@ -145,10 +174,11 @@ Rate what it does to the user, not how easy it is to fix.
 Use [reference/report-template.md](reference/report-template.md). In this order:
 
 1. **The answer**: do the screens look good and make sense? The three things to fix first.
-2. **Screens**: one row each, with the verdict, the reason and the screenshot.
-3. **Findings**: one row each, worst first, with the same columns as Mateu's own reviews.
-4. **Tasks**: steps, errors, completed or not.
-5. **What was not reviewed**, and what was assumed.
+2. **Screens**: one row each, with the verdict of each layer, the reason and the screenshot.
+3. **The three layers**: what was found in information architecture, UX and graphic design.
+4. **Findings**: one row each, worst first, with the same columns as Mateu's own reviews.
+5. **Tasks**: steps, errors, completed or not.
+6. **What was not reviewed**, and what was assumed.
 
 Group faults with one cause into one finding and list the screens it affects: one default to fix is
 more useful than thirty rows. Say what works well too, so nobody breaks it while fixing the rest.
@@ -160,5 +190,5 @@ photograph and measure a whole app (`catalogue.mjs`, `contact-sheet.mjs`, `tasks
 ## Related
 
 - **mateu-run** — start the app and take screenshots.
-- **mateu-screen** — choose the right pattern when SCR-08 fails.
+- **mateu-screen** — choose the right pattern when SCR-08 or IA-01 fails.
 - **mateu**, **mateu-yaml**, **mateu-dotnet**, **mateu-python** — fix the findings that belong to the app.

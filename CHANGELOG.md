@@ -8,6 +8,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **A guide to designing a screen**, in three layers: information architecture (with the ORCA process
+  of Object-Oriented UX and what each result becomes in Mateu), UX and graphic design, with a booking
+  record page worked out from the first question to the code:
+  [Designing a screen](https://mateu.io/ux-patterns/designing-a-screen/). The
+  [UX rules](https://mateu.io/ux-patterns/ux-rules/) gain two groups, `IA-01` to `IA-14` and `GD-01` to
+  `GD-14`, and the `mateu-ux-review` skill gives a verdict for each layer, starting with the
+  information architecture.
+
 ### Fixed
 
 - **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`
