@@ -31,22 +31,22 @@ public class RecordLayout implements ToneSupplier {
   @Tab("History")
   public String note = "";
 
-  @Toolbar
+  @Toolbar(order = 1)
   public Message addService() {
     return Message.success("Service added");
   }
 
-  @Toolbar
+  @Toolbar(order = 2)
   public Message enterPayment() {
     return Message.success("Payment entered");
   }
 
-  @Toolbar
+  @Toolbar(order = 3)
   public Message sendVoucher() {
     return Message.success("Voucher sent");
   }
 
-  @Toolbar
+  @Toolbar(order = 4)
   public Message sendInvoice() {
     return Message.success("Invoice sent");
   }

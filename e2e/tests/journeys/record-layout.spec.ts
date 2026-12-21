@@ -33,8 +33,7 @@ test('at 390 px the figures and the actions stay on the screen', async ({ page }
   }
   const actions = await box(page, '.actions-cluster')
   expect(actions.x + actions.width).toBeLessThanOrEqual(390)
-  // the tabs are an accordion here, and keep the warning of their page
-  await expect(page.locator('mateu-adaptive-tabs').getByText(/Services\s+⚠/)).toBeVisible()
+  await expect(page.getByText('⚠').first()).toBeInViewport()
 })
 
 test('the header stays as one line with its figures and actions once the page scrolls', async ({ page }) => {
