@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listingCardsOf, listItemsOnPhone, columnSizingOf, columnFitOf } from './core/listing.mjs'
 import { columnWidthsIn, columnsAtWidth, listingColumnsAt, SNAP_CLASS } from './core/columnFit.mjs'
+import { textPx, withSlack } from './core/textWidth.mjs'
 import { watchTableWidth } from './tableWidth.mjs'
 import { cutTextOf, cutCellsOf } from './hover.mjs'
 import { contextSummaryOf } from './core/shellNav.mjs'
@@ -86,7 +87,7 @@ test('with room, the identity and the texts take their content first, then share
   assert.ok(wide.widths[3] - 100 > 2 * (wide.widths[1] - 140), 'by weight')
   // a long name gives way before the table scrolls, but keeps more than the other texts
   assert.deepEqual(columnWidthsIn([size('identity', 96, 320), size('text', 100, 300), size('whole', 90)], 340), { widths: [150, 100, 90], starts: [] })
-  assert.equal(columnWidthsIn([size('identity', 96, 320), size('text', 100, 300), size('whole', 90)], 330).starts.length, 2)
+  assert.equal(columnWidthsIn([size('identity', 96, 320), size('text', 100, 300), size('whole', 90)], 320).starts.length, 2)
   // only figures: they share the width instead of leaving a gap
   assert.deepEqual(columnWidthsIn([size('whole', 100), size('whole', 300)], 800).widths, [200, 600])
 })
@@ -170,4 +171,18 @@ test('the table\'s width is followed as tables come, change and go', () => {
   stop()
   assert.equal(mutate, null)
   assert.equal(typeof watchTableWidth(() => {}, null), 'function')
+})
+
+test('texts are measured with the font that paints them, once it is there', () => {
+  const estimated = [textPx('Created', 'header'), withSlack(100)]
+  const context = { font: '', measureText: (t) => ({ width: t.length * (context.font.startsWith('600') ? 9 : 8) }) }
+  let loaded = false
+  globalThis.document = { fonts: { check: () => loaded }, createElement: () => ({ getContext: () => context }) }
+  try {
+    assert.deepEqual([textPx('Created', 'header'), withSlack(100)], estimated, 'the font is still on its way')
+    loaded = true
+    assert.deepEqual([textPx('Created', 'header'), textPx('Created', 'cell'), withSlack(100.2), textPx(null, 'cell')], [63, 56, 103, 0])
+    globalThis.document.fonts.check = () => { throw new Error('no fonts') }
+    assert.equal(textPx('Created', 'header'), estimated[0])
+  } finally { delete globalThis.document }
 })

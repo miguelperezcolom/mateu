@@ -12,7 +12,7 @@ export const SNAP_CLASS = 'mateu-col-snap'
 /** oj-table's own selection column. */
 export const SELECTOR_PX = 36
 /** What the column that names the row keeps of a longer content. */
-export const IDENTITY_MIN = 144
+export const IDENTITY_MIN = 136
 
 const sum = (list) => list.reduce((a, b) => a + b, 0)
 

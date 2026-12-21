@@ -1994,4 +1994,4 @@ y una fecha cortada bajo el ⋮ («12/13/2(») se lee como otra fecha. Cifras, f
 la columna que identifica la fila recibe su contenido primero; los demás textos ceden con elipsis
 (`hover.mjs` enseña el valor entero). Si aun así no caben, cada vista lateral se llena con columnas
 enteras y el scroll sólo para donde empieza una (`mateu-col-snap`). Hace falta el ancho REAL de la tabla
-(márgenes, menú acoplado): lo mide `tableWidth.mjs` → `mateuTableWidth`.
+(márgenes, menú acoplado): lo mide `tableWidth.mjs` → `mateuTableWidth`. Los textos se miden con la fuente ya cargada (`textWidth.mjs`).

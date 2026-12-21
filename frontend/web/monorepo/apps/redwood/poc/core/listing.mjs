@@ -1,3 +1,4 @@
+import { textPx, withSlack } from './textWidth.mjs'
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
@@ -1688,7 +1689,7 @@ export function columnWidthOf(c) {
  * The table then uses oj-table's `layout="fixed"` (tableLayout), which honours the weights, fills
  * the available width and scrolls horizontally when the columns' minimums do not fit.
  * 'fixed' does not measure the cells, so a compact column's width is ESTIMATED from what its header,
- * cells (the page that arrived) and total paint (estimateTextPx) — a little generously.
+ * cells (the page that arrived) and total paint (textWidth.mjs).
  */
 const COMPACT_DATA_TYPES = ['integer', 'number', 'double', 'decimal', 'long', 'float', 'money', 'bool', 'boolean',
   'status', 'date', 'time', 'dateTime', 'dateRange', 'range', 'action', 'actionGroup', 'menu']
@@ -1708,31 +1709,10 @@ function declaredFlexGrow(c) {
   return isNaN(n) || n < 0 ? null : n
 }
 
-// Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
-const charPx = (ch) => {
-  const code = ch.codePointAt(0)
-  if (code >= 0x2e80) return 16 // CJK & co.: full width
-  if (ch >= '0' && ch <= '9') return 9.6
-  if (' .,:;!|\'`'.indexOf(ch) >= 0) return 4.5
-  if ('ijlft()[]'.indexOf(ch) >= 0) return 5
-  if (ch === '-' || ch === '/') return 6.5
-  if (ch === 'M' || ch === 'W' || ch === 'm' || ch === 'w' || ch === '@' || ch === '%') return 13
-  if ('OQGDCH'.indexOf(ch) >= 0) return 12
-  if (ch >= 'A' && ch <= 'Z') return 10.5
-  return 8.2
-}
-
-/** Estimated width (px) of a text in the table font, scaled for another size/weight. */
-export function estimateTextPx(text, scale = 1) {
-  if (text == null) return 0
-  let w = 0
-  for (const ch of String(text)) w += charPx(ch)
-  return w * scale
-}
 
 // paddings measured on the Redwood table (list display): header 16 + 8 and a 24px sort icon (app.css; on
 // every sortable header: oj-table offers sorting on all but the disabled ones), cell 16 + 16; a
-// status badge (13.7px) adds 12 + 12, a small button 12 + 12 and its margin. SLACK covers the
+// status badge (13.7px) adds 12 + 12, a small button 12 + 12 and its margin. withSlack covers the
 // estimate's error (a few %): too narrow clips, too wide only costs a few px
 const HEADER_PAD = 24
 const SORT_ICON = 24
@@ -1742,12 +1722,12 @@ const BUTTON_PAD = 28
 const MENU_BUTTON = 38
 // the row actions' cell has less padding than a data one (app.css .mateu-actions-cell)
 const ACTIONS_PAD = 10
-const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
 const WHOLE_MAX = 640
 // how wide a text's content may ask to be
 const TEXT_MAX = 320
+const TEXT_MIN = 88
 // a growing column never starts narrower than this (a longer header needs its own width): 120 with the
 // page margins pushed the last of nine columns off a 1440px screen with the menu docked
 const GROW_MIN = 96
@@ -1764,7 +1744,7 @@ function cellTextOf(v) {
 /** The estimated width (px) of a column's CONTENT: header, the cells of the page and its total. */
 function contentPxOf(c, rows, field, footerText) {
   const actions = c.dataType === 'actionGroup'
-  const header = HEADER_PAD + estimateTextPx(c.label || (actions ? '' : c.id), 1.06) + (actions ? 0 : SORT_ICON)
+  const header = HEADER_PAD + textPx(c.label || (actions ? '' : c.id), 'header') + (actions ? 0 : SORT_ICON)
   let cells = 0
   for (const row of (rows || []).slice(0, 100)) {
     let w
@@ -1772,18 +1752,18 @@ function contentPxOf(c, rows, field, footerText) {
       const buttons = (row[c.id] && row[c.id].actions) || []
       // two or more are one ⋮ (rowActionsCellOf)
       if (buttons.length > 1) { cells = Math.max(cells, MENU_BUTTON); continue }
-      w = buttons.reduce((sum, a) => sum + estimateTextPx(a.label || a.methodNameInCrud, 0.875) + BUTTON_PAD, 0)
+      w = buttons.reduce((sum, a) => sum + textPx(a.label || a.methodNameInCrud, 'button') + BUTTON_PAD, 0)
     } else if (c.dataType === 'status') {
       const text = cellTextOf(row[field])
-      w = text ? estimateTextPx(text, 0.86) + BADGE_PAD : 0
+      w = text ? textPx(text, 'badge') + BADGE_PAD : 0
     } else if (c.stereotype === 'button') {
-      w = estimateTextPx(c.text || cellTextOf(row[field]), 0.875) + BUTTON_PAD
+      w = textPx(c.text || cellTextOf(row[field]), 'button') + BUTTON_PAD
     } else {
-      w = estimateTextPx(cellTextOf(row[field]))
+      w = textPx(cellTextOf(row[field]), 'cell')
     }
     if (w > cells) cells = w
   }
-  const footer = footerText ? estimateTextPx(footerText, 1.06) : 0
+  const footer = footerText ? textPx(footerText, 'header') : 0
   if (actions) return { header: 0, cells: ACTIONS_PAD + cells }
   return { header, cells: CELL_PAD + Math.max(cells, footer) }
 }
@@ -1799,7 +1779,7 @@ export function columnSizingOf(c, rows, field, footerText) {
   const grow = declaredFlexGrow(c)
   const { header, cells } = contentPxOf(c, rows, field || c.id, footerText)
   if (grow === 0 || (grow == null && isCompactColumn(c))) {
-    let px = c.dataType === 'actionGroup' ? Math.ceil(cells) : Math.ceil(Math.max(header, cells) * SLACK + 4)
+    let px = c.dataType === 'actionGroup' ? Math.ceil(cells) : withSlack(Math.max(header, cells))
     if (c.editable) px = Math.max(px, EDITOR_MIN + CELL_PAD)
     // figures, dates and badges are never cut: half a value reads as another value
     px = Math.min(isWholeColumn(c) ? WHOLE_MAX : COMPACT_MAX, Math.max(c.dataType === 'actionGroup' ? 0 : COMPACT_MIN, px))
@@ -1809,7 +1789,7 @@ export function columnSizingOf(c, rows, field, footerText) {
   // a text column starts from its HEADER, never from its values (the web renderer's rule,
   // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
   // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
-  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
+  let min = Math.max(GROW_MIN, withSlack(header))
   if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
   return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
 }
@@ -1863,10 +1843,12 @@ export function columnFitOf(cols, sizings, rows, fields) {
       out[c.id] = { kind: 'declared', min: px, ideal: px }
       continue
     }
-    const min = s.kind === 'fit' ? s.px : parseInt(s.def.minWidth, 10)
+    let min = s.kind === 'fit' ? s.px : parseInt(s.def.minWidth, 10)
     if (isWholeColumn(c) && s.kind === 'fit') { out[c.id] = { kind: 'whole', min, ideal: min }; continue }
-    const { cells } = contentPxOf(c, rows, fields[c.id] || c.id)
-    const ideal = Math.max(min, Math.min(TEXT_MAX, Math.ceil(cells * SLACK + 4)))
+    const { header, cells } = contentPxOf(c, rows, fields[c.id] || c.id)
+    // a short header's column may be narrower than the first paint's minimum
+    if (s.kind === 'grow' && !c.editable) min = Math.max(TEXT_MIN, withSlack(header))
+    const ideal = Math.max(min, Math.min(TEXT_MAX, withSlack(cells)))
     out[c.id] = { kind: c === identity ? 'identity' : 'text', min, ideal, weight: s.def.weight || 1 }
   }
   return out
