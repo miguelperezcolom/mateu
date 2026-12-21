@@ -15717,12 +15717,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * The columns as the table paints them at `width` px. `sizes` = id → {kind, min, ideal, weight}
    * (listing.mjs columnFitOf); a table without them, not measured yet or with a width that is not in
-   * px is left as it is.
+   * px is left as it is. `rule` = the px the table draws beside each column, on top of its width.
    */
-  function columnsAtWidth(columns, sizes, width, selecting) {
+  function columnsAtWidth(columns, sizes, width, selecting, rule = 0) {
     const cols = columns || []
     if (!sizes || !(width > 0) || !cols.length || cols.some((c) => !sizes[c.id])) return columns
-    const of = (c) => sizes[c.id]
+    const of = (c) => (rule ? { ...sizes[c.id], min: sizes[c.id].min + rule, ideal: sizes[c.id].ideal + rule } : sizes[c.id])
     const pinned = cols.filter((c) => c.frozenEdge)
     const free = cols.filter((c) => !c.frozenEdge)
     const room = Math.floor(width) - (selecting ? SELECTOR_PX : 0) - sum(pinned.map((c) => of(c).ideal))
@@ -15733,7 +15733,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return cols.map((c) => {
       const { weight, minWidth, maxWidth, ...rest } = c
       const i = free.indexOf(c)
-      const px = (i < 0 ? of(c).ideal : widths[i]) + 'px'
+      const px = (i < 0 ? of(c).ideal : widths[i]) - rule + 'px'
       const def = { ...rest, width: px, minWidth: px }
       if (snaps.indexOf(i) >= 0) def.headerClassName = ((rest.headerClassName || '') + ' ' + SNAP_CLASS).trim()
       return def
@@ -15745,8 +15745,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function listingColumnsAt(listing, width) {
     const l = listing || {}
     const selecting = !!(l.selectionMode && l.selectionMode.row === 'multiple')
-    const key = JSON.stringify([l.columns, l.columnFit, width, selecting])
-    if (key !== last.key) last = { key, columns: columnsAtWidth(l.columns, l.columnFit, width, selecting) }
+    // display="grid" draws a 1px rule per column on top of its width: without room for them the table
+    // was some pixels wider than its box, and scrolled sideways
+    const rule = l.display === 'grid' ? 1 : 0
+    const key = JSON.stringify([l.columns, l.columnFit, width, selecting, rule])
+    if (key !== last.key) {
+      let columns = columnsAtWidth(l.columns, l.columnFit, width, selecting, rule)
+      // only the rules keep it from fitting: a second view for a few px is worse than those px of scroll
+      const paged = (cols) => (cols || []).some((c) => String(c.headerClassName || '').includes(SNAP_CLASS))
+      if (rule && paged(columns)) {
+        const loose = columnsAtWidth(l.columns, l.columnFit, width, selecting)
+        if (!paged(loose)) columns = loose
+      }
+      last = { key, columns }
+    }
     return last.columns
   }
 
@@ -18315,7 +18327,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return {
       isPlanning: true,
       // weekends shaded under the blocks while the axis shows days; today over them
-      referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
+      referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
+        { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
       // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
       ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
       planningId: id || 'planning',
@@ -43394,6 +43407,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *
    * @param {object} vars  the application variables the chains read (mateuRegistry, mateuHostTitle,
    *                       mateuActiveTabs, mateuHostContent, mateuIsland, mateuIslandId, mateuNestedId)
+   * @param {object} [islandDraft]  what was typed in the island (page variable mateuIslandDraft)
+   * @param {object} [draft]        what was typed in the page (page variable mateuDraft)
    */
   /**
    * The page's embedded island (the one the island dance loaded: `mateuIslandId`) projected for the
@@ -43405,14 +43420,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
     const ctx = vars && vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
     if (!ctx || !ctx.tree) return null
-    const draft = islandDraft && typeof islandDraft === 'object' ? islandDraft : {}
-    return islandContentOf(Object.keys(draft).length ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx)
+    return islandContentOf(withDraft(ctx, islandDraft))
   }
 
-  function reprojectedContentOf(vars, islandDraft) {
+  /** A context with what was typed and not sent yet over its state: the fields are painted with it. */
+  function withDraft(ctx, draft) {
+    return ctx && draft && typeof draft === 'object' && Object.keys(draft).length
+      ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx
+  }
+
+  function reprojectedContentOf(vars, islandDraft, draft) {
     const reg = vars && vars.mateuRegistry
     const contexts = (reg && reg.contexts) || {}
-    const host = contexts[HOST_ID]
+    const host = withDraft(contexts[HOST_ID], draft)
     let hostContent = null
     const shown = Array.isArray(vars.mateuHostContent) ? vars.mateuHostContent : []
     if (host && shown.length && !wizardOf(host)) {
@@ -43425,7 +43445,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hostContent = withSubresources(projected, contexts, { activeTabs: vars.mateuActiveTabs })
     }
     let island = null
-    const islandCtx = vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
+    const islandCtx = withDraft(vars.mateuIslandId ? contexts[vars.mateuIslandId] : null, islandDraft)
     if (islandCtx && vars.mateuIsland) {
       let content = islandContentOf(islandCtx)
       const nestedCtx = vars.mateuNestedId ? contexts[vars.mateuNestedId] : null
@@ -50047,6 +50067,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    withDraft,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,
