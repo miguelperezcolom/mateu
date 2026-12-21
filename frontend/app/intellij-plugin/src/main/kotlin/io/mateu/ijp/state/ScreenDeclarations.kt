@@ -17,7 +17,7 @@ class ScreenDeclarations private constructor(
     private val validationRequired: Map<String, Boolean>,
     private val bubble: Map<String, Boolean>,
     private val rowsSelectedRequired: Map<String, Boolean>,
-    private val confirmations: Map<String, ConfirmationTexts>,
+    private val confirmations: Map<String, JsonNode>,
     /** Actions answered as a STREAM of increments (`ActionDto.sse` — a LongTask). */
     private val streamed: Set<String>,
     /** @RestAction/@RestData: actions whose descriptor makes the client fetch an external REST
@@ -55,7 +55,7 @@ class ScreenDeclarations private constructor(
     /** Bulk actions (ActionDto.rowsSelectedRequired). */
     fun requiresRowSelection(actionId: String): Boolean = rowsSelectedRequired[actionId] == true
 
-    fun confirmation(actionId: String): ConfirmationTexts? = confirmations[actionId]
+    fun confirmation(actionId: String): JsonNode? = confirmations[actionId]
 
     fun isStreamed(actionId: String): Boolean = actionId in streamed
 
@@ -96,7 +96,7 @@ class ScreenDeclarations private constructor(
             val validationFlags = HashMap<String, Boolean>()
             val bubbleFlags = HashMap<String, Boolean>()
             val rowsSelectedFlags = HashMap<String, Boolean>()
-            val confirmations = HashMap<String, ConfirmationTexts>()
+            val confirmations = HashMap<String, JsonNode>()
             val sseActions = HashSet<String>()
             val queuedActions = HashSet<String>()
             val restData = HashMap<String, JsonNode>()
@@ -109,7 +109,7 @@ class ScreenDeclarations private constructor(
                         validationFlags[id] = a.bool("validationRequired")
                         bubbleFlags[id] = a.bool("bubble")
                         rowsSelectedFlags[id] = a.bool("rowsSelectedRequired")
-                        ActionConfirmation.of(a)?.let { confirmations[id] = it }
+                        if (a.bool("confirmationRequired")) confirmations[id] = a
                         if (a.bool("sse")) sseActions.add(id)
                         if (a.path("offline").asText("") == "queue") queuedActions.add(id)
                         val rest = a.path("restAction")

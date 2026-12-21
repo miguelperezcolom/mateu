@@ -148,8 +148,53 @@ public final class ServerConstraintCheck {
         violations.add(
             FieldMetadataExtractor.getLabel(field, instance, httpRequest) + ": " + message);
       }
+      if (value instanceof List<?> rows
+          && io.mateu.core.domain.out.componentmapper.RowEditing.inPlace(field)) {
+        checkRows(field, rows, instance, httpRequest, prefix, violations, byField);
+      }
     }
     return violations;
+  }
+
+  /**
+   * The rows of a grid edited in place are this form's input, cell by cell (a row with a form of
+   * its own is checked when that form is sent): "Lines 2 · Concept: must not be empty".
+   */
+  private static void checkRows(
+      Field field,
+      List<?> rows,
+      Object instance,
+      HttpRequest httpRequest,
+      String prefix,
+      List<String> violations,
+      java.util.Map<String, String> byField) {
+    var label = FieldMetadataExtractor.getLabel(field, instance, httpRequest);
+    for (int i = 0; i < rows.size(); i++) {
+      var row = rows.get(i);
+      if (row == null) {
+        continue;
+      }
+      for (Field cell : ValidationMapper.rowFields(row.getClass())) {
+        Object value;
+        try {
+          value = getValue(cell, row);
+        } catch (Exception e) {
+          continue;
+        }
+        for (String message : violatedMessages(cell, value)) {
+          var broken =
+              (i + 1)
+                  + " · "
+                  + FieldMetadataExtractor.getLabel(cell, row, httpRequest)
+                  + ": "
+                  + message;
+          if (byField != null) {
+            byField.putIfAbsent(prefix + field.getName(), broken);
+          }
+          violations.add(label + " " + broken);
+        }
+      }
+    }
   }
 
   /**

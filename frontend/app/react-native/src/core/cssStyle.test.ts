@@ -77,3 +77,7 @@ test('size bounds and gaps are camel-cased; auto only for width/height; border k
   });
   assert.deepEqual(cssToRn('opacity: .5; align-self: end; flex-shrink: 0; color: inherit'), { opacity: 0.5, alignSelf: 'flex-end', flexShrink: 0 });
 });
+
+test('a box keeps the distance it declares to what is above it (a wizard\'s buttons under its fields)', () => {
+  assert.deepEqual(cssToRn('margin-top: 1rem;', BOX_LOOKS), { marginTop: 16 });
+});

@@ -159,8 +159,8 @@ test('app header actions: hidden by visibleWhen, disabled with a reason, dropdow
   const reports = actions[2]
   assert.ok(reports.hasChildren)
   const sales = reports.menuItems[0]
-  assert.deepEqual(actionMenuChoiceOf(reports.menuItems, sales.submenu[0].value), { kind: 'header', actionId: 'daily', route: '', confirm: '' })
-  assert.deepEqual(actionMenuChoiceOf(reports.menuItems, sales.submenu[1].value), { kind: 'header', actionId: '', route: 'reports/weekly', confirm: '' })
+  assert.deepEqual(actionMenuChoiceOf(reports.menuItems, sales.submenu[0].value), { kind: 'header', actionId: 'daily', route: '', label: 'Daily', confirm: '' })
+  assert.deepEqual(actionMenuChoiceOf(reports.menuItems, sales.submenu[1].value), { kind: 'header', actionId: '', route: 'reports/weekly', label: 'Weekly', confirm: '' })
   const exp = reports.menuItems.find((i) => i.label === 'Export all')
   assert.equal(actionMenuChoiceOf(reports.menuItems, exp.value).confirm, 'Export everything?')
   // the route lookup still finds a nested route

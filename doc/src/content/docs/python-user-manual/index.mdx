@@ -1081,7 +1081,10 @@ The length constraint is `Length` because in Java and C# `Size` is a component's
 
 ## Grid fields
 
-A `list[Row]` field is a grid with a row editor: `+` / Edit open the row form beside the grid
+A `list[Row]` field is a grid. A row of at most five plain fields to fill in (str, int, float,
+bool, date, an Enum) is edited in its cells, as on every Mateu server (see
+[Grids](/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form)); a larger row,
+or a field with `DetailForm()`, gets a row editor: `+` / Edit open the row form beside the grid
 (`DetailForm(position=, columns=)` customises it), Save / Save and add another / Prev / Next /
 remove / move up / move down edit the rows held in the form state, saved with the form.
 `InlineEditing()` edits the cells in place instead (its `+` appends an empty row). Grids,

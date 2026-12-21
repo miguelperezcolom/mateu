@@ -99,7 +99,7 @@ export function useActionRunner(ctx: { state?: unknown; data?: unknown }) {
     const id = String(node.actionId ?? dict['id'] ?? '');
     const label = interpolate(String(node.label ?? id), ctx as never);
     const press = pressButton(dict, ctx, () => run(id, (dict['parameters'] as Dict | undefined) ?? undefined), label);
-    const go = () => void runConfirmed(confirm, (q) => controller.session.confirmAction(itemConfirmation(q, dict, words)), () => press.onPress());
+    const go = () => void runConfirmed(confirm, (q) => controller.session.confirmAction(itemConfirmation(q, { ...dict, label }, words)), () => press.onPress());
     if (afterSheet && confirm) setTimeout(go, Platform.OS === 'ios' ? 400 : 50);
     else go();
   };

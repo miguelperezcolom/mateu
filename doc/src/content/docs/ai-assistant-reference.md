@@ -43,7 +43,7 @@ references on demand (progressive disclosure), so they cost almost nothing until
 
 Projects made by the New Project generators already enable it in `.claude/settings.json`. Skills:
 `mateu` (Java), `mateu-screen`, `mateu-yaml` (YAML specs and static bundles), `mateu-dotnet`,
-`mateu-python`, `mateu-scaffold`, `mateu-run`, `mateu-federation` — what each does, and the rest of
+`mateu-python`, `mateu-scaffold`, `mateu-run`, `mateu-federation`, `mateu-ux-review` — what each does, and the rest of
 the AI tooling (AGENTS.md, llms.txt, the JSON Schemas, MCP), is in
 [Build UIs with AI](/build-uis-with-ai/). With the Claude Agent SDK, load the same skills from
 [`ai/claude-plugin/mateu/skills`](https://github.com/miguelperezcolom/mateu/tree/master/ai/claude-plugin/mateu/skills)

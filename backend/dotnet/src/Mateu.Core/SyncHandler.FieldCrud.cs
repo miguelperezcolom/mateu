@@ -73,15 +73,16 @@ internal sealed partial class SyncHandler
             }
             case "_add":
             {
-                // Inline-editing grids render no detail form: "+" appends an empty row, edited in
-                // place (Java: AddActionHandler, the InlineEditing branch).
-                if (property.Find<InlineEditingAttribute>() != null)
+                // Grids edited in place render no detail form: "+" appends an empty row, edited in
+                // place (Java: AddActionHandler, RowEditing).
+                if (RowEditing.InPlace(property))
                 {
                     showDetail[fieldId] = false;
                     editing[fieldId] = false;
-                    var empty = NewRow(rowType);
-                    empty["_rowNumber"] = Guid.NewGuid().ToString();
-                    rows.Add(empty);
+                    // the row as the grid's own rows travel (an enum by its name, not its number)
+                    rows.Add(RowEditing.NewRow(rowType.GetConstructor(Type.EmptyTypes) is null
+                        ? []
+                        : ReflectionMapper.GridRow(rowType, Activator.CreateInstance(rowType)!)));
                     var inlineState = NewState();
                     inlineState[fieldId] = rows;
                     return Stated(inlineState);

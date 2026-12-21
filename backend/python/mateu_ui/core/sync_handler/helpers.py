@@ -29,6 +29,8 @@ from mateu_ui.uidl import (
     Searchable,
 )
 
+from .. import row_editing
+
 from .. import action_guard, multilingual, nested_forms
 from ..mapper import ReflectionMapper
 from ..naming import (
@@ -263,6 +265,7 @@ class ResponseHelpersMixin(MixinBase):
         from ..component_registry import without_locked
 
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
+        state = row_editing.without_blank_rows(self.mapper, type(instance), state)
         for f in view_fields(type(instance)):
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):
                 # a _private object (a service, a client) or a ClassVar/Final one the view holds is

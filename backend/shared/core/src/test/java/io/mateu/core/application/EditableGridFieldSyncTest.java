@@ -35,7 +35,8 @@ class EditableGridFieldSyncTest {
   @UI("/order")
   public static class OrderForm {
     String customer = "ACME";
-    List<Line> lines = new ArrayList<>();
+    // the row's own form, by declaration (a row this small is edited in place otherwise)
+    @io.mateu.uidl.annotations.DetailFormCustomisation List<Line> lines = new ArrayList<>();
   }
 
   static TestMateu mateu;

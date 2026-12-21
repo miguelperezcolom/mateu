@@ -9,6 +9,7 @@ import { isTechnicalId } from "./mapper/mapper.js";
 import { humanize } from "./naming.js";
 import { viewFields, type FieldInfo } from "./reflection.js";
 import { currentRequest } from "./request.js";
+import { editedInPlace } from "./rowEditing.js";
 
 export const OPEN_LENGTH = 2147483647;
 export const VALIDATION_TITLE = "There are validation errors";
@@ -157,6 +158,30 @@ export function violations(entity: object, cls: Function, fields?: FieldInfo[]):
 }
 
 /** `"<label>: <message>"` for every constraint the hydrated view breaks (the fields the client checks). */
+/** The fields of a grid row edited in place (rowEditing) the user can fill in. */
+function rowCells(mapper: Mapper, rowType: Function): FieldInfo[] {
+  return validatedFields(mapper, rowType).filter((f) => f.marker("hidden") === undefined && !f.has("hiddenInList"));
+}
+
+/** The constraints of a row edited in place, one per cell the user can fill in: `fieldId` is the
+ *  column, `state` in the condition is the row. */
+export function rowValidations(mapper: Mapper, rowType: Function): Json[] {
+  return rowCells(mapper, rowType).flatMap((f) =>
+    fieldConstraints(f).map(([condition, message]) => ({ condition, fieldId: f.name, message: mapper.T(message) })),
+  );
+}
+
+/** "Lines 2 · Concept: Cannot be empty" for every broken cell of a grid edited in place: its rows are
+ *  the form's input (a row with a form of its own is checked when that form is sent). */
+export function rowViolations(mapper: Mapper, f: FieldInfo, rows: unknown): string[] {
+  if (!Array.isArray(rows) || !editedInPlace(mapper, f)) return [];
+  const label = (x: FieldInfo) => x.marker<string>("label") ?? humanize(x.name);
+  const cells = rowCells(mapper, mapper.gridRowType(f)!);
+  return rows.flatMap((row, i) =>
+    cells.flatMap((c) => fieldViolations(c, (row as Json | null)?.[c.name]).map((m) => `${label(f)} ${i + 1} · ${label(c)}: ${mapper.T(m)}`)),
+  );
+}
+
 export function formViolations(mapper: Mapper, cls: Function, instance: object, depth = 0): string[] {
   if (typeof (instance as Partial<ValidationSupplier>).validations === "function") return [];
   const out: string[] = [];
@@ -170,6 +195,7 @@ export function formViolations(mapper: Mapper, cls: Function, instance: object, 
     }
     const label = f.marker<string>("label") ?? humanize(f.name);
     for (const m of fieldViolations(f, (instance as Json)[f.name])) out.push(`${label}: ${mapper.T(m)}`);
+    out.push(...rowViolations(mapper, f, (instance as Json)[f.name]));
   }
   return out;
 }

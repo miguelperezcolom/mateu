@@ -96,7 +96,7 @@ served behind the Vaadin renderer (same-origin proxy) + port tests + conformance
 | Optimistic locking (`@Version`) | ✅ core test only (no app has one) | N/A | N/A | ⏳ | N/A | ✅ tests | ✅ tests | ⏳ | ⏳ | N/A |
 | Audit history | ✅ core test only | N/A | N/A | ⏳ | N/A | ⏳ | ⏳ | ⏳ | ⏳ | N/A |
 | `@DragRows` + DropZone | ✅ core test only | N/A | N/A | ⏳ | N/A | ⏳ | ⏳ | ⏳ | ⏳ | N/A |
-| Empty state | ✅ (`?searchText=zzz` → "Nothing here yet.") | ⏳ | ⏳ | ✅ noData template | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | N/A |
+| Empty state | ✅ (`?searchText=zzz` → "Nothing matches your search or filters." + Clear) | ⏳ | ⏳ | ✅ noData template | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | N/A |
 
 Counts (cells above): ✅ 117 · 🔧 24 · ❌ 4 · ⚠ 1 · N/A 89 · ⏳ 95.
 

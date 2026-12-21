@@ -55,7 +55,7 @@ fun renderButton(ctx: AppContext, metadata: JsonNode, listingId: String? = null)
     bindActionState(ctx, button, metadata, listingId)
     button.addActionListener {
         val question = ActionTree.actionState(metadata, ctx.actionScope(listingId)).confirm
-        ActionMenus.confirmThen(button, question) { ctx.pressButton(actionId, route, parameters) }
+        ActionMenus.confirmThen(button, question, metadata) { ctx.pressButton(actionId, route, parameters) }
     }
     return button
 }

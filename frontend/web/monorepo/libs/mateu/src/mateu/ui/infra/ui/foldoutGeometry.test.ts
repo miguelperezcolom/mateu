@@ -116,6 +116,10 @@ describe('foldout geometry (Vaadin, as Redwood)', () => {
     it("an editable grid keeps its rows' Edit button in view: frozen to the end", () => {
         const edit = { metadata: { type: 'GridColumn', id: '_select', stereotype: 'button', text: 'Edit' } }
         expect(freezeRowEditorButton(edit).metadata).toMatchObject({ id: '_select', frozenToEnd: true })
+        // and as wide as its text, whatever the language: 3rem cut it to «Edi»
+        const widthOf = (text: string) => (freezeRowEditorButton({ metadata: { ...edit.metadata, text, width: '3rem' } }).metadata as { width?: string }).width
+        expect(widthOf('Edit')).toBe('calc(5ch + 2.5rem)')
+        expect(widthOf('Modifier')).toBe('calc(9ch + 2.5rem)')
         const name = { metadata: { type: 'GridColumn', id: 'name', stereotype: 'regular' } }
         expect(freezeRowEditorButton(name)).toBe(name)
         // a data field that happens to be called _select is not the button

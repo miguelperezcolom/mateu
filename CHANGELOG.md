@@ -8,6 +8,68 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed — a default that changes
+
+- **A list of few plain columns inside a form is edited in its rows.** An editable `List<Row>` field
+  whose app declares nothing about how its rows are edited used to open a detail form beside the grid
+  (an "Edit" button per row). Now, when the row has 1 to 5 fields to fill in and each is text, a
+  number, a boolean, a date or a choice (no multi-line text, upload, lookup, date-time, nested list or
+  object, nor a field hidden in the list or the editor), the cells are its editors: "+" adds a row and
+  puts the focus in its first cell, Enter goes down the column, Escape puts back what the cell held, a
+  broken cell shows its message in the cell and the save is refused, and a row added and left empty is
+  dropped on save. Where the cells do not fit (a phone) every row is a small stacked form. Rows with
+  more fields keep the form. **To keep the form**, declare it: `@DetailFormCustomisation` (or
+  `@MasterDetail`, `@OnRowSelected`); `[DetailForm]`, `DetailForm()` and `@detailForm()` in .NET, Python
+  and TypeScript. The rule is decided in one place per backend and documented in
+  [Grids](https://mateu.io/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form).
+  Vaadin, Redwood, Primer, UI5, SLDS and IntelliJ edit in the row; React Native keeps its row form.
+- A list with `@InlineEditing` now also checks its cells' constraints on save (`@NotEmpty`, `@Min`…,
+  in the cell and on the server) and drops a row added and left empty.
+- The TypeScript server answers "+", remove, move up/down of a list edited in its rows (it answered none).
+- .NET: a list edited in its rows keeps the other rows when one cell is cleared or holds text in a
+  number column (the whole list used to be dropped silently); a new row's enum is its name, and a
+  `[Hidden]` field is no column.
+
+### Fixed — what a UX review of the generated screens found
+
+- **The side menu on a phone** starts closed, opens over the page and closes on a navigation in
+  every side-menu shell: `HAMBURGER_MENU` (what `AUTO` picks for a menu of more than 7 entries) and
+  `RAIL` now do what `MENU_ON_LEFT` already did. On Redwood the navigator no longer covers the page
+  when a phone opens the app. Wide screens are unchanged.
+- **The "There are validation errors" toast** (web renderers on `libs/mateu`) goes when the next
+  action succeeds, the corrected form is sent, the form closes or the user moves to another screen; a
+  second refusal replaces it. It used to stay above "Item saved successfully". Every other error still
+  stays until it is dismissed, and the toast is announced as before.
+- **A search or filter with no hits** says "Nothing matches your search or filters." and offers
+  "Clear search and filters" (every web renderer and React Native, six languages). It used to say "Nothing here yet."
+  ("No data" in Redwood and the React renderers), which is still what a listing with nothing in it and
+  no condition set says. A listing's own `emptyStateMessage` wins in both cases.
+- **Dashboards** (Vaadin and the neutral web renderer): a long KPI value steps down in size and widens
+  its tile instead of running over the next one. A dashboard that declares no `columns()` nor spans no
+  longer squeezes every panel into one row: a leading chart takes a full row and the other panels share
+  rows of up to three, as Redwood draws it. Declared columns, spans and `reorderable()` are unchanged.
+- **An editable grid inside a form** (Vaadin): the row editor goes below the grid where the two do not
+  fit side by side (the grid's own width under 40rem: a phone, a drawer); the row's "Edit" column is as
+  wide as its text; the buttons under the grid say "Add row" and "Remove row" instead of a bare + and −
+  with no accessible name. Redwood: the row's edit and remove icons stay on screen when the table
+  scrolls sideways.
+- **A wizard's progress bar** says which step of how many: "Step 1 of 3 · Guest" (Java, .NET, Python
+  and TypeScript; every renderer). The step being filled in counts, so the first one no longer shows an
+  empty bar. On the wire only the bar's `text` and `value` change. `@WizardProgress` STEPS and RAIL are
+  unchanged.
+- **Confirmations** that declare no texts say what will happen and to what, instead of "One moment,
+  please / Are you sure? / Yes / No" and "Delete the selected items?": the title and the confirm button
+  carry the action's own verb, the message names the record ("“BK-7 · Ann Lee” will be deleted. This
+  cannot be undone.") or says how many, and the other button says Cancel. The confirm button of a
+  delete, or of an action with `color = ERROR`, looks destructive (Redwood too). An action-tree item's
+  `confirm` question gets the same title and buttons. Declared texts win as before, each on its own.
+  Every renderer, six languages; nothing changes on the wire. A test that clicks "Yes" has to click the
+  action's name now.
+- **A wizard's buttons** keep 1rem from the last field instead of sitting against it (four backends:
+  the bar's `style` on the wire; the React renderers and React Native now honour `margin-top`).
+- **An editable grid field** says "Edit" through the app's translator in every backend (Java also in the
+  user's language from its own catalogue), and "No lines added yet." in six languages.
+
 ## [3.1.1] - 2026-12-20
 
 A security and correctness release for every backend and renderer: upgrading is recommended. The

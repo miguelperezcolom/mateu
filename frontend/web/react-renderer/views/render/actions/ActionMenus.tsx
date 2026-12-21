@@ -90,7 +90,7 @@ export function useActionRunner(ctx: Ctx, run: (actionId: string, parameters?: D
     const id = String(node.actionId ?? d['id'] ?? '')
     const label = interpolate(String(node.label ?? ''), ctx as never)
     const { onPress } = press(d, ctx, () => { if (id) run(id, (d['parameters'] as Dict | undefined) ?? undefined) }, label)
-    void runConfirmed(confirm, (q) => controller.session.confirmAction(itemConfirmation(q, d, menuWords())), onPress)
+    void runConfirmed(confirm, (q) => controller.session.confirmAction(itemConfirmation(q, { ...d, label }, menuWords())), onPress)
   }
 }
 

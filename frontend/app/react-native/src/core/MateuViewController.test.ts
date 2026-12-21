@@ -558,6 +558,41 @@ test('a @RestAction successRoute navigates after a 2xx (the web rule); without o
   }
 });
 
+test('a grid edited in its rows: a broken cell refuses the save and is filed under its row and column', async () => {
+  const lines = { type: 'ClientSide', metadata: {
+    type: 'FormField', fieldId: 'lines', label: 'Lines', dataType: 'array', stereotype: 'grid', inlineEditing: true,
+    columns: [{ type: 'ClientSide', metadata: { type: 'GridColumn', id: 'concept', label: 'Concept', editable: true, editorType: 'text' } }],
+    attributes: [{ key: 'rowValidations', value: [{ fieldId: 'concept', condition: "state['concept']", message: 'Cannot be empty' }] }],
+  } };
+  const { c, calls } = harness([
+    fragment(ssc({ actions: [{ id: 'save', validationRequired: true }], children: [lines] }),
+      { lines: [{ _rowNumber: 'a', concept: 'Minibar' }, { _rowNumber: 'b', concept: '' }, { _rowNumber: 'c', concept: '', _initial: {} }] }),
+    {},
+  ]);
+  await c.initialLoad('/invoices/1');
+  await c.runAction('save');
+  assert.equal(calls.filter((x) => x.actionId === 'save').length, 0);
+  assert.deepEqual(c.fieldErrors, { lines: '2 · Concept: Cannot be empty' });
+  assert.deepEqual(c.rowErrors.lines.cells, { b: { concept: 'Cannot be empty' } });
+  c.putState('lines', [{ _rowNumber: 'a', concept: 'Minibar' }, { _rowNumber: 'b', concept: 'Tax' }, { _rowNumber: 'c', concept: '', _initial: {} }]);
+  await c.runAction('save');
+  assert.equal(calls.filter((x) => x.actionId === 'save').length, 1);
+  assert.deepEqual(c.rowErrors, {});
+});
+
+test('a state echo on the same route that changes values redraws the view (a row the server added)', async () => {
+  const { c, renders } = harness([
+    fragment(ssc({ actions: [{ id: 'lines_add' }] }), { _route: '', _componentRoute: '/orders', lines: [{ a: 1 }] }),
+    { fragments: [{ targetComponentId: 'cmp1', action: 'Replace', component: null,
+      state: { _route: '', _componentRoute: '/orders', lines: [{ a: 1 }, { a: null, _initial: {} }] } }] },
+  ]);
+  await c.initialLoad('/orders');
+  const before = renders.length;
+  await c.runAction('lines_add');
+  assert.ok(renders.length > before);
+  assert.equal((renders.at(-1)!.state['lines'] as unknown[]).length, 2);
+});
+
 test('proxied sources go through the reserved __restfetch__ action; a failure THROWS (never a silent {})', async () => {
   const { c, calls } = harness([
     { appData: { _restfetch: { rows: [1] } } },

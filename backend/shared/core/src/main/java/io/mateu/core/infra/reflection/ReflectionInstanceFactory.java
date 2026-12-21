@@ -102,6 +102,8 @@ public class ReflectionInstanceFactory implements InstanceFactory {
     if (!io.mateu.core.domain.FieldAccess.inServerScope()) {
       data = io.mateu.core.domain.FieldAccess.writable(c, data, httpRequest);
     }
+    // the rows the user added to a grid edited in place and never filled in
+    data = io.mateu.core.domain.out.componentmapper.RowEditing.withoutBlankRows(c, data);
     try {
       return newInstanceInner(c, data, httpRequest);
     } catch (InvocationTargetException e) {

@@ -31,6 +31,7 @@ import { LiveHeaderValues, type KeepAliveHandler } from "../uidl/live.js";
 import { describe as describeError } from "./errors.js";
 import type { FeatureFlags } from "../uidl/routes.js";
 import { withBackLinkBreadcrumbs, withRouteParams } from "./routedTabs.js";
+import { editedInPlace, isBlankRow, newRow } from "./rowEditing.js";
 import { describeViolations, formViolations, VALIDATION_TITLE } from "./validation.js";
 import { fromWire } from "./values.js";
 import { SyncExtensions } from "./extensions.js";
@@ -340,8 +341,10 @@ export class SyncHandler {
       const rowType = this.mapper.gridRowType(f);
       if (rowType) {
         if (Array.isArray(raw)) {
+          const inPlace = editedInPlace(this.mapper, f);
           target[f.name] = raw
-            .filter((r) => r && typeof r === "object")
+            // a row added to a grid edited in place and left as it came is not a row
+            .filter((r) => r && typeof r === "object" && !(inPlace && isBlankRow(r)))
             .map((r) => {
               const row = safeNew(rowType) ?? {};
               this.bindState(row, r as Record<string, unknown>);
@@ -513,6 +516,8 @@ export class SyncHandler {
 
   async runAction(type: Function, instance: object, rq: RunActionRq, options: MapViewOptions = {}): Promise<Increment> {
     const actionId = rq.actionId ?? "";
+    const rowsAnswer = this.runRowAction(type, rq);
+    if (rowsAnswer) return rowsAnswer;
     if (actionId.startsWith(NESTED_ACTION_PREFIX)) return this.runNestedAction(type, instance, rq, options);
     if (actionId.startsWith("fieldaction-")) return this.runFieldAction(type, instance, instance, actionId, rq, options);
     const ext = await this.ext.action(type, instance, rq, options);
@@ -539,6 +544,45 @@ export class SyncHandler {
     }
     const result = await fn.call(instance, this.actionRequest(rq, "", grid));
     return this.afterAction(type, instance, rq, result, options);
+  }
+
+  /**
+   * The row actions of a grid edited in place: `<field>_add` appends an empty row, `<field>_remove`
+   * takes one (or the selected ones) out, `_move-up` / `_move-down` move it, and a click on a row (`<field>_selected`) does nothing. The
+   * rows live in the form's state and are saved with it. Undefined when the action is none of them.
+   */
+  private runRowAction(type: Function, rq: RunActionRq): Increment | undefined {
+    const named = /^(.+)(_add|_remove|_move-up|_move-down|_selected)$/.exec((rq.actionId ?? "").replace(NESTED_ACTION_PREFIX, ""));
+    if (!named) return undefined;
+    const [, fieldId, suffix] = named as unknown as [string, string, string];
+    let cls: Function = type;
+    let field: FieldInfo | undefined;
+    for (const segment of fieldId.split("-")) {
+      field = viewFields(cls).find((f) => f.name === segment);
+      if (!field || !this.mapper.visible(field)) return undefined;
+      if (field.type.kind === "class") cls = field.type.cls;
+    }
+    if (!field || field.has("readOnly") || !editedInPlace(this.mapper, field) || !this.mayWrite(field, cls)) return undefined;
+    if (suffix === "_selected") return increment();
+    const posted = rq.componentState?.[fieldId];
+    let rows = (Array.isArray(posted) ? (posted as Json[]) : []).map((r, i) => (r["_rowNumber"] === undefined ? { ...r, _rowNumber: i } : r));
+    if (suffix === "_add") {
+      const rowType = this.mapper.gridRowType(field)!;
+      rows = [...rows, newRow(this.mapper.rowMap(rowType, safeNew(rowType)))];
+    } else {
+      const number = rq.parameters?.["_rowNumber"];
+      const chosen = number !== undefined ? [number] : ((rq.componentState?.[`${fieldId}_selected_items`] as Json[] | undefined) ?? []).map((r) => r["_rowNumber"]);
+      const isChosen = (r: Json) => chosen.some((n) => String(n) === String(r["_rowNumber"]));
+      if (suffix === "_remove") rows = rows.filter((r) => !isChosen(r));
+      else {
+        const at = rows.findIndex(isChosen);
+        const to = suffix === "_move-up" ? at - 1 : at + 1;
+        if (at >= 0 && to >= 0 && to < rows.length) [rows[at], rows[to]] = [rows[to]!, rows[at]!];
+      }
+    }
+    return increment({
+      fragments: [{ targetComponentId: this.target(rq), state: { ...rq.componentState, [fieldId]: rows, [`${fieldId}_selected_items`]: suffix.startsWith("_move") ? rq.componentState?.[`${fieldId}_selected_items`] : [] }, action: "Replace" }],
+    });
   }
 
   /** `fieldaction-<field>-<method>`: a field's own button, run with the field's event. */

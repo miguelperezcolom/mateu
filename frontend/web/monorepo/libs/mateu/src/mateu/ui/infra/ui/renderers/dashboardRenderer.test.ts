@@ -41,3 +41,26 @@ describe('the metric card timeframe', () => {
             .toBe('Occupancy, 82 %')
     })
 })
+
+/** A long figure used to overflow its tile and run under the next one. */
+describe('the metric card value', () => {
+    const value = (text: string) => {
+        const host = document.createElement('div')
+        render(renderMetricCard({ type: 'ClientSide', id: 'kpi', metadata: { type: 'MetricCard', title: 'Revenue', value: text }, children: [] } as unknown as ClientSideComponent), host)
+        return { card: host.querySelector('.mateu-metric-card') as HTMLElement, value: host.querySelector('.mateu-metric-value') as HTMLElement }
+    }
+
+    it('steps down in size as it grows', () => {
+        expect(value('87').value.getAttribute('style')).toContain('--lumo-font-size-xxxl')
+        expect(value('1,284,930.75').value.getAttribute('style')).toContain('--lumo-font-size-xxl,')
+        expect(value('EUR 1,284,930,000.75').value.getAttribute('style')).toContain('--lumo-font-size-xl,')
+    })
+
+    it('widens its tile before it overflows, and never past the band', () => {
+        const { card, value: figure } = value('1,284,930.75')
+        expect(card.getAttribute('style')).toContain('flex: 1 0 11rem')
+        expect(card.getAttribute('style')).toContain('max-width: 100%')
+        expect(card.getAttribute('style')).not.toContain('min-width')
+        expect(figure.getAttribute('style')).toContain('overflow-wrap: break-word')
+    })
+})
