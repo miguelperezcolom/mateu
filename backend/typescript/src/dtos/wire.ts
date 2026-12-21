@@ -886,6 +886,7 @@ export interface FormFieldDto {
   detailPath?: string;
   fieldActions?: Array<FieldActionDto>;
   fieldId?: string;
+  foldsToChip?: boolean;
   formColumns?: number;
   formPosition?: FormPositionDto;
   formStyle?: string;
@@ -896,8 +897,6 @@ export interface FormFieldDto {
   label?: string;
   link?: NavLinkDto;
   mainFilter?: boolean;
-  /** a quick filter that turns into a chip once a search applied it. */
-  foldsToChip?: boolean;
   minHeightWhenDetailVisible?: string;
   multiline?: boolean;
   observed?: boolean;
