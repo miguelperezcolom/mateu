@@ -578,7 +578,7 @@ export class CrudMapper {
           const marker = vm.markers["viewToolbarButton"] as { label?: string; confirmationRequired: boolean };
           const actionId = "action-on-view-" + camelCase(vm.name);
           toolbar.push({ type: "Button", label: m.T(marker.label || humanize(vm.name)), actionId });
-          viewActions.push(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }));
+          viewActions.push(withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers));
         }
         toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
         if (opts.canEdit !== false) toolbar.push({ type: "Button", label: "Edit", actionId: "edit" });
