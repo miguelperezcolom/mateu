@@ -12,6 +12,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { menuDisclosure } from './_menu-disclosure.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const BASE = process.env.BASE ?? 'http://localhost:5180'
@@ -35,6 +36,7 @@ for (const f of fixtures) {
   results.push({ name: f.name, level: f.level, ok: unsupported.length === 0 && !blank && errs.length === 0, unsupported, blank, errs: errs.slice(0, 3) })
   await page.close()
 }
+results.push(await menuDisclosure(browser, BASE))
 await browser.close()
 
 for (const r of results) {

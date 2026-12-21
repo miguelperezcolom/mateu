@@ -108,6 +108,7 @@ Look at the whole screen and give it a verdict before going through the other gr
 | NAV-06 | Below the first level, a trail shows the levels above by name; the current page is last and is not a link. |
 | NAV-07 | The browser tab names the screen, so several open tabs can be told apart. |
 | NAV-08 | People who use it all day have a faster way: search, shortcuts, saved views. |
+| NAV-09 | A menu entry that opens a submenu says so: it carries an arrow, and an entry that goes straight to a page does not. |
 
 ## Messages and errors
 
