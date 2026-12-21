@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Text fields**",
+  "open.sub": "text · email · password · text area · link",
+  "code.pill": "The type picks the widget · `@Stereotype` picks another one",
+  "text.pill": "`String text = \"Hello\";` → a text field",
+  "stereo.pill": "`@Stereotype(email | password | textarea | link)`",
+  "ports.pill": "The Explorer's Python port · also in C#",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Text fields · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/form-field",
+  "close.explorer": "Explorer · Behaviour → Forms → Every basic field type",
+  "thumb.title": "**Text fields**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

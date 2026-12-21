@@ -1,0 +1,175 @@
+{
+  "chapter": "C12",
+  "family": "components",
+  "slug": "editable-grid-field",
+  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/editable-grid-field",
+  "title": {
+    "en": "Editable grid field"
+  },
+  "youtube": {
+    "title": "Mateu components · Editable grid field (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Editable grid fields in Mateu: a List of rows in a form, with @InlineEditing, is a grid whose cells are edited in place; Add row appends a line, rows move up and down or are removed, and the edited rows come back to the server with the rest of the form.\n\nFilmed on the Mateu Explorer (entry \"Editable grid fields\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nEditable table: https://mateu.io/ux-patterns/editable-table/\nGrids: https://mateu.io/java-ui-definition/grids/\nTry it: the Mateu Explorer, Behaviour → Forms → Editable grid fields (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/editable-grid-field, light colour scheme. Recalculate is not pressed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Editable grid field: the declaration"
+    },
+    {
+      "at": "live",
+      "en": "Editing in place"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Editable grid fields.",
+          "A list of rows inside a form, edited in place, travelling with the rest of the form."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/behaviour/editablegridfield/QuoteForm.java",
+        "from": 20,
+        "to": 42
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                25,
+                28
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                38,
+                41
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                32,
+                36
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A quote in the Explorer.",
+          "The lines are a List of Line, shown as a grid with InlineEditing: its cells are edited in place.",
+          "Each Line is a plain class: concept, quantity and price become the columns.",
+          "The edited rows come back to the server with the rest of the form."
+        ]
+      }
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, every cell is an editor: a text field for the concept, number fields for quantity and price.",
+          "Change the quantity of Consulting to three.",
+          "Add row appends a new line, ready to fill in.",
+          "And the rows can be moved up and down, or removed."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same grid fields are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Editable grid field: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Editable grid field: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

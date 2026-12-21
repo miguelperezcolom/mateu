@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Tree select**",
+  "open.sub": "@TreeSelect · options with children · leavesOnly",
+  "code.pill": "`@TreeSelect` · `leavesOnly = true` · `Option`s with children",
+  "live.pill": "a group can be picked · or, `leavesOnly`, only expanded",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Tree select · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/field-types",
+  "close.explorer": "Explorer · Behaviour → Forms → Tree selects",
+  "thumb.title": "**Tree select**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

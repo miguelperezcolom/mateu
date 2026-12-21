@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Card**",
+  "open.sub": "media · header · content · footer · variants",
+  "yamlcode.pill": "slots: `media` `headerPrefix` `title` `subtitle` `headerSuffix` `content` `footer`",
+  "yaml.pill": "`variants: [outlined]` · `[elevated]` · `[outlined, horizontal]`",
+  "javacode.pill": "Fluent: `Card.builder()` · a footer `Button` with its handler",
+  "java.pill": "`FluentCard.java` · `Card.builder()` · `.footer(Button…)`",
+  "where.eyebrow": "YAML and Java · no design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Card · slots and variants",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/card",
+  "close.explorer": "Explorer · Components → Display → Card",
+  "thumb.title": "**Card**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

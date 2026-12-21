@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Date**, time and date-time pickers",
+  "open.sub": "LocalDate · LocalTime · LocalDateTime",
+  "code.pill": "The Java type picks the picker",
+  "date.pill": "`LocalDate date` → a date picker",
+  "time.pill": "`LocalTime time` → a time picker",
+  "time.pill2": "`LocalDateTime dateTime` → date + time",
+  "where.eyebrow": "Typed on the way back · no design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Dates and times · the type picks the picker",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/field-types",
+  "close.explorer": "Explorer · Behaviour → Forms → Every basic field type",
+  "thumb.title": "**Date** & time pickers",
+  "thumb.sub": "Mateu components · %RENDERER%",
+  "ports.pill": "The Explorer's Python port · also in C#"
+}
