@@ -1,9 +1,9 @@
-import{Ai as e,Ci as t,Di as n,E as r,Lr as i,Ur as a,hr as o,mi as s,zr as c}from"./index-DubJ4mPr.js";var l=class extends c{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await r()}finally{this.stopping=!1}}}render(){return a`
+import{E as e,Gr as t,Mi as n,Ti as r,Vr as i,gi as a,gr as o,ki as s,zr as c}from"./index-C1lCmHCn.js";var l=class extends i{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await e()}finally{this.stopping=!1}}}render(){return t`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
-                <span class="text">${s(`agentOperating`)}</span>
-                <button class="stop" ?disabled="${this.stopping}" @click="${()=>{this.stop()}}">${s(`agentStop`)}</button>
-            </div>`}static{this.styles=n`
+                <span class="text">${a(`agentOperating`)}</span>
+                <button class="stop" ?disabled="${this.stopping}" @click="${()=>{this.stop()}}">${a(`agentStop`)}</button>
+            </div>`}static{this.styles=s`
         :host {
             position: fixed; left: 50%; transform: translateX(-50%);
             bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 1000;
@@ -29,4 +29,4 @@ import{Ai as e,Ci as t,Di as n,E as r,Lr as i,Ur as a,hr as o,mi as s,zr as c}fr
         }
         .stop:hover { background: var(--lumo-contrast-10pct, rgba(0, 0, 0, .06)); }
         ${o}
-    `}};i([t()],l.prototype,`stopping`,void 0),l=i([e(`mateu-agent-operating`)],l);
+    `}};c([r()],l.prototype,`stopping`,void 0),l=c([n(`mateu-agent-operating`)],l);

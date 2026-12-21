@@ -1,4 +1,4 @@
-import{Ai as e,Br as t,Ci as n,Di as r,Lr as i,Ur as a,mi as o,wi as s,zr as c}from"./index-DubJ4mPr.js";var l=class extends c{constructor(...e){super(...e),this.fieldId=``,this.signing=!1,this.hasStrokes=!1,this.drawing=!1,this.startStroke=e=>{let t=e.target;this.ensureCanvasSize(t),t.setPointerCapture(e.pointerId),this.drawing=!0;let n=t.getContext(`2d`);n.lineWidth=2,n.lineCap=`round`,n.lineJoin=`round`,n.strokeStyle=getComputedStyle(this).getPropertyValue(`--lumo-body-text-color`)||`#1a1a1a`;let[r,i]=this.pointerPosition(e);n.beginPath(),n.moveTo(r,i),e.preventDefault()},this.stroke=e=>{if(!this.drawing)return;let t=e.target.getContext(`2d`),[n,r]=this.pointerPosition(e);t.lineTo(n,r),t.stroke(),this.hasStrokes=!0,e.preventDefault()},this.endStroke=e=>{this.drawing=!1,e.target.releasePointerCapture(e.pointerId)}}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}canvas(){return this.renderRoot.querySelector(`canvas`)}pointerPosition(e){let t=e.target.getBoundingClientRect();return[e.clientX-t.left,e.clientY-t.top]}ensureCanvasSize(e){let t=e.getBoundingClientRect();(e.width!==Math.round(t.width)||e.height!==Math.round(t.height))&&(e.width=Math.round(t.width),e.height=Math.round(t.height))}clear(){let e=this.canvas();e&&e.getContext(`2d`).clearRect(0,0,e.width,e.height),this.hasStrokes=!1}accept(){let e=this.canvas();e&&this.hasStrokes&&(this.signing=!1,this.emit(e.toDataURL(`image/png`)))}renderPad(){return a`
+import{Ei as e,Gr as t,Hr as n,Mi as r,Ti as i,Vr as a,gi as o,ki as s,zr as c}from"./index-C1lCmHCn.js";var l=class extends a{constructor(...e){super(...e),this.fieldId=``,this.signing=!1,this.hasStrokes=!1,this.drawing=!1,this.startStroke=e=>{let t=e.target;this.ensureCanvasSize(t),t.setPointerCapture(e.pointerId),this.drawing=!0;let n=t.getContext(`2d`);n.lineWidth=2,n.lineCap=`round`,n.lineJoin=`round`,n.strokeStyle=getComputedStyle(this).getPropertyValue(`--lumo-body-text-color`)||`#1a1a1a`;let[r,i]=this.pointerPosition(e);n.beginPath(),n.moveTo(r,i),e.preventDefault()},this.stroke=e=>{if(!this.drawing)return;let t=e.target.getContext(`2d`),[n,r]=this.pointerPosition(e);t.lineTo(n,r),t.stroke(),this.hasStrokes=!0,e.preventDefault()},this.endStroke=e=>{this.drawing=!1,e.target.releasePointerCapture(e.pointerId)}}emit(e){this.dispatchEvent(new CustomEvent(`value-changed`,{detail:{value:e,fieldId:this.fieldId},bubbles:!0,composed:!0}))}canvas(){return this.renderRoot.querySelector(`canvas`)}pointerPosition(e){let t=e.target.getBoundingClientRect();return[e.clientX-t.left,e.clientY-t.top]}ensureCanvasSize(e){let t=e.getBoundingClientRect();(e.width!==Math.round(t.width)||e.height!==Math.round(t.height))&&(e.width=Math.round(t.width),e.height=Math.round(t.height))}clear(){let e=this.canvas();e&&e.getContext(`2d`).clearRect(0,0,e.width,e.height),this.hasStrokes=!1}accept(){let e=this.canvas();e&&this.hasStrokes&&(this.signing=!1,this.emit(e.toDataURL(`image/png`)))}renderPad(){return t`
             <canvas class="pad"
                     @pointerdown="${this.startStroke}"
                     @pointermove="${this.stroke}"
@@ -8,14 +8,14 @@ import{Ai as e,Br as t,Ci as n,Di as r,Lr as i,Ur as a,mi as o,wi as s,zr as c}f
                 <button class="button" @click="${this.clear}">${o(`clear`)}</button>
                 <button class="button button--primary" ?disabled="${!this.hasStrokes}"
                         @click="${this.accept}">${o(`accept`)}</button>
-                ${this.value?a`
-                    <button class="button" @click="${()=>{this.signing=!1}}">${o(`cancel`)}</button>`:t}
-            </div>`}render(){let e=this.value!=null&&this.value!==``;return this.signing||!e?this.renderPad():a`
+                ${this.value?t`
+                    <button class="button" @click="${()=>{this.signing=!1}}">${o(`cancel`)}</button>`:n}
+            </div>`}render(){let e=this.value!=null&&this.value!==``;return this.signing||!e?this.renderPad():t`
             <img class="preview" src="${this.value}" alt="Signature"/>
             <div class="actions">
                 <button class="button" @click="${()=>{this.signing=!0,this.hasStrokes=!1,this.updateComplete.then(()=>this.clear())}}">${o(`signAgain`)}</button>
                 <button class="button button--danger" @click="${()=>this.emit(``)}">${o(`delete`)}</button>
-            </div>`}static{this.styles=r`
+            </div>`}static{this.styles=s`
         :host {
             display: block;
             max-width: 420px;
@@ -65,4 +65,4 @@ import{Ai as e,Br as t,Ci as n,Di as r,Lr as i,Ur as a,mi as o,wi as s,zr as c}f
         .button--danger {
             color: var(--lumo-error-text-color, rgb(179, 49, 31));
         }
-    `}};i([s()],l.prototype,`fieldId`,void 0),i([s()],l.prototype,`value`,void 0),i([n()],l.prototype,`signing`,void 0),i([n()],l.prototype,`hasStrokes`,void 0),l=i([e(`mateu-signature-pad`)],l);export{l as MateuSignaturePad};
+    `}};c([e()],l.prototype,`fieldId`,void 0),c([e()],l.prototype,`value`,void 0),c([i()],l.prototype,`signing`,void 0),c([i()],l.prototype,`hasStrokes`,void 0),l=c([r(`mateu-signature-pad`)],l);export{l as MateuSignaturePad};
