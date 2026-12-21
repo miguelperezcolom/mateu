@@ -6766,21 +6766,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
    * what is left while each still holds its widest value — so a month of days fits a laptop — and never
-   * wider than the ordinary 104px. Where they do not fit they keep their values whole and it scrolls.
+   * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
    */
-  function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440) {
+  function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+    const char = DENSE_CHAR + spacing.letter
     const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
     const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
     // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
-    const labelled = (texts, before) => longest(texts) * (DENSE_CHAR + 0.4) + before
+    const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
     const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
       labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
     const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
     const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
-    const least = Math.max(28, Math.ceil(Math.max(word, value) * DENSE_CHAR + DENSE_CELL_PAD))
+    const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
     const headers = spec.rowHeaderKeys.length
     const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
-    return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px' }
+    return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+      // two lines of a day's header at the reader's line height; '' = the ordinary one
+      lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
   }
 
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -6954,7 +6957,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
         : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
       rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
-      columnWidth: 'width:' + (dense ? denseWidths.column : '6.5rem'),
+      columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
@@ -30765,8 +30768,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //
   // `dense` (experimental, design/dense-mode.md) is the app's own third level: labels above short
   // fields, 13px text, rows of about 24px. A narrow window or a coarse pointer takes `compact`
-  // instead (a finger needs the height). Decided when the app opens, not while the window is resized:
-  // the forms and grids on screen were projected for one of the two.
+  // instead (a finger needs the height), decided again when the window crosses that line. The place of a
+  // label and a grid's widths are projected, not CSS: `setDenseListener` hears each change in or out of
+  // dense, and the shell has the content on screen projected again (with what was typed).
   //
   // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
   // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
@@ -30803,6 +30807,45 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return effectiveDensity(appDensity, true, stored) === 'default' ? 'compact' : 'default'
   }
 
+  let denseListener = null
+  /** What to do when the density goes in or out of dense: project the content on screen again. */
+  function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
+
+  /**
+   * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
+   * word, and its line height in ems: the dense matrix sizes its columns by its text, so it needs them.
+   */
+  function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
+    const probe = spacingProbe(doc)
+    const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
+    const px = (v) => parseFloat(v) || 0
+    return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+  }
+
+  /** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
+  function spacingProbe(doc) {
+    if (!doc || !doc.body || !doc.createElement || !doc.getElementById) return null
+    const known = doc.getElementById('mateuTextSpacing')
+    if (known) return known
+    const probe = doc.createElement('span')
+    probe.id = 'mateuTextSpacing'
+    probe.setAttribute('aria-hidden', 'true')
+    // a font that never loads late; line-height left to the page's own rules
+    probe.style.cssText = 'position:absolute;top:0;left:-9999px;visibility:hidden;white-space:nowrap;font:10px monospace'
+    probe.textContent = 'a a'
+    doc.body.appendChild(probe)
+    const win = doc.defaultView
+    if (win && win.ResizeObserver) {
+      let size = null
+      new win.ResizeObserver(() => {
+        const now = probe.offsetWidth + 'x' + probe.offsetHeight
+        if (size !== null && size !== now && appliedDensity === 'dense' && denseListener) denseListener()
+        size = now
+      }).observe(probe)
+    }
+    return probe
+  }
+
   let densityShell = null
   let appliedDensity = 'default'
 
@@ -30819,13 +30862,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
   function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
+    const before = appliedDensity
     appliedDensity = density === 'compact' || density === 'dense' ? densityHere(density, doc && doc.defaultView) : 'default'
     if (!doc || !doc.documentElement) return appliedDensity
     const root = doc.documentElement
     if (appliedDensity !== 'default') root.setAttribute(DENSITY_ATTRIBUTE, appliedDensity)
     else root.removeAttribute(DENSITY_ATTRIBUTE)
     paintDensityToggle(doc)
+    if (before !== appliedDensity) {
+      densifyTables(doc)
+      if ((before === 'dense' || appliedDensity === 'dense') && denseListener) denseListener()
+    }
     return appliedDensity
+  }
+
+  /** The listing on screen takes the density applied (the next projection reads appDensity()). */
+  function densifyTables(doc) {
+    if (!doc.querySelectorAll) return
+    doc.querySelectorAll('#mateuTable').forEach((t) => {
+      // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+      const base = t.getAttribute('data-base-display') || 'list'
+      try { t.display = appliedDensity === 'default' ? base : 'grid' } catch (e) { /* not upgraded yet */ }
+    })
   }
 
   /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
@@ -30860,14 +30918,6 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const s = densityStorage()
     try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
     applyDensity(effectiveDensity(densityShell.density, true, next), doc)
-    // the table on screen takes the new density now (the next projection reads appDensity())
-    if (doc && doc.querySelectorAll) {
-      doc.querySelectorAll('#mateuTable').forEach((t) => {
-        // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
-        const base = t.getAttribute('data-base-display') || 'list'
-        try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
-      })
-    }
     return next
   }
 
@@ -30880,6 +30930,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, true)
     // another tab of the origin flipped it: follow (only while this app offers the switch)
     const win = doc.defaultView
+    // a dense app's window crossed the width (or got a coarse pointer): dense ⇄ compact
+    const mq = win && typeof win.matchMedia === 'function' ? win.matchMedia(DENSE_NOT_HERE) : null
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', () => {
+        if (densityShell && densityShell.density === 'dense') {
+          applyDensity(effectiveDensity(densityShell.density, densityShell.densityToggle, storedDensity()), doc)
+        }
+      })
+    }
     if (win && win.addEventListener) {
       win.addEventListener('storage', (e) => {
         if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {
@@ -50158,6 +50217,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
     withDraft,
+    setDenseListener,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,

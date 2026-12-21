@@ -1,6 +1,6 @@
 # A denser mode, opt-in
 
-Status: approved with the recommendations of *Open questions*. Step 1 is done (Redwood forms, tables,
+Status: approved with the recommendations of *Open questions*, for 3.4. Step 1 is done (Redwood forms, tables,
 matrix grid and planning board); steps 2 and 3 are not.
 
 ## The need
@@ -101,7 +101,19 @@ What it taught:
   keeps none, so a field moves what is below it when it shows an error.
 - A month of days leaves 37px a column at 1440px. Cells there are 11.5px, not 13px: "Closed" and "129 €"
   still fit, a four-figure price with its currency makes the grid scroll.
-- The level is decided when the app opens. Resizing the window across 768px does not change it.
+- The level is decided again when the window crosses 768px. Where a label goes and how wide a day is are
+  projected, not CSS, so the content on screen is projected again, with what was typed in it.
+
+## Accessibility of step 1
+
+Checked on Redwood in dense: axe (WCAG 2.2 A and AA), the renderer's accessibility probe, the browser
+tasks and the screen catalogue. What it found, now fixed:
+
+- Text spacing (WCAG 1.4.12). A dense day column has no room to spare, so with the reader's own spacing the
+  prices and the day headers were cut in half. Columns and header now measure that spacing, and the grid
+  scrolls instead.
+- Target size (WCAG 2.5.8). Checkboxes and radios were 21 and 23px high; they are 24px.
+- The row's menu was taller than its row and the cell cut its dots.
 
 ## Open questions
 

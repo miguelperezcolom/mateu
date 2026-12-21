@@ -13,8 +13,9 @@ import { chromeText } from './i18n.mjs'
 //
 // `dense` (experimental, design/dense-mode.md) is the app's own third level: labels above short
 // fields, 13px text, rows of about 24px. A narrow window or a coarse pointer takes `compact`
-// instead (a finger needs the height). Decided when the app opens, not while the window is resized:
-// the forms and grids on screen were projected for one of the two.
+// instead (a finger needs the height), decided again when the window crosses that line. The place of a
+// label and a grid's widths are projected, not CSS: `setDenseListener` hears each change in or out of
+// dense, and the shell has the content on screen projected again (with what was typed).
 //
 // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
 // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
@@ -51,6 +52,45 @@ export function afterDensityToggle(appDensity, stored) {
   return effectiveDensity(appDensity, true, stored) === 'default' ? 'compact' : 'default'
 }
 
+let denseListener = null
+/** What to do when the density goes in or out of dense: project the content on screen again. */
+export function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
+
+/**
+ * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
+ * word, and its line height in ems: the dense matrix sizes its columns by its text, so it needs them.
+ */
+export function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
+  const probe = spacingProbe(doc)
+  const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
+  const px = (v) => parseFloat(v) || 0
+  return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+}
+
+/** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
+function spacingProbe(doc) {
+  if (!doc || !doc.body || !doc.createElement || !doc.getElementById) return null
+  const known = doc.getElementById('mateuTextSpacing')
+  if (known) return known
+  const probe = doc.createElement('span')
+  probe.id = 'mateuTextSpacing'
+  probe.setAttribute('aria-hidden', 'true')
+  // a font that never loads late; line-height left to the page's own rules
+  probe.style.cssText = 'position:absolute;top:0;left:-9999px;visibility:hidden;white-space:nowrap;font:10px monospace'
+  probe.textContent = 'a a'
+  doc.body.appendChild(probe)
+  const win = doc.defaultView
+  if (win && win.ResizeObserver) {
+    let size = null
+    new win.ResizeObserver(() => {
+      const now = probe.offsetWidth + 'x' + probe.offsetHeight
+      if (size !== null && size !== now && appliedDensity === 'dense' && denseListener) denseListener()
+      size = now
+    }).observe(probe)
+  }
+  return probe
+}
+
 let densityShell = null
 let appliedDensity = 'default'
 
@@ -67,13 +107,28 @@ const storedDensity = () => {
 
 /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
 export function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
+  const before = appliedDensity
   appliedDensity = density === 'compact' || density === 'dense' ? densityHere(density, doc && doc.defaultView) : 'default'
   if (!doc || !doc.documentElement) return appliedDensity
   const root = doc.documentElement
   if (appliedDensity !== 'default') root.setAttribute(DENSITY_ATTRIBUTE, appliedDensity)
   else root.removeAttribute(DENSITY_ATTRIBUTE)
   paintDensityToggle(doc)
+  if (before !== appliedDensity) {
+    densifyTables(doc)
+    if ((before === 'dense' || appliedDensity === 'dense') && denseListener) denseListener()
+  }
   return appliedDensity
+}
+
+/** The listing on screen takes the density applied (the next projection reads appDensity()). */
+function densifyTables(doc) {
+  if (!doc.querySelectorAll) return
+  doc.querySelectorAll('#mateuTable').forEach((t) => {
+    // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+    const base = t.getAttribute('data-base-display') || 'list'
+    try { t.display = appliedDensity === 'default' ? base : 'grid' } catch (e) { /* not upgraded yet */ }
+  })
 }
 
 /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
@@ -108,14 +163,6 @@ export function toggleDensity(doc = typeof document !== 'undefined' ? document :
   const s = densityStorage()
   try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
   applyDensity(effectiveDensity(densityShell.density, true, next), doc)
-  // the table on screen takes the new density now (the next projection reads appDensity())
-  if (doc && doc.querySelectorAll) {
-    doc.querySelectorAll('#mateuTable').forEach((t) => {
-      // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
-      const base = t.getAttribute('data-base-display') || 'list'
-      try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
-    })
-  }
   return next
 }
 
@@ -128,6 +175,15 @@ function installDensityToggle(doc) {
   }, true)
   // another tab of the origin flipped it: follow (only while this app offers the switch)
   const win = doc.defaultView
+  // a dense app's window crossed the width (or got a coarse pointer): dense ⇄ compact
+  const mq = win && typeof win.matchMedia === 'function' ? win.matchMedia(DENSE_NOT_HERE) : null
+  if (mq && mq.addEventListener) {
+    mq.addEventListener('change', () => {
+      if (densityShell && densityShell.density === 'dense') {
+        applyDensity(effectiveDensity(densityShell.density, densityShell.densityToggle, storedDensity()), doc)
+      }
+    })
+  }
   if (win && win.addEventListener) {
     win.addEventListener('storage', (e) => {
       if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {

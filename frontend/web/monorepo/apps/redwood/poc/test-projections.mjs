@@ -25,7 +25,7 @@ import {
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
 import * as prefs from './prefs.mjs'
 import { planningAtomOf, hostContentOf as hostContentOfForDense, matrixSpecOf as matrixSpecOfForDense, denseMatrixWidths } from './reduceContexts.mjs'
-import { effectiveDensity, syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
+import { setDenseListener, readerTextSpacing, effectiveDensity, syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
 import { readFileSync as readPageFile } from 'node:fs'
 const webApp = (rel) => readPageFile(new URL('../webApps/vbredwoodapp/' + rel, import.meta.url), 'utf8')
 import { createChatProgress, classifyChatPayload, projectChatScreen, chatTurnOf, chatTurnTextOf, chatToolStepsOf, formatToolDuration, withAttachments, createSseParser } from './chat.mjs'
@@ -1253,10 +1253,70 @@ test('app density: dense puts the label above the field, sizes the matrix and th
   assert.ok(parseInt(w.header, 10) + 31 * parseInt(w.column, 10) <= 1296, JSON.stringify(w))
   assert.ok(parseInt(denseMatrixWidths(spec, 900).column, 10) >= 5 * 5.7)
   assert.equal(denseMatrixWidths({ ...spec, columns: spec.columns.slice(0, 3) }, 1440).column, '104px', 'few columns are no wider than the ordinary ones')
+  // text the reader spaces out (WCAG 1.4.12) keeps its values whole: wider columns, a taller header
+  const spaced = denseMatrixWidths(spec, 1440, { letter: 1.4, word: 1.8, line: 1.5 })
+  assert.ok(parseInt(spaced.column, 10) > parseInt(w.column, 10) && parseInt(spaced.header, 10) > parseInt(w.header, 10), JSON.stringify(spaced))
+  assert.deepEqual([w.lines, spaced.lines], ['', '40px'])
   // the switch has two states: a dense app goes between its own level and the ordinary one
   assert.equal(effectiveDensity('dense', true, 'compact'), 'dense')
   assert.equal(effectiveDensity('dense', true, 'default'), 'default')
   assert.equal(afterDensityToggle('dense', null), 'default')
+})
+
+test('app density: text spacing the reader sets is measured, and a change projects the dense content again', () => {
+  let css = { letterSpacing: 'normal', wordSpacing: '0px', lineHeight: 'normal' }
+  let resized = null
+  let projected = 0
+  let probe = null
+  const doc = {
+    documentElement: { setAttribute() {}, removeAttribute() {} }, addEventListener() {},
+    getElementById: (id) => (probe && id === probe.id ? probe : null),
+    createElement: () => ({ style: {}, setAttribute() {}, offsetWidth: 18, offsetHeight: 11 }),
+    body: { appendChild: (e) => { probe = e } },
+    defaultView: { getComputedStyle: () => css, ResizeObserver: class { constructor(fn) { resized = fn } observe() {} }, addEventListener() {} },
+  }
+  assert.deepEqual(readerTextSpacing(null), { letter: 0, word: 0, line: 0 })
+  assert.deepEqual(readerTextSpacing(doc), { letter: 0, word: 0, line: 0 })
+  try {
+    syncDensity({ density: 'dense' }, doc)
+    setDenseListener(() => { projected++ })
+    resized(); resized()
+    assert.equal(projected, 0, 'its first size, and the same again')
+    css = { letterSpacing: '1.2px', wordSpacing: '1.6px', lineHeight: '15px' }
+    probe.offsetWidth = 24
+    resized()
+    assert.equal(projected, 1)
+    assert.deepEqual(readerTextSpacing(doc), { letter: 1.2, word: 1.6, line: 1.5 })
+  } finally { setDenseListener(null); syncDensity(null, doc) }
+})
+
+test('app density: a resized window decides dense again, and the content on screen is projected for it', () => {
+  let narrow = false
+  let onChange = null
+  let projected = 0
+  const attrs = new Map()
+  const table = { display: 'list', getAttribute: () => null }
+  const doc = {
+    documentElement: { setAttribute: (k, v) => attrs.set(k, v), removeAttribute: (k) => attrs.delete(k) },
+    getElementById: () => null, addEventListener() {}, querySelectorAll: () => [table],
+    defaultView: { matchMedia: () => ({ get matches() { return narrow }, addEventListener: (_t, fn) => { onChange = fn } }), addEventListener() {} },
+  }
+  setDenseListener(() => { projected++ })
+  try {
+    syncDensity({ density: 'dense' }, doc)
+    assert.deepEqual([appDensity(), projected, table.display], ['dense', 1, 'grid'])
+    narrow = true; onChange()
+    assert.deepEqual([appDensity(), attrs.get('data-mateu-density'), projected], ['compact', 'compact', 2])
+    narrow = false; onChange()
+    assert.deepEqual([appDensity(), projected], ['dense', 3])
+    onChange()
+    assert.equal(projected, 3, 'nothing changed: nothing is projected')
+    syncDensity({ density: 'compact' }, doc)
+    narrow = true; onChange()
+    assert.deepEqual([appDensity(), projected], ['compact', 4], 'a compact app does not follow the width')
+    syncDensity(null, doc)
+    assert.deepEqual([projected, table.display], [4, 'list'], 'compact to ordinary is CSS: no projection')
+  } finally { setDenseListener(null); syncDensity(null, doc) }
 })
 
 test('app density: the switch is heard by delegation, other tabs are followed, the table on screen re-densifies', () => {

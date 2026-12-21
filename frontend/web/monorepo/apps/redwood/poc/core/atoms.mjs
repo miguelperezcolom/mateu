@@ -1,4 +1,4 @@
-import { appDensity } from '../density.mjs'
+import { appDensity, readerTextSpacing } from '../density.mjs'
 import { elementModuleUrl } from '../elements.mjs'
 import { sanitizeHtml, markdownToHtml } from '../richtext.mjs'
 import { formSectionsOf } from './tree.mjs'
@@ -171,21 +171,24 @@ const DENSE_CELL_PAD = 2
 /**
  * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
  * what is left while each still holds its widest value — so a month of days fits a laptop — and never
- * wider than the ordinary 104px. Where they do not fit they keep their values whole and it scrolls.
+ * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
  */
-export function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440) {
+export function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+  const char = DENSE_CHAR + spacing.letter
   const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
   const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
   // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
-  const labelled = (texts, before) => longest(texts) * (DENSE_CHAR + 0.4) + before
+  const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
   const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
     labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
   const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
   const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
-  const least = Math.max(28, Math.ceil(Math.max(word, value) * DENSE_CHAR + DENSE_CELL_PAD))
+  const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
   const headers = spec.rowHeaderKeys.length
   const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
-  return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px' }
+  return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+    // two lines of a day's header at the reader's line height; '' = the ordinary one
+    lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
 }
 
 /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -359,7 +362,7 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
       ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
       : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
     rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
-    columnWidth: 'width:' + (dense ? denseWidths.column : '6.5rem'),
+    columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
     provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
     // the tone goes on the grid CELL (not on the text): JET asks for the class per context
     cellClassName: (ctx) => {

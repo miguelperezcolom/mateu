@@ -81,6 +81,10 @@ define([
         name: 'application:mateuTilesReordered', payload: { scope: scope || '' },
       }));
       bridge.installTileReorder();
+      // a dense app going in or out of dense (the switch, a resized window): same re-projection
+      bridge.setDenseListener(() => Actions.fireEvent(window.__mateuShellContext || context, {
+        name: 'application:mateuTilesReordered', payload: { scope: '' },
+      }));
       // rich text (Markdown, read-only richText/html/markdown fields): the already
       // sanitized HTML of each [data-mateu-html] is poured into its container
       bridge.installRichText();

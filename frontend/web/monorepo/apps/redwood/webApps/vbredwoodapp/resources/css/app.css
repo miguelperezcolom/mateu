@@ -2186,11 +2186,19 @@ html[data-mateu-density="dense"] {
   --oj-collection-list-cell-padding-vertical: 0.125rem;
   --oj-table-header-row-height: 1.75rem;
 }
+html[data-mateu-density="dense"] .mateu-rows-in-place-number { font-size: 0.8125rem; }
+/* the menu is as tall as its row: pulled in as in a taller row, the cell cut its dots */
+html[data-mateu-density="dense"] td .mateu-row-menu { margin-block: 0; --oj-button-sm-height: 1.5rem; }
+/* JET sizes these by their icon: 21 and 23px */
+html[data-mateu-density="dense"] :is(input.oj-radio, input.oj-checkbox, input.oj-selectorbox) { min-height: 1.5rem; min-width: 1.5rem; }
 html[data-mateu-density="dense"] .mateu-planning .oj-gantt-row { padding-top: 0.25rem; padding-bottom: 0.25rem; }
 html[data-mateu-density="dense"] .mateu-planning :is(.oj-gantt-row-label, .oj-gantt-minor-axis-label, .oj-gantt-major-axis-label, .oj-gantt-task-label) { font-size: 0.75rem; }
 
 html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-header-cell { font-size: 0.75rem; padding-inline: 0.125rem; }
-html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell { font-size: 0.71875rem; padding-inline: 1px; }
+/* one line, its start in view: a value that wraps shows half of each of its lines */
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell { font-size: 0.71875rem; padding-inline: 1px; white-space: nowrap; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell.oj-helper-justify-content-right { justify-content: safe flex-end; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-row-header-cell { white-space: nowrap; }
 html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-column-header-cell { white-space: normal; text-align: center; line-height: 1.1; }
 
 /* one word per line where the column is a day wide: "Thu 24" broke by its length, "Fri 25" did not */

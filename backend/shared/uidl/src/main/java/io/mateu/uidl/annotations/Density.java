@@ -19,6 +19,6 @@ public enum Density {
    * screen draws it as {@link #COMPACT}. Redwood for now: the other renderers draw the ordinary
    * density.
    */
-  @Experimental("dense mode (3.3)")
+  @Experimental("dense mode (3.4)")
   DENSE
 }

@@ -847,6 +847,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
     withDraft,
+    setDenseListener,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,
