@@ -40149,6 +40149,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const moved = await followSurfaceRoute(ctx.state, next, surfaceId, increment, extra)
     if (moved !== next) toasts.push(...(moved.effects.toasts || []))
     next = moved
+    // the answer drew another page IN the surface (a list in a tab, back from its form): what just
+    // arrived asks for its OnLoad load, as the host's does — the list came back with no rows
+    const drawn = next.contexts[surfaceId]
+    if (moved === delivered && drawn && drawn.tree && ctx.tree && drawn.tree.id !== ctx.tree.id) {
+      const loadedAgain = await runSurfaceOnLoad(next, surfaceId, outbound.route || '', {}, extra)
+      next = { ...loadedAgain, effects: next.effects }
+    }
     // the ConfirmDialogs the answer RETURNED: the chain asks them, then runs the pick on this surface
     const returnedConfirms = returnedConfirmDialogsOf(increment)
     // an answer that re-rendered the host brings fresh inline islands: register them (no I/O)
