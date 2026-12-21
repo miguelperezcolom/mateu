@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Form**",
+  "open.sub": "header · badges · KPIs · toolbar · content",
+  "yamlcode.pill": "a page as data",
+  "yaml.pill": "`type: Form`",
+  "javacode.pill": "`Form.builder()` → the same page in Java",
+  "java.pill": "`.callable(() -> Message.success(…))`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Form · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/form",
+  "close.explorer": "Explorer · Fields & forms → Form (a page)",
+  "thumb.title": "**Form**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

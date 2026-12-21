@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Separator**",
+  "open.sub": "a divider line between two parts",
+  "code.pill": "`type: Separator`",
+  "line.pill": "`{type: Separator}`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Separator · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/layouts",
+  "close.explorer": "Explorer · Components → Layout → Stacks & boxes",
+  "thumb.title": "**Separator**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

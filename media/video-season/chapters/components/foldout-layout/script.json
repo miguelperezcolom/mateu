@@ -1,0 +1,179 @@
+{
+  "chapter": "C30",
+  "family": "components",
+  "slug": "foldout-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/foldout-layout",
+  "title": {
+    "en": "Foldout layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Foldout layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "FoldoutLayout in Mateu keeps an overview in sight and puts the related information in panels beside it. A FoldoutPanel folds into a narrow strip with its title and a summary, and unfolds with a click; open: false starts it folded.\n\nFilmed on the Mateu Explorer (entry \"Foldout layout\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nFoldout: https://mateu.io/ux-patterns/foldout/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Foldout layout (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/foldout-layout, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Foldout layout: in YAML"
+    },
+    {
+      "at": "fold",
+      "en": "Fold and unfold"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Foldout layout.",
+          "An overview that stays, and panels that fold away beside it."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/foldout-layout/foldout.yaml",
+        "from": 5,
+        "to": 35
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                8,
+                14
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                16,
+                21
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                30,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 760
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 880
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A foldout layout in the Explorer's YAML: a hotel booking.",
+          "The overview says who and when, and is always in sight.",
+          "The folio is a panel with a title, a subtitle and a width.",
+          "The history starts folded, and its summary says what is inside: four events."
+        ]
+      }
+    },
+    {
+      "id": "fold",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "fold.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the overview and the folio are open, and two panels wait as narrow strips.",
+          "Click History, and it unfolds in its place.",
+          "Fold the folio away, and the history takes the room."
+        ]
+      },
+      "extra": 3.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same panels are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Foldout layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Foldout layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

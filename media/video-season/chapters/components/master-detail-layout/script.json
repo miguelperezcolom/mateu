@@ -1,0 +1,177 @@
+{
+  "chapter": "C24",
+  "family": "components",
+  "slug": "master-detail-layout",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/split-and-master-detail",
+  "title": {
+    "en": "Master-detail layout"
+  },
+  "youtube": {
+    "title": "Mateu components · Master-detail layout (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "MasterDetailLayout in Mateu places two panes: the master, usually a list, and the detail. Both hold any component, and orientation puts them side by side or one above the other.\n\nFilmed on the Mateu Explorer (entry \"Split & master-detail\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMasterDetailLayout: https://mateu.io/java-ui-definition/components/master-detail-layout/\nSplitLayout: https://mateu.io/java-ui-definition/components/split-layout/\nTry it: the Mateu Explorer, Components → Layout → Split & master-detail (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/split-and-master-detail, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Master-detail layout: in YAML"
+    },
+    {
+      "at": "panes",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Master detail layout.",
+          "Two panes: a list, and the room for its detail."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/split-and-master-detail/split.yaml",
+        "from": 18,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                19,
+                20
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                21,
+                26
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                27,
+                29
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 430
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 550
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A master detail layout in the Explorer's YAML.",
+          "The orientation says how the panes are placed: vertical puts one above the other.",
+          "The master is any component: here, a status list with two rooms.",
+          "And so is the detail: here, a line of text."
+        ]
+      }
+    },
+    {
+      "id": "panes",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "panes.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the two rooms sit on top, each with its status.",
+          "The detail pane is below them."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same panes are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Master-detail layout: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Master-detail layout: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

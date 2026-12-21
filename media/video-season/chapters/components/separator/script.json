@@ -1,0 +1,177 @@
+{
+  "chapter": "C29",
+  "family": "components",
+  "slug": "separator",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/stacks",
+  "title": {
+    "en": "Separator"
+  },
+  "youtube": {
+    "title": "Mateu components · Separator (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Separator in Mateu draws a horizontal divider line between two parts of a page, a section or a form. It has nothing to configure: type: Separator in YAML, new Separator() in Java.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Separator: in YAML"
+    },
+    {
+      "at": "line",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Separator.",
+          "A thin line, to tell one part of a page from the next."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/stacks/stacks.yaml",
+        "from": 19,
+        "to": 28
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                25,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                20,
+                24
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                26,
+                28
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 400
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 520
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The Explorer's YAML, between two of its examples.",
+          "The separator is one line, with nothing to set.",
+          "Above it, a row of two columns,",
+          "and below it, a new heading and its stack."
+        ]
+      }
+    },
+    {
+      "id": "line",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "line.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, it is a light line across the whole panel.",
+          "There is another one after the totals: each closes one example, and opens the next."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same lines are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Separator: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Separator: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

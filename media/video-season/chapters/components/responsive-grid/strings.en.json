@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Responsive grid**",
+  "open.sub": "fixed · fill · hug · named areas",
+  "code.pill": "`columns: fixed · fill · hug`",
+  "tracks.pill": "`fixed 10rem` · `fill` · `hug`",
+  "areacode.pill": "`gridTemplateAreas`",
+  "areas.pill": "`\"main aside\" \"footer footer\"`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Responsive grid · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/layouts",
+  "close.explorer": "Explorer · Layout → Responsive grid & named areas",
+  "thumb.title": "**Responsive grid**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,279 @@
+{
+  "chapter": "C15",
+  "family": "components",
+  "slug": "form",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/fields/form",
+  "title": {
+    "en": "Form"
+  },
+  "youtube": {
+    "title": "Mateu components · Form (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Form in Mateu is a page: a header with overline, title, subtitle, timestamp, badges and KPIs, a toolbar with the page's buttons, and any content under them. Write it in YAML as type: Form, or in Java with Form.builder(), where a toolbar button can carry its own handler.\n\nFilmed on the Mateu Explorer (entry \"Form (a page)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nForm: https://mateu.io/java-ui-definition/components/form/\nFormLayout: https://mateu.io/java-ui-definition/components/form-layout/\nTry it: the Mateu Explorer, Components → Fields & forms → Form (a page) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/fields/form, light colour scheme. Send confirmation is a demo handler: it only returns a message, no email is sent.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Form: in YAML"
+    },
+    {
+      "at": "yaml",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "java",
+      "en": "A toolbar action"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Form.",
+          "A page: a header, a toolbar, and the content under them."
+        ]
+      }
+    },
+    {
+      "id": "yamlcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/form/booking-page.yaml",
+        "from": 4,
+        "to": 26
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                8
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                9,
+                15
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                16,
+                18
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                19,
+                26
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "yamlcode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This is a whole page, written as data in YAML.",
+          "An overline, a title, a subtitle and a timestamp make the header.",
+          "Badges give the status, and K P Is the figures that matter.",
+          "The toolbar holds the page's buttons.",
+          "And the content is any component: here, a form layout with four fields."
+        ]
+      }
+    },
+    {
+      "id": "yaml",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "yaml.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the header puts the title on the left, and the figures and buttons on the right.",
+          "The badges sit under the title,",
+          "and the fields follow, in two columns."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/form/BookingPage.java",
+        "from": 24,
+        "to": 48
+      },
+      "spec": {
+        "fontSize": 20,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                25,
+                32
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                33,
+                39
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                38,
+                38
+              ]
+            ]
+          }
+        ],
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "right": 120,
+            "y": 940
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same page in Java, with the fluent builder.",
+          "The header parts have the same names.",
+          "This toolbar button is an action,",
+          "and its handler is one line: it returns a message."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press Send confirmation:",
+          "the handler runs on the server, and its message appears on the page."
+        ]
+      },
+      "extra": 3.0,
+      "gaps": [
+        0,
+        0.6
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same pages are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Form: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Form: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

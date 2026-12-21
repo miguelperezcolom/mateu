@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Master-detail layout**",
+  "open.sub": "two panes · master and detail · orientation",
+  "code.pill": "`type: MasterDetailLayout`",
+  "panes.pill": "`orientation: vertical`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Master-detail layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/master-detail-layout",
+  "close.explorer": "Explorer · Split & master-detail",
+  "thumb.title": "**Master-detail layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

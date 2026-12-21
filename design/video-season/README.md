@@ -113,7 +113,7 @@ C008 `rich-text-markdown` · C009 `tree-select` · C010 `file-and-image-upload` 
 C012 `editable-grid-field` · C013 `subform` · C014 `read-only-text` · C016 `form-layout` ·
 C017 `accordion-layout` · C018 `board-layout` · C019 `carousel-layout`
 
-Product bugs found while filming (open):
+Product bugs found while filming (fixed in PR #1571, all three; see "To re-shoot"):
 
 3. **Vaadin: an editable `@Stereotype(money)` number is not formatted.** On `/behaviour/forms/stereotype-money` the
    subtotal shows `12450.5`, before and after editing, while the Explorer entry promises a thousands separator and
@@ -125,6 +125,29 @@ Product bugs found while filming (open):
 5. **Vaadin: the card of a nested form has no inner padding** (cosmetic). On `/behaviour/forms/nested-forms` the
    Contact fields touch the card's border: the nested `vaadin-card[theme=outlined]` computes `padding: 0`, the outer
    card 16px. Visible in `subform`.
+
+## Batch 3 — Vaadin Lumo, Mateu 3.2.0 (2026-12-21)
+
+The rest of Forms and Layout, except `dashboard-layout` (C031, on hold). **Not uploaded.**
+
+C015 `form` (presses *Send confirmation*, which only returns a message) · C020 `container` · C021 `full-width` ·
+C022 `horizontal-layout` · C023 `vertical-layout` · C024 `master-detail-layout` · C025 `responsive-grid` ·
+C026 `scroller` · C027 `split-layout` · C028 `tab-layout` · C029 `separator` · C030 `foldout-layout`
+
+Next: C032 `text`.
+
+Found while filming (open, none of them shows in the videos):
+
+6. **Component descriptions lose their HTML and quote an internal plan.** The Explorer and the catalogue say
+   "A horizontal divider line () separating…" and "renders as a simple of text items": the `{@code <hr>}` and `<ul>` of
+   the Javadoc are dropped (`uidl/data/Separator.java`, `BulletedList.java`). `ResponsiveGrid` and `Slotted` publish
+   "(coherence-plan .9)" and "(coherence-plan .7)". Generated into `uidl-catalog.json`, `uidl-schema.json` and
+   `specs-schema.json`.
+7. **The docs describe `Container` and `FullWidth` as something else.** `components/container.md` says a centred,
+   width-constrained block, and `components/full-width.md` the entire browser width. On the page a Container is a plain
+   wrapper, and FullWidth fills its container, which is what the catalogue says.
+8. **Vaadin: a table in Markdown has no style.** On `/components/display/text` its header is centred over
+   left-aligned cells, with no lines and almost no gap between the columns. To decide before C033 `markdown`.
 
 ## Existing videos (33 published Mateu videos)
 

@@ -1,0 +1,279 @@
+{
+  "chapter": "C25",
+  "family": "components",
+  "slug": "responsive-grid",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/responsive-grid",
+  "title": {
+    "en": "Responsive grid"
+  },
+  "youtube": {
+    "title": "Mateu components · Responsive grid (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ResponsiveGrid in Mateu lays components out in columns: fixed (a length), fill (share the rest) or hug (as wide as the content). stackBelow collapses them to one column on narrow screens, and gridTemplateAreas names the areas that Slotted children go to.\n\nFilmed on the Mateu Explorer (entry \"Responsive grid & named areas\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Responsive grid & named areas (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/responsive-grid, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Responsive grid: in YAML"
+    },
+    {
+      "at": "tracks",
+      "en": "Three columns"
+    },
+    {
+      "at": "areacode",
+      "en": "Named areas"
+    },
+    {
+      "at": "areas",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Responsive grid.",
+          "Columns that keep a size, share the rest, or fit their content."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/responsive-grid/grids.yaml",
+        "from": 7,
+        "to": 17
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                11,
+                11
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                12,
+                12
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                13,
+                13
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                9,
+                9
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 460
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 580
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A responsive grid in the Explorer's YAML, with three columns.",
+          "The first has a fixed width,",
+          "the second fills what is left,",
+          "and the third hugs its content.",
+          "Below forty rem, they stack into one column."
+        ]
+      }
+    },
+    {
+      "id": "tracks",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "tracks.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The avatar keeps its column, the text takes the rest, and the badge is just as wide as its label."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "areacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/responsive-grid/grids.yaml",
+        "from": 35,
+        "to": 51
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                41,
+                41
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                43,
+                44
+              ],
+              [
+                50,
+                51
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 680
+        },
+        "pills": [
+          {
+            "key": "areacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 800
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A page body is a grid too.",
+          "Here the areas have names: main and aside on the first row, and a footer under both.",
+          "Each child names the slot it goes to."
+        ]
+      }
+    },
+    {
+      "id": "areas",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "areas.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The main text on the left, the call out on the right,",
+          "and the footer across the bottom."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same grids are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Responsive grid: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Responsive grid: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
