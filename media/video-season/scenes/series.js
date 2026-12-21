@@ -57,7 +57,7 @@
     ['tk-ty', /\b[A-Z][A-Za-z0-9_]*\b/], ['tk-n', /\b\d+\b/]];
   const hlYaml = (line) => tokens(line, YAML);
   const hlJava = (line) => tokens(line, JAVA);
-  const XML = [['tk-c', /<!--.*?--!?>|<!--.*$|^.*--!?>/], ['tk-key', /<\/?[\w.:-]+/], ['tk-p', /\/?>/], ['tk-n', /\$\{[^}]+\}/]];
+  const XML = [['tk-c', /<!--[^]*?--!?>|<!--[^]*$|^[^]*?--!?>/], ['tk-key', /<\/?[\w.:-]+/], ['tk-p', /\/?>/], ['tk-n', /\$\{[^}]+\}/]];
   const SQL = [['tk-c', /--.*$/], ['tk-s', /'(?:[^']|'')*'/], ['tk-k', /\b(?:CREATE|TABLE|PRIMARY|KEY|NOT|NULL|INSERT|INTO|VALUES|SELECT|FROM|WHERE)\b/], ['tk-ty', /\b(?:VARCHAR2|NUMBER)\b/], ['tk-n', /\b\d+(?:\.\d+)?\b/]];
   const hl = (file, line) => (/\.sql$/.test(file) ? tokens(line, SQL) : /\.(xml|html)$/.test(file) ? tokens(line, XML) : /\.(ya?ml|ec)$/.test(file) ? hlYaml(line) : /\.java$/.test(file) ? hlJava(line) : esc(line));
 

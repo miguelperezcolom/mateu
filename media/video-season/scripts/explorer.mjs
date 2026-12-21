@@ -26,10 +26,10 @@ const SCROLLER = () => {
 async function targetScroll(page, loc, top) {
   const b = await loc.first().boundingBox();
   if (!b) throw new Error(`scroll target not visible: ${loc}`);
-  return page.evaluate(([S, dy]) => { const s = eval(`(${S})`)(); return Math.max(0, Math.min(s.scrollHeight - s.clientHeight, s.scrollTop + dy)); }, [SCROLLER.toString(), b.y - top]);
+  return page.evaluate(([el, dy]) => Math.max(0, Math.min(el.scrollHeight - el.clientHeight, el.scrollTop + dy)), [await page.evaluateHandle(SCROLLER), b.y - top]);
 }
-const setScroll = (page, y) => page.evaluate(([S, v]) => { eval(`(${S})`)().scrollTop = v; }, [SCROLLER.toString(), y]);
-const getScroll = (page) => page.evaluate((S) => eval(`(${S})`)().scrollTop, SCROLLER.toString());
+const setScroll = async (page, y) => page.evaluate(([el, v]) => { el.scrollTop = v; }, [await page.evaluateHandle(SCROLLER), y]);
+const getScroll = async (page) => page.evaluate((el) => el.scrollTop, await page.evaluateHandle(SCROLLER));
 
 /** Off camera: put `loc` `top` px below the top of the viewport. */
 export async function scrollNow(page, loc, top = 120) { await setScroll(page, await targetScroll(page, loc, top)); }
