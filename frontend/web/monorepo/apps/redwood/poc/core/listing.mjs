@@ -1711,8 +1711,9 @@ const BUTTON_PAD = 28
 const SLACK = 1.04
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
-// a growing column never starts narrower than this
-const GROW_MIN = 120
+// a growing column never starts narrower than this (a longer header needs its own width): 120 with the
+// page margins pushed the last of nine columns off a 1440px screen with the menu docked
+const GROW_MIN = 96
 // an in-cell editor needs room for its input
 const EDITOR_MIN = 128
 
