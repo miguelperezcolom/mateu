@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { HOST_ID, islandContentOf, withSubresources, setNestedSelection, surfaceNeedsRows } from './reduceContexts.mjs'
+import { HOST_ID, islandContentOf, withSubresources, setNestedSelection, surfaceNeedsRows, gateNestedToolbar, clearNestedSelection } from './reduceContexts.mjs'
 import { contentActionIsClaimed } from './shellFlows.mjs'
 import { loadSubresource, runSurfaceAction } from './transport.mjs'
 
@@ -66,6 +66,8 @@ test('it draws its own buttons, which act on it and not on the page', () => serv
   const reg = await loaded()
   const grid = atomsOf(reg).find((a) => a.isGrid)
   assert.deepEqual(grid.toolbar.map((b) => [b.label, b.actionId, b.surfaceId]), [['New', 'new', 'isl'], ['Delete', 'delete', 'isl']])
+  // Delete needs marked rows: it waits for them, as on Vaadin; New does not
+  assert.deepEqual(grid.toolbar.map((b) => [b.actionId, !!b.disabled, !!b.needsRows]), [['new', false, false], ['delete', true, true]])
   assert.equal(grid.hasToolbar, true)
   // New is not among the actions the wire declares: the button is no less its server's
   assert.equal(contentActionIsClaimed(reg, 'new'), true)
@@ -135,3 +137,19 @@ for (const [name, fn] of pending) {
   try { await fn(); console.log('ok - ' + name) } catch (e) { failed++; console.error('FAIL - ' + name + '\n', e) }
 }
 if (failed) process.exit(1)
+
+test('its Delete waits for a marked row and follows the marks, with no new paint', () => served(async () => {
+  clearNestedSelection('isl')
+  const reg = await loaded()
+  assert.equal(atomsOf(reg).find((a) => a.isGrid).toolbar.find((b) => b.actionId === 'delete').disabled, true)
+  const del = { disabled: true }
+  const table = { isConnected: true, parentElement: { querySelectorAll: (q) => (q.includes('data-needs-rows') ? [del] : []) } }
+  setNestedSelection('isl', { values: () => new Set([1]).values(), isAddAll: () => false }, table)
+  gateNestedToolbar(table, 'isl')
+  assert.equal(del.disabled, false)
+  assert.equal(atomsOf(reg).find((a) => a.isGrid).toolbar.find((b) => b.actionId === 'delete').disabled, false)
+  setNestedSelection('isl', { values: () => new Set().values(), isAddAll: () => false }, table)
+  gateNestedToolbar(table, 'isl')
+  assert.equal(del.disabled, true)
+  clearNestedSelection('isl')
+}))

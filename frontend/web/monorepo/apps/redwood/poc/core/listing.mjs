@@ -1133,6 +1133,21 @@ export function setNestedSelection(key, keySet, table) {
   else nestedSelections.delete(String(key))
 }
 
+/** Whether rows are marked on a nested listing or a list in a tab (its key: the island's id). */
+export function hasNestedSelection(key) {
+  const selection = nestedSelectionOf(key)
+  return !!selection && (selection.all || selection.keys.length > 0)
+}
+
+/** Turns the buttons of a list that need marked rows (data-needs-rows: Delete) on with the first
+ *  marked row and off with the last, as on Vaadin: a selection does not paint the page again. */
+export function gateNestedToolbar(table, key) {
+  const box = table && table.parentElement
+  if (!box || typeof box.querySelectorAll !== 'function') return
+  const on = hasNestedSelection(key)
+  for (const b of box.querySelectorAll('.mateu-nested-toolbar [data-needs-rows]')) b.disabled = !on
+}
+
 /** Forgets what was marked on a nested listing (its rows were reloaded). */
 export function clearNestedSelection(key) {
   nestedSelections.delete(String(key))

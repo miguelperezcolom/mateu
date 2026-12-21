@@ -95,6 +95,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Redwood: the Delete of a list inside a tab waits for a marked row**, as on Vaadin; it was enabled
+  with nothing marked and did nothing.
 - **Timeline:** on SLDS the line no longer runs through the event titles, and on UI5 an event with an
   action says its title once.
 - **The top bar fits a phone** (Vaadin and Aura). With the menu as tabs, its last icon hung 18 px off the screen at 390 px

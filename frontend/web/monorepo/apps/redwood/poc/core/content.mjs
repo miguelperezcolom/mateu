@@ -9,7 +9,7 @@ import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, avatarOf, ch
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
-import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf, listingToolbarOf } from './listing.mjs'
+import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf, listingToolbarOf, hasNestedSelection } from './listing.mjs'
 import { editedInRows, rowsInPlaceAtomOf } from './gridRows.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
 import { ganttAtomOf, planningAtomOf } from './boards.mjs'
@@ -3036,7 +3036,13 @@ export function withSubresources(blocks, contexts, opts = {}) {
       }
       return out
     })
-    const toolbar = chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route)
+    // a button that needs marked rows (Delete: the guard on the button, or on the action this list
+    // declares) waits for them, as on Vaadin; the nestedListingSelected chain turns it on and off
+    const advertised = (ctx.tree && ctx.tree.actions) || []
+    const rowsMarked = hasNestedSelection(a.islandId)
+    const toolbar = (chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route))
+      .map((b) => (b.rowsSelectedRequired || advertised.some((x) => x && x.id === b.actionId && x.rowsSelectedRequired)
+        ? { ...b, needsRows: true, disabled: !!b.disabled || !rowsMarked } : b))
     const grid = {
       isGrid: true,
       isSubresourceGrid: true,
