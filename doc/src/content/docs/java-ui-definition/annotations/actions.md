@@ -218,7 +218,7 @@ Unlike `@Toolbar`, `@Button` places the button at the bottom of the form rather 
 
 ## @ListToolbarButton
 
-Marks a method as a toolbar button in a listing view. The method receives the list of currently selected rows. `rowsSelectedRequired` defaults to `true`, so the button stays disabled until the user selects at least one row; set `confirmationRequired = true` to ask for confirmation before destructive operations.
+Marks a method as a toolbar button in a listing view. The method receives the list of currently selected rows. `rowsSelectedRequired` defaults to `true`, so the button stays disabled until the user selects at least one row; set `confirmationRequired = true` to ask for confirmation before destructive operations. A confirmation text in its `@Action` makes it ask too.
 
 ```java
 @Target({ElementType.METHOD})
@@ -269,7 +269,7 @@ public Object refresh(List<Grupo> selection) {
 `@ListToolbarButton` only says WHICH toolbar the button belongs to — a crud has two, this one and the detail view's. How it looks and how it behaves are declared by [`@Toolbar`](#toolbar) and [`@Action`](#action) on the same method, exactly as on a detail-view method:
 
 ```java
-@ListToolbarButton(confirmationRequired = true)
+@ListToolbarButton
 @Toolbar(buttonStyle = ButtonStyle.secondary, buttonColor = ButtonColor.error, order = 10)
 @Action(confirmationTitle = "Cancel processes",
         confirmationMessage = "Cancelling stops every selected process. This cannot be undone.",
@@ -279,7 +279,7 @@ public Object refresh(List<Grupo> selection) {
 public Message cancel(List<Process> selection) { ... }
 ```
 
-The two flags are merged by OR, so adding an `@Action` for its texts never turns off the selection guard; `@Action.id()` is ignored (the dispatch id is `action-on-row-<method>`). See [Bulk actions](/ux-patterns/bulk-actions/#making-it-look-and-read-dangerous).
+The button asks because its question is written. `confirmationRequired = true` alone asks with a standard question. The flags of both annotations are merged by OR, so adding an `@Action` for its texts never turns off the selection guard; `@Action.id()` is ignored (the dispatch id is `action-on-row-<method>`). See [Bulk actions](/ux-patterns/bulk-actions/#making-it-look-and-read-dangerous).
 
 A busy label goes there too: `@Toolbar(busyLabel = "Confirming…")` on the same method.
 

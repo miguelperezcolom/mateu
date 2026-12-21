@@ -93,8 +93,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   included.
 - **A list in a tab opens its records inside the tab.** On a page bound by the routes registry or a YAML
   route (`bookings/:id`), *New* and opening a row drew the whole page again inside its own tab, and
-  changed the browser's address. The form now opens in the tab, *Cancel* and *Back* return to the list,
-  and the crud keeps what its page fixes (`@Subresource(context = …)`) when it saves. (Java)
+  changed the browser's address. In .NET, Python and TypeScript they left the page. The form now opens
+  in the tab, *Cancel* and *Back* return to the list, and the crud keeps what its page fixes
+  (`@Subresource(context = …)`) when it saves. The four servers walk the same steps in
+  `conformance/lists-in-tabs`.
+- **A list in a tab shows only its page's rows** in .NET, Python and TypeScript. The value its page fixes
+  was lost on the search, so a booking's passengers could be everybody's.
+- **A list in a tab is drawn with the TypeScript server.** On Vaadin and Aura the tab read "Cannot display
+  mateu-app".
+- **Cancelling the edit of a record goes back to the record** in a .NET listing with `INavigable` and
+  `IEditable`. It went to the list.
 - **On Redwood, a list in a tab has its buttons.** *New*, *Delete* and the crud's own
   `@ListToolbarButton`s were not drawn there, and a row could not be opened. They act on that list, with
   the rows marked in it.
@@ -205,6 +213,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the documented question never reached the browser. In .NET, Python and TypeScript a plain button did
   ask, and now runs at once. Set `confirmationRequired = true` on what destroys something or cannot be
   undone. A confirmation text on the method also makes it ask, and in Java both now work.
+- **`@ListToolbarButton` asks when its question is written.** A confirmation text on the method was ignored
+  unless `confirmationRequired` was set too. The rule is now the same on a list and on a record: a button
+  asks if the flag is set or a confirmation text is declared.
 - **A record's header stays in view** (Vaadin and Aura). When a page with key figures (`@KPI`) scrolls, its header is
   pinned as one line: title, key figures and actions. Nothing below it moves when it changes. Pages
   without key figures, pages with a section index (their header was pinned already) and windows below

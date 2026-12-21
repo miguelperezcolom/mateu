@@ -110,7 +110,7 @@ public Message deleteSelected(List<Product> selection) {
 }
 ```
 
-A confirmation dialog is shown before the method runs. The user must confirm to proceed.
+A confirmation dialog is shown before the method runs. The user must confirm to proceed. A toolbar button of a list or of a record also asks when you only write its question: `@Action(confirmationMessage = "…")`.
 
 ---
 
