@@ -41,3 +41,7 @@ export function styleOf(component: unknown, keep: string[] = LAYOUT_STYLE): Reac
 export function markdownStyle(style: React.CSSProperties): React.CSSProperties {
   return { '--mateu-markdown-measure': style.maxWidth ? 'none' : '72ch', minWidth: 0, ...style } as React.CSSProperties
 }
+
+/** Marks the paragraphs that are nothing but one piece of code, a file's path (sanitised HTML in and out): they keep no reading width. */
+export const codeLines = (html: string): string =>
+  html.replace(/<p>(<code>[^<]*<\/code>)<\/p>/g, '<p class="mateu-md-code-line">$1</p>')

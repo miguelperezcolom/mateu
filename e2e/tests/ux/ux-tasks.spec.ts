@@ -450,13 +450,13 @@ test.describe('ux tasks (any renderer)', () => {
     const archive = page.getByRole('button', { name: 'Archive', exact: true }).filter({ visible: true });
     await expect(archive).toHaveCount(0);
     const box = page.getByRole('checkbox').filter({ visible: true }).nth(1);
-    await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+    await tick(box);
     await expect(page.getByText(/1 selected/).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
     await archive.first().click();
     await expect(page.getByText('1 lines archived').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
     // Clear selection empties it and the bar goes
     const box2 = page.getByRole('checkbox').filter({ visible: true }).nth(2);
-    await box2.check({ timeout: 3000 }).catch(() => box2.dispatchEvent('click'));
+    await tick(box2);
     await page.getByRole('button', { name: 'Clear selection' }).filter({ visible: true }).first().click();
     await expect(archive).toHaveCount(0, { timeout: 10000 });
   });

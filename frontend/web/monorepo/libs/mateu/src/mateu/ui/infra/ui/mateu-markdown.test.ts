@@ -75,7 +75,7 @@ describe('the reading width is for text', () => {
     const drawn = async (style?: string) => {
         const host = document.createElement('div')
         document.body.appendChild(host)
-        render(renderMarkdown({ metadata: { markdown: '# T\n\nText\n\n```\ncode\n```\n\n| a |\n|---|\n| 1 |' }, style } as never) as never, host)
+        render(renderMarkdown({ metadata: { markdown: '# T\n\nText with `code`\n\n`src/main/a/long/path.java`\n\n```\ncode\n```\n\n| a |\n|---|\n| 1 |' }, style } as never) as never, host)
         const el = host.querySelector('mateu-markdown') as HTMLElement
         for (let i = 0; i < 50 && !el.innerHTML; i++) await new Promise(r => setTimeout(r, 10))
         return el
@@ -85,9 +85,9 @@ describe('the reading width is for text', () => {
         const el = await drawn()
         expect(el.style.maxWidth).toBe('')
         expect(el.style.getPropertyValue('--mateu-markdown-measure')).toBe('72ch')
-        const capped = Array.from(el.children).filter((c) => c.matches('mateu-markdown > :not(pre, .mateu-md-table)'))
+        const capped = Array.from(el.children).filter((c) => c.matches('mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line)'))
         expect(capped.map((c) => c.localName)).toEqual(['h1', 'p'])
-        expect(READING_STYLES).toContain('mateu-markdown > :not(pre, .mateu-md-table) { max-width: var(--mateu-markdown-measure, none); }')
+        expect(READING_STYLES).toContain('mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }')
     })
 
     it('a component that declares its own max-width sets it for all of it', async () => {

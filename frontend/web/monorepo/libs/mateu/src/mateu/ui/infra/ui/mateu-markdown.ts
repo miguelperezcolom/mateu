@@ -58,7 +58,7 @@ export class MateuMarkdown extends Base {
         // which must survive sanitization; custom elements only from the allow-list (a
         // `<mateu-ux baseurl=…>` in an answer must not boot a client against another origin).
         installDataHtmlHooks(DOMPurify as never)
-        const html = DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string
+        const html = codeLines(DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string)
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
         scrollableCodeBlocks(this)
         installStyles(this.getRootNode())
@@ -87,12 +87,12 @@ export class MateuMarkdown extends Base {
 /**
  * The reading width is for text: past ~75 characters a line is hard to follow. A code block or a table
  * is not read that way, and capped with the text it scrolled inside a card with room to spare, so both
- * take the whole width. The renderer that wants a measure sets it (markdownRenderer.ts); a chat bubble
+ * take the whole width; so does a line that is only code (a file's path), which would break mid-name. The renderer that wants a measure sets it (markdownRenderer.ts); a chat bubble
  * sets none.
  */
 export const READING_STYLES = `
 mateu-markdown { overflow-wrap: break-word; }
-mateu-markdown > :not(pre, .mateu-md-table) { max-width: var(--mateu-markdown-measure, none); }
+mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
 `
 
 /**
@@ -148,6 +148,10 @@ const installStyles = (root: Node): void => {
     style.textContent = READING_STYLES + TABLE_STYLES
     ;((target as Document).head ?? target).appendChild(style)
 }
+
+/** Marks the paragraphs that are nothing but one piece of code (sanitised HTML in and out). */
+export const codeLines = (html: string): string =>
+    html.replace(/<p>(<code>[^<]*<\/code>)<\/p>/g, '<p class="mateu-md-code-line">$1</p>')
 
 /** Puts every table in a box of its own that scrolls sideways; returns the boxes. */
 export const scrollableTables = (root: ParentNode): HTMLElement[] =>
