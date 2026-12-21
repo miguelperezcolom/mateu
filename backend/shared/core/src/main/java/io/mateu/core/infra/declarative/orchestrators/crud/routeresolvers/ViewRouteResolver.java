@@ -87,7 +87,7 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
             // the record page's own @Toc / @PageWidth, else the crud's (DeclaredPageMetadata)
             .toc(DeclaredPageMetadata.toc(viewModel, orchestrator))
             .pageWidth(DeclaredPageMetadata.pageWidth(viewModel, orchestrator))
-            .badges(createBadges(viewModel))
+            .badges(createBadges(viewModel, httpRequest))
             .kpis(createKpis(viewModel))
             // the record's own content (DetailContentSupplier), else its read-only form; the
             // header and the toolbar above stay the crud's either way

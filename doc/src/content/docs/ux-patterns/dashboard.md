@@ -81,6 +81,7 @@ wraps the KPI tiles onto a second line instead.
 | KPI icon | `MetricCard.icon` | ➖ | not shown on Redwood: Spectra's metric card has no icon, and none is added (the other renderers draw it) |
 | KPI drill-in | `MetricCard.actionId` | ✅ | the whole tile is the target (click or Enter); the scoreboard's own *selection* is a filter, so it stays off |
 | KPI timeframe | `MetricCard.timeframe` | ✅ | shown under the value and read in the tile's accessible name |
+| KPI direction | `MetricCard.lowerIsBetter` | ✅ | the trend keeps its arrow and swaps its colour |
 | Sticky scoreboard | — | ❌ | the strip scrolls with the page |
 | Maximum visible KPIs | — | ❌ | every declared metric renders |
 | Performance title | — | ❌ | |
@@ -250,10 +251,11 @@ A number on a dashboard is only useful if the reader knows what it measures and 
 
 - **Every metric is named and explained.** Give each `MetricCard` a `title` and a `description` (or a panel subtitle) that says what is counted, so the tile reads without asking anyone.
 - **Every number carries its timeframe.** Set `timeframe` to the period the value covers, e.g. `MetricCard.builder().title("Revenue").value("12.4k").timeframe("Last 7 days")`. The renderers show it under the value, small and in the secondary text colour, and add it to the tile's accessible name ("Revenue, 12.4k, Last 7 days, …"). A blank timeframe shows nothing. "1,204 orders" without a period is ambiguous; "1,204 orders · This month" is not.
+- **The colour says whether the change is good.** A rising trend is green and a falling one red. For a metric that is better low — overdue invoices, incidents, waiting time — set `lowerIsBetter(true)`: the arrow stays and the colours swap.
 - **One date format per locale.** Format the dates in titles, timeframes and panels the same way across the dashboard (format them from the request locale), rather than mixing `07/10`, `Oct 7` and `2026-10-07` on one screen.
 - **Every listing on the dashboard has a meaningful default sort**, such as most recent first or largest amount first, so the rows that matter are at the top without a click.
 
-`timeframe` is **experimental** (`@Experimental`): its name and shape may still change before it is declared stable. To help adoption, Mateu logs a one-time INFO hint when a dashboard's `MetricCard`s carry no timeframe.
+`timeframe` and `lowerIsBetter` are **experimental** (`@Experimental`): their names and shapes may still change before they are declared stable. To help adoption, Mateu logs a one-time INFO hint when a dashboard's `MetricCard`s carry no timeframe.
 
 ## Redwood parameter and slot reference
 
@@ -285,6 +287,7 @@ every template are documented once in [Page templates](/ux-patterns/page-templat
 | `Dashboard` archetype (scoreboard band + panels) | ✅ | ✅ | ✅ | ✅ | ✅ ¹ | ✅ | ✅ |
 | `MetricCard.actionId` drill-in | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `MetricCard.timeframe` (under the value + in the accessible name) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `MetricCard.lowerIsBetter` (the trend's colours swap) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `@AutoPage` inference (MetricCard fields → dashboard) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Reorderable tiles | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
 

@@ -231,6 +231,7 @@ class ComponentMapperMixin(MixinBase):
                 description=c.description,
                 action_id=c.action_id,
                 timeframe=c.timeframe,
+                lower_is_better=True if c.lower_is_better else None,
             )
             return self._fluent_client(meta, c)
         if isinstance(c, fluent.Scoreboard):

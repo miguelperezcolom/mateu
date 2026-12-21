@@ -2617,6 +2617,12 @@ test('Meter: its unit, its thresholds and its fill percent (mateu-meter); a Metr
 test('Scoreboard → oj-sp-scoreboard items: nothing a MetricCard says is dropped', () => {
   // a percentage trend → the period-change indicator (signed by the label, else by the trend)
   assert.deepEqual(scoreboardTrendOf('up', '+8% vs last month'), { periodChangeIndicator: { value: 8, comparisonPeriod: 'vs last month' }, trendColor: 'success' })
+  // a metric that is better low (overdue): the arrow stays, the colours swap; neutral stays neutral
+  assert.deepEqual(scoreboardTrendOf('down', '12%', true), { periodChangeIndicator: { value: -12, comparisonPeriod: '' }, trendColor: 'success' })
+  assert.equal(scoreboardTrendOf('up', '+112', true).badge.status, 'danger')
+  assert.equal(scoreboardTrendOf('neutral', 'flat', true).trendColor, 'neutral')
+  assert.match(metricOf({ trend: 'down', lowerIsBetter: true }).trendClass, /mateu-trend-up/)
+  assert.match(metricOf({ trend: 'down' }).trendClass, /mateu-trend-down/)
   assert.deepEqual(scoreboardTrendOf('down', '12%'), { periodChangeIndicator: { value: -12, comparisonPeriod: '' }, trendColor: 'danger' })
   assert.equal(scoreboardTrendOf('down', '-3,5 % WoW').periodChangeIndicator.value, -3.5)
   // anything else → a badge with the arrow, coloured by the trend (the indicator would print "%")

@@ -8,6 +8,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **`MetricCard.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
+  metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
+  colour. In every backend and renderer.
+
 ### Changed
 
 - **Redwood pages keep their margins beside a side menu.** In an app with a docked menu
@@ -33,6 +39,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Header badges on a record opened from a listing or crud (Java):** `@BadgeInHeader` fields and
+  `HeaderBadgesSupplier` were ignored there, so the badge was missing and its field shown nowhere. The
+  record's page now follows the same rule as any other page.
 - **A `CollectionDetail`, `CalendarPage`, `TodoList` or `GeneralOverview` opened from an app's
   `@Menu` came without its data.** The page was never bound to the request, so a collection said
   "5 items" over an empty list. All renderers (Java backend).

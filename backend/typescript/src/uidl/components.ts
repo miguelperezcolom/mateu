@@ -99,6 +99,8 @@ export interface MetricCardProps extends ComponentProps {
   icon?: string;
   actionId?: string;
   timeframe?: string;
+  /** A metric that is good when it falls (overdue invoices): the trend swaps its color. Experimental. */
+  lowerIsBetter?: boolean;
 }
 export const MetricCard = fluent<MetricCardProps>("MetricCard");
 export const Scoreboard = fluent<ComponentProps & { cards?: Component[] }>("Scoreboard");

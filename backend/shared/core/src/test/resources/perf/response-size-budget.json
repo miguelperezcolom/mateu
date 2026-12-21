@@ -1,6 +1,6 @@
 {
   "note" : "Ceiling per corpus screen = raw wire JSON bytes measured + 10%. Raise one only as a reviewed change, saying why in 'reason'. Regenerate with -Dresponse.size.write=true.",
-  "reason" : "baseline 2026-11",
+  "reason" : "baseline 2026-11; dashboard: a third KPI (lowerIsBetter)",
   "ceilings" : {
     "access-annotations" : 6099,
     "action-effects" : 684,
@@ -57,7 +57,7 @@
     "crud-new" : 8239,
     "crud-search" : 522,
     "crud-view" : 9158,
-    "dashboard" : 2546,
+    "dashboard" : 2919,
     "definition-actions" : 6667,
     "definition-path-params" : 2269,
     "definition-path-params-seeded" : 2897,
@@ -244,7 +244,7 @@
     "crud-new" : 7490,
     "crud-search" : 474,
     "crud-view" : 8325,
-    "dashboard" : 2314,
+    "dashboard" : 2653,
     "definition-actions" : 6060,
     "definition-path-params" : 2062,
     "definition-path-params-seeded" : 2633,

@@ -13783,6 +13783,11 @@
      "timeframe",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "lower_is_better",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },

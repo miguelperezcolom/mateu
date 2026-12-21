@@ -328,6 +328,15 @@ class WireConformanceTest {
 
     public MetricCard occupancy = MetricCard.builder().title("Occupancy").value("87%").build();
 
+    /** Better when it falls: the trend swaps its color ({@code lowerIsBetter}). */
+    public MetricCard overdue =
+        MetricCard.builder()
+            .title("Overdue")
+            .value("12")
+            .trend(MetricTrend.down)
+            .lowerIsBetter(true)
+            .build();
+
     @Panel(title = "Notes", subtitle = "Today")
     public io.mateu.uidl.data.Text notes = new io.mateu.uidl.data.Text("All systems nominal");
   }

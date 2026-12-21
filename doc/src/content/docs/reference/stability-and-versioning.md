@@ -293,7 +293,7 @@ same concepts.
 - `io.mateu.uidl.data.Map`: `attribution`, `markerActionId`, `markers`, `tileUrl`
 - `io.mateu.uidl.data.Menu`: `presentation`
 - `io.mateu.uidl.data.Message`: `STYLE_UNDO`, `actions`, `key`, `persistence`, `withAction`, `withKey`, `withPersistence`
-- `io.mateu.uidl.data.MetricCard`: `timeframe`
+- `io.mateu.uidl.data.MetricCard`: `lowerIsBetter`, `timeframe`
 - `io.mateu.uidl.data.MicroFrontend`: `chrome`, `resolve`, `resolvedByServer`, `timeoutMs`
 - `io.mateu.uidl.data.OrgChart`: `display`, `focus`
 - `io.mateu.uidl.data.PlanningBlock`: `icon`, `summary`

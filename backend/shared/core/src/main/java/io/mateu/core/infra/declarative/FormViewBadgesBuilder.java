@@ -3,12 +3,14 @@ package io.mateu.core.infra.declarative;
 import static io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel;
 import static io.mateu.core.infra.reflection.read.AllEditableFieldsProvider.getAllEditableFields;
 
+import io.mateu.core.domain.out.componentmapper.ReflectionPageMapper;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.reflection.read.ValueProvider;
 import io.mateu.uidl.data.Amount;
 import io.mateu.uidl.data.Badge;
 import io.mateu.uidl.data.KPI;
 import io.mateu.uidl.data.Status;
+import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.ModelSupplier;
 import java.lang.reflect.Field;
 import java.util.List;
@@ -40,6 +42,16 @@ final class FormViewBadgesBuilder {
         .map(FormViewBadgesBuilder::mapStatusToBadge)
         .filter(Objects::nonNull)
         .toList();
+  }
+
+  /**
+   * A record's header chips, by the one rule every page follows. Before, a record opened from a
+   * listing only got its {@code Status} fields: {@code @BadgeInHeader} and {@code
+   * HeaderBadgesSupplier} were left out, and the annotated field was shown nowhere.
+   */
+  static List<Badge> createBadges(Object instance, HttpRequest httpRequest) {
+    var model = instance instanceof ModelSupplier modelSupplier ? modelSupplier.model() : instance;
+    return ReflectionPageMapper.getPageBadges(model, httpRequest);
   }
 
   private static String getKpiText(Field field) {

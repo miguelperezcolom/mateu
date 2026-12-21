@@ -1366,6 +1366,7 @@ class WelcomeBannerPage {
 class DashboardPage extends Dashboard {
   revenue = new MetricCard({ title: "Revenue", value: "1.2", unit: "M€", trend: MetricTrend.up, trendLabel: "+8%" });
   occupancy = new MetricCard({ title: "Occupancy", value: "87%" });
+  overdue = new MetricCard({ title: "Overdue", value: "12", trend: MetricTrend.down, lowerIsBetter: true });
   @panel("Notes", { subtitle: "Today" }) notes = new Text({ text: "All systems nominal" });
 }
 

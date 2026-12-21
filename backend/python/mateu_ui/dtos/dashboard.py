@@ -22,6 +22,7 @@ class MetricCardMetadata(Wire):
     description: str | None = None
     action_id: str | None = None
     timeframe: str | None = None
+    lower_is_better: bool | None = None  # true or absent
 
 
 class ScoreboardMetadata(Wire):

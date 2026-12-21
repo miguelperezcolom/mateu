@@ -25,6 +25,15 @@
               "value" : "87%"
             },
             "type" : "ClientSide"
+          }, {
+            "metadata" : {
+              "lowerIsBetter" : true,
+              "title" : "Overdue",
+              "trend" : "down",
+              "type" : "MetricCard",
+              "value" : "12"
+            },
+            "type" : "ClientSide"
           } ],
           "metadata" : {
             "type" : "Scoreboard"

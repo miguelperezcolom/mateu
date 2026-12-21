@@ -182,7 +182,7 @@ public abstract class EditableView<V, E> extends MultiView {
         // the view's own @Toc / @PageWidth, else this orchestrator's (DeclaredPageMetadata)
         .toc(DeclaredPageMetadata.toc(view, this))
         .pageWidth(DeclaredPageMetadata.pageWidth(view, this))
-        .badges(inline ? List.of() : createBadges(view))
+        .badges(inline ? List.of() : createBadges(view, httpRequest))
         .kpis(inline ? List.of() : createKpis(view))
         // the view's own content (DetailContentSupplier), else its read-only form
         .content(
@@ -219,7 +219,7 @@ public abstract class EditableView<V, E> extends MultiView {
         .level(inline ? 1 : 0)
         .toc(DeclaredPageMetadata.toc(editor, this))
         .pageWidth(DeclaredPageMetadata.pageWidth(editor, this))
-        .badges(inline ? List.of() : createBadges(editor))
+        .badges(inline ? List.of() : createBadges(editor, httpRequest))
         .content(
             getView(
                     editor,

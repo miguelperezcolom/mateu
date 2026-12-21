@@ -1421,6 +1421,7 @@ export interface MetricCardDto {
   actionId?: string;
   description?: string;
   icon?: string;
+  lowerIsBetter?: boolean;
   timeframe?: string;
   title?: string;
   trend?: MetricTrendDto;
