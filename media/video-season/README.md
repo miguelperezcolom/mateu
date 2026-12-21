@@ -35,7 +35,7 @@ EventConductor pipeline's), `SKIP_RECORD=1` + `KEEP=1` (re-render without re-fil
 
 Rules (see the season README): real product only, claims match the product, frame-check every video, a defect
 that cannot be recorded around is a product bug (note it, fix it, re-record — never paint over it).
-Scripts never press a button that runs a server action until 3.1.3 (busy button) is out.
+Scripts that press a button running a server action are filmed on 3.2.0 or later (the busy button: a spinner in the button instead of the 3.1.x page-wide veil).
 
 Another renderer: start the Explorer with it (`mvn clean spring-boot:run -Dmateu.renderer=<artifact>`) and run
 `RENDERER=<id> ./render.sh …`. Selectors in `live.mjs` use accessible roles and names, not design-system tags,

@@ -1,6 +1,6 @@
 // C96 Grid — what is filmed: the Mateu Explorer (demo/demo-explorer on Mateu 3.1.2), entry Components → Listings
 // & data → Grid. A column is sorted and a tree row expanded; the clickable Title column is NOT clicked (it runs
-// an action; the busy button lands in 3.1.3). Renderer-neutral: cells and headers by their text.
+// an action; filmed on 3.1.2, before the busy button of 3.2.0). Renderer-neutral: cells and headers by their text.
 import { VIEW, waitOn, visible, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/listings-and-data/grid';

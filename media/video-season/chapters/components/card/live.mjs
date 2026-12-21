@@ -1,6 +1,6 @@
 // C42 Card — what is filmed: the Mateu Explorer (demo/demo-explorer on Mateu 3.1.2), entry Components → Display
 // → Card, Details, Tooltip & Popover. Only the cards are framed; the footer buttons are NOT pressed (one
-// navigates, one runs an action; the busy button lands in 3.1.3). Renderer-neutral: by visible text.
+// navigates, one runs an action; filmed on 3.1.2, before the busy button of 3.2.0). Renderer-neutral: by visible text.
 import { VIEW, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/card';
