@@ -322,6 +322,8 @@ define([
           $application.variables.mateuNavDrawerOpen = bridge.navigatorOpensAt(narrow, $application.variables.mateuMenuDrawerMode);
         }
       });
+      // the listing's columns follow the width its table really has (columnFit.mjs)
+      bridge.watchTableWidth((px) => { $application.variables.mateuTableWidth = px; });
       // The page declares sign-in providers (<meta name="mateu-auth">): complete a callback / sign
       // in BEFORE the first load (bridge signIn.mjs). False while the user is sent to a provider
       // or picks one in the chooser — nothing loads behind it. Without the meta: true at once.

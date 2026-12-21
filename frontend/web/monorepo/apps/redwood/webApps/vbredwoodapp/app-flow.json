@@ -917,6 +917,11 @@
       "defaultValue": false,
       "description": "se esta cargando OTRA pantalla (onMateuNavigate): la vieja se oculta tras el retardo y la sustituye el esqueleto; una accion dentro de la misma pantalla no lo pone"
     },
+    "mateuTableWidth": {
+      "type": "number",
+      "defaultValue": 0,
+      "description": "the width of the listing's table in px (tableWidth.mjs): its columns are fitted to it"
+    },
     "mateuNarrow": {
       "type": "boolean",
       "defaultValue": false,

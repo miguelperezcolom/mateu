@@ -28,6 +28,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   them, instead of a line of outlined buttons that made rows taller and cut the data off; one action
   alone stays a (borderless) button. An action that must be in sight on every row can have a button
   column of its own. Cards follow the same rule.
+- **Redwood listing columns follow their content.** Numbers, dates, badges and buttons are never cut;
+  the column that names the row gets its room first; the other texts end in an ellipsis and say their
+  whole value on hover or focus. A table that still does not fit scrolls sideways by whole columns,
+  never half a value under the pinned row menu, which takes only its button's width. Declared widths
+  (`@ColumnWidth`) are kept.
 - **Redwood listings on a phone are list items:** title and status first, then the other values and the
   row's menu, in place of a sideways-scrolling table whose pinned buttons hid the data. A listing that
   needs its columns (inline editing, groups, totals, a tree) keeps the table; `gridLayout = table` keeps

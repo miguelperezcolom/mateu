@@ -5,7 +5,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listingCardsOf, listItemsOnPhone } from './core/listing.mjs'
+import { listingCardsOf, listItemsOnPhone, columnSizingOf, columnFitOf } from './core/listing.mjs'
+import { columnWidthsIn, columnsAtWidth, listingColumnsAt, SNAP_CLASS } from './core/columnFit.mjs'
+import { watchTableWidth } from './tableWidth.mjs'
+import { cutTextOf, cutCellsOf } from './hover.mjs'
 import { contextSummaryOf } from './core/shellNav.mjs'
 import { rowsInPlaceAtomOf } from './core/gridRows.mjs'
 import { amountConverterOf } from './core/rowEditor.mjs'
@@ -69,4 +72,99 @@ test('a grid edited in its rows lines its figures up: two decimals, at the end e
 test('titles are regular, weekday cells plain and marked days darker', () => {
   assert.match(css, /\.mateu-content h1\[class\*="oj-sp-header-"\] \{ font-weight: 400; \}/)
   assert.match(css, /\.mateu-matrix \.mateu-matrix-cell \{ background-color: transparent; \}[\s\S]*\.mateu-matrix-neutral \{ background-color: rgba\(22, 21, 19, 0\.07\)/)
+})
+
+const size = (kind, min, ideal = min, weight = 1) => ({ kind, min, ideal, weight })
+const total = (w) => w.reduce((a, b) => a + b, 0)
+
+test('with room, the identity and the texts take their content first, then share what is left; figures keep theirs', () => {
+  const sizes = [size('identity', 96, 200), size('text', 100, 140), size('whole', 90), size('text', 100, 100, 3)]
+  // between the minimums and the contents: the row's name is whole, the text gets what is left
+  assert.deepEqual(columnWidthsIn(sizes, 510), { widths: [200, 120, 90, 100], starts: [] })
+  const wide = columnWidthsIn(sizes, 1000)
+  assert.deepEqual([total(wide.widths), wide.widths[2]], [1000, 90])
+  assert.ok(wide.widths[3] - 100 > 2 * (wide.widths[1] - 140), 'by weight')
+  // only figures: they share the width instead of leaving a gap
+  assert.deepEqual(columnWidthsIn([size('whole', 100), size('whole', 300)], 800).widths, [200, 600])
+})
+
+test('without room the table scrolls by whole columns: every view is filled exactly', () => {
+  const sizes = [size('identity', 96, 180), size('whole', 120), size('text', 100, 200), size('whole', 130), size('whole', 110), size('text', 96, 150), size('whole', 90)]
+  for (const room of [250, 300, 333, 420, 500, 640, 700]) {
+    const { widths, starts } = columnWidthsIn(sizes, room)
+    sizes.forEach((s, i) => assert.ok(widths[i] >= (s.kind === 'identity' ? s.ideal : s.min), room + ' ' + i))
+    const edges = widths.reduce((e, w) => e.concat(e[e.length - 1] + w), [0])
+    assert.equal(starts[0], 0)
+    // a view goes from the start of a column to the end of another, and the last one ends the table
+    for (const at of starts) assert.ok(edges.includes(edges[at] + room), room + ' from ' + at + ' ' + JSON.stringify(edges))
+    assert.equal(edges[starts[starts.length - 1]] + room, total(widths))
+  }
+})
+
+test('the table\'s columns: the pinned ⋮ takes its button, and nothing changes when it cannot be fitted', () => {
+  const columns = [{ id: 'name', weight: 1, minWidth: '96px' }, { id: 'n', width: '90px', headerClassName: 'x' }, { id: 'ops', width: '48px', frozenEdge: 'end' }]
+  const sizes = { name: size('identity', 96, 200), n: size('whole', 90), ops: size('whole', 48) }
+  assert.deepEqual(columnsAtWidth(columns, sizes, 384, true).map((c) => [c.width, c.weight]), [['210px', undefined], ['90px', undefined], ['48px', undefined]])
+  const tight = columnsAtWidth(columns, sizes, 258)
+  assert.deepEqual(tight.map((c) => c.headerClassName), [SNAP_CLASS, 'x ' + SNAP_CLASS, undefined])
+  assert.deepEqual(columnsAtWidth([{ ...columns[1], frozenEdge: 'start' }, columns[0], columns[2]], sizes, 340).map((c) => c.headerClassName), ['x', undefined, undefined])
+  for (const [s, w] of [[null, 500], [sizes, 0], [{ name: sizes.name }, 500], [sizes, 100]]) assert.equal(columnsAtWidth(columns, s, w), columns)
+  // the binding keeps the array while nothing changes: a new one would redraw the table
+  const listing = { columns, columnFit: sizes, selectionMode: { row: 'multiple' } }
+  assert.equal(listingColumnsAt(listing, 384), listingColumnsAt({ ...listing }, 384))
+  assert.notEqual(listingColumnsAt(listing, 384), listingColumnsAt(listing, 500))
+  assert.equal(listingColumnsAt(null, 384), undefined)
+})
+
+test('what each column needs: figures whole, the row\'s name first, the other texts from header to content', () => {
+  const rows = [{ name: 'db-replica-12', note: 'A longer note that nobody needs to read whole in a table of many columns', cores: '24', created: '12/13/2025', ops: { actions: [{ label: 'Stop' }, { label: 'Boot' }] } }]
+  const fit = (cols) => {
+    const sizings = Object.fromEntries(cols.map((c) => [c.id, columnSizingOf(c, rows)]))
+    return columnFitOf(cols, sizings, rows, {})
+  }
+  const cols = [{ id: 'name', label: 'Name' }, { id: 'note', label: 'Note' }, { id: 'cores', label: 'Cores', dataType: 'integer' }, { id: 'created', label: 'Created', dataType: 'date' }, { id: 'ops', dataType: 'actionGroup' }]
+  const f = fit(cols)
+  assert.deepEqual(Object.values(f).map((s) => s.kind), ['identity', 'text', 'whole', 'whole', 'whole'])
+  assert.ok(f.name.ideal > f.name.min && f.note.ideal === 320)
+  assert.equal(f.ops.ideal, 48)
+  assert.equal(fit([cols[0], { id: 'code', label: 'Code', identifier: true }]).code.kind, 'identity')
+  assert.equal(fit([cols[0], { ...cols[1], stereotype: 'primary' }]).note.kind, 'identity')
+  assert.deepEqual(fit([cols[0], { ...cols[1], width: '10rem' }]).note, { kind: 'declared', min: 160, ideal: 160 })
+  assert.equal(fit([cols[0], { ...cols[1], width: '20%' }]), null)
+})
+
+test('a cell cut with an ellipsis says its whole text on hover or focus', () => {
+  const cell = (scrollWidth, extra = {}) => ({ scrollWidth, clientWidth: 100, textContent: ' bastion-06 ', querySelector: () => null, querySelectorAll: () => [], ...extra })
+  assert.equal(cutTextOf(cell(140)), 'bastion-06')
+  assert.equal(cutTextOf(cell(100)), '')
+  assert.equal(cutTextOf(cell(140, { querySelector: () => ({}) })), '', 'it has a title or a control of its own')
+  assert.equal(cutTextOf(cell(100, { querySelectorAll: () => [{ scrollWidth: 90, clientWidth: 60 }] })), 'bastion-06')
+  assert.equal(cutTextOf(null), '')
+  // by keyboard, the current row's
+  const cells = [cell(100), cell(140), cell(150)]
+  assert.deepEqual(cutCellsOf({ querySelectorAll: () => cells }), cells.slice(1))
+  assert.deepEqual(cutCellsOf(null), [])
+})
+
+test('the table\'s width is followed as tables come, change and go', () => {
+  const seen = []
+  let resize; let mutate; let table = null
+  const observed = []
+  const win = {
+    ResizeObserver: class { constructor(cb) { resize = cb } observe(t) { observed.push(t) } unobserve(t) { observed.splice(observed.indexOf(t), 1) } disconnect() { observed.length = 0 } },
+    MutationObserver: class { constructor(cb) { mutate = cb } observe() {} disconnect() { mutate = null } },
+    requestAnimationFrame: (f) => f(),
+  }
+  const doc = { body: {}, getElementById: () => table }
+  const stop = watchTableWidth((px) => seen.push(px), doc, win)
+  const make = (clientWidth, scroller) => ({ clientWidth, querySelector: () => scroller || null })
+  table = make(900); mutate()
+  table.clientWidth = 700; resize(); resize()
+  table.clientWidth = 0; resize()
+  table = make(900, { clientWidth: 885 }); mutate()
+  assert.deepEqual(seen, [900, 700, 885])
+  assert.deepEqual(observed, [table])
+  stop()
+  assert.equal(mutate, null)
+  assert.equal(typeof watchTableWidth(() => {}, null), 'function')
 })
