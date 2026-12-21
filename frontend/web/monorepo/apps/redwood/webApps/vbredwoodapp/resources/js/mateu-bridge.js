@@ -8384,7 +8384,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Gate 1.6: RDS anatomy of the page width (Toolkit 24C measurement) — the content
    *  wrapper applies contexts[host].pageWidth: fixed = 1408px cap with 24px gutters;
-   *  fullWidth = fluid with 24px gutters; edgeToEdge = 0 margins. In FIXED the RIGHT
+   *  fullWidth = fluid with 24px margins, 96px from 1584px; edgeToEdge = 0 margins. In FIXED the RIGHT
    *  edge is anchored to the SAME formula oj-sp-simple-ui-shell uses to place its
    *  floating chrome (chat FAB: right = (100vw - 1536px)/2, measured) — the shell computes
    *  its box over the FULL viewport and ignores the navigator drawer, so centering
@@ -8438,21 +8438,43 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { header, body }
   }
 
-  function pageStyleOf(ctx) {
+  /** The outer margin of a page that does not bleed, as Redwood's page guide measures it: 24px, and 96px
+   *  from 1584px (app.css --mateu-page-outer). Beside the docked navigator, which already takes that room,
+   *  it stays 24px. On a phone a page has no outer margin (app.css). */
+  const pageOuterOf = (drawerNav) => (drawerNav ? 'var(--mateu-page-gutter, 24px)' : 'var(--mateu-page-outer, 24px)')
+
+  /**
+   * The box of a page. The section gutters inside it (48px, each branch's own) come on top, so content
+   * starts at 72px on a 1440px screen in both the fixed and the full width: they only part from 1584px on.
+   * `drawerNav`: the app's docked navigator is beside the page (HAMBURGER_MENU, RAIL): a fixed page is
+   * centred in what is left instead of being anchored to the shell's column.
+   */
+  function pageStyleOf(ctx, { drawerNav = false } = {}) {
     const width = resolvedPageWidthOf(ctx)
     if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
-    if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
+    const both = `calc(100% - 2 * ${pageOuterOf(drawerNav)})`
+    if (width === 'fullWidth') return { maxWidth: both, margin: '0 auto', padding: '24px' }
+    if (drawerNav) return { maxWidth: `min(1408px, ${both})`, margin: '0 auto', padding: '24px' }
     // the right gutter (aligned with the shell's floating chrome, see above) …
-    const right = 'max(24px, calc((100vw - 1536px) / 2 + 64px))'
+    const right = 'max(var(--mateu-page-gutter, 24px), calc((100vw - 1536px) / 2 + 64px))'
     return {
       // … and a cap that always leaves 24px on the LEFT too: with `max-width: 1408px` alone, any area
       // narrower than 1408 + 2·24 (a laptop, the visual editor's canvas) filled itself up to the right
       // gutter and `margin-left: auto` resolved to 0 — the page hugged the left edge with a blank 24px
       // strip on the right only. Same 1408 cap and the same right edge wherever there is room.
-      maxWidth: `min(1408px, calc(100% - 24px - ${right}))`,
+      maxWidth: `min(1408px, calc(100% - var(--mateu-page-gutter, 24px) - ${right}))`,
       margin: `0 ${right} 0 auto`,
       padding: '24px',
     }
+  }
+
+  /**
+   * The body of a record under its listing's wider header (recordFrameOf): its own width, starting on the
+   * header's left edge — not on the window's, where it left its title 24px to the right of its fields.
+   */
+  function recordBodyStyleOf(frame, { drawerNav = false } = {}) {
+    const left = frame.header === 'edgeToEdge' ? '0px' : pageOuterOf(drawerNav)
+    return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: `0 auto 0 ${left}`, padding: '24px' }
   }
 
 
@@ -12874,6 +12896,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return findFirst(grid, (n) => n && n.id === COLLECTION_LISTING_ID && n.metadata && n.metadata.type === 'Crud') || null
   }
 
+  /** The columns of a flat collection as a LIST ITEM: one column, with the caption as the title's second
+   *  line and the status beside it. As columns of their own the caption was cut off by the collection's
+   *  narrow pane and the badge was out of sight. */
+  function collectionListColumns(columns) {
+    const mdOf = (c) => c.metadata || c
+    const [first, ...rest] = columns
+    if (!first || mdOf(first).dataType === 'status') return columns
+    const caption = rest.find((c) => mdOf(c).id === 'caption')
+    const badge = rest.find((c) => mdOf(c).dataType === 'status')
+    if (!caption && !badge) return columns
+    const primary = { ...mdOf(first), stereotype: 'primary', ...(caption ? { captionPath: mdOf(caption).id } : {}), ...(badge ? { badgeColumn: mdOf(badge) } : {}) }
+    return [first.metadata ? { ...first, metadata: primary } : primary, ...rest.filter((c) => c !== caption && c !== badge)]
+  }
+
   /** Where a listing's search answer is: `data.crud` (a listing's search), or — the CollectionDetail
    *  archetype's collection — `data.collection`, which the page itself carries (no search to run). */
   function listingDataOf(ctx, crudNode) {
@@ -13252,6 +13288,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
     // column header when no column names itself, no views/columns tools, its counter above the rows
     const collection = !declaredTemplateTypeOf(ctx.tree) && collectionListingNodeOf(ctx.tree) === crudNode
+    if (collection && md.gridLayout === 'list') md.columns = collectionListColumns(md.columns)
     const headerless = collection && (md.columns || []).every((col) => !String((col.metadata || col).label || '').trim())
     const page = ((loaded || {}).page) || {}
     // MULTI-LINE ROWS (@Line → GridColumn.line): the line-1 columns are the table's
@@ -14460,8 +14497,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const SLACK = 1.04
   const COMPACT_MIN = 56
   const COMPACT_MAX = 400
-  // a growing column never starts narrower than this
-  const GROW_MIN = 120
+  // a growing column never starts narrower than this (a longer header needs its own width): 120 with the
+  // page margins pushed the last of nine columns off a 1440px screen with the menu docked
+  const GROW_MIN = 96
   // an in-cell editor needs room for its input
   const EDITOR_MIN = 128
 
@@ -14589,6 +14627,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** The cell of each primary column: {title, caption, leading} (empty if none). */
+  const badgeOf = (row, column) => {
+    const badge = statusBadgeRows([row], [column])[0][column.id]
+    return badge && typeof badge === 'object' && badge.message ? { message: badge.message, badgeClass: badge.badgeClass } : null
+  }
   function primaryCellRows(rows, columns) {
     const cols = (columns || []).map((c) => c.metadata || c).filter((c) => c.stereotype === 'primary')
     if (!cols.length) return rows
@@ -14600,6 +14642,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           title: text(row[c.id]),
           caption: c.captionPath ? text(row[c.captionPath]) : '',
           leading: c.leadingPath ? text(row[c.leadingPath]) : '',
+          ...(c.badgeColumn ? { badge: badgeOf(row, c.badgeColumn) } : {}),
         }
       }
       return out
@@ -19833,6 +19876,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): page archetypes painted with
   // Spectra's PAGE TEMPLATES whose regions are SLOTS the composed wire maps onto — the Data management
   // page (DataManagement / GanttPage: inner end & bottom drawers), the Collection detail page
@@ -19996,6 +20041,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selectedItems: selected ? [{ id: String(selected.id) }] : [],
       detail: selected ? detailBlocks : [],
       noSelection: selected ? [] : detailBlocks,
+      actions: collectionDetailActionsOf(ctx),
     }
   }
 
@@ -20034,7 +20080,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       detail: selected ? detailBlocks : [],
       noSelection: selected ? [] : detailBlocks,
       ownSearch: true,
+      actions: collectionDetailActionsOf(ctx),
     }
+  }
+
+  /** The page's toolbar as the template's actions: its header has no primary of its own, so the primary
+   *  goes first; headerSecondary resolves the picked one against the page's toolbar. */
+  function collectionDetailActionsOf(ctx) {
+    const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
+    return toolbar.filter((b) => b.chroming === 'callToAction').concat(toolbar.filter((b) => b.chroming !== 'callToAction'))
+      .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) }))
   }
 
   /** A leading <h1>–<h4> of a rich-text html: { text, rest } or null. */
@@ -20072,6 +20127,48 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     })
   }
 
+  /** How many secondary actions the overview shows as buttons; the rest go into its «More» menu. */
+  const ITEM_OVERVIEW_SECONDARY = 3
+
+  /**
+   * The item's actions, as a button bar at the top of the overview's body: the page's primary, up to
+   * three secondary ones and a «More» menu with the rest. oj-sp-item-overview draws only the secondary
+   * actions that carry an ICON, and folds two or more into one icon menu: with Mateu's text-only
+   * toolbar it drew none, and the page had no action at all. A primary that EDITS stays the
+   * component's own pencil (pageHeaderOf itemEdit). null without actions.
+   */
+  function itemOverviewActionsOf(ctx) {
+    const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
+    const primary = primaryToolbarButton(toolbar)
+    const secondary = toolbar.filter((b) => b !== primary)
+    const button = (b, chroming) => ({ ...b, chroming, tooltip: b.reason || '', parameters: {} })
+    const buttons = (primary && !isEditButton(primary) ? [button(primary, 'callToAction')] : [])
+      .concat(secondary.slice(0, ITEM_OVERVIEW_SECONDARY).map((b) => button(b, 'outlined')))
+    const rest = secondary.slice(ITEM_OVERVIEW_SECONDARY)
+    if (rest.length) {
+      buttons.push({ isMenu: true, label: chromeText('more'), disabled: false, reason: '', tooltip: '', chroming: 'outlined',
+        menuItems: actionMenuItemsOf(rest.map((b) => ({ kind: 'item', label: b.label, enabled: !b.disabled, reason: b.reason, button: b })),
+          ({ button: b }) => (b.route ? { kind: 'navigate', route: b.route.startsWith('/') ? b.route : '/' + b.route }
+            : { kind: 'action', actionId: b.actionId, parameters: {} })) })
+    }
+    return buttons.length ? { isButtons: true, fromPageToolbar: true, barClass: 'oj-sm-justify-content-flex-start mateu-iop-actions', buttons } : null
+  }
+
+  /** A toolbar button that EDITS the record (its id, label or route says so). */
+  function isEditButton(b) {
+    return /(^|[^a-z])edit/i.test([b.actionId, b.label, b.route].filter(Boolean).join(' '))
+  }
+
+  /** The overview's body: the item's actions, then its key data. */
+  const withItemActions = (ctx, items) => [itemOverviewActionsOf(ctx)].filter(Boolean).concat(items || [])
+
+  /** The EntityHeader whose title, subtitle and first badge the overview already shows, reduced to what
+   *  it adds: its other badges, facts and metric (nothing at all when it adds none). */
+  function entityBelowTitleOf(atom) {
+    const rest = { ...atom, title: '', subtitle: '', badges: (atom.badges || []).slice(1) }
+    return rest.badges.length || (rest.facts || []).length || rest.metricValue ? [rest] : []
+  }
+
   /**
    * A page that DECLARES the Item overview page template: every value of oj-sp-item-overview is the
    * page's own, named as Spectra names it — itemTitle/itemSubtitle the form's title/subtitle, the badge
@@ -20100,7 +20197,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       photo: avatar ? null : image(item.template.photo),
       // the body slot is a read-only FORM LAYOUT in Spectra (label above the value), so the panel's
       // property rows are drawn stacked there (deep: a row can sit inside a layout atom)
-      keyItems: stackedPropertyRows(item.key.items),
+      keyItems: withItemActions(ctx, stackedPropertyRows(item.key.items)),
     }
   }
 
@@ -20125,6 +20222,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
     const pageTitle = (entity && entity.title) || (ctx && ctx.windowTitle) || ''
     let title = pageTitle || key.title || ''
+    if (entity && items[0] && items[0].isEntityHeader && same(items[0].title, entity.title)) {
+      items = entityBelowTitleOf(items[0]).concat(items.slice(1))
+    }
     const first = items[0]
     const heading = first && first.isRichText ? leadingHeadingOf(first.html) : null
     const leading = first && first.isHeading && first.text ? String(first.text) : heading ? heading.text : ''
@@ -20140,7 +20240,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       itemTitle: title,
       itemSubtitle: entity ? (entity.subtitlePlain != null ? entity.subtitlePlain : (entity.subtitle || '')) : '',
       badge: badge ? { text: badge.label, status: badge.status, style: 'subtle', position: 'trailing' } : null,
-      keyItems: items,
+      keyItems: withItemActions(ctx, items),
     }
   }
 
@@ -43977,10 +44077,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       secondary: hostToolbar.filter((b) => b !== primaryBtn && b !== backBtn)
         .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
       // oj-sp-item-overview has no primary action of its own: its EDIT action (spEdit) is the page's
-      // primary when that primary edits; any other primary joins its secondary actions
+      // primary when that primary edits; the other actions are buttons in its body (itemOverviewActionsOf)
       itemEdit: primaryBtn && isEditButton(primaryBtn) ? (primaryBtn.disabled ? 'disabled' : 'on') : 'off',
-      itemSecondary: hostToolbar.filter((b) => b !== backBtn && !(b === primaryBtn && isEditButton(b)))
-        .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
       goToParent: !!backBtn || !!parentCrumbNav,
       backId: backBtn ? backBtn.actionId : (parentCrumbNav ? '__goToParent' : ''),
       parentRoute: !backBtn && parentCrumbNav ? parentCrumbNav.route : '',
@@ -43990,11 +44088,6 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the goToParent's label is "Parent page" by default; the back button names it
     const translations = backBtn ? { goToParent: backBtn.label } : (parentCrumbNav ? { goToParent: parentCrumbNav.text } : {})
     return { header, translations, showBand, showListBand }
-  }
-
-  /** A toolbar button that EDITS the record (its id, label or route says so). */
-  function isEditButton(b) {
-    return /(^|[^a-z])edit/i.test([b.actionId, b.label, b.route].filter(Boolean).join(' '))
   }
 
   /** The page toolbar is painted ONCE: when the header paints it, the form's button row drops the
@@ -44034,14 +44127,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /**
    * The page's width anatomy (RDS 1.6): the shell layout, the content box (max width, margins,
-   * padding) and the header band's box. With the persistent navigator drawer the page goes edge to
-   * edge. The item overview template keeps the page's width (Toolkit 26C: centred, ~96px margins at
+   * padding) and the header band's box. Beside the docked navigator a page keeps the width it resolves
+   * to, like anywhere else: edge to edge is for canvases, and only when it is asked for (@PageWidth, or
+   * @App(pageWidth) for a whole app). The item overview template keeps the page's width (Toolkit 26C: centred, ~96px margins at
    * ≥1536) — it only takes the content container's card surface away. Pages whose header bleeds (welcome, overview, wizard,
    * listing, any VB header) have no padding: each branch brings its gutter. With a header BAND the
    * content overlaps it by 40px (the band peeks out from behind its start).
    */
-  function pageWidthOf({ host, drawerNav }) {
-    return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
+  function pageWidthOf({ host }) {
+    return resolvedPageWidthOf(host)
   }
   /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
   const COMPACT_STYLE_MARKER = '--mateu-compact:1'
@@ -44071,31 +44165,32 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return compact ? 'compact' : 'standard'
   }
 
-  function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
-    const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
-    const pw = pageWidthOf({ host, drawerNav })
+  function pageLayoutOf({ host, drawerNav, iopOn = false, ownsCard = iopOn, bleedingHeader, band }) {
+    const pw = pageWidthOf({ host })
     // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
-    const frame = drawerNav ? null : recordFrameOf(host)
-    const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
+    const frame = recordFrameOf(host)
+    const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }, { drawerNav }) : null
+    // …and its body keeps its own width, starting where the header starts (not centred: it would drift
+    // away from the header)
+    const pageStyle = headerStyle ? recordBodyStyleOf(frame, { drawerNav }) : pageStyleOf(host, { drawerNav })
     const out = {
-      mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
+      // (the shell places its floating button by it, and its fixed column ignores the docked navigator)
+      mateuShellPageLayout: drawerNav ? 'edgeToEdge' : pw === 'fixed' ? 'fixedWidth' : pw,
       mateuPageMaxWidth: pageStyle.maxWidth,
       // the header band's box: the page's, or — a record under a wider listing — the listing's
       mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
-      // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
-      // away from the header)
-      mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
+      mateuPageMargin: pageStyle.margin,
       mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-      mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
+      mateuBandBoxMargin: headerStyle ? headerStyle.margin : '0 auto',
       // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
       // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
       // the VB expression evaluator has no ternaries
       mateuPageDensityClass: pageDensityOf(host) === 'compact' ? 'mateu-density-compact' : '',
-      // the item overview template OWNS the page: its header band and zones sit on the page itself, as
-      // in Redwood's examples — the content container's card surface would frame it (app.css)
-      // …and a full-width / edge-to-edge page drops the inner sections' own 48px gutters (the page's
-      // padding — 24px / none — is the whole margin, as the Redwood guide measures it)
-      mateuPageHostClass: [iopOn ? 'mateu-iop-host' : '', pw === 'edgeToEdge' ? 'mateu-page-edge' : pw === 'fullWidth' ? 'mateu-page-full' : ''].filter(Boolean).join(' '),
+      // the item overview, collection detail, general overview and task organizer templates OWN the page:
+      // their header band sits on the page itself and they draw their own card — the content
+      // container's would frame both (app.css)
+      // …and an edge-to-edge page drops the inner sections' own 48px gutters: its content is the canvas
+      mateuPageHostClass: [ownsCard ? 'mateu-iop-host' : '', pw === 'edgeToEdge' ? 'mateu-page-edge' : pw === 'fullWidth' ? 'mateu-page-full' : ''].filter(Boolean).join(' '),
     }
     // a MESSAGE page: the content container IS the card (app.css .mateu-message-card-host places it
     // near the top of the viewport, over the illustrated background); its width is the template's

@@ -983,8 +983,8 @@ oj-sp-global-header oj-button.mateu-chat-toggle.mateu-chat-open .oj-button-butto
    from 1024px, MD (52px) from 600 to 1023 and SM (44px) on a phone. Only position and
    size are touched; colour, glyph and states are the shell's.
      fixed      the fixed column's edge: max(24px, (100vw - 1536px)/2 + 64px)
-     fullWidth  the content margin, the RDS page one: 24px, 48px from 1440px
-     edgeToEdge the same page margin (not centred at 1536px, not stuck to the corner)
+     fullWidth  the page's outer margin (--mateu-page-outer): 24px, 96px from 1584px
+     edgeToEdge 24px, 48px from 1440px (not centred at 1536px, not stuck to the corner)
    On a phone all three stick to the corner, as in the shell. With the bottom TABS bar
    (oj-sp-in-app-navigation) it stays where the shell puts it, in the corner. The `a.` raises the
    specificity: app.css loads BEFORE the shell's CSS and on a tie its own would win. */
@@ -994,13 +994,12 @@ oj-sp-simple-ui-shell a.oj-sp-rw-chat-icon-cont {
   right: var(--mateu-ao-inset, max(24px, calc((100vw - 1536px) / 2 + 64px)));
 }
 oj-sp-simple-ui-shell .oj-sp-rw-simple-uishell-full-width-page a.oj-sp-rw-chat-icon-cont {
-  --mateu-ao-inset: 24px;
+  --mateu-ao-inset: var(--mateu-page-outer, 24px);
 }
 oj-sp-simple-ui-shell .oj-sp-rw-ask-simple-uishell-to-edge-page a.oj-sp-rw-chat-icon-cont {
   --mateu-ao-inset: 24px;
 }
 @media (min-width: 1440px) {
-  oj-sp-simple-ui-shell .oj-sp-rw-simple-uishell-full-width-page a.oj-sp-rw-chat-icon-cont,
   oj-sp-simple-ui-shell .oj-sp-rw-ask-simple-uishell-to-edge-page a.oj-sp-rw-chat-icon-cont {
     --mateu-ao-inset: 48px;
   }
@@ -2439,6 +2438,14 @@ oj-c-progress-bar[class*="mateu-tone-"] [role="progressbar"] > div { background-
 .mateu-cd-page .mateu-cd-detail .mateu-sp-section-header {
   margin-inline: calc(-1 * var(--oj-sp-template-padding-horizontal, 1.5rem));
 }
+/* its rows are LIST ITEMS: the title wraps in the narrow pane, with the row's badge beside it, and the
+   text of a row starts on the page title's line; its search field needs no card around it */
+.mateu-cd-page .mateu-cd-collection .mateu-primary-cell { display: flex; justify-content: space-between; }
+.mateu-cd-page .mateu-cd-collection .mateu-primary-cell > .oj-badge { flex: none; }
+.mateu-cd-page .mateu-cd-collection .oj-panel { border: 0; padding: 0; background: none; box-shadow: none; margin-bottom: 0; }
+.mateu-cd-page .mateu-cd-collection .mateu-primary-cell-text > span { white-space: normal; }
+@media (min-width: 1024px) { .mateu-cd-page .mateu-cd-collection { padding-left: 2rem; } }
+
 /* ITEM OVERVIEW (oj-sp-item-overview-page): the template's own surfaces are left alone (Spectra paints
    the overview panel as its card); only OUR content in the main slot gets its gutters. The page's
    content container (the shell's card) steps aside: the template owns the page, on the page itself */
@@ -2449,6 +2456,19 @@ oj-c-progress-bar[class*="mateu-tone-"] [role="progressbar"] > div { background-
 .mateu-iop .mateu-iop-main {
   padding: 0 1.5rem 1.5rem;
 }
+/* its body: the item's actions as buttons under the title, and the entity's facts in columns (they
+   wrapped as they fitted, each row on its own grid); the title and subtitle are the component's */
+.mateu-iop-body .mateu-iop-actions { flex-wrap: wrap; gap: .5rem; margin: 0 0 1.5rem; }
+.mateu-iop-body .mateu-iop-actions > * { margin: 0; }
+.mateu-iop-body .mateu-iop-actions oj-button, .mateu-iop-body .mateu-iop-actions oj-menu-button { margin: 0; }
+.mateu-iop-body .mateu-entity-header { gap: 1.5rem; }
+.mateu-iop-body .mateu-entity-header-main { flex-basis: 100%; }
+.mateu-iop-body .mateu-entity-header-main > :empty { display: none; }
+.mateu-iop-body .mateu-entity-header-main > .oj-flex {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 0;
+}
+.mateu-iop-body .mateu-entity-header-main > .oj-flex > .oj-flex-item { margin: 0; }
+.mateu-iop-body .mateu-entity-header-metric { text-align: start; }
 
 /* A Listing nested in a templated page's content (nestedListingAtomOf): picture cards with the
    picture on top, cropped to one height so the row of cards lines up. */
@@ -2610,8 +2630,21 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 .mateu-presence-avatar.mateu-presence-more { background: rgb(var(--oj-palette-neutral-rgb-40, 207, 201, 194)); color: inherit; }
 .mateu-presence-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* full-width / edge-to-edge pages (pageLayoutOf): the inner containers lose their own 48px gutters */
-.mateu-page-edge .oj-sm-padding-12x-horizontal, .mateu-page-full .oj-sm-padding-12x-horizontal { padding-left: 0 !important; padding-right: 0 !important; }
+/* an empty state among other blocks takes its own height: Spectra's 100% was that of the whole area, and
+   it stuck out of the page's card by as much as what precedes it */
+.mateu-content .oj-flex-item > oj-sp-empty-state { height: auto; }
+/* the outer margin of a page (overviews.mjs pageStyleOf), as Redwood's page guide has it: none on a
+   phone, where the content is 16px from the edge like the page's header */
+:root { --mateu-page-gutter: 24px; --mateu-page-outer: 24px; }
+@media (min-width: 1584px) { :root { --mateu-page-outer: 96px; } }
+@media (max-width: 599px) {
+  :root { --mateu-page-gutter: 0px; --mateu-page-outer: 0px; }
+  .oj-sp-public-primary-content-container:not(.mateu-page-edge) .oj-sm-padding-12x-horizontal {
+    padding-left: 1rem !important; padding-right: 1rem !important;
+  }
+}
+/* edge-to-edge pages (pageLayoutOf): the inner containers lose their own 48px gutters */
+.mateu-page-edge .oj-sm-padding-12x-horizontal { padding-left: 0 !important; padding-right: 0 !important; }
 /* @PlainText inside an EDITABLE form: text, not a read-only box */
 oj-input-text.mateu-plain-ellipsis .oj-text-field-container, oj-input-text.mateu-plain-multiline .oj-text-field-container { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
 

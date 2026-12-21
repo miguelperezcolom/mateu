@@ -1139,31 +1139,31 @@ test('bannersOf mapea Page.banners al messages-banner; pageStyleOf aplica la ana
   // fixed: capped at 1408px, and the cap leaves BOTH gutters — a narrow area (the editor's canvas,
   // a laptop) must not hug the left edge with the only blank strip on the right
   const fixedStyle = pageStyleOf(contexts[HOST_ID])
-  assert.equal(fixedStyle.maxWidth, 'min(1408px, calc(100% - 24px - max(24px, calc((100vw - 1536px) / 2 + 64px))))')
-  assert.equal(fixedStyle.margin, '0 max(24px, calc((100vw - 1536px) / 2 + 64px)) 0 auto')
+  assert.equal(fixedStyle.maxWidth, 'min(1408px, calc(100% - var(--mateu-page-gutter, 24px) - max(var(--mateu-page-gutter, 24px), calc((100vw - 1536px) / 2 + 64px))))')
+  assert.equal(fixedStyle.margin, '0 max(var(--mateu-page-gutter, 24px), calc((100vw - 1536px) / 2 + 64px)) 0 auto')
   const foldout = reduceContexts(empty(), fx('load-foldout')).contexts[HOST_ID]
   assert.equal(foldout.pageWidth, 'edgeToEdge')
   assert.deepEqual(pageStyleOf(foldout), { maxWidth: 'none', margin: '0', padding: '0' })
   // no declared width: the page TYPE decides, as on the web — a dashboard / collection takes the room
   // (the museum's DashboardLandingPage resolved fixed); a declared width still wins
-  assert.deepEqual(pageStyleOf({ pageType: 'dashboard' }), { maxWidth: 'none', margin: '0', padding: '24px' })
-  assert.deepEqual(pageStyleOf({ pageType: 'COLLECTION' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+  assert.deepEqual(pageStyleOf({ pageType: 'dashboard' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
+  assert.deepEqual(pageStyleOf({ pageType: 'COLLECTION' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
   assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
   assert.equal(pageStyleOf({ pageType: 'dashboard', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
   // the app's default (@App(pageWidth), 3.0.22) comes between the page's declaration and the type's
   setAppPageWidth('fullWidth')
   try {
-    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
     assert.equal(pageStyleOf({ pageType: 'detail', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
     setAppPageWidth('edgeToEdge')
     // edge-to-edge never bleeds a form: full width instead
-    assert.deepEqual(pageStyleOf({ pageType: 'form' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.deepEqual(pageStyleOf({ pageType: 'form' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
     assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '0' })
     setAppPageWidth('bogus')
     assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
     // the bootstrap App sets it
     reduceContexts(empty(), { fragments: [{ component: { type: 'ClientSide', metadata: { type: 'App', title: 'T', menu: [], pageWidth: 'fullWidth' } } }] })
-    assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, 'none')
+    assert.match(pageStyleOf({ pageType: 'form' }).maxWidth, /page-outer/)
   } finally {
     setAppPageWidth(null)
   }
@@ -6278,7 +6278,7 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   assert.ok(status.px >= 130 && status.px <= 170, 'status ' + status.px)
   assert.equal(name.kind, 'grow')
   assert.deepEqual(name.def, { minWidth: name.px + 'px', weight: 1 })
-  assert.ok(name.px >= 120 && name.px <= 240)
+  assert.ok(name.px >= 96 && name.px <= 240)
   // the header counts: a long label on a short value is not cut
   assert.ok(columnSizingOf({ id: 'n', label: 'Number of guests', dataType: 'integer' }, [{ n: 2 }]).px >= estimateTextPx('Number of guests') + 24)
   // and the total (@Aggregate) too

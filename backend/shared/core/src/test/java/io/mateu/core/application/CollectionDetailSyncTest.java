@@ -9,11 +9,14 @@ import io.mateu.dtos.EmptyStateDto;
 import io.mateu.dtos.ResponsiveGridDto;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.dtos.UIIncrementDto;
+import io.mateu.uidl.annotations.App;
+import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.Card;
 import io.mateu.uidl.data.Chip;
 import io.mateu.uidl.data.Text;
+import io.mateu.uidl.fluent.AppVariant;
 import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.List;
@@ -82,11 +85,19 @@ class CollectionDetailSyncTest {
     }
   }
 
+  /** The same directory as an option of an app's menu: the app mounts it, not its own @UI. */
+  @UI("/chain-office")
+  @Title("Chain office")
+  @App(AppVariant.MENU_ON_TOP)
+  public static class ChainOffice {
+    @Menu HotelDirectory hotels;
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(HotelDirectory.class);
+    mateu = TestMateu.withUis(HotelDirectory.class, ChainOffice.class);
   }
 
   @AfterAll
@@ -126,6 +137,25 @@ class CollectionDetailSyncTest {
     var collection = (Map<String, Object>) json.get(CollectionDetail.COLLECTION_ID);
     var page = (Map<String, Object>) collection.get("page");
     return (List<Map<String, Object>>) page.get("content");
+  }
+
+  @Test
+  void openedFromAnAppsMenuItAlsoCarriesItsRows() {
+    var increment =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/hotels")
+                .consumedRoute("")
+                .serverSideType(ChainOffice.class.getName())
+                .actionId("")
+                .initiatorComponentId("")
+                .componentState(Map.of())
+                .parameters(Map.of())
+                .build());
+    assertThat(collection(increment).subtitle()).isEqualTo("3 items");
+    assertThat(rowsOf(increment))
+        .extracting(row -> row.get("title"))
+        .containsExactly("Riu Palace", "Riu Plaza", "Riu Playa");
   }
 
   @Test

@@ -1007,7 +1007,7 @@ export function bannersOf(ctx) {
 
 /** Gate 1.6: RDS anatomy of the page width (Toolkit 24C measurement) — the content
  *  wrapper applies contexts[host].pageWidth: fixed = 1408px cap with 24px gutters;
- *  fullWidth = fluid with 24px gutters; edgeToEdge = 0 margins. In FIXED the RIGHT
+ *  fullWidth = fluid with 24px margins, 96px from 1584px; edgeToEdge = 0 margins. In FIXED the RIGHT
  *  edge is anchored to the SAME formula oj-sp-simple-ui-shell uses to place its
  *  floating chrome (chat FAB: right = (100vw - 1536px)/2, measured) — the shell computes
  *  its box over the FULL viewport and ignores the navigator drawer, so centering
@@ -1061,19 +1061,41 @@ export function recordFrameOf(ctx) {
   return { header, body }
 }
 
-export function pageStyleOf(ctx) {
+/** The outer margin of a page that does not bleed, as Redwood's page guide measures it: 24px, and 96px
+ *  from 1584px (app.css --mateu-page-outer). Beside the docked navigator, which already takes that room,
+ *  it stays 24px. On a phone a page has no outer margin (app.css). */
+const pageOuterOf = (drawerNav) => (drawerNav ? 'var(--mateu-page-gutter, 24px)' : 'var(--mateu-page-outer, 24px)')
+
+/**
+ * The box of a page. The section gutters inside it (48px, each branch's own) come on top, so content
+ * starts at 72px on a 1440px screen in both the fixed and the full width: they only part from 1584px on.
+ * `drawerNav`: the app's docked navigator is beside the page (HAMBURGER_MENU, RAIL): a fixed page is
+ * centred in what is left instead of being anchored to the shell's column.
+ */
+export function pageStyleOf(ctx, { drawerNav = false } = {}) {
   const width = resolvedPageWidthOf(ctx)
   if (width === 'edgeToEdge') return { maxWidth: 'none', margin: '0', padding: '0' }
-  if (width === 'fullWidth') return { maxWidth: 'none', margin: '0', padding: '24px' }
+  const both = `calc(100% - 2 * ${pageOuterOf(drawerNav)})`
+  if (width === 'fullWidth') return { maxWidth: both, margin: '0 auto', padding: '24px' }
+  if (drawerNav) return { maxWidth: `min(1408px, ${both})`, margin: '0 auto', padding: '24px' }
   // the right gutter (aligned with the shell's floating chrome, see above) …
-  const right = 'max(24px, calc((100vw - 1536px) / 2 + 64px))'
+  const right = 'max(var(--mateu-page-gutter, 24px), calc((100vw - 1536px) / 2 + 64px))'
   return {
     // … and a cap that always leaves 24px on the LEFT too: with `max-width: 1408px` alone, any area
     // narrower than 1408 + 2·24 (a laptop, the visual editor's canvas) filled itself up to the right
     // gutter and `margin-left: auto` resolved to 0 — the page hugged the left edge with a blank 24px
     // strip on the right only. Same 1408 cap and the same right edge wherever there is room.
-    maxWidth: `min(1408px, calc(100% - 24px - ${right}))`,
+    maxWidth: `min(1408px, calc(100% - var(--mateu-page-gutter, 24px) - ${right}))`,
     margin: `0 ${right} 0 auto`,
     padding: '24px',
   }
+}
+
+/**
+ * The body of a record under its listing's wider header (recordFrameOf): its own width, starting on the
+ * header's left edge — not on the window's, where it left its title 24px to the right of its fields.
+ */
+export function recordBodyStyleOf(frame, { drawerNav = false } = {}) {
+  const left = frame.header === 'edgeToEdge' ? '0px' : pageOuterOf(drawerNav)
+  return { maxWidth: `min(${frame.body === 'fixed' ? '1408px' : '100%'}, calc(100% - 2 * ${left}))`, margin: `0 auto 0 ${left}`, padding: '24px' }
 }

@@ -2062,11 +2062,15 @@
       on-oj-sort="[[ $listeners.mateuListingSort ]]"
       on-oj-row-action="[[ $listeners.mateuRowAction ]]">
       <template slot="noData">
-        <oj-sp-empty-state
-          primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
-          secondary-text=""
-          primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
-          on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
+        <!-- inside a Spectra page template the table draws this slot once before it is attached, with
+             no page behind its context: without the guard its bindings threw -->
+        <oj-bind-if test="[[ !!($data && $data.$functions) ]]">
+          <oj-sp-empty-state
+            primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+            secondary-text=""
+            primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+            on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
+        </oj-bind-if>
       </template>
       <!-- Inline editing (@InlineEditing): cells with an ALWAYS visible editor; the per-cell
            commit fires update-row with parameters._editedRow (captured contract:
@@ -2121,6 +2125,9 @@
               <span class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.caption ]]"></oj-bind-text></span>
             </oj-bind-if>
           </span>
+          <oj-bind-if test="[[ !!($current.data && $current.data.badge) ]]">
+            <span :class="[[ $current.data.badge.badgeClass ]]"><oj-bind-text value="[[ $current.data.badge.message ]]"></oj-bind-text></span>
+          </oj-bind-if>
         </span>
       </template>
       <!-- abbreviated UUID: the cell brings {text: "…-<last block>", full: the UUID}, precomputed

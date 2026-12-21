@@ -71,7 +71,8 @@ Python `@page_width(PageWidth.FULL_WIDTH)`, or the `PageWidthSupplier` hook) win
 **form, process and landing pages are fixed**, and collection, detail and dashboard pages are
 inferred from their content: full-bleed canvases (Gantt, planning board, kanban, BPMN, map) → edge
 to edge, a dense or inline-editable CRUD → full width, anything else → fixed. Three archetypes
-declare theirs: `Foldout` and `GanttPage` are edge to edge, `DataManagement` is full width.
+declare theirs: `Foldout` and `GanttPage` are edge to edge, `DataManagement` is full width. A docked side
+menu does not change any of this: the page keeps its width in the room the menu leaves.
 
 In YAML, the IDE's **New › Mateu › Page…** wizard writes the chosen width into the root layout's
 `style` (see [IDE tooling](/native/ide-tooling/)).
