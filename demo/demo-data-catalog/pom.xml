@@ -17,7 +17,7 @@
 
     <properties>
         <java.version>21</java.version>
-        <mateu.version>3.1.1</mateu.version>
+        <mateu.version>3.1.2</mateu.version>
     </properties>
 
     <dependencies>
