@@ -95,6 +95,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Timeline:** on SLDS the line no longer runs through the event titles, and on UI5 an event with an
+  action says its title once.
 - **The top bar fits a phone** (Vaadin and Aura). With the menu as tabs, its last icon hung 18 px off the screen at 390 px
   and the page scrolled sideways.
 - **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`

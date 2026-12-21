@@ -373,6 +373,25 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText('printA4').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 
+  test('a clickable timeline event says its title once, and no line crosses it', async ({ page }) => {
+    await open(page, '/arch/interactive');
+    const title = page.getByText('Created', { exact: false }).filter({ visible: true });
+    await expect(title.first()).toBeVisible({ timeout: 15000 });
+    await expect(title.first()).toHaveText(/^\s*Created\s*$/);
+    await expect(title).toHaveCount(1);
+    // SLDS draws the line as the item's ::before
+    const crossing = await title.first().evaluate((el) => {
+      const item = el.closest('.slds-timeline__item_expandable');
+      if (!item) return false;
+      const line = getComputedStyle(item, '::before');
+      const x = item.getBoundingClientRect().left + parseFloat(line.left) + parseFloat(line.marginLeft);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return x + parseFloat(line.width) > range.getBoundingClientRect().left;
+    });
+    expect(crossing).toBe(false);
+  });
+
   test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
     await open(page, '/hierarchical-actions-listing');
     const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();
