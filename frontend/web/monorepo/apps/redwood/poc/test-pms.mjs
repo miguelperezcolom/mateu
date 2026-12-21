@@ -3685,7 +3685,7 @@ test('bulk bar (§4): the grid of lines checks its rows and carries its bar — 
   assert.deepEqual(more.map((i) => i.label), ['Split line', 'Duplicate lines'])
   assert.equal(JSON.parse(more[0].bulkRule).enabledWhen, 'selectionCount == 1')
   assert.equal(more[1].bulkRule, '')
-  assert.deepEqual(bbChoice(more, more[0].value), { kind: 'action', actionId: 'splitLine', parameters: {}, confirm: '' }, 'a pick runs (the rule was re-read on screen)')
+  assert.deepEqual(bbChoice(more, more[0].value), { kind: 'action', actionId: 'splitLine', parameters: {}, label: 'Split line', confirm: '' }, 'a pick runs (the rule was re-read on screen)')
   assert.deepEqual(bar.actionIds, ['confirmLines', 'cancelLines', 'splitLine', 'duplicateLines'])
   // the bulk actions are drawn by the bar only: no fallback row repeats them
   const others = atoms.filter((a) => a.isButtons).flatMap((a) => a.buttons.map((b) => b.actionId))

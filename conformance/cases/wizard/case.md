@@ -2,7 +2,8 @@
 
 Pins the first step of a three-step wizard with a completion action (Sign up: a required email, a
 number of seats, and the read-only result step): the `h2` heading, the progress bar (`value` = the
-steps already done — 0 here —, `max` = every step, the current step's title as its `text`), the
+current step — 1 here —, `max` = every step and the result, "Step 1 of 2 · " and the current step's
+title as its `text`), the
 step's form as the regular section card under a spacer `Div`, the client validation of ONLY the
 current step's constraints, the buttons right-aligned (no Back on the first step — there is nowhere
 to go back to —, Next as the primary call to action), the component-tree envelope style and the

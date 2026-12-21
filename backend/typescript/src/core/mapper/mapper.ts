@@ -41,6 +41,8 @@ import {
 import { currentRequest } from "../request.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
 import { normalizeRoute, typeName } from "../registry.js";
+import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
+import { rowValidations } from "../validation.js";
 import { rowCell, toWire } from "../values.js";
 
 export type Translator = (text: string) => string;
@@ -693,7 +695,9 @@ export class Mapper {
     readOnly = readOnly || f.has("readOnly");
     const fieldId = prefix + f.name;
     const rowType = this.gridRowType(f)!;
-    const inline = !readOnly && f.has("inlineEditing");
+    // declared (@inlineEditing()) or, with nothing declared, because the row is small
+    const inline = !readOnly && editedInPlace(this, f);
+    const checks = inline ? rowValidations(this, rowType) : [];
     const columns: ComponentDto[] = [];
     for (const c of viewFields(rowType)) {
       if (!this.visible(c)) continue;
@@ -714,6 +718,7 @@ export class Mapper {
             stereotype: this.columnStereotypeOf(c) ?? "regular",
             captionPath: primary?.caption || undefined,
             leadingPath: primary?.leading || undefined,
+            align: this.columnStereotypeOf(c) === "money" ? "end" : c.type.kind === "bool" ? "center" : undefined,
             autoWidth: true,
             valueLabels: this.valueLabelsOf(c.type),
           }),
@@ -723,7 +728,7 @@ export class Mapper {
     }
     if (!readOnly && !inline) {
       columns.push(
-        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: "Edit", actionId: `${fieldId}_select`, width: "3rem" }), {
+        client(meta("GridColumn", { id: "_select", label: "", dataType: "string", stereotype: "button", text: this.T("Edit"), actionId: `${fieldId}_select`, width: "3rem" }), {
           id: "_select",
         }),
       );
@@ -741,6 +746,8 @@ export class Mapper {
       columns,
       itemIdPath: "_rowNumber",
       inlineEditing: inline || undefined,
+      // the cells' constraints, their conditions read on the row (Java's GridColumnBuilder)
+      attributes: checks.length ? [{ key: VALIDATIONS_ATTRIBUTE, value: checks }] : undefined,
       colspan: f.marker<number>("colspan") ?? 1,
       style,
       sliderMax: 0,

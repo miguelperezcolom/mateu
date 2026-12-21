@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { encodeQr, qrDataCodewords, qrDataUri, qrSvg, mobileAddUrl, mobileQrModelOf, MOBILE_QR_PHONE_QUERY, isPhoneLike } from './qr.mjs'
 import { reduceContexts } from './reduceContexts.mjs'
-import { NARROW_VIEWPORT_QUERY, isNarrowViewport, watchNarrowViewport } from './viewport.mjs'
+import { NARROW_VIEWPORT_QUERY, isNarrowViewport, navigatorOpensAt, watchNarrowViewport } from './viewport.mjs'
 import { CHROME_TEXTS } from './i18n.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -146,6 +146,17 @@ test('phone width: a DataManagement bottom panel stays closed, and is docked aga
   // leaving the page nulls mateuDm while its inner bindings still evaluate: none may read through null (D4)
   const unguarded = html.split('\n').filter((l) => /variables\.mateuDm\./.test(l) && !/variables\.mateuDm && /.test(l))
   assert.deepEqual(unguarded, [], 'every mateuDm.x binding is guarded')
+})
+
+test('phone width: the navigator of every side-menu shell starts closed, and is open beside the page when wide', () => {
+  for (const drawer of [true, false]) assert.equal(navigatorOpensAt(true, drawer), false)
+  assert.equal(navigatorOpensAt(false, true), true)
+  assert.equal(navigatorOpensAt(false, false), false, 'MENU_ON_TOP / TABS: no navigator once wide')
+  const boot = webApp('pages/shell-page-chains/loadMateuShell.js')
+  assert.match(boot, /mateuNavDrawerOpen = bridge\.navigatorOpensAt\(\$application\.variables\.mateuNarrow, chrome\.drawer\)/)
+  assert.match(boot, /mateuNavDrawerOpen = bridge\.navigatorOpensAt\(narrow, /)
+  // …and a pick closes the overlay
+  assert.match(webApp('pages/shell-page-chains/onMateuNavDrawerSelect.js'), /mateuMenuSections \|\| \$application\.variables\.mateuNarrow\)[\s\S]*?toggleMateuNavDrawer', params: \{ open: false \}/)
 })
 
 console.log(`\n${passed} tests mobile OK`)

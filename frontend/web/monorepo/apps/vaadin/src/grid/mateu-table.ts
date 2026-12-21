@@ -2,7 +2,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { gridThemeOf } from "./gridTheme.ts";
 import { leaveToRoute } from '@infra/ui/rowRoute.ts'
 import { rowClickTarget, rowOpenOf, RowOpen, RowOpenTarget } from '@infra/ui/rowOpen.ts'
-import { emptyStateTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
+import { emptyStateTemplate, noMatchesTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { css, html, LitElement, nothing, PropertyValues, TemplateResult } from "lit";
 import '@vaadin/horizontal-layout'
@@ -82,6 +82,10 @@ export class MateuTable extends LitElement {
 
     @property()
     emptyStateMessage?: string
+
+    /** Set by the listing while a search or filters narrow it: no rows then means no match. */
+    @property({ attribute: false })
+    clearConditions?: () => void
 
     @state()
     detailsOpenedItems: any[] = []
@@ -626,7 +630,9 @@ export class MateuTable extends LitElement {
                             )}
                     ></vaadin-grid-column>
                 `:nothing}
-                <span slot="empty-state">${emptyStateTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage)}</span>
+                <span slot="empty-state">${this.clearConditions
+                    ? noMatchesTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage, this.clearConditions)
+                    : emptyStateTemplate(this.emptyStateMessage??this.metadata?.emptyStateMessage)}</span>
                 ${this.metadata?.columns?.find(column => (column.metadata as GridColumn).tooltipPath)?html`<vaadin-tooltip slot="tooltip" .generator="${this.tooltipGenerator}"></vaadin-tooltip>`:nothing}
             </vaadin-grid>
             <div class="scroll-cue" aria-hidden="true"></div>

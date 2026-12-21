@@ -3002,3 +3002,29 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
   border-inline-start: 1px solid var(--oj-core-divider-color, rgba(22, 21, 19, .12));
   pointer-events: none;
 }
+
+/* A grid edited in its rows (core/gridRows.mjs): a table of editors — header, a row of editors per
+   row, the remove button at the end — that stacks every row as a small form (each editor under its
+   label) when the cells do not fit side by side (tables of data-stack-below px, installRowsInPlace). */
+.mateu-rows-in-place-table { display: table; width: 100%; border-collapse: collapse; }
+.mateu-rows-in-place-head, .mateu-rows-in-place-row { display: table-row; }
+.mateu-rows-in-place-th, .mateu-rows-in-place-cell, .mateu-rows-in-place-number {
+  display: table-cell; vertical-align: top; padding: 0.25rem 0.5rem 0.25rem 0;
+}
+.mateu-rows-in-place-th { padding-bottom: 0.5rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-head::before { content: ''; display: table-cell; }
+.mateu-rows-in-place-row > .mateu-rows-in-place-cell { border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-number { width: 1.5rem; padding-top: 0.6rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-label { display: none; }
+.mateu-rows-in-place-actions { width: 1%; white-space: nowrap; }
+.mateu-rows-in-place-empty { display: table-caption; caption-side: bottom; padding: 0.5rem 0; }
+.mateu-rows-stacked .mateu-rows-in-place-table, .mateu-rows-stacked .mateu-rows-in-place-row { display: block; }
+.mateu-rows-stacked .mateu-rows-in-place-head { display: none; }
+.mateu-rows-stacked .mateu-rows-in-place-row {
+  position: relative; margin-bottom: 0.5rem; padding: 0.5rem 0.75rem;
+  border: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); border-radius: 0.5rem;
+}
+.mateu-rows-stacked .mateu-rows-in-place-number { display: block; border: 0; padding: 0 0 0.25rem; }
+.mateu-rows-stacked .mateu-rows-in-place-cell { display: block; border: 0; padding: 0.25rem 0; }
+.mateu-rows-stacked .mateu-rows-in-place-label { display: block; margin-bottom: 0.125rem; }
+.mateu-rows-stacked .mateu-rows-in-place-actions { position: absolute; top: 0.25rem; right: 0.25rem; width: auto; padding: 0; }

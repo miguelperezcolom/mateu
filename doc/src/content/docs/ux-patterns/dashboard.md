@@ -50,8 +50,9 @@ and reflows the grid panels from a row into a single column as the window narrow
 
 In Mateu the grid is one `ResponsiveGrid`:
 
-- **No `columns()`** (the default, `0`): the tiles auto-fit — as many 16rem tiles per row as the
-  width allows, down to one per row on a phone.
+- **No `columns()`** (the default, `0`) and no panel with a span: with three panels or more, a first
+  panel that holds a chart takes a full row, and the other panels share rows of up to three (four go
+  two and two), down to one per row on a phone — what Redwood's own dashboard grid draws.
 - **`columns()` = N**: N equal tracks on wide screens; each `@Panel(colSpan)` takes that many of
   them, the KPI strip takes the whole row, and everything stacks on small screens.
 

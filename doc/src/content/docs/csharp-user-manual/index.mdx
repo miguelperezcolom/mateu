@@ -619,14 +619,18 @@ stay one column wide.
 
 ## Grids inside forms
 
-A list property of rows (`List<Guest>`) renders as a grid. Unless the form is read-only, the grid
-is editable the same way as on the Java server: **+** opens an empty row editor beside the grid,
+A list property of rows (`List<Guest>`) renders as a grid. Unless the form is read-only, it is
+edited the same way as on the Java server, with the same rule: a row of **at most five** plain fields
+to fill in (text, number, bool, date, enum) is edited **in its cells** — **+** adds a row and focuses
+its first cell, a broken cell shows its message in the cell and refuses the save, a row added and left
+empty is dropped (see [Grids](/java-ui-definition/grids/#editing-the-rows-of-a-list-in-the-row-or-in-a-form)).
+A larger row, or a property with `[DetailForm]`, gets the row form: **+** opens an empty row editor beside the grid,
 each row has an **Edit** button (with Prev/Next between rows), and the toolbar removes or moves the
 selected rows. Every change is applied to the form's state on the server — the list is saved with
 the form, by your own `[Button]`. The row editor validates only the row's own constraints
 (`[Required]`, `[Range]`…).
 
-With `[InlineEditing]` on the property the cells edit in place instead, and **+** appends an empty
+With `[InlineEditing]` on the property the cells edit in place whatever the row, and **+** appends an empty
 row to edit in place. This works on plain views, on the entity form of a `Crud<T>` and on the
 current step of a wizard.
 
@@ -636,7 +640,7 @@ public class Guest { [Required] public string? Name { get; set; } public int Age
 [UI("check-in"), Title("Check-in")]
 public class CheckIn
 {
-    public List<Guest> Guests { get; set; } = [];
+    [DetailForm] public List<Guest> Guests { get; set; } = [];   // the row form, though Guest is small
     [InlineEditing] public List<Guest> Companions { get; set; } = [];
 
     [Button] public Message Save() => new($"{Guests.Count} guests");

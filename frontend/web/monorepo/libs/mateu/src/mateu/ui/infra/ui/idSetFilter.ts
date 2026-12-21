@@ -1,13 +1,6 @@
 import { chromeText, chromeTextf } from './chromeTexts'
 
-/**
- * The framework's reserved id-set filter: `?ids=A,B,C` on ANY listing's URL shows exactly those
- * rows — a link, or the assistant after finding some records with its tools, points at a concrete
- * set instead of at the whole listing. No listing declares it; the server applies it (see
- * SearchRequest.ids on the Java side). Here it is just one more filter key of the listing state:
- * restored from the URL, sent with every search, kept in the URL, shown as a removable chip.
- */
-export const IDS_PARAM = 'ids'
+export { IDS_PARAM } from './listingConditions'
 
 /** The free-text search's URL key, and the short alias a hand-written link may use instead. */
 export const SEARCH_PARAM = 'searchText'

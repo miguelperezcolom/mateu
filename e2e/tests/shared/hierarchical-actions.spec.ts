@@ -86,7 +86,8 @@ test.describe('hierarchical actions', () => {
     expect(sent).not.toContain('exportPdf');
     await menuItem(page, 'Documents').click();
     await menuItem(page, 'PDF').click();
-    await page.getByRole('alertdialog').getByRole('button', { name: /confirm|yes|ok/i }).click();
+    // the confirm button carries the action's own name
+    await page.getByRole('alertdialog').getByRole('button', { name: 'PDF' }).click();
     await expect(toast(page, 'exportPdf')).toBeVisible();
   });
 
@@ -125,7 +126,7 @@ test.describe('hierarchical actions', () => {
     await archive.click();
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('Archive 2 orders?');
-    await dialog.getByRole('button', { name: /confirm|yes|ok/i }).click();
+    await dialog.getByRole('button', { name: /^Archive/ }).click();
     await expect(toast(page, '2 archived')).toBeVisible();
   });
 
@@ -147,7 +148,7 @@ test.describe('hierarchical actions', () => {
     await rowMenu(1).click();
     await menuItem(page, 'Delete').click();
     await expect(page.getByRole('alertdialog')).toContainText('Delete order O-002?');
-    await page.getByRole('alertdialog').getByRole('button', { name: /confirm|yes|ok/i }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(page.getByText(/deleteRow O-002/).filter({ visible: true }).first()).toBeVisible();
   });
 });

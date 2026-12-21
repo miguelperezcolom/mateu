@@ -86,8 +86,10 @@ describe('actionMenus — accessibility and confirmation', () => {
         const [item] = menuEntries([{ label: 'Print', children: [{ label: 'PDF', actionId: 'pdf' }] }], {})
         assert.equal(menuItemA11y(item as never).hint, 'Opens a submenu')
     })
-    it('the confirm text is the question; OK / Cancel; a No runs nothing', async () => {
-        assert.deepEqual(itemConfirmation('Delete 3 rows?', { color: 'error' }), { header: 'Delete 3 rows?', message: '', confirmationText: 'OK', denialText: 'Cancel', destructive: true })
+    it('the confirm text is the question, the action gives title and verb; a No runs nothing', async () => {
+        assert.deepEqual(itemConfirmation('Delete 3 rows?', { color: 'error', label: 'Delete' }), { header: 'Delete', message: 'Delete 3 rows?', confirmationText: 'Delete', denialText: 'Cancel', destructive: true })
+        assert.deepEqual(itemConfirmation('Cancel 3 lines?', { label: 'Cancel' }), { header: 'Cancel', message: 'Cancel 3 lines?', confirmationText: 'Cancel', denialText: 'Back', destructive: false })
+        assert.deepEqual(itemConfirmation('Sure?'), { header: 'Sure?', message: '', confirmationText: 'OK', denialText: 'Cancel', destructive: false })
         let ran = 0
         assert.equal(await runConfirmed('Sure?', async () => false, () => ran++), false)
         assert.equal(await runConfirmed('Sure?', async () => true, () => ran++), true)

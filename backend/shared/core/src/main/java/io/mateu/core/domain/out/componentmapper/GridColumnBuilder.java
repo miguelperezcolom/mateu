@@ -23,9 +23,9 @@ public class GridColumnBuilder {
 
   static Component createCrudForField(
       Field field, String prefix, boolean readOnly, Object instance, HttpRequest httpRequest) {
-    // Inline editing: row cells become editable inputs in the grid instead of opening a detail
-    // form.
-    boolean inlineEditing = !readOnly && MetaAnnotations.isPresent(field, InlineEditing.class);
+    // Row cells become editable inputs in the grid instead of opening a detail form: declared
+    // (@InlineEditing) or, with nothing declared, because the row is small (RowEditing).
+    boolean inlineEditing = !readOnly && RowEditing.inPlace(field);
     var columns = new ArrayList<GridContent>();
     getAllFields(getGenericClass(field, field.getType(), "E")).stream()
         .filter(
@@ -77,7 +77,7 @@ public class GridColumnBuilder {
               .stereotype(FieldStereotype.button)
               .id("_select")
               .label("")
-              .text("Edit")
+              .text(io.mateu.core.infra.declarative.BuiltInTexts.translate("Edit", httpRequest))
               .actionId(getFieldId(field, prefix, readOnly) + "_select")
               .width("3rem")
               .build());
@@ -93,6 +93,7 @@ public class GridColumnBuilder {
         .label(getLabel(field))
         .columns(columns)
         .inlineEditing(inlineEditing)
+        .attributes(inlineEditing ? rowValidationsOf(field) : null)
         .style(getStyleForArray(field))
         .colspan(getColspan(field, null, null))
         .itemIdPath("_rowNumber")
@@ -108,6 +109,23 @@ public class GridColumnBuilder {
         .minHeightWhenDetailVisible(getMinHeightWhenDetailVisible(field))
         .optionsColumns(getOptionsColumns(field))
         .build();
+  }
+
+  /**
+   * The constraints of a row edited in place, for its cells: the same validations a row form sends,
+   * their conditions read on the ROW ({@code state} is the row). They travel as a field attribute,
+   * like the other settings only some fields have: a client that does not know it leaves the check
+   * to the server ({@code ServerConstraintCheck}).
+   */
+  private static java.util.Map<String, String> rowValidationsOf(Field field) {
+    var validations =
+        io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper.rowValidations(
+            getGenericClass(field, field.getType(), "E"));
+    return validations.isEmpty()
+        ? null
+        : java.util.Map.of(
+            RowEditing.VALIDATIONS_ATTRIBUTE,
+            io.mateu.core.infra.JsonSerializer.toJson(java.util.Map.of("rows", validations)));
   }
 
   /**

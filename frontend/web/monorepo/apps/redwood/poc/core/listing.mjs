@@ -267,9 +267,28 @@ export function nestedListingAtomOf(node, ctx) {
  * `new ListingData<>(page, "Pick a warehouse")` kept showing "No data".
  */
 export function listingEmptyMessageOf(loaded, md) {
+  return ownEmptyMessageOf(loaded, md) || chromeText('noData')
+}
+
+/** The empty message the listing itself gives (its answer's, else its metadata's); '' when none. */
+function ownEmptyMessageOf(loaded, md) {
   const own = loaded && typeof loaded.emptyStateMessage === 'string' ? loaded.emptyStateMessage.trim() : ''
   if (own) return loaded.emptyStateMessage
-  return (md && md.emptyStateMessage) || chromeText('noData')
+  return (md && md.emptyStateMessage) || ''
+}
+
+/**
+ * The empty state of the listing for the conditions applied: with a search text or a filter set,
+ * no rows means nothing MATCHES, and the state offers to clear them (its primary action); without
+ * any, the store is empty and it keeps its text. The listing's own message wins in both.
+ */
+export function listingEmptyStateOf(listing, filterValues, searchText) {
+  const l = listing || {}
+  const narrowed = !!listingQueryOf(filterValues, searchText)
+  return {
+    text: narrowed && !l.ownEmptyMessage ? chromeText('nothingMatches') : l.emptyStateMessage || '',
+    action: narrowed ? { label: chromeText('clearSearchAndFilters') } : null,
+  }
 }
 
 /** Projection of the LISTING (Crud component): columns + rows (from the data axis) + search.
@@ -658,6 +677,7 @@ export function listingBaseOf(ctx, opts = {}) {
     declaredPageSize: md.pageSize > 0 ? md.pageSize : 0,
     servedPageSize: page.pageSize > 0 ? page.pageSize : 0,
     emptyStateMessage: listingEmptyMessageOf(loaded, md),
+    ownEmptyMessage: ownEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
     defaultSizedColumns: defaultSized,

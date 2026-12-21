@@ -369,3 +369,36 @@ describe('nested form validations (design/backoffice-components.md A3)', () => {
         expect(el.data._valid).toBe(false)
     })
 })
+
+/**
+ * A grid edited in its rows carries its cells' constraints (attribute rowValidations, read with the
+ * row as `state`): a broken cell refuses the form, files "n · Label: message" under the grid and the
+ * cell's own message in rowErrors; a row just added and left empty is not checked (it is dropped).
+ */
+describe('cells of a grid edited in its rows', () => {
+    const lines = (rows: unknown[]) => element({ children: [{ type: 'ClientSide', metadata: {
+        type: 'FormField', fieldId: 'lines', label: 'Lines', dataType: 'array', stereotype: 'grid', inlineEditing: true,
+        columns: [{ type: 'ClientSide', metadata: { type: 'GridColumn', id: 'concept', label: 'Concept', editable: true, editorType: 'text' } }],
+        attributes: [{ key: 'rowValidations', value: [{ fieldId: 'concept', condition: "state['concept']", message: 'Cannot be empty' }] }],
+    } }] }, { lines: rows })
+
+    it('refuses a broken cell and says where it is', () => {
+        const el = lines([{ _rowNumber: 'a', concept: 'Minibar' }, { _rowNumber: 'b', concept: '' }])
+        el.checkValidations()
+        expect(el.data._valid).toBe(false)
+        expect(el.data.errors.lines).toEqual(['2 · Concept: Cannot be empty'])
+        expect(el.data.rowErrors.lines.cells).toEqual({ b: { concept: 'Cannot be empty' } })
+    })
+
+    it('leaves alone a row just added and still empty', () => {
+        const el = lines([{ _rowNumber: 'a', concept: 'Minibar' }, { _rowNumber: 'b', concept: '', _initial: {} }])
+        el.checkValidations()
+        expect(el.data._valid).toBe(true)
+    })
+
+    it('is not checked by a partial validation of another field', () => {
+        const el = lines([{ _rowNumber: 'b', concept: '' }])
+        el.checkValidations('other')
+        expect(el.data._valid).toBe(true)
+    })
+})

@@ -356,9 +356,16 @@ const CORE: Record<string, Draw> = {
   Element: ({ m, state, data }) => <Element metadata={m} state={state} data={data} />,
   ResponsiveGrid: ({ component, state, data }) => <ResponsiveGrid component={component} state={state} data={data} />,
   CustomField: customField,
-  FormRow: ({ kids }) => (
+  FormRow: ({ component, kids, state, data }) => (
     <div style={{ display: 'grid', gap: 'var(--stack-gap-normal)', gridTemplateColumns: `repeat(auto-fit, minmax(min(14rem, 100%), 1fr))` }}>
-      {kids()}
+      {childrenOf(component).some(editedInRows)
+        // a grid edited in its rows takes the row's whole width (its cells need it), as in the web renderer
+        ? childrenOf(component).map((child, i) => (
+          <div key={i} style={{ gridColumn: editedInRows(child) ? '1 / -1' : undefined, minWidth: 0 }}>
+            <ComponentRenderer component={child} state={state} data={data} />
+          </div>
+        ))
+        : kids()}
     </div>
   ),
   HorizontalLayout: (p) => {
@@ -595,8 +602,16 @@ function propertyCellsOf(component: unknown): unknown[] | null {
 
 function spanOf(child: unknown, columns: number): string | undefined {
   if (spansAll(child)) return '1 / -1'
+  // a row holding a grid edited in its rows: the whole width (its cells need it)
+  if (meta(child)['type'] === 'FormRow' && childrenOf(child).some(editedInRows)) return '1 / -1'
   const span = Number(meta(child)['colspan'] ?? 0)
   return span > 1 && columns > 1 ? `span ${Math.min(span, columns)}` : undefined
+}
+
+/** A grid field edited in its rows (inlineEditing). */
+function editedInRows(child: unknown): boolean {
+  const m = meta(child)
+  return m['type'] === 'FormField' && m['inlineEditing'] === true && !m['readOnly']
 }
 
 /** A child that takes the whole row of a form layout (a separator, a notice marked fullWidth, a grid). */

@@ -95,18 +95,35 @@ public Message cancel(List<ProcessRow> selection) {
 Notes:
 
 - Each confirmation text falls back **on its own**, so declaring only `confirmationMessage` keeps
-  the framework's title and Yes/No labels instead of blanking them.
+  the framework's title and buttons instead of blanking them.
 - The flags are **merged, not overridden**: `@Action.rowsSelectedRequired` defaults to `false` while
   `@ListToolbarButton` defaults it to `true`, so adding an `@Action` for its texts never disarms the
   selection guard.
 - `@Action.id()` is ignored here — the dispatch id belongs to the placement
   (`action-on-row-<method>`).
-- Without `@Toolbar` the button keeps the renderer's default look, and without `@Action` it keeps
-  the generic confirmation dialog: existing buttons are untouched.
+- Without `@Toolbar` the button keeps the renderer's default look, and without `@Action` the
+  confirmation is worded by Mateu (below).
 - `@Toolbar(order = N)` fixes the button sequence, which reflection alone does not guarantee.
 
 The same three annotations work on a capability `Listing` and on `@ViewToolbarButton` methods of the
 detail view.
+
+### What an undeclared confirmation says
+
+| Part | Text |
+|---|---|
+| Title and confirm button | the action's own label ("Check in"), else "Delete" for the crud's delete |
+| Message, one record | "This applies to “BK-7 · Ann Lee”." — a delete: "“BK-7 · Ann Lee” will be deleted. This cannot be undone." |
+| Message, several records | "This applies to 3 records." — a delete: "3 records will be deleted. This cannot be undone." |
+| Message, no record known | "Do you want to continue?" |
+| The other button | "Cancel" ("Go back" when the action itself is called Cancel) |
+
+The record is the clicked row, the only selected one, or the one whose page it is. A row is called by
+its identifier column, else by its first column; when that is only a key or a number, the next text
+column follows. A delete, or a button with `color = ERROR`, paints its confirm button as destructive,
+and the focus starts on the safe one. The words follow the app's language (English, Spanish, French,
+German, Portuguese and Italian). Nothing changes on the wire: every renderer words it the same way
+(`conformance/client/confirmation-texts.json`).
 
 ## Built-in bulk delete
 

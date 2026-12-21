@@ -313,6 +313,25 @@ test('an empty listing says so in the chrome language, not a hard-wired English 
   assert.equal(own.emptyStateMessage, 'Nada')
 })
 
+test('a search with no hits says nothing matches and offers to clear; an empty store keeps its text', async () => {
+  const { listingOf, listingEmptyStateOf } = await import('./core/listing.mjs')
+  const { chromeText } = await import('./i18n.mjs')
+  const tree = (over) => ({ type: 'ClientSide', id: 'c', metadata: { type: 'Crud', columns: [], ...over }, children: [] })
+  const plain = listingOf({ state: {}, data: {}, tree: tree() })
+  assert.deepEqual(listingEmptyStateOf(plain, {}, ''), { text: chromeText('noData'), action: null })
+  assert.deepEqual(listingEmptyStateOf(plain, { status: '', kind: [] }, ' '), { text: chromeText('noData'), action: null })
+  const narrowed = { text: chromeText('nothingMatches'), action: { label: chromeText('clearSearchAndFilters') } }
+  assert.deepEqual(listingEmptyStateOf(plain, {}, 'zzz'), narrowed)
+  assert.deepEqual(listingEmptyStateOf(plain, { status: 'OPEN' }, ''), narrowed)
+  // the listing's own message wins, and the way out stays
+  const own = listingOf({ state: {}, data: {}, tree: tree({ emptyStateMessage: 'Nada' }) })
+  assert.deepEqual(listingEmptyStateOf(own, {}, 'zzz'), { ...narrowed, text: 'Nada' })
+  // both layouts that can be empty (the table, the cards) read it
+  const page = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'templates/listing-body.html'), 'utf-8')
+  assert.equal(page.split('$functions.emptyState(').length - 1, 4)
+  assert.equal(page.split('mateuListing.emptyStateMessage').length - 1, 0)
+})
+
 test('an empty listing says what its search answer says (ListingData.emptyStateMessage travels in the data)', async () => {
   const { listingOf, nestedListingAtomOf } = await import('./core/listing.mjs')
   const tree = { type: 'ClientSide', id: 'c', metadata: { type: 'Crud', columns: [] }, children: [] }

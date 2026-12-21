@@ -8,6 +8,7 @@ import { applySearchToState, normalizeCrudData } from '@rn/renderer/crudListing'
 import { carriesListingRows, ownListingData } from '@rn/core/datasetTree'
 import { conditionsOf, defaultView, layoutOf, loadSavedViews, reconcileView, savedViewsLoaded, type ListingLayout } from '@infra/savedViewsStore.ts'
 import { writeColumnPrefs } from '@infra/columnPrefsStore.ts'
+import { conditionKeysOf, hasConditions } from '@infra/ui/listingConditions.ts'
 import { tx } from '@mr/i18n/texts'
 import { useController } from '@mr/render/ViewHost'
 import { filterKeysOf, listingStateFromUrl, writeListingUrl } from '@mr/listing/listingUrl'
@@ -242,6 +243,16 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
     setFilterValues(values)
     search(values)
   }
+  /**
+   * Clears the search and every filter, then searches again — defined only while something narrows
+   * the listing (a search with no hits, as opposed to an empty store: libs/mateu listingConditions).
+   */
+  const clearConditions = hasConditions(filters, controller.currentComponentState) ? () => {
+    for (const k of conditionKeysOf(filters)) delete controller.currentComponentState[k]
+    setSearchText('')
+    setFilterValues({})
+    search({}, '')
+  } : undefined
   // views kept on the SERVER are not known on the first opening: once they arrive, a starred view
   // still applies if nothing was set meanwhile (one more search)
   useEffect(() => {
@@ -293,7 +304,7 @@ export function useListing({ id, metadata, state, data, filters, columnMetas }: 
   }))
   return {
     replay,
-    live, restError, searchText, setSearchText, filterValues, setFilters, setFilterValue, setPageSize, applyView, search, toPage, sortBy,
+    live, restError, searchText, setSearchText, filterValues, setFilters, setFilterValue, clearConditions, setPageSize, applyView, search, toPage, sortBy,
     initialSort: controller.currentComponentState['sort'] ?? fromUrl?.sort,
     pageSize: controller.currentComponentState['size'],
   }
