@@ -539,15 +539,15 @@
         "attributes" : [ "id", "tasks", "onTaskSelectionActionId" ]
       }, {
         "type" : "OrgChart",
-        "description" : "A read-only hierarchy chart (org chart, category tree) of a single root OrgNode.",
+        "description" : "A read-only hierarchy chart (org chart, category tree) of a single `root` OrgNode.",
         "attributes" : [ "id", "root", "display", "focus" ]
       }, {
         "type" : "PlanningBoard",
-        "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between from and to, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
+        "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between `from` and `to`, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
         "attributes" : [ "id", "resources", "blocks", "from", "to", "moveActionId", "selectActionId", "attributeColumns", "resizeActionId", "openActionId", "rangeSelectActionId" ]
       }, {
         "type" : "TrendChart",
-        "description" : "A read-only lightweight line/area chart: a single series of values plotted as an SVG line (optionally area-filled), with optional x-axis labels, min/max markers and a hover tooltip.",
+        "description" : "A read-only lightweight line/area chart: a single series of `values` plotted as an SVG line (optionally area-filled), with optional x-axis `labels`, min/max markers and a hover tooltip.",
         "attributes" : [ "id", "title", "values", "labels", "color", "area" ]
       } ],
       "count" : 5
