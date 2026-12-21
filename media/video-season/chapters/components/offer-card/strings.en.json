@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Offer card**",
+  "open.sub": "what you have · and what you could have",
+  "code.pill": "`type: OfferCard`",
+  "statecode.pill": "`added: true` · `current: true`",
+  "cards.pill": "`priceLabel` · `current` · `added`",
+  "javacode.pill": "`actionId(\"upgrade\")`",
+  "action.pill": "`upgrade()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Offer card · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/offer-card",
+  "close.explorer": "Explorer · Status, KPIs & cards → Offers & pricing",
+  "thumb.title": "**Offer card**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

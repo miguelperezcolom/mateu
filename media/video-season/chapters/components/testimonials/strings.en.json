@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Testimonials**",
+  "open.sub": "what customers say · with their stars",
+  "code.pill": "`type: Testimonials` · `rating`",
+  "quotes.pill": "`quote` · `author` · `role` · `rating`",
+  "javacode.pill": "`new Testimonial(…)`",
+  "java.pill": "`Testimonials.builder()`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Testimonials · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/testimonials",
+  "close.explorer": "Explorer · FAQ, features, testimonials & cookies",
+  "thumb.title": "**Testimonials**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

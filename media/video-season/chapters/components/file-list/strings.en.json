@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**File list**",
+  "open.sub": "attachments · to download or to open",
+  "code.pill": "`type: FileList` · `files`",
+  "files.pill": "`name` · `size` · `url`",
+  "javacode.pill": "`actionId(\"openInvoice\")`",
+  "action.pill": "`openInvoice()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "File list · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/file-list",
+  "close.explorer": "Explorer · Display → Timeline, comments & files",
+  "thumb.title": "**File list**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

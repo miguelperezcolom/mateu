@@ -1,0 +1,250 @@
+{
+  "chapter": "C63",
+  "family": "components",
+  "slug": "comparison-card",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/kpis",
+  "title": {
+    "en": "Comparison card"
+  },
+  "youtube": {
+    "title": "Mateu components · Comparison card (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ComparisonCard in Mateu puts two values face to face, such as two periods or two plans, with the difference and its trend in the middle.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComparison card: https://mateu.io/ux-patterns/comparison-card/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Comparison card: in YAML"
+    },
+    {
+      "at": "two",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Comparison card.",
+          "Two values face to face, and the difference between them."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/kpis/kpis.yaml",
+        "from": 32,
+        "to": 32
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                32,
+                32
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                32,
+                32
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 250
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 370
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "One comparison, in the Explorer's YAML.",
+          "A label and a value on the left, and the same on the right.",
+          "Then delta, the difference, and trend, its direction."
+        ]
+      }
+    },
+    {
+      "id": "two",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "two.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, last year on the left, and this year on the right.",
+          "The difference goes in the middle: green when the trend is up."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/kpis/FrontDeskKpis.java",
+        "from": 67,
+        "to": 75
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                69,
+                72
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                73,
+                74
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 549
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 669
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, a builder with the same names.",
+          "The two sides are plain texts, written as you want to see them.",
+          "And so is the difference: you calculate it, and the card shows it."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The average daily rate, one year later."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same cards are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Comparison card: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Comparison card: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Metric card**",
+  "open.sub": "a figure for a dashboard · with its trend",
+  "code.pill": "`type: MetricCard`",
+  "cards.pill": "`trend` · `trendLabel` · `timeframe`",
+  "javacode.pill": "`actionId(\"openArrivals\")`",
+  "action.pill": "`openArrivals()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Metric card · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/dashboard",
+  "close.explorer": "Explorer · Status, KPIs & cards → KPIs, stats & meters",
+  "thumb.title": "**Metric card**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

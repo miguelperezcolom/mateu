@@ -171,6 +171,33 @@ Found while filming (open, not in these videos):
 10. **Two components have no page of their own in the docs.** `BulletedList` is only in the component list, and
     `HeroSection` only appears inside other pages, so their videos link to the component list and to the hero search.
 
+## Batch 5 — Vaadin Lumo, Mateu 3.2.0 (2026-12-21)
+
+Fifteen components: the rest of Display, and the figures, offers and steps of *Status, KPIs & cards*. **Not uploaded.**
+
+C051 `faq` · C052 `feature-grid` · C053 `testimonials` · C055 `timeline` · C056 `comment-thread` · C057 `file-list` ·
+C058 `kpi` · C059 `stat` · C060 `meter` · C061 `metric-card` · C062 `scoreboard` · C063 `comparison-card` ·
+C064 `offer-card` · C065 `pricing-table` · C067 `progress-steps`
+
+On the landing page the cookie notice would cover a corner of the picture, so those shots open the page with its cookie
+already set (`cookies` in the shot's options), as for a visitor who closed it before. The buttons and cards that are
+pressed only return a message.
+
+Waiting for a fix: C050 `popover` (9), C054 `cookie-consent` (11), C066 `progress-bar` (12). Next: C068 `task-progress`.
+
+Found while filming (open, not in these videos):
+
+11. **Vaadin: `CookieConsent` ignores `cookieName`.** It always writes `mateu-cookieconsent`, so every notice shares one
+    cookie. And a notice that declares no texts is an empty bar with an empty button.
+12. **Vaadin: a `ProgressBar` inside a `VerticalLayout` built in Java is as wide as its text,** not as its place
+    (`/components/status-and-kpis/progress`, the Java panel: about 125 px).
+13. **Vaadin: `FileList` draws the same icon for every file whose `type` is a MIME type** (`application/pdf`), as in the
+    Explorer's own example; only the short names (`pdf`, `image`…) have their icon.
+14. **Vaadin: `OfferCard` cuts its subtitle after one line** ("Separate lounge, bay views on two…"), with no way to read
+    the rest.
+15. **`Stat` paints a fall in red even when it is good news** (*Cancellations*, −5, in the Explorer). The next release gives
+    `MetricCard` a `lowerIsBetter`; `Stat` has none.
+
 ## Existing videos (33 published Mateu videos)
 
 The 16 "Mateu in N minutes" episodes, the 17 deep dives and the framework clips

@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Feature grid**",
+  "open.sub": "icon, title and a line · side by side",
+  "code.pill": "`type: FeatureGrid` · `columns`",
+  "grid.pill": "`columns: 3`",
+  "javacode.pill": "`new Feature(…, \"openSpa\")`",
+  "action.pill": "`openSpa()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Feature grid · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/feature-grid",
+  "close.explorer": "Explorer · FAQ, features, testimonials & cookies",
+  "thumb.title": "**Feature grid**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

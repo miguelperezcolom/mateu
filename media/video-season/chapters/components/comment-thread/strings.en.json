@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Comment thread**",
+  "open.sub": "a conversation · with its replies",
+  "code.pill": "`type: CommentThread` · `replies`",
+  "thread.pill": "`author` · `text` · `timestamp` · `replies`",
+  "javacode.pill": "`Comment.builder()`",
+  "java.pill": "`.replies(List.of(…))`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Comment thread · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/comment-thread",
+  "close.explorer": "Explorer · Display → Timeline, comments & files",
+  "thumb.title": "**Comment thread**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}
