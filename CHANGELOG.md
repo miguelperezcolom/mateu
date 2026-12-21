@@ -17,7 +17,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the keyboard still scrolls the item into view as before.
 - **A long line in a code block scrolls sideways instead of being cut.** Markdown code blocks
   (`<mateu-markdown>`, e.g. the Explorer's Code tab) ran past the edge of what held them, cutting long
-  lines with no way to read the rest; they now scroll horizontally.
+  lines with no way to read the rest; they now scroll horizontally, by mouse or, once focused, with the
+  arrow keys.
 
 ## [3.2.0] - 2026-12-21
 

@@ -68,12 +68,14 @@ export class MateuMarkdown extends Base {
  * A code block scrolls sideways instead of running past the element: a long line used to be cut at
  * the edge of whatever held the markdown (the Explorer's Code tab, a card) with no way to read the
  * rest. Inline, because the markdown lives in the light DOM of hosts that may sit in a shadow root,
- * out of reach of a document style sheet.
+ * out of reach of a document style sheet. It takes the focus, so the arrow keys can scroll it
+ * (axe scrollable-region-focusable).
  */
 export const scrollableCodeBlocks = (root: ParentNode): void => {
     root.querySelectorAll('pre').forEach((pre) => {
         pre.style.overflowX = 'auto'
         pre.style.maxWidth = '100%'
+        pre.tabIndex = 0
     })
 }
 

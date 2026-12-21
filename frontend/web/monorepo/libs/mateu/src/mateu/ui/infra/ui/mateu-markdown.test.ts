@@ -63,6 +63,7 @@ describe('mateu-markdown code blocks', () => {
         expect(pre).not.toBeNull()
         expect(pre.style.overflowX).toBe('auto')
         expect(pre.style.maxWidth).toBe('100%')
+        expect(pre.tabIndex).toBe(0) // reachable by keyboard, or its end cannot be read without a mouse
         expect(el.querySelector('p')?.getAttribute('style')).toBeNull()
     })
 })
