@@ -198,6 +198,29 @@ test.describe('ux tasks (any renderer)', () => {
     expect(Math.abs((h!.x + h!.width) - (v!.x + v!.width))).toBeLessThanOrEqual(16);
   });
 
+  test('a listing that does not fit scrolls by whole columns, its figures never cut', async ({ page }, info) => {
+    test.skip(!info.project.name.includes('redwood'), 'the Redwood renderer fits the columns itself');
+    await page.setViewportSize({ width: 1024, height: 900 });
+    // beside the docked menu, and alone
+    for (const url of ['/wide-bookings-app/customers', '/wide-customers']) {
+      await open(page, url);
+      await expect(page.getByText('465', { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+      const cells = () => page.evaluate(() => {
+        const box = document.querySelector('#mateuTable .oj-table-scroller')!;
+        const edge = box.getBoundingClientRect();
+        const all = [...box.querySelectorAll('tbody td.oj-table-data-cell')].filter((td) => td.textContent!.trim());
+        return {
+          headers: [...box.querySelectorAll('.oj-table-column-header-text')].filter((h) => h.scrollWidth > h.clientWidth).length,
+          cut: all.filter((td) => /^[\d.,/: -]+$/.test(td.textContent!.trim()) && td.scrollWidth > td.clientWidth).length,
+          half: all.filter((td) => { const r = td.getBoundingClientRect(); return r.left < edge.right - 1 && r.right > edge.right + 1; }).length,
+        };
+      });
+      await expect.poll(cells).toEqual({ headers: 0, cut: 0, half: 0 });
+      await page.evaluate(() => { document.querySelector('#mateuTable .oj-table-scroller')!.scrollLeft = 9999; });
+      await expect.poll(cells).toEqual({ headers: 0, cut: 0, half: 0 });
+    }
+  });
+
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says

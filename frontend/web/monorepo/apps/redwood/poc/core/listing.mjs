@@ -1,3 +1,4 @@
+import { textPx, withSlack } from './textWidth.mjs'
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
@@ -329,6 +330,7 @@ export function listingOf(ctx, opts = {}) {
     showPreSearch: !!preSearch,
     // the card grid shows unless the pre-search blocks stand in for the results (like the table)
     showCards: listing.cardLayout && !preSearch,
+    phoneItems: listing.phoneItems && !preSearch,
     ...(preSearch ? {
       tableClass: listing.tableClass + ' oj-helper-hidden',
       paging: { ...listing.paging, visible: false, shown: false },
@@ -535,6 +537,8 @@ export function listingBaseOf(ctx, opts = {}) {
   // width (fit) — finishColumnSizing lets them grow when no other column does
   const fitColumns = {}
   const defaultSized = []
+  const sizings = {}
+  const cellFields = {}
   const columns = tableColumns.map((col, colIndex) => {
     const c = col.metadata || col
     const def = { headerText: headerless ? '' : (c.label || c.id), field: c.id }
@@ -621,6 +625,8 @@ export function listingBaseOf(ctx, opts = {}) {
       const extra = treeCellExtraPx(cellRows)
       if (sizing.kind === 'fit') { sizing.px += extra; def.width = sizing.px + 'px' } else def.minWidth = (sizing.px + extra) + 'px'
     }
+    sizings[c.id] = { ...sizing, def: { ...sizing.def, ...(def.minWidth ? { minWidth: def.minWidth } : {}) } }
+    cellFields[c.id] = def.field
     if (sizing.kind !== 'declared') defaultSized.push(c.id)
     if (sizing.kind === 'fit') fitColumns[c.id] = sizing.px
     // WHOLE-ROW CLICK: a cell with its own click (editor, buttons, link, menu, component,
@@ -632,6 +638,7 @@ export function listingBaseOf(ctx, opts = {}) {
       def.field = c.id + SPAN_CELL_SUFFIX
     }
     // a column the wire freezes keeps its edge (GridColumn.frozen / frozenToEnd)
+    if (c.dataType === 'actionGroup') def.className += ' mateu-actions-cell'
     if (c.frozen) def.frozenEdge = 'start'
     else if (c.frozenToEnd) def.frozenEdge = 'end'
     return def
@@ -667,6 +674,7 @@ export function listingBaseOf(ctx, opts = {}) {
   const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
   const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
   const state0 = (ctx && ctx.state) || {}
+  const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
@@ -695,6 +703,9 @@ export function listingBaseOf(ctx, opts = {}) {
     ownEmptyMessage: ownEmptyMessageOf(loaded, md),
     columns: finishColumnSizing(columns, fitColumns),
     fitColumns,
+    // what each column needs, for the width the table really has (columnFit.mjs, bound in
+    // listing-body.html); not with extra lines (their column is not one of data)
+    columnFit: defaultSized.length && !lines.extra.length ? columnFitOf(tableColumns.map((col) => col.metadata || col), sizings, cellRows, cellFields) : null,
     defaultSizedColumns: defaultSized,
     // oj-table `layout`: 'fixed' sizes the columns by our widths/weights (and fills the width);
     // a table whose every column declares its width keeps JET's default, 'contents', as before
@@ -702,7 +713,9 @@ export function listingBaseOf(ctx, opts = {}) {
     // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
     // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
     cardLayout: isCardLayout(md),
-    cards: isCardLayout(md) ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
+    // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
+    phoneItems,
+    cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
     // number of extra lines (0 = normal listing) and the table class that makes room for them
     // (PRECOMPUTED: VB CSP)
     extraLines: lines.extra.length,
@@ -1162,17 +1175,18 @@ const rowActionNodeOf = (a) => ({
 })
 
 /**
- * A row's actions (ColumnActionGroup) as its cell draws them: plain buttons while they are a flat
- * list (what Redwood always drew), each disabled with its reason (tooltip and accessible
- * description) and its question (`confirm`); once they use the action tree — a submenu, a section,
- * a separator — one JET menu button (⋮) with the menu model (actionTree.mjs). Enablement stays the
+ * A row's actions (ColumnActionGroup) as its cell draws them: a single one is a borderless button,
+ * disabled with its reason (tooltip and accessible description) and its question (`confirm`); two or
+ * more, or an action tree (a submenu, a section, a separator), are ONE JET menu button (⋮) with the
+ * menu model (actionTree.mjs) — a row of outlined buttons made the rows taller, took the width of the
+ * data and repeated itself on every line. An action that must stay in sight has a column of its own. Enablement stays the
  * server's, per row (`disabled`); the texts may name the row (`${state.code}`).
  */
 export function rowActionsCellOf(group, row) {
   const actions = ((group && group.actions) || []).filter(Boolean)
   const nodes = actions.map(rowActionNodeOf)
   const scope = { state: row || {} }
-  const asMenu = actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
+  const asMenu = actions.length > 1 || actions.some((a) => (Array.isArray(a.children) && a.children.length) || (a.section && String(a.section).trim()) || a.separatorBefore)
   return {
     asMenu,
     asButtons: !asMenu,
@@ -1501,6 +1515,26 @@ export const CARD_DATA_COLUMNS = 6
  * _rowNumber — what the row click and the selection resolve the row by. `rows` are the
  * statusBadgeRows ones (each status already carries its badge class).
  */
+function cardActionsOf(columns, row) {
+  const cells = columns.map((c) => ({ c, cell: rowActionsCellOf(row[c.id], row) }))
+  return {
+    actions: cells.flatMap(({ c, cell }) => cell.actions.filter((a) => a.methodNameInCrud).map((a) => ({ key: c.id + ':' + a.methodNameInCrud, ...a }))),
+    menus: cells.filter(({ cell }) => cell.menuItems.length).map(({ c, cell }) => ({ key: c.id, column: c.id, label: cell.moreLabel, items: cell.menuItems })),
+  }
+}
+
+/**
+ * Whether a TABLE listing is drawn as LIST ITEMS on a phone (its cards, app.css .mateu-list-items):
+ * there only two or three columns fit, and the pinned row actions covered them. Not a listing that
+ * needs its columns: cells edited in place, a tree, headings of groups, totals under the columns, a
+ * collection (already a list of items), one so narrow that it fits, or one that asks for the table
+ * (gridLayout `table`).
+ */
+export function listItemsOnPhone(md, { tree, collection, totals } = {}) {
+  const cols = (md.columns || []).map((c) => c.metadata || c)
+  return !isCardLayout(md) && md.gridLayout !== 'table' && !tree && !collection && !totals && !md.groupBy && cols.length > 2 && !cols.some((c) => c.editable || c.type === 'GridGroupColumn')
+}
+
 export function listingCardsOf(rows, columns) {
   const cols = (columns || []).map((col) => col.metadata || col)
   const { first, extra } = rowLinesSplit(cols)
@@ -1535,10 +1569,8 @@ export function listingCardsOf(rows, columns) {
           .filter((p) => p.text !== ''),
       })).filter((l) => l.pairs.length),
       pairs: pairs.map((c) => ({ key: c.id, label: c.label || c.id, text: textOf(c, row[c.id]) })),
-      // a card draws plain buttons: a submenu's actions are laid out flat
-      actions: actionCols.flatMap((c) => flatActionLeavesOf(((row[c.id] && row[c.id].actions) || []).filter(Boolean).map(rowActionNodeOf))
-        .filter((a) => a.actionId)
-        .map((a) => ({ key: c.id + ':' + a.actionId, methodNameInCrud: a.actionId, label: a.label }))),
+      // like a table row: one action is a button, more are a ⋮ menu beside the title
+      ...cardActionsOf(actionCols, row),
     }
     card.hasImage = !!card.image
     card.hasBadges = card.badges.length > 0
@@ -1657,7 +1689,7 @@ export function columnWidthOf(c) {
  * The table then uses oj-table's `layout="fixed"` (tableLayout), which honours the weights, fills
  * the available width and scrolls horizontally when the columns' minimums do not fit.
  * 'fixed' does not measure the cells, so a compact column's width is ESTIMATED from what its header,
- * cells (the page that arrived) and total paint (estimateTextPx) — a little generously.
+ * cells (the page that arrived) and total paint (textWidth.mjs).
  */
 const COMPACT_DATA_TYPES = ['integer', 'number', 'double', 'decimal', 'long', 'float', 'money', 'bool', 'boolean',
   'status', 'date', 'time', 'dateTime', 'dateRange', 'range', 'action', 'actionGroup', 'menu']
@@ -1677,40 +1709,25 @@ function declaredFlexGrow(c) {
   return isNaN(n) || n < 0 ? null : n
 }
 
-// Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
-const charPx = (ch) => {
-  const code = ch.codePointAt(0)
-  if (code >= 0x2e80) return 16 // CJK & co.: full width
-  if (ch >= '0' && ch <= '9') return 9.6
-  if (' .,:;!|\'`'.indexOf(ch) >= 0) return 4.5
-  if ('ijlft()[]'.indexOf(ch) >= 0) return 5
-  if (ch === '-' || ch === '/') return 6.5
-  if (ch === 'M' || ch === 'W' || ch === 'm' || ch === 'w' || ch === '@' || ch === '%') return 13
-  if ('OQGDCH'.indexOf(ch) >= 0) return 12
-  if (ch >= 'A' && ch <= 'Z') return 10.5
-  return 8.2
-}
 
-/** Estimated width (px) of a text in the table font, scaled for another size/weight. */
-export function estimateTextPx(text, scale = 1) {
-  if (text == null) return 0
-  let w = 0
-  for (const ch of String(text)) w += charPx(ch)
-  return w * scale
-}
-
-// paddings measured on the Redwood table (list display): header 16 + 8 and a 36px sort icon (on
+// paddings measured on the Redwood table (list display): header 16 + 8 and a 24px sort icon (app.css; on
 // every sortable header: oj-table offers sorting on all but the disabled ones), cell 16 + 16; a
-// status badge (13.7px) adds 12 + 12, a small button 12 + 12 and its margin. SLACK covers the
+// status badge (13.7px) adds 12 + 12, a small button 12 + 12 and its margin. withSlack covers the
 // estimate's error (a few %): too narrow clips, too wide only costs a few px
 const HEADER_PAD = 24
-const SORT_ICON = 36
+const SORT_ICON = 24
 const CELL_PAD = 32
 const BADGE_PAD = 24
 const BUTTON_PAD = 28
-const SLACK = 1.04
+const MENU_BUTTON = 38
+// the row actions' cell has less padding than a data one (app.css .mateu-actions-cell)
+const ACTIONS_PAD = 10
 const COMPACT_MIN = 56
 const COMPACT_MAX = 400
+const WHOLE_MAX = 640
+// how wide a text's content may ask to be
+const TEXT_MAX = 320
+const TEXT_MIN = 88
 // a growing column never starts narrower than this (a longer header needs its own width): 120 with the
 // page margins pushed the last of nine columns off a 1440px screen with the menu docked
 const GROW_MIN = 96
@@ -1727,24 +1744,27 @@ function cellTextOf(v) {
 /** The estimated width (px) of a column's CONTENT: header, the cells of the page and its total. */
 function contentPxOf(c, rows, field, footerText) {
   const actions = c.dataType === 'actionGroup'
-  const header = HEADER_PAD + estimateTextPx(c.label || (actions ? '' : c.id), 1.06) + (actions ? 0 : SORT_ICON)
+  const header = HEADER_PAD + textPx(c.label || (actions ? '' : c.id), 'header') + (actions ? 0 : SORT_ICON)
   let cells = 0
   for (const row of (rows || []).slice(0, 100)) {
     let w
     if (actions) {
       const buttons = (row[c.id] && row[c.id].actions) || []
-      w = buttons.reduce((sum, a) => sum + estimateTextPx(a.label || a.methodNameInCrud, 0.875) + BUTTON_PAD, 0)
+      // two or more are one ⋮ (rowActionsCellOf)
+      if (buttons.length > 1) { cells = Math.max(cells, MENU_BUTTON); continue }
+      w = buttons.reduce((sum, a) => sum + textPx(a.label || a.methodNameInCrud, 'button') + BUTTON_PAD, 0)
     } else if (c.dataType === 'status') {
       const text = cellTextOf(row[field])
-      w = text ? estimateTextPx(text, 0.86) + BADGE_PAD : 0
+      w = text ? textPx(text, 'badge') + BADGE_PAD : 0
     } else if (c.stereotype === 'button') {
-      w = estimateTextPx(c.text || cellTextOf(row[field]), 0.875) + BUTTON_PAD
+      w = textPx(c.text || cellTextOf(row[field]), 'button') + BUTTON_PAD
     } else {
-      w = estimateTextPx(cellTextOf(row[field]))
+      w = textPx(cellTextOf(row[field]), 'cell')
     }
     if (w > cells) cells = w
   }
-  const footer = footerText ? estimateTextPx(footerText, 1.06) : 0
+  const footer = footerText ? textPx(footerText, 'header') : 0
+  if (actions) return { header: 0, cells: ACTIONS_PAD + cells }
   return { header, cells: CELL_PAD + Math.max(cells, footer) }
 }
 
@@ -1759,16 +1779,17 @@ export function columnSizingOf(c, rows, field, footerText) {
   const grow = declaredFlexGrow(c)
   const { header, cells } = contentPxOf(c, rows, field || c.id, footerText)
   if (grow === 0 || (grow == null && isCompactColumn(c))) {
-    let px = Math.ceil(Math.max(header, cells) * SLACK + 4)
+    let px = c.dataType === 'actionGroup' ? Math.ceil(cells) : withSlack(Math.max(header, cells))
     if (c.editable) px = Math.max(px, EDITOR_MIN + CELL_PAD)
-    px = Math.min(COMPACT_MAX, Math.max(COMPACT_MIN, px))
+    // figures, dates and badges are never cut: half a value reads as another value
+    px = Math.min(isWholeColumn(c) ? WHOLE_MAX : COMPACT_MAX, Math.max(c.dataType === 'actionGroup' ? 0 : COMPACT_MIN, px))
     return { kind: 'fit', px, def: { width: px + 'px' } }
   }
   const weight = grow != null ? grow : (typeof c.weight === 'number' && c.weight > 0 ? c.weight : 1)
   // a text column starts from its HEADER, never from its values (the web renderer's rule,
   // libs columnSizing.ts): a long value used to push its minimum to 240px, and nine columns ran off
   // the card — now it is cut with an ellipsis (clipCellRows) and its tooltip has it all
-  let min = Math.max(GROW_MIN, Math.ceil(header * SLACK + 4))
+  let min = Math.max(GROW_MIN, withSlack(header))
   if (c.editable) min = Math.max(min, 2 * EDITOR_MIN)
   return { kind: 'grow', px: min, def: { minWidth: min + 'px', weight } }
 }
@@ -1796,6 +1817,41 @@ export function finishColumnSizing(columns, fitColumns) {
   const least = Math.min(...growing.map((d) => d.weight))
   if (least >= 1 || least <= 0) return columns
   return columns.map((d) => typeof d.weight === 'number' ? { ...d, weight: Math.round((d.weight / least) * 100) / 100 } : d)
+}
+
+/** A column whose value makes no sense in part: anything compact but a code (an identifier). */
+export function isWholeColumn(c) {
+  return !!c && isCompactColumn({ ...c, identifier: false })
+}
+
+/**
+ * What each column needs, for columnFit.mjs: id → {kind, min, ideal, weight}. 'whole' = its content,
+ * always; 'identity' = the column that says which row it is (the identifier, else the primary one,
+ * else the first text); 'text' = from its header to its content. null when a declared width is not
+ * in px or rem: the table keeps its own sizing.
+ */
+export function columnFitOf(cols, sizings, rows, fields) {
+  const texts = cols.filter((c) => sizings[c.id].kind !== 'declared' && !isWholeColumn(c))
+  const identity = texts.find((c) => c.identifier) || texts.find((c) => c.stereotype === 'primary') || texts[0]
+  const out = {}
+  for (const c of cols) {
+    const s = sizings[c.id]
+    if (s.kind === 'declared') {
+      const m = /^([\d.]+)(px|rem)$/.exec(String(s.def.width))
+      if (!m) return null
+      const px = Math.round(parseFloat(m[1]) * (m[2] === 'rem' ? 16 : 1))
+      out[c.id] = { kind: 'declared', min: px, ideal: px }
+      continue
+    }
+    let min = s.kind === 'fit' ? s.px : parseInt(s.def.minWidth, 10)
+    if (isWholeColumn(c) && s.kind === 'fit') { out[c.id] = { kind: 'whole', min, ideal: min }; continue }
+    const { header, cells } = contentPxOf(c, rows, fields[c.id] || c.id)
+    // a short header's column may be narrower than the first paint's minimum
+    if (s.kind === 'grow' && !c.editable) min = Math.max(TEXT_MIN, withSlack(header))
+    const ideal = Math.max(min, Math.min(TEXT_MAX, withSlack(cells)))
+    out[c.id] = { kind: c === identity ? 'identity' : 'text', min, ideal, weight: s.def.weight || 1 }
+  }
+  return out
 }
 
 /** The columns WITHOUT the default sizing (only the widths they declare), for the tables that do

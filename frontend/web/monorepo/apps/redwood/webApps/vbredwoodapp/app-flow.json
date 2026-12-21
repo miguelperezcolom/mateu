@@ -385,6 +385,11 @@
       "defaultValue": [],
       "description": "selectores @AppContext ({fieldName, label, value, options}) para el header"
     },
+    "mateuContextSummary": {
+      "type": "any",
+      "defaultValue": [],
+      "description": "el contexto elegido, como lo dice la cabecera (bridge.contextSummaryOf)"
+    },
     "mateuHeaderWidgets": {
       "type": "any",
       "defaultValue": [],
@@ -911,6 +916,11 @@
       "type": "boolean",
       "defaultValue": false,
       "description": "se esta cargando OTRA pantalla (onMateuNavigate): la vieja se oculta tras el retardo y la sustituye el esqueleto; una accion dentro de la misma pantalla no lo pone"
+    },
+    "mateuTableWidth": {
+      "type": "number",
+      "defaultValue": 0,
+      "description": "the width of the listing's table in px (tableWidth.mjs): its columns are fitted to it"
     },
     "mateuNarrow": {
       "type": "boolean",

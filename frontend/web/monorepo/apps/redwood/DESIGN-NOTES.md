@@ -1977,3 +1977,21 @@ lista del servidor ∪ las entradas de la sesión; el cuerpo del popup de la cam
 (`_notifications-act`), descartar (`_notifications-dismiss`), detalle (`_notifications-open`, lo pinta la
 página de contenido por `application:mateuChatPreview`) o ruta; `NotificationsChanged` del stream
 `_live-updates` inserta / quita / vuelve a pedir la lista. Tests: `test-progress.mjs` (27).
+
+**Densidad y jerarquía (2026-12-21)**: (1) acciones de fila: dos o más = UN menú ⋮ (`rowActionsCellOf`);
+una sola = botón sin borde; la que deba verse siempre va en su propia columna. (2) En móvil una tabla
+se pinta como items de lista (`listItemsOnPhone`, `.mateu-list-items`): son las tarjetas de siempre sin
+tarjeta; la plantilla elige por `mateuNarrow`, así que cruzar el breakpoint no reproyecta nada. (3) El
+contexto (`@AppContext`) se lee en la cabecera (`contextSummaryOf`). (4) Títulos de página: la guía
+pública enseña Georgia en sus propias páginas de contenido, pero las cabeceras de plantilla de Spectra
+son sans; en pantallas de trabajo seguimos la sans, en peso regular, y el serif queda donde la
+plantilla ya lo trae (welcome, proceso guiado). (5) Títulos de sección: se quedan en 20px — subirlos a
+los 24px de la guía aleja aún más los campos en pantallas densas; se recorta el hueco entre secciones.
+(6) La densidad compacta (`@App(density)`) no baja la altura de los campos: con la etiqueta dentro no
+caben en menos; un modo más denso pediría etiqueta encima y no se ha hecho.
+(7) Anchos de columna (`core/columnFit.mjs`): `oj-table` fijo reparte lo que sobra y corta lo que falta,
+y una fecha cortada bajo el ⋮ («12/13/2(») se lee como otra fecha. Cifras, fechas y badges van enteros;
+la columna que identifica la fila recibe su contenido primero; los demás textos ceden con elipsis
+(`hover.mjs` enseña el valor entero). Si aun así no caben, cada vista lateral se llena con columnas
+enteras y el scroll sólo para donde empieza una (`mateu-col-snap`). Hace falta el ancho REAL de la tabla
+(márgenes, menú acoplado): lo mide `tableWidth.mjs` → `mateuTableWidth`. Los textos se miden con la fuente ya cargada (`textWidth.mjs`).
