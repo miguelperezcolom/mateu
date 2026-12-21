@@ -10,7 +10,7 @@
     "title": "Mateu components · Read-only text (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
     "description": "Read-only fields in Mateu: @PlainText shows values as dense read-only text, not disabled inputs, on one field or on the class for all of them. A long value is cut with an ellipsis; @Multiline lets it wrap.\n\nFilmed on the Mateu Explorer (entry \"Plain-text rendering\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Plain-text rendering (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/plain-text, light colour scheme. The second live scene is the same page in a 480 px wide window.",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/plain-text, light colour scheme. The second live scene is the same page in a 560 px wide window.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

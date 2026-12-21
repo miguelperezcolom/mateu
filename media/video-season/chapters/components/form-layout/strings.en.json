@@ -3,7 +3,7 @@
   "open.eyebrow": "Mateu components · %RENDERER%",
   "open.title": "**Form layout**",
   "open.sub": "FormSection · FormLayout · FormRow · FormItem · CustomField",
-  "yamlcode.pill": "`FormSection` · `FormLayout` · `FormSubSection` · `FormRow` · `CustomField`",
+  "yamlcode.pill": "the form as data",
   "yaml.pill": "the YAML tree, drawn",
   "javacode.pill": "`@Section` → a titled section · the types pick the widgets",
   "java.pill": "`@Section(\"Guest\")` · `@Section(\"Stay preferences\")` · `@Section(\"Payment\")`",

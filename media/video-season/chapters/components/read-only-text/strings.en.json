@@ -5,7 +5,7 @@
   "open.sub": "@PlainText · @Multiline",
   "code.pill": "`@PlainText` on the class · `@Multiline` on a field",
   "live.pill": "dense read-only text · no disabled inputs",
-  "narrow.pill": "narrow: `cut` keeps one line … · `@Multiline` wraps",
+  "narrow.pill": "one line, cut · `@Multiline` wraps",
   "where.eyebrow": "No design system in the declaration",
   "where.title": "Six web renderers",
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
