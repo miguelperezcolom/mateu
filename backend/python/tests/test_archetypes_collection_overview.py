@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler  # noqa: E402
-from mateu_ui.uidl import CollectionDetail, GeneralOverview, title, ui  # noqa: E402
+from mateu_ui.uidl import CollectionDetail, GeneralOverview, app, menu_item, title, ui  # noqa: E402
 from mateu_ui.uidl import components as fluent  # noqa: E402
 
 
@@ -96,6 +96,14 @@ class RequisitionOverview(GeneralOverview):
         return fluent.EntityHeader(
             title=row[0], facts=(fluent.Fact(label="Business Unit", value=row[1]),)
         )
+
+
+@ui("chain-office")
+@app("Chain office")
+class ChainOffice:
+    @menu_item("Hotels")
+    def hotels(self) -> HotelDirectory:
+        return HotelDirectory()
 
 
 MODULE = sys.modules[__name__]
@@ -335,3 +343,15 @@ def test_switching_the_record_writes_it_into_the_url_and_loading_it_shows_it():
     assert "Vision Services" in loaded and "Vision Operations" not in loaded
     # without the parameter: the first option, as before
     assert "Vision Operations" in render(run(route="/requisition-overview", type_="RequisitionOverview"))
+
+
+def test_opened_from_an_apps_menu_it_also_carries_its_rows():
+    """Java's CollectionDetailSyncTest.openedFromAnAppsMenuItAlsoCarriesItsRows: the menu mounts it."""
+    shell = json.loads(render(handler().handle(RunActionRq(server_side_type=f"{__name__}.ChainOffice"))))
+    (entry,) = shell["fragments"][0]["component"]["metadata"]["menu"]
+    for opened_as in (entry["serverSideType"], f"{__name__}.ChainOffice"):
+        inc = json.loads(
+            render(handler().handle(RunActionRq(server_side_type=opened_as, route=entry["route"])))
+        )
+        rows = inc["fragments"][0]["data"]["collection"]["page"]["content"]
+        assert [row["title"] for row in rows] == ["Riu Palace", "Riu Plaza", "Riu Playa"]

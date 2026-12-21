@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Split layout**",
+  "open.sub": "two panes · a splitter you can drag",
+  "code.pill": "`type: SplitLayout`",
+  "drag.pill": "`master` | `detail`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Split layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/split-layout",
+  "close.explorer": "Explorer · Split & master-detail",
+  "thumb.title": "**Split layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

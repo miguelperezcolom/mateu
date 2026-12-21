@@ -199,6 +199,9 @@ public class DashboardPage : Dashboard
 
     public MetricCard Occupancy { get; } = new() { Title = "Occupancy", Value = "87%" };
 
+    /// <summary>Better when it falls: the trend swaps its color.</summary>
+    public MetricCard Overdue { get; } = new() { Title = "Overdue", Value = "12", Trend = MetricTrend.Down, LowerIsBetter = true };
+
     [Panel(Title = "Notes", Subtitle = "Today")]
     public Text Notes { get; } = new("All systems nominal");
 }

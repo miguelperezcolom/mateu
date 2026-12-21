@@ -3,8 +3,7 @@ package io.mateu.uidl.fluent;
 import io.mateu.uidl.data.UICommand;
 
 /**
- * A single step of an action's flow — the coherence-plan behavior model (`design/coherence-plan.md`
- * idea #3), v0.
+ * A single step of an action's flow — the behavior model, v0.
  *
  * <p>An action is <em>a confirmable sequence of steps</em>, and a step is rule-shaped (if / then /
  * data / result). This v0 captures the <b>command-effect</b> verbs — the ones that map 1:1 to an

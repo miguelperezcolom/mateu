@@ -4,6 +4,10 @@ import { Button, Checkbox, IconButton, Label, Select, Text, TextInput, VisuallyH
 import { cellText as listingCellText } from '@rn/renderer/cellText'
 import { isFreeMap, mapCellText } from '@rn/core/mapCellText'
 import { cellTone } from '@rn/renderer/crudListing'
+import { cellIcon, firstRuleTone, type IconEntry, type ToneRule } from '@rn/core/toneRules'
+import { buildAggregateFooters, totalsOfRows } from '@rn/core/listingGroups'
+import { WireIcon } from '../catalogue/display/shared'
+import { TONE_FG } from '../listing/tones'
 import { labelVariantOf } from '../looks'
 import { PlusIcon, TrashIcon } from '@kit/icons'
 import { flattenColumnGroups } from '@rn/renderer/columnGroups'
@@ -40,6 +44,12 @@ interface Column {
   /** a status column's tone per raw value (`@Status` mappings), and an enum's labels */
   tones?: Record<string, string> | null
   valueLabels?: Record<string, string> | null
+  /** an icon per value (`@IconFor`), a tone by rule (`@ToneWhen`), a total under the column (`@Aggregate`) */
+  icons?: Record<string, IconEntry> | null
+  toneWhen?: ToneRule[] | null
+  aggregate?: string
+  /** numbers, money and dates line up at the end, as the wire says */
+  align?: string
 }
 
 const NUMERIC = new Set(['integer', 'int', 'long', 'number', 'double', 'float', 'decimal', 'money'])
@@ -58,6 +68,10 @@ export function gridColumnsOf(columns: unknown, rows: Dict[]): Column[] {
       text: typeof m['text'] === 'string' && m['text'] ? String(m['text']) : undefined,
       tones: (m['tones'] as Column['tones']) ?? null,
       valueLabels: (m['valueLabels'] as Column['valueLabels']) ?? null,
+      icons: (m['icons'] as Column['icons']) ?? null,
+      toneWhen: Array.isArray(m['toneWhen']) ? (m['toneWhen'] as ToneRule[]) : null,
+      aggregate: typeof m['aggregate'] === 'string' && m['aggregate'] ? String(m['aggregate']) : undefined,
+      align: typeof m['align'] === 'string' ? m['align'] : undefined,
     }))
   const cols = flat.length ? flat : Object.keys(rows[0] ?? {}).map((k) => ({ id: k, label: k }))
   // internal columns (_select — the server-side detail editor's Edit —, _rowNumber…) are wire plumbing, not data
@@ -76,12 +90,24 @@ const plainText = (v: unknown, c?: Column): string => {
 
 /**
  * A grid field cell's value as the listing draws it: a STATUS (a `Status` object `{type, message}`,
- * a column's `tones`, a status word) is a Primer Label in its tone; the rest is text.
+ * a column's `tones`, a status word) is a Primer Label in its tone, a value with an icon
+ * (`@IconFor`) its icon and label, a value a rule matches (`@ToneWhen`) toned; the rest is text.
  */
-export function GridCellValue({ value, column }: { value: unknown; column?: Column }) {
+export function GridCellValue({ value, column, row }: { value: unknown; column?: Column; row?: Dict }) {
   const text = plainText(value, column)
+  const icon = column?.icons && row ? cellIcon({ id: column.id, icons: column.icons, valueLabels: column.valueLabels }, row) : null
+  if (icon) {
+    return (
+      <span className="mateu-cell-icon" title={icon.label} style={icon.tone ? { color: TONE_FG[icon.tone] } : undefined}>
+        <WireIcon token={icon.icon} label={icon.label} />
+        <span className="mateu-cell-icon__label" aria-hidden>{icon.label}</span>
+      </span>
+    )
+  }
+  const ruled = column?.toneWhen?.length && row ? firstRuleTone(column.toneWhen, row) : null
   const tone = column ? cellTone(value, { tones: column.tones ?? null, dataType: column.dataType ?? '' }) : null
-  if (tone) return <Label variant={labelVariantOf({ color: tone })}>{text}</Label>
+  if (tone) return <Label variant={labelVariantOf({ color: ruled ?? tone })}>{text}</Label>
+  if (ruled) return <span className="mateu-cell-toned" data-tone={ruled} style={{ color: TONE_FG[ruled] }}>{text}</span>
   return <>{text}</>
 }
 const cellText = (v: unknown, c?: Column): string => plainText(v, c)
@@ -212,7 +238,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
       const text = c.text || cellText(row[c.id], c)
       return <Button size="small" variant="invisible" onClick={() => onCellAction?.(c.actionId!, row)}>{text || c.label}</Button>
     }
-    if (!canEdit(c)) return <GridCellValue value={row[c.id]} column={c} />
+    if (!canEdit(c)) return <GridCellValue value={row[c.id]} column={c} row={row} />
     const error = errorOf(row, i, c)
     return (
       <>
@@ -250,6 +276,11 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
     )
   }
 
+  const totalled = columns.map((c) => ({ id: c.id, dataType: c.dataType, stereotype: c.stereotype, aggregate: c.aggregate }))
+  const totals = totalsOfRows(totalled, rows)
+  const footers = totals && buildAggregateFooters(totalled, { aggregates: totals }, undefined)
+  // a column that is not edited lines up as the wire says; an editor keeps its own alignment
+  const endAligned = (c: Column) => c.align === 'end' && !canEdit(c)
   const selects = !!onSelectionChange
   const picked = selection ?? []
   const all = selectAllState(picked, rows)
@@ -272,7 +303,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
                 </th>
               )}
               {columns.map((c) => (
-                <th key={c.id} scope="col"
+                <th key={c.id} scope="col" className={endAligned(c) ? 'end' : undefined}
                   style={canEdit(c) ? (inlineEditing ? { minInlineSize: `${editorWidthRem(c.editorType)}rem` } : undefined) : { minInlineSize: readOnlyColumnMinWidth(c.label, rows.map((r) => r[c.id])) }}>
                   {c.label}
                 </th>
@@ -300,7 +331,7 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
                 }}
               >
                 {selects && selectCell(row, i)}
-                {columns.map((c) => <td key={c.id} data-row={i} data-col={c.id} {...cellKeys(c, i)}>{cell(c, row, i)}</td>)}
+                {columns.map((c) => <td key={c.id} className={endAligned(c) ? 'end' : undefined} data-row={i} data-col={c.id} {...cellKeys(c, i)}>{cell(c, row, i)}</td>)}
                 {anyEditable && (
                   <td className="actions">
                     <IconButton icon={TrashIcon} size="small" variant="invisible" aria-label={tx('removeRowN', { n: i + 1 })} onClick={() => remove(i)} />
@@ -309,6 +340,15 @@ export function GridField({ label, columns, rows, editable, inlineEditing, onCha
               </tr>
             ))}
           </tbody>
+          {footers && (
+            <tfoot>
+              <tr>
+                {selects && <td />}
+                {columns.map((c) => <td key={c.id} className={endAligned(c) ? 'end' : undefined}>{footers[c.id] ?? ''}</td>)}
+                {anyEditable && <td />}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
       {anyEditable && <div><Button size="small" leadingVisual={PlusIcon} onClick={add}>{tx('addRow')}</Button></div>}

@@ -263,13 +263,13 @@ test('app-flow: a page variable the projection may set to null is never typed ob
 
 test('page layout: width anatomy, bleeding header and the band overlap', () => {
   assert.equal(pageWidthOf({ host: { pageWidth: 'fullWidth' } }), 'fullWidth')
-  assert.equal(pageWidthOf({ host: { pageWidth: 'fullWidth' }, drawerNav: true }), 'edgeToEdge')
+  assert.equal(pageWidthOf({ host: { pageWidth: 'fullWidth' }, drawerNav: true }), 'fullWidth', 'the docked navigator does not change the width')
   const fixed = pageLayoutOf({ host: {}, bleedingHeader: false, band: false }).vars
   assert.equal(fixed.mateuShellPageLayout, 'fixedWidth')
   assert.equal(fixed.mateuPagePadding, '24px')
   assert.equal(fixed.mateuBandBoxMargin, '0 auto')
   const banded = pageLayoutOf({ host: { pageWidth: 'fullWidth' }, bleedingHeader: true, band: true }).vars
-  assert.deepEqual([banded.mateuPagePadding, banded.mateuPageMargin, banded.mateuBandBoxMargin], ['0', '-40px auto', '0'])
+  assert.deepEqual([banded.mateuPagePadding, banded.mateuPageMargin, banded.mateuBandBoxMargin], ['0', '-40px auto', '0 auto'])
   // the item overview template keeps the page's width (Toolkit 26C) and the content container drops its card
   const iop = pageLayoutOf({ host: {}, iopOn: true, bleedingHeader: true, band: false }).vars
   assert.deepEqual([iop.mateuShellPageLayout, iop.mateuPageMaxWidth, iop.mateuPageHostClass], ['fixedWidth', fixed.mateuPageMaxWidth, 'mateu-iop-host'])
@@ -286,11 +286,11 @@ test('a record opened from a listing: its header band as wide as the listing, it
   const host = reg.contexts.__root__
   assert.deepEqual(host.listingFrame, { pageType: 'collection', pageWidth: undefined })
   const layout = pageLayoutOf({ host, bleedingHeader: true, band: true }).vars
-  // header: the listing's full width; body: its fixed column, left-aligned under the title
-  assert.equal(layout.mateuHeaderMaxWidth, 'none')
-  assert.equal(layout.mateuBandBoxMargin, '0')
+  // header: the listing's full width; body: its fixed column, from the header's left edge
+  assert.equal(layout.mateuHeaderMaxWidth, 'calc(100% - 2 * var(--mateu-page-outer, 24px))')
+  assert.equal(layout.mateuBandBoxMargin, '0 auto')
   assert.match(layout.mateuPageMaxWidth, /^min\(1408px/)
-  assert.equal(layout.mateuPageMargin, '-40px auto 0 0')
+  assert.equal(layout.mateuPageMargin, '-40px auto 0 var(--mateu-page-outer, 24px)')
   // an edge-to-edge record: an edge header too, never a full one over it
   const edge = pageLayoutOf({ host: { ...host, pageWidth: 'edgeToEdge' }, bleedingHeader: true, band: false }).vars
   assert.equal(edge.mateuHeaderMaxWidth, edge.mateuPageMaxWidth)

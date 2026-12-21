@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.stream.Stream;
 import reactor.core.publisher.Flux;
 
-final class FieldActionCollector {
+public final class FieldActionCollector {
 
   private static boolean rowDecidesItsVisibility(Field listField) {
     try {
@@ -41,6 +41,23 @@ final class FieldActionCollector {
     }
   }
 
+  /**
+   * The action with the busy label its {@code @Button} / {@code @Toolbar} declares; the one of an
+   * {@code @Action} wins.
+   */
+  public static Action withBusyLabelOf(java.lang.reflect.AnnotatedElement element, Action action) {
+    if (action.busyLabel() != null && !action.busyLabel().isBlank()) {
+      return action;
+    }
+    var button = MetaAnnotations.find(element, Button.class);
+    var toolbar = MetaAnnotations.find(element, Toolbar.class);
+    var label =
+        button != null && !button.busyLabel().isBlank()
+            ? button.busyLabel()
+            : toolbar != null ? toolbar.busyLabel() : "";
+    return label.isBlank() ? action : action.withBusyLabel(label);
+  }
+
   static List<Action> collect(Object serverSideObject) {
     List<Action> fieldActions = new ArrayList<>();
 
@@ -48,9 +65,11 @@ final class FieldActionCollector {
         .filter(field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Action.class))
         .map(
             field ->
-                ActionDtoMapper.mapToAction(
-                        MetaAnnotations.find(field, io.mateu.uidl.annotations.Action.class))
-                    .withId(field.getName()))
+                withBusyLabelOf(
+                    field,
+                    ActionDtoMapper.mapToAction(
+                            MetaAnnotations.find(field, io.mateu.uidl.annotations.Action.class))
+                        .withId(field.getName())))
         .forEach(fieldActions::add);
     getAllMethods(serverSideObject.getClass()).stream()
         .filter(method -> MetaAnnotations.isPresent(method, io.mateu.uidl.annotations.Action.class))
@@ -68,6 +87,7 @@ final class FieldActionCollector {
               if (rest != null) {
                 action = action.withRestAction(rest);
               }
+              action = withBusyLabelOf(method, action);
               return isFluxReturning(method) ? action.withSse(true) : action;
             })
         .forEach(fieldActions::add);
@@ -198,7 +218,10 @@ final class FieldActionCollector {
                 !MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Action.class)
                     && (MetaAnnotations.isPresent(field, Button.class)
                         || MetaAnnotations.isPresent(field, Toolbar.class)))
-        .map(field -> Action.builder().id(field.getName()).validationRequired(true).build())
+        .map(
+            field ->
+                withBusyLabelOf(
+                    field, Action.builder().id(field.getName()).validationRequired(true).build()))
         .forEach(fieldActions::add);
     getAllMethods(serverSideObject.getClass()).stream()
         .filter(
@@ -208,13 +231,16 @@ final class FieldActionCollector {
                         || MetaAnnotations.isPresent(method, Toolbar.class)))
         .map(
             method ->
-                Action.builder()
-                    .id(method.getName())
-                    // a bulk-bar action works on the grid's selected rows: no submit of the form
-                    .validationRequired(!isBulkBarAction(method))
-                    .sse(isFluxReturning(method))
-                    .restAction(restActionOf(method))
-                    .build())
+                withBusyLabelOf(
+                    method,
+                    Action.builder()
+                        .id(method.getName())
+                        // a bulk-bar action works on the grid's selected rows: no submit of the
+                        // form
+                        .validationRequired(!isBulkBarAction(method))
+                        .sse(isFluxReturning(method))
+                        .restAction(restActionOf(method))
+                        .build()))
         .forEach(fieldActions::add);
     // A page-level @Fab method is a floating button the browser can only SEND if the page
     // advertises its action: without this every page FAB was a dead click ("action … was

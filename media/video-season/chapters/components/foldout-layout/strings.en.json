@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Foldout layout**",
+  "open.sub": "an overview · panels that fold and unfold",
+  "code.pill": "`type: FoldoutLayout`",
+  "fold.pill": "`FoldoutPanel` · `open: false`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Foldout layout · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/foldout",
+  "close.explorer": "Explorer · Components → Layout → Foldout layout",
+  "thumb.title": "**Foldout layout**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

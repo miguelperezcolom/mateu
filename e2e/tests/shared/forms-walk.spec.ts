@@ -39,6 +39,21 @@ test.describe('FieldsWalkForm (/walk-fields) — every basic type and input ster
     await expect(page.getByRole('option', { name: 'No show' })).toBeVisible();
   });
 
+  test('a number declared money shows a formatted amount, and the plain number while it is edited', async ({ page }) => {
+    await page.goto('/walk-fields');
+    const fee = field(page, 'fee').locator('mateu-money-field input');
+    await fee.fill('12450.5');
+    await expect(fee).toHaveValue('12450.5');
+    await fee.blur();
+    await expect(fee).toHaveValue('12,450.50');
+    // tabbing in selects the whole amount: typing replaces it
+    await field(page, 'price').locator('input').focus();
+    await page.keyboard.press('Tab');
+    await expect(fee).toHaveValue('12450.5');
+    await page.keyboard.type('8');
+    await expect(fee).toHaveValue('8');
+  });
+
   test('every edited value reaches the server as typed', async ({ page }) => {
     await page.goto('/walk-fields');
     await field(page, 'text').locator('input').fill('world');
@@ -51,7 +66,7 @@ test.describe('FieldsWalkForm (/walk-fields) — every basic type and input ster
     await field(page, 'ratio').locator('input').fill('2.25');
     await field(page, 'price').locator('input').fill('19.95');
     await field(page, 'fee').locator('input').fill('7');
-    await page.locator('mateu-money-field#total vaadin-number-field input').fill('30');
+    await page.locator('mateu-money-field#total vaadin-text-field input').fill('30');
     const date = field(page, 'date').locator('input');
     await date.fill('2/20/2026');
     await date.press('Enter');
@@ -124,6 +139,15 @@ test.describe('SpecialFieldsWalkForm (/walk-special) — choices, captures and p
     await expect(field(page, 'amenities').getByText('Spa')).toBeVisible();
     await expect(field(page, 'amenities').getByText('Spain')).toHaveCount(0);
     await expect(field(page, 'amenities').locator('vaadin-checkbox[checked]')).toHaveCount(1);
+  });
+
+  test('the tree select is named by its label, and opens a tree with no column header', async ({ page }) => {
+    await page.goto('/walk-special');
+    const zone = page.getByRole('button', { name: /^Zone: / });
+    await zone.click();
+    await expect(page.getByRole('treegrid', { name: 'Zone' })).toBeVisible();
+    // the grid used to title the column after its path
+    await expect(field(page, 'zone').getByText('Label', { exact: true }).filter({ visible: true })).toHaveCount(0);
   });
 
   test('every choice and capture reaches the server', async ({ page }) => {

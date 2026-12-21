@@ -88,7 +88,7 @@ function FioriDynamicPage(p: PageFrameProps & { h: NonNullable<PageFrameProps['h
                   {h.facts.map((f, i) => (
                     <div key={i} className="mateu-page-fact">
                       <Ui5Label showColon>{f.label}</Ui5Label>
-                      <Ui5Text className="mateu-page-fact-value">{f.value}</Ui5Text>
+                      <Ui5Text className="mateu-page-fact-value" data-tone={f.tone}>{f.value}</Ui5Text>
                     </div>
                   ))}
                 </div>

@@ -877,11 +877,15 @@ internal sealed partial class ReflectionMapper
                     Naming.CamelCase(c.Name),
                     c.Find<LabelAttribute>()?.Value ?? Naming.Humanize(c.Name))
                 {
-                    // Grid-field columns carry the COARSE type (Java's ColumnTypeMapper: bool,
-                    // status, else string) — the cell shows the row value as is.
-                    DataType = GridColumnDataType(c),
+                    // a list of rows inside a record reads like any listing: numbers to the end, dates
+                    // in the UI's locale, icons, tones and totals (Java's GridColumnBuilder)
+                    DataType = ListingColumnDataType(c),
+                    Aggregate = AggregateOf(c),
+                    Icons = IconsOf(c),
+                    ToneWhen = ToneRulesOf(c),
                     Stereotype = ColumnStereotypeOf(c) ?? "regular",
-                    Align = ColumnStereotypeOf(c) == "money" ? "end" : GridColumnDataType(c) == "bool" ? "center" : null,
+                    Align = ColumnStereotypeOf(c) == "money" || ListingColumnDataType(c) is "integer" or "number" ? "end"
+                        : ListingColumnDataType(c) == "bool" ? "center" : null,
                     AutoWidth = true,
                     Editable = editable,
                     EditorType = editable
@@ -1165,13 +1169,6 @@ internal sealed partial class ReflectionMapper
         if (t == typeof(double) || t == typeof(float) || t == typeof(decimal) || t == typeof(DateOnly)) return 2.0;
         if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return 2.5;
         return 3.0;
-    }
-
-    private static string GridColumnDataType(PropertyInfo c)
-    {
-        var t = Nullable.GetUnderlyingType(c.PropertyType) ?? c.PropertyType;
-        if (t == typeof(bool)) return "bool";
-        return "string";
     }
 
     /// <summary>A grid property's rows as wire dicts (camelCase keys), also used for the wizard

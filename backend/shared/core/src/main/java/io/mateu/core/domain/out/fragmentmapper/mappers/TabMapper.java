@@ -25,6 +25,7 @@ public class TabMapper {
             .routeKey(tab.routeKey() == null || tab.routeKey().isBlank() ? null : tab.routeKey())
             .badge(tab.badge())
             .lazy(tab.lazy())
+            .tone(tab.tone())
             .build();
     return new ClientSideComponentDto(
         metadataDto,

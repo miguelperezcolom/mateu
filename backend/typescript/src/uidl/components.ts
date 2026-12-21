@@ -99,6 +99,8 @@ export interface MetricCardProps extends ComponentProps {
   icon?: string;
   actionId?: string;
   timeframe?: string;
+  /** A metric that is good when it falls (overdue invoices): the trend swaps its color. Experimental. */
+  lowerIsBetter?: boolean;
 }
 export const MetricCard = fluent<MetricCardProps>("MetricCard");
 export const Scoreboard = fluent<ComponentProps & { cards?: Component[] }>("Scoreboard");
@@ -308,7 +310,7 @@ export const ListingComponent = fluent<
 // ── Archetype building blocks: tabs, foldouts, task queues, calendars, gantt charts ─────────────
 
 export const TabLayout = fluent<ComponentProps & { orientation?: string; variant?: string; groupRelationship?: string; adaptable?: boolean }>("TabLayout");
-export const Tab = fluent<ComponentProps & { label?: string; active?: boolean; badge?: string; shortcut?: string; routeKey?: string }>("Tab");
+export const Tab = fluent<ComponentProps & { label?: string; active?: boolean; badge?: string; tone?: "info" | "success" | "warning" | "danger"; shortcut?: string; routeKey?: string }>("Tab");
 
 /** One lateral panel of a {@link FoldoutLayout}: `open` is its initial state. */
 export interface FoldoutPanel {

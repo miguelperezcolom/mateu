@@ -1133,6 +1133,7 @@ export interface KPIDto {
   style?: string;
   text?: string;
   title?: string;
+  tone?: string;
 }
 
 export interface KanbanCardDto {
@@ -1421,6 +1422,7 @@ export interface MetricCardDto {
   actionId?: string;
   description?: string;
   icon?: string;
+  lowerIsBetter?: boolean;
   timeframe?: string;
   title?: string;
   trend?: MetricTrendDto;
@@ -1991,6 +1993,7 @@ export interface TabDto {
   lazy?: boolean;
   routeKey?: string;
   shortcut?: string;
+  tone?: string;
 }
 
 export interface TabLayoutDto {

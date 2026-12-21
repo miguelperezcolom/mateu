@@ -218,7 +218,7 @@ test('wizard: ProgressSteps(vertical) is a vertical list with done marks; a form
   assert.equal(styledColumnPercentsOf([{ style: 'width: 100%' }, { style: 'flex: 1' }]), null)
 })
 
-test('page width: full / edge pages drop the inner gutters; header badges after the first are chips', () => {
+test('page width: only edge pages drop the inner gutters; header badges after the first are chips', () => {
   const layout = (pageWidth) => pageLayoutOf({ host: { pageWidth, tree: { type: 'ServerSide' } }, drawerNav: false }).vars
   assert.match(layout('edgeToEdge').mateuPageHostClass, /mateu-page-edge/)
   assert.match(layout('fullWidth').mateuPageHostClass, /mateu-page-full/)

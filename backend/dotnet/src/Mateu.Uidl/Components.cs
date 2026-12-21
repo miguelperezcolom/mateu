@@ -135,6 +135,10 @@ public sealed record MetricCard : ComponentBase
     /// <summary>The period the value covers ("Last 7 days", "This month"), shown under the value.
     /// Experimental (since 3.0), like Java's <c>MetricCard.timeframe</c>.</summary>
     public string? Timeframe { get; init; }
+    /// <summary>For a metric that is good when it falls (overdue invoices, incidents): the trend keeps
+    /// its arrow and swaps its color. Experimental (since 3.3), like Java's
+    /// <c>MetricCard.lowerIsBetter</c>.</summary>
+    public bool LowerIsBetter { get; init; }
 }
 
 /// <summary>A horizontal band of <see cref="MetricCard"/>s summarising essential status
@@ -1730,6 +1734,8 @@ public sealed record TabPanel(string Label, IComponent Content)
 {
     /// <summary>A count shown on the tab.</summary>
     public string? Badge { get; init; }
+    /// <summary>info, success, warning or danger; the last two draw a warning sign.</summary>
+    public string? Tone { get; init; }
     /// <summary>The tab's panel is drawn when first opened.</summary>
     public bool Lazy { get; init; }
     /// <summary>The keyboard shortcut that opens the tab (e.g. <c>alt+1</c>).</summary>

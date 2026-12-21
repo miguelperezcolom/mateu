@@ -326,6 +326,16 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
 })
 
 describe('a listing search is latest-wins', () => {
+    it('a search it runs by itself asks for the page size its listing declares, or ten', async () => {
+        const listing = { id: 'lines', type: 'ClientSide', metadata: { type: 'Crud', pageSize: 100 }, children: [] }
+        const el = await mount(serverSide({ actions: [{ id: 'search' }], children: [listing] }))
+        request(el, 'search')
+        expect(el.state.size).toBe(100)
+        const plain = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(plain, 'search')
+        expect(plain.state.size).toBe(10)
+    })
+
     it('a newer search of the same listing supersedes the one still in flight; another listing is not touched', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
         request(el, 'search', { parameters: { crudId: 'orders', _searchState: { searchText: 'ma' } } })

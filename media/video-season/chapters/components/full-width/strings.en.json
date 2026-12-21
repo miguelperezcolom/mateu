@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Full width**",
+  "open.sub": "FullWidth · a component stretched across its row",
+  "code.pill": "`type: FullWidth`",
+  "button.pill": "`FullWidth` → from edge to edge",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Full width · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/full-width",
+  "close.explorer": "Explorer · Layout → Stacks & boxes",
+  "thumb.title": "**Full width**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,11 +1,11 @@
 import {
   wizardForwardOf, welcomeOf, welcomeKeyOf, welcomeLookOf, generalOverviewOf, itemOverviewOf, dashboardOf, todoListOf, fieldListOf,
   formSectionsOf, actionsOf, islandContentOf, mergeNestedContent, entityHeaderOf, hostContentOf,
-  primaryToolbarButton, backToolbarButton, pageSubtitleOf, pageKpisOf, pageStyleOf, recordFrameOf, findByType, ojIconOrGenericOf,
+  primaryToolbarButton, backToolbarButton, pageSubtitleOf, pageKpisOf, pageStyleOf, recordFrameOf, recordBodyStyleOf, resolvedPageWidthOf, findByType, ojIconOrGenericOf,
   pageSwitcherOf, pageHeaderNodeOf, pageHeaderExtrasOf, headerTimestampOf, contextualInfoOf, factActionsJsonOf,
   drawerOverlayOf, dialogOverlayOf, dataManagementPageOf, collectionDetailPageOf, itemOverviewPageHeaderOf,
   templatedCollectionDetailOf, templatedMultimediaOf, templatedGuidedProcessOf, templatedHeroSearchOf, withFormActions,
-  templatedMessageOf, selectedRowsOf, appPageWidthFor,
+  templatedMessageOf, selectedRowsOf, isEditButton,
 } from './reduceContexts.mjs'
 import { parentCrumb } from './breadcrumbs.mjs'
 import { currentRoutePathOf, urlOfRoute } from './mount.mjs'
@@ -521,10 +521,8 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
     secondary: hostToolbar.filter((b) => b !== primaryBtn && b !== backBtn)
       .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
     // oj-sp-item-overview has no primary action of its own: its EDIT action (spEdit) is the page's
-    // primary when that primary edits; any other primary joins its secondary actions
+    // primary when that primary edits; the other actions are buttons in its body (itemOverviewActionsOf)
     itemEdit: primaryBtn && isEditButton(primaryBtn) ? (primaryBtn.disabled ? 'disabled' : 'on') : 'off',
-    itemSecondary: hostToolbar.filter((b) => b !== backBtn && !(b === primaryBtn && isEditButton(b)))
-      .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) })),
     goToParent: !!backBtn || !!parentCrumbNav,
     backId: backBtn ? backBtn.actionId : (parentCrumbNav ? '__goToParent' : ''),
     parentRoute: !backBtn && parentCrumbNav ? parentCrumbNav.route : '',
@@ -534,11 +532,6 @@ export function pageHeaderOf({ host, hostEntity, summary, hostToolbar, showHeade
   // the goToParent's label is "Parent page" by default; the back button names it
   const translations = backBtn ? { goToParent: backBtn.label } : (parentCrumbNav ? { goToParent: parentCrumbNav.text } : {})
   return { header, translations, showBand, showListBand }
-}
-
-/** A toolbar button that EDITS the record (its id, label or route says so). */
-function isEditButton(b) {
-  return /(^|[^a-z])edit/i.test([b.actionId, b.label, b.route].filter(Boolean).join(' '))
 }
 
 /** The page toolbar is painted ONCE: when the header paints it, the form's button row drops the
@@ -578,14 +571,15 @@ export function hostContentBesideHeader(blocks, header, hostToolbar) {
 
 /**
  * The page's width anatomy (RDS 1.6): the shell layout, the content box (max width, margins,
- * padding) and the header band's box. With the persistent navigator drawer the page goes edge to
- * edge. The item overview template keeps the page's width (Toolkit 26C: centred, ~96px margins at
+ * padding) and the header band's box. Beside the docked navigator a page keeps the width it resolves
+ * to, like anywhere else: edge to edge is for canvases, and only when it is asked for (@PageWidth, or
+ * @App(pageWidth) for a whole app). The item overview template keeps the page's width (Toolkit 26C: centred, ~96px margins at
  * ≥1536) — it only takes the content container's card surface away. Pages whose header bleeds (welcome, overview, wizard,
  * listing, any VB header) have no padding: each branch brings its gutter. With a header BAND the
  * content overlaps it by 40px (the band peeks out from behind its start).
  */
-export function pageWidthOf({ host, drawerNav }) {
-  return drawerNav ? 'edgeToEdge' : ((host && host.pageWidth) || appPageWidthFor(host) || 'fixed')
+export function pageWidthOf({ host }) {
+  return resolvedPageWidthOf(host)
 }
 /** The marker the server stamps into a @Compact page's style (StyleConstants.COMPACT). */
 export const COMPACT_STYLE_MARKER = '--mateu-compact:1'
@@ -615,31 +609,32 @@ export function pageDensityOf(host) {
   return compact ? 'compact' : 'standard'
 }
 
-export function pageLayoutOf({ host, drawerNav, iopOn = false, bleedingHeader, band }) {
-  const pageStyle = drawerNav ? pageStyleOf({ pageWidth: 'edgeToEdge' }) : pageStyleOf(host)
-  const pw = pageWidthOf({ host, drawerNav })
+export function pageLayoutOf({ host, drawerNav, iopOn = false, ownsCard = iopOn, bleedingHeader, band }) {
+  const pw = pageWidthOf({ host })
   // a record opened from a listing: the header band as wide as the listing's (recordFrameOf)
-  const frame = drawerNav ? null : recordFrameOf(host)
-  const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }) : null
+  const frame = recordFrameOf(host)
+  const headerStyle = frame && frame.header !== frame.body ? pageStyleOf({ pageWidth: frame.header }, { drawerNav }) : null
+  // …and its body keeps its own width, starting where the header starts (not centred: it would drift
+  // away from the header)
+  const pageStyle = headerStyle ? recordBodyStyleOf(frame, { drawerNav }) : pageStyleOf(host, { drawerNav })
   const out = {
-    mateuShellPageLayout: pw === 'fixed' ? 'fixedWidth' : pw,
+    // (the shell places its floating button by it, and its fixed column ignores the docked navigator)
+    mateuShellPageLayout: drawerNav ? 'edgeToEdge' : pw === 'fixed' ? 'fixedWidth' : pw,
     mateuPageMaxWidth: pageStyle.maxWidth,
     // the header band's box: the page's, or — a record under a wider listing — the listing's
     mateuHeaderMaxWidth: headerStyle ? headerStyle.maxWidth : pageStyle.maxWidth,
-    // …and its body keeps its own width, LEFT-aligned under the title (not centred: it would drift
-    // away from the header)
-    mateuPageMargin: headerStyle ? '0 auto 0 0' : pageStyle.margin,
+    mateuPageMargin: pageStyle.margin,
     mateuPagePadding: bleedingHeader ? '0' : pageStyle.padding,
-    mateuBandBoxMargin: headerStyle ? headerStyle.margin.replace(/^0 auto$/, '0') : '0 auto',
+    mateuBandBoxMargin: headerStyle ? headerStyle.margin : '0 auto',
     // @Compact: the content container takes the Redwood high-density class (app.css maps it onto
     // Redwood's own tokens — the small control height, the 1x form-layout spacing); PRECOMPUTED,
     // the VB expression evaluator has no ternaries
     mateuPageDensityClass: pageDensityOf(host) === 'compact' ? 'mateu-density-compact' : '',
-    // the item overview template OWNS the page: its header band and zones sit on the page itself, as
-    // in Redwood's examples — the content container's card surface would frame it (app.css)
-    // …and a full-width / edge-to-edge page drops the inner sections' own 48px gutters (the page's
-    // padding — 24px / none — is the whole margin, as the Redwood guide measures it)
-    mateuPageHostClass: [iopOn ? 'mateu-iop-host' : '', pw === 'edgeToEdge' ? 'mateu-page-edge' : pw === 'fullWidth' ? 'mateu-page-full' : ''].filter(Boolean).join(' '),
+    // the item overview, collection detail, general overview and task organizer templates OWN the page:
+    // their header band sits on the page itself and they draw their own card — the content
+    // container's would frame both (app.css)
+    // …and an edge-to-edge page drops the inner sections' own 48px gutters: its content is the canvas
+    mateuPageHostClass: [ownsCard ? 'mateu-iop-host' : '', pw === 'edgeToEdge' ? 'mateu-page-edge' : pw === 'fullWidth' ? 'mateu-page-full' : ''].filter(Boolean).join(' '),
   }
   // a MESSAGE page: the content container IS the card (app.css .mateu-message-card-host places it
   // near the top of the viewport, over the illustrated background); its width is the template's

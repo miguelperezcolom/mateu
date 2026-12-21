@@ -1255,6 +1255,21 @@ class TabShortcuts {
   @tab("Details", { shortcut: "alt+2" }) city = "London";
 }
 
+/** `ToneSupplier`: a key figure and a tab that need attention, beside others that do not. */
+@ui("/conformance/tones")
+@title("Order")
+class Tones {
+  @kpi("Total") total = "1,240 €";
+  @kpi("Pending") pending = "992 €";
+  @tab("Lines", { key: "lines" }) product = "Desk";
+  @tab("Notes", { key: "remarks" }) note = "None";
+  @tab("History") last = "Created";
+
+  toneOf(name: string) {
+    return ({ pending: "danger", lines: "warning", Notes: "info", total: "none" } as Record<string, string>)[name];
+  }
+}
+
 class Shipment {
   @priority(1, true) code = "";
   @columnWidth("9rem") carrier = "";
@@ -1366,6 +1381,7 @@ class WelcomeBannerPage {
 class DashboardPage extends Dashboard {
   revenue = new MetricCard({ title: "Revenue", value: "1.2", unit: "M€", trend: MetricTrend.up, trendLabel: "+8%" });
   occupancy = new MetricCard({ title: "Occupancy", value: "87%" });
+  overdue = new MetricCard({ title: "Overdue", value: "12", trend: MetricTrend.down, lowerIsBetter: true });
   @panel("Notes", { subtitle: "Today" }) notes = new Text({ text: "All systems nominal" });
 }
 
@@ -1797,6 +1813,7 @@ const cases: Record<string, Function> = {
   "page-breadcrumbs": PageBreadcrumbs,
   "page-decorations": PageDecorationsPage,
   "page-decorations-supplied": SuppliedDecorationsPage,
+  tones: Tones,
   "tab-shortcuts": TabShortcuts,
   "tabs-in-sections": TabsInSections,
   "listing-column-options": ShipmentsListing,

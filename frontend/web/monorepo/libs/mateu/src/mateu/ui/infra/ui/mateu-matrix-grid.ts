@@ -89,15 +89,36 @@ export const toneOf = (cellTone?: string | null, columnTone?: string | null): st
     (cellTone && TONES.has(cellTone) ? cellTone : columnTone && TONES.has(columnTone) ? columnTone : '')
 
 const ICONS: Record<string, string> = {
-    star: '★', lock: '🔒', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ⓘ', flag: '⚑',
+    star: '★', lock: '🔒', unlock: '🔓', check: '✓', ok: '✓', warning: '⚠', alert: '⚠', info: 'ⓘ', flag: '⚑',
     close: '✕', cross: '✕', x: '✕', dot: '•', circle: '●', heart: '♥', bolt: '⚡', clock: '⏱',
 }
-/** A cell icon token as drawn: a glyph of the shared set, else the token itself. */
-export const iconGlyph = (token?: string | null): string => (token ? ICONS[token.toLowerCase()] ?? token : '')
+/** A cell icon token as drawn: a glyph of the shared set (`vaadin:lock` is `lock`), else the token itself. */
+export const iconGlyph = (token?: string | null): string =>
+    (token ? ICONS[token.toLowerCase().replace(/^vaadin:/, '')] ?? token : '')
 
 /** The accessible name of a data cell (the drawing contract). */
 export const cellName = (rowLabel: string, columnLabel: string, value: string, tooltip?: string | null, changed = false): string =>
     `${rowLabel}, ${columnLabel}: ${value}${tooltip ? `, ${tooltip}` : ''}${changed ? `, ${chromeText('matrixChanged')}` : ''}`
+
+/**
+ * The height of the scroller: the room left in the window under the grid's top, so a long matrix uses
+ * the page instead of a fixed box. A grid that starts too low to get a useful height that way (a
+ * second grid, one far down a form) takes a page-sized box to scroll to.
+ */
+export const scrollerHeight = (top: number, below: number, viewport: number, min = 320): number => {
+    const room = Math.floor(viewport - top - below)
+    return room >= min ? room : Math.max(min, Math.min(576, Math.floor(viewport - below - 96)))
+}
+
+/** A heading of several words keeps a readable width instead of one word per line. */
+const isLongHeading = (label: string): boolean => label.length > 12
+
+/** From this many columns on the grid is a calendar: it spans the page and its days are drawn tight. */
+const DENSE_COLUMNS = 13
+
+/** "M 17" over a calendar is drawn as M above 17: all the headings that way, or none. */
+export const stacksHeadings = (labels: string[]): boolean =>
+    labels.length >= DENSE_COLUMNS && labels.every((l) => l.length <= 12 && /^\S+ \S+$/.test(l))
 
 interface Editing { rowId: string, columnIndex: number, draft: string, invalid: boolean, typed: boolean }
 
@@ -123,15 +144,45 @@ export class MateuMatrixGrid extends LitElement {
     private visibleRows: MatrixRow[] = []
     private focusAfterRender = false
     private readonly stopDrag = () => this.endDrag()
+    private readonly fit = () => this.fitHeight()
+    private resizes: ResizeObserver | undefined
 
     connectedCallback() {
         super.connectedCallback()
         window.addEventListener('pointerup', this.stopDrag)
+        window.addEventListener('resize', this.fit)
+        if (typeof ResizeObserver !== 'undefined') {
+            this.resizes = new ResizeObserver(this.fit)
+            this.resizes.observe(this)
+        }
     }
 
     disconnectedCallback() {
         window.removeEventListener('pointerup', this.stopDrag)
+        window.removeEventListener('resize', this.fit)
+        this.resizes?.disconnect()
         super.disconnectedCallback()
+    }
+
+    /** Where the scroller starts on the page with everything scrolled to the top. */
+    private pageTop(scroller: Element): number {
+        let top = scroller.getBoundingClientRect().top + window.scrollY
+        let node: Node | null = this.assignedSlot ?? this.parentNode
+        while (node) {
+            if (node instanceof Element && node !== document.scrollingElement && node.scrollTop) top += node.scrollTop
+            node = node instanceof ShadowRoot ? node.host : (node instanceof Element ? node.assignedSlot : null) ?? node.parentNode
+        }
+        return top
+    }
+
+    private fitHeight() {
+        const scroller = this.renderRoot?.querySelector('.scroller') as HTMLElement | null
+        if (!scroller) return
+        const legend = this.renderRoot.querySelector('.legend') as HTMLElement | null
+        // the Selection bar keeps its place reserved, so picking cells never moves the grid
+        const below = 24 + (legend ? legend.offsetHeight + 8 : 0) + (this.selecting ? 48 : 0)
+        const next = `${scrollerHeight(this.pageTop(scroller), below, window.innerHeight)}px`
+        if (scroller.style.maxHeight !== next) scroller.style.maxHeight = next
     }
 
     willUpdate(changed: Map<string, unknown>) {
@@ -144,6 +195,8 @@ export class MateuMatrixGrid extends LitElement {
         }
         if (changed.has('grid')) { this.seenGrid = this.grid; this.editing = undefined }
         this.toggleAttribute('has-attributes', !!this.grid?.attributeColumns?.length)
+        this.toggleAttribute('selecting', this.selecting)
+        this.toggleAttribute('dense', (this.grid?.columns?.length ?? 0) >= DENSE_COLUMNS)
     }
 
     // ── state keys ───────────────────────────────────────────────────────────────────────────
@@ -368,6 +421,7 @@ export class MateuMatrixGrid extends LitElement {
     }
 
     updated(changed: Map<string, unknown>) {
+        this.fitHeight()
         const input = this.renderRoot.querySelector('td.editing input') as HTMLInputElement | null
         if (input) {
             if (this.shadowRoot?.activeElement !== input) input.focus()
@@ -431,7 +485,7 @@ export class MateuMatrixGrid extends LitElement {
         // with selection on, every cell is reachable (roving tab stop); without it, editable cells as before
         const tabindex = this.selecting ? (focused ? '0' : '-1') : (editable ? '0' : nothing)
         const classes = ['cell', tone, mark, editable ? 'editable' : '', past ? 'past' : '', cell.disabled ? 'disabled' : '',
-            selected ? 'selected' : '', changed ? 'changed' : ''].filter(Boolean).join(' ')
+            selected ? 'selected' : '', changed ? 'changed' : '', cell.icon && !value ? 'icon-only' : ''].filter(Boolean).join(' ')
         const icon = !cell.disabled && cell.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(cell.icon)}</span>` : nothing
         const content = cell.link && grid.cellActionId && !cell.disabled
             ? html`<button class="link" type="button" tabindex="${this.selecting ? '-1' : nothing}" aria-label="${name}"
@@ -490,6 +544,10 @@ export class MateuMatrixGrid extends LitElement {
         for (const row of this.visibleRows) columns.forEach((c, i) => { if (row.cells?.[i]?.disabled) disabled.add(cellKey(row.id, c.id)) })
         this.shape = { rows: this.visibleRows.map((r) => r.id), columns: columns.map((c) => c.id), disabled }
         const firstFocusable = this.visibleRows.length && columns.length ? { rowId: this.visibleRows[0].id, columnId: columns[0].id } : undefined
+        const stacked = stacksHeadings(columns.map((c) => c.label ?? c.id))
+        const heading = (label: string) => stacked
+            ? label.split(' ').map((word, i) => html`${i ? ' ' : nothing}<span class="stacked">${word}</span>`)
+            : label
         const addColumn = grid.addColumnActionId
             ? html`<th class="add-column" role="columnheader" rowspan="${groups.length ? 2 : nothing}"><button type="button" class="add"
                     aria-label="${grid.addColumnLabel ?? chromeText('matrixAddColumn')}" title="${grid.addColumnLabel ?? chromeText('matrixAddColumn')}"
@@ -516,7 +574,7 @@ export class MateuMatrixGrid extends LitElement {
                         <tr role="row">
                             ${groups.length ? nothing : html`<th class="corner" role="columnheader">${grid.rowHeaderLabel ?? ''}</th>`}
                             ${groups.length ? nothing : attributeColumns.map((a, i) => html`<th class="attr" role="columnheader" style="left: calc(12rem + ${i * 8}rem)">${a.label ?? a.id}</th>`)}
-                            ${columns.map((c) => html`<th class="col ${toneOf(null, c.tone)} ${c.past ? 'past' : ''}" role="columnheader" scope="col">${c.label ?? c.id}</th>`)}
+                            ${columns.map((c) => html`<th class="col ${toneOf(null, c.tone)} ${c.past ? 'past' : ''} ${isLongHeading(c.label ?? c.id) ? 'long' : ''}" role="columnheader" scope="col">${heading(c.label ?? c.id)}</th>`)}
                             ${groups.length ? nothing : addColumn}
                         </tr>
                     </thead>
@@ -546,30 +604,55 @@ export class MateuMatrixGrid extends LitElement {
 
     static styles = css`
         :host { display: block; max-width: 100%; }
-        .scroller { overflow: auto; max-height: 36rem; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); border-radius: var(--lumo-border-radius-m, 6px); }
+        /* --mateu-compact (1 in the compact density, app-wide or @Compact) tightens cells and rows */
+        :host { --_pad-block: calc(0.4rem - 0.25rem * var(--mateu-compact, 0)); --_pad-inline: calc(0.6rem - 0.3rem * var(--mateu-compact, 0));
+            --_col-min: calc(5.7rem - 3.45rem * var(--mateu-compact, 0));
+            --_info: light-dark(#d5e8f8, #1d3f5e); --_success: light-dark(#d3edda, #1c4a2b); /* design-token-ok: fills whose contrast is tested in both themes */
+            --_warning: light-dark(#f7d98b, #6b4a00); --_danger: light-dark(#c62f2b, #cc3a35); --_on-danger: #fff; } /* design-token-ok: as above */
+        .scroller { overflow: auto; box-sizing: border-box; width: fit-content; max-width: 100%; max-height: 36rem; border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); border-radius: var(--lumo-border-radius-m, 6px); }
+        /* a calendar: its days share the page, down to what their figures need; compact rows are 24px high */
+        :host([dense]) { --_col-min: calc(2.25rem - 0.25rem * var(--mateu-compact, 0)); --_pad-inline: calc(0.4rem - 0.1rem * var(--mateu-compact, 0)); }
+        :host([dense]) .scroller, :host([dense]) table { width: 100%; }
         table { border-collapse: separate; border-spacing: 0; font-size: var(--lumo-font-size-s, 0.875rem); color: var(--lumo-body-text-color, #1a1a1a); }
-        th, td { padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); white-space: nowrap; background-color: var(--lumo-base-color, #fff); }
-        thead th { position: sticky; top: 0; z-index: 2; font-weight: 600; text-align: end; }
-        thead tr:nth-child(2) th { top: 2rem; }
+        th, td { padding: var(--_pad-block) var(--_pad-inline); border-bottom: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.1)); white-space: nowrap; background-color: var(--lumo-base-color, #fff); }
+        td, th.rowhead { line-height: calc(1.55em - 0.2em * var(--mateu-compact, 0)); }
+        /* the whole head sticks: its two rows keep their own heights whatever the density or wrapping */
+        thead { position: sticky; top: 0; z-index: 3; }
+        thead th { font-weight: 600; text-align: end; }
         thead th.group { text-align: start; }
-        th.corner, th.rowhead { position: sticky; left: 0; z-index: 1; text-align: start; min-width: 12rem; }
-        :host([has-attributes]) th.corner, :host([has-attributes]) th.rowhead { width: 12rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+        /* a heading may break at its spaces, so a day column is as wide as its figures */
+        thead th.col { white-space: normal; vertical-align: bottom; line-height: 1.2; }
+        thead th.col .stacked { display: block; }
+        thead th.col.long { min-width: 6rem; }
+        th.corner, th.rowhead { position: sticky; left: 0; z-index: 1; text-align: start; min-width: 8rem; }
+        :host([has-attributes]) th.corner, :host([has-attributes]) th.rowhead { width: 12rem; min-width: 12rem; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
         th.corner { z-index: 3; }
         th.attr, td.attr { position: sticky; z-index: 1; width: 8rem; min-width: 8rem; max-width: 8rem; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; text-align: start; }
         thead th.attr { z-index: 3; }
         th.rowhead.indented { font-weight: 500; }
         .section-header { margin-inline-start: 0.75rem; font-weight: 400; color: var(--lumo-secondary-text-color, #555); }
-        td.cell { text-align: end; min-width: 4.5rem; }
+        td.cell, th.col { min-width: var(--_col-min); box-sizing: border-box; }
+        td.cell { text-align: end; }
+        :host([selecting]) .scroller { user-select: none; -webkit-user-select: none; }
+        :host([selecting]) td.editing input { user-select: text; -webkit-user-select: text; }
         tr.emphasis td, tr.emphasis th { font-weight: 700; }
         tr.section th, tr.section td { background-color: var(--lumo-contrast-5pct, #f5f5f5); }
         tr.child th, tr.child td { background-image: linear-gradient(var(--lumo-contrast-5pct, rgba(0,0,0,.04)), var(--lumo-contrast-5pct, rgba(0,0,0,.04))); }
-        .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 24px; }
+        .toggle { font: inherit; font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 24px;
+            /* a 24px target inside a row that is no taller than the others */
+            margin-block: calc(-1 * var(--_pad-block)); }
         .row-toggle { font-weight: inherit; }
         .chevron { width: 1em; }
         .link { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--lumo-primary-text-color, #0b6bcb); text-decoration: underline; }
         .icon { margin-inline-end: 0.25rem; }
+        td.icon-only { text-align: center; }
+        td.icon-only .icon { margin-inline-end: 0; }
         td.editable { cursor: text; box-shadow: inset 0 -2px 0 var(--lumo-contrast-20pct, rgba(0,0,0,.2)); }
-        td.editing input { width: 4.5rem; font: inherit; text-align: end; }
+        /* the editor takes the cell's width: opening it never moves the columns */
+        td.editing { padding: 0; }
+        td.editing input { width: 100%; min-width: 0; box-sizing: border-box; padding: var(--_pad-block) 0.15rem; border: 0; margin: 0; background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a);
+            font: inherit; text-align: end; appearance: textfield; -moz-appearance: textfield; }
+        td.editing input::-webkit-inner-spin-button, td.editing input::-webkit-outer-spin-button { appearance: none; margin: 0; }
         td.editing input[aria-invalid="true"] { outline: 2px solid var(--lumo-error-color, #c62828); }
         td.past, th.past { color: var(--lumo-secondary-text-color, rgba(0,0,0,.69)); background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
         td.disabled { background-color: var(--lumo-contrast-10pct, rgba(0,0,0,.08)); }
@@ -578,10 +661,14 @@ export class MateuMatrixGrid extends LitElement {
         td.selected { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px;
             background-image: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.12)), var(--lumo-primary-color-10pct, rgba(11,107,203,.12))); }
         button:focus-visible, td.cell:focus-visible { outline: 2px solid var(--lumo-primary-color, #0b6bcb); outline-offset: -2px; }
-        .info { background-color: rgba(0, 110, 200, 0.08); }
-        .success { background-color: rgba(30, 140, 60, 0.10); }
-        .warning { background-color: rgba(220, 140, 0, 0.16); }
-        .danger { background-color: rgba(200, 40, 30, 0.10); color: var(--lumo-error-text-color, #b3261e); }
+        .info { background-color: var(--_info); }
+        .success { background-color: var(--_success); }
+        .warning { background-color: var(--_warning); }
+        /* the strongest state (closed, below zero): 3:1 against an open cell in light and in dark */
+        .danger { background-color: var(--_danger); color: var(--_on-danger); }
+        .danger .link { color: inherit; }
+        .danger.changed::after { color: inherit; }
+        td.danger.selected { outline-color: var(--_on-danger); box-shadow: 0 0 0 1px var(--lumo-primary-color, #0b6bcb); }
         .neutral { background-color: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); }
         /* the MARK: an inset ring over the fill, both visible at once */
         .mark-info { box-shadow: inset 0 0 0 2px var(--lumo-primary-color, rgb(0, 110, 200)); }
@@ -591,8 +678,10 @@ export class MateuMatrixGrid extends LitElement {
         .mark-neutral { box-shadow: inset 0 0 0 2px var(--lumo-contrast-50pct, rgba(0,0,0,.5)); }
         .filter { margin-block-end: 0.5rem; }
         .row-filter { font: inherit; padding: 0.3rem 0.5rem; min-width: 14rem; border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); border-radius: var(--lumo-border-radius-s, 4px); background: var(--lumo-base-color, #fff); color: inherit; }
-        .selection-bar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
-            border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-primary-color-10pct, rgba(11,107,203,.1)); }
+        /* always in view: it sticks to the bottom of the window while any of the grid is on screen */
+        .selection-bar { position: sticky; bottom: 0; z-index: 4; box-sizing: border-box; min-height: 2.5rem; margin-block-start: 0.5rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-block-end: 0.5rem; padding: 0.35rem 0.6rem;
+            border-radius: var(--lumo-border-radius-m, 6px); 
+            background: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.1)), var(--lumo-primary-color-10pct, rgba(11,107,203,.1))), var(--lumo-base-color, #fff); }
         .selection-bar .count { font-weight: 600; margin-inline-end: 0.5rem; }
         .selection-bar button, .add { font: inherit; cursor: pointer; padding: 0.2rem 0.6rem; border-radius: var(--lumo-border-radius-s, 4px);
             border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }

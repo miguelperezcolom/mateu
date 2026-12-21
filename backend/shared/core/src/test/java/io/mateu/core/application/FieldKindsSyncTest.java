@@ -656,12 +656,11 @@ class FieldKindsSyncTest {
     assertThat(columns)
         .extracting(GridColumnDto::id)
         .containsExactly("concept", "qty", "done", "_select");
-    // Columns only distinguish bool/status/action/component; numeric columns travel as string
-    // (ColumnTypeMapper.getDataTypeForColumn), unlike form fields.
+    // like a listing's (ColumnTypeMapper.getDataTypeForListingColumn): numbers align to the end
     assertThat(columns)
         .filteredOn(c -> "qty".equals(c.id()))
         .extracting(GridColumnDto::dataType)
-        .containsExactly("string");
+        .containsExactly("integer");
     assertThat(columns)
         .filteredOn(c -> "done".equals(c.id()))
         .extracting(GridColumnDto::dataType)

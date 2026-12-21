@@ -113,6 +113,17 @@ class BreadcrumbsSupplier:
         raise NotImplementedError
 
 
+class ToneSupplier:
+    """Implemented by a page to give a tone to its key figures (``kpi``) and its tabs, so what needs
+    attention stands out. A tab in ``warning`` or ``danger`` shows a warning sign beside its count,
+    or on its own. The Python analogue of Java's ``ToneSupplier``."""
+
+    def tone_of(self, name: str) -> str | None:
+        """The tone — ``info``, ``success``, ``warning`` or ``danger`` — of a key figure (the name of
+        its field or method) or of a tab (asked by its key, then by its label); ``None`` for none."""
+        raise NotImplementedError
+
+
 class OverlineSupplier:
     """Implemented by a page to supply its overline (the line above the title) per request; wins
     over ``@overline``. The Python analogue of Java's ``OverlineSupplier``."""

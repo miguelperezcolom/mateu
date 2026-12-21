@@ -1517,6 +1517,7 @@ Mateu.Uidl.ITextTranslator abstract method System.Collections.Generic.IReadOnlyD
 Mateu.Uidl.ITitlePlaceholderSupplier abstract method System.String TitlePlaceholder()
 Mateu.Uidl.ITitleSupplier abstract method System.String Title()
 Mateu.Uidl.ITodoList abstract method System.Object OpenTodoItem(System.String)
+Mateu.Uidl.IToneSupplier abstract method Mateu.Uidl.StatusType? ToneOf(System.String)
 Mateu.Uidl.IToolbarSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Button> Toolbar()
 Mateu.Uidl.ITotpSecrets abstract method System.String SecretFor(Mateu.Uidl.Identity)
 Mateu.Uidl.ITranslationsSupplier abstract method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Translations> Translations()
@@ -2027,6 +2028,7 @@ Mateu.Uidl.Meter property System.String Label { get;init; }
 Mateu.Uidl.Meter property System.String Unit { get;init; }
 Mateu.Uidl.MetricCard ctor()
 Mateu.Uidl.MetricCard property Mateu.Uidl.MetricTrend? Trend { get;init; }
+Mateu.Uidl.MetricCard property System.Boolean LowerIsBetter { get;init; }
 Mateu.Uidl.MetricCard property System.String ActionId { get;init; }
 Mateu.Uidl.MetricCard property System.String Description { get;init; }
 Mateu.Uidl.MetricCard property System.String Icon { get;init; }
@@ -2866,6 +2868,7 @@ Mateu.Uidl.TabPanel property System.Boolean Lazy { get;init; }
 Mateu.Uidl.TabPanel property System.String Badge { get;init; }
 Mateu.Uidl.TabPanel property System.String Label { get;init; }
 Mateu.Uidl.TabPanel property System.String Shortcut { get;init; }
+Mateu.Uidl.TabPanel property System.String Tone { get;init; }
 Mateu.Uidl.TaskProgress ctor()
 Mateu.Uidl.TaskProgress property System.Int32 Done { get;init; }
 Mateu.Uidl.TaskProgress property System.Int32 Total { get;init; }

@@ -1201,7 +1201,7 @@
                           <div class="mateu-rows-in-place-head" role="row">
                             <oj-bind-for-each data="[[ $current.data.headers ]]">
                               <template>
-                                <span class="mateu-rows-in-place-th oj-typography-body-sm oj-typography-bold" role="columnheader" :style="[[ $current.data.style ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
+                                <span class="mateu-rows-in-place-th oj-typography-body-sm oj-typography-bold" :class="[[ $current.data.cls ]]" role="columnheader" :style="[[ $current.data.style ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
                               </template>
                             </oj-bind-for-each>
                             <span class="mateu-rows-in-place-th" role="columnheader"></span>
@@ -1215,7 +1215,7 @@
                                 <span class="mateu-rows-in-place-number oj-typography-bold oj-text-color-secondary"><oj-bind-text value="[[ $current.data.number ]]"></oj-bind-text></span>
                                 <oj-bind-for-each data="[[ $current.data.cells ]]">
                                   <template>
-                                    <div class="mateu-rows-in-place-cell" role="cell" :data-col="[[ $current.data.column ]]">
+                                    <div class="mateu-rows-in-place-cell" :class="[[ $current.data.cls ]]" role="cell" :data-col="[[ $current.data.column ]]">
                                       <span class="mateu-rows-in-place-label oj-typography-body-xs oj-typography-bold"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span>
                                       <oj-bind-if test="[[ $current.data.isInRowText ]]">
                                         <oj-input-text class="oj-form-control-full-width" label-edge="none" label-hint="[[ $current.data.label ]]"
@@ -1223,7 +1223,8 @@
                                           :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-input-text>
                                       </oj-bind-if>
                                       <oj-bind-if test="[[ $current.data.isInRowNumber ]]">
-                                        <oj-input-number class="oj-form-control-full-width" label-edge="none" label-hint="[[ $current.data.label ]]"
+                                        <oj-input-number class="oj-form-control-full-width oj-form-control-text-align-end" label-edge="none" label-hint="[[ $current.data.label ]]"
+                                          converter="[[ $current.data.converter ]]"
                                           value="[[ $current.data.value ]]" messages-custom="[[ $current.data.messagesCustom ]]"
                                           :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-input-number>
                                       </oj-bind-if>
@@ -1243,7 +1244,7 @@
                                           :data-field-id="[[ $current.data.fieldId ]]" on-value-changed="[[ $listeners.mateuFieldChanged ]]"></oj-select-one>
                                       </oj-bind-if>
                                       <oj-bind-if test="[[ $current.data.isInRowValue ]]">
-                                        <span class="oj-typography-body-md"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></span>
+                                        <span class="mateu-rows-in-place-value oj-typography-body-md"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></span>
                                       </oj-bind-if>
                                     </div>
                                   </template>

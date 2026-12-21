@@ -134,7 +134,8 @@ public record MetricCardMetadataDto(
     string? Icon,
     string? Description,
     string? ActionId,
-    string? Timeframe = null) : ComponentMetadataDto;
+    string? Timeframe = null,
+    bool? LowerIsBetter = null) : ComponentMetadataDto;
 
 /// <summary>Horizontal band of metric cards. The MetricCards travel as component children.</summary>
 public record ScoreboardMetadataDto : ComponentMetadataDto;

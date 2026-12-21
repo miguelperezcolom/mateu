@@ -217,17 +217,21 @@ public class ListRouteResolver implements CrudOrchestratorRouteResolver {
                     // @RowRoute: a row opens a route (a record master), not the crud's own view
                     .rowRoute(rowRouteOf(orchestrator))
                     .filters(
-                        getFilters(
-                            orchestrator.filtersClass(),
-                            this,
-                            "base_url",
-                            httpRequest.runActionRq().route(),
-                            httpRequest.runActionRq().consumedRoute(),
-                            httpRequest.runActionRq().initiatorComponentId(),
-                            httpRequest,
-                            // crud semantics: temporals/annotated numerics as ranges, enums as
-                            // multi-selects — their values travel as criteria, not in the example
-                            true))
+                        // a crud of NoFilters offers none: it used to offer every field of its rows
+                        orchestrator.declaresNoFilters()
+                            ? List.of()
+                            : getFilters(
+                                orchestrator.filtersClass(),
+                                this,
+                                "base_url",
+                                httpRequest.runActionRq().route(),
+                                httpRequest.runActionRq().consumedRoute(),
+                                httpRequest.runActionRq().initiatorComponentId(),
+                                httpRequest,
+                                // crud semantics: temporals/annotated numerics as ranges, enums as
+                                // multi-selects — their values travel as criteria, not in the
+                                // example
+                                true))
                     .style(
                         io.mateu.core.domain.out.componentmapper.PageListingBuilder
                             .LISTING_BOX_STYLE)

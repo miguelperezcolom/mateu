@@ -3,9 +3,9 @@ package io.mateu.uidl.data;
 import io.mateu.uidl.fluent.Component;
 
 /**
- * A reference to a named business component in the {@link ComponentCatalog} (coherence-plan #13):
- * drop {@code new ComponentRef("AgencySelector")} anywhere a component goes and it stands for that
- * catalogue entry's bound composition.
+ * A reference to a named business component in the {@link ComponentCatalog}: drop {@code new
+ * ComponentRef("AgencySelector")} anywhere a component goes and it stands for that catalogue
+ * entry's bound composition.
  *
  * <p>A dedicated reference type rather than a {@code ref} field on every component — the same shape
  * {@code RestDataSource.ref} uses for sources: the reference is a thing, not an attribute smeared

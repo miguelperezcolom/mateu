@@ -228,6 +228,8 @@ class Kpi(Wire):
     text: str
     icon: str | None = None
     color: str | None = None
+    #: info, success, warning or danger; None for none (Java's KPIDto.tone).
+    tone: str | None = None
 
 
 class Fab(Wire):

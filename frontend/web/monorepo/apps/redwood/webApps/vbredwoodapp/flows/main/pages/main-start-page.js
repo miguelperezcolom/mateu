@@ -19,6 +19,11 @@ define(['resources/js/mateu-bridge'], (bridge) => {
       return bridge.quickFilterValueOf(filterValues, input);
     }
 
+    /** The listing's columns at the width its table has (columnFit.mjs). */
+    listingColumns(listing, width) {
+      return bridge.listingColumnsAt(listing, width);
+    }
+
     /** What the listing says when it has no rows: an empty store, or a search with no hits. */
     emptyState(listing, filterValues, searchText) {
       return bridge.listingEmptyStateOf(listing, filterValues, searchText);

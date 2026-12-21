@@ -91,6 +91,7 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
 import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
+import { declaredPageSizeOf } from "@infra/ui/embeddedIsland.ts";
 import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
@@ -1211,7 +1212,8 @@ export class MateuComponent extends ComponentElement {
             if (!searchState && !this.state.size) {
                 // the page the route asked for (?page=N travels in the state) is kept: resetting it
                 // here made a deep link to page 2 answer page 1
-                this.state = { ...this.state, size: 10, page: this.state.page ?? 0, sort: [] }
+                // the size its listing declares: a list embedded in a record asked for ten whatever it said
+                this.state = { ...this.state, size: declaredPageSizeOf(this.component) ?? 10, page: this.state.page ?? 0, sort: [] }
             }
         }
 

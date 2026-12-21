@@ -187,6 +187,7 @@ from .suppliers import (  # noqa: F401
     HeaderSupplier,
     OverlineSupplier,
     TitlePlaceholderSupplier,
+    ToneSupplier,
     VisibilitySupplier,
     ReadOnlySupplier,
     RequiredSupplier,
@@ -582,7 +583,7 @@ __all__ = [
     "Announce", "CrudDisplay", "DockedPanel", "Draftable", "GeneralOverviewDisplay", "HeroTone",
     "RecordSwitcher", "RecordSwitcherSupplier", "SwitcherType", "Toggle", "WizardDisplay",
     # API freeze (3.0-alpha.410): names that were importable but missing from __all__
-    "app_context", "edit_in_drawer", "record_page", "TabLoad", "overline", "title_placeholder", "no_breadcrumbs", "breadcrumbs", "BreadcrumbsSupplier", "auto_page", "action_options",
+    "app_context", "edit_in_drawer", "record_page", "TabLoad", "overline", "title_placeholder", "no_breadcrumbs", "breadcrumbs", "BreadcrumbsSupplier", "ToneSupplier", "auto_page", "action_options",
     "PrimaryColumn", "Aside", "LinkTo", "NavLink", "CollectionDetail", "GeneralOverview",
     "GlobalSearchResult", "GlobalSearchSupplier", "LinkSupplier",
     # a crud record's own detail-page content (Java's DetailContentSupplier)

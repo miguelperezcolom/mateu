@@ -325,6 +325,20 @@ describe('mateu-filter-bar (smart search)', () => {
         bar.remove()
     })
 
+    it('draws no search box in a record\'s list for what the record itself fixes', async () => {
+        const filters = [{ fieldId: 'orderId', label: 'Order', dataType: 'string', readOnly: true }]
+        const alone = await mount({ orderId: '7' }, { searchable: false, filters })
+        expect($(alone, '.chip-scope')).not.toBeNull()
+        const host = document.createElement('div') as HTMLElement & { component?: unknown }
+        host.component = { route: '/_subresource/Order/lines?_embeddedMediator=1' }
+        document.body.appendChild(host)
+        host.appendChild(alone)
+        alone.requestUpdate()
+        await alone.updateComplete
+        expect($(alone, '.smart-search')).toBeNull()
+        host.remove()
+    })
+
     it('still draws the bar when only the free text is off but there are filters', async () => {
         const bar = await mount({}, { searchable: false })
         expect($(bar, '.smart-search')).not.toBeNull()

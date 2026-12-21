@@ -30,6 +30,7 @@ export const renderCrudTable = (container: MateuTableCrud, component: ClientSide
                  .state="${state}"
                  .appState="${appState}"
                  .appData="${appData}"
+                 .growsWithRows="${container.growsWithRows?.() ?? false}"
                  .emptyStateMessage="${listingEmptyMessage(container.data, state, container.id, component?.id)}"
                  .clearConditions="${container.clearConditions}"
                  @sort-direction-changed="${container.directionChanged}"

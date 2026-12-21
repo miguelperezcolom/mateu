@@ -24,18 +24,19 @@ export function registerLateStyles(register) {
 // Mateu @Section cards render borderless (like a plain div) in the Vaadin renderer, whatever the
 // theme. Every section card carries the `mateu-section` marker class (SectionFormRenderer); we keep
 // the <vaadin-card> element intact — the @Toc index, scrollspy and sticky logic still enumerate
-// `vaadin-card.mateu-section` in the DOM — and only strip the card chrome through the card's own
-// custom properties. This is injected into every vaadin-card's shadow DOM (the cards live inside
+// `vaadin-card.mateu-section` in the DOM — and only strip the card chrome. With plain properties, not
+// the card's custom ones (--vaadin-card-padding…): those are INHERITED, and took the padding away
+// from the cards inside the section too (a nested form's fields touched its border). This is injected into every vaadin-card's shadow DOM (the cards live inside
 // mateu-component's shadow root, which no document stylesheet reaches), scoped to section cards.
 export const registerSectionCardStyles = (registerStyles, css) =>
   registerStyles(
       'vaadin-card',
       css`
         :host(.mateu-section) {
-          --vaadin-card-border-width: 0 !important;
-          --vaadin-card-background: transparent !important;
-          --vaadin-card-shadow: none !important;
-          --vaadin-card-padding: 0 !important;
+          border-width: 0 !important;
+          background: transparent !important;
+          box-shadow: none !important;
+          padding: 0 !important;
         }
       `,
   );

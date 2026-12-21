@@ -1964,7 +1964,7 @@
          The card's click is the row's (mateuRowClicked by data-row-key: view / @RowRoute /
          @Details, like a table row); a row action button or the selection checkbox keeps its own
          click (rowActionIsRows). The table is not even stamped in this layout. -->
-    <oj-bind-if test="[[ $application.variables.mateuListing.showCards ]]">
+    <oj-bind-if test="[[ $application.variables.mateuListing.showCards || ($application.variables.mateuListing.phoneItems && $application.variables.mateuNarrow) ]]">
       <oj-bind-if test="[[ !$application.variables.mateuListing.cards.length ]]">
         <oj-sp-empty-state
           primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
@@ -1972,7 +1972,7 @@
           primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
           on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
       </oj-bind-if>
-      <div id="mateuCardGrid" class="mateu-card-grid" role="list">
+      <div id="mateuCardGrid" :class="[[ $application.variables.mateuListing.cardLayout ? 'mateu-card-grid' : 'mateu-card-grid mateu-list-items' ]]" role="list">
         <oj-bind-for-each data="[[ $application.variables.mateuListing.cards ]]">
           <template data-oj-as="card">
             <div class="mateu-card-grid-item" role="listitem">
@@ -1983,14 +1983,6 @@
                 </oj-bind-if>
                 <div class="mateu-listing-card-body">
                   <div class="mateu-listing-card-head">
-                    <oj-bind-if test="[[ $application.variables.mateuListing.rowsSelectionEnabled ]]">
-                      <oj-checkboxset class="mateu-listing-card-select" label-edge="none"
-                        label-hint="[[ card.data.title ]]" value="[[ [] ]]"
-                        :data-row-key="[[ card.data.key ]]"
-                        on-value-changed="[[ $listeners.mateuCardSelected ]]">
-                        <oj-option value="selected"></oj-option>
-                      </oj-checkboxset>
-                    </oj-bind-if>
                     <h3 class="oj-typography-subheading-xs mateu-listing-card-title"><oj-bind-text value="[[ card.data.title ]]"></oj-bind-text></h3>
                     <oj-bind-if test="[[ card.data.hasBadges ]]">
                       <span class="mateu-listing-card-badges">
@@ -2023,21 +2015,46 @@
                       </template>
                     </oj-bind-for-each>
                   </dl>
-                  <oj-bind-if test="[[ card.data.hasActions ]]">
-                    <div class="mateu-listing-card-actions">
-                      <oj-bind-for-each data="[[ card.data.actions ]]">
-                        <template>
-                          <oj-button chroming="outlined" class="oj-button-sm"
-                            :data-method="[[ $current.data.methodNameInCrud ]]"
-                            :data-row-id="[[ card.data.rowId ]]"
-                            :data-row-key="[[ card.data.key ]]"
-                            on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
-                        </template>
-                      </oj-bind-for-each>
-                    </div>
-                  </oj-bind-if>
                 </div>
               </oj-action-card>
+              <!-- the card is ONE button: its own controls stand around it, never in it (a
+                   control inside a button is out of reach for a screen reader) -->
+              <oj-bind-if test="[[ $application.variables.mateuListing.rowsSelectionEnabled ]]">
+                <oj-checkboxset class="mateu-listing-card-select" label-edge="none"
+                  label-hint="[[ card.data.title ]]" value="[[ [] ]]"
+                  :data-row-key="[[ card.data.key ]]"
+                  on-value-changed="[[ $listeners.mateuCardSelected ]]">
+                  <oj-option value="selected"><span class="oj-helper-hidden-accessible"><oj-bind-text value="[[ card.data.title ]]"></oj-bind-text></span></oj-option>
+                </oj-checkboxset>
+              </oj-bind-if>
+              <oj-bind-for-each data="[[ card.data.menus ]]">
+                <template data-oj-as="menu">
+                  <oj-menu-button chroming="borderless" display="icons" class="oj-button-sm mateu-row-menu mateu-listing-card-menu"
+                    :data-row-key="[[ card.data.key ]]" :data-column="[[ menu.data.column ]]">
+                    <span slot="startIcon" class="oj-ux-ico-overflow-v"></span><oj-bind-text value="[[ menu.data.label ]]"></oj-bind-text>
+                    <oj-menu slot="menu" :data-row-key="[[ card.data.key ]]" :data-column="[[ menu.data.column ]]" on-oj-menu-action="[[ $listeners.rowActionMenuChosen ]]">
+                      <!-- @action-menu-items menu.data.items -->
+                    </oj-menu>
+                  </oj-menu-button>
+                </template>
+              </oj-bind-for-each>
+              <oj-bind-if test="[[ card.data.hasActions ]]">
+                <div class="mateu-listing-card-actions">
+                  <oj-bind-for-each data="[[ card.data.actions ]]">
+                    <template>
+                      <oj-button chroming="borderless" class="oj-button-sm"
+                        disabled="[[ !!$current.data.disabled ]]"
+                        :data-mateu-hover="[[ $current.data.reason ]]"
+                        :aria-description="[[ $current.data.reason ]]"
+                        :data-confirm="[[ $current.data.confirm ]]"
+                        :data-method="[[ $current.data.methodNameInCrud ]]"
+                        :data-row-id="[[ card.data.rowId ]]"
+                        :data-row-key="[[ card.data.key ]]"
+                        on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                    </template>
+                  </oj-bind-for-each>
+                </div>
+              </oj-bind-if>
             </div>
           </template>
         </oj-bind-for-each>
@@ -2048,13 +2065,13 @@
     <oj-bind-if test="[[ !!$application.variables.mateuListing.bulkBar ]]">
       <!-- @bulk-bar $application.variables.mateuListing.bulkBar hostBlockAction hostMenuAction -->
     </oj-bind-if>
-    <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout ]]">
+    <oj-bind-if test="[[ !$application.variables.mateuListing.cardLayout && !($application.variables.mateuListing.phoneItems && $application.variables.mateuNarrow) ]]">
     <oj-table id="mateuTable" :class="[[ $application.variables.mateuListing.tableClass || 'oj-sm-12' ]]"
       display="[[ $application.variables.mateuListing.display ]]"
       :data-base-display="[[ $application.variables.mateuListing.baseDisplay || 'list' ]]"
       layout="[[ $application.variables.mateuListing.tableLayout || 'contents' ]]"
       data="[[ $functions.serverSorted($variables.listingADP) ]]"
-      columns="[[ $application.variables.mateuListing.columns ]]"
+      columns="[[ $functions.listingColumns($application.variables.mateuListing, $application.variables.mateuTableWidth) ]]"
       selection-mode="[[ $application.variables.mateuListing.selectionMode ]]"
       dnd.drag.rows.data-types="[[ $application.variables.mateuListing.dragTypes || [] ]]"
       :data-drag-type="[[ $application.variables.mateuListing.dragType || '' ]]"
@@ -2062,11 +2079,15 @@
       on-oj-sort="[[ $listeners.mateuListingSort ]]"
       on-oj-row-action="[[ $listeners.mateuRowAction ]]">
       <template slot="noData">
-        <oj-sp-empty-state
-          primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
-          secondary-text=""
-          primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
-          on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
+        <!-- inside a Spectra page template the table draws this slot once before it is attached, with
+             no page behind its context: without the guard its bindings threw -->
+        <oj-bind-if test="[[ !!($data && $data.$functions) ]]">
+          <oj-sp-empty-state
+            primary-text="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).text ]]"
+            secondary-text=""
+            primary-action="[[ $functions.emptyState($application.variables.mateuListing, $application.variables.mateuFilterValues, $application.variables.mateuLastSearchText).action ]]"
+            on-sp-primary-action="[[ $listeners.quickFiltersCleared ]]"></oj-sp-empty-state>
+        </oj-bind-if>
       </template>
       <!-- Inline editing (@InlineEditing): cells with an ALWAYS visible editor; the per-cell
            commit fires update-row with parameters._editedRow (captured contract:
@@ -2121,6 +2142,9 @@
               <span class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.caption ]]"></oj-bind-text></span>
             </oj-bind-if>
           </span>
+          <oj-bind-if test="[[ !!($current.data && $current.data.badge) ]]">
+            <span :class="[[ $current.data.badge.badgeClass ]]"><oj-bind-text value="[[ $current.data.badge.message ]]"></oj-bind-text></span>
+          </oj-bind-if>
         </span>
       </template>
       <!-- abbreviated UUID: the cell brings {text: "…-<last block>", full: the UUID}, precomputed
@@ -2166,10 +2190,10 @@
       <!-- per-row ACTIONS (ColumnActionGroup): the cell value brings actions[];
            the "cell" alias keeps the row's context inside the for-each -->
       <template slot="cellRowActions" data-oj-as="cell">
-        <!-- a flat list: one button each, disabled with its reason (listing.mjs rowActionsCellOf) -->
+        <!-- one action: a borderless button, disabled with its reason (listing.mjs rowActionsCellOf) -->
         <oj-bind-for-each data="[[ (cell.data && cell.data.actions) || [] ]]">
           <template>
-            <oj-button chroming="outlined" class="oj-button-sm oj-sm-margin-1x-end"
+            <oj-button chroming="borderless" class="oj-button-sm oj-sm-margin-1x-end"
               disabled="[[ !!$current.data.disabled ]]"
               :data-mateu-hover="[[ $current.data.reason ]]"
               :aria-description="[[ $current.data.reason ]]"
@@ -2180,9 +2204,9 @@
               on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
           </template>
         </oj-bind-for-each>
-        <!-- an action TREE (submenus, sections, separators): the row's ⋮, a JET menu button -->
+        <!-- two or more (or a tree: submenus, sections, separators): the row's ⋮, a JET menu button -->
         <oj-bind-if test="[[ !!(cell.data && cell.data.asMenu) ]]">
-          <oj-menu-button chroming="borderless" display="icons" class="oj-button-sm"
+          <oj-menu-button chroming="borderless" display="icons" class="oj-button-sm mateu-row-menu"
             :data-row-id="[[ cell.row.id ]]" :data-row-key="[[ cell.key ]]" :data-column="[[ cell.columnKey ]]">
             <span slot="startIcon" class="oj-ux-ico-overflow-v"></span><oj-bind-text value="[[ cell.data.moreLabel ]]"></oj-bind-text>
             <oj-menu slot="menu" :data-row-key="[[ cell.key ]]" :data-column="[[ cell.columnKey ]]" on-oj-menu-action="[[ $listeners.rowActionMenuChosen ]]">

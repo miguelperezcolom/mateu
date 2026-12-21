@@ -543,14 +543,13 @@ define([
       }
       $application.variables.mateuBannerKeys = banners.map((banner) => banner.id);
       // 1.6: pageWidth anatomy of the host context
-      // with a persistent navigator on the left, the format becomes edge-to-edge
-      // automatically: centering a fixed one in the remaining area looks odd (the drawer already
-      // takes the side); the content gutter is set by the branches (12x/6x)
+      // the docked navigator (HAMBURGER_MENU, RAIL) does not change the page's width: a fixed page is
+      // centred in the room it leaves (overviews.mjs pageStyleOf)
       const drawerNav = vars.mateuMenuDrawerMode;
       // with the iop template active the FORMAT is set by the template (neither fixed nor fullWidth:
       // its zones sit directly on the page background) → full-bleed wrapper; the shell adapts
       // its chrome (e.g. the chat FAB) to the page format
-      const pw = bridge.pageWidthOf({ host, drawerNav, iopOn });
+      const pw = bridge.pageWidthOf({ host });
       // full-bleed Redwood header: each content branch recovers the gutter
       const bleedingHeader = !!(welcome || overviewProjection || wizardProjection || listingSummary
         || vars.mateuPageHeader);
@@ -579,7 +578,7 @@ define([
       // BAND and the content card OVERLAPS it (-40px); the overlap does not apply with the iop
       // template (its inner stickies compute against the flow)
       assign(bridge.pageLayoutOf({
-        host, drawerNav, iopOn, bleedingHeader,
+        host, drawerNav, iopOn, ownsCard: !!(iopOn || gopOn || overviewProjection || archetypes.cd || archetypes.todo), bleedingHeader,
         band: (pageHeader.showBand && !iopOn) || pageHeader.showListBand,
       }).vars);
       // 1.5: the URL reflects the route — path (/route) when served by the Mateu backend, hash

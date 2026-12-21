@@ -40,6 +40,7 @@ import {
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
+import { iconsWire, listingDataType, toneRulesWire } from "../crud.js";
 import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
 import { rowValidations } from "../validation.js";
@@ -79,6 +80,12 @@ interface FormSection {
 }
 
 export const NESTED_ACTION_PREFIX = "nested-form-action-";
+
+/** The tone the page gives to a key figure or a tab (`ToneSupplier`); undefined for none. */
+const toneOf = (page: object | null | undefined, name: string): string | undefined => {
+  const tone = page ? supplier<(name: string) => string | null | undefined>(page, "toneOf")?.(name) : undefined;
+  return tone && tone !== "none" ? tone : undefined;
+};
 
 /** A multilingual value on the wire: language → text (kept whole in the state). */
 export class MultilingualTexts {}
@@ -706,19 +713,25 @@ export class Mapper {
       const editable = inline && !c.has("readOnly");
       const supplied = editable ? this.fieldOptions(c, instance).filter(() => c.type.kind !== "enum") : [];
       const primary = c.marker<{ caption?: string; leading?: string }>("primaryColumn");
+      const dataType = listingDataType(c.type);
       columns.push(
         client(
           meta("GridColumn", {
             id: c.name,
             label: c.marker<string>("label") ?? humanize(c.name),
-            dataType: c.type.kind === "bool" ? "bool" : "string",
+            // a list of rows inside a record reads like any listing: numbers to the end, dates in the
+            // UI's locale, icons, tones and totals (Java's GridColumnBuilder)
+            dataType,
+            aggregate: c.marker<string>("aggregate"),
+            icons: iconsWire(c.marker("iconFor")),
+            toneWhen: toneRulesWire(c.marker("toneWhen")),
             editable: editable || undefined,
             editorType: editable ? (supplied.length ? "select" : this.editorTypeOf(c)) : undefined,
             editorOptions: editable ? (supplied.length ? supplied : c.type.kind === "enum" ? this.fieldOptions(c, null) : undefined) : undefined,
             stereotype: this.columnStereotypeOf(c) ?? "regular",
             captionPath: primary?.caption || undefined,
             leadingPath: primary?.leading || undefined,
-            align: this.columnStereotypeOf(c) === "money" ? "end" : c.type.kind === "bool" ? "center" : undefined,
+            align: this.columnStereotypeOf(c) === "money" || dataType === "integer" || dataType === "number" ? "end" : dataType === "bool" ? "center" : undefined,
             autoWidth: true,
             valueLabels: this.valueLabelsOf(c.type),
           }),
@@ -1024,6 +1037,7 @@ export class Mapper {
           badge: subresourceBadge(g.fields, instance),
           shortcut: g.shortcut || undefined,
           lazy: lazy || undefined,
+          tone: (g.key ? toneOf(instance, g.key) : undefined) ?? toneOf(instance, label),
         }),
         { children: content },
       );
@@ -1307,7 +1321,7 @@ export class Mapper {
     const out: Json[] = [];
     for (const m of methodsWith(cls, "kpi")) {
       const value = m.fn.call(instance);
-      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], text: value === null || value === undefined ? "" : String(value) });
+      out.push({ type: "KPIDto", title: (m.markers["kpi"] as Json)["title"], text: value === null || value === undefined ? "" : String(value), tone: toneOf(instance, m.name) });
     }
     for (const f of viewFields(cls)) {
       const k = f.marker<Json>("kpi");
@@ -1315,7 +1329,7 @@ export class Mapper {
       // timestamp are its value (Java's PageMetadataExtractor)
       if (!k || !this.permitted(f)) continue;
       const value = (instance as Json)[f.name];
-      out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)) });
+      out.push({ type: "KPIDto", title: k["title"], text: value === null || value === undefined ? "" : String(toWire(f.type, value)), tone: toneOf(instance, f.name) });
     }
     return out;
   }

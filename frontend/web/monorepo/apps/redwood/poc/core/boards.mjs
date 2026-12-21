@@ -38,6 +38,7 @@ export function daySpanOf(start, end) {
 /** The id prefix of a resource GROUP's header row (no resource: nothing is dropped onto it). */
 export const GROUP_ROW_PREFIX = '__mateuGroup:'
 /** Today's line on a gantt (Redwood's danger ink, as the web's marker). */
+export const WEEKEND_INK = 'rgba(22, 21, 19, 0.07)' // design-token-ok: same DVT style object as TODAY_INK
 export const TODAY_INK = '#c74634' // design-token-ok: oj-gantt referenceObjects svgStyle is a DVT style object painted onto SVG, not a CSS cascade — a var() is not resolved there
 
 /**
@@ -63,6 +64,19 @@ export function planningToolsModelOf(m, rows, from, to) {
     rowTasks: rows.map((r) => (r.tasks || []).map((t) => String(t.id))),
     blocks,
   })
+}
+
+/** How long a window still reads by the day: longer ones are not shaded (nothing but thin stripes). */
+const SHADED_DAYS = 62
+/** The Saturdays and Sundays from `from` to `to` (inclusive) as oj-gantt areas. */
+export function weekendAreasOf(from, to) {
+  if (plusDays(from, SHADED_DAYS) < to) return []
+  const areas = []
+  for (let day = from; day <= to; day = plusDays(day, 1)) {
+    const weekday = new Date(day + 'T12:00:00Z').getUTCDay()
+    if (weekday === 0 || weekday === 6) areas.push({ type: 'area', start: day + 'T00:00:00', end: plusDays(day, 1) + 'T00:00:00', svgStyle: { fill: WEEKEND_INK } })
+  }
+  return areas
 }
 
 export function planningAtomOf(m, id) {
@@ -117,7 +131,8 @@ export function planningAtomOf(m, id) {
   const inWindow = today >= from && today <= to
   return {
     isPlanning: true,
-    referenceObjects: inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : [],
+    // weekends shaded under the blocks while the axis shows days; today over them
+    referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
     // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
     ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
     planningId: id || 'planning',

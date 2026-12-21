@@ -322,6 +322,8 @@ define([
           $application.variables.mateuNavDrawerOpen = bridge.navigatorOpensAt(narrow, $application.variables.mateuMenuDrawerMode);
         }
       });
+      // the listing's columns follow the width its table really has (columnFit.mjs)
+      bridge.watchTableWidth((px) => { $application.variables.mateuTableWidth = px; });
       // The page declares sign-in providers (<meta name="mateu-auth">): complete a callback / sign
       // in BEFORE the first load (bridge signIn.mjs). False while the user is sent to a provider
       // or picks one in the chooser — nothing loads behind it. Without the meta: true at once.
@@ -381,6 +383,7 @@ define([
       $application.variables.mateuContextSelectors = nav.selectors.map((selector) => Object.assign({}, selector, {
         value: appState[selector.fieldName] != null ? appState[selector.fieldName] : null,
       }));
+      $application.variables.mateuContextSummary = bridge.contextSummaryOf($application.variables.mateuContextSelectors);
       // The App's header widgets (WidgetSupplier): the user one to the profile area, the rest to
       // the actions zone. The bridge puts the HTML into the hole the template stamps; a
       // MicroFrontend loads from ITS pod and stays alive with its triggers (the badge: every 10 s).

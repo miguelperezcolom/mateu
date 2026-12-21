@@ -17,13 +17,14 @@ export function MetricCard({ metadata: m, state, data }: CatalogueProps) {
   const timeframe = t(m['timeframe'])
   const icon = glyph(m['icon'])
   const trend = str(m['trend']).toLowerCase()
+  const good = m['lowerIsBetter'] ? 'down' : 'up'
   const run = actionId ? () => void controller.runAction(actionId) : undefined
   return (
     <Card className="mateu-st-metric" accessibleName={[title, value, unit, timeframe].filter(Boolean).join(' ')}
       header={(
         <AnalyticalCardHeader slot="header" titleText={title + (icon ? ` ${icon}` : '')} subtitleText={timeframe || undefined} value={value} unitOfMeasurement={unit || undefined}
           trend={trend === 'up' ? 'Up' : trend === 'down' ? 'Down' : 'None'}
-          state={trend === 'up' ? 'Good' : trend === 'down' ? 'Error' : 'Neutral'}
+          state={trend === good ? 'Good' : trend === 'up' || trend === 'down' ? 'Error' : 'Neutral'}
           description={m['trendLabel'] ? t(m['trendLabel']) : undefined}
           onClick={run as never} />
       )}>

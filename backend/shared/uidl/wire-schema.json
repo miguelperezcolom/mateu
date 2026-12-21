@@ -3477,6 +3477,9 @@
         },
         "title" : {
           "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
         }
       }
     },
@@ -4301,6 +4304,9 @@
         },
         "icon" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "timeframe" : {
           "type" : "string"
@@ -5940,6 +5946,9 @@
           "type" : "string"
         },
         "shortcut" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       },

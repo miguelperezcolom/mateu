@@ -47,6 +47,28 @@ public class TabShortcuts
     [Tab("Details", Shortcut = "alt+2")] public string? City { get; set; } = "London";
 }
 
+// ── tones ───────────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>IToneSupplier: a key figure and a tab that need attention, beside others that do not.</summary>
+[UI("conformance/tones"), Title("Order")]
+public class Tones : IToneSupplier
+{
+    [Kpi("Total")] public string? Total { get; set; } = "1,240 €";
+    [Kpi("Pending")] public string? Pending { get; set; } = "992 €";
+    [Tab("Lines", Key = "lines")] public string? Product { get; set; } = "Desk";
+    [Tab("Notes", Key = "remarks")] public string? Note { get; set; } = "None";
+    [Tab("History")] public string? Last { get; set; } = "Created";
+
+    public StatusType? ToneOf(string name) => name switch
+    {
+        "Pending" => StatusType.Danger,
+        "lines" => StatusType.Warning,
+        "Notes" => StatusType.Info,
+        "Total" => StatusType.None,
+        _ => null,
+    };
+}
+
 // ── tabs-in-sections ────────────────────────────────────────────────────────────────────────────
 
 /// <summary>A [Tab] inside a [Section]: the tabs group the fields of THEIR section only.</summary>

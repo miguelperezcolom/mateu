@@ -8,7 +8,7 @@ import { type CatalogueProps, glyph, pressable, str, trendLook, useText } from '
 export function MetricCard({ metadata: m, state, data }: CatalogueProps) {
   const controller = useController()
   const t = useText(state, data)
-  const trend = trendLook(m['trend'])
+  const trend = trendLook(m['trend'], m['lowerIsBetter'])
   const actionId = str(m['actionId'])
   const title = t(m['title'])
   const value = t(m['value'])

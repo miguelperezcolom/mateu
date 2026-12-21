@@ -41,7 +41,8 @@ export const rulesFrom = (markdown) => {
 **Yes** means the screen passes. Cite the id in the finding. The source of each rule, how it is
 checked and which manual wins are in \`https://mateu.io/ux-patterns/ux-rules/\`.
 
-Look at the whole screen and give it a verdict before going through the other groups.
+Look at the whole screen first (\`SCR\`), then go layer by layer, with a verdict for each: information
+architecture (\`IA\`), UX (the groups about parts and tasks) and graphic design (\`GD\`).
 ${out.join('\n')}
 `
 }

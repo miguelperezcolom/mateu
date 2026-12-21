@@ -1,6 +1,7 @@
 import React from 'react'
 import { Breadcrumbs, IconButton, PageHeader, Stack, Text } from '@kit'
 import { ArrowLeftIcon } from '@kit/icons'
+import type { HeaderTone } from '@rn/core/headerTones'
 
 /**
  * What a page header shows, decided by PageRenderer (the shared logic: what the wire asks for, the
@@ -41,7 +42,7 @@ export interface HeaderParts {
   /** The header widgets (HeaderSupplier), each drawn. */
   widgets: React.ReactNode[] | null
   /** The key facts (KPIs) as label / value. */
-  facts: { label: string; value: string }[]
+  facts: { label: string; value: string; tone?: HeaderTone }[]
   hasDescription: boolean
 }
 
@@ -101,7 +102,7 @@ export function PageHeaderMarkup(p: HeaderParts) {
                 {p.facts.map((f, i) => (
                   <div key={i} className="mateu-page-fact">
                     <span className="mateu-page-fact-label">{f.label}</span>
-                    <span className="mateu-page-fact-value">{f.value}</span>
+                    <span className="mateu-page-fact-value" data-tone={f.tone}>{f.value}</span>
                   </div>
                 ))}
               </div>

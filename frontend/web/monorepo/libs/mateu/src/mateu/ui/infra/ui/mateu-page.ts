@@ -19,6 +19,8 @@ import { bottomObstruction, composedContains, obscuredScrollDelta } from '@infra
 
 /** Narrow viewports (the rail's NARROW_VIEWPORT): nothing pins but the section bar, and that compact. */
 const NARROW_QUERY = '(max-width: 599px)'
+/** The height of a record's pinned header (px): what `.record-header` leaves in view. */
+const COMPACT_HEADER_H = 48
 
 /** Next ancestor element, crossing shadow-DOM boundaries via the host, for scroll-container lookup. */
 function nextAncestor(el: HTMLElement): HTMLElement | null {
@@ -84,7 +86,12 @@ export class MateuPage extends LitElement {
     private _spyTarget?: HTMLElement | Window
     private _tocRebuildScheduled = false
     private _headerH = 0
-    private _onResize = () => this._layoutStickyTops()
+    private _onResize = () => {
+        this._layoutStickyTops()
+        // the height of the whole header is measured again at the new width
+        this._headerCompact = false
+        requestAnimationFrame(() => this._watchRecordHeader())
+    }
     // While locked (right after clicking an index entry) the scrollspy leaves the active entry alone,
     // so a clicked section stays highlighted even if it sits near the bottom and can't scroll all the
     // way up to the reading line. Any manual scroll gesture releases the lock.
@@ -97,6 +104,60 @@ export class MateuPage extends LitElement {
             if (ke.ctrlKey && ke.altKey && !ke.shiftKey && !ke.metaKey && /^(?:Digit|Numpad)[1-9]$/.test(ke.code)) return
         }
         this._tocLocked = false
+    }
+
+    /** The record's header is pinned as one line (its natural place has scrolled away). */
+    @state()
+    private _headerCompact = false
+    private _recordTarget?: HTMLElement | Window
+    private _recordObserver?: ResizeObserver
+
+    /**
+     * A record's page: a top-level page with key figures in its header. What they say, and the
+     * actions beside them, is needed all the way down its tabs, so the header stays: as one line,
+     * once it has scrolled away. A page with a section index pins its whole header already, and below
+     * 600px nothing is pinned.
+     */
+    private _pinsRecordHeader(): boolean {
+        const metadata = this.component?.metadata as PageComponent | undefined
+        return !!metadata?.title && !!(metadata as any).kpis?.length && !(metadata.level ?? 0)
+            && !(metadata as any).noHeader && !this._tocVisible && !this.hasAttribute('data-nested')
+            && !window.matchMedia?.(NARROW_QUERY).matches
+    }
+
+    private _watchRecordHeader() {
+        const wrap = this.shadowRoot?.querySelector('.page-header-wrap') as HTMLElement | null
+        const pins = !!wrap && this._pinsRecordHeader()
+        const target = pins ? this._scrollContainer() ?? window : undefined
+        if (target !== this._recordTarget) {
+            this._recordTarget?.removeEventListener('scroll', this._onRecordScroll)
+            this._recordTarget = target
+            target?.addEventListener('scroll', this._onRecordScroll, { passive: true })
+        }
+        if (pins && !this._recordObserver) {
+            // what scrolls is known only once the tabs have their content
+            this._recordObserver = new ResizeObserver(() => this._watchRecordHeader())
+            this._recordObserver.observe(this)
+        } else if (!pins && this._recordObserver) {
+            this._recordObserver.disconnect()
+            this._recordObserver = undefined
+        }
+        if (pins) this._onRecordScroll()
+        else this._headerCompact = false
+    }
+
+    /**
+     * The wrapper keeps the height of the whole header and is pinned with all but its last line above
+     * the edge; the compact line sits in that last line. So nothing below moves when it changes.
+     */
+    private _onRecordScroll = () => {
+        const wrap = this.shadowRoot?.querySelector('.page-header-wrap') as HTMLElement | null
+        if (!wrap) return
+        if (!this._headerCompact) wrap.style.setProperty('--mateu-record-header-h', `${wrap.offsetHeight}px`)
+        const root = this._recordTarget instanceof HTMLElement ? this._recordTarget.getBoundingClientRect().top : 0
+        const pinnedAt = parseFloat(getComputedStyle(wrap).top)
+        this._headerCompact = Number.isFinite(pinnedAt) && pinnedAt < 0
+            && wrap.getBoundingClientRect().top <= root + pinnedAt + 0.5
     }
 
     private _actionBannerTimers: ReturnType<typeof setTimeout>[] = []
@@ -147,6 +208,11 @@ export class MateuPage extends LitElement {
         this._clearAllTimers()
         this._teardownScrollSpy()
         this._syncAside(false)
+        this._recordTarget?.removeEventListener('scroll', this._onRecordScroll)
+        this._recordTarget = undefined
+        this._recordObserver?.disconnect()
+        this._recordObserver = undefined
+        this._headerCompact = false
     }
 
     /**
@@ -332,6 +398,7 @@ export class MateuPage extends LitElement {
         this._tocEntries = entries
         this._tocVisible = visible
         this._syncAside(visible && !this.hasAttribute('data-nested'))
+        requestAnimationFrame(() => this._watchRecordHeader())
         if (this._activeToc >= entries.length) this._activeToc = 0
 
         this._teardownScrollSpy()
@@ -359,7 +426,9 @@ export class MateuPage extends LitElement {
         // Below 600px the page header is not pinned (it would take a third of a phone's screen):
         // only the section bar is.
         const headerPinned = !window.matchMedia?.(NARROW_QUERY).matches
-        const headerH = (this._tocVisible && header && headerPinned) ? header.offsetHeight : 0
+        // (a record's header leaves one line pinned, and nothing of its own to the index)
+        const headerH = (this._tocVisible && header && headerPinned) ? header.offsetHeight
+            : this._pinsRecordHeader() ? COMPACT_HEADER_H : 0
         this.style.setProperty('--mateu-header-h', headerH + 'px')
         // A folded index is a bar pinned under the header: what pins below it starts under the bar.
         this._headerH = headerH + (this._tocBar()?.offsetHeight ?? 0)
@@ -603,8 +672,9 @@ export class MateuPage extends LitElement {
             <!-- The pin goes on the wrapper, not on the header inside it: a sticky element only sticks
                  within its parent, and the wrapper is exactly as tall as the header, so a pinned
                  header scrolled away with it and the index's scrollspy never left its first entry. -->
-            <div class="page-header-wrap ${this._tocVisible ? 'sticky-header' : ''}">
+            <div class="page-header-wrap ${this._tocVisible ? 'sticky-header' : ''} ${this._pinsRecordHeader() ? 'record-header' : ''} ${this._headerCompact ? 'record-header--compact' : ''}">
                 <mateu-content-header
+                    ?compact="${this._headerCompact}"
                     .metadata="${this._headerMetadata(metadata)}"
                     .baseUrl="${this.baseUrl}"
                     .state="${this.state}"
@@ -757,6 +827,27 @@ export class MateuPage extends LitElement {
             backdrop-filter: blur(8px);
             box-shadow: 0 1px 0 var(--lumo-contrast-10pct, rgba(0, 0, 0, .08));
         }
+
+        /* A record's header (_pinsRecordHeader): pinned with everything but its last line above the
+           edge, so what stays in view is one line high. */
+        .record-header {
+            --mateu-compact-header-h: ${COMPACT_HEADER_H}px;
+            position: sticky;
+            top: min(0px, calc(var(--mateu-compact-header-h) - var(--mateu-record-header-h, 0px)));
+            z-index: 5;
+        }
+        .record-header--compact {
+            box-sizing: border-box;
+            height: var(--mateu-record-header-h);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            background: var(--mateu-pinned-header-bg, color-mix(in srgb, var(--lumo-base-color, #fff) 90%, transparent));
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 1px 0 var(--lumo-contrast-10pct, rgba(0, 0, 0, .08));
+        }
+        .record-header--compact .page-header-band { display: none; }
 
         .page-body.with-toc {
             display: grid;

@@ -95,7 +95,7 @@ public class CrudFormComponentBuilder {
             // the form's own @Toc / @PageWidth, else the crud's (DeclaredPageMetadata)
             .toc(DeclaredPageMetadata.toc(editor, orchestrator))
             .pageWidth(DeclaredPageMetadata.pageWidth(editor, orchestrator))
-            .badges(createBadges(viewModel))
+            .badges(createBadges(viewModel, httpRequest))
             .content(
                 getView(
                         editor,

@@ -1,8 +1,7 @@
 package io.mateu.uidl.annotations;
 
 /**
- * The sizing intent of a component (coherence-plan #8): how it should be sized within the space its
- * parent gives it.
+ * The sizing intent of a component: how it should be sized within the space its parent gives it.
  *
  * <ul>
  *   <li>{@link #hug} — size to content.

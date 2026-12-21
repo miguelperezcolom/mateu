@@ -24,6 +24,6 @@ public class KPIMapper {
   }
 
   public static KPIDto mapKPIToKPIDto(KPI kpi) {
-    return new KPIDto(kpi.title(), kpi.text(), kpi.style(), kpi.cssClasses());
+    return new KPIDto(kpi.title(), kpi.text(), kpi.style(), kpi.cssClasses(), kpi.tone());
   }
 }

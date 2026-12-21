@@ -28,6 +28,7 @@ from mateu_ui.uidl import (
     PeerNavigationSupplier,
     RecordSwitcherSupplier,
     Timestamp,
+    ToneSupplier,
 )
 
 from ..naming import camel_case, humanize, humanize_class
@@ -36,6 +37,12 @@ from ..reflection import (
     view_fields,
 )
 from ._base import MixinBase
+
+
+def tone_of(page, name: str) -> str | None:
+    """The tone the page gives to a key figure or a tab (``ToneSupplier``); None for none."""
+    tone = page.tone_of(name) if isinstance(page, ToneSupplier) else None
+    return tone if tone and tone != "none" else None
 
 
 class DecorationMapperMixin(MixinBase):
@@ -130,7 +137,7 @@ class DecorationMapperMixin(MixinBase):
         for name, fn in methods_with(cls, "__mateu_kpi__"):
             title = getattr(fn, "__mateu_kpi__")
             value = getattr(instance, name)()
-            out.append(Kpi(title=title, text="" if value is None else str(value)))
+            out.append(Kpi(title=title, text="" if value is None else str(value), tone=tone_of(instance, name)))
         # Field KPIs (kpi() as a field marker): the field's value is the KPI text; the field is
         # hoisted out of the form body (see visible()).
         for f in view_fields(cls):
@@ -138,7 +145,7 @@ class DecorationMapperMixin(MixinBase):
             if marker is None or not self._permitted(f):
                 continue
             value = getattr(instance, f.name, None)
-            out.append(Kpi(title=marker.title, text="" if value is None else str(value)))
+            out.append(Kpi(title=marker.title, text="" if value is None else str(value), tone=tone_of(instance, f.name)))
         return out
 
     def declared_breadcrumbs(self, cls, instance) -> "list[BreadcrumbRecord] | None":

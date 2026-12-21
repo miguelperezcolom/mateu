@@ -303,7 +303,11 @@ final class PageMetadataExtractor {
               } catch (Exception e) {
                 text = "${state." + field.getName() + "}";
               }
-              return KPI.builder().title(FieldMetadataExtractor.getLabel(field)).text(text).build();
+              return KPI.builder()
+                  .title(FieldMetadataExtractor.getLabel(field))
+                  .text(text)
+                  .tone(Tones.of(instance, field.getName()))
+                  .build();
             })
         .toList();
   }

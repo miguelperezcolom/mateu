@@ -156,13 +156,17 @@ test('PlanningBoard: a header row per resource group, today marked, as tall as i
   ], blocks: [] }, 'p')
   assert.deepEqual(p.rows.map((r) => r.label), ['Fleet', 'Van 1', 'Van 2', 'Storage', 'Crates'])
   assert.deepEqual(p.rowIds.split('\u001f'), ['', 'v1', 'v2', '', 'c1'])
-  assert.equal(p.referenceObjects.length, 1)
+  assert.equal(p.referenceObjects.filter((r) => r.type !== 'area').length, 1)
   assert.equal(p.ganttStyle.height, (104 + 5 * 48) + 'px')
   assert.equal(p.majorScale, undefined, 'one header row (the days)')
   // nothing moves onto a group's header row
   assert.equal(planningActionOf(p, 'move', { taskId: 'b', rowId: GROUP_ROW_PREFIX + 'Fleet', start: today, end: today }), null)
   const past = planningAtomOf({ from: '2020-01-01', to: '2020-01-05', resources: [], blocks: [] }, 'p')
-  assert.deepEqual(past.referenceObjects, [])
+  // no today line; its weekend (4–5 Jan 2020) is shaded
+  assert.deepEqual(past.referenceObjects.map((r) => [r.type, r.start, r.end]),
+    [['area', '2020-01-04T00:00:00', '2020-01-05T00:00:00'], ['area', '2020-01-05T00:00:00', '2020-01-06T00:00:00']])
+  // a window too long to read by the day has no stripes
+  assert.deepEqual(planningAtomOf({ from: '2020-01-01', to: '2020-06-30', resources: [], blocks: [] }, 'p').referenceObjects, [])
 })
 
 test('Gantt: air after the last bar (a one-day task sat on the chart\'s edge)', () => {

@@ -338,6 +338,7 @@ Mateu.Uidl.ITextTranslator
 Mateu.Uidl.ITitlePlaceholderSupplier
 Mateu.Uidl.ITitleSupplier
 Mateu.Uidl.ITodoList
+Mateu.Uidl.IToneSupplier
 Mateu.Uidl.IToolbarSupplier
 Mateu.Uidl.ITotpSecrets
 Mateu.Uidl.ITranslationsSupplier
