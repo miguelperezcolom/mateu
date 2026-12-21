@@ -5,7 +5,8 @@
 **Yes** means the screen passes. Cite the id in the finding. The source of each rule, how it is
 checked and which manual wins are in `https://mateu.io/ux-patterns/ux-rules/`.
 
-Look at the whole screen and give it a verdict before going through the other groups.
+Look at the whole screen first (`SCR`), then go layer by layer, with a verdict for each: information
+architecture (`IA`), UX (the groups about parts and tasks) and graphic design (`GD`).
 
 ## The whole screen
 
@@ -26,6 +27,23 @@ Look at the whole screen and give it a verdict before going through the other gr
 | SCR-13 | Size and colour are few, and each means something. | Up to three text sizes; colour marks status or the main action. | Six sizes, or badges in five colours for values that are all normal. |
 | SCR-14 | It still holds with real data. | A long name, 500 rows, a missing value and a large amount all look right. | It was only good with three tidy rows. |
 | SCR-15 | It looks like the rest of the app and like a well-made app of its design system. | Same header, same place for actions, same words for the same thing. | Each screen looks like the work of a different team. |
+
+## Information architecture
+
+| Id | Is this true? |
+|---|---|
+| IA-01 | The screen has one main task, and it can be said in one sentence that starts with a verb. |
+| IA-02 | Pages and menu entries are the things people work with (bookings, invoices), named as they name them, not tables or modules of the system. |
+| IA-03 | The header of a record gives its identity, its state and three to five key figures, and nothing else but the actions. |
+| IA-04 | Tabs come in the order of how often they are used; the first one, open by default, holds the main task. |
+| IA-05 | What has to be compared or used together is on the same tab, and nothing critical is only in a tab that is closed at first. |
+| IA-06 | The attributes were ranked, and the rank decides where each one goes: title, header, default columns, detail, or hidden. |
+| IA-07 | Every related record that has a page of its own can be opened from here. |
+| IA-08 | There are no dead ends: every screen offers a next step or a way on, besides the browser's Back. |
+| IA-09 | Each action sits with the thing it acts on: the record's in its header, a row's in its row, a selection's in the bulk bar. |
+| IA-10 | Frequent actions are in view; rare ones are under "More", and the menu does not hide the one people came for. |
+| IA-11 | A tab or a menu entry whose content needs attention says so, with a count or a warning, before it is opened. |
+| IA-12 | A tab, link or menu entry has a name that lets people predict what is behind it, in one or two words when it can. |
 
 ## Listing and filters
 
@@ -162,3 +180,22 @@ Look at the whole screen and give it a verdict before going through the other gr
 | A11Y-08 | What changes without moving the focus is announced. |
 | A11Y-09 | What you press measures at least 24 by 24 pixels, or has that room around it. |
 | A11Y-10 | At 390 pixels wide, or with large zoom, nothing is cut or hidden and the page does not scroll sideways. |
+
+## Graphic design
+
+| Id | Is this true? |
+|---|---|
+| GD-01 | With the screenshot blurred, the title, the key figures and the main action still stand out, and nothing less important does. |
+| GD-02 | Every text size belongs to the design system's scale, and a screen uses few of them: about three, small labels apart. |
+| GD-03 | Every gap is a step of one spacing scale, and gaps of the same kind are equal. |
+| GD-04 | There is one left edge: title, tabs, toolbar, table and fields start on it, or on one clear indent. |
+| GD-05 | Figures in a column are aligned to the right and all their digits have the same width (tabular figures), with the same number of decimals. |
+| GD-06 | Every figure shows its unit or currency, in the cell or in the heading. |
+| GD-07 | Colour always means something, status or the main action, and what is normal has none. |
+| GD-08 | Nothing is said with colour alone: a word, an icon or a shape says it too. |
+| GD-09 | The density is that of a tool used all day: rows and fields are compact with a mouse, and larger where people touch the screen. |
+| GD-10 | Space separates the groups; a border or a box is there only when space is not enough, and never a box inside a box. |
+| GD-11 | All the icons come from one set, in one size for each use, and have a label unless everybody knows them. |
+| GD-12 | It was looked at in light and in dark, when the renderer has both, and reads equally well: no surface left in the other theme. |
+| GD-13 | Empty space looks intended: it separates or frames something, and does not look like something failed to load. |
+| GD-14 | Labels are quieter than their values, and secondary text is quieter than the main text but still readable. |

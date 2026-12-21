@@ -16,11 +16,17 @@ it. The design manuals are the means. A screen can pass every rule about its par
 poor screen, so a review starts with the [whole screen](#the-whole-screen) and only then goes to the
 parts.
 
+To design a screen rather than review one, start with
+[Designing a screen](/ux-patterns/designing-a-screen/).
+
 ## How to use the rules
 
 1. Open the screen in a real browser, with realistic data, and look at it before reading any rule.
 2. Answer two questions in plain words: *does it look good?* and *does it make sense?*
-3. Give the screen a verdict, with the reason:
+3. Give the screen a verdict, with the reason. Give one for each of the
+   [three layers](/ux-patterns/designing-a-screen/) too, in this order: information architecture
+   (the `IA` rules), UX (the groups about parts and tasks) and graphic design (the `GD` rules). The
+   screen is only as good as its worst layer.
 
    | Verdict | Meaning |
    |---|---|
@@ -56,6 +62,7 @@ The suites named in the tables are in the repository's
 | **tasks** | Everyday tasks done in a browser (`tests/ux/ux-tasks.spec.ts`) | Six web renderers |
 | **renderer** | What every web renderer must do (`tests/renderer`) | Six web renderers |
 | **shared**, **journeys** | Detailed behaviour (`tests/shared`, `tests/journeys`) | Vaadin; the accessibility spec also on Aura |
+| **token guard** | Fails when a fixed colour, spacing or text size is added to Mateu's own components (`scripts/check-design-tokens.mjs`) | The sources, not a screen |
 | **network probe** | A slow or broken connection (`*slow-network-probe.mjs`) | Six web renderers |
 
 An automated rule is proved on those screens, not on yours. Check it on your own app too.
@@ -105,6 +112,27 @@ what good and bad look like.
 | SCR-13 | Size and colour are few, and each means something. | Up to three text sizes; colour marks status or the main action. | Six sizes, or badges in five colours for values that are all normal. | [NN/g][nn-hier] → [Color scheme](/ux-patterns/color-scheme/) |
 | SCR-14 | It still holds with real data. | A long name, 500 rows, a missing value and a large amount all look right. | It was only good with three tidy rows. | [Carbon][ca-overflow] → [Listing cells](/ux-patterns/listing-cells/) |
 | SCR-15 | It looks like the rest of the app and like a well-made app of its design system. | Same header, same place for actions, same words for the same thing. | Each screen looks like the work of a different team. | [NN/g][nn-ten], [ISO 9241-110][iso] → [Page templates](/ux-patterns/page-templates/) |
+
+## Information architecture
+
+What the screen is about and where each thing goes. Check these before the look: a well-drawn screen
+about the wrong thing still needs work. [Designing a screen](/ux-patterns/designing-a-screen/) shows
+how to work them out.
+
+| Id | Is this true? | Source | How it is checked | Mateu page |
+|---|---|---|---|---|
+| IA-01 | The screen has one main task, and it can be said in one sentence that starts with a verb. | [NN/g][nn-task] | **Judgement** | [Choosing a page template](/ux-patterns/choosing-a-page-template/) |
+| IA-02 | Pages and menu entries are the things people work with (bookings, invoices), named as they name them, not tables or modules of the system. | [OOUX][oo-ala], [NN/g][nn-real] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
+| IA-03 | The header of a record gives its identity, its state and three to five key figures, and nothing else but the actions. | [Fiori][sap-header], [Redwood][rw-ace] | **Automatable** for the count and the state; which figures is judgement | [Entity header](/ux-patterns/entity-header/) |
+| IA-04 | Tabs come in the order of how often they are used; the first one, open by default, holds the main task. | [NN/g][nn-tabs] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
+| IA-05 | What has to be compared or used together is on the same tab, and nothing critical is only in a tab that is closed at first. | [NN/g][nn-tabs] | **Judgement** | [Foldout](/ux-patterns/foldout/) |
+| IA-06 | The attributes were ranked, and the rank decides where each one goes: title, header, default columns, detail, or hidden. | [OOUX][oo-ala], [NN/g][nn-disc] | **Judgement** | [Column chooser](/ux-patterns/column-chooser/) |
+| IA-07 | Every related record that has a page of its own can be opened from here. | [OOUX][oo-ala] | **Automatable** — look for names of other records with no link | [Navigation](/ux-patterns/navigation/) |
+| IA-08 | There are no dead ends: every screen offers a next step or a way on, besides the browser's Back. | [OOUX][oo-ala], [NN/g][nn-ten] | **Automatable** — look for screens with no link and no action in the content | [Navigation](/ux-patterns/navigation/) |
+| IA-09 | Each action sits with the thing it acts on: the record's in its header, a row's in its row, a selection's in the bulk bar. | [OOUX][oo-orca], [NN/g][nn-prox] | **Judgement** | [Bulk actions](/ux-patterns/bulk-actions/) |
+| IA-10 | Frequent actions are in view; rare ones are under "More", and the menu does not hide the one people came for. | [NN/g][nn-disc] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
+| IA-11 | A tab or a menu entry whose content needs attention says so, with a count or a warning, before it is opened. | [NN/g][nn-ten], [Carbon][ca-status] | **Judgement** | [Designing a screen](/ux-patterns/designing-a-screen/) |
+| IA-12 | A tab, link or menu entry has a name that lets people predict what is behind it, in one or two words when it can. | [NN/g][nn-scent], [NN/g][nn-tabs] | **Judgement** | [Navigation](/ux-patterns/navigation/) |
 
 ## Listing and filters
 
@@ -246,6 +274,28 @@ on every screen.
 | A11Y-09 | What you press measures at least 24 by 24 pixels, or has that room around it. | [WCAG 2.5.8][w-target] | **Automated** — matrix | [Accessibility](/ux-patterns/accessibility/) |
 | A11Y-10 | At 390 pixels wide, or with large zoom, nothing is cut or hidden and the page does not scroll sideways. | [WCAG 1.4.10][w-reflow], [WCAG 1.4.4][w-resize] | **Automated** — matrix; zoom with `e2e/ux/zoom-forced.mjs` | [Accessibility](/ux-patterns/accessibility/) |
 
+## Graphic design
+
+How it looks, once what goes where is settled. The renderer's design system decides the values
+([which manual wins](#which-manual-wins)); these rules check that the screen uses them well.
+
+| Id | Is this true? | Source | How it is checked | Mateu page |
+|---|---|---|---|---|
+| GD-01 | With the screenshot blurred, the title, the key figures and the main action still stand out, and nothing less important does. | [NN/g][nn-hier] | **Judgement** — blur the screenshot by 5 to 10 pixels | [Entity header](/ux-patterns/entity-header/) |
+| GD-02 | Every text size belongs to the design system's scale, and a screen uses few of them: about three, small labels apart. | [NN/g][nn-hier], [GOV.UK][gov-type] | **Partly** — the token guard stops fixed sizes in Mateu's own components; counting them on a screen is automatable | [How UX is evaluated](/ux-patterns/how-ux-is-evaluated/#visual-consistency-rules) |
+| GD-03 | Every gap is a step of one spacing scale, and gaps of the same kind are equal. | [Carbon][ca-space], [Refactoring UI][ref-ui] | **Partly** — the token guard stops fixed spacing in Mateu's own components | [How UX is evaluated](/ux-patterns/how-ux-is-evaluated/#visual-consistency-rules) |
+| GD-04 | There is one left edge: title, tabs, toolbar, table and fields start on it, or on one clear indent. | [NN/g][nn-princ], [Carbon][ca-tabs] | **Automatable** — count the distinct left positions of the blocks | [Page templates](/ux-patterns/page-templates/) |
+| GD-05 | Figures in a column are aligned to the right and all their digits have the same width (tabular figures), with the same number of decimals. | [GOV.UK][gov-table], [Butterick][pt-fig] | **Partly** — the alignment, as in LST-03; not the digits or the decimals | [Listing cells](/ux-patterns/listing-cells/) |
+| GD-06 | Every figure shows its unit or currency, in the cell or in the heading. | [PatternFly][pf-dash] | **Automatable** | [Stat](/ux-patterns/stat/) |
+| GD-07 | Colour always means something, status or the main action, and what is normal has none. | [Carbon][ca-color], [NN/g][nn-hier] | **Judgement** | [Status list](/ux-patterns/status-list/) |
+| GD-08 | Nothing is said with colour alone: a word, an icon or a shape says it too. | [WCAG 1.4.1][w-color], [Carbon][ca-status] | **Automatable** | [Status list](/ux-patterns/status-list/) |
+| GD-09 | The density is that of a tool used all day: rows and fields are compact with a mouse, and larger where people touch the screen. | [Fiori][sap-density], [Carbon][ca-type] | **Partly** — matrix checks the 24-pixel minimum on a phone; the rest is looked at | [High density](/ux-patterns/high-density/) |
+| GD-10 | Space separates the groups; a border or a box is there only when space is not enough, and never a box inside a box. | [NN/g][nn-region], [Refactoring UI][ref-ui] | **Judgement** | [Partial forms](/ux-patterns/partial-forms/) |
+| GD-11 | All the icons come from one set, in one size for each use, and have a label unless everybody knows them. | [Carbon][ca-icons], [NN/g][nn-icon] | **Automatable** for the set and the size | [How UX is evaluated](/ux-patterns/how-ux-is-evaluated/#visual-consistency-rules) |
+| GD-12 | It was looked at in light and in dark, when the renderer has both, and reads equally well: no surface left in the other theme. | [NN/g][nn-dark] | **Partly** — matrix measures contrast in both; a panel left light is looked at | [Color scheme](/ux-patterns/color-scheme/) |
+| GD-13 | Empty space looks intended: it separates or frames something, and does not look like something failed to load. | [Carbon][ca-space], [NN/g][nn-princ] | **Judgement** | [Empty states and skeletons](/ux-patterns/empty-states-and-skeletons/) |
+| GD-14 | Labels are quieter than their values, and secondary text is quieter than the main text but still readable. | [Refactoring UI][ref-ui], [WCAG 1.4.3][w-contrast] | **Partly** — matrix measures the contrast; the weight is looked at | [Entity header](/ux-patterns/entity-header/) |
+
 ## Sources
 
 Every page linked above was opened in December 2026 and is paraphrased here. The links go to the
@@ -264,6 +314,11 @@ original, which says more and has the examples. Some limits:
   pages for the dashboard and collection detail templates open with little more than a summary, so no
   rule rests on them.
 - **Salesforce Lightning**: the guidelines of version 1 were read.
+- **Object-Oriented UX**: Sophia Prater's 2015 article and the public page about the ORCA process
+  were read. That page names the four steps without detailing them, and the course and the workbook
+  are paid, so the rules rest on the article and on the names of the steps.
+- **Refactoring UI** is a paid book. Only its public contents page was read, so it is cited for a
+  principle that a chapter title states, always next to another source.
 - Microsoft Fluent, Material and Atlassian were not consulted for this list.
 
 ## Run a review
@@ -273,6 +328,7 @@ rules on a running app, and tells what Mateu should fix from what the app should
 
 ## Related
 
+- [Designing a screen](/ux-patterns/designing-a-screen/) — the same three layers, used to make a screen.
 - [How Mateu's UX is evaluated](/ux-patterns/how-ux-is-evaluated/) — the methods, the priorities and the results so far.
 - [UX patterns](/ux-patterns/) — the catalogue these rules belong to.
 - [Accessibility conformance](/quality/accessibility-conformance/) — the WCAG 2.2 report.
@@ -298,6 +354,17 @@ rules on a running app, and tells what Mateu should fix from what the app should
 [nn-menu]: https://www.nngroup.com/articles/menu-design/
 [nn-bread]: https://www.nngroup.com/articles/breadcrumbs/
 [nn-complex]: https://www.nngroup.com/articles/complex-application-design/
+[nn-task]: https://www.nngroup.com/articles/task-analysis/
+[nn-tabs]: https://www.nngroup.com/articles/tabs-used-right/
+[nn-disc]: https://www.nngroup.com/articles/progressive-disclosure/
+[nn-scent]: https://www.nngroup.com/articles/information-scent/
+[nn-region]: https://www.nngroup.com/articles/common-region/
+[nn-icon]: https://www.nngroup.com/articles/icon-usability/
+[nn-dark]: https://www.nngroup.com/articles/dark-mode/
+[oo-ala]: https://alistapart.com/article/object-oriented-ux/
+[oo-orca]: https://www.ooux.com/what-is-ooux
+[ref-ui]: https://www.refactoringui.com/
+[pt-fig]: https://practicaltypography.com/alternate-figures.html
 [iso]: https://cdn.standards.iteh.ai/samples/75258/83c8cf072187487686645aad04eff40e/ISO-9241-110-2020.pdf
 [w-alt]: https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html
 [w-color]: https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html
@@ -346,6 +413,7 @@ rules on a running app, and tells what Mateu should fix from what the app should
 [gov-check]: https://design-system.service.gov.uk/patterns/check-answers/
 [gov-list]: https://design-system.service.gov.uk/components/summary-list/
 [gov-table]: https://design-system.service.gov.uk/components/table/
+[gov-type]: https://design-system.service.gov.uk/styles/type-scale/
 [sl-layout]: https://v1.lightningdesignsystem.com/guidelines/layout/
 [sl-msg]: https://v1.lightningdesignsystem.com/guidelines/messaging/overview/
 [ca-table]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/components/data-table/usage.mdx
@@ -357,6 +425,12 @@ rules on a running app, and tells what Mateu should fix from what the app should
 [ca-dash]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/data-visualization/dashboards/index.mdx
 [ca-status]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/patterns/status-indicator-pattern/index.mdx
 [ca-overflow]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/patterns/overflow-content/index.mdx
+[ca-space]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/spacing/overview.mdx
+[ca-type]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/typography/overview.mdx
+[ca-color]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/color/overview.mdx
+[ca-icons]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/elements/icons/usage.mdx
+[ca-tabs]: https://github.com/carbon-design-system/carbon-website/blob/main/src/pages/components/tabs/usage.mdx
+[sap-density]: https://github.com/SAP-docs/sapui5/blob/main/docs/04_Essentials/content-densities-e54f729.md
 [sap-header]: https://github.com/SAP-docs/sapui5/blob/main/docs/06_SAP_Fiori_Elements/elements-of-the-object-page-642c36c.md
 [sap-delete]: https://github.com/SAP-docs/sapui5/blob/main/docs/06_SAP_Fiori_Elements/configuring-the-delete-dialog-84e4f89.md
 [sap-leave]: https://github.com/SAP-docs/sapui5/blob/main/docs/06_SAP_Fiori_Elements/confirmation-popups-9a53662.md

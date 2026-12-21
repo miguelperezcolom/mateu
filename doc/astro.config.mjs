@@ -185,6 +185,7 @@ export default defineConfig({
 						{ slug: 'ux', label: 'Overview' },
 						{ slug: 'ux/app-structure', label: 'Structure of an app' },
 						{ slug: 'ux/page-types', label: 'Page types' },
+						{ slug: 'ux-patterns/designing-a-screen', label: 'Designing a screen' },
 						{ slug: 'ux/components', label: 'Components' },
 						{ slug: 'ux/extending', label: 'Extending the UI' },
 						{ slug: 'ux/quality', label: 'How UX quality is kept' },
