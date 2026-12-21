@@ -1789,6 +1789,7 @@ Mateu.Uidl.LongTask static method Mateu.Uidl.LongTask Create(System.String)
 Mateu.Uidl.LongTaskRun method System.Collections.Generic.IAsyncEnumerator<System.Object> GetAsyncEnumerator(System.Threading.CancellationToken = null)
 Mateu.Uidl.LookupAttribute ctor()
 Mateu.Uidl.MainFilterAttribute ctor()
+Mateu.Uidl.MainFilterAttribute property System.Boolean FoldsToChip { get;init; }
 Mateu.Uidl.Map ctor()
 Mateu.Uidl.Map property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MapMarker> Markers { get;init; }
 Mateu.Uidl.Map property System.String Attribution { get;init; }
@@ -2734,6 +2735,7 @@ Mateu.Uidl.SplitLayout property System.Boolean FullWidth { get;init; }
 Mateu.Uidl.SplitLayoutVariant enum Minimal
 Mateu.Uidl.SplitLayoutVariant enum Small
 Mateu.Uidl.Stat ctor()
+Mateu.Uidl.Stat property System.Boolean LowerIsBetter { get;init; }
 Mateu.Uidl.Stat property System.Collections.Generic.IReadOnlyList<System.Double> Spark { get;init; }
 Mateu.Uidl.Stat property System.String ActionId { get;init; }
 Mateu.Uidl.Stat property System.String Delta { get;init; }
