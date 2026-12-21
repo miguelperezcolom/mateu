@@ -838,6 +838,9 @@ export class MateuTableCrud extends LitElement {
     /** Back/forward between two states of THIS listing (same path, other query): re-read the URL. */
     private _onPopState = () => this.requestUpdate()
 
+    /** Whether this listing was opened by a URL that names a page (`initialPage` then repeats it). */
+    private _openedAtLinkedPage = false
+
     /** The URL (path + query) whose filters this listing last applied or wrote. */
     private _appliedUrl: string | undefined = undefined
 
@@ -1421,7 +1424,11 @@ export class MateuTableCrud extends LitElement {
             if (initKey !== this._initializedForKey || urlChanged) {
                 this._initializedForKey = initKey
                 this._appliedUrl = urlNow
-                const defaultPage = (metadata.initialPage && metadata.initialPage > 0) ? metadata.initialPage : 0
+                // The server reads `initialPage` off the link too: a listing (re)opened at ?page=2 says
+                // 2, which is the LINK's page, not the listing's own. Taken as the default, Back from
+                // there to the listing without ?page put page 2 again, over the first page's entry.
+                if (!urlChanged) this._openedAtLinkedPage = this._urlParams().has('page')
+                const defaultPage = !this._openedAtLinkedPage && metadata.initialPage > 0 ? metadata.initialPage : 0
                 this.state = this._initStateFromUrl(metadata, {
                     ...this.state,
                     size: metadata.pageSize,

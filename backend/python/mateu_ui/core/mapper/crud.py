@@ -1226,11 +1226,12 @@ def listing_column(meta: GridColumnMeta, t, grouped: bool = False) -> GridColumn
 def _with_main_filters(filters_type, filters: list) -> list:
     """MainFilter() on a filter field: the smart search bar shows it first (Java's
     PageListingBuilder: FormField.mainFilter)."""
-    main = {camel_case(f.name) for f in view_fields(filters_type) if f.has(MainFilter)}
+    main = {camel_case(f.name): f.marker(MainFilter).folds_to_chip for f in view_fields(filters_type) if f.has(MainFilter)}
     if not main:
         return filters
     return [
-        f.model_copy(update={"main_filter": True}) if f.field_id in main else f for f in filters
+        f.model_copy(update={"main_filter": True, "folds_to_chip": main[f.field_id]}) if f.field_id in main else f
+        for f in filters
     ]
 
 

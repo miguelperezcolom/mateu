@@ -54,6 +54,7 @@ define([
           window.history.pushState(null, '', bridge.urlOfRoute(path));
           $application.variables.mateuSelectedRoute = path;
           $application.variables.mateuSelectedNavId = path;
+          window.__mateuLoadedFull = path; // Back is compared with it (onMateuNavigate)
         }
       }
 

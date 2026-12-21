@@ -4526,6 +4526,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  // The filter values the rows on screen were searched with: noted by a search and by a navigation
+  // (runMateuSearch, onMateuNavigate) before the listing is projected.
+  let appliedFilterValues = {}
+  function noteAppliedFilters(values) { appliedFilterValues = Object.assign({}, values || {}) }
+
+  /**
+   * The quick filters declared to fold (`foldsToChip`: @MainFilter(foldsToChip = true)) are fields
+   * BEFORE a search and chips afterwards: once a search applied any of them, all of them move to the
+   * smart search — the applied ones as chips, the rest among its suggestions — and leave their room to
+   * the rows; with none applied they are fields again. By what was SEARCHED, not by what is being
+   * typed: a field must not vanish under the user's hands. Every other filter comes back untouched.
+   */
+  function foldedFiltersOf(filters, applied = appliedFilterValues) {
+    const folds = (f) => isQuickFilter(f) && f.foldsToChip === true
+    if (!(filters || []).some((f) => folds(f) && filterAppliedIn(f, applied))) return filters || []
+    return filters.map((f) => (folds(f) ? Object.assign({}, f, { mainFilter: false }) : f))
+  }
+
   /** The filter values with every quick filter's keys cleared (the bar's clear-all). */
   function withoutQuickFilterValues(values, quickFilters) {
     const out = Object.assign({}, values || {})
@@ -6385,7 +6403,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       out.overviewActions = (header.overviewActions || []).concat(rest.map((b, i) => {
         const id = 'toolbar-' + i
         ctas[id] = { actionId: b.actionId, route: b.route || '' }
-        return { id, label: b.label, display: b.disabled ? 'disabled' : 'on',
+        return { id, label: b.label, display: b.disabled ? 'disabled' : 'on', ...(b.disabled && b.reason ? { reason: b.reason } : {}),
           ...(i === 0 && b.chroming === 'callToAction' && /^edit\b/i.test(b.label || '') ? { icon: 'oj-ux-ico-edit' } : {}) }
       }))
     }
@@ -7032,9 +7050,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
    *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-  function gridColClasses(template, colSpans, count, gap) {
+  function gridColClasses(template, colSpans, count, gap, templated = false) {
     const weights = gridTrackWeights(template)
-    const gutter = gutterClassOf(gap)
+    const gutter = gutterClassOf(gap, templated)
     if (weights.length < 2) return null
     const total = weights.reduce((a, b) => a + b, 0)
     // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -7055,11 +7073,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
    * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
-   * the next one's label), 2x when the grid names none.
+   * the next one's label), 2x when the grid names none. A slot TEMPLATE (`templated`: @Aside, a
+   * CollectionDetail…) that names none sets its regions 24px apart — at 8px a cost summary touched the
+   * field beside it —, and only while they are side by side.
    */
-  function gutterClassOf(gap) {
+  function gutterClassOf(gap, templated = false) {
     const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
-    if (!m) return 'oj-sm-padding-2x-end'
+    if (!m) return templated ? 'oj-md-padding-6x-end' : 'oj-sm-padding-2x-end'
     const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
     const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
     return 'oj-sm-padding-' + steps + 'x-end'
@@ -8647,19 +8667,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * What the shell draws around the content, from its nav mode: the navigator (HAMBURGER_MENU folds
    * it with the hamburger; MENU_ON_LEFT and RAIL keep it docked, RAIL narrow), no chrome at all
-   * (@App(chromeless)), and Spectra's Ask FAB (the Search-or-go palette) — off in a FRAMED app (an
-   * iframe preview) that enables no command center or global search: there the FAB only covered the
-   * small frame's content. Pure.
+   * (@App(chromeless)), and where the Search-or-go palette opens from (`ask`): a button of the global
+   * header, never a floating one — the FAB sat over the last row of a list and over a page's own
+   * actions —; an app without a header (chromeless) keeps the shell's FAB, over space the content
+   * reserves; none in a FRAMED app (an iframe preview) that enables no command center or global
+   * search. Pure.
    */
   function shellChromeOf(nav, shell, framed = false) {
     const mode = (nav && nav.mode) || ''
     const palette = !!(shell && (shell.commandCenterEnabled || shell.globalSearchEnabled || shell.chromeless))
+    const ask = framed && !palette ? 'none' : mode === 'none' ? 'fab' : 'header'
     return {
       drawer: mode === 'drawer' || mode === 'left' || mode === 'rail',
       docked: mode === 'left' || mode === 'rail',
       rail: mode === 'rail',
       chromeless: mode === 'none',
-      askFab: framed && !palette ? 'off' : 'on',
+      ask,
+      askFab: ask === 'fab' ? 'on' : 'off',
     }
   }
 
@@ -10503,7 +10527,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const autoTemplate = m.gridTemplateColumns
           || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
         const autoFit = autoFitColClass(autoTemplate)
-        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
+        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap,
+          !!(m.gridTemplateAreas && String(m.gridTemplateAreas).trim()))
         // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
         // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
         const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)
@@ -13477,7 +13502,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the size the answer was served at > 10
     const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
     // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
-    const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+    const filterSplit = quickFiltersSplitOf(foldedFiltersOf(filtersOf(ctx)))
     // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
     // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
     // group's first row (_groupStart: its stronger top rule, tables.mjs)
@@ -14866,6 +14891,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       toKey: f.fieldId + '_to',
       // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
       mainFilter: f.mainFilter === true,
+      foldsToChip: f.foldsToChip === true,
     }
   }
 
@@ -14935,7 +14961,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const route = q >= 0 ? raw.slice(0, q) : raw
     const query = q >= 0 ? raw.slice(q + 1) : ''
     const full = query ? route + '?' + query : route
-    return { route, full, filters: queryFiltersOf(query), same: full === (currentFull || '') }
+    // nothing loaded yet is no screen, not the home ('/')
+    const same = currentFull ? sameScreenRoute(full, currentFull) : full === ''
+    return { route, full, filters: queryFiltersOf(query), same }
   }
 
   function queryFiltersOf(query) {
@@ -19995,6 +20023,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
   function statAtomOf(m, interp = (x) => x) {
     const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
+    // better when it falls: the arrow stays, the colours swap
+    const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
     const points = sparkPointsOf(m.spark)
     const delta = interp(str(m.delta))
     return {
@@ -20003,10 +20033,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
       hasDelta: !!delta,
       deltaText: delta ? trend.glyph + ' ' + delta : '',
-      deltaClass: 'oj-typography-body-sm ' + trend.cls,
+      deltaClass: 'oj-typography-body-sm ' + tone.cls,
       hasSpark: !!points,
       sparkPoints: points,
-      sparkStroke: trend.stroke,
+      sparkStroke: tone.stroke,
     }
   }
 
@@ -20371,7 +20401,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       detail: selected ? detailBlocks : [],
       noSelection: selected ? [] : detailBlocks,
       ownSearch: true,
-      actions: collectionDetailActionsOf(ctx),
+      // an item the search dropped is not open: its actions follow the pane, not the id the state keeps
+      actions: collectionDetailActionsOf(selected || !id ? ctx : { ...ctx, state: { ...state, _selectedId: '' } }),
     }
   }
 
@@ -20380,7 +20411,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function collectionDetailActionsOf(ctx) {
     const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
     return toolbar.filter((b) => b.chroming === 'callToAction').concat(toolbar.filter((b) => b.chroming !== 'callToAction'))
-      .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) }))
+      .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled', ...(b.reason ? { reason: b.reason } : {}) } : {}) }))
   }
 
   /** A leading <h1>–<h4> of a rich-text html: { text, rest } or null. */
@@ -21210,7 +21241,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const hadAwaiting = memory.awaiting != null
     memory.awaiting = null
     const entry = link ? memory.collections[link.key] : null
-    if (entry) entry.armed = true
+    // (also when a Forward shows it again after a return: the next Back restores as the first did)
+    if (entry) { entry.armed = true; entry.pending = true }
     if (entry || hadAwaiting) writeCollectionMemory(memory)
     return entry ? { key: link.key, entry } : null
   }
@@ -21271,7 +21303,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return entry
   }
 
-  /** The return has been made (scroll and row restored): not again until another row is opened. */
+  /** The return has been made (scroll and row restored): not again until a record of it shows. */
   function consumeReturn(url) {
     const memory = readCollectionMemory()
     const entry = memory.collections[collectionKeyOf(url)]
@@ -30846,6 +30878,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const item = doc.createElement('span')
       item.className = 'mateu-header-value' + (changed.includes(v.id) ? ' mateu-header-value-changed' : '')
       item.setAttribute('data-header-value', v.id)
+      if (v.label) item.setAttribute('title', v.label + ' ' + v.value)
       if (v.label) {
         const label = doc.createElement('span')
         label.className = 'mateu-header-value-label'
@@ -38546,6 +38579,38 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return routeOfPath(location.pathname, mountPath) + routeQueryOf(location.search)
   }
 
+  /** The mount's own screen is '/' in a menu and '' in the browser's URL: one spelling, to compare. */
+  function sameScreenRoute(a, b) {
+    const one = (r) => String(r || '').replace(/^\/(?=\?|$)/, '')
+    return one(a) === one(b)
+  }
+
+  /**
+   * A listing's search, filters, page or sort changed: `full` (its route + ?query) is what is on screen
+   * now, and the URL says it as an entry of its own, so Back returns to the previous one. Only when the
+   * URL is this listing's (a context prefix, a master with tabs: better untouched than wrong).
+   */
+  function pushListingUrl(full, win = typeof window !== 'undefined' ? window : null) {
+    if (!win) return false
+    win.__mateuLoadedFull = full
+    if (isPathMode()) {
+      if (!sameScreenRoute(currentRoutePathOf(win.location), full.split('?')[0]) || sameScreenRoute(currentRouteOf(win.location), full)) return false
+    } else if (win.location.hash === '#' + full) return false
+    win.history.pushState(win.history.state, '', urlOfRoute(full))
+    return true
+  }
+
+  /**
+   * Whether the URL an action's answer asks for (PushStateToHistory) is the screen already there with
+   * another selection in its query — a collection's item, an overview's record: `/approvals?item=2` on
+   * `/approvals`. It is an entry of its own: Back returns to the item before. (A push that names another
+   * route goes with that route's load.)
+   */
+  function isSelectionPush(urlPush, route) {
+    const [path, query] = String(urlPush == null ? '' : urlPush).split('?')
+    return !!query && sameScreenRoute(path, String(route || '').split('?')[0])
+  }
+
   /** A route the server names in full (an App's homeRoute '/console/home') as a route under the mount
    *  ('/home'); unchanged in hash mode or when it is not under the mount. */
   function routeUnderMount(route) {
@@ -41803,6 +41868,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const letters = Array.from(raw)
     if (letters.length <= 2) return { label, kind: 'initial', text: raw.toUpperCase() }
     return glyph(ASK_FAB_GLYPH)
+  }
+
+  /** The global header's button for the palette, from the same brand (askFabOf), as its template binds
+   *  it; `shown` only where the palette opens from the header (shellChromeOf). Pure. */
+  function askButtonOf(spec, where = 'header') {
+    const s = spec || askFabOf(null)
+    return {
+      shown: where === 'header', label: s.label,
+      isGlyph: s.kind === 'glyph', glyph: s.glyph || '',
+      isInitial: s.kind === 'initial', text: s.text || '',
+      isImage: s.kind === 'image', src: s.src || '',
+    }
   }
 
   const MARK_CLASS = 'mateu-ask-fab-mark'
@@ -49449,6 +49526,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
     navigationPagingOf,
     pickListingPageSize,
+    noteAppliedFilters,
     listingSearchSizeOf,
     quickFilterValueOf,
     listingEmptyStateOf,
@@ -49611,6 +49689,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     mateuBase,
     mateuAssetBase,
     urlOfRoute,
+    pushListingUrl,
+    isSelectionPush,
     currentRouteOf,
     currentRoutePathOf,
     routeOfPath,
@@ -49648,6 +49728,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // el FAB de "ask" del shell: su marca (neutra por defecto, o la del @App) y su nombre
     askFabOf,
     brandAskFab,
+    askButtonOf,
     startRemoteWidget,
     stopRemoteWidgets,
     mountHeaderHtml,

@@ -402,8 +402,12 @@ public class PageListingBuilder {
                   }
                 }
               }
-              if (MetaAnnotations.isPresent(field, MainFilter.class)) {
-                return formField.toBuilder().mainFilter(true).build();
+              var mainFilter = MetaAnnotations.find(field, MainFilter.class);
+              if (mainFilter != null) {
+                return formField.toBuilder()
+                    .mainFilter(true)
+                    .foldsToChip(mainFilter.foldsToChip())
+                    .build();
               }
               return formField;
             })

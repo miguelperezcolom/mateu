@@ -251,6 +251,9 @@ define([
           const urlRoute = bridge.composeInnerRoute(mediatorRoute, urlPush);
           $application.variables.mateuSelectedRoute = urlRoute;
           $application.variables.mateuSelectedNavId = urlRoute;
+          // what is on screen from here on: Back is compared with it (else the listing's URL looked
+          // like the screen already there, and nothing loaded)
+          window.__mateuLoadedFull = urlRoute;
           try {
             window.history.pushState(
               null, '', bridge.urlOfRoute(urlRoute));
@@ -276,6 +279,8 @@ define([
               { page: 0, size: (reloadedListing && reloadedListing.pageSize) || 20 }),
             { appState }));
         }
+      } else if (bridge.isSelectionPush(urlPush, route)) {
+        bridge.pushListingUrl(urlPush);
       }
 
       const effects = reg.effects;

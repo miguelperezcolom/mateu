@@ -32,6 +32,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **`MetricCard.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
   metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
   colour. In every backend and renderer.
+- **`MetricCard.lowerIsBetter` and `Stat.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
+  metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
+  colour. In every backend and renderer.
+- **`@MainFilter(foldsToChip = true)`** (experimental, opt-in; .NET `FoldsToChip`, Python
+  `folds_to_chip`, TypeScript `foldsToChip`): a quick filter is a field until a search applies it, then a
+  removable chip, so the results start higher. Redwood; the other renderers keep the field.
+- **`selection` on the actions of a `CollectionDetail`** means the open item:
+  `@Toolbar(selection = ActionSelection.ONE)` keeps *Approve* disabled ("Select an item") until one is
+  open, and the server refuses the call. Every backend. It used to compare with a row selection these
+  pages do not have, so such a button could never be enabled.
 
 ### Changed
 
@@ -77,6 +87,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   ("Project: Production") on the button that opens the picker; it was a gear without them.
 - **Redwood type and spacing.** Page titles and subtitles in the sans headers are regular instead of
   bold (welcome and guided process keep their serif), and sections are 24px closer together.
+- **Redwood's search button moved to the header.** "Search or go" (`@App(askLabel, askIcon)`) was a
+  round button floating over every page, on top of the last row or the page's actions. It is now an
+  icon button in the header; the shortcut is the same. An app without a header keeps the floating
+  button, with room reserved under the content. On a phone the header's values (`@AppContext` and the
+  like) show their value without the label, which screen readers still hear.
 
 ### Fixed
 
@@ -165,6 +180,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Header badges on a record opened from a listing or crud (Java):** `@BadgeInHeader` fields and
   `HeaderBadgesSupplier` were ignored there, so the badge was missing and its field shown nowhere. The
   record's page now follows the same rule as any other page.
+- **Back and Forward (Redwood).** Back from a record opened by its row changed the URL and left the
+  record on screen; the same happened between a record's tabs, and with the pages and searches of a
+  listing that is the app's first page. Picking an item in a `CollectionDetail` or `GeneralOverview` never
+  reached the URL, so Back left the page. A listing gets its scroll back every time, not only the first.
+- **Back to the first page of a listing (Vaadin, Aura):** page 2, a record, Back, Back stayed on
+  page 2 and lost the first page from the history.
+- **The scroll of a listing on Back** is kept every time, in every web renderer; after a Forward it
+  was lost.
+- **Redwood quick filters (`@MainFilter`) were not drawn at all:** their fields raised a script error.
+- **Redwood, a `PlanningBoard` on a phone:** row labels are no longer cut.
+- **Redwood forms:** the gap before the section that follows a form was twice the usual one, and the
+  text of an aside column touched the field beside it.
 
 ### Changed — a default that changes
 

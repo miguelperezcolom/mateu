@@ -462,6 +462,18 @@ export function askFabOf(shell, base = '') {
   return glyph(ASK_FAB_GLYPH)
 }
 
+/** The global header's button for the palette, from the same brand (askFabOf), as its template binds
+ *  it; `shown` only where the palette opens from the header (shellChromeOf). Pure. */
+export function askButtonOf(spec, where = 'header') {
+  const s = spec || askFabOf(null)
+  return {
+    shown: where === 'header', label: s.label,
+    isGlyph: s.kind === 'glyph', glyph: s.glyph || '',
+    isInitial: s.kind === 'initial', text: s.text || '',
+    isImage: s.kind === 'image', src: s.src || '',
+  }
+}
+
 const MARK_CLASS = 'mateu-ask-fab-mark'
 const BRANDED_CLASS = 'mateu-ask-fab-branded'
 

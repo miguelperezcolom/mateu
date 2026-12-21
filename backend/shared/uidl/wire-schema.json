@@ -2788,6 +2788,9 @@
         "fieldId" : {
           "type" : "string"
         },
+        "foldsToChip" : {
+          "type" : "boolean"
+        },
         "formColumns" : {
           "type" : "integer"
         },
@@ -5777,6 +5780,9 @@
         },
         "label" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "spark" : {
           "type" : "array",

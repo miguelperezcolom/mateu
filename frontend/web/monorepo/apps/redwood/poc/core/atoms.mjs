@@ -469,9 +469,9 @@ function gridTracksOf(template) {
 
 /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
  *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-export function gridColClasses(template, colSpans, count, gap) {
+export function gridColClasses(template, colSpans, count, gap, templated = false) {
   const weights = gridTrackWeights(template)
-  const gutter = gutterClassOf(gap)
+  const gutter = gutterClassOf(gap, templated)
   if (weights.length < 2) return null
   const total = weights.reduce((a, b) => a + b, 0)
   // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -492,11 +492,13 @@ export function gridColClasses(template, colSpans, count, gap) {
 /**
  * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
  * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
- * the next one's label), 2x when the grid names none.
+ * the next one's label), 2x when the grid names none. A slot TEMPLATE (`templated`: @Aside, a
+ * CollectionDetail…) that names none sets its regions 24px apart — at 8px a cost summary touched the
+ * field beside it —, and only while they are side by side.
  */
-export function gutterClassOf(gap) {
+export function gutterClassOf(gap, templated = false) {
   const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
-  if (!m) return 'oj-sm-padding-2x-end'
+  if (!m) return templated ? 'oj-md-padding-6x-end' : 'oj-sm-padding-2x-end'
   const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
   const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
   return 'oj-sm-padding-' + steps + 'x-end'

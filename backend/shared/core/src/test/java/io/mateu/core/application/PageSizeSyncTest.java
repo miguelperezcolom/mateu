@@ -121,7 +121,8 @@ class PageSizeSyncTest {
 
   public record Order(String id, String customer, String city) {}
 
-  public record OrderFilters(@MainFilter String customer, String city) {}
+  public record OrderFilters(
+      @MainFilter String customer, String city, @MainFilter(foldsToChip = true) String status) {}
 
   /** A capability listing: annotation + filters with a main filter. */
   @UI("/ps-orders")
@@ -340,5 +341,15 @@ class PageSizeSyncTest {
   void aCapabilityListingsMainFilterReachesTheWire() {
     var flags = mainFilters(listing("/ps-orders", Orders.class));
     assertThat(flags).containsEntry("customer", true).containsEntry("city", false);
+  }
+
+  @Test
+  void onlyAFilterDeclaredToFoldBecomesAChipAfterASearch() {
+    var folding =
+        listing("/ps-orders", Orders.class).filters().stream()
+            .filter(FormFieldDto::foldsToChip)
+            .map(FormFieldDto::fieldId)
+            .toList();
+    assertThat(folding).containsExactly("status");
   }
 }

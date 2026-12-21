@@ -324,6 +324,7 @@ class KpiStat(ComponentTreeSupplier):
             trend="up",
             spark=(30.0, 32.0, 31.0, 35.0, 40.0, 42.0, 48.0),
             action_id="openMrr",
+            lower_is_better=True,
         )
 
 
@@ -1259,6 +1260,7 @@ def test_component_tree_supplier_emits_stat():
     assert m["trend"] == "up"
     assert m["spark"] == [30.0, 32.0, 31.0, 35.0, 40.0, 42.0, 48.0]
     assert m["actionId"] == "openMrr"
+    assert m["lowerIsBetter"] is True
 
 
 def test_component_tree_supplier_emits_progress_steps():

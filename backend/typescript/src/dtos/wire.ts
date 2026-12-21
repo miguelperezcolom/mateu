@@ -896,6 +896,8 @@ export interface FormFieldDto {
   label?: string;
   link?: NavLinkDto;
   mainFilter?: boolean;
+  /** a quick filter that turns into a chip once a search applied it. */
+  foldsToChip?: boolean;
   minHeightWhenDetailVisible?: string;
   multiline?: boolean;
   observed?: boolean;
@@ -1932,6 +1934,7 @@ export interface StatDto {
   actionId?: string;
   delta?: string;
   label?: string;
+  lowerIsBetter?: boolean;
   spark?: Array<number>;
   trend?: string;
   unit?: string;

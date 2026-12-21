@@ -640,10 +640,12 @@ test('a listing keeps its page and sort in the URL, with the Vaadin contract (ba
   const search = webApp('flows/main/pages/main-start-page-chains/runMateuSearch.js')
   // every search writes the URL — as a NEW history entry: Back returns to the previous page/filters
   // (it used to replaceState, and Back left the listing — Fable review A8)
-  assert.ok(search.includes('bridge.listingUrlOf(') && search.includes('history.pushState') && !search.includes('history.replaceState'),
+  assert.ok(search.includes('bridge.listingUrlOf(') && search.includes('bridge.pushListingUrl(full)') && !search.includes('history.replaceState'),
     'every search pushes the URL')
   const filters = webApp('flows/main/pages/main-start-page-chains/smartFiltersChanged.js')
-  assert.ok(filters.includes('history.pushState') && !filters.includes('history.replaceState'), 'a filter change pushes the URL')
+  const tabs = readFileSync(new URL('../webApps/vbredwoodapp/flows/main/pages/main-start-page-chains/contentTabSelected.js', import.meta.url), 'utf8')
+  assert.match(tabs, /history\.pushState[\s\S]*__mateuLoadedFull = path/, 'a tab picked is what is on screen: Back compares with it')
+  assert.ok(filters.includes('bridge.pushListingUrl(full)') && !filters.includes('history.replaceState'), 'a filter change pushes the URL')
   const nav = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'pages', 'shell-page-chains', 'onMateuNavigate.js'), 'utf8')
   assert.ok(nav.includes('bridge.navigationPagingOf('), 'navigation restores page, sort and the picked size')
   // the page size: in the URL only when it is not the listing's default; read back as the pick

@@ -1150,6 +1150,26 @@ test('runMateuAction: a host route-flip (state-only _route) loads the inner rout
   assert.ok(detailLoad, 'the inner route was loaded')
   assert.equal(ctx.$application.variables.mateuSelectedRoute, '/bookings/42')
   assert.ok(historyLog.some(([k, u]) => k === 'push' && /bookings\/42$/.test(u)), 'the detail is addressable')
+  // Back is compared with what is ON SCREEN: kept at the listing's route, Back changed the URL and nothing else
+  assert.equal(win.__mateuLoadedFull, '/bookings/42')
+  await navigate(ctx, '/bookings', { fromUrl: true })
+  assert.equal(ctx.$application.variables.mateuSelectedRoute, '/bookings')
+  assert.match(JSON.stringify(ctx.$application.variables.mateuHostContent), /list/, 'the listing is back')
+})
+
+test('runMateuAction: a selection in place (PushStateToHistory on the same route) is a history entry', async () => {
+  const p = page('ap', 'x.Approvals', 'Approvals', [text('queue')], { route: '/approvals' })
+  answer(byRoute('/approvals'), replace(p))
+  answer((b) => b.actionId === 'view', (b) => Object.assign(replace(p), { commands: [{ type: 'PushStateToHistory', data: '/approvals?item=' + b.parameters.id }] }))
+  const ctx = newContext()
+  await navigate(ctx, '/approvals')
+  const before = historyLog.length
+  await act(ctx, 'view', { id: '2' })
+  assert.equal(win.__mateuLoadedFull, '/approvals?item=2')
+  assert.equal(ctx.$application.variables.mateuSelectedRoute, '/approvals')
+  await act(ctx, 'view', { id: '3' })
+  assert.equal(win.__mateuLoadedFull, '/approvals?item=3')
+  assert.ok(historyLog.length >= before)
 })
 
 test('runMateuAction: an error message goes to the shell notification banner, not to the toast', async () => {

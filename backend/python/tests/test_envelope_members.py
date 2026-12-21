@@ -183,6 +183,7 @@ def test_a_fluent_form_field_carries_its_css_classes_in_the_metadata():
 class Guest:
     id: Annotated[str, HiddenInCreate(), Required()] = ""
     name: Annotated[str, MainFilter()] = ""
+    status: Annotated[str, MainFilter(folds_to_chip=True)] = ""
     city: str = ""
     notes: Annotated[str, HiddenInList()] = ""
     secret_code: Annotated[str, HiddenInView()] = ""
@@ -211,6 +212,7 @@ def test_main_filter_marks_the_smart_search_filter():
     crud = next(n for n in walk(handle("env-guests")) if n.get("type") == "Crud")
     flags = {f["fieldId"]: f["mainFilter"] for f in crud["filters"]}
     assert flags["name"] is True and flags["city"] is False
+    assert [f["fieldId"] for f in crud["filters"] if f.get("foldsToChip")] == ["status"]
 
 
 def test_hidden_in_list_drops_the_column():

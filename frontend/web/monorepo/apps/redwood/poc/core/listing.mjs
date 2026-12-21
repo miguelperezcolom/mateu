@@ -6,13 +6,13 @@ import { actionMenuChoiceOf, actionMenuItemsOf, actionState, bulkBarOf, flatActi
 import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { iconClassOf, safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
-import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
+import { currentRoutePathOf, sameScreenRoute, urlOfRoute } from '../mount.mjs'
 import { optionsOf } from './rowEditor.mjs'
 import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
 import { cellIconOf, cellIconToneClassOf, cellToneClassOf, cellToneOf, groupSpanMarksOf, isSpanGrouping, rowToneByRulesOf, summaryBandOf } from './cellRules.mjs'
 import { appDensity } from '../density.mjs'
-import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
+import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, foldedFiltersOf, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
 /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -663,7 +663,7 @@ export function listingBaseOf(ctx, opts = {}) {
   // the size the answer was served at > 10
   const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
   // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
-  const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+  const filterSplit = quickFiltersSplitOf(foldedFiltersOf(filtersOf(ctx)))
   // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
   // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
   // group's first row (_groupStart: its stronger top rule, tables.mjs)
@@ -2052,6 +2052,7 @@ export function filterDescriptorOf(f, data) {
     toKey: f.fieldId + '_to',
     // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
     mainFilter: f.mainFilter === true,
+    foldsToChip: f.foldsToChip === true,
   }
 }
 
@@ -2121,7 +2122,9 @@ export function navTargetOf(requested, currentFull) {
   const route = q >= 0 ? raw.slice(0, q) : raw
   const query = q >= 0 ? raw.slice(q + 1) : ''
   const full = query ? route + '?' + query : route
-  return { route, full, filters: queryFiltersOf(query), same: full === (currentFull || '') }
+  // nothing loaded yet is no screen, not the home ('/')
+  const same = currentFull ? sameScreenRoute(full, currentFull) : full === ''
+  return { route, full, filters: queryFiltersOf(query), same }
 }
 
 export function queryFiltersOf(query) {

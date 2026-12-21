@@ -3663,7 +3663,13 @@
    }
   },
   "MainFilter": {
-   "class": []
+   "class": [
+    [
+     "folds_to_chip",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "MappedValue": {
    "class": [
@@ -15255,6 +15261,11 @@
     ],
     [
      "css_classes",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "lower_is_better",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

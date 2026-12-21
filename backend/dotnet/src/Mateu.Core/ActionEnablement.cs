@@ -30,13 +30,18 @@ internal static class ActionEnablement
 
     /// <summary>The <paramref name="selection"/> sugar compiled into <c>enabledWhen</c>: ANDed BEFORE a
     /// declared one, with the default reason only when neither a reason nor an expression is declared;
-    /// <see cref="Selection.Many"/> also requires selected rows.</summary>
-    internal static Compiled Compile(Selection selection, string? enabledWhen, string? disabledReason)
+    /// <see cref="Selection.Many"/> also requires selected rows. <paramref name="openItem"/>: an action of
+    /// a collection-detail page, whose selection is the OPEN ITEM (it has no checked rows, so
+    /// <c>selectionCount</c> would always be 0).</summary>
+    internal static Compiled Compile(Selection selection, string? enabledWhen, string? disabledReason,
+        bool openItem = false)
     {
         enabledWhen = Blank(enabledWhen);
         disabledReason = Blank(disabledReason);
         var (rule, reason) = selection switch
         {
+            Selection.None when openItem => ("!state._selectedId", "Clear the selection first"),
+            Selection.One or Selection.Many when openItem => ("!!state._selectedId", "Select an item"),
             Selection.None => ("selectionCount == 0", "Clear the selection first"),
             Selection.One => ("selectionCount == 1", "Select one row"),
             Selection.Many => ("selectionCount >= 1", "Select at least one row"),
@@ -45,15 +50,15 @@ internal static class ActionEnablement
         if (rule is null) return new Compiled(enabledWhen, disabledReason, false);
         var compiled = enabledWhen is null ? rule : $"({rule}) && ({enabledWhen})";
         var why = disabledReason ?? (enabledWhen is null ? reason : null);
-        return new Compiled(compiled, why, selection == Selection.Many);
+        return new Compiled(compiled, why, selection == Selection.Many && !openItem);
     }
 
     /// <summary>The declared tree members of an action method: each from the first of [Toolbar],
     /// [ListToolbarButton], [Button] declaring it.</summary>
     internal sealed record Declared(string? Section, string? EnabledWhen, string? VisibleWhen,
-        string? DisabledReason, string? Confirm, Selection Selection)
+        string? DisabledReason, string? Confirm, Selection Selection, bool OpenItem = false)
     {
-        public Compiled Compiled => Compile(Selection, EnabledWhen, DisabledReason);
+        public Compiled Compiled => Compile(Selection, EnabledWhen, DisabledReason, OpenItem);
     }
 
     internal static Declared Of(MethodInfo m)
@@ -74,7 +79,8 @@ internal static class ActionEnablement
             First(t => t.VisibleWhen, l => l.VisibleWhen, b => b.VisibleWhen),
             First(t => t.DisabledReason, l => l.DisabledReason, b => b.DisabledReason),
             First(t => t.Confirm, l => l.Confirm, b => b.Confirm),
-            selection);
+            selection,
+            typeof(ICollectionDetail).IsAssignableFrom(m.DeclaringType));
     }
 
     /// <summary>A declared button's wire with its tree members (the selection compiled).</summary>

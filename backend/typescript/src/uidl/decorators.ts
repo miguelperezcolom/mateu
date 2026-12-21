@@ -387,7 +387,9 @@ export const hiddenInList = (): AnyDecorator => marker({ hiddenInList: true });
 export const hiddenInView = (): AnyDecorator => marker({ hiddenInView: true });
 export const hiddenInEditor = (): AnyDecorator => marker({ hiddenInEditor: true });
 export const hiddenInCreate = (): AnyDecorator => marker({ hiddenInCreate: true });
-export const mainFilter = (): AnyDecorator => marker({ mainFilter: true });
+/** A quick filter: a field above the rows. `foldsToChip`: there before a search, a chip once a search
+ *  applied it (drawn by the Redwood renderer). */
+export const mainFilter = (options: { foldsToChip?: boolean } = {}): AnyDecorator => marker({ mainFilter: options.foldsToChip ? { foldsToChip: true } : true });
 export const rangeFilter = (): AnyDecorator => marker({ rangeFilter: true });
 export const primaryColumn = (options: { caption?: string; leading?: string } = {}): AnyDecorator => marker({ primaryColumn: options });
 export const columnWidth = (value: string): AnyDecorator => marker({ columnWidth: value });

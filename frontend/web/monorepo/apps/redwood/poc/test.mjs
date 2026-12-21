@@ -3,6 +3,7 @@
 // capture.mjs against demo/demo-vb :9005) — these are wire CONTRACT tests, not synthetic ones.
 // Regenerate fixtures: start demo/demo-vb (mvn spring-boot:run, :9005) and `node capture.mjs`.
 
+import { foldedFiltersOf, noteAppliedFilters, quickFiltersSplitOf } from './listingControls.mjs'
 import { resetTokenStore } from './authStore.mjs'
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
@@ -25,7 +26,7 @@ import { dirname, join } from 'node:path'
 import { composeInnerRoute, mediatorBaseOf, routeFlipOf, loadRoute, loadRouteInto, bootstrapShell, expandRemoteMenus, remoteRouteOf, registerRemoteRoute, baseOf, runMateuAction, runMateuActionSse, callMateu, loadLookups, isForeignBase } from './transport.mjs'
 import {
   headerWidgetsOf, redwoodHtmlOf, plainTextOf, initialsOf, remoteWidgetHtmlOf, startRemoteWidget, stopRemoteWidgets,
-  askFabOf, brandAskFab, ASK_FAB_GLYPH, SHELL_CHAT_GLYPH,
+  askFabOf, askButtonOf, brandAskFab, ASK_FAB_GLYPH, SHELL_CHAT_GLYPH,
 } from './widgets.mjs'
 import {
   toSyncPath, loadBundleManifest, hasBundle, getBundledIncrement, matchBundledTemplate,
@@ -3022,7 +3023,11 @@ test('smart filters: las plantillas pintan los filtros DENTRO de la cabecera, no
   assert.equal(/mateuFilterChips|mateuFilterEditing/.test(html), false)
   // the navigation projects the config; the search fired by the component does not reassign it
   assert.match(webApp('pages/shell-page-chains/onMateuNavigate.js'), /mateuSmartFilters = await bridge\.smartFiltersOf\(/)
-  assert.equal(/mateuSmartFilters\s*=/.test(webApp('flows/main/pages/main-start-page-chains/runMateuSearch.js')), false)
+  // — but when quick filters just became chips (or fields again), whose popup is not the open one
+  const search = webApp('flows/main/pages/main-start-page-chains/runMateuSearch.js')
+  assert.equal(search.match(/mateuSmartFilters\s*=/g).length, 1)
+  assert.match(search, /\(refreshed\.quickFilters \|\| \[\]\)\.length !== \(listing\.quickFilters \|\| \[\]\)\.length\) \{\s*\$application\.variables\.mateuSmartFilters = /)
+  assert.ok(search.indexOf('noteAppliedFilters') < search.indexOf('const refreshed'), 'noted before the listing is projected')
   // the (unapplied) suggestions do not show the value part: an empty range would read "Llegada -"
   assert.match(webApp('resources/css/app.css'),
     /oj-sp-smart-filter-search \.oj-sp-filter-chip-non-applied \.oj-sp-filter-chip-non-applied-value-count-focusable \{\s*display: none;/)
@@ -4032,6 +4037,39 @@ const shellFab = () => {
   icon.ownerDocument = fab.ownerDocument
   return { fab, icon }
 }
+
+test('quick filters declared to fold: fields before a search, chips after it, fields again once cleared', () => {
+  const filters = [{ fieldId: 'status', mainFilter: true, foldsToChip: true }, { fieldId: 'due', mainFilter: true, foldsToChip: true, isRange: true },
+    { fieldId: 'supplier', mainFilter: true }, { fieldId: 'city' }]
+  const drawn = (applied) => { const s = quickFiltersSplitOf(foldedFiltersOf(filters, applied)); return [s.inline.map((f) => f.fieldId), s.panel.map((f) => f.fieldId)] }
+  assert.deepEqual(drawn({}), [['status', 'due', 'supplier'], ['city']])
+  // one applied: ALL the folding ones go to the search box; one that does not fold stays a field
+  assert.deepEqual(drawn({ due_from: '2026-01-01' }), [['supplier'], ['status', 'due', 'city']])
+  // only what was searched counts, and only a folding filter folds them
+  assert.deepEqual(drawn({ supplier: 'x', city: 'Palma', status: '' }), [['status', 'due', 'supplier'], ['city']])
+  assert.equal(foldedFiltersOf(null, {}).length, 0)
+  // what a search and a navigation note is what the projection reads
+  noteAppliedFilters({ status: 'paid' })
+  assert.equal(quickFiltersSplitOf(foldedFiltersOf(filters)).inline.length, 1)
+  noteAppliedFilters(null)
+  assert.equal(foldedFiltersOf(filters), filters, 'nothing applied: the very same list')
+})
+
+test('the fields of a quick filter ask JET for a label edge its inputs accept', () => {
+  // 'top' is oj-label-value's: an input given it threw while it was created, and the filter stayed an empty box
+  const html = webApp('flows/main/pages/main-start-page.html')
+  assert.equal(/<oj-(input-text|input-number|input-date|input-date-time|select-one|select-many|combobox-one|text-area)\b[^>]*label-edge="top"/.test(html), false)
+})
+
+test('the header button of the palette carries the same brand, and only where the header opens it', () => {
+  assert.deepEqual(askButtonOf(askFabOf(null)), { shown: true, label: 'Search', isGlyph: true, glyph: 'oj-ux-ico-search',
+    isInitial: false, text: '', isImage: false, src: '' })
+  const initial = askButtonOf(askFabOf({ askLabel: 'Ask RIU', askIcon: 'R' }), 'header')
+  assert.deepEqual([initial.label, initial.isInitial, initial.text], ['Ask RIU', true, 'R'])
+  assert.equal(askButtonOf(askFabOf({ askIcon: '/images/riu.svg' }, 'http://b')).src, 'http://b/images/riu.svg')
+  assert.equal(askButtonOf(askFabOf(null), 'fab').shown, false)
+  assert.equal(askButtonOf(askFabOf(null), 'none').shown, false)
+})
 
 test('ask FAB: brandAskFab cambia el bocadillo por la lupa y le da nombre y teclado', () => {
   const { fab, icon } = shellFab()

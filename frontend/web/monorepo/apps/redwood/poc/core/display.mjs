@@ -1262,6 +1262,8 @@ const STAT_TREND = {
  *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
 export function statAtomOf(m, interp = (x) => x) {
   const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
+  // better when it falls: the arrow stays, the colours swap
+  const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
   const points = sparkPointsOf(m.spark)
   const delta = interp(str(m.delta))
   return {
@@ -1270,10 +1272,10 @@ export function statAtomOf(m, interp = (x) => x) {
     value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
     hasDelta: !!delta,
     deltaText: delta ? trend.glyph + ' ' + delta : '',
-    deltaClass: 'oj-typography-body-sm ' + trend.cls,
+    deltaClass: 'oj-typography-body-sm ' + tone.cls,
     hasSpark: !!points,
     sparkPoints: points,
-    sparkStroke: trend.stroke,
+    sparkStroke: tone.stroke,
   }
 }
 

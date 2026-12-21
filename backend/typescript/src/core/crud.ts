@@ -33,6 +33,12 @@ const DATA_TYPE_WEIGHTS: Record<string, number> = { bool: 1.0, boolean: 1.0, sta
 
 /** Java's FilterLayoutSelector.filterWeight: the base weight of the filter's type, ×1.5 for a date
  *  range (two pickers) or a list box. */
+/** A quick filter declared `mainFilter({ foldsToChip: true })`: a chip once a search applied it. */
+function foldsToChip(f: FieldInfo): true | undefined {
+  const marker = f.markers["mainFilter"];
+  return typeof marker === "object" && (marker as { foldsToChip?: boolean }).foldsToChip ? true : undefined;
+}
+
 function filterWeight(f: Json): number {
   const stereotype = (f["stereotype"] as string) ?? "";
   const dataType = (f["dataType"] as string) ?? "";
@@ -332,7 +338,7 @@ export class CrudMapper {
         options = this.mapper.fieldOptions(f, null);
       } else if (t.kind === "date" || t.kind === "dateTime") stereotype = "dateRange";
       else if ((t.kind === "integer" || t.kind === "number") && f.has("rangeFilter")) stereotype = "numberRange";
-      out.push(meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(t, f), label, stereotype, options, optionsColumns: 0, mainFilter: f.has("mainFilter") || undefined }));
+      out.push(meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(t, f), label, stereotype, options, optionsColumns: 0, mainFilter: f.has("mainFilter") || undefined, foldsToChip: foldsToChip(f) }));
     }
     // a filter named like a path parameter of the route's chain is fixed by where the listing is
     // mounted, not chosen by the user (Java's CrudlMapper.routeScope)
@@ -356,6 +362,7 @@ export class CrudMapper {
       else field = meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(f.type, f), label });
       field["optionsColumns"] = 0;
       if (f.has("mainFilter")) field["mainFilter"] = true;
+      if (foldsToChip(f)) field["foldsToChip"] = true;
       out.push(field);
     }
     return out;
