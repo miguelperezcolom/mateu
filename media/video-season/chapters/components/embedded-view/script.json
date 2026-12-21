@@ -175,7 +175,7 @@
       "narration": {
         "en": [
           "On %RENDERER%, it's just a part of the page.",
-          "With its own field, and its own buttons."
+          "Press its button, and only the counter changes."
         ]
       },
       "extra": 2.0,

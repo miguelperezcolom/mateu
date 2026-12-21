@@ -215,13 +215,20 @@ C103 `record-merge` · C104 `add-on-picker` · C105 `payment-picker` · C106 `ch
 C109 `partial` · C110 `component-ref` · C112 `element` · C113 `embedded-view` · C114 `micro-frontend` ·
 C115 `content-slot` · C116 `future-component` · C118 `state`
 
-Not scripted yet: C095 `notification` and C099 `virtual-list` (findings 22 and 21), C111 `custom-component` (nothing to
+Scripted after the fixes of findings 20–25 (branch `fix/video-findings-2`, for 3.3.1; dry run on the 3.2.0 Explorer
+with that branch's backend and statics swapped in): C095 `notification`, C099 `virtual-list`, and again C092 `dialog`
+(the modeless one is dragged), C102 `drop-zone` (two checked rows dragged together) and C113 `embedded-view` (*Arrive*
+pressed). They are filmed with 3.3.0 only if the fixes are in it; otherwise with the next release.
+
+Not scripted yet: C111 `custom-component` (nothing to
 show without a renderer registered in the front end; the Explorer registers none). Still on hold: C031, C046, C091,
 C097, C117, and C119 `live-component` (3.3). C079 `map` needs the internet for its tiles. The chat's agent is a small
 endpoint of the Explorer that knows three paintings; the videos say so. Buttons, actions and picks only return a
 message or keep the change in the view's state.
 
-Found while scripting (open, not in these videos). Not regressions: 17 and 20–25 behave the same on the released 3.2.0; 16, 18 and 19 were not compared.
+Found while scripting. Not regressions: 17 and 20–25 behave the same on the released 3.2.0; 16, 18 and 19 were not compared.
+16–18 and 20–25 are fixed on the local branch `fix/video-findings-2` (for 3.3.1); 19 is fixed by the second
+integration of 2026-12-21 (`fd0597758c`).
 
 16. **`ProcessMonitor` says "1 warnings",** and its words *warnings* / *errors* are fixed English
     (`libs/mateu/.../mateu-process-monitor.ts`, lines 76–77).

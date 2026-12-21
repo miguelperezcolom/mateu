@@ -23,6 +23,10 @@
       "en": "On the page"
     },
     {
+      "at": "several",
+      "en": "Several at once"
+    },
+    {
       "at": "methodcode",
       "en": "The method"
     },
@@ -68,6 +72,16 @@
                 36
               ]
             ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                37,
+                37
+              ]
+            ]
           }
         ],
         "geom": {
@@ -88,7 +102,8 @@
       "narration": {
         "en": [
           "First, what can be dragged. A listing, in Java.",
-          "Drag type gives its rows a name."
+          "Drag type gives its rows a name.",
+          "And with selection on, several go at once."
         ]
       }
     },
@@ -177,6 +192,32 @@
         "en": [
           "On %RENDERER%, paintings on the left, crates on the right.",
           "Take one to crate A, and the server packs it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "several",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "several.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Tick two, and drag them together.",
+          "Crate B gets both."
         ]
       },
       "extra": 2.0,

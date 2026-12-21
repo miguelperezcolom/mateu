@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Virtual list**",
+  "open.sub": "thousands of rows · only the ones in sight",
+  "code.pill": "`VirtualList.builder()`",
+  "rows.pill": "`VirtualList` · 2,000 rows",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Virtual list · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/virtual-list",
+  "close.explorer": "Explorer · VirtualList",
+  "thumb.title": "**Virtual list**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

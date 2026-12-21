@@ -6,6 +6,7 @@
   "code.pill": "`dragType(\"artwork\")`",
   "zonecode.pill": "`accept(\"artwork\")`",
   "one.pill": "`pack()` → runs on the server",
+  "several.pill": "`rowsSelectionEnabled(true)`",
   "methodcode.pill": "`_draggedIds`",
   "where.eyebrow": "No design system in the declaration",
   "where.title": "Six web renderers",

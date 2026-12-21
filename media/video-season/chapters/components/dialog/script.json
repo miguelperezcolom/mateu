@@ -10,7 +10,7 @@
     "title": "Mateu components · Dialog (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
     "description": "Dialog in Mateu is something your method returns: a title, any content and its buttons, over the page. It can stop the page, or leave it working behind.\n\nFilmed on the Mateu Explorer (entry \"Dialog & ConfirmDialog\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDialog: https://mateu.io/java-ui-definition/components/dialog/\nTry it: the Mateu Explorer, Components → Overlays → Dialog & ConfirmDialog (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/dialog, light colour scheme. Asking for the loan only returns a message.",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/dialog, light colour scheme. Asking for the loan only returns a message. Redwood centres every dialog and cannot move or resize it yet.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -199,8 +199,18 @@
             "match": [],
             "lines": [
               [
+                72,
+                73
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
                 74,
-                74
+                76
               ]
             ]
           }
@@ -224,7 +234,8 @@
         "en": [
           "This one doesn't stop you.",
           "With modeless, the page behind it stays as it is.",
-          "And this puts a close button in its header."
+          "It can be dragged by its header, and made bigger.",
+          "And it has a close button in its header, and a place to start."
         ]
       }
     },
@@ -245,12 +256,14 @@
       "narration": {
         "en": [
           "The page is not in the dark now.",
+          "Drag it by its header, out of the way.",
           "And it closes from its own button, on top."
         ]
       },
       "extra": 2.0,
       "gaps": [
         0,
+        0.4,
         0.4
       ]
     },

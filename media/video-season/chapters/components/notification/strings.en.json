@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Notification**",
+  "open.sub": "a toast · for what just happened",
+  "code.pill": "`public Notification notifyMe()`",
+  "toast.pill": "`new Notification(title, text)`",
+  "msgcode.pill": "`Message.success(…)`",
+  "message.pill": "`Message`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Notification · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/notification",
+  "close.explorer": "Explorer · Notification",
+  "thumb.title": "**Notification**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

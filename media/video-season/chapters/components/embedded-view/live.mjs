@@ -1,6 +1,6 @@
 // C113 Embedded view — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Composition & plumbing → EmbeddedView & FutureComponent: the islands of its Java panel,
-// the counter, then pressing the button of the shop. The Arrive button is not pressed:
-// after it, the breadcrumb of the host page shows up inside the island (product bug).
+// pressing Arrive on the counter,
+// then pressing the button of the shop.
 import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/composition/embedded-view';
@@ -18,7 +18,8 @@ export async function run(c) {
     await s.moveTo(page.getByText('Visitor counter', { exact: true }).first(), 0.9);
     await s.hold(0.6);
     await s.untilCue(1, -0.3);
-    await s.moveTo(page.locator('vaadin-button').filter({ hasText: /^\s*Arrive\s*$/ }).first(), 0.8);
+    await s.click(page.locator('vaadin-button').filter({ hasText: /^\s*Arrive\s*$/ }).first());
+    await page.getByText('113', { exact: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.0);
     await s.park(0.6);
   }, VIEW);
