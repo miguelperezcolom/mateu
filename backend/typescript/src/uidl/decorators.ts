@@ -431,6 +431,13 @@ export interface ActionOptions {
   customEventDetail?: string;
   shortcut?: string;
   offline?: "queue";
+  /**
+   * What the pressed button says while the action runs (`"Saving…"`; Java's `@Action(busyLabel)`);
+   * the client always shows a spinner inside the busy button. Unset or blank keeps the button's
+   * own label; trimmed and translated like the button labels. No effect on background actions.
+   * Experimental (busy button, since 3.2).
+   */
+  busyLabel?: string;
 }
 
 /** An action method the client may run by its name (advertised, not validated). */

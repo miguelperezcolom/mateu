@@ -773,10 +773,14 @@ export function installEmbeddedContentRuntime(b, runtime) {
   currentVars = vars
   if (typeof b.setTransportHooks === 'function') {
     b.setTransportHooks({
-      onStart: () => { vars.mateuBusy = true; if (b.markPressedControlBusy) b.markPressedControlBusy() },
-      onSettle: ({ failure }) => {
+      onStart: ({ actionId } = {}) => {
+        // a pressed control showing its own wait (the busy button) keeps the busy bar away
+        const shown = b.markPressedControlBusy ? b.markPressedControlBusy({ actionId, registry: vars.mateuRegistry }) : null
+        if (!shown || shown.veil !== 'hidden') vars.mateuBusy = true
+      },
+      onSettle: ({ actionId, failure }) => {
         vars.mateuBusy = false
-        if (b.clearPressedControlBusy) b.clearPressedControlBusy()
+        if (b.clearPressedControlBusy) b.clearPressedControlBusy({ actionId })
         if (failure && failure.kind !== 'cancelled' && embeddedDesignTime) {
           // the designer's canvas: the placeholder says what failed (the band would cover the canvas)
           Object.assign(vars, embeddedPlaceholderVarsOf(failure.message))

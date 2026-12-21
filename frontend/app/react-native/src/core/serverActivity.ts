@@ -51,9 +51,19 @@ export function isBackgroundRequest(actionId: string | null | undefined, backgro
 
 type Listener = (busy: boolean) => void;
 
+/** The action a request about to go out belongs to (busyButton.ts) — what a pressed control shows. */
+export interface NotedAction {
+  id?: string | null;
+  busyLabel?: string | null;
+  background?: boolean | null;
+}
+
 export class ServerActivity {
   private pending = 0;
   private readonly listeners = new Set<Listener>();
+  private readonly actionListeners = new Set<(action: NotedAction) => void>();
+  private holds = 0;
+  private readonly holdListeners = new Set<(held: boolean) => void>();
 
   /** Whether the UI this counter belongs to is the one on screen: only then is a wait announced to
    *  the screen reader (a hidden hub UI's bar is not seen either). */
@@ -102,6 +112,68 @@ export class ServerActivity {
     }
   }
 
+  /**
+   * The view controller says which action the request it is about to send belongs to (its busy
+   * label, whether it is a background one): the web renderers' pressed control (react-renderer
+   * resilience/pressedControl.ts) draws it. Said BEFORE the request is counted.
+   */
+  noteAction(action: NotedAction): void {
+    for (const l of [...this.actionListeners]) {
+      try {
+        l(action);
+      } catch {
+        // a listener's failure never breaks the request it describes
+      }
+    }
+  }
+
+  /** Hears every {@link noteAction}. */
+  subscribeActions(listener: (action: NotedAction) => void): () => void {
+    this.actionListeners.add(listener);
+    return () => {
+      this.actionListeners.delete(listener);
+    };
+  }
+
+  /**
+   * A control shows the wait itself (a pressed button's spinner, busyButton.ts): the page-wide bar
+   * stays away while it is held — the rest of the screen stays usable and there is ONE indicator.
+   * Returns the release; releasing twice is harmless.
+   */
+  holdOwnIndicator(): () => void {
+    let released = false;
+    if (++this.holds === 1) this.emitHeld(true);
+    return () => {
+      if (released) return;
+      released = true;
+      this.holds = Math.max(0, this.holds - 1);
+      if (this.holds === 0) this.emitHeld(false);
+    };
+  }
+
+  /** Whether a control on screen shows the wait by itself. */
+  get ownIndicatorShown(): boolean {
+    return this.holds > 0;
+  }
+
+  /** Hears every change of {@link ownIndicatorShown}. */
+  subscribeOwnIndicator(listener: (held: boolean) => void): () => void {
+    this.holdListeners.add(listener);
+    return () => {
+      this.holdListeners.delete(listener);
+    };
+  }
+
+  private emitHeld(held: boolean): void {
+    for (const l of [...this.holdListeners]) {
+      try {
+        l(held);
+      } catch {
+        // a listener's failure is not the indicator's
+      }
+    }
+  }
+
   /** Tests only: forgets every pending request. */
   reset(): void {
     const was = this.pending > 0;
@@ -135,7 +207,8 @@ export function delayedBusyOf(activity: ServerActivity, announce: () => void, ti
   if (!busy) {
     busy = new DelayedBusy(activity, timer);
     busy.onShown(() => {
-      if (activity.onScreen()) announce();
+      // a pressed control showing the wait itself (busyButton.ts) says what it needs to: no "Loading…"
+      if (activity.onScreen() && !activity.ownIndicatorShown) announce();
     });
     delayed.set(activity, busy);
   }

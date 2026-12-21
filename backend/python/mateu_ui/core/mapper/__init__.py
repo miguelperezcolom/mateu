@@ -251,6 +251,7 @@ from ._common import (  # noqa: F401 - the public import path of every helper
     page_type_of,
     resolve_action,
     set_current_audience,
+    set_current_translate,
     type_name,
     uuid,
     view_fields,

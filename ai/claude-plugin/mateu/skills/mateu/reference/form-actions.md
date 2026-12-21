@@ -59,7 +59,8 @@ There is **no `Navigation` type** — navigate with a `URI` or by returning the 
 `@Action` accepts: `validationRequired`, `confirmationRequired` +
 `confirmationTitle/Message/Text/DenialText`, `background` (fire-and-forget: hide the busy
 indicator), `sse` (stream over SSE), `rowsSelectedRequired`, `shortcut` (`"ctrl+s"`), `href`,
-`js`, `timeoutMillis`, `idempotent` (safe to retry). `@Button`/`@Toolbar` place the button and
+`js`, `timeoutMillis`, `idempotent` (safe to retry), `busyLabel` (what the pressed button says beside
+its spinner while the action runs, e.g. `"Saving…"`). `@Button`/`@Toolbar` place the button and
 take `buttonStyle` (one `ButtonStyle.primary` per screen), `buttonColor`, `buttonSize`, `order`,
 `group`, `separatorBefore`; put `@Action(...)` on the same method for the options above.
 Place buttons with `@Button` (form footer) or `@Toolbar` (page toolbar).

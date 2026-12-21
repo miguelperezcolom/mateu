@@ -16,6 +16,7 @@ import type { RestDataSource } from "./restSources.js";
 import { camelcasize, humanizeConstant } from "./naming.js";
 import { requiredCondition } from "./validation.js";
 import { trimSlashes } from "./paths.js";
+import { busyLabelOf } from "./request.js";
 import { buttonGroupDto, finishLayout, gridColumnMetadata, formFieldExtras, isComponentNode, layoutStyle, mapSpecialYaml, stepCommand } from "./yamlComponents.js";
 
 import type { RouteEntry } from "../uidl/routes.js";
@@ -568,6 +569,9 @@ function actionDto(a: Json): Json {
   for (const k of ["confirmationRequired", "background", "sse", "timeoutMillis", "idempotent", "href", "js", "confirmationTexts", "customEvent", "rowsSelectedRequired"]) {
     if (a[k] !== undefined) out[k] = a[k];
   }
+  // what the pressed button says while the action runs: trimmed, translated for this request
+  const busyLabel = busyLabelOf(a["busyLabel"]);
+  if (busyLabel !== undefined) out["busyLabel"] = busyLabel;
   if (a["restAction"]) {
     const ra = { ...(a["restAction"] as Json) };
     const source = ra["source"] as Json | undefined;

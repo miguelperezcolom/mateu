@@ -25,7 +25,8 @@ from mateu_ui.uidl import (
 from .. import action_guard, capabilities
 from ..agent_push import ACTIONS as AGENT_PUSH_ACTIONS
 from ..push import PUSH_ACTIONS
-from ..mapper import set_current_audience
+from ..mapper import set_current_audience, set_current_translate
+from ..mapper._common import busy_label_of
 from ..registry import normalize, type_name
 from .. import layout_delta
 from ._base import MixinBase
@@ -136,6 +137,8 @@ class DispatchMixin(MixinBase):
         # 0. Audience projection: the appState value under "audience" (the @app_context selector
         # named audience) filters Audience()-marked members for the whole request.
         set_current_audience(rq.app_state.get("audience"))
+        # busy labels are translated like the button labels, through the request's translator
+        set_current_translate(self.mapper.T)
 
         # 0b. Visual-builder contract: the ModelView's bindable fields + actions instead of a render
         # (the tooling POSTs a sync request with the ModelView as serverSideType and this action;
@@ -764,7 +767,11 @@ class DispatchMixin(MixinBase):
         from ..action_registry import to_dto
 
         declared = [a for a in spec.actions if a.id not in spec.refused_actions]
-        actions = [a.dto for a in declared]
+        # a declared busy label travels translated for this request (as authored in the spec)
+        actions = [
+            a.dto.model_copy(update={"busy_label": busy_label_of(a.dto.busy_label)}) if a.dto.busy_label else a.dto
+            for a in declared
+        ]
         if self.action_catalog is not None and spec.layout is not None:
             named = list(self.mapper.collect_action_ids(spec.layout))
             for a in actions:

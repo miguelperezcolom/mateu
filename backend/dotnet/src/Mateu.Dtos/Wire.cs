@@ -315,6 +315,12 @@ public record ActionDto(
     /// io.mateu.dtos.ActionDto.offline). Experimental.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Offline { get; init; }
+
+    /// <summary>What the pressed button says while the action runs (a spinner is always shown
+    /// inside it); null keeps the button's own label (mirrors io.mateu.dtos.ActionDto.busyLabel).
+    /// Experimental.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusyLabel { get; init; }
 }
 
 /// <summary>Mirrors io.mateu.dtos.ConfirmationTextsDto.</summary>

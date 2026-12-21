@@ -199,6 +199,9 @@
         },
         "offline" : {
           "$ref" : "#/$defs/OfflinePolicy"
+        },
+        "busyLabel" : {
+          "type" : "string"
         }
       }
     },

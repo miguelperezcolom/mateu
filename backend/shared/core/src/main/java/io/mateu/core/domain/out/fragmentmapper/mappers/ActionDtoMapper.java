@@ -41,7 +41,17 @@ final class ActionDtoMapper {
         .restAction(mapRestAction(action.restAction()))
         .commands(mapSteps(action.steps()))
         .offline(action.offline() == io.mateu.uidl.annotations.OfflinePolicy.QUEUE ? "queue" : null)
+        .busyLabel(busyLabelOf(action))
         .build();
+  }
+
+  /** The busy label, translated like the button labels; null when unset or blank. */
+  private static String busyLabelOf(Action action) {
+    if (action.busyLabel() == null || action.busyLabel().isBlank()) {
+      return null;
+    }
+    return io.mateu.core.domain.out.componentmapper.TranslatorContext.translate(
+        action.busyLabel().trim());
   }
 
   /**

@@ -3,8 +3,8 @@ import type { MateuSession } from '@rn/core/MateuSession'
 import { connectivity } from '@rn/core/connectivity'
 import { delayedBusyOf } from '@rn/core/serverActivity'
 import { announceLive } from '@rn/a11y/a11y'
-import { trackPressedControls } from './pressedControl'
-import { busyBarShown, holdOwnIndicator, ownIndicatorShown, subscribeOwnIndicators } from './waitIndicators'
+import { trackPressedControls, type BusyDraw } from './pressedControl'
+import { busyBarShown, controlShowsWait, holdOwnIndicator, ownIndicatorShown, subscribeOwnIndicators } from './waitIndicators'
 import { tx } from '../i18n/texts'
 import { connectivityShown, offlineBannerText, subscribeOfflineBannerText } from '../offline/bannerText'
 import { rememberedOfflineApps } from '@infra/offline/web/rememberedApps.ts'
@@ -16,9 +16,13 @@ import { rememberedOfflineApps } from '@infra/offline/web/rememberedApps.ts'
  * our own traffic the positive), the session's activity counter with its one delay decision.
  */
 
-/** Marks the pressed control busy while its request runs (call once, at the root). */
-export function usePressedControls(session: MateuSession, buttons?: string): void {
-  useEffect(() => trackPressedControls(session.activity, buttons), [session, buttons])
+/**
+ * Marks the pressed control busy while its request runs (call once, at the root): `draw` puts the
+ * design system's spinner and the busy label inside it (pressedControl.ts busyOverlay) — pass a
+ * stable function (module level).
+ */
+export function usePressedControls(session: MateuSession, buttons?: string, draw?: BusyDraw): void {
+  useEffect(() => trackPressedControls(session.activity, buttons, draw), [session, buttons, draw])
 }
 
 /**
@@ -30,7 +34,8 @@ export function useBusyIndicator(session: MateuSession): boolean {
   const [visible, setVisible] = useState(false)
   const [own, setOwn] = useState(ownIndicatorShown)
   useEffect(() => {
-    const busy = delayedBusyOf(session.activity, () => announceLive(tx('loading'), false))
+    // a pressed control showing the wait says it itself (its busy label, announced once): no "Loading…"
+    const busy = delayedBusyOf(session.activity, () => { if (!controlShowsWait()) announceLive(tx('loading'), false) })
     return busy.subscribe(setVisible)
   }, [session])
   useEffect(() => {

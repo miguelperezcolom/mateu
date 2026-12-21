@@ -10,7 +10,6 @@ import {
 } from '@rn/core/actionMenus'
 import { useController } from '@mr/render/ViewHost'
 import { useButtonPress } from '@mr/render/useButtonPress'
-import { usePending } from '@mr/render/usePending'
 import { buttonVariantOf } from '../looks'
 import { tx } from '@mr/i18n/texts'
 
@@ -127,10 +126,12 @@ export function ActionMenuButton({ trigger, scope, onRun, label, variant, size, 
 
 const SIZE: Record<string, 'small' | 'medium' | 'large'> = { small: 'small', large: 'large' }
 
-/** A plain button of the tree: hidden by `visibleWhen`, disabled (with its reason as title) by its rules. */
+/**
+ * A plain button of the tree: hidden by `visibleWhen`, disabled (with its reason as title) by its rules.
+ * While its action runs, the busy button (resilience/pressedControl.ts) draws the design system's
+ * spinner and the action's busy label inside it — ONE mechanism for every pressed control.
+ */
 function LeafButton({ button, ctx, scope, onRun, claimed }: { button: Dict; ctx: Ctx; scope: ActionScope; onRun: RunNode; claimed?: boolean }) {
-  const actionId = String(button['actionId'] ?? button['id'] ?? '')
-  const pending = usePending(actionId)
   const node = button as unknown as ActionNode
   const st = triggerState(node, scope)
   if (!st.visible) return null
@@ -144,7 +145,6 @@ function LeafButton({ button, ctx, scope, onRun, claimed }: { button: Dict; ctx:
       <Button
         variant={buttonVariantOf(button)}
         disabled={!st.enabled || unresolved}
-        loading={pending}
         onClick={() => onRun(node, st.confirm)}
         autoFocus={button['autofocus'] === true || undefined}
         size={SIZE[String(button['size'] ?? '').toLowerCase()]}

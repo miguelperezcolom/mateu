@@ -317,7 +317,29 @@ def _action_extras(extras: dict | None) -> dict:
             CustomEventRecord(event_name=event or "", detail=detail) if event or detail else None
         ),
         "offline": "queue" if getattr(extras.get("offline"), "value", None) == "QUEUE" else None,
+        "busy_label": busy_label_of(extras.get("busy_label")),
     }
+
+
+#: The request's translator of user-facing texts (the mapper's ``T``, set per request by the
+#: SyncHandler like the audience): a busy label is translated like the button labels.
+_current_translate: ContextVar[Any] = ContextVar(
+    "mateu_current_translate", default=None)
+
+
+def set_current_translate(translate) -> None:
+    """Activates (or clears) the translator busy labels go through for the current request flow."""
+    _current_translate.set(translate)
+
+
+def busy_label_of(busy_label) -> str | None:
+    """A busy label as it travels (Java's ``ActionDtoMapper.busyLabelOf``): trimmed, through the
+    request's translator like the button labels; None when unset or blank."""
+    if busy_label is None or not str(busy_label).strip():
+        return None
+    trimmed = str(busy_label).strip()
+    translate = _current_translate.get()
+    return translate(trimmed) if translate is not None else trimmed
 
 
 def for_current_audience(gate: Audience | None) -> bool:

@@ -10,6 +10,7 @@ content:
 actions:
   - id: save
     validationRequired: true
+    busyLabel: Saving…
     restAction:
       source:
         url: https://api.example/people

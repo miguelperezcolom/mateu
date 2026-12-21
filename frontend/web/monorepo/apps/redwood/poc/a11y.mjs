@@ -1,4 +1,5 @@
 import { chromeText } from './i18n.mjs'
+import { busyPresentation, busyActionOf, busyControlLabel, showBusyControl, restoreBusyControl } from './busy.mjs'
 // Accessibility of the VB renderer — the part the oj-* components do NOT bring.
 //
 // Measured before writing anything (axe-core over the served app): the oj-sp-* composition
@@ -267,7 +268,10 @@ export function pressedControl(event) {
  */
 const PRESS_GRACE_MS = 400
 let lastPress = { control: null, at: 0 }
-let markedControl = null
+/** The controls marked busy, one entry per request in flight ({actionId, control}): a request's
+ *  end clears ITS control — the rest of the page stays usable while a button is busy, so another
+ *  press may start another request before the first one answers. */
+let markedControls = []
 
 export function trackPressedControls() {
   if (typeof document === 'undefined') return
@@ -277,20 +281,110 @@ export function trackPressedControls() {
     const control = origin && origin.closest ? origin.closest(INTERACTIVE) : null
     lastPress = { control, at: Date.now() }
   }, true)
+  // VB repaints a toolbar when ANOTHER action answers (oj-bind-for-each builds new oj-buttons): the
+  // busy control of a run still in flight is replaced by a fresh, idle one. Each repaint is
+  // watched while something is busy, and the busy state moves to the replacement.
+  if (!busyObserver && typeof MutationObserver === 'function' && document.body) {
+    busyObserver = new MutationObserver(() => { if (markedControls.length) reattachBusyControls() })
+    busyObserver.observe(document.body, { childList: true, subtree: true })
+  }
+}
+let busyObserver = null
+
+/** The control's identity across a repaint: its action id (data-action-id), else its id. */
+function busyIdentityOf(control) {
+  const actionId = control.getAttribute('data-action-id')
+  if (actionId) return { attr: 'data-action-id', value: actionId }
+  const id = control.getAttribute('id')
+  return id ? { attr: 'id', value: id } : null
 }
 
-/** Call from the transport's onStart hook. */
-export function markPressedControlBusy() {
-  if (!lastPress.control) return
-  if (Date.now() - lastPress.at > PRESS_GRACE_MS) return
-  markedControl = lastPress.control
-  markPending(markedControl)
+/** Whether a JET button is upgraded (its label painted) — the busy face goes on the painted one. */
+const busyReady = (control) => !control.matches('oj-button, oj-menu-button') || !!control.querySelector('.oj-button-label')
+
+/**
+ * Moves the busy state of every run in flight whose control left the page (a repaint) to the control
+ * now on the page with the same identity. Called by the observer; safe to call any time.
+ */
+export function reattachBusyControls(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return
+  for (const entry of markedControls) {
+    const old = entry.control
+    if (!old || old.isConnected || !entry.identity) continue
+    const { attr, value } = entry.identity
+    const found = Array.from(doc.querySelectorAll('[' + attr + ']')).find((e) => e.getAttribute(attr) === value
+      && !markedControls.some((m) => m.control === e))
+    if (!found || !busyReady(found)) continue
+    // every run that control stood for moves with it (an action and the load it set off)
+    const sharing = markedControls.filter((m) => m.control === old)
+    for (const m of sharing) m.control = found
+    restoreBusyControl(old)
+    clearPending(old)
+    markPending(found)
+    const busy = sharing.find((m) => m.busy)
+    if (busy) showBusyControl(found, busy.text)
+  }
 }
 
-/** Call from the onSettle hook. */
-export function clearPressedControlBusy() {
-  clearPending(markedControl)
-  markedControl = null
+const JET_BUTTONS = 'oj-button, oj-menu-button, oj-c-button, oj-c-menu-button'
+
+/** A request that loads a route ('__load__', the route's own '' sync): a navigation, never a busy button. */
+const isRouteRequest = (actionId) => !actionId || actionId === '__load__'
+
+/**
+ * Call from the transport's onStart hook with its payload ({actionId}) and the registry
+ * (mateuRegistry), where the action's `busyLabel` is read. The control pressed right before
+ * (the grace window) is marked busy: data-mateu-pending + aria-busy, and — for an action — the
+ * busy button (busy.mjs): spinner, busy words, width kept. The busy label is announced ONCE,
+ * politely (the end is not: the result's own message speaks for it). Answers busyPresentation's
+ * verdict: `veil: 'hidden'` = the pressed control shows the wait, the page-wide busy bar must not.
+ */
+export function markPressedControlBusy(request) {
+  const { actionId, registry } = request || {}
+  const recent = !!lastPress.control && Date.now() - lastPress.at <= PRESS_GRACE_MS
+  // a JET button's own inner <button> is what the click lands on: the busy state is the component's
+  // (its display="icons", its width, its label attribute)
+  const control = recent ? (lastPress.control.closest(JET_BUTTONS) || lastPress.control) : null
+  if (isRouteRequest(actionId)) {
+    // a navigation (a menu link, a successRoute): the control only pulses, as always
+    if (control) {
+      markPending(control)
+      markedControls.push({ actionId, control, identity: busyIdentityOf(control), busy: false, text: null })
+    }
+    return busyPresentation({ action: null, label: null, pressed: false })
+  }
+  const action = busyActionOf(registry, actionId)
+  const shown = busyPresentation({ action, label: control ? busyControlLabel(control) : null, pressed: !!control })
+  if (shown.announce) announce(shown.announce)
+  if (control && !(action && action.background)) {
+    markPending(control)
+    if (shown.busy) showBusyControl(control, shown.text)
+    markedControls.push({ actionId, control, identity: busyIdentityOf(control), busy: shown.busy, text: shown.text })
+  }
+  return shown
+}
+
+/**
+ * Call from the onSettle hook with its payload ({actionId}): the control that request marked goes
+ * back to what it was (also when it is no longer on screen). Without a payload, every marked control.
+ */
+export function clearPressedControlBusy(request) {
+  const actionId = request && Object.prototype.hasOwnProperty.call(request, 'actionId') ? request.actionId : undefined
+  let done
+  if (actionId === undefined) {
+    done = markedControls
+    markedControls = []
+  } else {
+    const i = markedControls.findIndex((m) => m.actionId === actionId)
+    if (i < 0) return
+    done = markedControls.splice(i, 1)
+  }
+  for (const { control } of done) {
+    // the same control may still be busy for another request (an action and the load it set off)
+    if (markedControls.some((m) => m.control === control)) continue
+    restoreBusyControl(control)
+    clearPending(control)
+  }
 }
 
 // ── retry at chain level ───────────────────────────────────────────────────────────

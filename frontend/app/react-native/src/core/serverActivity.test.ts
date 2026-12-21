@@ -231,3 +231,43 @@ test('the default timer is the real clock: a long wait shows, an early answer cl
   assert.equal(busy.visible, false);
   busy.dispose();
 });
+
+test('busy button: the controller notes the action going out; a listener failing breaks nothing', () => {
+  const activity = new ServerActivity();
+  const heard: unknown[] = [];
+  const off = activity.subscribeActions((a) => heard.push(a));
+  activity.subscribeActions(() => { throw new Error('boom'); });
+  activity.noteAction({ id: 'save', busyLabel: 'Saving…' });
+  off();
+  activity.noteAction({ id: 'other' });
+  assert.deepEqual(heard, [{ id: 'save', busyLabel: 'Saving…' }]);
+});
+
+test('busy button: a control showing the wait holds the bar (counted) and the "Loading…" is not said', () => {
+  const timer = fakeTimer();
+  const announced: string[] = [];
+  const activity = new ServerActivity();
+  const heldHeard: boolean[] = [];
+  const off = activity.subscribeOwnIndicator((h) => heldHeard.push(h));
+  activity.subscribeOwnIndicator(() => { throw new Error('boom'); });
+  delayedBusyOf(activity, () => announced.push('loading'), timer);
+  const a = activity.holdOwnIndicator();
+  const b = activity.holdOwnIndicator();
+  assert.equal(activity.ownIndicatorShown, true);
+  const end = activity.begin();
+  timer.advance(SHOW_AFTER_MS + 1);
+  assert.deepEqual(announced, [], 'the pressed control says it: no Loading…');
+  end();
+  a();
+  a(); // releasing twice is harmless
+  assert.equal(activity.ownIndicatorShown, true);
+  b();
+  assert.equal(activity.ownIndicatorShown, false);
+  off();
+  assert.deepEqual(heldHeard, [true, false]);
+  timer.advance(HANDOVER_MS + 1);
+  const end2 = activity.begin();
+  timer.advance(SHOW_AFTER_MS + 1);
+  assert.deepEqual(announced, ['loading']);
+  end2();
+});

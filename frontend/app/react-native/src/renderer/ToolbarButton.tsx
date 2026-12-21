@@ -7,7 +7,7 @@ import { buttonGroupMembers, splitButtonParts } from '../core/buttonGroup';
 import { buttonPressOf } from '../core/buttonRoute';
 import { actionScopeOf, toolbarCapacity, toolbarLayout, triggerState, type ActionNode, type ActionScope } from '../core/actionMenus';
 import { ActionMenuButton, useActionRunner, useActionWords } from './ActionMenu';
-import { usePendingAction } from './usePendingAction';
+import { useBusyAction } from './usePendingAction';
 
 type Dict = Record<string, unknown>;
 type Ctx = { state?: unknown; data?: unknown; appState?: unknown; appData?: unknown };
@@ -23,10 +23,11 @@ export function ToolbarButton({ button, ctx, scope: given, runAction }: { button
   const scope = given ?? actionScopeOf(ctx);
   const runNode = useActionRunner(ctx);
   const id = String(button['actionId'] ?? button['id'] ?? '');
-  const pending = usePendingAction(id);
+  const busy = useBusyAction(id);
+  const pending = busy.pending;
   const split = splitButtonParts(button);
   if (split) {
-    return <SplitMenuButton primary={split.primary} more={split.more} ctx={ctx} scope={scope} pending={pending} run={runAction} />;
+    return <SplitMenuButton primary={split.primary} more={split.more} ctx={ctx} scope={scope} pending={pending} busy={busy} run={runAction} />;
   }
   const node = button as unknown as ActionNode;
   if (buttonGroupMembers(button)) {
@@ -52,7 +53,8 @@ export function ToolbarButton({ button, ctx, scope: given, runAction }: { button
       color={button['color'] as string | undefined}
       size={button['size'] as string | undefined}
       disabled={!state.enabled || pending || buttonPressOf(button, ctx).kind === 'unresolvedRoute'}
-      loading={pending}
+      loading={busy.busy}
+      busyText={busy.busyText(label)}
       accessibilityLabel={!state.enabled && state.reason ? `${label}, ${state.reason}` : undefined}
       accessibilityHint={state.reason ?? undefined}
       onPress={() => runNode(node, state.confirm, runAction)}

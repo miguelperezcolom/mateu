@@ -1228,7 +1228,8 @@ class WireConformanceTest {
         confirmationDenialText = "Keep",
         href = "https://mateu.io",
         js = "console.log('hi')",
-        customEventName = "order-picked")
+        customEventName = "order-picked",
+        busyLabel = "Working…")
     public Message act() {
       return Message.success("Done");
     }

@@ -70,7 +70,8 @@ import RestActionDto from "@mateu/shared/apiClients/dtos/componentmetadata/RestA
 import {pendingActions, pendingKey} from "@infra/ui/pendingActions.ts";
 import {isIdempotentAction} from "@infra/http/retryPolicy.ts";
 import {isLocalRequest} from "@infra/http/localRequests.ts";
-import {clearPending, decorable, markPending, originOf} from "@infra/ui/pendingIndicator.ts";
+import {announceBusy, clearPending, decorable, markPending, originOf} from "@infra/ui/pendingIndicator.ts";
+import {announceLocalFeedback} from "@infra/ui/waitIndicator.ts";
 import {runDeclaredFlow} from "@infra/ui/flowRunner.ts";
 import {getCatalogueAction} from "@infra/ui/actionCatalogue.ts";
 import {inAppRoute} from "@infra/ui/shellFlows.ts";
@@ -1179,7 +1180,8 @@ export class MateuComponent extends ComponentElement {
                 const key = pendingKey(this.id, action.id)
                 if (!pendingActions.begin(key)) return
                 const control = decorable(origin)
-                markPending(control)
+                markPending(control, { busyLabel: action.busyLabel })
+                announceBusy(action, control)
                 this._pendingRestWrites.set(key, control)
                 settled = (ok: boolean) => {
                     this._releaseRestWrite(key)
@@ -1243,7 +1245,8 @@ export class MateuComponent extends ComponentElement {
             const control = decorable(origin)
             this._pendingOrigins.set(detail.actionId, control)
             this._pendingToastMarks.set(detail.actionId, toastMark())
-            markPending(control)
+            markPending(control, { busyLabel: action?.busyLabel })
+            announceBusy(action, control)
         }
 
         // A bubbled action (e.g. a @ViewToolbarButton on a crud's detail view, whose action is
@@ -1453,6 +1456,18 @@ export class MateuComponent extends ComponentElement {
      * run this component started may be released, hence the at-target check: `composedPath()[0]`
      * is the real dispatcher even across shadow boundaries, where `target` has been retargeted.
      */
+    /**
+     * A run whose pressed control shows the wait (the busy button) says so on its
+     * `backend-called-event`, at target, before the event bubbles to the caller: the caller then
+     * raises no veil for it at all, so the rest of the screen stays usable (waitIndicator.ts).
+     */
+    private _backendCalledListener = (e: Event) => {
+        const path = typeof e.composedPath === 'function' ? e.composedPath() : []
+        if ((path[0] ?? e.target) !== this) return
+        const control = this._pendingOrigins.get((e as CustomEvent).detail?.actionId)
+        if (control?.isConnected && control.hasAttribute('data-mateu-pending')) announceLocalFeedback(e)
+    }
+
     private _backendSettledListener = (e: Event) => {
         const path = typeof e.composedPath === 'function' ? e.composedPath() : []
         if ((path[0] ?? e.target) !== this) return
@@ -1548,6 +1563,7 @@ export class MateuComponent extends ComponentElement {
         const signal = this.connection.signal
         this.addEventListener('backend-call-succeeded', this.handleBackendSucceeded, { signal })
         this.addEventListener('backend-call-failed', this.handleBackendFailed, { signal })
+        this.addEventListener('backend-called-event', this._backendCalledListener, { signal })
         this.addEventListener('backend-succeeded-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-failed-event', this._backendSettledListener, { signal })
         this.addEventListener('backend-cancelled-event', this._backendSettledListener, { signal })

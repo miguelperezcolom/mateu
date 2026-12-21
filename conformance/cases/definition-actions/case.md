@@ -12,7 +12,8 @@ What it pins:
 - `purge` declares `access: {roles: [admin]}` and the case is rendered anonymously: it is not
   advertised;
 - `save` keeps `validationRequired`, its `restAction`'s `successMessage` and `successRoute` (a
-  TEMPLATE the client resolves after the response merges) and its `body` uninterpolated;
+  TEMPLATE the client resolves after the response merges), its `body` uninterpolated and its
+  `busyLabel` (the YAML key of `@Action(busyLabel)`);
 - `remove` is PROXIED: its `${secret.…}` header never travels (the server makes that call through
   `__restfetch__`, from its own copy of the definition);
 - `back` is a flow, lowered to its `NavigateTo` command;

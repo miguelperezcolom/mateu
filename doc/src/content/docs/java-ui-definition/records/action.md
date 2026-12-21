@@ -48,6 +48,7 @@ public record Action(
 | `sse` | boolean | `false` | Stream results via SSE |
 | `fieldsToValidate` | String | — | Comma-separated field IDs to validate |
 | `bubble` | boolean | `false` | Bubble the result to the parent component |
+| `busyLabel` | String | — | What the pressed button says beside its spinner while the action runs; null keeps its own label ([the busy button](/ux-patterns/slow-connections/#the-busy-button)) |
 
 ## Basic usage
 
@@ -55,6 +56,7 @@ public record Action(
 Action.builder()
     .id("save")
     .validationRequired(true)
+    .busyLabel("Saving…")
     .build()
 ```
 

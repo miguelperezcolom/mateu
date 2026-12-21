@@ -3,6 +3,7 @@
 // (@AutoSave, @SubscribeTo), failed validations, event payload stamping, an App shell's home
 // target and a message's toast. Pure TypeScript, tested by node's runner.
 import { asArray, str } from './viewWire.ts';
+import type { BusyAction } from './busyButton.ts';
 
 type Json = Record<string, any>;
 
@@ -32,6 +33,9 @@ export interface ActionFlags {
   /** `customEvent {eventName, detail}`: the action dispatches that event on the session's bus
    *  (what `@SubscribeTo` hears) and is never sent to the server — the web's mateu-component rule. */
   customEvent: Record<string, { eventName: string; detail: unknown }>;
+  /** What the pressed control shows while the action runs (`busyLabel`) and whether it is a
+   *  `background` one (busyButton.ts) — one entry per declared action. */
+  busy: Record<string, BusyAction>;
 }
 
 /** A field list as the wire spells it: `"a,b"` or `["a", "b"]`; blanks dropped. */
@@ -42,7 +46,7 @@ function fieldListOf(v: unknown): string[] {
 
 /** Reads the flags of the wire `actions` list; entries without an id are skipped. */
 export function actionFlagsOf(actions: unknown): ActionFlags {
-  const flags: ActionFlags = { ids: [], validationRequired: {}, rowsSelectedRequired: {}, confirmation: {}, sse: {}, bubble: {}, restData: {}, timeoutMillis: {}, idempotent: {}, js: {}, offline: {}, fieldsToValidate: {}, customEvent: {} };
+  const flags: ActionFlags = { ids: [], validationRequired: {}, rowsSelectedRequired: {}, confirmation: {}, sse: {}, bubble: {}, restData: {}, timeoutMillis: {}, idempotent: {}, js: {}, offline: {}, fieldsToValidate: {}, customEvent: {}, busy: {} };
   for (const a of asArray(actions)) {
     const id = str(a['id']);
     if (!id) continue;
@@ -63,6 +67,7 @@ export function actionFlagsOf(actions: unknown): ActionFlags {
     const ce = a['customEvent'] as Json | null | undefined;
     const ceName = ce && typeof ce === 'object' ? str(ce['eventName'] ?? ce['name']) : '';
     if (ceName) flags.customEvent[id] = { eventName: ceName, detail: (ce as Json)['detail'] ?? null };
+    flags.busy[id] = { id, busyLabel: typeof a['busyLabel'] === 'string' ? a['busyLabel'] : null, background: a['background'] === true };
   }
   return flags;
 }

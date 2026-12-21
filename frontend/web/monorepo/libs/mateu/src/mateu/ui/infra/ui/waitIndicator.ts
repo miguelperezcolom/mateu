@@ -10,9 +10,10 @@
  * two progress indicators for one request.
  *
  * The rule: the most specific indicator wins, and the veil is the LAST resort. A skeleton says "this
- * content is coming, roughly this shape"; the pressed control pulsing (aria-busy) says "your press is
- * being worked on" right where the user is looking. When either shows the wait, the veil stays
- * invisible — it still blocks a second click, that half of it is not about what is shown. (Until
+ * content is coming, roughly this shape"; the pressed control's spinner (aria-busy) says "your press
+ * is being worked on" right where the user is looking. Under a skeleton the veil stays invisible but
+ * still blocks a second click; under a busy button it is not there at all (busyButton.ts): the rest
+ * of the screen stays usable, and the guard against a second press is per action (pendingActions). (Until
  * 3.0.19 the veil came anyway after 3 s over a pulsing control: a scrim and a spinner on top of the
  * control's own busy state, which is the doubling this module removes.) The skeleton's initiator
  * says so on the `backend-called-event` itself: its own listener runs at target, before the event
@@ -34,17 +35,50 @@ export const placeholderShownFor = (event: Event): boolean => {
     return !!(detail && typeof detail === 'object' && (detail as Record<string, unknown>)[PLACEHOLDER_SHOWN])
 }
 
+/** The `backend-called-event` detail key a view sets when the pressed control shows the wait. */
+export const LOCAL_FEEDBACK = 'localFeedback'
+
+/** Marks the request as shown by the control the user pressed (the busy button). */
+export const announceLocalFeedback = (event: Event): void => {
+    const detail = (event as CustomEvent).detail
+    if (detail && typeof detail === 'object') (detail as Record<string, unknown>)[LOCAL_FEEDBACK] = true
+}
+
+/** Whether the pressed control of this request already shows its wait. */
+export const localFeedbackFor = (event: Event): boolean => {
+    const detail = (event as CustomEvent).detail
+    return !!(detail && typeof detail === 'object' && (detail as Record<string, unknown>)[LOCAL_FEEDBACK])
+}
+
 /**
  * How the veil of a caller looks:
- * - `hidden`: no request — not even mounted;
- * - `silent`: a request whose wait another indicator already shows (the initiator's skeleton, the
- *   pressed control) — it blocks clicks, shows nothing;
+ * - `hidden`: no request, or only requests whose pressed control shows the wait (the busy button):
+ *   not even mounted, so the rest of the screen stays usable while the button works — the second
+ *   press of THAT action is refused by the double-submit guard (pendingActions.ts), not by a veil;
+ * - `silent`: a request whose wait the initiator's skeleton already shows — it blocks clicks, shows
+ *   nothing;
  * - `shown`: nothing else shows the wait — a scrim and a spinner after a short delay.
+ *
+ * With several requests in flight the most demanding one decides (`shown` > `silent` > `hidden`):
+ * a navigation started while a button is busy still gets its veil.
  */
 export type VeilLook = 'hidden' | 'silent' | 'shown'
 
-export const veilLook = (state: { loading?: boolean, placeholder?: boolean, localFeedback?: boolean }): VeilLook => {
+export interface VeilRequest { placeholder?: boolean, localFeedback?: boolean }
+
+export const veilLook = (state: { loading?: boolean, placeholder?: boolean, localFeedback?: boolean,
+                                  requests?: Iterable<VeilRequest> }): VeilLook => {
+    if (state.requests) {
+        let look: VeilLook = 'hidden'
+        for (const request of state.requests) {
+            if (request.localFeedback) continue
+            if (!request.placeholder) return 'shown'
+            look = 'silent'
+        }
+        return look
+    }
     if (!state.loading) return 'hidden'
-    if (state.placeholder || state.localFeedback) return 'silent'
+    if (state.localFeedback) return 'hidden'
+    if (state.placeholder) return 'silent'
     return 'shown'
 }

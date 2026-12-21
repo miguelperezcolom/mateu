@@ -125,6 +125,7 @@ Mateu.Uidl.ActionOptionsAttribute property System.Boolean ConfirmationRequired {
 Mateu.Uidl.ActionOptionsAttribute property System.Boolean Idempotent { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.Boolean Sse { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.Int32 TimeoutMillis { get;init; }
+Mateu.Uidl.ActionOptionsAttribute property System.String BusyLabel { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.String ConfirmationDenialText { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.String ConfirmationMessage { get;init; }
 Mateu.Uidl.ActionOptionsAttribute property System.String ConfirmationText { get;init; }

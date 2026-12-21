@@ -9,7 +9,7 @@ import { camelCase, humanizeTypeName } from "../naming.js";
 import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
-import { currentRequest } from "../request.js";
+import { busyLabelOf, currentRequest } from "../request.js";
 import { clientValidations } from "../validation.js";
 import { COMPACT_STYLE, forGridOf, groupedButtons, isNestedFormField, NESTED_ACTION_PREFIX, sortedByButtonOrder, triggeredActionIds, type Mapper } from "./mapper.js";
 
@@ -63,6 +63,7 @@ export function withActionOptions(action: Json, markers: Json | undefined): Json
       : undefined,
     customEvent: o["customEvent"] || o["customEventDetail"] ? stripUndefined({ eventName: o["customEvent"] ?? "", detail: o["customEventDetail"] }) : undefined,
     offline: o["offline"] === "queue" ? "queue" : undefined,
+    busyLabel: busyLabelOf(o["busyLabel"]) ?? action["busyLabel"],
   });
 }
 

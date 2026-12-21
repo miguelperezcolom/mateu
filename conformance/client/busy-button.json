@@ -1,0 +1,55 @@
+{
+  "description": "The busy button: what a control the user pressed shows while its action runs, what is announced, and whether the page-wide veil comes. `asked`: the action as it is on the wire (`busyLabel`, `background`), the label the control shows now (null for an icon-only control) and whether the run started from a pressed control (`pressed`: false for a keyboard shortcut, a trigger, a row click with nothing button-like). `expected`: `busy` (the control is marked busy: aria-busy, a spinner inside it, its width kept), `text` (the words next to the spinner: the busy label, else the control's own label; null for an icon-only control, which shows the spinner alone so it keeps its width; a renderer that measures may also draw the spinner alone when the control's OWN label does not fit beside it — a busy label is then cut with an ellipsis instead), `announce` (said ONCE through the polite live region when the run starts; nothing is announced when it ends — the result's own message speaks for it) and `veil` (`hidden`: no page-wide veil, the rest of the screen stays usable; `shown`: the veil as before, for a run nothing else shows). Every renderer runs it: libs/mateu busyButton.ts (Vaadin, Vaadin Aura), Redwood poc/busy.mjs, React Native core/busyButton.ts (also Primer, UI5, SLDS), the IntelliJ plugin's BusyButton.kt.",
+  "cases": [
+    {
+      "name": "a busy label: the control shows it and it is announced once",
+      "asked": { "action": { "id": "save", "busyLabel": "Saving…" }, "label": "Save", "pressed": true },
+      "expected": { "busy": true, "text": "Saving…", "announce": "Saving…", "veil": "hidden" }
+    },
+    {
+      "name": "no busy label: the same label beside the spinner, nothing announced (aria-busy is enough)",
+      "asked": { "action": { "id": "save" }, "label": "Save", "pressed": true },
+      "expected": { "busy": true, "text": "Save", "announce": null, "veil": "hidden" }
+    },
+    {
+      "name": "a blank busy label is no busy label",
+      "asked": { "action": { "id": "save", "busyLabel": "   " }, "label": "Save", "pressed": true },
+      "expected": { "busy": true, "text": "Save", "announce": null, "veil": "hidden" }
+    },
+    {
+      "name": "the busy label is trimmed",
+      "asked": { "action": { "id": "save", "busyLabel": "  Guardando…  " }, "label": " Guardar ", "pressed": true },
+      "expected": { "busy": true, "text": "Guardando…", "announce": "Guardando…", "veil": "hidden" }
+    },
+    {
+      "name": "an icon-only control shows the spinner alone (its width is kept) but the busy label is still announced",
+      "asked": { "action": { "id": "refresh", "busyLabel": "Refreshing…" }, "label": null, "pressed": true },
+      "expected": { "busy": true, "text": null, "announce": "Refreshing…", "veil": "hidden" }
+    },
+    {
+      "name": "an icon-only control without a busy label: spinner, nothing announced",
+      "asked": { "action": { "id": "refresh" }, "label": "", "pressed": true },
+      "expected": { "busy": true, "text": null, "announce": null, "veil": "hidden" }
+    },
+    {
+      "name": "a background action is never busy, never announced, never veiled",
+      "asked": { "action": { "id": "autosave", "background": true, "busyLabel": "Saving…" }, "label": "Save", "pressed": true },
+      "expected": { "busy": false, "text": null, "announce": null, "veil": "hidden" }
+    },
+    {
+      "name": "a run with no pressed control (a keyboard shortcut): announced, and the veil is its feedback",
+      "asked": { "action": { "id": "save", "busyLabel": "Saving…" }, "label": null, "pressed": false },
+      "expected": { "busy": false, "text": null, "announce": "Saving…", "veil": "shown" }
+    },
+    {
+      "name": "a run with no pressed control and no busy label: just the veil",
+      "asked": { "action": { "id": "save" }, "label": null, "pressed": false },
+      "expected": { "busy": false, "text": null, "announce": null, "veil": "shown" }
+    },
+    {
+      "name": "no action on the wire (a framework action): the control's own label",
+      "asked": { "action": null, "label": "Search", "pressed": true },
+      "expected": { "busy": true, "text": "Search", "announce": null, "veil": "hidden" }
+    }
+  ]
+}

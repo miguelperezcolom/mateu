@@ -7,6 +7,7 @@
     "action" : "Replace",
     "component" : {
       "actions" : [ {
+        "busyLabel" : "Saving…",
         "id" : "save",
         "restAction" : {
           "source" : {

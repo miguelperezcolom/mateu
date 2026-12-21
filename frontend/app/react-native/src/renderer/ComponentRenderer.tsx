@@ -252,7 +252,7 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
       return (
         // while its action is in flight the button shows busy and takes no second press
         <PendingAware actionId={id}>
-          {(pending) => (
+          {(pending, busy) => (
             <MateuButton
               label={label}
               buttonStyle={metadata['buttonStyle'] as string | undefined}
@@ -261,7 +261,8 @@ function ClientSideComponent({ component, state, data }: { component: Record<str
               icon={materialIconOf(metadata['iconOnLeft'] as string | undefined)}
               iconRight={materialIconOf(metadata['iconOnRight'] as string | undefined)}
               disabled={disabled || pending}
-              loading={pending}
+              loading={busy.busy}
+              busyText={busy.busyText(label)}
               accessibilityLabel={!actState.enabled && actState.reason ? `${label}, ${actState.reason}` : undefined}
               accessibilityHint={actState.reason ?? undefined}
               onPress={onPress}

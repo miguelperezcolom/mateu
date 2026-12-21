@@ -24,6 +24,7 @@ import { isFormRoute, mediatorMove, serverSideState } from './uxRules.ts';
 import { isDev } from '../api/MateuApiClient.ts';
 import { isClientRunnable, resolveAction, resolveFlowCommand, type ShellAction } from './shellFlows.ts';
 import { confirmationAskedOf, confirmationOf } from './actionConfirmation.ts';
+import { busyAnnouncement, busyPresentation, type BusyAction, type BusyPresentation } from './busyButton.ts';
 import { finishedAnnouncement, progressOf, type TaskAction, type TaskEvent } from './taskCenter.ts';
 import { inboxChangeOf } from './inbox.ts';
 import { classifyFailure, describeFailure, ExternalServiceError, isIdempotentAction } from './requestPolicy.ts';
@@ -149,6 +150,11 @@ export class MateuViewController {
   /** The actions in flight on this view (a second press of the same one is ignored until it answers). */
   private pending = new Set<string>();
   private pendingListeners = new Set<() => void>();
+  /** How each run in flight started (busyButton.ts): a press shows its control busy, a shortcut or a
+   *  trigger the page-wide bar; a background run nothing. */
+  private pendingRuns = new Map<string, { pressed: boolean; background: boolean }>();
+  /** Each declared action's busy label / background flag (busyButton.ts). */
+  private actionBusy: Record<string, BusyAction> = {};
 
   /**
    * The view that opened the overlay this view is the content of (its host sets it from the
@@ -274,9 +280,38 @@ export class MateuViewController {
     };
   }
 
-  private setPending(actionId: string, on: boolean): void {
-    if (on) this.pending.add(actionId);
-    else this.pending.delete(actionId);
+  /**
+   * The action `actionId` as the busy state reads it (its `busyLabel`, `background`): this view's
+   * declaration, else the view it bubbles to (the button is drawn here, the action declared there).
+   */
+  busyActionOf(actionId: string): BusyAction | null {
+    return this.actionBusy[actionId] ?? this.bubbleTo?.busyActionOf(actionId) ?? null;
+  }
+
+  /**
+   * What the control of `actionId` (labelled `label`; null/blank when icon-only) shows while its run
+   * is in flight — busyButton.ts: a pressed run shows its control busy (spinner, busy label), a run
+   * started otherwise (a shortcut) does not. Null while the action is not in flight.
+   */
+  busyOf(actionId: string, label: string | null): BusyPresentation | null {
+    if (!this.pending.has(actionId)) return null;
+    const run = this.pendingRuns.get(actionId);
+    const action = this.busyActionOf(actionId);
+    return busyPresentation({
+      action: run?.background ? { ...(action ?? {}), background: true } : action,
+      label,
+      pressed: run?.pressed ?? true,
+    });
+  }
+
+  private setPending(actionId: string, on: boolean, run?: { pressed: boolean; background: boolean }): void {
+    if (on) {
+      this.pending.add(actionId);
+      if (run) this.pendingRuns.set(actionId, run);
+    } else {
+      this.pending.delete(actionId);
+      this.pendingRuns.delete(actionId);
+    }
     for (const l of [...this.pendingListeners]) l();
   }
   private currentValidations: Json[] = [];
@@ -537,7 +572,7 @@ export class MateuViewController {
     const exclusive = !silent && !isIdempotentAction(actionId, this.actionIdempotent[actionId]);
     if (exclusive && this.pending.has(actionId)) return false;
     if (!exclusive) return this.runActionNow(actionId, parameters, silent, background, told);
-    this.setPending(actionId, true);
+    this.setPending(actionId, true, { pressed: told.kind === 'click', background });
     try {
       return await this.runActionNow(actionId, parameters, silent, background, told);
     } finally {
@@ -665,6 +700,11 @@ export class MateuViewController {
         return this.handleRestAction(resolved!.restAction as Json, actionId, parameters);
       }
     }
+
+    // the run goes to the server now: the pressed control shows its busy label (the web's
+    // pressedControl.ts hears it here) and the label is said ONCE — never its end (busyButton.ts)
+    // a declared background action (`background`, an autosave) is not waited for either: uncounted
+    background = this.noteRunStarts(actionId, background);
 
     const generation = this.polling.currentGeneration;
     let queueable: { request: QueuedRequest; key: string } | null = null;
@@ -808,6 +848,16 @@ export class MateuViewController {
       }
       throw e;
     }
+  }
+
+  /** Tells the session's activity which action goes out (busy label, background) and announces it. */
+  private noteRunStarts(actionId: string, background: boolean): boolean {
+    const declared = this.busyActionOf(actionId);
+    const action: BusyAction = { ...(declared ?? {}), id: actionId, background: background || declared?.background === true };
+    this.session.activity.noteAction(action);
+    const said = busyAnnouncement(action);
+    if (said) announceLive(said, false);
+    return action.background === true;
   }
 
   /** The label of an action, for the send queue's list (its id when it has none). */
@@ -1052,6 +1102,7 @@ export class MateuViewController {
     this.actionOffline = flags.offline;
     this.actionFieldsToValidate = flags.fieldsToValidate;
     this.actionCustomEvent = flags.customEvent;
+    this.actionBusy = flags.busy;
     this.currentValidations = asArray(sscNode['validations']);
     this.currentRowGrids = rowGridsOf(sscNode);
     this.currentRules = asArray(sscNode['rules']);
