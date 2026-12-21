@@ -48,7 +48,9 @@ internal sealed partial class SyncHandler
 
     private UIIncrementDto HandleCrud(Type crudType, Type element, string baseRoute, RunActionRqDto rq)
     {
-        var answer = HandleCrudAction(crudType, element, baseRoute, rq);
+        // a list in a tab moves inside its tab
+        var answer = InsideIsland(crudType, baseRoute, rq,
+            r => HandleCrudAction(crudType, element, baseRoute, r), element);
         // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes (the
         // topmost overlay — an edit drawer under it is closed, or not, by the answer)
         return IsFromConflictDialog(rq)
@@ -76,11 +78,7 @@ internal sealed partial class SyncHandler
         // the request state hydrates its own properties (a sub-resource's parent context) — Java's
         // mountOf + the orchestrator hydrated from the component state
         foreach (var (p, v) in RoutedTabs.ScopeValuesFor(crudType)) SetSimple(p, crud, v);
-        foreach (var p in crudType.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                     .Concat(OwnBaseProperties(crudType)))
-            if (p.CanWrite && p.GetIndexParameters().Length == 0 && p.GetValue(crud) is null
-                && rq.ComponentState.TryGetValue(Naming.CamelCase(p.Name), out var raw) && raw is not null)
-                SetSimple(p, crud, raw);
+        HydrateScope(crud, rq);
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
         // A drawer's Save names no record in its route (it is sent with the listing's): the record
         // is the one the drawer's form state names. Read off the route alone, a save of an EXISTING
