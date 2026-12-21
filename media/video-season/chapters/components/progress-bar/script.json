@@ -1,0 +1,275 @@
+{
+  "chapter": "C66",
+  "family": "components",
+  "slug": "progress-bar",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/progress",
+  "title": {
+    "en": "Progress bar"
+  },
+  "youtube": {
+    "title": "Mateu components · Progress bar (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ProgressBar in Mateu shows how much of something is done: a value in your own range, a text and a theme. When nobody knows how long it takes, it is indeterminate.\n\nFilmed on the Mateu Explorer (entry \"Progress & checklists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nProgressBar: https://mateu.io/java-ui-definition/components/progress-bar/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Progress & checklists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/progress, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Progress bar: in YAML"
+    },
+    {
+      "at": "bars",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "From your data"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Progress bar.",
+          "How much is done, at a glance."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/progress/progress.yaml",
+        "from": 6,
+        "to": 9
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                6,
+                6
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                7,
+                7
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                8,
+                8
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                9,
+                9
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 286
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 406
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Four bars, in the Explorer's YAML.",
+          "A value goes from zero to one, if you say nothing else.",
+          "Or give it your own range, like the rooms of the hotel.",
+          "A theme says if it's good or bad news.",
+          "And indeterminate is for when nobody knows how long it will take."
+        ]
+      }
+    },
+    {
+      "id": "bars",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "bars.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, each bar with its text.",
+          "The risk is in red.",
+          "And the last one just keeps moving."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/progress/RoomReadiness.java",
+        "from": 28,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                30,
+                30
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                36
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 476
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 596
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the value comes from your data.",
+          "Here, it counts the tasks that are done.",
+          "And the bar is that count, out of three."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two of three.",
+          "Tick the last one, and the bar is full."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same bars are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Progress bar: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Progress bar: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

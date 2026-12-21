@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Heatmap**",
+  "open.sub": "how much, day by day",
+  "code.pill": "`type: Heatmap` · `cells`",
+  "month.pill": "`date` · `value`",
+  "javacode.pill": "`new HeatCell(date, value, label)`",
+  "java.pill": "`Heatmap.builder().cells(…)`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Heatmap · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/heatmap",
+  "close.explorer": "Explorer · Charts, trends, funnels & heatmaps",
+  "thumb.title": "**Heatmap**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

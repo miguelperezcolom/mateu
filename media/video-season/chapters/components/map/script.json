@@ -1,0 +1,286 @@
+{
+  "chapter": "C79",
+  "family": "components",
+  "slug": "map",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/map",
+  "title": {
+    "en": "Map"
+  },
+  "youtube": {
+    "title": "Mateu components · Map (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Map in Mateu puts your places on a street map: markers with a label, a description and a colour. The map fits them by itself, and a marker can run a method when it's pressed. The tiles are OpenStreetMap, or the ones you choose.\n\nFilmed on the Mateu Explorer (entry \"Map\"), running Mateu 3.2.0 on the %RENDERER% renderer. Map data: © OpenStreetMap contributors.\n\nMap: https://mateu.io/java-ui-definition/components/map/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Map (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/map, light colour scheme. Pressing a marker only returns a message. Map tiles: OpenStreetMap contributors (the attribution is on the map).",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Map: in YAML"
+    },
+    {
+      "at": "museums",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "A marker that acts"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Map.",
+          "Your places, on a real street map."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/map/museums.yaml",
+        "from": 5,
+        "to": 10
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                8,
+                10
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                8,
+                9
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 526
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 646
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three museums, in the Explorer's YAML.",
+          "Each marker has a latitude, a longitude and a label.",
+          "And, if you want, a description and a colour."
+        ]
+      }
+    },
+    {
+      "id": "museums",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "museums.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, you never said where to look.",
+          "The map found the place where all three fit."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/map/MuseumMap.java",
+        "from": 25,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                27,
+                27
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 355
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 475
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the same map, in Paris.",
+          "Marker action I D is the method that runs when a marker is pressed."
+        ]
+      }
+    },
+    {
+      "id": "methodcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/map/MuseumMap.java",
+        "from": 32,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                33,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 346
+        },
+        "pills": [
+          {
+            "key": "methodcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 466
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And that method gets the I D of the marker.",
+          "With it, you find the museum in your own data."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "There's the Louvre.",
+          "Press it, and the server tells you about it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same maps are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Map: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Map: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

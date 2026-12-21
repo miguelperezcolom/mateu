@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Org chart**",
+  "open.sub": "who works with whom · from the top down",
+  "code.pill": "`type: OrgChart` · `root` · `children`",
+  "tree.pill": "`root` → `children`",
+  "focuscode.pill": "`display: focus` · `focus`",
+  "focus.pill": "`display: focus`",
+  "javacode.pill": "`actionId(\"openPerson\")`",
+  "action.pill": "`openPerson()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Org chart · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/org-chart",
+  "close.explorer": "Explorer · Charts & visualisation → OrgChart",
+  "thumb.title": "**Org chart**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

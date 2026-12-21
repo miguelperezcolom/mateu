@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Gantt**",
+  "open.sub": "what happens when · and how far each task is",
+  "code.pill": "`type: Gantt` · `tasks`",
+  "plan.pill": "`start` · `end` · `progress` · `color`",
+  "javacode.pill": "`onTaskSelectionActionId`",
+  "action.pill": "`taskClicked()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Gantt · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/gantt",
+  "close.explorer": "Explorer · Components → Charts & visualisation → Gantt",
+  "thumb.title": "**Gantt**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

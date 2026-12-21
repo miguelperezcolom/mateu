@@ -1,0 +1,262 @@
+{
+  "chapter": "C54",
+  "family": "components",
+  "slug": "cookie-consent",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/landing-blocks",
+  "title": {
+    "en": "Cookie consent"
+  },
+  "youtube": {
+    "title": "Mateu components · Cookie consent (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "CookieConsent in Mateu is the cookie notice of a page: a message, a link to your policy and a button. The answer is kept in the cookie you name, so a visitor closes it once.\n\nFilmed on the Mateu Explorer (entry \"FAQ, features, testimonials & cookies\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nCookieConsent: https://mateu.io/java-ui-definition/components/cookie-consent/\nTry it: the Mateu Explorer, Components → Display → FAQ, features, testimonials & cookies (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/landing-blocks, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Cookie consent: in YAML"
+    },
+    {
+      "at": "notice",
+      "en": "On the page"
+    },
+    {
+      "at": "cookiecode",
+      "en": "Closed once"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Cookie consent.",
+          "The notice that a visitor closes once."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/landing-blocks/landing.yaml",
+        "from": 21,
+        "to": 27
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                23,
+                24
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                25,
+                27
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The whole notice, in the Explorer's YAML.",
+          "Its message, and the corner where it goes.",
+          "A link to your policy, and the words of the button."
+        ]
+      }
+    },
+    {
+      "id": "notice",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "notice.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, it's over the page, in its corner.",
+          "With the link, and one button."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "cookiecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/landing-blocks/landing.yaml",
+        "from": 21,
+        "to": 22
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                22,
+                22
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 209
+        },
+        "pills": [
+          {
+            "key": "cookiecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 329
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And it needs to remember the answer.",
+          "Cookie name is the cookie where the browser keeps it."
+        ]
+      }
+    },
+    {
+      "id": "press",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "press.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press the button, and the notice is gone."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "later",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "later.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And on the next visit, the cookie is there, so the page opens clean."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same notices are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Cookie consent: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Cookie consent: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

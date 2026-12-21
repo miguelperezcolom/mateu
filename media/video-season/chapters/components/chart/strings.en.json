@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Chart**",
+  "open.sub": "bars, lines, doughnuts, radars · from your data",
+  "code.pill": "`type: Chart` · `chartType: bar`",
+  "bars.pill": "`chartType: bar`",
+  "morecode.pill": "`chartType: doughnut`",
+  "types.pill": "`line` · `doughnut` · `radar`",
+  "javacode.pill": "`ChartData.builder()`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Chart · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/chart",
+  "close.explorer": "Explorer · Charts, trends, funnels & heatmaps",
+  "thumb.title": "**Chart**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

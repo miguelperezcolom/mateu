@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Process monitor**",
+  "open.sub": "what runs on its own · and whether it went well",
+  "code.pill": "`type: ProcessMonitor` · `items`",
+  "rows.pill": "`ok` · `warnings` · `errors` · `status`",
+  "javacode.pill": "`actionLabel(\"Retry\")`",
+  "action.pill": "`retryExport()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Process monitor · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/process-monitor",
+  "close.explorer": "Explorer · Status lists, ledger & process monitor",
+  "thumb.title": "**Process monitor**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

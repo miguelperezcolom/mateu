@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Checklist**",
+  "open.sub": "what is done · what is left · how far you are",
+  "code.pill": "`type: Checklist` · `items`",
+  "list.pill": "`done / total`",
+  "javacode.pill": "`new ChecklistItem(…, \"toggleItem\")`",
+  "methodcode.pill": "`_item` · `_done`",
+  "java.pill": "`toggleItem()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Checklist · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/checklist",
+  "close.explorer": "Explorer · Progress & checklists",
+  "thumb.title": "**Checklist**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}
