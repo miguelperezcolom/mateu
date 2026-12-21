@@ -657,6 +657,29 @@ class Dashboard:
     def save(self) -> Message: return Message("Saved")
 ```
 
+## Slow actions: timeouts, retries and the busy button
+
+`@action_options` carries how the client calls an action (the port's twin of the knobs on Java's
+`@Action`): `timeout_millis`, `idempotent`, and `busy_label` — what the pressed button says beside
+its spinner while the action runs. The button keeps its width and the rest of the screen stays
+usable; without a busy label it keeps its own label beside the spinner. See
+[Slow connections](/ux-patterns/slow-connections/#the-busy-button).
+
+```python
+from mateu_ui.uidl import action_options, button
+
+@button()
+@action_options(busy_label="Saving…")
+def save(self) -> Message:
+    repository.save(self)
+    return Message("Saved")
+
+@button()
+@action_options(timeout_millis=120000, idempotent=True, busy_label="Recalculating…")
+def recalculate_totals(self) -> Message:
+    return Message("Totals recalculated")
+```
+
 ## Dashboards, foldouts & UX-pattern components
 
 The UX-pattern components from the Java backend are available as **fluent components** in

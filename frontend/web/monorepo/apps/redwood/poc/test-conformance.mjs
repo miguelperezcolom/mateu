@@ -29,6 +29,7 @@ import {
 } from './matrixModel.mjs'
 import { cellIconOf, cellToneOf, groupSpanMarksOf, rowToneByRulesOf } from './core/cellRules.mjs'
 import { effectiveDensity } from './density.mjs'
+import { busyPresentation } from './busy.mjs'
 import { levelKeyOf, siblingsOf, switchableLevels, switcherEntries, switchTarget, withRecent } from './core/levelSwitcher.mjs'
 
 const corpusFile = (name) => fileURLToPath(new URL('../../../../../../conformance/client/' + name, import.meta.url))
@@ -464,4 +465,11 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
   for (const c of gridRowsCorpus.errors) { assert.deepEqual(rowErrors(c.rows, c.validations, c.columns, evaluateRow), c.expected, `grid rows, errors — ${c.name}`); n++ }
   for (const c of gridRowsCorpus.stacked) { assert.equal(rowsStacked(c.width, c.columns), c.stacked, `grid rows, stacked — ${c.name}`); n++ }
   console.log(`grid rows: ${n} corpus cases`)
+}
+
+// ── the busy button: spinner, busy label, announcement, veil (busy-button.json) ─────────────────
+{
+  const busyCorpus = JSON.parse(readFileSync(corpusFile('busy-button.json'), 'utf8'))
+  for (const c of busyCorpus.cases) assert.deepEqual(busyPresentation(c.asked), c.expected, `busy button — ${c.name}`)
+  console.log(`busy button: ${busyCorpus.cases.length} corpus cases`)
 }

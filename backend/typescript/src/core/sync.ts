@@ -201,7 +201,9 @@ export class SyncHandler {
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
-    let answer = await withOverride({ routing, microFrontends }, async () => {
+    // busy labels are translated like the button labels, through this request's translator
+    const translate = (text: string) => this.mapper.T(text);
+    let answer = await withOverride({ routing, microFrontends, translate }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });

@@ -379,6 +379,12 @@ public sealed class ActionOptionsAttribute : Attribute
     /// once when the connection is back, with an Idempotency-Key the server honours. Only for
     /// writes that still make sense later. Experimental (3.0 GA).</summary>
     public OfflinePolicy Offline { get; init; }
+
+    /// <summary>What the pressed button says while the action runs (<c>"Saving…"</c>; Java's
+    /// @Action(busyLabel)); the client always shows a spinner inside the busy button. Null or blank
+    /// keeps the button's own label. Translated like the button labels (<c>${i18n.key}</c> works).
+    /// No effect on background actions. Experimental (busy button, since 3.2).</summary>
+    public string? BusyLabel { get; init; }
 }
 
 /// <summary>What a client without connection does with an action (Java's OfflinePolicy).

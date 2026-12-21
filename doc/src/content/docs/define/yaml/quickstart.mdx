@@ -223,6 +223,7 @@ page that loads the row by its id, and a **New** button leads to a form whose sa
    actions:
      - id: create
        validationRequired: true
+       busyLabel: Creating…        # what Save says beside its spinner while the call runs
        restAction:
          source: {ref: product-create}
          successMessage: Product created

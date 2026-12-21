@@ -26,5 +26,15 @@ internal sealed partial class ReflectionMapper
             ? action.CustomEvent
             : new CustomEventDto(options.CustomEventName ?? "", options.CustomEventDetail ?? ""),
         Offline = options.Offline == OfflinePolicy.Queue ? "queue" : action.Offline,
+        BusyLabel = BusyLabelOf(options.BusyLabel) ?? action.BusyLabel,
     };
+
+    /// <summary>A busy label as it travels (Java's ActionDtoMapper.busyLabelOf): trimmed, through
+    /// the request's translator like the button labels; null when unset or blank.</summary>
+    internal static string? BusyLabelOf(string? busyLabel)
+    {
+        if (string.IsNullOrWhiteSpace(busyLabel)) return null;
+        var trimmed = busyLabel.Trim();
+        return BoundOverlays.Translator.Value?.Invoke(trimmed) ?? trimmed;
+    }
 }

@@ -52,4 +52,9 @@ public record ActionDto(
      * {@code "queue"} when the native app may keep the action in its offline send queue and send it
      * later with an {@code Idempotency-Key}; null otherwise (fail while offline).
      */
-    String offline) {}
+    String offline,
+    /**
+     * What the pressed button says while the action runs (a spinner is always shown inside it);
+     * null keeps the button's own label.
+     */
+    String busyLabel) {}

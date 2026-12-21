@@ -667,6 +667,22 @@ Bind an action method to a shortcut with `[Shortcut("ctrl+s")]`.
 [Button, Shortcut("ctrl+s")] public Message Save() => new("Saved");
 ```
 
+## Slow actions: timeouts, retries and the busy button
+
+`[ActionOptions]` carries how the client calls an action (the port's twin of the knobs on Java's
+`@Action`): `TimeoutMillis`, `Idempotent`, and `BusyLabel` — what the pressed button says beside
+its spinner while the action runs. The button keeps its width and the rest of the screen stays
+usable; without a busy label it keeps its own label beside the spinner. See
+[Slow connections](/ux-patterns/slow-connections/#the-busy-button).
+
+```csharp
+[Button, ActionOptions(BusyLabel = "Saving…")]
+public async Task<Message> Save() { await repository.SaveAsync(this); return new("Saved"); }
+
+[Button, ActionOptions(TimeoutMillis = 120000, Idempotent = true, BusyLabel = "Recalculating…")]
+public Message RecalculateTotals() => …;
+```
+
 ## Page flags
 
 - `[Compact]` — high-density rendering (condensed spacing) for information-dense screens.

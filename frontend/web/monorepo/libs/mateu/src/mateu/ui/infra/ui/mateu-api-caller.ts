@@ -3,12 +3,11 @@ import { css, html, LitElement, nothing } from "lit";
 import { notify } from "@application/Notifier.ts";
 import { classifyRequestFailure, offersManualRetry, RequestFailure } from "@infra/http/requestPolicy.ts";
 import { connectivity } from "@infra/http/connectivity.ts";
-import { anyPending } from "@infra/ui/pendingIndicator.ts";
 import { reportClientError, failureReportOf } from "@infra/http/clientErrorReporter.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { reloadPage } from '@infra/http/buildWatch.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
-import { placeholderShownFor, veilLook } from '@infra/ui/waitIndicator.ts'
+import { localFeedbackFor, placeholderShownFor, veilLook, type VeilRequest } from '@infra/ui/waitIndicator.ts'
 
 /**
  * The global busy affordance — the LAST resort, not the first.
@@ -29,14 +28,22 @@ export class MateuApiCaller extends LitElement {
     loading: boolean | undefined
 
     /**
-     * Whether the pressed control is already showing the wait (pendingIndicator). Then the veil is
-     * SILENT (waitIndicator.ts): veiling the whole screen on top of a pulsing button repainted
-     * everything behind it (on a welcome page, the hero visibly changed colour between the press of
-     * "Ir a Reservas" and the next screen), and a spinner over the pulsing control was a second
-     * indicator for the same request.
+     * Whether the pressed control is already showing the wait (the busy button, pendingIndicator).
+     * Then there is NO veil (waitIndicator.ts): the rest of the screen stays usable while the button
+     * works. Before, a veil over a pulsing button repainted everything behind it (on a welcome
+     * page, the hero visibly changed colour between the press of "Ir a Reservas" and the next
+     * screen), and later a silent veil still froze the whole screen for the run.
      */
     @state()
     localFeedback = false
+
+    /**
+     * The requests in flight, by the `requestId` the transport puts on their events, each with what
+     * shows its wait. Several at once is normal now that a busy button leaves the screen usable: a
+     * navigation started while Save runs still gets its veil, and Save's answer does not lower it.
+     */
+    @state()
+    requests = new Map<unknown, VeilRequest>()
 
     /**
      * Whether the view that sent the request paints its own placeholder for it (mateu-ux's
@@ -61,22 +68,43 @@ export class MateuApiCaller extends LitElement {
     fetchStarted: EventListenerOrEventListenerObject = (e: Event) => {
         e.preventDefault()
         e.stopPropagation()
-        this.localFeedback = anyPending()
-        this.placeholder = placeholderShownFor(e)
+        const request = { localFeedback: localFeedbackFor(e), placeholder: placeholderShownFor(e) }
+        const requests = new Map(this.requests)
+        requests.set((e as CustomEvent).detail?.requestId ?? Symbol('request'), request)
+        this.requests = requests
+        this.localFeedback = request.localFeedback
+        this.placeholder = request.placeholder
         this.loading = true
         this.inlineFailure = undefined
+    }
+
+    /**
+     * One request is over: the one its event names. An event naming none (a producer that numbers
+     * nothing — the SSE stream) ends the oldest request that had no number either; an event about a
+     * request already settled (a failure while applying an answer that arrived) ends nothing.
+     */
+    private settle(e: Event) {
+        const id = (e as CustomEvent).detail?.requestId
+        const requests = new Map(this.requests)
+        if (id !== undefined) requests.delete(id)
+        else {
+            const unnumbered = [...requests.keys()].find(key => typeof key === 'symbol')
+            if (unnumbered !== undefined) requests.delete(unnumbered)
+        }
+        this.requests = requests
+        this.loading = requests.size > 0
     }
 
     fetchFinished: EventListenerOrEventListenerObject = (e: Event) => {
         e.preventDefault()
         e.stopPropagation()
-        this.loading = false
+        this.settle(e)
     }
 
     fetchFailed: EventListenerOrEventListenerObject = (e: Event) => {
         e.preventDefault()
         e.stopPropagation()
-        this.loading = false
+        this.settle(e)
         const detail = (e as CustomEvent).detail ?? {}
         // The transport classifies what it saw; anything reaching here another way (an error
         // thrown while applying a response) is classified now from the raw reason.
@@ -139,7 +167,8 @@ export class MateuApiCaller extends LitElement {
 
 
     private renderVeil() {
-        const look = veilLook(this)
+        const look = this.requests.size ? veilLook({ requests: this.requests.values() })
+            : veilLook({ loading: this.loading, placeholder: this.placeholder, localFeedback: this.localFeedback })
         if (look === 'hidden') return html`<div class="loader-frame" style="display: none;"></div>`
         // silent: mounted (it blocks pointer events) but never shown, and no spinner in it
         if (look === 'silent') return html`<div class="loader-frame silent" style="pointer-events: all;"></div>`

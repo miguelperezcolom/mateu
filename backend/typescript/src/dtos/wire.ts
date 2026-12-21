@@ -23,6 +23,7 @@ export interface AccordionPanelDto {
 export interface ActionDto {
   background?: boolean;
   bubble?: boolean;
+  busyLabel?: string;
   commands?: Array<UICommandDto>;
   confirmationRequired?: boolean;
   confirmationTexts?: ConfirmationTextsDto;

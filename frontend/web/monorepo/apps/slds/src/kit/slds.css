@@ -151,9 +151,19 @@ html, body { background: var(--slds-g-color-surface-1, #f3f3f3); }
 .mateu-button_small { line-height: 1.75rem; padding-inline: .75rem; }
 .mateu-button_large { line-height: 2.5rem; }
 .mateu-button-count { margin-inline-start: .25rem; }
-.mateu-button-spinner { display: inline-block; width: .75rem; height: .75rem; margin-inline-end: .5rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: mateu-spin .7s linear infinite; }
-@keyframes mateu-spin { to { transform: rotate(360deg) } }
-@media (prefers-reduced-motion: reduce) { .mateu-button-spinner { animation: none; } }
+/* a button's loading state and the busy button (react-renderer resilience/pressedControl.ts) use the
+   blueprint's x-small spinner; on a filled button it is the inverse one (slds-spinner_inverse) */
+.mateu-button-spinner { margin-inline-end: .5rem; }
+.mateu-busy-spinner .mateu-spinner { margin-inline-end: .5rem; }
+:is(.slds-button_brand, .slds-button_destructive, .slds-button_success) .mateu-spinner .slds-spinner::before,
+:is(.slds-button_brand, .slds-button_destructive, .slds-button_success) .mateu-spinner .slds-spinner::after,
+:is(.slds-button_brand, .slds-button_destructive, .slds-button_success) .mateu-spinner .slds-spinner__dot-a::before,
+:is(.slds-button_brand, .slds-button_destructive, .slds-button_success) .mateu-spinner .slds-spinner__dot-a::after,
+:is(.slds-button_brand, .slds-button_destructive, .slds-button_success) .mateu-spinner .slds-spinner__dot-b::before,
+:is(.slds-button_brand, .slds-button_destructive, .slds-button_success) .mateu-spinner .slds-spinner__dot-b::after {
+  background-color: var(--slds-g-color-neutral-base-100, #fff);
+}
+@media (prefers-reduced-motion: reduce) { .mateu-spinner .slds-spinner, .mateu-spinner .slds-spinner *, .mateu-spinner .slds-spinner::before, .mateu-spinner .slds-spinner::after, .mateu-spinner .slds-spinner *::before, .mateu-spinner .slds-spinner *::after { animation: none; } }
 .mateu-link-button { padding: 0; line-height: inherit; color: var(--slds-g-link-color, #0b5cab); }
 .mateu-control_block { width: 100%; }
 .mateu-input-trailing { position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); display: flex; }

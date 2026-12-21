@@ -8,6 +8,23 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **The busy button.** While an action runs, the button you pressed shows a spinner inside it and
+  keeps its width; `@Action(busyLabel = "Saving…")` makes it say what it is doing (.NET
+  `[ActionOptions(BusyLabel = …)]`, Python `@action_options(busy_label=…)`, TypeScript
+  `@actionOptions({ busyLabel })`, YAML `busyLabel:` on an action, fluent `Action.busyLabel`; wire
+  `ActionDto.busyLabel`, translated like any label). Without one the button keeps its own label beside
+  the spinner. A run whose button shows the wait no longer raises the page-wide veil, so the rest of the
+  screen stays usable — the second press of the same action is still refused. The busy label is
+  announced once through the polite live region; the end is not announced. Each renderer draws its
+  design system's own busy indicator (Vaadin/Aura, Redwood, Primer, UI5, SLDS, React Native, IntelliJ;
+  UI5 shows its button's own loading state and only announces the busy label), still with
+  `prefers-reduced-motion`; what they all do is pinned by
+  `conformance/client/busy-button.json`. Docs:
+  [the busy button](https://mateu.io/ux-patterns/slow-connections/#the-busy-button); Explorer:
+  *Busy button: spinner and busy label*.
+
 ## [3.1.2] - 2026-12-21
 
 ### Changed — a default that changes

@@ -1137,7 +1137,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         string? templatePageType = null, YamlSpecLoader.Spec? spec = null, IComponent? bare = null,
         bool? routeSeeds = null)
     {
-        var actions = (spec?.Actions ?? []).Select(a => a.Dto).ToList();
+        var actions = (spec?.Actions ?? [])
+            .Select(a => a.Dto.BusyLabel is null ? a.Dto : a.Dto with { BusyLabel = ReflectionMapper.BusyLabelOf(a.Dto.BusyLabel) })
+            .ToList();
         if (bare is not null)
         {
             // the catalogue entries the layout (or the page's own flows) names but does not declare

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { busyBarShown, holdOwnIndicator, ownIndicatorShown, resetOwnIndicators, subscribeOwnIndicators } from './waitIndicators.ts'
+import { busyBarShown, controlShowsWait, holdOwnIndicator, ownIndicatorShown, resetOwnIndicators, subscribeOwnIndicators } from './waitIndicators.ts'
 
 /**
  * One progress indicator per request: the busy bar is the last resort, standing down while a
@@ -28,4 +28,18 @@ test('holds are counted: the bar comes back only when the last own indicator goe
   assert.equal(ownIndicatorShown(), false)
   assert.deepEqual(heard, [true, false])
   off()
+})
+
+test('a pressed control\'s hold also silences the "Loading…"; a skeleton\'s does not', () => {
+  resetOwnIndicators()
+  const skeleton = holdOwnIndicator()
+  assert.equal(controlShowsWait(), false)
+  const pressed = holdOwnIndicator('control')
+  assert.equal(controlShowsWait(), true)
+  pressed()
+  pressed()
+  assert.equal(controlShowsWait(), false)
+  assert.equal(ownIndicatorShown(), true)
+  skeleton()
+  resetOwnIndicators()
 })

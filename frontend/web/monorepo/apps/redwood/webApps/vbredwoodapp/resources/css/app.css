@@ -522,6 +522,41 @@ oj-sp-global-header [slot="start"] oj-menu-button.oj-button.oj-selected.oj-hover
   50% { opacity: .85; }
 }
 
+/* The busy button (poc/busy.mjs): an action's pressed control shows a spinner INSIDE it and, when
+   the action says so, its busy label ("Saving…"). ONE indicator: the spinner replaces the pulse.
+   The spinner is a real element (not ::after, never painted on a shadow host), a ring in the
+   button's own ink (currentColor: white on callToAction, dark on outlined). The face is an OVERLAY
+   over the button's box: the original content stays under it, transparent, holding the width (and
+   the accessible name), so nothing jumps; busy words longer than the button are cut with an ellipsis. */
+[data-mateu-pending][data-mateu-busy] { animation: none; opacity: 1; }
+.mateu-busy-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--oj-core-spacing-1x, .25rem);
+  padding-inline: var(--oj-core-spacing-1x, .25rem);
+  min-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mateu-busy-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mateu-busy-spinner {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--oj-button-icon-size, 1em);
+  height: var(--oj-button-icon-size, 1em);
+  max-width: 1.25em;
+  max-height: 1.25em;
+  border-radius: 50%;
+  border: .15em solid currentColor;
+  border-inline-end-color: transparent;
+  animation: mateu-busy-spin var(--mateu-busy-spin-duration, .75s) linear infinite;
+}
+@keyframes mateu-busy-spin { to { transform: rotate(360deg); } }
+
 /* Loading skeleton: when changing screens, and taking the old one's place. It used to be
    painted when the route had no title, in the flow and ABOVE the content: leaving a
    screen without a title (the home) left the skeleton top left and the old screen
@@ -562,6 +597,9 @@ oj-sp-global-header [slot="start"] oj-menu-button.oj-button.oj-selected.oj-hover
 }
 @media (prefers-reduced-motion: reduce) {
   [data-mateu-pending] { animation: none; opacity: .55; }
+  [data-mateu-pending][data-mateu-busy] { opacity: 1; }
+  /* a ring that does not turn: still reads as «working» (the busy label and aria-busy say it too) */
+  .mateu-busy-spinner { animation: none; border-inline-end-color: currentColor; border-block-start-color: transparent; }
   .mateu-skeleton-bone { animation: none; }
 }
 

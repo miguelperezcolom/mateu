@@ -61,6 +61,8 @@ export interface RequestContext {
   pendingStreams?: AsyncGenerator<Record<string, unknown>>[];
   /** The mount the request came in under (`""` = the root). */
   baseUrl?: string;
+  /** The request's translator of user-facing texts (the mapper's `T`, set by the sync handler). */
+  translate?: (text: string) => string;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
@@ -71,6 +73,17 @@ export function currentRequest(): RequestContext {
 
 export function withRequest<T>(ctx: RequestContext, fn: () => T): T {
   return storage.run(ctx, fn);
+}
+
+/**
+ * A busy label as it travels (Java's ActionDtoMapper.busyLabelOf): trimmed, through the request's
+ * translator like the button labels; undefined when unset or blank.
+ */
+export function busyLabelOf(busyLabel: unknown): string | undefined {
+  if (typeof busyLabel !== "string" || !busyLabel.trim()) return undefined;
+  const trimmed = busyLabel.trim();
+  const translate = currentRequest().translate;
+  return translate ? translate(trimmed) : trimmed;
 }
 
 /** Runs `fn` with a field of the context overridden for its duration. */

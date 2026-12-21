@@ -58,6 +58,7 @@ public class Companion { [Required] public string? Name { get; set; } public int
 | `[Kpi("Open tickets")]` on a parameterless method | KPI card in the header (shows the return value) | |
 | `[Banner(BannerTheme.Info, "Heads up")]` on a method returning `string` | banner below the header | |
 | `[Shortcut("ctrl+s")]`, `[ActionOptions(TimeoutMillis = …, Idempotent = true)]` | compose with the above | |
+| `[ActionOptions(BusyLabel = "Saving…")]` | what the pressed button says while the action runs (a spinner always shows) | experimental (3.2); translated like labels; no effect on background actions |
 | `[OnRowSelected("OnGuest")]` on a `List<Row>` | runs `OnGuest(Row row)` on row click | the clicked row is injected |
 
 A method parameter typed `RunActionRqDto` (`Mateu.Dtos`) receives the raw request (parameters,
@@ -66,6 +67,7 @@ component state). Effects are listed in SKILL.md; examples:
 ```csharp
 [Toolbar] public object Delete() => new object[] { new Message("Deleted"), "/orders" };
 [Button]  public Drawer Details() => new() { HeaderTitle = "Details", Content = new Text("…") };
+[Button, ActionOptions(BusyLabel = "Saving…")] public string Save() => "Saved";  // "Saving…" + spinner while it runs
 [Action]  public UICommandDto Close() => UICommandDto.CloseModal("saved");  // closes the overlay + emits "saved"
 ```
 

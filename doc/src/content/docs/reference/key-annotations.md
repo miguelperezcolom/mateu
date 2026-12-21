@@ -142,6 +142,7 @@ it was — there is no need to wrap it as `List.of(new Message(text), new State(
 - selected-row requirement
 - fields to validate
 - how the CLIENT calls the action: `timeoutMillis` and `idempotent`
+- what the pressed button says while it runs: `busyLabel`
 
 ### Behaviour on a slow or unreliable connection
 
@@ -161,6 +162,9 @@ public Message recalculateTotals() { … }
   client may retry it by itself after a transient failure. Defaults to `false`: after a timeout
   the client cannot know whether the server processed the request, so writes are never repeated
   behind the user's back. Reads (route loads, searches, lookups) are detected automatically.
+- `busyLabel` — what the pressed button says beside its spinner while the action runs
+  (`@Action(busyLabel = "Saving…")`). Blank keeps the button's own label; the button keeps its
+  width either way, and the rest of the screen stays usable.
 
 See [Slow connections](/ux-patterns/slow-connections/) for everything the framework does on a bad
 network without any declaration.

@@ -3,8 +3,7 @@
  *
  * A wait can be shown in three places: the busy bar on top (the session's delayed busy state), a
  * view's own placeholder (the skeleton of a view with nothing on screen yet, the boot loader) and the
- * pressed control (marked busy by pressedControl.ts; Primer's buttons also draw their `loading`
- * spinner). They used to show at once: a first load drew the boot spinner AND the bar, a navigation
+ * pressed control (the busy button: pressedControl.ts draws the design system's spinner inside it). They used to show at once: a first load drew the boot spinner AND the bar, a navigation
  * the skeleton AND the bar (in the SAP renderer, two BusyIndicators), an action the button's spinner
  * AND the bar.
  *
@@ -18,6 +17,8 @@
 type Listener = (held: boolean) => void
 
 let holds = 0
+/** The holds of pressed controls (the busy button): they also say what the wait is, so no "Loading…". */
+let controlHolds = 0
 const listeners = new Set<Listener>()
 
 const emit = () => {
@@ -31,15 +32,26 @@ const emit = () => {
  * Declares that an indicator of its own (a skeleton, the boot loader, a pressed control) shows the
  * current wait. Returns the release; releasing twice is harmless.
  */
-export function holdOwnIndicator(): () => void {
+export function holdOwnIndicator(kind: 'placeholder' | 'control' = 'placeholder'): () => void {
   let released = false
+  if (kind === 'control') controlHolds++
   if (++holds === 1) emit()
   return () => {
     if (released) return
     released = true
+    if (kind === 'control') controlHolds = Math.max(0, controlHolds - 1)
     holds = Math.max(0, holds - 1)
     if (holds === 0) emit()
   }
+}
+
+/**
+ * Whether a pressed control shows the wait (its spinner, its busy label — announced once by the view
+ * controller): the delayed "Loading…" is not said on top of it. A skeleton does not count: it says
+ * nothing to a screen reader.
+ */
+export function controlShowsWait(): boolean {
+  return controlHolds > 0
 }
 
 /** Whether something on screen shows the wait by itself — then the busy bar stays away. */
@@ -61,5 +73,6 @@ export function busyBarShown(sessionBusy: boolean, ownIndicator: boolean): boole
 /** Tests only. */
 export function resetOwnIndicators(): void {
   holds = 0
+  controlHolds = 0
   emit()
 }

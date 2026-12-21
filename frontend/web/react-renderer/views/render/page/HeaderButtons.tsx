@@ -5,7 +5,6 @@ import { isBackButton, isNavButton } from '@infra/ui/toolbarButtonKinds.ts'
 import { SELECTION_CHANGED_EVENT, withSelectionGate } from '@infra/ui/selectionGate.ts'
 import { useController } from '@mr/render/ViewHost'
 import { useButtonPress } from '@mr/render/useButtonPress'
-import { usePending } from '@mr/render/usePending'
 import { buttonVariantOf } from '../looks'
 import { ActionBar, ActionTreeButton, useActionRunner } from '../actions/ActionMenus'
 
@@ -106,11 +105,13 @@ export function HeaderButton({ button, ctx }: { button: Dict; ctx: Ctx }) {
   return <ActionTreeButton button={button} ctx={ctx} scope={actionScopeOf(ctx)} onRun={onRun} />
 }
 
-/** A bottom-bar or header button outside a group (kept for callers of the old export). */
+/**
+ * A bottom-bar or header button outside a group (kept for callers of the old export). While its action
+ * runs, the busy button (resilience/pressedControl.ts) draws the spinner and busy label inside it.
+ */
 export function ActionButton({ button, onPress, disabled, label }: { button: Dict; onPress: () => void; disabled: boolean; label: string }) {
-  const pending = usePending(idOf(button))
   return (
-    <Button variant={buttonVariantOf(button)} disabled={disabled || button['disabled'] === true} loading={pending} onClick={onPress}>
+    <Button variant={buttonVariantOf(button)} disabled={disabled || button['disabled'] === true} onClick={onPress}>
       {label}
     </Button>
   )

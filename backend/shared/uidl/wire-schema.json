@@ -58,6 +58,9 @@
         "bubble" : {
           "type" : "boolean"
         },
+        "busyLabel" : {
+          "type" : "string"
+        },
         "commands" : {
           "type" : "array",
           "items" : {

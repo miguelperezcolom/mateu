@@ -63,6 +63,13 @@ class ScreenDeclarations private constructor(
     fun labelOf(actionId: String): String? =
         actionDefs?.firstOrNull { it.path("id").asText() == actionId }?.path("label")?.asText()?.takeIf { it.isNotBlank() }
 
+    /** The component's own wire ActionDto of [actionId], null when it declares none. */
+    fun actionOf(actionId: String): JsonNode? =
+        actionDefs?.firstOrNull { it.path("id").asText() == actionId }
+
+    /** What the action's button reads while it runs (`ActionDto.busyLabel`), trimmed; null when unset or blank. */
+    fun busyLabelOf(actionId: String): String? = io.mateu.ijp.state.busyLabelOf(actionOf(actionId))
+
     /** Kept for later when it cannot reach the server (`@Action(offline = QUEUE)`). */
     fun isQueued(actionId: String): Boolean = actionId in queued
 

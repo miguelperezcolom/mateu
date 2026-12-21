@@ -70,13 +70,14 @@ class CheckIn:
 | `@kpi("Open tickets")` on a method | header KPI card showing its return value | |
 | `@banner(BannerTheme.INFO, "Heads up")` on a method returning `str` | banner below the header | |
 | `@shortcut("ctrl+s")`, `@action_options(timeout_millis=…, idempotent=True)` | stack with the above | |
+| `@action_options(busy_label="Saving…")` | what the pressed button says while the action runs (a spinner always shows) | experimental (3.2); translated like labels; no effect on background actions |
 
 A parameter annotated `ActionRequest` (or named `request`) receives the request (its
 `parameters`, `component_state`); a parameter annotated with a row class receives the clicked row
 of an `OnRowSelected` grid.
 
 ```python
-from mateu_ui.uidl import CloseOverlay, Emit, Message, Navigate, PageBanner, BannerTheme, action, button, toolbar
+from mateu_ui.uidl import CloseOverlay, Emit, Message, Navigate, PageBanner, BannerTheme, action, action_options, button, toolbar
 from mateu_ui.uidl.components import Drawer, Text
 
 class Examples:
@@ -87,6 +88,11 @@ class Examples:
     @button()
     def details(self):
         return Drawer(header_title="Details", content=Text(text="…"))
+
+    @button()
+    @action_options(busy_label="Saving…")  # "Saving…" + spinner while it runs
+    def save(self):
+        return Message("Saved")
 
     @action
     def close(self):

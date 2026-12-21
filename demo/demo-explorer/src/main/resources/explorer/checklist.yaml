@@ -357,6 +357,7 @@ groups:
   - {id: "behaviour:cross-step-state", title: "Cross-step state survives navigation", doc: "https://mateu.io/ux-patterns/wizard/"}
   behaviour/resilience-a11y:
   - {id: "behaviour:pending-indicator", title: "Pending control indicator / no double submit", doc: "https://mateu.io/ux-patterns/slow-connections/"}
+  - {id: "behaviour:busy-button", title: "Busy button: spinner and busy label inside the pressed control (@Action(busyLabel))", doc: "https://mateu.io/ux-patterns/slow-connections/#the-busy-button"}
   - {id: "behaviour:offline-banner", title: "Offline banner and reconnection", doc: "https://mateu.io/ux-patterns/slow-connections/"}
   - {id: "behaviour:skeleton-loading", title: "Skeleton while a route loads", doc: "https://mateu.io/ux-patterns/slow-connections/"}
   - {id: "behaviour:focus-on-errors", title: "Focus moves to the first invalid field", doc: "https://mateu.io/ux-patterns/accessibility/"}

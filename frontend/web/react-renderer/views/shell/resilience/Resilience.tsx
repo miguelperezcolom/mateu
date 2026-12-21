@@ -1,13 +1,26 @@
 import React from 'react'
-import { ProgressBar } from '@kit'
+import { createRoot } from 'react-dom/client'
+import { ProgressBar, Spinner } from '@kit'
 import type { MateuSession } from '@rn/core/MateuSession'
 import { useBusyIndicator, useConnectivityStatus, usePressedControls } from '@mr/resilience/useResilience'
+import { busyOverlay } from '@mr/resilience/pressedControl'
 import './resilience.css'
 import { tx } from '@mr/i18n/texts'
 
-/** A slow or broken connection in Primer: a thin progress bar on top, the connectivity strip, the pressed control pulsing. */
+/**
+ * The busy button's spinner: the kit's own (Primer's Spinner, the SLDS blueprint's slds-spinner), small,
+ * in its own React root inside the pressed control's overlay (pressedControl.ts busyOverlay). Unmounted
+ * after the current task: the run may end while React is rendering.
+ */
+const kitBusyDraw = busyOverlay((host) => {
+  const root = createRoot(host)
+  root.render(<Spinner size="small" srText={null} />)
+  return () => { setTimeout(() => root.unmount(), 0) }
+})
+
+/** A slow or broken connection: a thin progress bar on top, the connectivity strip, the pressed control busy (spinner + busy label). */
 export function Resilience({ session }: { session: MateuSession }) {
-  usePressedControls(session)
+  usePressedControls(session, undefined, kitBusyDraw)
   return (
     <>
       <BusyBar session={session} />

@@ -76,4 +76,46 @@ describe('mateu-api-caller', () => {
         expect(frame().classList.contains('delayed-show')).toBe(true)
         expect(frame().querySelector('.loader')).not.toBeNull()
     })
+
+    it('a busy button raises no veil: the rest of the screen stays usable while it works', async () => {
+        const { caller, child } = await mount(false)
+        const event = (type: string, detail: Record<string, unknown>) =>
+            child.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }))
+        const frame = () => caller.shadowRoot!.querySelector('.loader-frame') as HTMLElement
+        event('backend-called-event', { actionId: 'save', requestId: 1, localFeedback: true })
+        await caller.updateComplete
+        expect(frame().style.display).toBe('none')
+        expect(frame().style.pointerEvents).not.toBe('all')
+        // a navigation started meanwhile gets its veil…
+        event('backend-called-event', { actionId: '', requestId: 2 })
+        await caller.updateComplete
+        expect(frame().classList.contains('delayed-show')).toBe(true)
+        // …and Save's answer does not lower it
+        event('backend-succeeded-event', { actionId: 'save', requestId: 1 })
+        await caller.updateComplete
+        expect(frame().classList.contains('delayed-show')).toBe(true)
+        // a late failure report about a request already settled ends nothing
+        event('backend-failed-event', { actionId: 'save', requestId: 1, failure: { kind: 'cancelled' } })
+        await caller.updateComplete
+        expect(frame().classList.contains('delayed-show')).toBe(true)
+        event('backend-succeeded-event', { actionId: '', requestId: 2 })
+        await caller.updateComplete
+        expect(frame().style.display).toBe('none')
+        expect(caller.loading).toBe(false)
+    })
+
+    it('an event naming no request ends the oldest unnumbered one (the SSE stream numbers nothing)', async () => {
+        const { caller, child } = await mount(false)
+        const event = (type: string, detail: Record<string, unknown>) =>
+            child.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }))
+        event('backend-called-event', {})
+        event('backend-called-event', { requestId: 7 })
+        event('backend-cancelled-event', {})
+        await caller.updateComplete
+        expect(caller.requests.size).toBe(1)
+        event('backend-cancelled-event', {})
+        expect(caller.requests.size).toBe(1)
+        event('backend-cancelled-event', { requestId: 7 })
+        expect(caller.loading).toBe(false)
+    })
 })

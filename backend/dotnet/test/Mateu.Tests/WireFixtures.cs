@@ -985,7 +985,7 @@ public class ActionEffectsPage
 }
 
 /// <summary>The [ActionOptions] knobs (action-extras): a streamed background action, a
-/// confirmation with its texts, a link, a client script and a custom event.</summary>
+/// confirmation with its texts, a link, a client script, a custom event and a busy label.</summary>
 [UI("conformance/action-extras"), Title("Action extras")]
 public class ActionExtrasPage
 {
@@ -995,7 +995,7 @@ public class ActionExtrasPage
     [Action, ActionOptions(Sse = true, Background = true, ConfirmationRequired = true,
         ConfirmationTitle = "Delete?", ConfirmationMessage = "It cannot be undone",
         ConfirmationText = "Delete", ConfirmationDenialText = "Keep", Href = "https://mateu.io",
-        Js = "console.log('hi')", CustomEventName = "order-picked")]
+        Js = "console.log('hi')", CustomEventName = "order-picked", BusyLabel = "Working…")]
     public Message Act() => new("Done");
 }
 

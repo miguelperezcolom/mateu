@@ -29,6 +29,9 @@ export default interface Action {
     timeoutMillis: number
     /** Declared safe to re-send: the client may retry it by itself on a transient failure. */
     idempotent: boolean
+    /** What the pressed button says while the action runs (`@Action(busyLabel)`), beside its
+     *  spinner; absent keeps the button's own label (busyButton.ts). */
+    busyLabel?: string | null
     /** @RestAction: call an arbitrary REST endpoint CLIENT-SIDE instead of dispatching to the
      *  Mateu server (fetch + toast + optional state merge). Absent for normal actions. */
     restAction?: RestActionDto | undefined

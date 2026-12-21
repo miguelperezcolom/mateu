@@ -46,7 +46,60 @@ public record Action(
      * its send queue and sends it once when the connection is back. Null = {@code FAIL}.
      */
     @io.mateu.uidl.annotations.Experimental("offline send queue (3.0 GA)")
-        io.mateu.uidl.annotations.OfflinePolicy offline) {
+        io.mateu.uidl.annotations.OfflinePolicy offline,
+    /**
+     * What the pressed button says while the action runs ({@code "Saving…"}); null keeps its own
+     * label beside the spinner.
+     */
+    @io.mateu.uidl.annotations.Experimental("busy button (since 3.2)") String busyLabel) {
+
+  /** The canonical constructor before {@link #busyLabel()} existed (binary compatibility). */
+  public Action(
+      String id,
+      boolean background,
+      boolean validationRequired,
+      boolean confirmationRequired,
+      boolean rowsSelectedRequired,
+      ConfirmationTexts confirmationTexts,
+      String modalStyle,
+      String modalTitle,
+      CustomEvent customEvent,
+      String href,
+      String js,
+      boolean sse,
+      String fieldsToValidate,
+      boolean bubble,
+      String shortcut,
+      int timeoutMillis,
+      boolean idempotent,
+      io.mateu.uidl.data.RestAction restAction,
+      java.util.List<Step> steps,
+      String description,
+      io.mateu.uidl.annotations.OfflinePolicy offline) {
+    this(
+        id,
+        background,
+        validationRequired,
+        confirmationRequired,
+        rowsSelectedRequired,
+        confirmationTexts,
+        modalStyle,
+        modalTitle,
+        customEvent,
+        href,
+        js,
+        sse,
+        fieldsToValidate,
+        bubble,
+        shortcut,
+        timeoutMillis,
+        idempotent,
+        restAction,
+        steps,
+        description,
+        offline,
+        null);
+  }
 
   /** The canonical constructor before {@link #offline()} existed (binary compatibility). */
   public Action(
@@ -91,6 +144,7 @@ public record Action(
         restAction,
         steps,
         description,
+        null,
         null);
   }
 
@@ -124,6 +178,7 @@ public record Action(
             annotation.offline() == io.mateu.uidl.annotations.OfflinePolicy.FAIL
                 ? null
                 : annotation.offline())
+        .busyLabel(annotation.busyLabel().isBlank() ? null : annotation.busyLabel())
         .build();
   }
 

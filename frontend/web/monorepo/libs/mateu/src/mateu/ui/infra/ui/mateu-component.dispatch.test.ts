@@ -367,6 +367,31 @@ describe('the double-submit guard', () => {
         expect(sent).toHaveLength(2)
     })
 
+    it('the busy button: its busy label inside the pressed control, said once, and no veil for its run', async () => {
+        const el = await mount(serverSide({ actions: [{ id: 'save', busyLabel: 'Saving…' }] }))
+        const button = document.createElement('button')
+        button.textContent = 'Save'
+        el.renderRoot.appendChild(button)
+        request(el, 'save', { _originElement: button })
+        expect(button.querySelector('.mateu-busy-label')?.textContent).toBe('Saving…')
+        const region = document.querySelector('[data-mateu-live-region="polite"]')
+        expect(region?.textContent).toBe('Saving…')
+        // the transport's start event, at target: marked as shown by the control (no veil)
+        const called = new CustomEvent('backend-called-event', { detail: { actionId: 'save', requestId: 1 }, bubbles: true, composed: true })
+        el.dispatchEvent(called)
+        expect((called.detail as Record<string, unknown>).localFeedback).toBe(true)
+        // another action's start (nothing pressed for it) is not
+        const other = new CustomEvent('backend-called-event', { detail: { actionId: 'load', requestId: 2 }, bubbles: true, composed: true })
+        el.dispatchEvent(other)
+        expect((other.detail as Record<string, unknown>).localFeedback).toBeUndefined()
+        // the end: the overlay goes, nothing more is announced
+        region!.textContent = ''
+        el.dispatchEvent(new CustomEvent('backend-succeeded-event', { detail: { actionId: 'save', requestId: 1 } }))
+        expect(button.querySelector('.mateu-busy')).toBeNull()
+        expect(button.textContent).toBe('Save')
+        expect(region!.textContent).toBe('')
+    })
+
     it('a cancellation releases every run of the component', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'a' }, { id: 'b' }] }))
         request(el, 'a')

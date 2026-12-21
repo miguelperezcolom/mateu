@@ -54,8 +54,13 @@ fun renderButton(ctx: AppContext, metadata: JsonNode, listingId: String? = null)
     // `confirm` question asked before anything is sent.
     bindActionState(ctx, button, metadata, listingId)
     button.addActionListener {
+        // busy (its action is running): a second press is no second submission
+        if (BusyButtons.isBusy(button)) return@addActionListener
         val question = ActionTree.actionState(metadata, ctx.actionScope(listingId)).confirm
-        ActionMenus.confirmThen(button, question, metadata) { ctx.pressButton(actionId, route, parameters) }
+        // the label the button shows now (a live one follows the state); a glyph or icon-only button
+        // has none — busy, it shows the spinner alone
+        val shown = button.text?.takeUnless { isGlyphLabel(metadata.text("label")) }
+        ActionMenus.confirmThen(button, question, metadata) { ctx.pressButton(actionId, route, parameters, button, shown) }
     }
     return button
 }
