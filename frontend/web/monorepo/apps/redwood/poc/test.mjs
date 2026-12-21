@@ -7187,6 +7187,12 @@ test('listing cards: which layout, the image, row actions, selection keys and th
 test('listing cards: the page paints them in place of the table, and the card click / checkbox reach their chains', () => {
   const html = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.html'), 'utf8')
   assert.match(html, /<oj-bind-if test="\[\[ \$application\.variables\.mateuListing\.showCards \|\| [^\]]*\]\]">[\s\S]*?<oj-action-card class="mateu-listing-card" :data-row-key="\[\[ card\.data\.key \]\]"\s+on-oj-action="\[\[ \$listeners\.mateuCardAction \]\]">/)
+  // the card is one button: its selection, ⋮ and actions are its siblings, never inside it
+  for (const [, item] of html.matchAll(/<div class="mateu-card-grid-item" role="listitem">([\s\S]*?)<div class="mateu-listing-card-actions">/g)) {
+    const [card, after] = item.split('</oj-action-card>')
+    assert.doesNotMatch(card, /<oj-(checkboxset|menu-button|button)/)
+    assert.match(after, /mateu-listing-card-select[\s\S]*mateu-listing-card-menu/)
+  }
   assert.match(html, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuListing\.cardLayout && [^\]]*\]\]">\s*<oj-table id="mateuTable"/)
   const page = JSON.parse(readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.json'), 'utf8'))
   assert.equal(page.eventListeners.mateuCardAction.chains[0].chain, 'mateuRowClicked')

@@ -61,6 +61,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   them, instead of a line of outlined buttons that made rows taller and cut the data off; one action
   alone stays a (borderless) button. An action that must be in sight on every row can have a button
   column of its own. Cards follow the same rule.
+- **Redwood cards and phone list items: a row's checkbox, menu and buttons are no longer inside the
+  card.** The card is itself a button, so a screen reader could not reach them, and the checkbox had
+  no name; it now has the row's title.
 - **Redwood listing columns follow their content.** Numbers, dates, badges and buttons are never cut;
   the column that names the row gets its room first; the other texts end in an ellipsis and say their
   whole value on hover or focus. A table that still does not fit scrolls sideways by whole columns,
