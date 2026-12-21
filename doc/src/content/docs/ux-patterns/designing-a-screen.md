@@ -3,7 +3,7 @@ title: Designing a screen
 description: "How to work out a good screen in three layers, in order: what it is about and where each thing goes, how it is used, and how it looks. With a booking record page worked out from the first question to the Mateu code."
 ---
 
-**Status:** ✅ Guide. Everything in the example runs on Mateu 3.2.
+**Status:** ✅ Guide. Everything in the example runs on Mateu 3.3.
 
 ## Intent
 
@@ -62,7 +62,7 @@ In short, and adapted to a business application:
 | … that is hard to undo | The same place, with a question | `confirm`, or `confirmationRequired` in a listing |
 | **Attributes** 1 and 2 | Title and subtitle | `TitleSupplier`, `SubtitleSupplier` |
 | The state | A badge in the header | A field of type `Status`, or `@BadgeInHeader` |
-| The next three to five | Key figures in the header, four at most on Redwood | `@KPI` |
+| The next three to five | Key figures in the header, four at most on Redwood | `@KPI`, and `ToneSupplier` for the one that needs attention |
 | The first five to seven | Default columns of its listing | The row's fields, in that order |
 | The rest that is used | Fields in a tab or a section | `@Tab`, `@Section` |
 | What only the system needs | Nowhere | `@Hidden` |
@@ -141,8 +141,9 @@ In one sentence: **see whether the trip is ready, and finish what is missing.**
   *Duplicate* and *Cancel booking* go under *More*, and cancelling asks first. `SCR-03` `IA-10`
 - **Tabs, by frequency:** services, passengers, payments, invoices, communications, history.
   `IA-04`
-- **What needs attention:** the first two tabs show how many they hold, and a passenger with no travel
-  document is announced above the tabs, so nobody has to open the tab to find out. `IA-11`
+- **What needs attention:** the first two tabs show how many they hold. A passenger with no travel
+  document puts a ⚠ on the tab and a warning above it, so nobody has to open the tab to find out, and
+  what is left to pay is red. `IA-11`
 
 ### In Mateu
 
@@ -159,7 +160,7 @@ of both packages fail with "reference is ambiguous" — see
 ```java
 @PageWidth(PageWidthStyle.FULL_WIDTH)
 public class BookingPage
-    implements PostHydrationHandler, TitleSupplier, SubtitleSupplier, BannerSupplier {
+    implements PostHydrationHandler, TitleSupplier, SubtitleSupplier, BannerSupplier, ToneSupplier {
 
   @Hidden String locator;                       // from the route
   @Hidden String summary;
@@ -167,10 +168,10 @@ public class BookingPage
 
   Status status;                                // a Status field is the badge of the header
 
-  @KPI String departure;                        // the header's key figures
+  @KPI LocalDate departure;                     // the header's key figures
   @KPI int travellers;
-  @KPI String total;
-  @KPI @Label("Left to pay") String leftToPay;
+  @KPI Amount total;
+  @KPI @Label("Left to pay") Amount leftToPay;
 
   // the tabs, by how often they are used; EAGER puts the number of rows on the tab
   @Subresource(load = Subresource.Load.EAGER) Services services;
@@ -185,10 +186,10 @@ public class BookingPage
     var booking = BookingStore.find(locator);
     summary = booking.leadPassenger() + " · " + booking.destination();
     status = new Status(StatusType.SUCCESS, "Confirmed");
-    departure = booking.departureText();        // "3 May 2027"
+    departure = booking.departure();
     travellers = booking.travellers();
-    total = booking.totalText();                // "€1,552.00"
-    leftToPay = booking.leftToPayText();
+    total = booking.total();                    // new Amount("EUR", 1552)
+    leftToPay = booking.leftToPay();
     missingDocuments = booking.missingDocuments();
   }
 
@@ -208,6 +209,15 @@ public class BookingPage
         ? List.of()
         : List.of(new PageBanner(BannerTheme.WARNING, "Travel documents missing",
             "Passengers with no travel document: " + missingDocuments));
+  }
+
+  @Override
+  public StatusType toneOf(String name) {       // asked for each figure and each tab
+    return switch (name) {
+      case "leftToPay" -> leftToPay.value() > 0 ? StatusType.DANGER : null;
+      case "Passengers" -> missingDocuments > 0 ? StatusType.WARNING : null;
+      default -> null;
+    };
   }
 
   @Toolbar(buttonStyle = ButtonStyle.primary, order = 1)
@@ -238,7 +248,9 @@ public class BookingPage
 }
 ```
 
-A key figure is shown as the text of its value, so format dates and amounts yourself, as above.
+Give each figure its own type and leave the format to Mateu: a date and an amount are written in the
+language of the interface, in the header as in the lists. The question before *Cancel booking* offers
+*Go back* rather than a second "Cancel", because the action is itself called that.
 
 Each tab is a crud that receives the booking's `locator`, because it has a field with that name. The
 order of the row's fields is the order of the columns, so it is the ranking from the table:
@@ -290,23 +302,15 @@ public class Bookings implements Listing<BookingRow> {
 }
 ```
 
-:::caution[Two shorter ways that lose things on 3.2]
-Nothing fails in either of them, so look at the result:
+A tab that only shows, such as the history, can be a plain `Listing` instead of a crud. A list keeps its
+own buttons inside a tab (*New*, *Delete*, a `@ListToolbarButton`), except on Redwood, which does not draw
+them there yet: on Redwood give the list a page of its own when people act on its rows.
 
-- **A list that is `Navigable`** also opens a record page, but there the buttons lose their order and
-  their groups, so there is no "More", and the header can lose its badges. Give the page a route of its
-  own and open it with `@RowRoute`, as here.
-- **Other fields in the tabs.** A `@Subresource` whose class only implements `Listing` is drawn as an
-  empty box: use a crud (`AutoCrud`). A `List<Row>` field shows dates and amounts as stored.
-
-Bulk actions do not run inside a `@Subresource` on 3.2 either: put them in the list's own page.
-:::
-
-![The header of the booking page: title, subtitle, a Confirmed badge, four key figures, Take payment, Send documents and More; below, a warning about travel documents and six tabs, the first two with a count](/images/docs/designing-a-screen/booking-header.png)
+![The header of the booking page: title, subtitle, a Confirmed badge, four key figures with what is left to pay in red, Take payment, Send documents and More; below, a warning about travel documents and six tabs, the first two with a count and the second with a warning sign](/images/docs/designing-a-screen/booking-header.png)
 
 ### In YAML
 
-The same page as data. Each `actionId` is an action the page or the
+The same page as data. A figure here is a text, so its values come already written. Each `actionId` is an action the page or the
 [action catalogue](/concepts/action-catalogue/) declares, or a method of the page's view model.
 
 ```yaml
@@ -359,7 +363,7 @@ content:
 ```
 
 On the .NET server the same page uses `[Kpi]`, `[Toolbar]` and `[Subresource]`; on the Python one,
-`@kpi`, `@toolbar` and `Subresource`. There a key figure is a method that returns the text. The
+`@kpi`, `@toolbar` and `Subresource`. There a key figure is a method that returns the value. The
 [language Rosetta](/reference/language-rosetta/) has the rest.
 
 ### Look at it
@@ -368,12 +372,17 @@ Now the third layer, on the running page:
 
 - **Blurred**, *Take payment* and the warning are the first things left, then the title and the figures.
   That is the right order while something is missing. `GD-01` ✅
-- **Colour** marks what can be pressed, the state and the warning, and nothing else. `GD-07` ✅
-- **Amounts** have their currency and are aligned to the right in the table. `GD-05` `GD-06` ✅
+- **Colour** marks what can be pressed, the state, the warning and the money owed, and nothing else.
+  Each of them also says it in words. `GD-07` `GD-08` ✅
+- **Amounts** have their currency, and read the same in the header and in the table, where they are
+  aligned to the right. `GD-05` `GD-06` ✅
+- **In dark**, the warning keeps its tint and stays the first thing seen. `GD-12` ✅
+- **On a phone**, the figures and the buttons wrap instead of leaving the screen. `A11Y-10` ✅
 - **With real data**, try a lead passenger with a very long name, a booking with twenty services and one
   with none. `SCR-14`
-- **On a phone and in dark**, look again: a header with four figures is the first thing to run out of
-  room. `A11Y-10` `GD-12`
+- **On Redwood**, the same classes give Redwood's own page: the warning runs across the top, the figures
+  sit in a line under the title, and *Send documents* goes into the `⋯` menu. The amount owed is not
+  red there; the figures of a Redwood header have no colour.
 
 ## Related
 

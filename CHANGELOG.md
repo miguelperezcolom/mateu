@@ -80,6 +80,23 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Banners follow the dark theme.** Page and form banners, and the offline notice, were pale panels on
+  a dark page. Vaadin and Aura; the colours can be set with `--mateu-banner-*`.
+- **A date or an amount in the first column of a crud is formatted**, as in the other columns. The column
+  that opens the record showed the raw value (`2027-05-03`).
+- **A question about cancelling no longer offers "Cancel" twice.** Next to *Cancel booking* the other
+  button now says "Go back", in the app's language. A declared `confirmationDenialText` wins. Every
+  renderer.
+- **A list button keeps its busy label.** `@Toolbar(busyLabel = …)` and `@Action(busyLabel = …)` had no
+  effect on a `@ListToolbarButton` (Vaadin, Aura) or on a `@ViewToolbarButton`. In .NET, Python and
+  TypeScript the action options of a record's own buttons were ignored altogether, confirmation texts
+  included.
+- **A date-time field stays in its column.** On Vaadin and Aura it ran over the field beside it.
+- **A new grid row asks for its id.** The id was hidden, as in the form of a new record, although no store
+  assigns it, so a row whose id is required could not be added. One marked `@GeneratedValue` is still not
+  asked for. (Java)
+- **A page with an `Instant`, `OffsetDateTime` or `ZonedDateTime` field opens** instead of failing with
+  "Something went wrong". (Java)
 - **The top bar fits a phone** (Vaadin and Aura). With the menu as tabs, its last icon hung 18 px off the screen at 390 px
   and the page scrolled sideways.
 - **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`
@@ -168,6 +185,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Changed — a default that changes
 
+- **An `Amount` without a locale follows the language of the interface.** It was always written the German
+  way (`1.552,00 €`). To keep that, write `new Amount("EUR", 1552, "de-DE")`. `Amount.locale()` is now
+  `null` when none was given, and `toString()` then uses the JVM's locale.
+- **`@KPI` writes dates, times and amounts by their type**, in the language of the interface; they were
+  shown as the text of the value (`2027-05-03`). A figure you format yourself as a `String` is unchanged.
+  Wire: `KPIDto.dataType` and `KPIDto.locale`.
+- **A `@ViewToolbarButton` asks before it runs, as documented.** `confirmationRequired` is `true` by
+  default, but the question never reached the browser. For a button that should run at once, write
+  `@ViewToolbarButton(confirmationRequired = false)`. (Java)
 - **A record's header stays in view** (Vaadin and Aura). When a page with key figures (`@KPI`) scrolls, its header is
   pinned as one line: title, key figures and actions. Nothing below it moves when it changes. Pages
   without key figures, pages with a section index (their header was pinned already) and windows below

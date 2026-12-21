@@ -59,7 +59,7 @@ public @interface Action {
 | `confirmationTitle` | `String` | `""` | Title shown in the confirmation dialog. |
 | `confirmationMessage` | `String` | `""` | Body text of the confirmation dialog. |
 | `confirmationText` | `String` | `""` | Label for the confirm button. |
-| `confirmationDenialText` | `String` | `""` | Label for the cancel button. |
+| `confirmationDenialText` | `String` | `""` | Label for the button that declines. Blank: "Cancel", or "Go back" when the question itself speaks of cancelling. |
 | `modalStyle` | `String` | `""` | Inline CSS applied to the confirmation modal. |
 | `modalTitle` | `String` | `""` | Title of the modal wrapper. |
 | `customEventName` | `String` | `""` | Browser custom event to fire on completion. |
@@ -281,6 +281,8 @@ public Message cancel(List<Process> selection) { ... }
 
 The two flags are merged by OR, so adding an `@Action` for its texts never turns off the selection guard; `@Action.id()` is ignored (the dispatch id is `action-on-row-<method>`). See [Bulk actions](/ux-patterns/bulk-actions/#making-it-look-and-read-dangerous).
 
+A busy label goes there too: `@Toolbar(busyLabel = "Confirming…")` on the same method.
+
 ---
 
 ## @ViewToolbarButton
@@ -295,7 +297,7 @@ public @interface ViewToolbarButton {
 }
 ```
 
-Like `@ListToolbarButton`, it takes its look from an `@Toolbar` and its behaviour (confirmation texts included) from an `@Action` on the same method.
+Like `@ListToolbarButton`, it takes its look from an `@Toolbar` and its behaviour (confirmation texts included) from an `@Action` on the same method. The button asks before it runs, unless you write `confirmationRequired = false`.
 
 On a CRUD record's view, the method may take the record shown (and the CRUD, and the `HttpRequest`). When it answers only with a `Message` (or a list of them), the view shows the record again, reloaded from the store, so a button that changes the record ("Return loan") needs no `UICommand.navigateTo(...)` to refresh it. Any other answer (a navigation, an overlay…) is used as it is.
 
