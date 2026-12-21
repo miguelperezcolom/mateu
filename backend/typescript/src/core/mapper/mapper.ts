@@ -40,6 +40,7 @@ import {
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
+import { iconsWire, listingDataType, toneRulesWire } from "../crud.js";
 import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
 import { rowValidations } from "../validation.js";
@@ -706,19 +707,25 @@ export class Mapper {
       const editable = inline && !c.has("readOnly");
       const supplied = editable ? this.fieldOptions(c, instance).filter(() => c.type.kind !== "enum") : [];
       const primary = c.marker<{ caption?: string; leading?: string }>("primaryColumn");
+      const dataType = listingDataType(c.type);
       columns.push(
         client(
           meta("GridColumn", {
             id: c.name,
             label: c.marker<string>("label") ?? humanize(c.name),
-            dataType: c.type.kind === "bool" ? "bool" : "string",
+            // a list of rows inside a record reads like any listing: numbers to the end, dates in the
+            // UI's locale, icons, tones and totals (Java's GridColumnBuilder)
+            dataType,
+            aggregate: c.marker<string>("aggregate"),
+            icons: iconsWire(c.marker("iconFor")),
+            toneWhen: toneRulesWire(c.marker("toneWhen")),
             editable: editable || undefined,
             editorType: editable ? (supplied.length ? "select" : this.editorTypeOf(c)) : undefined,
             editorOptions: editable ? (supplied.length ? supplied : c.type.kind === "enum" ? this.fieldOptions(c, null) : undefined) : undefined,
             stereotype: this.columnStereotypeOf(c) ?? "regular",
             captionPath: primary?.caption || undefined,
             leadingPath: primary?.leading || undefined,
-            align: this.columnStereotypeOf(c) === "money" ? "end" : c.type.kind === "bool" ? "center" : undefined,
+            align: this.columnStereotypeOf(c) === "money" || dataType === "integer" || dataType === "number" ? "end" : dataType === "bool" ? "center" : undefined,
             autoWidth: true,
             valueLabels: this.valueLabelsOf(c.type),
           }),

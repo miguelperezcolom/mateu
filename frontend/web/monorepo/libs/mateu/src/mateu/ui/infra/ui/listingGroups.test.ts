@@ -11,6 +11,7 @@ import {
     groupRowCellText,
     interleaveGroupRows,
     isGroupRow,
+    totalsOfRows,
 } from './listingGroups'
 
 const groups = [
@@ -189,5 +190,24 @@ describe('buildAggregateFooters', () => {
         expect(buildAggregateFooters(cols, {}, undefined)).toBeUndefined()
         expect(buildAggregateFooters(cols, undefined, undefined)).toBeUndefined()
         expect(buildAggregateFooters([{ id: 'a' }], listing, undefined)).toBeUndefined()
+    })
+})
+
+describe('totalsOfRows', () => {
+    const cols = [{ id: 'service' }, { id: 'net', aggregate: 'sum' }, { id: 'nights', aggregate: 'avg' },
+        { id: 'from', aggregate: 'count' }, { id: 'low', aggregate: 'min' }, { id: 'high', aggregate: 'max' }]
+    const lines = [
+        { service: 'Hotel', net: '120.50', nights: 2, from: '2027-03-01', low: 4, high: 4 },
+        { service: 'Taxi', net: 30, nights: 4, from: null, low: 1, high: 9 },
+        { service: 'Extra', net: '', nights: null, from: '2027-03-02' },
+    ]
+
+    it('totals the rows a record holds, money that travels as text included', () => {
+        expect(totalsOfRows(cols, lines)).toEqual({ net: 150.5, nights: 3, from: 2, low: 1, high: 9 })
+    })
+
+    it('has nothing to say without rows or without a column that totals', () => {
+        expect(totalsOfRows(cols, [])).toBeUndefined()
+        expect(totalsOfRows([{ id: 'service' }], lines)).toBeUndefined()
     })
 })

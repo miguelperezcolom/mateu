@@ -41,6 +41,9 @@ import { fieldA11y, buttonA11y, modalA11y, headingA11y, announce } from '../a11y
 import { fieldPlaceholder, fieldStereotype } from '../core/uxRules';
 import { moneyInputCommit, moneyInputText, stepperValue } from '../core/uxRules';
 import { flattenColumnGroups } from './columnGroups';
+import { CellValue } from './ListingCell';
+import { columnDefsOf, type ColDef } from './crudListing';
+import { buildAggregateFooters, totalsOfRows } from '../core/listingGroups';
 import { uploadConfigOf } from '../core/fileUploads.ts';
 import { fieldActionAccessibleName, fieldActionLabel, fieldActionRun, fieldActionsOf, type FieldAction } from '../core/fieldActions.ts';
 import { materialIconOf } from '../ui/wireIcons';
@@ -55,10 +58,12 @@ interface Option {
   value: string;
 }
 
-interface GridColumnMeta {
+interface GridColumnMeta extends Partial<Pick<ColDef, 'tones' | 'valueLabels' | 'icons' | 'toneWhen' | 'stereotype' | 'aggregate'>> {
   id: string;
   label?: string;
   dataType?: string;
+  /** Where the column's values line up (`end` for numbers and money). */
+  align?: string | null;
   editorType?: string | null;
   editorOptions?: Option[] | null;
 }
@@ -777,11 +782,24 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
       : Object.keys(rows[0] ?? {}).map((k) => ({ id: k, label: k }))
   ).filter((c) => !c.id.startsWith('_'));
 
-  const cellText = (v: unknown): string => {
-    if (v === null || v === undefined) return '';
-    if (typeof v === 'boolean') return v ? '✓' : '—';
-    return String(v);
+  // a cell reads as a listing's: its icon, its chip, its tone, its date and money in the UI's locale
+  const cell = (c: GridColumnMeta, row: Record<string, unknown>) => {
+    const v = row[c.id];
+    const style = [styles.gridCell, c.align === 'end' && styles.gridCellEnd];
+    if (v === null || v === undefined || typeof v === 'boolean') {
+      return <Text key={c.id} style={style} numberOfLines={1}>{typeof v === 'boolean' ? (v ? '✓' : '—') : ''}</Text>;
+    }
+    const col = columnDefsOf([{ metadata: c as unknown as Record<string, unknown> }], undefined)[0];
+    if (!col) return null;
+    return (
+      <View key={c.id} style={[styles.gridCellBox, c.align === 'end' && styles.gridCellBoxEnd]}>
+        <CellValue col={col} row={row} textStyle={styles.gridCellText} numberOfLines={1} />
+      </View>
+    );
   };
+  const totalled = cols.map((c) => ({ id: c.id, dataType: c.dataType, stereotype: c.stereotype, aggregate: c.aggregate }));
+  const totals = totalsOfRows(totalled, rows);
+  const footers = totals && buildAggregateFooters(totalled, { aggregates: totals }, undefined);
 
   const commitRow = (row: Record<string, unknown>) => {
     const next = [...rows];
@@ -807,7 +825,7 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
           </TouchableOpacity>
         )}
         {cols.map((c) => (
-          <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText]} numberOfLines={1}>
+          <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText, c.align === 'end' && styles.gridCellEnd]} numberOfLines={1}>
             {c.label || c.id}
           </Text>
         ))}
@@ -835,13 +853,19 @@ function GridField({ columns, rows, editable, onChange, onRowSelected, selection
               <MIcon name={picked.includes(row) ? 'checkbox-marked' : 'checkbox-blank-outline'} size={22} color={picked.includes(row) ? theme.primary : theme.faint} />
             </TouchableOpacity>
           )}
-          {cols.map((c) => (
-            <Text key={c.id} style={styles.gridCell} numberOfLines={1}>
-              {cellText(row[c.id])}
-            </Text>
-          ))}
+          {cols.map((c) => cell(c, row))}
         </TouchableOpacity>
       ))}
+      {footers && (
+        <View style={[styles.gridRow, styles.gridTotals]}>
+          {selects && <View style={styles.gridSelect} />}
+          {cols.map((c) => (
+            <Text key={c.id} style={[styles.gridCell, styles.gridHeaderText, c.align === 'end' && styles.gridCellEnd]} numberOfLines={1}>
+              {footers[c.id] ?? ''}
+            </Text>
+          ))}
+        </View>
+      )}
       {editable && (
         <TouchableOpacity {...buttonA11y()} style={styles.gridAdd} onPress={() => setEditingIndex(rows.length)}>
           <Text style={styles.gridAddText}>+ Add</Text>
@@ -1186,6 +1210,11 @@ const styles = themed(() => StyleSheet.create({
   gridRowSelected: { backgroundColor: theme.primaryContainer },
   gridHeaderText: { fontWeight: '600', color: theme.ink },
   gridCell: { flex: 1, fontSize: 14, color: theme.ink, paddingHorizontal: 4 },
+  gridCellEnd: { textAlign: 'right' },
+  gridCellBox: { flex: 1, paddingHorizontal: 4 },
+  gridCellBoxEnd: { alignItems: 'flex-end' },
+  gridCellText: { fontSize: 14, color: theme.ink },
+  gridTotals: { borderTopWidth: 1, borderTopColor: theme.border },
   gridEmpty: { padding: 12, fontSize: 14, color: theme.faint, fontStyle: 'italic' },
   gridAdd: { padding: 10, alignItems: 'center' },
   gridAddText: { color: theme.primary, fontWeight: '600', fontSize: 14 },

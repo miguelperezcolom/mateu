@@ -94,7 +94,7 @@ export function RowEditorGrid({ fieldId, label, columns, rows, state, formPositi
                     select(next)
                   }} />
                 </td>
-                {columns.map((c) => <td key={c.id}><GridCellValue value={row[c.id]} column={c} /></td>)}
+                {columns.map((c) => <td key={c.id}><GridCellValue value={row[c.id]} column={c} row={row} /></td>)}
                 <td><Button size="small" variant="invisible" aria-label={tx('editNamed', { name })} onClick={() => run('select', { ...row })}>{tx('edit')}</Button></td>
               </tr>
             )

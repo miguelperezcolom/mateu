@@ -99,4 +99,13 @@ public @interface Button {
    */
   @Experimental("bulk bar (since 3.0.23)")
   String forGrid() default "";
+
+  /**
+   * What the button says beside its spinner while its action runs ({@code "Saving…"}); blank: its
+   * own label. Declared here rather than with {@link Action#busyLabel()}, the button keeps checking
+   * the form before it runs: an {@link Action} on a button replaces everything the button does by
+   * default, its {@code validationRequired} included.
+   */
+  @Experimental("busy label on the button itself (since 3.3)")
+  String busyLabel() default "";
 }

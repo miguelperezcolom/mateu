@@ -68,11 +68,13 @@ before an action runs. See [Custom validators](#custom-validators).
 A `@Button` or `@Toolbar` action, and a CRUD save, check the form before they run. Any other action
 runs whatever the form holds, unless you ask for the check with `@Action(validationRequired = true)`.
 `@Action(validationRequired = false)` turns the check off for a button, for example a "Save draft"
-button:
+button. Take care: any `@Action` on a button does this, because `validationRequired` is `false` unless
+you write it. A button that needs an `@Action` for something else (a confirmation, a timeout) and
+must still check the form says so:
 
 ```java
 @Button
-@Action(validationRequired = true)
+@Action(validationRequired = true, confirmationRequired = true)
 public URI create() {
     String id = productRepository.create(name, status);
     return URI.create("/products/" + id);

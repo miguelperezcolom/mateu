@@ -49,7 +49,11 @@ public class GridColumnBuilder {
                   colEditable ? getEditorOptions(columnField, instance, httpRequest) : null;
               columns.add(
                   GridColumn.builder()
-                      .dataType(getDataTypeForColumn(columnField))
+                      // a list of rows inside a record reads like any listing: numbers to the end,
+                      // dates
+                      // and money in the UI's locale, icons, tones and totals
+                      // (ListingColumnBuilder)
+                      .dataType(getDataTypeForListingColumn(columnField))
                       .stereotype(getStereotypeForColumn(columnField))
                       .captionPath(getCaptionPathForColumn(columnField))
                       .leadingPath(getLeadingPathForColumn(columnField))
@@ -67,6 +71,9 @@ public class GridColumnBuilder {
                       .editorType(colEditable ? getEditorType(columnField, editorOptions) : null)
                       .editorOptions(editorOptions)
                       .valueLabels(getValueLabels(columnField))
+                      .aggregate(ListingColumnBuilder.aggregateOf(columnField))
+                      .icons(CellRules.iconsOf(columnField))
+                      .toneWhen(CellRules.toneRulesOf(columnField))
                       .build());
             });
     // The per-row "Edit" button opens the detail form; inline editing replaces it.

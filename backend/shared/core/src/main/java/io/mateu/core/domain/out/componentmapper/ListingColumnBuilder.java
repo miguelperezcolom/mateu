@@ -186,12 +186,7 @@ final class ListingColumnBuilder {
         .editorOptions(editable ? GridColumnBuilder.getEditorOptions(field) : null)
         // an enum column's cells read as its labels ("In house"), not the raw constant
         .valueLabels(GridColumnBuilder.getValueLabels(field))
-        .aggregate(
-            MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Aggregate.class)
-                ? MetaAnnotations.find(field, io.mateu.uidl.annotations.Aggregate.class)
-                    .value()
-                    .name()
-                : null)
+        .aggregate(aggregateOf(field))
         .line(
             MetaAnnotations.isPresent(field, Line.class)
                 ? MetaAnnotations.find(field, Line.class).value()
@@ -225,6 +220,12 @@ final class ListingColumnBuilder {
         || type.isEnum()
         || java.time.temporal.Temporal.class.isAssignableFrom(type)
         || java.util.Date.class.isAssignableFrom(type);
+  }
+
+  /** The function a column totals with ({@code @Aggregate}), or null. */
+  static String aggregateOf(Field field) {
+    var aggregate = MetaAnnotations.find(field, io.mateu.uidl.annotations.Aggregate.class);
+    return aggregate == null ? null : aggregate.value().name();
   }
 
   private static String getColumnStyle(AccessibleObject field) {

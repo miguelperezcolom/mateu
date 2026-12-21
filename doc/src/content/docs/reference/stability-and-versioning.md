@@ -259,7 +259,7 @@ same concepts.
 - `io.mateu.uidl.annotations.AI`: `conversations`, `followLabel`, `followingLabel`
 - `io.mateu.uidl.annotations.Action`: `busyLabel`, `offline`
 - `io.mateu.uidl.annotations.App`: `accessKeys`, `defaultColorScheme`, `density`, `densityToggle`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `inbox`, `liveUpdates`, `mobileQr`, `osNotifications`, `pageWidth`, `presence`, `webMcp`
-- `io.mateu.uidl.annotations.Button`: `confirm`, `disabledReason`, `enabledWhen`, `forGrid`, `groupPrimary`, `section`, `selection`, `visibleWhen`
+- `io.mateu.uidl.annotations.Button`: `busyLabel`, `confirm`, `disabledReason`, `enabledWhen`, `forGrid`, `groupPrimary`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.FileUpload`: `INLINE`, `maxBytes`, `multiple`, `storage`
 - `io.mateu.uidl.annotations.GroupBy`: `columns`, `display`
 - `io.mateu.uidl.annotations.Inline`: `participatesInHostSave`
@@ -267,7 +267,7 @@ same concepts.
 - `io.mateu.uidl.annotations.Menu`: `display`, `image`
 - `io.mateu.uidl.annotations.Section`: `addAction`, `dense`, `editAction`, `viewMoreAction`
 - `io.mateu.uidl.annotations.Tab`: `load`
-- `io.mateu.uidl.annotations.Toolbar`: `confirm`, `disabledReason`, `enabledWhen`, `groupPrimary`, `section`, `selection`, `visibleWhen`
+- `io.mateu.uidl.annotations.Toolbar`: `busyLabel`, `confirm`, `disabledReason`, `enabledWhen`, `groupPrimary`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.ViewToolbarButton`: `confirm`, `disabledReason`, `enabledWhen`, `section`, `selection`, `visibleWhen`
 - `io.mateu.uidl.annotations.WelcomeBanner`: `overline`, `tone`
 - `io.mateu.uidl.annotations.WizardCompletionAction`: `availableFromStep`

@@ -165,8 +165,9 @@
                                                                       "type" : "ClientSide"
                                                                     }, {
                                                                       "metadata" : {
+                                                                        "align" : "end",
                                                                         "autoWidth" : true,
-                                                                        "dataType" : "string",
+                                                                        "dataType" : "integer",
                                                                         "editable" : true,
                                                                         "editorType" : "integer",
                                                                         "label" : "Price",

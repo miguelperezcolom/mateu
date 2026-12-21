@@ -148,6 +148,9 @@ Some cases cannot be mirrored member for member, and that is information, not an
   them in place) and its private routing state (`initialData`/`state`). Everything the renderer
   draws is pinned; the action list itself is pinned by the non-mediated listing cases.
 
+  A crud embedded in a record (`subresource-page`, `subresource-only`) is the same mediator, inside
+  the page: the Java runner leaves out the actions its wrapper claims.
+
 - **The CRUD's record forms answer on different routes.** Java's mediator answers `/new`,
   `/{id}/edit` and `/{id}` on the crud's own route (where every later action goes back to); the
   ports answer on the record's route. The `crud-new`/`crud-edit`/`crud-view` cases leave the form

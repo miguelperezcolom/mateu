@@ -38,7 +38,8 @@ public final class FormDetector {
         .anyMatch(
             field ->
                 !Modifier.isStatic(field.getModifiers())
-                    && EmbeddedOrchestratorFieldBuilder.isOrchestrator(field.getType()))) {
+                    && (EmbeddedOrchestratorFieldBuilder.isOrchestrator(field.getType())
+                        || Subresources.isSubresource(field)))) {
       return true;
     }
     return getAllFields(type).stream()

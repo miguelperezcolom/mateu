@@ -54,6 +54,9 @@ public class ReflectionPageMapper {
         // a lazy tab's level is part of its host's page: no title / breadcrumbs of its own
         .title(
             EmbeddedOrchestratorFieldBuilder.isLevelRequest(httpRequest)
+                    // a plain listing embedded as a @Subresource: the host draws the title
+                    || (isPlainListing(instance)
+                        && EmbeddedOrchestratorFieldBuilder.isHideTitleRequest(httpRequest))
                 ? null
                 : getTitle(instance, httpRequest))
         .favicon(getFavicon(instance))
@@ -72,8 +75,7 @@ public class ReflectionPageMapper {
         // un LISTADO enrutado muestra su toolbar en el HEADER de la página (título y
         // acciones en una línea); el crud del renderer compartido suprime su copia
         .toolbar(
-            instance instanceof io.mateu.uidl.interfaces.Listing<?>
-                    || instance instanceof io.mateu.uidl.interfaces.ReactiveListing<?>
+            isPlainListing(instance)
                 ? listingPageToolbar(instance, httpRequest)
                 : io.mateu.core.domain.CrudNavigation.withToolbar(
                     instance, httpRequest, getToolbar(instance, httpRequest)))
@@ -88,6 +90,11 @@ public class ReflectionPageMapper {
         .content(content)
         .footer(getFooter(instance, baseUrl, route, initiatorComponentId, httpRequest))
         .build();
+  }
+
+  private static boolean isPlainListing(Object instance) {
+    return instance instanceof io.mateu.uidl.interfaces.Listing<?>
+        || instance instanceof io.mateu.uidl.interfaces.ReactiveListing<?>;
   }
 
   /**

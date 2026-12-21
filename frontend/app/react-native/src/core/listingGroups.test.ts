@@ -7,6 +7,7 @@ import {
   groupRowCellText,
   interleaveGroupRows,
   isGroupRow,
+  totalsOfRows,
   type GroupRow,
 } from './listingGroups.ts';
 import { setAppLocale } from './money.ts';
@@ -94,4 +95,17 @@ test('footers: totals of the whole filtered set, "Total" label, none when nothin
   assert.equal(buildAggregateFooters(cols, { page: {} }, undefined), undefined);
   assert.equal(buildAggregateFooters([{ id: 'x' }], { aggregates: { x: 1 } }, undefined), undefined);
   assert.equal(buildAggregateFooters(cols, null, undefined), undefined);
+});
+
+test('totalsOfRows totals the rows a record holds, money that travels as text included', () => {
+  const lineCols = [{ id: 'service' }, { id: 'net', aggregate: 'sum' }, { id: 'nights', aggregate: 'avg' },
+    { id: 'from', aggregate: 'count' }, { id: 'low', aggregate: 'min' }, { id: 'high', aggregate: 'max' }];
+  const lines = [
+    { service: 'Hotel', net: '120.50', nights: 2, from: '2027-03-01', low: 4, high: 4 },
+    { service: 'Taxi', net: 30, nights: 4, from: null, low: 1, high: 9 },
+    { service: 'Extra', net: '', nights: null, from: '2027-03-02' },
+  ];
+  assert.deepEqual(totalsOfRows(lineCols, lines), { net: 150.5, nights: 3, from: 2, low: 1, high: 9 });
+  assert.equal(totalsOfRows(lineCols, []), undefined);
+  assert.equal(totalsOfRows([{ id: 'service' }], lines), undefined);
 });

@@ -53,7 +53,7 @@ final class ColumnTypeMapper {
    * A LISTING column keeps the number-ness of its field: integer / number instead of the coarse
    * "string", so the renderers right-align it (GridColumnMapper.getAlignment, the web columnAlign,
    * Redwood alignOf) — numbers in a data table line up at the end so magnitudes compare at a glance
-   * (NN/g "Data tables"). Form grid fields keep the coarse type (conformance case grid-field).
+   * (NN/g "Data tables"). The grid of a record's list field reads the same way.
    */
   static FieldDataType getDataTypeForListingColumn(Field columnField) {
     var coarse = getDataTypeForColumn(columnField);

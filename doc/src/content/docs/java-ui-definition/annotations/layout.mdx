@@ -202,6 +202,10 @@ the record as its **context** — the route's path parameters, the host's same-n
 | `showTitle` | `true` | `false` hides its title; it is also dropped when it repeats the tab or the page |
 | `context` | `{}` | Extra bindings `listingField=hostField` |
 
+The type may be a plain `Listing`: a read-only list needs no crud. An embedded list's own buttons
+(`@ListToolbarButton`) act on the rows selected in it (a plain `Listing` draws the checkboxes when its
+`selectionEnabled()` returns `true`).
+
 An embedded orchestrator **without** `@Subresource` must have a route of its own (`@UI` or a
 `routes.yaml` entry): one without fails with a message instead of loading the app's root inside
 itself.

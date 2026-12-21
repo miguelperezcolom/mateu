@@ -4121,6 +4121,10 @@ class WireConformanceTest {
   private static final java.util.Map<String, Object[]> YAML_ANSWERS = new java.util.HashMap<>();
 
   private static JsonNode actual(String route) {
+    return withoutEmbeddedMediatorActions(answered(route));
+  }
+
+  private static JsonNode answered(String route) {
     if (YAML_ANSWERS.get(route) instanceof Object[] answer) {
       lastRawBytes = (Integer) answer[1];
       return ((JsonNode) answer[0]).deepCopy();
@@ -4202,6 +4206,21 @@ class WireConformanceTest {
       return withoutPageActions(roundTrip(increment));
     }
     return roundTrip(increment);
+  }
+
+  /**
+   * Drops the actions an embedded crud's wrapper claims ({@code _embeddedMediator}): it is the same
+   * mediator protocol the mediated cases leave out — the ports have no mediator, and answer the
+   * embedded listing's actions in place. {@code RecordPatternSyncTest} pins that it claims them.
+   */
+  private static JsonNode withoutEmbeddedMediatorActions(JsonNode node) {
+    if (node instanceof com.fasterxml.jackson.databind.node.ObjectNode object
+        && object.path("initialData").has("_embeddedMediator")
+        && object.path("actions").findValuesAsText("id").contains("action-on-row-*")) {
+      object.remove("actions");
+    }
+    node.forEach(WireConformanceTest::withoutEmbeddedMediatorActions);
+    return node;
   }
 
   /**

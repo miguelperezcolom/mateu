@@ -50,7 +50,22 @@ final class PageButtonsBuilder {
       boolean groupPrimary,
       boolean separatorBefore,
       int order,
-      Enablement enablement) {}
+      Enablement enablement) {
+    RawButton withActionId(String id) {
+      return new RawButton(
+          label,
+          id,
+          disabled,
+          buttonStyle,
+          buttonColor,
+          buttonSize,
+          group,
+          groupPrimary,
+          separatorBefore,
+          order,
+          enablement);
+    }
+  }
 
   /** What hierarchical actions add to an annotated button (selection already compiled). */
   private record Enablement(
@@ -114,6 +129,29 @@ final class PageButtonsBuilder {
                 annotatedMethods(instance, httpRequest, marker))
             .toList();
     return groupRawButtons(rawButtons);
+  }
+
+  /** A record's toolbar on a crud's page ({@link RecordToolbar}): methods, under other ids. */
+  static List<UserTrigger> toolbarOf(List<RecordToolbar.Source> sources, HttpRequest httpRequest) {
+    var rawButtons = new ArrayList<RawButton>();
+    for (var source : sources) {
+      if (source.instance() == null) {
+        continue;
+      }
+      getAllMethods(source.instance().getClass()).stream()
+          .filter(method -> MetaAnnotations.isPresent(method, source.marker()))
+          .filter(method -> isVisible(source.instance(), method, httpRequest))
+          .map(
+              method ->
+                  getRawButtonFromMethod(
+                          method,
+                          Toolbar.class,
+                          isDisabled(source.instance(), method, httpRequest),
+                          httpRequest)
+                      .withActionId(source.actionId().apply(method)))
+          .forEach(rawButtons::add);
+    }
+    return new ArrayList<>(groupRawButtons(rawButtons));
   }
 
   private static Stream<RawButton> annotatedFields(

@@ -248,8 +248,9 @@
                             "type" : "ClientSide"
                           }, {
                             "metadata" : {
+                              "align" : "end",
                               "autoWidth" : true,
-                              "dataType" : "string",
+                              "dataType" : "integer",
                               "label" : "Quantity",
                               "stereotype" : "regular",
                               "type" : "GridColumn"
