@@ -207,6 +207,13 @@ describe('menu navigation', () => {
         expect($$(el, '.mateu-tab').map((t) => t.getAttribute('aria-selected'))).toEqual(['false', 'true'])
     })
 
+    it('TABS: a menu of one entry draws no tabs, and its bar says so to keep its height', async () => {
+        const one = await mount(app({ variant: AppVariant.TABS, menu: menu.slice(0, 1) }))
+        expect($(one, '.mateu-app-header').classList).toContain('mateu-app-header--no-tabs')
+        const two = await mount(app({ variant: AppVariant.TABS, menu: menu.slice(0, 2) }))
+        expect($(two, '.mateu-app-header').classList).not.toContain('mateu-app-header--no-tabs')
+    })
+
     it('TABS with a back link goes up to its parent, through the dirty guard', async () => {
         const el = await mount(app({ variant: AppVariant.TABS, backRoute: '/orders', backLabel: 'Orders' }))
         const back = $<HTMLAnchorElement>(el, 'a.mateu-back-link')

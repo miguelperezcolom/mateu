@@ -36,6 +36,7 @@ const crud = (over: Record<string, any> = {}) => ({
     updated: (MateuTableCrud.prototype as any).updated,
     measureBottomInset: () => 0,
     closest: () => null,
+    growsWithRows: () => false,
     data: {},
     id: 'listing',
     loadingSince: undefined,

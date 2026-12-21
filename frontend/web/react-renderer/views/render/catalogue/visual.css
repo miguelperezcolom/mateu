@@ -52,7 +52,7 @@
 
 /* kanban */
 .mv-board { display: flex; gap: var(--base-size-12); overflow-x: auto; align-items: flex-start; padding-bottom: var(--base-size-8); }
-.mv-col { flex: 0 0 17rem; background: var(--bgColor-muted); border: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-large); display: flex; flex-direction: column; max-height: 70vh; }
+.mv-col { flex: 1 1 12rem; min-width: 12rem; max-width: 20rem; background: var(--bgColor-muted); border: var(--borderWidth-thin) solid var(--borderColor-default); border-radius: var(--borderRadius-large); display: flex; flex-direction: column; max-height: 70vh; }
 .mv-col.mv-drop { border-color: var(--borderColor-accent-emphasis); box-shadow: inset 0 0 0 1px var(--borderColor-accent-emphasis); }
 .mv-col-head { display: flex; align-items: center; gap: var(--base-size-8); padding: var(--base-size-8) var(--base-size-12); font-weight: var(--base-text-weight-semibold); }
 .mv-col-body { display: flex; flex-direction: column; gap: var(--base-size-8); padding: 0 var(--base-size-8) var(--base-size-8); overflow-y: auto; }

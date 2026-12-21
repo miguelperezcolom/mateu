@@ -734,3 +734,36 @@ describe('filling the window', () => {
         expect((root.querySelector('[data-crud-box]') as HTMLElement).style.height).toBe('')
     })
 })
+
+/** A list embedded in a record (`@Subresource`) is one piece of that page. */
+describe('mateu-table-crud embedded in a record', () => {
+    afterEach(() => { document.body.innerHTML = '' })
+
+    const embedded = () => {
+        const host = document.createElement('div') as HTMLElement & { component?: unknown }
+        host.component = { route: '/_subresource/Order/lines?_embeddedMediator=1' }
+        document.body.appendChild(host)
+        return host
+    }
+    const trail = { _trail: [{ route: '/orders', label: 'Orders', kind: 'collection' }, { route: '/orders/7', label: 'Order 7', kind: 'record' }] }
+
+    it('takes the height of its rows, up to the window, and needs no pager for one page', async () => {
+        const alone = await mount(crud(), rows)
+        expect(alone.root.querySelector('mateu-pagination')).not.toBeNull()
+        const { el, root } = await mount(crud(), rows, {}, embedded())
+        expect((el as any).growsWithRows()).toBe(true)
+        expect((root.querySelector('[data-crud-box]') as HTMLElement).style.height).toBe('')
+        expect(root.querySelector('mateu-pagination')).toBeNull()
+    })
+
+    it('leaves the trail to the record', async () => {
+        const alone = await mount(crud(), rows)
+        alone.el.data = { ...alone.el.data, ...trail } as never
+        await alone.el.updateComplete
+        expect(alone.root.querySelector('.breadcrumbs-bar')).not.toBeNull()
+        const { el, root } = await mount(crud(), rows, {}, embedded())
+        el.data = { ...el.data, ...trail } as never
+        await el.updateComplete
+        expect(root.querySelector('.breadcrumbs-bar')).toBeNull()
+    })
+})

@@ -77,6 +77,7 @@ import { collectionKeyOf, hasRestore, PageLoader, registerPageLoader, rememberOp
 import { fetchedPageOf, focusOpenedRow, ListingSnapshot, rememberedPageOf, rowOfRoute, scrollerOf } from '@infra/ui/collectionOpening.ts'
 import { listingSearchOf, pageSearchKey, searchPage } from '@infra/ui/listingSearches.ts'
 import { currentRoute } from '@infra/ui/rowRoute.ts'
+import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
 import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 /**
@@ -371,6 +372,10 @@ export class MateuTableCrud extends LitElement {
         if (!box) return
         // A listing inside an overlay is bounded by the overlay, not by the window.
         if (this.closest?.('mateu-dialog, mateu-drawer')) { this.pendingMeasure = false; return }
+        // A list embedded in a record is as tall as its rows: it shares the page with the header above
+        // it and the other lists of its tab, and filling the window pushed its pager, and the next
+        // list, off the screen.
+        if (this.growsWithRows()) { this.pendingMeasure = false; this.fillHeightPx = undefined; return }
         // Measure the NATURAL layout without ever showing it.
         //
         // The rule this component is built on stands: a filled box must not be measured, or its
@@ -546,6 +551,14 @@ export class MateuTableCrud extends LitElement {
 
     private static readonly MIN_FILL_PX = 320
 
+    /** Whether this listing takes the height of its rows (at most the window's) instead of filling it. */
+    growsWithRows(): boolean {
+        this._growsWithRows ??= isInsideEmbeddedIsland(this)
+        return this._growsWithRows
+    }
+
+    private _growsWithRows?: boolean
+
     private boxStyle(): string {
         const base = 'border: var(--mateu-section-border, none); background: var(--mateu-section-bg, transparent);'
             + ' overflow: hidden; padding: var(--mateu-section-padding, 0); display: flex; flex-direction: column;'
@@ -556,6 +569,7 @@ export class MateuTableCrud extends LitElement {
 
     connectedCallback() {
         super.connectedCallback()
+        this._growsWithRows = undefined
         window.addEventListener('resize', this.windowResizeListener)
         this.resizeObserver = new ResizeObserver(entries => {
             const w = entries[0]?.contentRect.width
@@ -2183,9 +2197,9 @@ export class MateuTableCrud extends LitElement {
         const summaryAtBottom = metadata.summaryPosition === 'bottom'
 
         // No pager when there is nothing to page: a listing that shows ALL its rows (allRowsVisible)
-        // and holds them all on this one page — a dataset navigated whole, like a collection-detail
+        // and holds them all on this one page — a list embedded in a record, a dataset navigated whole, like a collection-detail
         // page's collection.
-        const onePage = metadata.allRowsVisible && (listing?.page?.pageNumber ?? 0) === 0
+        const onePage = (metadata.allRowsVisible || this.growsWithRows()) && (listing?.page?.pageNumber ?? 0) === 0
             && (listing?.page?.totalElements ?? 0) <= rows.length
         const paginationHtml = metadata.infiniteScrolling || onePage ? nothing : componentRenderer.get()?.renderPagination(this, this.component)
         const importDialog = this.showImportDialog ? html`
@@ -2345,7 +2359,7 @@ export class MateuTableCrud extends LitElement {
      */
     private pageTrail(metadata: Crud | undefined): Crumb[] {
         const trail = trailOf(this.data)
-        if (!trail || !metadata || isInsideMicroFrontend(this)) return []
+        if (!trail || !metadata || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this)) return []
         let node: Node | null = this
         while (node) {
             const tag = (node as HTMLElement).tagName
