@@ -141,6 +141,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and UI5 already had this.
 - **A popover opened with a click keeps its inner padding** (Vaadin and Aura). Its text, or a list's
   bullets, touched the edge of the panel; one opened with the pointer already had the padding.
+- **`CookieConsent` remembers the answer in the cookie it declares** (Vaadin and Aura). `cookieName` was
+  ignored, so every notice shared one cookie: closing one closed them all, and changing the name did not
+  show it again. A notice that declares no texts gets its default ones; it was an empty bar.
 - **Lists show their bullets on SLDS.** The design system's own reset removed the markers, so a
   `BulletedList`, a `@BulletedList` field and the lists of a Markdown text read as loose lines (a
   numbered one without its numbers).
