@@ -49,6 +49,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **The top bar fits a phone** (Vaadin and Aura). With the menu as tabs, its last icon hung 18 px off the screen at 390 px
+  and the page scrolled sideways.
 - **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`
   brings its selected item into view with `scrollIntoView`, which also scrolls the page: a form whose
   `@Stereotype(listBox)` field started with a value opened scrolled down to it. The selected item is

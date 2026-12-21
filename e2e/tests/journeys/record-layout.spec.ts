@@ -58,3 +58,12 @@ test('six columns of a board share the width; none is off the screen', async ({ 
   expect(last.x + last.width).toBeLessThanOrEqual(1440)
   expect(Math.abs(first.width - last.width)).toBeLessThanOrEqual(1)
 })
+
+test('at 390 px a menu drawn as tabs leaves its icons on the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await page.goto('/layout/app')
+  await expect(page.locator('.mateu-app-header--tabs')).toBeVisible({ timeout: 20000 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  const icon = (await page.locator('.mateu-app-widgets vaadin-button').last().boundingBox())!
+  expect(icon.x + icon.width).toBeLessThanOrEqual(390)
+})

@@ -1282,6 +1282,9 @@ export class MateuApp extends ComponentElement {
            0px wide and the widgets ran off the right edge. */
         .mateu-app-header > .mateu-app-brand { flex: 0 1 auto; min-width: 0; }
         .mateu-app-header > .menu-on-top { flex: 1 1 0; min-width: var(--lumo-size-m, 2.25rem); }
+        /* the same for a menu drawn as tabs: it scrolls in what is left, instead of taking its whole
+           width as its share and squeezing the widgets off the right edge */
+        .mateu-app-header > .mateu-tabs { flex: 1 1 0; }
         .mateu-app-header > .mateu-app-widgets { flex: 0 1 auto; min-width: 0; }
         /* One spacing between everything in the widget zone — the chat toggle, the app's own widgets
            (slotted: a slot is display: contents, so they are items of this row too), the context
