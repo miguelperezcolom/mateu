@@ -68,6 +68,20 @@ public class FormViewModel
     return FormViewBadgesBuilder.createKpis(instance);
   }
 
+  /**
+   * The header badges of a record drawn by a crud or an editable view: the same ones its page has
+   * when it is routed on its own ({@code HeaderBadgesSupplier}, {@code @BadgeInHeader}, a {@code
+   * Status}).
+   */
+  public static List<Badge> createBadges(Object instance, HttpRequest httpRequest) {
+    if (instance instanceof io.mateu.uidl.interfaces.ModelSupplier supplier
+        && !(instance instanceof io.mateu.uidl.interfaces.HeaderBadgesSupplier)) {
+      instance = supplier.model();
+    }
+    return io.mateu.core.domain.out.componentmapper.ReflectionPageMapper.getPageBadges(
+        instance, httpRequest);
+  }
+
   public static List<Badge> createBadges(Object instance) {
     return FormViewBadgesBuilder.createBadges(instance);
   }

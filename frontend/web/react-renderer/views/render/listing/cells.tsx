@@ -11,6 +11,7 @@ import { useController } from '@mr/render/ViewHost'
 import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
 import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
 import { labelVariantOf } from '../looks'
+import { TONE_FG } from './tones'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 import { rowIdOf } from '@rn/core/collectionMemory'
@@ -33,11 +34,6 @@ export interface CellContext {
 }
 
 export interface RowLook { tone: string | null; groupStart: boolean; blank: string[] }
-
-const TONE_FG: Record<string, string> = {
-  success: 'var(--fgColor-success)', warning: 'var(--fgColor-attention)', danger: 'var(--fgColor-danger)',
-  info: 'var(--fgColor-accent)', neutral: 'var(--fgColor-muted)',
-}
 
 /** A boolean cell: a check or a dash, named for a screen reader (never "true"/"false"). */
 function BoolCell({ value }: { value: unknown }) {

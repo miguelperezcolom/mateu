@@ -313,6 +313,8 @@ class FieldMapperMixin(MixinBase):
         inline = not read_only and row_editing.in_place(self, f)
         row_checks = validation.row_validations(self, row_type) if inline else []
         columns = []
+        from .crud import cell_rules, listing_data_type
+
         for c in view_fields(row_type):
             if not self.visible(c):
                 continue
@@ -329,9 +331,11 @@ class FieldMapperMixin(MixinBase):
             columns.append(GridColumn(id=camel_case(c.name), metadata=GridColumnMeta(
                 id=camel_case(c.name),
                 label=(c.marker(Label).value if c.has(Label) else humanize(c.name)),
-                # A form grid's column type is coarse (Java's ColumnTypeMapper): booleans show
-                # as such, everything else as text — the cell editor carries the real type.
-                data_type="bool" if c.type is bool else "string",
+                # a list of rows inside a record reads like any listing: numbers to the end, dates in
+                # the UI's locale, icons, tones and totals (Java's GridColumnBuilder)
+                data_type=listing_data_type(c.type),
+                aggregate=self.aggregate_of(c),
+                **cell_rules(c),
                 editable=editable,
                 editor_type=(
                     ("select" if supplied and not is_enum(c.type) else self.editor_type_of(c))
@@ -344,7 +348,8 @@ class FieldMapperMixin(MixinBase):
                 ),
                 stereotype=self.column_stereotype_of(c) or "regular",
                 align=("end" if self.column_stereotype_of(c) == "money"
-                       else "center" if c.type is bool else None),
+                       or listing_data_type(c.type) in ("integer", "number")
+                       else "center" if listing_data_type(c.type) == "bool" else None),
                 caption_path=self.caption_path_of(c),
                 leading_path=self.leading_path_of(c),
                 # no fixed width → the column sizes to its content (Java's GridColumnMapper)

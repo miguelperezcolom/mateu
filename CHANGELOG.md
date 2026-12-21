@@ -8,8 +8,34 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **A plain `Listing` can be a `@Subresource`.** A read-only list inside a record no longer has to be a
+  crud with everything switched off. A `@Subresource` whose type is no list at all used to draw an
+  empty box; now the page fails with a message that names the field and says what to declare. (Java)
+- **`@Button(busyLabel = …)` and `@Toolbar(busyLabel = …)`.** They say what the button shows while its
+  action runs and leave its check of the form as it was. Doing it with `@Action(busyLabel = …)` turned
+  the check off, because an `@Action` on a button replaces what the button does by default and its
+  `validationRequired` is `false` unless written; that still holds, and the docs now say so. (Java; in
+  .NET, Python and TypeScript the busy label never affected the check.)
+
+### Changed
+
+- **A list field of a record reads like a listing.** The columns of a `List<Row>` field keep their real
+  type on the wire (`integer`, `number`, `date`, `dateTime`, `time`; until now everything but a boolean
+  was `string`), so dates are written in the UI's locale and numbers line up at the end. `@IconFor`,
+  `@ToneWhen` and `@Aggregate` work on them too: the browser totals the rows the record holds. Java,
+  .NET, Python and TypeScript; Vaadin, Aura, Primer, UI5, SLDS and React Native. The renderers of
+  Redwood and IntelliJ are unchanged. Docs:
+  [the same rules in a record's rows](https://mateu.io/ux-patterns/listing-cells/#the-same-rules-in-a-records-rows).
+
 ### Fixed
 
+- **Bulk actions of a list embedded in a record run.** With a crud as `@Subresource`, pressing a
+  `@ListToolbarButton` over the selected rows did nothing or was refused. (Java)
+- **A record opened from a list keeps its header.** Opened from a `Navigable` listing it lost its header
+  badges, and its toolbar ignored `order` and `group`; it is now the header the record has on its own
+  route. (Java)
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards

@@ -186,6 +186,34 @@ public final class EmbeddedOrchestratorFieldBuilder {
     return MultiView.class.isAssignableFrom(type);
   }
 
+  /**
+   * Whether a field is drawn as an island of its own: an orchestrator, or a plain {@code Listing}
+   * declared {@code @Subresource} — a record's read-only sub-list needs no crud. Any other
+   * {@code @Subresource} type has nothing to load, and used to draw an empty box: it fails here,
+   * naming the field.
+   */
+  static boolean isIsland(Field field, Class<?> type) {
+    if (isOrchestrator(type)) {
+      return true;
+    }
+    if (!Subresources.isSubresource(field)) {
+      return false;
+    }
+    if (io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type)
+        || io.mateu.uidl.interfaces.ReactiveListing.class.isAssignableFrom(type)) {
+      return true;
+    }
+    throw new IllegalStateException(
+        "@Subresource "
+            + field.getDeclaringClass().getSimpleName()
+            + "."
+            + field.getName()
+            + " is a "
+            + type.getSimpleName()
+            + ", which is neither a listing nor a crud, so there is nothing to embed. Declare a"
+            + " type that implements Listing (or extends AutoCrud), or remove @Subresource.");
+  }
+
   /** Whether the current request targets an orchestrator that is embedded in a host page. */
   static boolean isEmbeddedRequest(HttpRequest httpRequest) {
     var rq = httpRequest.runActionRq();
@@ -590,17 +618,42 @@ public final class EmbeddedOrchestratorFieldBuilder {
     }
   }
 
-  /** Best-effort retrieval of the orchestrator's declared actions without rendering it. */
+  /**
+   * Best-effort retrieval of the orchestrator's declared actions without rendering it. They are
+   * asked for AS THE MEDIATOR this wrapper is: a crud advertises by the view being drawn (its
+   * mediator claims what bubbles up from its list and its record), and asked with none it answered
+   * nothing — so the wrapper claimed nothing and a bulk action of an embedded list was dropped by
+   * the browser without a word.
+   */
   private static List<Action> orchestratorActions(Class<?> type, HttpRequest httpRequest) {
     try {
-      var instance = instantiate(type);
+      var instance =
+          io.mateu.core.infra.declarative.orchestrators.crud.CapabilityCrud.bridgeIfNeeded(
+              instantiate(type));
       if (instance instanceof ActionSupplier actionSupplier) {
-        return actionSupplier.actions(httpRequest);
+        return asMediator(httpRequest, () -> actionSupplier.actions(httpRequest));
       }
     } catch (Exception ignored) {
       // fall through to the wildcard default below
     }
     return List.of(Action.builder().id("*").build());
+  }
+
+  /** Runs {@code work} with the request marked as a mediator's, and leaves it as it was. */
+  private static <T> T asMediator(HttpRequest httpRequest, java.util.function.Supplier<T> work) {
+    var views = new String[] {"mediator", "list", "view"};
+    var before = new Object[views.length];
+    for (int i = 0; i < views.length; i++) {
+      before[i] = httpRequest.getAttribute(views[i]);
+      httpRequest.setAttribute(views[i], i == 0 ? true : null);
+    }
+    try {
+      return work.get();
+    } finally {
+      for (int i = 0; i < views.length; i++) {
+        httpRequest.setAttribute(views[i], before[i]);
+      }
+    }
   }
 
   private static Object instantiate(Class<?> type) throws Exception {

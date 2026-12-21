@@ -155,7 +155,7 @@ These annotations inject tags into the `<head>` of the generated HTML page at co
 |---|---|---|
 | [`@MasterDetail`](data/) | Field | Embeds a master-detail grid for a related collection |
 | [`@Composition`](data/) | Field | Links to a composed entity via a CRUD repository |
-| [`@Subresource`](data/) | Field | Marks a field as a sub-resource |
+| [`@Subresource`](data/) | Field | Embeds a list that belongs to the record, in one of its tabs |
 | [`@PrimaryKey`](data/) | Field | Marks the primary key field |
 | [`@GeneratedValue`](data/) | Field | Generates a field value via a `ValueGenerator` |
 

@@ -210,6 +210,13 @@ class ActionsAndCommandsSyncTest {
 
     @Action(busyLabel = "   ")
     void blankBusyLabel() {}
+
+    /** The same, still checking the form: an {@code @Action} would have turned the check off. */
+    @Toolbar(busyLabel = "Issuing…")
+    void issue() {}
+
+    @Button(busyLabel = "Closing…")
+    void closeDay() {}
   }
 
   /** Class-level triggers, subscriptions and emits name. */
@@ -644,6 +651,17 @@ class ActionsAndCommandsSyncTest {
     assertThat(action(component, "blankBusyLabel").busyLabel()).isNull();
     // not declared: the button keeps its own label beside the spinner, nothing on the wire
     assertThat(action(component, "save").busyLabel()).isNull();
+  }
+
+  @Test
+  void aBusyLabelOnTheButtonItselfKeepsTheCheckOfTheForm() {
+    var component = syncComponent("/toolbar");
+    assertThat(action(component, "issue").busyLabel()).isEqualTo("Issuing…");
+    assertThat(action(component, "issue").validationRequired()).isTrue();
+    assertThat(action(component, "closeDay").busyLabel()).isEqualTo("Closing…");
+    assertThat(action(component, "closeDay").validationRequired()).isTrue();
+    // an @Action says how the button behaves, its check included: unless written, there is none
+    assertThat(action(component, "publish").validationRequired()).isFalse();
   }
 
   @Test

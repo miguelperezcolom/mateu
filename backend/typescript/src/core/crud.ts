@@ -184,7 +184,7 @@ export function toneRulesWire(rules: ToneRule[] | undefined): Json[] | undefined
   return out.length ? out : undefined;
 }
 
-function iconsWire(icons: { value: string; icon: string; tone?: string; label?: string }[] | undefined): Json | undefined {
+export function iconsWire(icons: { value: string; icon: string; tone?: string; label?: string }[] | undefined): Json | undefined {
   if (!icons?.length) return undefined;
   const out: Json = {};
   for (const i of icons) out[i.value] = stripUndefined({ icon: i.icon, tone: (i.tone ?? "").trim() || undefined, label: (i.label ?? "").trim() || undefined });

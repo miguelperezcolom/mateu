@@ -131,6 +131,37 @@ export const groupRowCellText = (
 }
 
 /**
+ * The totals of rows the CLIENT holds whole — a list field of a record, whose rows travel in the
+ * form's state — in the shape the server sends for a listing: undefined when no column totals.
+ * A cell with no value does not count (as in SQL); a text that is a number (money travels as text) does.
+ */
+export const totalsOfRows = (
+  cols: AggregatableColumn[],
+  rows: Record<string, unknown>[] | undefined | null,
+): Record<string, number> | undefined => {
+  const source = rows ?? []
+  if (source.length === 0 || !cols.some((c) => c.aggregate)) return undefined
+  const totals: Record<string, number> = {}
+  cols.forEach((c) => {
+    if (!c.aggregate) return
+    const present = source.map((r) => r?.[c.id]).filter((v) => v !== null && v !== undefined)
+    if (c.aggregate === 'count') {
+      totals[c.id] = present.length
+      return
+    }
+    const numbers = present.filter((v) => v !== '').map(Number).filter((n) => Number.isFinite(n))
+    if (numbers.length === 0) return
+    const sum = numbers.reduce((a, b) => a + b, 0)
+    totals[c.id] =
+      c.aggregate === 'avg' ? sum / numbers.length
+        : c.aggregate === 'min' ? Math.min(...numbers)
+          : c.aggregate === 'max' ? Math.max(...numbers)
+            : sum
+  })
+  return totals
+}
+
+/**
  * Footer texts per column id for the totals row pinned at the bottom of the table:
  * each aggregated column shows its formatted whole-filtered-set total; the first column
  * shows "Total" — or `Total (rowCount)` when the first column is the group column.

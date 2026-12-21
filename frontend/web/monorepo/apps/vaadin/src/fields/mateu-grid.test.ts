@@ -29,12 +29,12 @@ import type { MateuGrid } from './mateu-grid'
 describe('mateu-grid row selection', () => {
     const ROWS = [{ id: 1, name: 'Ada' }, { id: 2, name: 'Alan' }, { id: 3, name: 'Grace' }]
 
-    const mount = async (field: Record<string, unknown> = {}) => {
+    const mount = async (field: Record<string, unknown> = {}, rows: Record<string, unknown>[] = ROWS) => {
         const g = document.createElement('mateu-grid') as MateuGrid
         g.id = 'guests'
         g.field = { fieldId: 'guests', dataType: 'array', stereotype: 'grid', columns: [],
             onItemSelectionActionId: 'onGuestSelected', readOnly: true, ...field } as never
-        g.state = { guests: ROWS }
+        g.state = { guests: rows }
         g.data = {}
         // jsdom has no layout: make the grid count as on screen for the shortcut's visibility check
         g.getClientRects = () => [{}] as unknown as DOMRectList
@@ -52,6 +52,18 @@ describe('mateu-grid row selection', () => {
         const { grid } = await mount()
         expect(grid.hasAttribute('clickable')).toBe(true)
         expect(grid.getAttribute('style')).toContain('cursor: pointer;')
+    })
+
+    it('totals its @Aggregate columns under the rows', async () => {
+        const column = (id: string, more = {}) => ({ type: 'ClientSide', id, metadata: { type: 'GridColumn', id, label: id, ...more } })
+        const { g } = await mount({ columns: [column('name'), column('net', { dataType: 'number', aggregate: 'sum' })] },
+            [{ name: 'Hotel', net: 10 }, { name: 'Taxi', net: 5 }])
+        const footers = () => [...g.shadowRoot!.querySelectorAll('vaadin-grid-column')].map((c) => {
+            const root = document.createElement('div')
+            ;(c as unknown as { footerRenderer?: (root: HTMLElement, column: Element) => void }).footerRenderer?.(root, c)
+            return root.textContent!.trim()
+        })
+        expect(footers()).toEqual(['Total', '15'])
     })
 
     it('says in the page language that there are no rows yet', async () => {

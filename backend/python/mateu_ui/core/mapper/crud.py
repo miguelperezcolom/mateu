@@ -1143,7 +1143,14 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     style = f.marker(Style)
     if style is not None and style.value:
         update["style"] = style.value
-    # IconFor(): the icon each value is drawn as; ToneWhen(): cell tones by rule (3.0.23)
+    update.update(cell_rules(f))
+    return meta.model_copy(update=update) if update else meta
+
+
+def cell_rules(f) -> dict:
+    """What a row field declares about drawing its cells, for a listing or a record's grid:
+    IconFor(), the icon each value is drawn as; ToneWhen(), cell tones by rule (3.0.23)."""
+    update: dict = {}
     icons = {
         m.value: IconSpec(icon=m.icon, tone=_blank_to_none(m.tone), label=_blank_to_none(m.label))
         for m in f.markers if isinstance(m, IconFor)
@@ -1153,7 +1160,7 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     rules = tone_rules([(m.expr, m.tone) for m in f.markers if isinstance(m, ToneWhen)])
     if rules:
         update["tone_when"] = rules
-    return meta.model_copy(update=update) if update else meta
+    return update
 
 
 def _blank_to_none(s) -> str | None:

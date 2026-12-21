@@ -47,6 +47,10 @@ public @interface Action {
   /**
    * The form must pass its validations (client-side, then re-checked on the server) before the
    * action runs; a rejected one shows the errors and focuses the first invalid field.
+   *
+   * <p>A bare {@link Button} or {@link Toolbar} validates; one that also carries an {@code @Action}
+   * does what the {@code @Action} says, and this is {@code false} unless written. To give a button
+   * only a busy label, use {@link Button#busyLabel()}.
    */
   boolean validationRequired() default false;
 
