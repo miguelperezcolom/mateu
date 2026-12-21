@@ -281,7 +281,7 @@ describe('mateu-field: text-like widgets', () => {
         expect(money.defaultCurrency).toBe('USD')
         expect((money.shadowRoot.querySelector('vaadin-select') as any).value).toBe('USD')
         await typeAmount(money, '12')
-        expect(declared.changes.at(-1)).toEqual({ value: { value: 12, currency: 'USD', locale: 'es-ES' }, fieldId: 'f' })
+        expect(declared.changes.at(-1)).toEqual({ value: { value: 12, currency: 'USD' }, fieldId: 'f' })
         document.body.innerHTML = ''
         const plain = await mount({ dataType: 'money' }, {})
         const euro = plain.root.querySelector('mateu-money-field') as any

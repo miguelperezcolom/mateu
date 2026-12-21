@@ -53,9 +53,7 @@ import {
 } from "@infra/ui/layout/weightEngine.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { getThemeForBadgetType, toStatus } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
-import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
-import { formatTemporalCell } from "@infra/ui/dateFormat.ts";
-import { uiLocale } from "@infra/ui/uiLocale.ts";
+import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 import { onActivate } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 import { isBackButton, isNavButton } from '@infra/ui/toolbarButtonKinds.ts';
@@ -1745,7 +1743,7 @@ export class MateuTableCrud extends LitElement {
             // an Amount in its own locale/currency, a number declared money in the UI's
             if (col.dataType === 'money' || col.stereotype === 'money') return html`${val === '' ? '' : formatMoneyValue(val)}`
             if (typeof val === 'object') return html`${val.label ?? val.name ?? val.message ?? ''}`
-            return html`${formatTemporalCell(valueLabel(val, col.valueLabels), col.dataType, uiLocale())}`
+            return html`${plainCellText(val, col)}`
         }
 
         // A listing that declares a rowRoute opens a row by its route in EVERY layout (the table
@@ -1871,7 +1869,7 @@ export class MateuTableCrud extends LitElement {
                             @click="${() => openRow(item)}" @keydown="${onActivate(() => openRow(item))}"
                             style="cursor: pointer;"
                         >
-                            <div style="font-weight: 600;">${idCol ? valueLabel(item[idCol.id], idCol.valueLabels) ?? '' : ''}</div>
+                            <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
                             <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                 ${secCols.map(c => c.label
                                     ? html`<span>${c.label}: ${formatListValue(c, item)}</span>`
@@ -1981,7 +1979,7 @@ export class MateuTableCrud extends LitElement {
                                 : handleCardClick(e.target as HTMLElement, 'view', item))}"
                         >
                             ${imageCols.length ? cardImage(item[imageCols[0].id], titleCol ? String(item[titleCol.id] ?? '') : '') : nothing}
-                            ${titleCol ? html`<div class="crud-card-title">${item[titleCol.id] ?? ''}</div>` : nothing}
+                            ${titleCol ? html`<div class="crud-card-title">${plainCellText(item[titleCol.id], titleCol) ?? ''}</div>` : nothing}
                             <div style="display: flex; flex-direction: column; gap: var(--lumo-space-xs); padding: var(--lumo-space-s) 0;">
                                 ${dataCols.map(col => html`
                                     <div style="display: flex; gap: var(--lumo-space-s); font-size: var(--lumo-font-size-s);">
@@ -2019,7 +2017,7 @@ export class MateuTableCrud extends LitElement {
                                     @click="${() => { this.selectedItem = item }}" @keydown="${onActivate(() => { this.selectedItem = item })}"
                                     style="cursor: pointer;"
                                 >
-                                    <div style="font-weight: 600;">${idCol ? valueLabel(item[idCol.id], idCol.valueLabels) ?? '' : ''}</div>
+                                    <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
                                     <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                         ${secCols.map(c => html`${formatListValue(c, item)} `)}
                                     </div>
@@ -2110,10 +2108,10 @@ export class MateuTableCrud extends LitElement {
                         ${node.hasChildren ? html`<button class="crud-tree-toggle" tabindex="-1" aria-hidden="true"
                             @click="${(e: Event) => { e.stopPropagation(); toggle(node.key, !node.expanded) }}">${node.expanded ? '▾' : '▸'}</button>`
                             : html`<span class="crud-tree-toggle" aria-hidden="true"></span>`}
-                        ${item[treeCol.id] ?? ''}</td>` : nothing}
+                        ${plainCellText(item[treeCol.id], treeCol) ?? ''}</td>` : nothing}
                     ${restCols.map((c: any) => c.id === 'select'
                         ? html`<td role="gridcell"><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
-                        : html`<td role="gridcell">${item[c.id] ?? ''}</td>`)}
+                        : html`<td role="gridcell">${plainCellText(item[c.id], c) ?? ''}</td>`)}
                     ${viewCell ? html`<td role="gridcell" style="text-align: end;">${rowOpens(item) ? html`<button class="crud-btn small" tabindex="-1" @click="${(e: Event) => { e.stopPropagation(); openRow(item) }}">${chromeText('view')}</button>` : nothing}</td>` : nothing}
                 </tr>`
             }

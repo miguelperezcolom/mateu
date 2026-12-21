@@ -1270,6 +1270,16 @@ class Tones {
   }
 }
 
+/** `@kpi`: a date and an amount of money say what they are; a number does not. */
+@ui("/conformance/key-figures")
+@title("Stay")
+class KeyFiguresPage {
+  @kpi("Arrival") @date() arrival = new Date(2027, 4, 3);
+  @kpi("Balance") @money() balance = 1552.75;
+  @kpi("Nights") nights = 7;
+  guest = "Ada";
+}
+
 class Shipment {
   @priority(1, true) code = "";
   @columnWidth("9rem") carrier = "";
@@ -1814,6 +1824,7 @@ const cases: Record<string, Function> = {
   "page-decorations": PageDecorationsPage,
   "page-decorations-supplied": SuppliedDecorationsPage,
   tones: Tones,
+  "key-figures": KeyFiguresPage,
   "tab-shortcuts": TabShortcuts,
   "tabs-in-sections": TabsInSections,
   "listing-column-options": ShipmentsListing,

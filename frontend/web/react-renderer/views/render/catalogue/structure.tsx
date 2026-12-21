@@ -8,6 +8,7 @@ import { styleOf } from '@mr/render/styleOf'
 import type { Catalogue, CatalogueProps, Dict } from './types'
 import { CustomComponent } from './custom'
 import { tx } from '@mr/i18n/texts'
+import { declineLabelOf } from '@rn/core/actionConfirmation'
 
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v))
 const kidsOf = (c: Dict): unknown[] => ((c['children'] as unknown[] | undefined) ?? [])
@@ -74,7 +75,7 @@ function ConfirmDialog({ component, metadata: m, state, data }: CatalogueProps) 
     if (typeof actionId === 'string' && actionId) void controller.runAction(actionId)
   }
   const footer: { content: string; buttonType?: 'default' | 'primary'; onClick: () => void }[] = []
-  if (m['canCancel']) footer.push({ content: str(m['cancelText']) || (m['rejectText'] && !m['canReject'] ? str(m['rejectText']) : tx('cancel')), onClick: () => answer(m['cancelActionId']) })
+  if (m['canCancel']) footer.push({ content: declineLabelOf(m, document.documentElement.lang), onClick: () => answer(m['cancelActionId']) })
   if (m['canReject']) footer.push({ content: str(m['rejectText']) || tx('no'), onClick: () => answer(m['rejectActionId']) })
   footer.push({ content: str(m['confirmText']) || tx('ok'), buttonType: 'primary', onClick: () => answer(m['confirmActionId']) })
   return (

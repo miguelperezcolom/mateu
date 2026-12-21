@@ -1909,7 +1909,7 @@ export function primaryCellRows(rows, columns) {
     const out = { ...row }
     for (const c of cols) {
       out[c.id + PRIMARY_CELL_SUFFIX] = {
-        title: text(row[c.id]),
+        title: text(valueLabelOf(c, row[c.id])),
         caption: c.captionPath ? text(row[c.captionPath]) : '',
         leading: c.leadingPath ? text(row[c.leadingPath]) : '',
         ...(c.badgeColumn ? { badge: badgeOf(row, c.badgeColumn) } : {}),

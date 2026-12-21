@@ -2524,6 +2524,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return intl(locale || uiLocale(), TWO_DECIMALS).format(n)
   }
 
+  const KEY_FIGURE_MONEY = /^(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?:\s+([A-Z]{3}))?$/
+  const KEY_FIGURE_LOCALE = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]+)*$/
+
+  /** A page's key figure ({text, dataType, locale} of KPIDto, already interpolated) as the UI's locale
+   *  writes it: the text carries the plain value, an ISO date or a number with its currency
+   *  ("1552.0 EUR"). Port of libs/mateu keyFigure.ts; same cases (conformance/client/key-figures.json). */
+  function keyFigureText({ text, dataType, locale: own }, locale) {
+    const shown = text == null ? '' : String(text)
+    if (dataType !== 'money') return String(temporalText(shown, dataType, locale))
+    const amount = KEY_FIGURE_MONEY.exec(shown.trim())
+    if (!amount) return shown
+    return moneyText({ value: Number(amount[1]), currency: amount[2], locale: own && KEY_FIGURE_LOCALE.test(own) ? own : undefined }, locale)
+  }
+
   /** Any money value as text: an Amount in its own locale/currency, a number in the UI's locale. */
   function moneyText(raw, locale) {
     const amount = raw && typeof raw === 'object' && 'value' in raw ? raw : null
@@ -12138,6 +12152,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the page header: entity header, KPIs, subtitle, toolbar, back/primary buttons, triggers.
 
   /** The host's EntityHeader (e.g. the guest of the Reservation 360) projected onto the screen
@@ -12284,7 +12299,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       .filter((k) => k && (k.title || k.text))
       .map((k) => ({
         label: page.fromForm ? interpolate(k.title || '', state, { data: (ctx && ctx.data) || {} }) : (k.title || ''),
-        value: interpolate(k.text == null ? '' : String(k.text), state, { data: (ctx && ctx.data) || {} }),
+        value: keyFigureText({
+          text: interpolate(k.text == null ? '' : String(k.text), state, { data: (ctx && ctx.data) || {} }),
+          dataType: k.dataType,
+          locale: interpolate(k.locale || '', state, { data: (ctx && ctx.data) || {} }),
+        }),
       }))
   }
 
@@ -14723,7 +14742,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const out = { ...row }
       for (const c of cols) {
         out[c.id + PRIMARY_CELL_SUFFIX] = {
-          title: text(row[c.id]),
+          title: text(valueLabelOf(c, row[c.id])),
           caption: c.captionPath ? text(row[c.captionPath]) : '',
           leading: c.leadingPath ? text(row[c.leadingPath]) : '',
           ...(c.badgeColumn ? { badge: badgeOf(row, c.badgeColumn) } : {}),
@@ -18739,6 +18758,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the DISPLAY components that
   // were not rendered before (Kanban, Timeline, PricingTable, OrgChart, Heatmap, Funnel, FeatureGrid,
   // Testimonials, CalloutCard, CommentThread, FileList, Checklist, ComparisonCard, ProcessMonitor,
@@ -19503,7 +19523,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
   function confirmDialogAtomOf(m, id, state, interp = (x) => x, lines = []) {
     const buttons = []
-    if (m.canCancel) buttons.push({ key: 'cancel', label: m.rejectText && !m.canReject ? interp(m.rejectText) : chromeText('cancel'), chroming: 'outlined', actionId: m.cancelActionId || '', parameters: {} })
+    if (m.canCancel) buttons.push({ key: 'cancel', label: m.rejectText && !m.canReject ? interp(m.rejectText) : declineTextOf([interp(str(m.header)), interp(str(m.confirmText))]), chroming: 'outlined', actionId: m.cancelActionId || '', parameters: {} })
     if (m.canReject) buttons.push({ key: 'reject', label: interp(str(m.rejectText)) || chromeText('confirmNo'), chroming: 'outlined', actionId: m.rejectActionId || '', parameters: {} })
     buttons.push({ key: 'confirm', label: interp(str(m.confirmText)) || chromeText('ok'), chroming: 'callToAction', actionId: m.confirmActionId || '', parameters: {} })
     const opened = confirmOpenOf(m.openedCondition, state)
@@ -19536,7 +19556,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           title: str(m.header),
           message: collect(fr.component).join(' '),
           confirmText: str(m.confirmText) || chromeText('ok'),
-          denyText: str(m.rejectText) || (m.canReject ? chromeText('confirmNo') : chromeText('cancel')),
+          denyText: str(m.rejectText) || (m.canReject ? chromeText('confirmNo') : declineTextOf([m.header, m.confirmText])),
           confirmActionId: m.confirmActionId || '',
           denyActionId: m.rejectActionId || m.cancelActionId || '',
         }
@@ -28663,7 +28683,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // The question before an action that demands a confirmation: the title says the action, the text the
-  // record (or how many), the confirm button carries the action's verb and the other says Cancel; each
+  // record (or how many), the confirm button carries the action's verb and the other says Cancel (or
+  // Go back, when the question is about cancelling); each
   // text the app declares wins on its own. Port of libs/mateu confirmationTexts.ts, held to the same
   // corpus (conformance/client/confirmation-texts.json, poc/test-conformance.mjs). Pure.
 
@@ -28783,6 +28804,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return words.charAt(0).toUpperCase() + words.slice(1)
   }
 
+  /** Whether a text of the question already says "cancel" («Cancel booking»): by the start of its words,
+   *  in the UI's language and in English (an app's own texts may be in another language). */
+  const saysCancel = (text, cancel) => {
+    const stems = [cancel.toLowerCase().slice(0, 5), 'cance']
+    return String(text == null ? '' : text).toLowerCase().split(/[^\p{L}]+/u).some((word) => stems.some((stem) => word.startsWith(stem)))
+  }
+
+  /** The button that turns the question down: Cancel, or Go back when the question itself talks about
+   *  cancelling («Cancel» beside «Cancel booking» reads as two ways of doing the same thing). */
+  function declineTextOf(said, lang) {
+    const l = chromeLanguage(lang)
+    const cancel = chromeText('cancel', null, l)
+    return said.some((text) => saysCancel(text, cancel)) ? chromeText('goBack', null, l) : cancel
+  }
+
   /** The dialog's texts: { title, message, confirmText, denyText, destructive }. */
   function confirmationTextsOf(action, asked = {}, lang) {
     const l = chromeLanguage(lang)
@@ -28798,13 +28834,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           : say(isDelete ? 'confirmDeleteMessage' : 'confirmContinue')
     const verb = pick(asked.label, isDelete ? say('delete') : id ? actionIdWords(id) : say('ok'))
     const confirmText = pick(texts.confirmationText, verb)
-    const cancel = say('cancel')
+    const title = pick(texts.title, verb)
     return {
-      title: pick(texts.title, verb),
+      title,
       message: pick(texts.message, message),
       confirmText,
-      // an action called Cancel cannot be turned down with another Cancel
-      denyText: pick(texts.denialText, confirmText.trim().toLowerCase() === cancel.toLowerCase() ? say('goBack') : cancel),
+      denyText: pick(texts.denialText, declineTextOf([title, confirmText, texts.message], l)),
       destructive: isDelete || asked.color === 'error',
     }
   }
@@ -44995,6 +45030,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // LIVE UI PUSH — reading and operating the screen the user has open (conformance/mcp/README.md,
   // "Reading and operating the screen the user has open"): an MCP agent asks THIS tab what it shows
   // (`describe-screen`), to type into its fields (`set-fields`) or to press one of its actions
@@ -45286,7 +45322,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       if (ssNonBlank(ssText(h, 'timestamp'))) header.timestamp = ssText(h, 'timestamp')
       if (Array.isArray(h.badges) && h.badges.length) header.badges = h.badges.map((b) => ssInterpolate(ssText(b, 'text', ssText(b, 'label')), ctx))
-      if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k) => ({ title: ssInterpolate(ssText(k, 'title'), ctx), value: ssInterpolate(ssText(k, 'text'), ctx) }))
+      if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k) => ({ title: ssInterpolate(ssText(k, 'title'), ctx), value: keyFigureText({ text: ssInterpolate(ssText(k, 'text'), ctx), dataType: k.dataType, locale: ssInterpolate(ssText(k, 'locale'), ctx) }) }))
       if (Object.keys(header).length) into.header = header
       if (Array.isArray(h.breadcrumbs) && h.breadcrumbs.length) {
         into.breadcrumbs = h.breadcrumbs.map((b) => {

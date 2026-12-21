@@ -265,6 +265,8 @@ test('a ConfirmDialog\'s buttons: cancel/reject only when declared, with their t
   assert.deepEqual(all.lines, ['Sure?'])
   assert.equal(all.isConfirmDialog, true)
   // a cancel with a reject text but no reject button wears the reject text
+  // a question about cancelling is not turned down with Cancel
+  assert.equal(confirmDialogAtomOf({ canCancel: true, confirmText: 'Cancel booking' }, '', {}).buttons[0].label, 'Go back')
   const cancelOnly = confirmDialogAtomOf({ canCancel: true, rejectText: 'Not now' }, '', {})
   assert.deepEqual(cancelOnly.buttons.map((b) => b.label), ['Not now', chromeText('ok')])
   assert.equal(cancelOnly.opened, false)

@@ -3469,6 +3469,12 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "dataType" : {
+          "type" : "string"
+        },
+        "locale" : {
+          "type" : "string"
+        },
         "style" : {
           "type" : "string"
         },

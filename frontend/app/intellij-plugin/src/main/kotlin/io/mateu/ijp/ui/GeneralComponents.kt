@@ -832,7 +832,11 @@ fun renderConfirmDialog(r: ComponentRenderer, component: JsonNode, metadata: Jso
         val options = buildList {
             add(metadata.text("confirmText", "OK") to metadata.text("confirmActionId"))
             if (metadata.bool("canReject")) add(metadata.text("rejectText", "No") to metadata.text("rejectActionId"))
-            if (metadata.bool("canCancel")) add("Cancel" to metadata.text("cancelActionId"))
+            if (metadata.bool("canCancel")) {
+                val decline = metadata.text("rejectText").takeIf { it.isNotBlank() && !metadata.bool("canReject") }
+                    ?: io.mateu.ijp.state.ActionConfirmation.declineText(listOf(metadata.text("header"), metadata.text("confirmText")), MoneyValues.uiLocale())
+                add(decline to metadata.text("cancelActionId"))
+            }
         }
         val choice = javax.swing.JOptionPane.showOptionDialog(
             r.ctx.contentPane, body, metadata.text("header", "Confirm"),

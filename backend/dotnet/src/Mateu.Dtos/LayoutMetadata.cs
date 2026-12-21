@@ -59,6 +59,11 @@ public record KpiDto(string Title, string Text)
     public string? CssClasses { get; init; }
     /// <summary>info, success, warning or danger; null for none (mirrors KPIDto.tone).</summary>
     public string? Tone { get; init; }
+    /// <summary>date, dateTime, time or money: Text is a plain value the client writes in the UI's
+    /// locale; null for a text to show as it comes (mirrors KPIDto.dataType).</summary>
+    public string? DataType { get; init; }
+    /// <summary>The amount's own locale; null for the UI's (mirrors KPIDto.locale).</summary>
+    public string? Locale { get; init; }
 }
 
 public record FabDto(string Icon, string ActionId)

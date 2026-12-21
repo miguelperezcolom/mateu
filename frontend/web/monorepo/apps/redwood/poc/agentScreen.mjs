@@ -1,3 +1,4 @@
+import { keyFigureText } from './i18n.mjs'
 import { interpolate } from './reduceContexts.mjs'
 
 // LIVE UI PUSH — reading and operating the screen the user has open (conformance/mcp/README.md,
@@ -291,7 +292,7 @@ function ssDescribeView(into, tree, view, appState, notes, prefix) {
     }
     if (ssNonBlank(ssText(h, 'timestamp'))) header.timestamp = ssText(h, 'timestamp')
     if (Array.isArray(h.badges) && h.badges.length) header.badges = h.badges.map((b) => ssInterpolate(ssText(b, 'text', ssText(b, 'label')), ctx))
-    if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k) => ({ title: ssInterpolate(ssText(k, 'title'), ctx), value: ssInterpolate(ssText(k, 'text'), ctx) }))
+    if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k) => ({ title: ssInterpolate(ssText(k, 'title'), ctx), value: keyFigureText({ text: ssInterpolate(ssText(k, 'text'), ctx), dataType: k.dataType, locale: ssInterpolate(ssText(k, 'locale'), ctx) }) }))
     if (Object.keys(header).length) into.header = header
     if (Array.isArray(h.breadcrumbs) && h.breadcrumbs.length) {
       into.breadcrumbs = h.breadcrumbs.map((b) => {

@@ -123,6 +123,15 @@ describe('ConfirmDialog', () => {
         expect((out.querySelector('vaadin-confirm-dialog') as any).opened).toBe(false)
     })
 
+    it('a question about cancelling is not turned down with Cancel; the declared answer wins', () => {
+        const cancelText = (over: Record<string, unknown>) =>
+            paint(dialog({ canReject: false, rejectText: undefined, ...over })).out.querySelector('vaadin-confirm-dialog')!.getAttribute('cancel-text')
+        expect(cancelText({})).toBe('Cancel')
+        expect(cancelText({ header: 'Cancel booking?' })).toBe('Go back')
+        expect(cancelText({ confirmText: 'Cancel booking' })).toBe('Go back')
+        expect(cancelText({ confirmText: 'Cancel booking', rejectText: 'Keep it' })).toBe('Keep it')
+    })
+
     it('reject and cancel dispatch their own ids; an opened condition decides whether it shows', () => {
         const a = paint(dialog())
         ;(a.out.querySelector('vaadin-confirm-dialog') as any).dispatchEvent(new CustomEvent('reject'))
