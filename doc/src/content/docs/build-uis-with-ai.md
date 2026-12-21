@@ -11,8 +11,8 @@ is right the first time.
 | You use | Give it | It knows |
 |---|---|---|
 | Claude Code | the **`mateu` plugin** | the whole API through skills that load on demand |
-| Codex | the **`mateu` plugin** from the repository marketplace | the same eight skills, references and scripts |
-| Antigravity CLI | the generated **`mateu` plugin** | the same eight skills, packaged for Antigravity |
+| Codex | the **`mateu` plugin** from the repository marketplace | the same nine skills, references and scripts |
+| Antigravity CLI | the generated **`mateu` plugin** | the same nine skills, packaged for Antigravity |
 | any assistant, in a Mateu project | the project's **`AGENTS.md`** (already there) | this project's layout, how to run it, the rules |
 | any assistant / chat | **`llms.txt`**, **`llms-full.txt`**, the AI references | the docs, as plain text |
 | an assistant writing YAML | the **JSON Schemas** | every key of every file kind, mechanically checked |
@@ -45,6 +45,7 @@ Quarkus"*) and the right one activates; you can also call one by name, e.g. `/ma
 | `mateu-scaffold` | A new Java project or module and its Maven wiring (the annotation processors, the renderer) — and fixing "it compiles but nothing renders". |
 | `mateu-run` | Build, run and screenshot a screen to see it render for real. |
 | `mateu-federation` | Composing several apps or modules into one console (`@Menu`, `RemoteMenu`, micro-frontends). |
+| `mateu-ux-review` | Reviewing the UX of a running app: whether each screen looks good and makes sense, then the [UX rules](/ux-patterns/ux-rules/), with evidence and priorities. |
 
 The skills are plain Markdown in
 [`ai/claude-plugin/mateu/skills`](https://github.com/miguelperezcolom/mateu/tree/master/ai/claude-plugin/mateu/skills)
@@ -116,7 +117,7 @@ GitHub `tree/…` URL selects a plugin subdirectory. See
 
 ## Installation checks and official directories
 
-After installing, confirm that the plugin lists all eight skills. Try authoring a small Java or
+After installing, confirm that the plugin lists all nine skills. Try authoring a small Java or
 YAML screen, then ask the assistant to run it and capture it using `mateu-run`. The language skill
 must find its reference files, and the run skill must find its bundled screenshot script.
 Running builds or screenshots also needs the relevant runtime, Node/Playwright and browser
