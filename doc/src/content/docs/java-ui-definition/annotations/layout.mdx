@@ -206,6 +206,9 @@ The type may be a plain `Listing`: a read-only list needs no crud. An embedded l
 (`@ListToolbarButton`) act on the rows selected in it (a plain `Listing` draws the checkboxes when its
 `selectionEnabled()` returns `true`).
 
+To put a warning on a tab, implement
+[`ToneSupplier`](/java-ui-definition/interfaces/metadata-suppliers/#tonesupplier).
+
 An embedded orchestrator **without** `@Subresource` must have a route of its own (`@UI` or a
 `routes.yaml` entry): one without fails with a message instead of loading the app's root inside
 itself.

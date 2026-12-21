@@ -111,7 +111,7 @@ def test_every_header_key_reaches_the_wire(tmp_path):
     assert badges[0]["small"] is False
 
     assert form["kpis"] == [
-        {"type": "KPIDto", "title": "Balance", "text": "${state.balance}", "icon": None, "color": None}
+        {"type": "KPIDto", "title": "Balance", "text": "${state.balance}", "icon": None, "color": None, "tone": None}
     ]
     assert form["peerNav"] == {
         "prevLabel": "Previous",

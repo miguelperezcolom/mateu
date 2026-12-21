@@ -382,7 +382,7 @@ internal static class ComponentMapper
             // An empty tab keeps its panel: an empty Div (Java's Children.orEmptySlot).
             tl.Tabs.Select((tab, i) =>
                 new ClientSideComponentDto(
-                    new TabMetadataDto(tab.Label) { Active = i == TabActiveIndex(tl.Tabs), Badge = tab.Badge, Lazy = tab.Lazy, Shortcut = tab.Shortcut },
+                    new TabMetadataDto(tab.Label) { Active = i == TabActiveIndex(tl.Tabs), Badge = tab.Badge, Lazy = tab.Lazy, Shortcut = tab.Shortcut, Tone = tab.Tone },
                     null, [SlotOrEmpty(tab.Content)], null, null, null))),
         AccordionLayout al => Dto(al, new AccordionLayoutMetadataDto { Variant = al.Variant },
             al.Panels.Select(p => (ComponentDto)Dto(p, new AccordionPanelMetadataDto(p.Label)

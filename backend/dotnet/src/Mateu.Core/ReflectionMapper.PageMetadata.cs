@@ -434,7 +434,7 @@ internal sealed partial class ReflectionMapper
         var fromFields = EditableProperties(type)
             .Where(p => ReadableValues.MayRead(p))
             .SelectMany(p => p.FindAll<KpiAttribute>()
-                .Select(k => new KpiDto(k.Title, p.GetValue(instance)?.ToString() ?? "")));
+                .Select(k => new KpiDto(k.Title, p.GetValue(instance)?.ToString() ?? "") { Tone = ToneOf(instance, p.Name) }));
         var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.GetParameters().Length == 0)
             .SelectMany(m =>
@@ -442,10 +442,17 @@ internal sealed partial class ReflectionMapper
                 var kpis = m.FindAll<KpiAttribute>();
                 if (kpis.Count == 0) return [];
                 var value = m.Invoke(instance, [])?.ToString() ?? "";
-                return kpis.Select(k => new KpiDto(k.Title, value));
+                return kpis.Select(k => new KpiDto(k.Title, value) { Tone = ToneOf(instance, m.Name) });
             });
         return fromFields.Concat(fromMethods).ToList();
     }
+
+    /// <summary>The tone the page gives to a key figure or a tab (IToneSupplier), as the wire says it;
+    /// null for none.</summary>
+    private static string? ToneOf(object? page, string name) =>
+        page is IToneSupplier supplier && supplier.ToneOf(name) is { } tone && tone != StatusType.None
+            ? tone.ToString().ToLowerInvariant()
+            : null;
 
     /// <summary>Floating action buttons from [Fab] methods (the method name is the action id).</summary>
     private List<FabDto> Fabs(Type type) =>

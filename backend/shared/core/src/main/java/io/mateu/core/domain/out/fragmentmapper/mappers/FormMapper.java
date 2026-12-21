@@ -96,7 +96,7 @@ public class FormMapper {
                 form.kpis().isEmpty()
                     ? null
                     : form.kpis().stream()
-                        .map(fact -> new KPIDto(fact.label(), fact.value(), null, null))
+                        .map(fact -> new KPIDto(fact.label(), fact.value(), null, null, null))
                         .toList())
             .peerNav(
                 form.peerNav() != null

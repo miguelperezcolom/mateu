@@ -9,7 +9,8 @@ import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { Text as PaperText } from 'react-native-paper';
 import { MateuButton, StatusChip } from '../ui/controls';
-import { badgeLook } from '../ui/looks';
+import { badgeLook, toneColors, toneOf } from '../ui/looks';
+import { headerToneOf } from '../core/headerTones';
 import { buttonA11y } from '../a11y/a11y';
 import { useButtonPress } from './useButtonPress';
 import { ActionToolbar } from './ToolbarButton';
@@ -70,7 +71,7 @@ export function FormRenderer({ component, metadata, state }: Props) {
   const overline = noHeader ? '' : interpolate(String(metadata['overline'] ?? ''), { state });
   const timestamp = noHeader ? '' : interpolate(String(metadata['timestamp'] ?? ''), { state });
   const badges = noHeader ? [] : ((metadata['badges'] as Record<string, unknown>[] | undefined) ?? []);
-  const kpis = noHeader ? [] : ((metadata['kpis'] as { title?: string; text?: string }[] | undefined) ?? []);
+  const kpis = noHeader ? [] : ((metadata['kpis'] as { title?: string; text?: string; tone?: string }[] | undefined) ?? []);
   // previous / next record: declared (peerNav), else the automatic one of a record reached from a collection
   const autoPeers = useAutoPeers(controller, metadata['peerNav'], noHeader);
   const hasPeers = !noHeader && (!!metadata['peerNav'] || !!autoPeers);
@@ -93,7 +94,7 @@ export function FormRenderer({ component, metadata, state }: Props) {
               {kpis.map((k, i) => (
                 <View key={i} style={styles.kpi}>
                   <Text style={styles.kpiTitle}>{interpolate(k.title ?? '', { state })}</Text>
-                  <Text style={styles.kpiText}>{interpolate(k.text ?? '', { state })}</Text>
+                  <Text style={[styles.kpiText, headerToneOf(k.tone) ? { color: toneColors(toneOf(k.tone)).ink } : null]}>{interpolate(k.text ?? '', { state })}</Text>
                 </View>
               ))}
             </View>

@@ -3477,6 +3477,9 @@
         },
         "title" : {
           "type" : "string"
+        },
+        "tone" : {
+          "type" : "string"
         }
       }
     },
@@ -5940,6 +5943,9 @@
           "type" : "string"
         },
         "shortcut" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       },

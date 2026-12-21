@@ -620,6 +620,8 @@ class Tab(Component):
     lazy: bool = False
     #: A count or short text drawn on the tab.
     badge: str | None = None
+    #: info, success, warning or danger (the last two draw a warning sign).
+    tone: str | None = None
 
 
 @dataclass(frozen=True)

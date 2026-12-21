@@ -29,6 +29,11 @@
 .mateu-page-fact { display: flex; flex-direction: column; min-width: 0; }
 .mateu-page-fact-label { color: var(--sapContent_LabelColor); font-size: var(--sapFontSmallSize); }
 .mateu-page-fact-value { font-weight: bold; }
+/* a key figure's tone (ToneSupplier) */
+.mateu-page-fact-value[data-tone='info'] { color: var(--fgColor-accent); }
+.mateu-page-fact-value[data-tone='success'] { color: var(--fgColor-success); }
+.mateu-page-fact-value[data-tone='warning'] { color: var(--fgColor-attention); }
+.mateu-page-fact-value[data-tone='danger'] { color: var(--fgColor-danger); }
 .mateu-page-toolbar-divider { align-self: stretch; border-inline-start: 1px solid var(--sapList_BorderColor); margin-inline: 0.25rem; }
 .mateu-page-footer { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 

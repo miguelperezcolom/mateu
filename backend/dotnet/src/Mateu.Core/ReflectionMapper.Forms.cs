@@ -437,6 +437,7 @@ internal sealed partial class ReflectionMapper
                     Badge = SubresourceBadge(g.Props, instance),
                     Shortcut = string.IsNullOrWhiteSpace(g.Shortcut) ? null : g.Shortcut,
                     Lazy = lazy,
+                    Tone = (string.IsNullOrWhiteSpace(g.Key) ? null : ToneOf(instance, g.Key)) ?? ToneOf(instance, label),
                 }, null,
                 content.Count == 1
                     ? content

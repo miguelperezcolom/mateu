@@ -29,6 +29,14 @@ export interface BannerSupplier {
 export interface HeaderBadgesSupplier {
   headerBadges(): Component[];
 }
+/**
+ * The tone of the page's key figures (`@kpi`) and tabs, so what needs attention stands out. `name` is
+ * the figure's field or method, or the tab's (asked by its key, then by its label). A tab in `warning` or
+ * `danger` shows a warning sign beside its count, or on its own.
+ */
+export interface ToneSupplier {
+  toneOf(name: string): "info" | "success" | "warning" | "danger" | null | undefined;
+}
 /** The header toolbar (wins over the `@toolbar` methods). */
 export interface ToolbarSupplier {
   toolbar(): Component[];

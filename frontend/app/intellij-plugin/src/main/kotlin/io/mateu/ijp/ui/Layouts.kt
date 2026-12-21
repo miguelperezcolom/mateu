@@ -233,7 +233,10 @@ fun renderTabs(r: ComponentRenderer, component: JsonNode, state: JsonNode, data:
         val body = verticalPanel()
         bodies += body
         if (lazy.isBuilt(i)) build(i)
-        tabs.addTab(plain(label), body)
+        // its badge (a count, a warning sign), in the tone its page gives the tab
+        val badge = tabBadgeText(tab.path("metadata").text("badge"), tab.path("metadata").text("tone"))
+        tabs.addTab(plain(if (badge.isEmpty()) label else "$label  $badge"), body)
+        headerTone(tab.path("metadata").text("tone"))?.let { tabs.setForegroundAt(i, ToneColors.text(it)) }
     }
     tabs.addChangeListener { if (lazy.select(tabs.selectedIndex)) build(tabs.selectedIndex) }
     // Initial tab: the one the route names (tab keys are a suffix of the record level, this strip

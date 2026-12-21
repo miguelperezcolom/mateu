@@ -5,6 +5,7 @@
 // is read here as `undefined`.
 
 import assert from 'node:assert/strict'
+import { tabBadgeOf } from './core/display.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { evaluateExpression } from './rules.mjs'
@@ -472,4 +473,11 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
   const busyCorpus = JSON.parse(readFileSync(corpusFile('busy-button.json'), 'utf8'))
   for (const c of busyCorpus.cases) assert.deepEqual(busyPresentation(c.asked), c.expected, `busy button — ${c.name}`)
   console.log(`busy button: ${busyCorpus.cases.length} corpus cases`)
+}
+
+// ── the badge of a tab: its count and its warning sign (tab-badge.json) ─────────────────────────
+{
+  const badgeCorpus = JSON.parse(readFileSync(corpusFile('tab-badge.json'), 'utf8'))
+  for (const c of badgeCorpus.tabBadge) assert.equal(tabBadgeOf(c), c.text, `tab badge — ${c.badge} in ${c.tone}`)
+  console.log(`tab badge: ${badgeCorpus.tabBadge.length} corpus cases`)
 }

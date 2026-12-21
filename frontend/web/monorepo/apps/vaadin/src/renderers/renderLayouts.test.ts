@@ -263,3 +263,22 @@ describe('renderTabLayout with no tabs', () => {
         }
     })
 })
+
+describe('the badge of a tab', () => {
+    const badge = (extra: Record<string, unknown>) =>
+        mountTemplate(renderTabLayout(container, tabLayout([tab('Services', extra), tab('History')]) as never, '', {}, {}, {}, {}))
+            .querySelector('vaadin-tab [theme~="badge"]')
+
+    it('a count is drawn plain, and a tab in warning puts a sign before it in the tone', () => {
+        expect(badge({ badge: '6' })?.textContent).toBe('6')
+        expect(badge({ badge: '6' })?.getAttribute('theme')).toContain('contrast')
+        const warned = badge({ badge: '6', tone: 'warning' })
+        expect(warned?.textContent).toBe('⚠ 6')
+        expect(warned?.getAttribute('theme')).toContain('warning')
+    })
+
+    it('a tab in danger without a count carries the sign alone; without either, no badge', () => {
+        expect(badge({ tone: 'danger' })?.textContent).toBe('⚠')
+        expect(badge({})).toBeNull()
+    })
+})

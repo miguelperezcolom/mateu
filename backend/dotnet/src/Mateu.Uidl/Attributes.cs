@@ -680,6 +680,16 @@ public interface IBreadcrumbsSupplier
     IReadOnlyList<Breadcrumb>? Breadcrumbs();
 }
 
+/// <summary>Implemented by a page to give a tone to its key figures ([Kpi]) and its tabs, so what
+/// needs attention stands out. A tab in Warning or Danger shows a warning sign beside its count, or
+/// on its own. (C# analogue of Java's ToneSupplier.)</summary>
+public interface IToneSupplier
+{
+    /// <summary>The tone of a key figure (the name of its property or method) or of a tab (asked
+    /// by its key, then by its label); null or None for none.</summary>
+    StatusType? ToneOf(string name);
+}
+
 /// <summary>What the UI manifest (<c>GET {base}/mateu/v3/manifest</c>) tells the generic Mateu
 /// mobile app about this app: its name, short name, icon and theme colour (defaults: the [App]
 /// title, the title again, none, none), the minimum app version, and — when both the issuer and the

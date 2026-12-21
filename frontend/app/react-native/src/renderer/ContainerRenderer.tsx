@@ -7,6 +7,7 @@ import { ComponentRenderer } from './ComponentRenderer';
 import { interpolate } from '../core/expressions';
 import { progressFraction } from '../core/uxRules';
 import { tabHoldingField, tabPathIndex } from '../core/tabRoutes';
+import { tabBadgeOf } from '../core/headerTones';
 import { tabPanelDrawn } from '../core/recordEditing';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
@@ -188,7 +189,8 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   // window width made segments look like they fit and then cut the labels ("Cont…", "Prefe…")
   const [width, setWidth] = useState(windowWidth - 64);
   const labels = tabs.map((t) => interpolate((meta(t)['label'] as string) ?? '', { state }));
-  const badges = tabs.map((t) => meta(t)['badge']).map((b) => (b == null || b === '' ? '' : String(b)));
+  const tones = tabs.map((t) => tabBadgeOf(meta(t)));
+  const badges = tones.map((b) => b.text);
   const look = tabLayoutLook(m['variant']);
   // @Tab(shortcut): the key selects its tab, in place (the web's data-shortcut on vaadin-tab)
   const keyShortcuts = controller.session.keyShortcuts;
@@ -235,7 +237,7 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
             >
               <View style={styles.tabInner}>
                 <Text style={[styles.tabText, look.small ? styles.tabTextSmall : null, i === selected && styles.tabTextActive]}>{labels[i]}</Text>
-                {!!badges[i] && <StatusChip label={badges[i]} tone={i === selected ? 'primary' : ''} style={styles.tabBadge} />}
+                {!!badges[i] && <StatusChip label={badges[i]} tone={tones[i].tone ?? (i === selected ? 'primary' : '')} style={styles.tabBadge} />}
               </View>
             </TouchableOpacity>
           ))}

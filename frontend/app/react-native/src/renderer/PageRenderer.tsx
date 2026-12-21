@@ -1,4 +1,5 @@
-import { badgeLook } from '../ui/looks';
+import { badgeLook, toneColors, toneOf } from '../ui/looks';
+import { headerToneOf } from '../core/headerTones';
 import { materialIconOf } from '../ui/wireIcons';
 import { bodyRepeatsBar } from '../core/barTitle';
 import React, { useEffect, useState } from 'react';
@@ -115,7 +116,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
   const toolbar = chrome === 'NONE' ? [] : withoutBulkActions(withoutRedundantBack(uniqueButtons((metadata['toolbar'] as ButtonDto[]) ?? []), screenHasBack) as unknown as Record<string, unknown>[], bulkBarActionIds(component)) as unknown as ButtonDto[];
   const buttons = (metadata['buttons'] as ButtonDto[]) ?? [];
   const badges = noHeader ? [] : (metadata['badges'] as { text?: string; color?: string }[]) ?? [];
-  const kpis = noHeader ? [] : (metadata['kpis'] as { title?: string; text?: string }[]) ?? [];
+  const kpis = noHeader ? [] : (metadata['kpis'] as { title?: string; text?: string; tone?: string }[]) ?? [];
   const fabs = (metadata['fabs'] as { id?: string; label?: string; actionId?: string; icon?: string }[]) ?? [];
   const children = (component['children'] as unknown[]) ?? [];
   // Record/context switcher (PageDto.switcher): a compact selector under the title.
@@ -243,7 +244,7 @@ export function PageRenderer({ component, metadata, state, data }: Props) {
             <View style={styles.kpis}>
               {kpis.map((k, i) => (
                 <View key={i} style={styles.kpi}>
-                  <Text style={styles.kpiText}>{interpolate(k.text ?? '', ctx)}</Text>
+                  <Text style={[styles.kpiText, headerToneOf(k.tone) ? { color: toneColors(toneOf(k.tone)).ink } : null]}>{interpolate(k.text ?? '', ctx)}</Text>
                   <Text style={styles.kpiTitle}>{interpolate(k.title ?? '', ctx)}</Text>
                 </View>
               ))}

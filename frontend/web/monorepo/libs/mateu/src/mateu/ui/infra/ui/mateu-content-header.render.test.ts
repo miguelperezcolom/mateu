@@ -403,3 +403,13 @@ describe('button themes', () => {
         expect(neutralButtonClass({ buttonStyle: 'tertiary' } as never)).toBe('tertiary')
     })
 })
+
+describe('the tone of a key figure', () => {
+    it('is put on its value, and an unknown one is ignored', async () => {
+        const { root } = await mount({ title: 'Booking', kpis: [
+            { title: 'Sale', text: '1,992.80' }, { title: 'Pending', text: '992.80', tone: 'danger' }, { title: 'Margin', text: '22 %', tone: 'purple' },
+        ] })
+        const tones = [...root.querySelectorAll('.header-fact-value, .kpi-value')].map(e => e.getAttribute('data-tone'))
+        expect(tones).toEqual([null, 'danger', null])
+    })
+})

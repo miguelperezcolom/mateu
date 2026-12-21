@@ -3,6 +3,7 @@ package io.mateu.core.infra.declarative;
 import static io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel;
 import static io.mateu.core.infra.reflection.read.AllEditableFieldsProvider.getAllEditableFields;
 
+import io.mateu.core.domain.out.componentmapper.Tones;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.reflection.read.ValueProvider;
 import io.mateu.uidl.data.Amount;
@@ -17,12 +18,19 @@ import java.util.Objects;
 final class FormViewBadgesBuilder {
 
   static List<KPI> createKpis(Object instance) {
+    var page = instance;
     if (instance instanceof ModelSupplier modelSupplier) {
       instance = modelSupplier.model();
     }
     return getAllEditableFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.KPI.class))
-        .map(field -> KPI.builder().title(getLabel(field)).text(getKpiText(field)).build())
+        .map(
+            field ->
+                KPI.builder()
+                    .title(getLabel(field))
+                    .text(getKpiText(field))
+                    .tone(Tones.of(page, field.getName()))
+                    .build())
         .toList();
   }
 

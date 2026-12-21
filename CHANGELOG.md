@@ -25,6 +25,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the check off, because an `@Action` on a button replaces what the button does by default and its
   `validationRequired` is `false` unless written; that still holds, and the docs now say so. (Java; in
   .NET, Python and TypeScript the busy label never affected the check.)
+- **A tone on key figures and tabs.** A page that implements `ToneSupplier` says which `@KPI` figures
+  are drawn in colour (an amount overdue in red) and which tabs carry a ⚠, also from its data (.NET
+  `IToneSupplier`, Python `ToneSupplier`, TypeScript `toneOf`; fluent `KPI.tone` and `Tab.tone`; wire
+  `KPIDto.tone`, `TabDto.tone`). Redwood draws the warning on the tab and not the colour of the figure.
 
 ### Changed
 
