@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Badge**",
+  "open.sub": "colour · primary · pill · small · icons",
+  "code.pill": "`type: Badge` · `color`",
+  "colours.pill": "`success` · `error` · `warning` · `contrast`",
+  "shapecode.pill": "`primary` · `pill` · `small` · icons",
+  "shapes.pill": "`primary` · `pill` · `small` · `iconOnLeft`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Badge · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/badge",
+  "close.explorer": "Explorer · Images, icons, avatars & badges",
+  "thumb.title": "**Badge**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

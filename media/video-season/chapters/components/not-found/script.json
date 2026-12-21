@@ -1,0 +1,195 @@
+{
+  "chapter": "C45",
+  "family": "components",
+  "slug": "not-found",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/notices",
+  "title": {
+    "en": "Not found"
+  },
+  "youtube": {
+    "title": "Mateu components · Not found (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "NotFound in Mateu is the page shown in place of a record or a route that does not exist: a title, a message written for the user and a way back. In Java, throwing NoSuchElementException while a route loads is enough to get it.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nNot found: https://mateu.io/ux-patterns/not-found/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/notices, light colour scheme. Nothing is pressed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Not found: in YAML"
+    },
+    {
+      "at": "page",
+      "en": "On the page"
+    },
+    {
+      "at": "back",
+      "en": "The way back"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Not found.",
+          "What the user sees when the record of a link no longer exists."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/notices/notices.yaml",
+        "from": 36,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                36,
+                36
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                36
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 250
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 370
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "One line, in the Explorer's YAML.",
+          "A title, and a message that says what happened.",
+          "And a way back: where it goes, and what the link says."
+        ]
+      }
+    },
+    {
+      "id": "page",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "page.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, booking not found.",
+          "The message names the booking, and says what may have happened to it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "back",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "back.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And the link takes the user back to a page that does exist."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same pages are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Not found: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Not found: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

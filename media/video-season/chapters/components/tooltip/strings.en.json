@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Tooltip**",
+  "open.sub": "a short explanation, when the pointer stops",
+  "code.pill": "`type: Tooltip`",
+  "hover.pill": "`text` + `wrapped`",
+  "javacode.pill": "`Tooltip.builder()`",
+  "java.pill": "`wrapped(new Badge(…))`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Tooltip · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/tooltip",
+  "close.explorer": "Explorer · Card, Details, Tooltip & Popover",
+  "thumb.title": "**Tooltip**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

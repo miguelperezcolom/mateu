@@ -1,0 +1,266 @@
+{
+  "chapter": "C32",
+  "family": "components",
+  "slug": "text",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/text",
+  "title": {
+    "en": "Text"
+  },
+  "youtube": {
+    "title": "Mateu components · Text (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Text in Mateu is one component for headings, paragraphs and captions: container says what the text is (h1 to h6, p, span), size picks one of five sizes and variants make it bold or italic.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nText: https://mateu.io/java-ui-definition/components/text/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/text, light colour scheme. Nothing is pressed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Text: in YAML"
+    },
+    {
+      "at": "headings",
+      "en": "On the page"
+    },
+    {
+      "at": "sizecode",
+      "en": "Size and variants"
+    },
+    {
+      "at": "sizes",
+      "en": "Five sizes, bold and italic"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Text.",
+          "A heading, a paragraph or a caption: the same component."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/text/text.yaml",
+        "from": 5,
+        "to": 7
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                6,
+                6
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                7,
+                7
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 233
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 353
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three texts, in the Explorer's YAML.",
+          "Container says what each one is: a level two heading,",
+          "a level four heading,",
+          "and a paragraph."
+        ]
+      }
+    },
+    {
+      "id": "headings",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "headings.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, a title and a smaller heading,",
+          "and then a line of body text."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "sizecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/text/text.yaml",
+        "from": 13,
+        "to": 20
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                13,
+                17
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                18,
+                20
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        },
+        "pills": [
+          {
+            "key": "sizecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 620
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "More texts, side by side.",
+          "Size takes five values, from extra large to extra small.",
+          "Variants make the text bold, italic, or both."
+        ]
+      }
+    },
+    {
+      "id": "sizes",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "sizes.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Five sizes on one line.",
+          "Then bold, italic, and the two together."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same texts are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Text: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Text: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

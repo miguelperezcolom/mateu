@@ -1,0 +1,239 @@
+{
+  "chapter": "C49",
+  "family": "components",
+  "slug": "tooltip",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/card",
+  "title": {
+    "en": "Tooltip"
+  },
+  "youtube": {
+    "title": "Mateu components · Tooltip (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Tooltip in Mateu wraps a component and explains it in a few words when the pointer stops on it. In YAML or with a Java builder.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nTooltip: https://mateu.io/java-ui-definition/components/tooltip/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/card, light colour scheme. Only the pointer moves.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Tooltip: in YAML"
+    },
+    {
+      "at": "hover",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Tooltip.",
+          "A few words that explain something, only when you point at it."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/card/cards.yaml",
+        "from": 38,
+        "to": 40
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                39,
+                39
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                40,
+                40
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 257
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 377
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A tooltip, in the Explorer's YAML.",
+          "It has a text, the explanation,",
+          "and it wraps one component: here, a badge with the city tax."
+        ]
+      }
+    },
+    {
+      "id": "hover",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "hover.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On the page there is only the badge.",
+          "Stop the pointer on it, and the explanation appears: per person and night."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/card/FluentCard.java",
+        "from": 52,
+        "to": 52
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                52,
+                52
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 204
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 324
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, a builder with the same two parts.",
+          "Anything can be wrapped: a badge, a button, a text."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same tax, now in the Java example."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same tooltips are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Tooltip: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Tooltip: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

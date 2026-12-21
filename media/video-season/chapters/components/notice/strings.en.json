@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Notice**",
+  "open.sub": "a strip of text inside the page · four themes",
+  "code.pill": "`type: Notice` · `theme`",
+  "themes.pill": "`info` · `success` · `warning` · `danger`",
+  "extracode.pill": "`icon` · `noIcon` · `content`",
+  "extras.pill": "`content` → components inside",
+  "actioncode.pill": "`actionLabel` + `actionId`",
+  "action.pill": "`actionId(\"reviewComplaints\")`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Notice · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/notice",
+  "close.explorer": "Explorer · Display → Notices, callouts & empty states",
+  "thumb.title": "**Notice**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

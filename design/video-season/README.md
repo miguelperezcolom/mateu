@@ -134,9 +134,7 @@ C015 `form` (presses *Send confirmation*, which only returns a message) · C020 
 C022 `horizontal-layout` · C023 `vertical-layout` · C024 `master-detail-layout` · C025 `responsive-grid` ·
 C026 `scroller` · C027 `split-layout` · C028 `tab-layout` · C029 `separator` · C030 `foldout-layout`
 
-Next: C032 `text`.
-
-Found while filming (open, none of them shows in the videos):
+Found while filming (fixed in PR #1581; none of them shows in the videos):
 
 6. **Component descriptions lose their HTML and quote an internal plan.** The Explorer and the catalogue say
    "A horizontal divider line () separating…" and "renders as a simple of text items": the `{@code <hr>}` and `<ul>` of
@@ -144,10 +142,34 @@ Found while filming (open, none of them shows in the videos):
    "(coherence-plan .9)" and "(coherence-plan .7)". Generated into `uidl-catalog.json`, `uidl-schema.json` and
    `specs-schema.json`.
 7. **The docs describe `Container` and `FullWidth` as something else.** `components/container.md` says a centred,
-   width-constrained block, and `components/full-width.md` the entire browser width. On the page a Container is a plain
-   wrapper, and FullWidth fills its container, which is what the catalogue says.
+   width-constrained block, and `components/full-width.md` the entire browser width. On the page FullWidth fills its
+   container, which is what the catalogue says. Measured for the fix, a Container on Vaadin *is* centred and at most
+   1200 px wide, but as wide as its content inside a vertical or horizontal layout; the other renderers draw the box
+   alone. The docs now say that.
 8. **Vaadin: a table in Markdown has no style.** On `/components/display/text` its header is centred over
-   left-aligned cells, with no lines and almost no gap between the columns. To decide before C033 `markdown`.
+   left-aligned cells, with no lines and almost no gap between the columns. C033 `markdown` waits for a release with the fix.
+
+## Batch 4 — Vaadin Lumo, Mateu 3.2.0 (2026-12-21)
+
+Fifteen components of the Display group. **Not uploaded.** C033 `markdown` waits for the table style (PR #1581) to be
+released; C046 `entity-header` is on hold.
+
+C032 `text` · C034 `anchor` · C035 `image` · C036 `icon` · C037 `avatar` · C038 `badge` · C039 `bulleted-list` ·
+C040 `notice` · C041 `callout-card` · C043 `empty-state` · C044 `skeleton` · C045 `not-found` · C047 `hero-section` ·
+C048 `details` · C049 `tooltip`
+
+`notice`, `callout-card`, `empty-state` and `hero-section` press a button that only returns a message. A code scene can
+now wrap its long lines (`"wrap": true` in the scene's `spec`), as an editor's soft wrap: one-line YAML of 150 columns
+was too small to read.
+
+Next: C050 `popover` (after deciding 9), then C051 `faq`.
+
+Found while filming (open, not in these videos):
+
+9. **Vaadin: the panel of a popover has no inner padding.** On `/components/display/card`, press *Opening hours*: the
+   bullets and the text touch the panel's edges.
+10. **Two components have no page of their own in the docs.** `BulletedList` is only in the component list, and
+    `HeroSection` only appears inside other pages, so their videos link to the component list and to the hero search.
 
 ## Existing videos (33 published Mateu videos)
 
