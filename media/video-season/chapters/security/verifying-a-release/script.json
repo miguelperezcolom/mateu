@@ -1,0 +1,220 @@
+{
+  "chapter": "F167",
+  "family": "security",
+  "slug": "verifying-a-release",
+  "prompt": "~/mateu $",
+  "source": "Mateu 3.3.0; master at ef5bbc19; no app (terminal and cards only)",
+  "title": {
+    "en": "Verifying what you download: checksums, provenance, SBOMs"
+  },
+  "youtube": {
+    "title": "Mateu security · Verifying what you download",
+    "playlist": "Mateu · security",
+    "description": "Checking that a Mateu artifact is the one the release workflow built, for real, on 3.3.0: the SHA256SUMS of the release, the SLSA build provenance of a file with gh attestation verify, the OpenPGP signature next to every jar on Maven Central, and the CycloneDX SBOMs attached to every release.\n\nGuide: https://mateu.io/reference/verify-downloads/\nMateu: https://mateu.io",
+    "notes": "- No app. Every command runs against the published v3.3.0 release (GitHub Release + Maven Central) in a fresh temporary directory.\n- Not shown: verifying the jar's OpenPGP signature with gpg — the release key could not be fetched from the public keyservers with a user ID on 2026-12-22 (owner action: publish it and its fingerprint).",
+    "footer": "Every terminal line is a real command run on the recorded commit and its real output. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "title",
+      "en": "Start"
+    },
+    {
+      "at": "carries",
+      "en": "What a release carries"
+    },
+    {
+      "at": "sums",
+      "en": "Checksums"
+    },
+    {
+      "at": "provenance",
+      "en": "Provenance"
+    },
+    {
+      "at": "central",
+      "en": "Maven Central"
+    },
+    {
+      "at": "sbom",
+      "en": "SBOMs"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "title",
+      "view": "title",
+      "spec": {
+        "eyebrow": "eyebrow",
+        "title": "title",
+        "sub": "sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "A security team usually asks one question before approving a dependency: is this file really the one the project built?",
+          "For Mateu, you can check. Here is how, on a real release."
+        ]
+      }
+    },
+    {
+      "id": "carries",
+      "view": "cards",
+      "spec": {
+        "head": "carries.head",
+        "items": "carries.items",
+        "cols": 2,
+        "cardH": 250,
+        "nameSize": 40
+      },
+      "narration": {
+        "en": [
+          "Every release lists the SHA-256 of its files.",
+          "Every file it distributes has a build provenance attestation: which workflow, at which tag and commit, produced it.",
+          "The jars on Maven Central are signed, and PyPI and NuGet add their own signatures.",
+          "And CycloneDX SBOMs for the Maven, web, Python and .NET parts are attached to the release."
+        ]
+      }
+    },
+    {
+      "id": "sums",
+      "view": "terminal",
+      "spec": {
+        "geom": {
+          "x": 90,
+          "y": 110,
+          "w": 1740,
+          "h": 860
+        },
+        "title": "verify — 3.3.0",
+        "items": [
+          {
+            "id": "sums",
+            "at": 0.3,
+            "prompt": "$"
+          }
+        ],
+        "opts": {
+          "cps": 150,
+          "lineGap": 0.08
+        }
+      },
+      "extra": 1,
+      "narration": {
+        "en": [
+          "The IntelliJ plugin from the release, and the release's checksum file. The file matches."
+        ]
+      }
+    },
+    {
+      "id": "provenance",
+      "view": "terminal",
+      "spec": {
+        "geom": {
+          "x": 90,
+          "y": 110,
+          "w": 1740,
+          "h": 860
+        },
+        "title": "verify — 3.3.0",
+        "items": [
+          {
+            "id": "provenance",
+            "at": 0.3,
+            "prompt": "$"
+          }
+        ],
+        "opts": {
+          "cps": 150,
+          "lineGap": 0.08
+        }
+      },
+      "extra": 1,
+      "narration": {
+        "en": [
+          "A checksum proves the file is the one on the release. The attestation proves who built it.",
+          "The GitHub CLI checks it, requiring the release workflow: this repository, this tag, this workflow."
+        ]
+      }
+    },
+    {
+      "id": "central",
+      "view": "terminal",
+      "spec": {
+        "geom": {
+          "x": 90,
+          "y": 110,
+          "w": 1740,
+          "h": 860
+        },
+        "title": "verify — 3.3.0",
+        "items": [
+          {
+            "id": "central",
+            "at": 0.3,
+            "prompt": "$"
+          }
+        ],
+        "opts": {
+          "cps": 150,
+          "lineGap": 0.08
+        }
+      },
+      "extra": 1,
+      "narration": {
+        "en": [
+          "On Maven Central, every file has an OpenPGP signature beside it. Central refuses unsigned uploads."
+        ]
+      }
+    },
+    {
+      "id": "sbom",
+      "view": "terminal",
+      "spec": {
+        "geom": {
+          "x": 90,
+          "y": 110,
+          "w": 1740,
+          "h": 860
+        },
+        "title": "verify — 3.3.0",
+        "items": [
+          {
+            "id": "sbom",
+            "at": 0.3,
+            "prompt": "$"
+          }
+        ],
+        "opts": {
+          "cps": 150,
+          "lineGap": 0.12
+        }
+      },
+      "extra": 1,
+      "narration": {
+        "en": [
+          "And the SBOMs say what is inside each part. Feed them to your dependency tracking, and it tells you when a new advisory affects the version you run."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.docs",
+          "close.guide",
+          "close.license"
+        ]
+      },
+      "extra": 1.5,
+      "narration": {
+        "en": [
+          "Don't trust the download: verify it. Every command, for every kind of artifact, is in the guide linked below."
+        ]
+      }
+    }
+  ]
+}
