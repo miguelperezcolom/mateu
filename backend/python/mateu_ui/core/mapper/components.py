@@ -1362,6 +1362,19 @@ class ComponentMapperMixin(MixinBase):
             # wizard's own serverSideType so navigation routes back to it.
             return self.map_wizard(cls, view, route, 1)
         mapped = self.map_view(cls, view, route)
+        # a crud or listing the code built with a parent (``h.booking_id = …``) keeps it: the values
+        # set on it travel in the island's state, as a sub-resource's do, so its own requests (a
+        # search, a page) hydrate them again instead of asking the store with no parent
+        from ._common import crud_element_type, listing_types
+        from ..islands import seed_state
+        from mateu_ui.dtos import ServerSideComponent
+
+        if isinstance(mapped, ServerSideComponent) and (
+            crud_element_type(cls) is not None or listing_types(cls) is not None
+        ):
+            seeds = seed_state(view)
+            if seeds:
+                mapped = mapped.model_copy(update={"initial_data": {**seeds, **(mapped.initial_data or {})}})
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would
         # trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         # Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there
