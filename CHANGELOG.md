@@ -8,7 +8,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.0.29] - 2026-12-22
 
-Built from 3.0.28 plus these fixes and dependency updates only. Upgrading from 3.2.x? Use 3.3.1 instead, which has all of them.
+Built from 3.0.28 plus these fixes and dependency updates only. On 3.2.x, upgrade to 3.3.0 or later for the fix to lists in a tab.
 
 ### Fixed
 
