@@ -5,6 +5,7 @@
 //   POST <base>/mateu/v3/sync/<route>   the sync API (JSON RunActionRq → UIIncrement)
 //   POST <base>/mateu/v3/sse/<route>    the same answer as text/event-stream `data:` events: one,
 //                                       or — a LongTask, `_progress-resume`, `_live-updates` — many
+//   POST <base>/mateu/v3/client-metrics  Real User Monitoring reports, OFF unless `rum` / MATEU_RUM_ENABLED
 //   POST <base>/mateu/mcp               the MCP endpoint (JSON-RPC 2.0), OFF unless `mcp` / MATEU_MCP_ENABLED
 //   GET  <mount>, deep links, /assets/… the renderer's page and files (`ui` / MATEU_UI)
 //
@@ -32,6 +33,7 @@ import { colorSchemeWireValue } from "../core/colorSchemes.js";
 import * as progress from "../core/progress.js";
 import * as observability from "../core/observability.js";
 import * as idempotency from "../core/idempotency.js";
+import * as rum from "../core/rum.js";
 import { accepts, storedType, FILE_NAME_HEADER, fileName as uploadFileName, formatSize, TICKET_HEADER, type Ticket } from "../core/uploads.js";
 import { decodeComponent, IncomingFile, StoredFile, type FileStorage, type UploadTarget } from "../uidl/uploads.js";
 import type { ActionAuditListener } from "../uidl/audit.js";
@@ -205,6 +207,15 @@ export interface MateuHttpOptions extends HandlerOptions {
    * memory — with several instances, pass a store they share.
    */
   bffSessionStore?: BffSessionStore;
+  /**
+   * Real User Monitoring (OFF by default; design/rum.md): when on, every Mateu answer carries
+   * `X-Mateu-Rum: sample=<rate>;traces=<0|1>` and `POST <base>/mateu/v3/client-metrics` records the
+   * browsers' Web Vitals, action timings and long tasks through the app's OpenTelemetry. Each
+   * option wins over its env variable (MATEU_RUM_ENABLED, MATEU_RUM_SAMPLE_RATE,
+   * MATEU_RUM_TRACE_PROPAGATION, MATEU_RUM_SPANS, MATEU_RUM_MAX_MEASUREMENTS_PER_MINUTE,
+   * MATEU_RUM_MAX_SERIES).
+   */
+  rum?: rum.RumOptions;
 }
 
 function intFromEnv(name: string): number | undefined {
@@ -269,6 +280,11 @@ export class MateuHttp {
   readonly logger: Logger;
   /** Whether the MCP endpoint is served. */
   readonly mcp: boolean;
+  /** The effective Real User Monitoring settings. */
+  readonly rum: rum.RumSettings;
+  /** The clock of the RUM endpoint (epoch ms; tests move it). */
+  rumClock: () => number = Date.now;
+  private readonly rumHeader: string | undefined;
   private readonly options: MateuHttpOptions;
 
   constructor(classes: Function[] | MateuRegistry, options: MateuHttpOptions = {}) {
@@ -287,6 +303,8 @@ export class MateuHttp {
     this.securityHeaders = securityHeaders({ ...securityHeadersFromEnv(), ...(options.securityHeaders ?? {}) });
     this.renderer = page.configuredRenderer(options.ui);
     this.mcp = options.mcp ?? truthyEnv("MATEU_MCP_ENABLED");
+    this.rum = rum.rumSettings(options.rum);
+    this.rumHeader = rum.rumHeader(this.rum);
     // the sidecar's authoring tools call __validate__ over the sync endpoint of an MCP-enabled app
     this.handler.authoringOpen = this.mcp;
     this.specsDirectory = options.specsDirectory ?? process.env["MATEU_SPECS_DIR"] ?? null;
@@ -350,6 +368,7 @@ export class MateuHttp {
     applySecurityHeaders(response.headers, this.securityHeaders);
     if (mateuPath) {
       response.headers[BUILD_HEADER] = this.buildId;
+      if (this.rumHeader) response.headers[rum.HEADER] = this.rumHeader;
       this.cors(rq, response);
     }
     return response;
@@ -366,7 +385,7 @@ export class MateuHttp {
       response.headers["Vary"] = "Origin";
       response.headers["Access-Control-Allow-Credentials"] = "true";
     }
-    response.headers["Access-Control-Expose-Headers"] = `${CORRELATION_HEADER}, ${BUILD_HEADER}`;
+    response.headers["Access-Control-Expose-Headers"] = `${CORRELATION_HEADER}, ${BUILD_HEADER}${this.rumHeader ? ", " + rum.HEADER : ""}`;
   }
 
   private bffEndpoint: BffAuthEndpoint | undefined;
@@ -394,6 +413,13 @@ export class MateuHttp {
       if (method === "OPTIONS") return this.preflight(rq);
       if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
       return this.mcpCall(rq);
+    }
+    if (rum.isRumEndpoint(path)) {
+      // every UI's base URL; protected like every /mateu/v3 call (the host authenticates in front)
+      if (!this.rum.enabled) return { status: 404, headers: {}, body: "" };
+      if (method === "OPTIONS") return this.preflight(rq);
+      if (method !== "POST") return { status: 405, headers: { Allow: "POST" }, body: "" };
+      return this.clientMetrics(rq);
     }
     if (path.startsWith(api) || path.startsWith("/mateu/v3/")) {
       const rest = path.startsWith(api) ? path.slice(api.length) : path.slice("/mateu/v3/".length);
@@ -429,6 +455,39 @@ export class MateuHttp {
       }
     }
     return { status: 404, headers: {}, body: "" };
+  }
+
+  /**
+   * POST …/mateu/v3/client-metrics (Java ClientMetrics.handle): 400 for an empty or malformed
+   * report, 413 above 16 KiB, 429 when the client's minute is spent (the measurements past it are
+   * dropped, and the spans with them), else 204. The principal and the address are only the
+   * rate-limit key: neither reaches a metric or a span.
+   */
+  private async clientMetrics(rq: MateuHttpRequest): Promise<MateuHttpResponse> {
+    const answer = (status: number): MateuHttpResponse => ({ status, headers: {}, body: "" });
+    const b = rq.body;
+    let result: rum.RumResult;
+    if (b !== undefined && b !== null && typeof b === "object" && !(b instanceof Uint8Array) && !(Symbol.asyncIterator in b)) {
+      // a host body parser already read it (express.json())
+      if (Buffer.byteLength(JSON.stringify(b), "utf8") > rum.MAX_BODY_BYTES) return answer(413);
+      result = rum.normalizeRum(b, rum.seriesGuard(this.rum.maxSeries), this.rumClock());
+    } else {
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      for await (const chunk of bytesOf(b)) {
+        size += chunk.length;
+        if (size > rum.MAX_BODY_BYTES) return answer(413);
+        chunks.push(chunk);
+      }
+      if (size === 0) return answer(400);
+      result = rum.normalizeRumText(Buffer.concat(chunks).toString("utf8"), rum.seriesGuard(this.rum.maxSeries), this.rumClock());
+    }
+    if (result.status !== 204) return answer(result.status);
+    // one event is at most three measurements; the budget counts measurements
+    const wanted = result.measurements.length;
+    const allowed = rum.admit(rum.clientKey(rq.principal?.name, rq.remoteAddress), wanted, this.rum.maxMeasurementsPerMinute, this.rumClock());
+    observability.recordRum(result.measurements.slice(0, allowed), allowed < wanted ? [] : result.spans, this.rum.spans);
+    return answer(allowed < wanted ? 429 : 204);
   }
 
   private uploadRefusal(status: number, title: string, message: string, cid?: string): MateuHttpResponse {

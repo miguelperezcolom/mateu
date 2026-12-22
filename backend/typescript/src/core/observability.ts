@@ -10,6 +10,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { ActionAuditListener, ActionOutcome } from "../uidl/audit.js";
 import { UserFacingException } from "../uidl/messages.js";
 import type { CallerIdentity } from "./request.js";
+import type { RumMeasurement, RumSpan } from "./rum.js";
 
 export const SCOPE = "io.mateu";
 export const ENABLED_ENV = "MATEU_TELEMETRY_ENABLED";
@@ -24,18 +25,20 @@ interface OtelSpan {
   setAttribute(k: string, v: unknown): void;
   setStatus(s: { code: number; message?: string }): void;
   updateName(n: string): void;
-  end(): void;
+  end(endTime?: unknown): void;
   spanContext(): { traceId: string; spanId: string };
 }
+type OtelHistogram = { record(v: number, a?: Record<string, unknown>, ctx?: unknown): void };
 interface OtelApi {
   trace: {
     getTracer(name: string): { startSpan(name: string, options?: Record<string, unknown>, ctx?: unknown): OtelSpan };
     getSpan(ctx: unknown): { spanContext(): { traceId: string } } | undefined;
     setSpan(ctx: unknown, span: OtelSpan): unknown;
+    setSpanContext?(ctx: unknown, spanContext: { traceId: string; spanId: string; traceFlags: number; isRemote?: boolean }): unknown;
   };
   metrics: {
     getMeter(name: string): {
-      createHistogram(n: string, o?: Record<string, unknown>): { record(v: number, a?: Record<string, unknown>): void };
+      createHistogram(n: string, o?: Record<string, unknown>): OtelHistogram;
       createCounter(n: string, o?: Record<string, unknown>): { add(v: number, a?: Record<string, unknown>): void };
     };
   };
@@ -43,6 +46,7 @@ interface OtelApi {
   propagation: { extract(ctx: unknown, carrier: Record<string, string>): unknown };
   SpanKind: { SERVER: number; INTERNAL: number; CLIENT: number };
   SpanStatusCode: { ERROR: number };
+  ROOT_CONTEXT?: unknown;
 }
 
 let api: OtelApi | null | undefined;
@@ -70,6 +74,7 @@ export function setOpenTelemetry(otel: unknown): void {
   api = (otel as OtelApi | null) ?? null;
   loading = Promise.resolve();
   instruments = undefined;
+  rumInstruments = undefined;
 }
 
 export function enabled(): boolean {
@@ -337,5 +342,58 @@ export async function child<T>(name: string, attributes: Record<string, unknown>
     throw e;
   } finally {
     span.end();
+  }
+}
+
+// ── Real User Monitoring (core/rum.ts) ───────────────────────────────────────────────────────────
+
+/** Seconds buckets for what a user waits: 25 ms … 30 s (Java's RUM_SECONDS). */
+export const RUM_SECONDS_BUCKETS = [0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1, 1.5, 2, 2.5, 4, 6, 10, 30];
+/** CLS buckets around Google's 0.1 (good) and 0.25 (poor) thresholds. */
+export const RUM_CLS_BUCKETS = [0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1];
+
+let rumInstruments: Map<string, OtelHistogram> | undefined;
+
+function rumHistograms(): Map<string, OtelHistogram> {
+  if (!rumInstruments) {
+    const meter = api!.metrics.getMeter(SCOPE);
+    const seconds = (name: string, description: string) => meter.createHistogram(name, { unit: "s", description, advice: { explicitBucketBoundaries: RUM_SECONDS_BUCKETS } });
+    rumInstruments = new Map([
+      ["mateu.rum.action.duration", seconds("mateu.rum.action.duration", "What a user waited for an action or a route load, measured in the browser: total (input to paint), network and render")],
+      ["mateu.rum.web_vital.duration", seconds("mateu.rum.web_vital.duration", "Core Web Vitals in seconds: LCP, INP, TTFB, FCP")],
+      ["mateu.rum.long_task.duration", seconds("mateu.rum.long_task.duration", "Main-thread long tasks (50 ms or more)")],
+      ["mateu.rum.cls", meter.createHistogram("mateu.rum.cls", { unit: "1", description: "Cumulative Layout Shift per page view, measured in the browser", advice: { explicitBucketBoundaries: RUM_CLS_BUCKETS } })],
+    ]);
+  }
+  return rumInstruments;
+}
+
+/** The root context, carrying the browser's span as a remote, sampled parent when there is one. */
+function remoteContext(traceId: string | undefined, spanId: string | undefined): unknown {
+  const otel = api!;
+  const root = otel.ROOT_CONTEXT ?? otel.context.active();
+  if (!traceId || !spanId || !otel.trace.setSpanContext) return root;
+  return otel.trace.setSpanContext(root, { traceId, spanId, traceFlags: 1, isRemote: true });
+}
+
+/**
+ * Records RUM measurements (each in its remote trace's context, so exemplars link the bucket to the
+ * trace) and — with `withSpans` — the `mateu.rum` CLIENT spans, child of the browser span. A no-op
+ * without OpenTelemetry (or with MATEU_TELEMETRY_ENABLED=false); never throws.
+ */
+export function recordRum(measurements: readonly RumMeasurement[], spans: readonly RumSpan[], withSpans: boolean): void {
+  if (!enabled()) return;
+  try {
+    const histograms = rumHistograms();
+    for (const m of measurements) histograms.get(m.instrument)?.record(m.value, { ...m.attributes }, remoteContext(m.traceId, m.parentSpanId));
+    if (!withSpans) return;
+    const tracer = api!.trace.getTracer(SCOPE);
+    for (const s of spans) {
+      const span = tracer.startSpan(s.name, { kind: api!.SpanKind.CLIENT, startTime: new Date(s.startEpochMillis), attributes: { ...s.attributes } }, remoteContext(s.traceId, s.parentSpanId));
+      if (s.attributes["mateu.outcome"] === "error") span.setStatus({ code: api!.SpanStatusCode.ERROR });
+      span.end(new Date(s.startEpochMillis + s.durationMillis));
+    }
+  } catch {
+    /* RUM recording never fails the endpoint */
   }
 }

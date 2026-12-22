@@ -196,6 +196,13 @@ public sealed class MateuOptions
     /// <summary>Expo's push endpoint (tests point it at a fake). Null = Expo's.</summary>
     public string? ExpoPushUrl { get; set; }
 
+    /// <summary>Real User Monitoring (design/rum.md): what users actually wait for, measured in the
+    /// browser — Web Vitals, per-action latency, long tasks — recorded on the <c>Mateu</c> Meter and
+    /// linked to the server's traces. OFF by default. Each unset value reads the app configuration's
+    /// <c>Mateu:Rum:*</c> keys, then the <c>MATEU_RUM_*</c> environment variables. Java:
+    /// <c>mateu.rum.*</c>.</summary>
+    public RumOptions Rum { get; set; } = new();
+
     internal bool ExpoPushEffective => ExpoPush
         ?? System.Environment.GetEnvironmentVariable("MATEU_PUSH_EXPO_ENABLED")?.Trim().ToLowerInvariant() is "true" or "1" or "yes";
 
@@ -270,6 +277,38 @@ public sealed class MateuOptions
 
     private static int? IntFromEnvironment(string name) =>
         int.TryParse(System.Environment.GetEnvironmentVariable(name)?.Trim(), out var n) && n > 0 ? n : null;
+}
+
+/// <summary>Real User Monitoring settings (<see cref="MateuOptions.Rum"/>). A null value reads
+/// <c>Mateu:Rum:&lt;Name&gt;</c> from the app configuration, then the environment variable named in its
+/// comment, then the default.</summary>
+public sealed class RumOptions
+{
+    /// <summary>Turns RUM on: every Mateu answer carries <c>X-Mateu-Rum</c> and
+    /// <c>POST …/mateu/v3/client-metrics</c> records (404 while off). Env <c>MATEU_RUM_ENABLED</c>;
+    /// default false.</summary>
+    public bool? Enabled { get; set; }
+
+    /// <summary>The fraction of browser tabs that report, clamped to [0, 1]. Env
+    /// <c>MATEU_RUM_SAMPLE_RATE</c>; default 0.1.</summary>
+    public double? SampleRate { get; set; }
+
+    /// <summary>Sampled tabs send a W3C <c>traceparent</c> on every Mateu request, so one click is one
+    /// trace. Env <c>MATEU_RUM_TRACE_PROPAGATION</c>; default true.</summary>
+    public bool? TracePropagation { get; set; }
+
+    /// <summary>Write a <c>mateu.rum &lt;action&gt; &lt;route&gt;</c> activity (kind Client, child of
+    /// the browser span) per linked action. Env <c>MATEU_RUM_SPANS</c>; default true.</summary>
+    public bool? Spans { get; set; }
+
+    /// <summary>Measurements one client (the principal, else the remote address) may record per
+    /// minute; past it they are dropped and the answer is 429. Env
+    /// <c>MATEU_RUM_MAX_MEASUREMENTS_PER_MINUTE</c>; default 600.</summary>
+    public int? MaxMeasurementsPerMinute { get; set; }
+
+    /// <summary>The distinct (route template, action) pairs RUM may mint in this process; past it new
+    /// pairs are measured as <c>_other</c>. Env <c>MATEU_RUM_MAX_SERIES</c>; default 500.</summary>
+    public int? MaxSeries { get; set; }
 }
 
 /// <summary>The default claims → <see cref="Identity"/> mapping. Claim names vary by issuer, so

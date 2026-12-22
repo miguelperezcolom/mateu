@@ -212,6 +212,15 @@ npm run wire        # regenerate src/dtos/wire.ts from backend/shared/uidl/wire-
   (an optional peer dependency, loaded dynamically; `MATEU_TELEMETRY_ENABLED=false` switches it
   off); `auditListeners: [{ onAction(event) {…} }]` hear every request once it ended (who, route,
   action, view, record ids, outcome — never values).
+- **Real User Monitoring** (opt-in, PREVIEW): `rum: { enabled: true }` (env `MATEU_RUM_ENABLED=true`)
+  stamps `X-Mateu-Rum: sample=<rate>;traces=<0|1>` on every Mateu answer and serves
+  `POST <base>/mateu/v3/client-metrics`: the browsers' Web Vitals, per-action perceived latency and
+  long tasks become the histograms `mateu.rum.action.duration`, `mateu.rum.web_vital.duration`,
+  `mateu.rum.long_task.duration` and `mateu.rum.cls` (plus a `mateu.rum <action> <route>` span in the
+  browser's trace) through the same optional `@opentelemetry/api`. Options (each with its
+  `MATEU_RUM_*` env twin): `sampleRate` (0.1), `tracePropagation` (true), `spans` (true),
+  `maxMeasurementsPerMinute` (600 per client, then 429), `maxSeries` (500). Off: 404 and no header.
+  Pinned by `conformance/rum/ingest.json` (`test/rum.conformance.test.ts`); design: `design/rum.md`.
 
 ## Offline queue, uploads, presence
 

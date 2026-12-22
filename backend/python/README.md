@@ -268,6 +268,14 @@ async def authenticate(request, call_next):
   `mateu_ui.uidl.UserFacingException("…", title="…")` (alias `UserFacingError`) for a message written
   for the user, always shown; a pydantic validation error shows its messages. A denied action
   still answers 403.
+- **Real User Monitoring (opt-in).** `add_mateu(app, views, rum=RumConfig(enabled=True))` (or
+  `MATEU_RUM_ENABLED=true`; `sample_rate` 0.1, `trace_propagation`, `spans`,
+  `max_measurements_per_minute` 600, `max_series` 500 — env `MATEU_RUM_<NAME>`) stamps
+  `X-Mateu-Rum: sample=<rate>;traces=<0|1>` on every Mateu answer and serves
+  `POST <base>/mateu/v3/client-metrics`: what the user waited (action latency, Web Vitals, long
+  tasks), recorded through OpenTelemetry as `mateu.rum.*` histograms in the browser click's trace,
+  plus a `mateu.rum <action> <route>` span. Off: no header, a 404. No PII, no free text
+  ([deploy/real-user-monitoring](https://mateu.io/deploy/real-user-monitoring/)).
 - **Concurrency.** The handler runs in Starlette's threadpool, so a slow proxied upstream
   (`proxy_timeout_seconds`, default 30) never blocks the event loop; per-request state (the
   request, the matched route seed, the audience) lives in `ContextVar`s, never on the shared
