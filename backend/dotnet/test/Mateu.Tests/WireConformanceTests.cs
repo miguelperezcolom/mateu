@@ -317,6 +317,7 @@ public class WireConformanceTests
         { "rest-source", typeof(Wire.RestSourceForm) },
         { "action-effects", typeof(Wire.ActionEffectsPage) },
         { "drawer", typeof(Wire.DrawerPage) },
+        { "action-panel-overlay", typeof(Wire.ActionPanelOverlayPage) },
         { "rejected-save", typeof(Wire.RejectedSaveForm) },
         { "error-boundary", typeof(Wire.FailingActionPage) },
         { "wizard-step-2", typeof(Wire.SignUpWizard) },

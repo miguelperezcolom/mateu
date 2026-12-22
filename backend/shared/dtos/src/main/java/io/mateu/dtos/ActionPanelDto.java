@@ -9,7 +9,12 @@ public record ActionPanelDto(
     String shortcut,
     List<ActionPanelCategoryDto> categories,
     int maxPerCategory,
-    boolean hideUnpopulatedToggle)
+    boolean hideUnpopulatedToggle,
+    /**
+     * The panel IS the open layer: an action answered with it (a row's "Actions…"), so it opens at
+     * once, without its trigger button, and closing it removes it.
+     */
+    boolean overlay)
     implements ComponentMetadataDto {
 
   public ActionPanelDto {

@@ -238,6 +238,56 @@ public class Products extends AutoCrud<Product> {
 }
 ```
 
+### Counts on row actions
+
+A row action can say how many related records are behind it: `withCount(n)` (or the builder's
+`count` / `populated`) draws "Notes (3)" — capped at "25+" — and emphasises it in the row's menu. A
+count above zero implies `populated`.
+
+```java
+new ColumnActionGroup(new ColumnAction[] {
+    new ColumnAction("notes", "Notes").withCount(notesOf(id)),
+    new ColumnAction("payments", "Payments").withCount(paymentsOf(id))
+})
+```
+
+Each count is a query per row of the page, so keep them for cheap ones — for everything you can do
+with a record, open a panel instead.
+
+### A row's action panel
+
+A row action whose method returns an [`ActionPanel`](/ux-patterns/action-panel/) opens it over the
+listing: everything you can do with that record, in columns by category (Modify, Create, View, Go
+to), each with its count of related records, populated ones first and a "hide empty" toggle. The
+method runs only when the user opens the panel, so its counts are computed for **that** row, never
+for every row of the search. Each action of the panel runs as a row action of the same row
+(`action-on-row-<actionId>`, the row as the method's parameter), so it may navigate, open a
+`Dialog` or a `Drawer`, or answer a `Message` — like any row action.
+
+```java
+public record OrderRow(String id, String customer, ColumnActionGroup actions) {}
+
+// in the listing
+public ActionPanel actionsFor(OrderRow row) {
+    return ActionPanel.builder()
+        .label("Order " + row.id())
+        .hideUnpopulatedToggle(true)
+        .categories(List.of(
+            new ActionPanelCategory("View", List.of(
+                ActionPanelItem.builder().label("Notes").actionId("notes")
+                    .count(notes.countFor(row.id())).build(),
+                ActionPanelItem.builder().label("Payments").actionId("payments")
+                    .count(payments.countFor(row.id())).build())),
+            new ActionPanelCategory("Go to", List.of(
+                new ActionPanelItem("Customer", "customer")))))
+        .build();
+}
+
+public Message notes(OrderRow row) { … }
+```
+
+The row offers it like any other row action: `new ColumnAction("actionsFor", "Actions…")`.
+
 ---
 
 ## What actions can return
@@ -247,6 +297,7 @@ The return value controls what happens in the browser. See [UI effects](/java-us
 | Return type | Effect |
 |---|---|
 | `Message` | Show a toast notification |
+| `ActionPanel` | Open it at once over the page (from a row action: bound to that row) |
 | `State(this)` | Refresh the form |
 | `URI` | Navigate to a URL |
 | `UICommand.navigateTo(...)` | Programmatic navigation |

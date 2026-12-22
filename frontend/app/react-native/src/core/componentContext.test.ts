@@ -166,6 +166,9 @@ test('floating components: a Notification toasts, a Dialog/ConfirmDialog/Drawer 
   assert.equal(floatingIntentOf('Replace', n('Notification'), true), 'toast');
   assert.equal(floatingIntentOf('Replace', n('ConfirmDialog'), true), 'overlay');
   assert.equal(floatingIntentOf('Add', n('Drawer'), false), 'overlay');
+  // an ActionPanel an action answered with (a row's "Actions…", overlay) opens over the view; a page's own does not
+  assert.equal(floatingIntentOf('Add', { type: 'ClientSide', metadata: { type: 'ActionPanel', overlay: true } }, true), 'overlay');
+  assert.equal(floatingIntentOf('Replace', n('ActionPanel'), true), null);
   // a screen that IS a dialog (nothing on screen yet), or any other component, renders in place
   assert.equal(floatingIntentOf('Replace', n('Dialog'), false), null);
   assert.equal(floatingIntentOf('Replace', n('Form'), true), null);

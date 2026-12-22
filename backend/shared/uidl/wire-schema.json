@@ -169,6 +169,9 @@
         "maxPerCategory" : {
           "type" : "integer"
         },
+        "overlay" : {
+          "type" : "boolean"
+        },
         "shortcut" : {
           "type" : "string"
         }

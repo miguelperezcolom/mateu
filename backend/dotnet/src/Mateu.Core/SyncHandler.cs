@@ -1422,6 +1422,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         Drawer or Dialog => UIIncrementDto.Of(fragments:
             [new UIFragmentDto(rq?.InitiatorComponentId ?? "",
                 ComponentMapper.Map((IComponent)result), null, null, "Add", null)]),
+        // An ActionPanel opens at once as an overlay too, bound to the clicked row when a row
+        // action asked for it (mirrors Java's UIFragmentAssembler + ActionPanelMapper).
+        ActionPanel ap => UIIncrementDto.Of(fragments:
+            [new UIFragmentDto(rq?.InitiatorComponentId ?? "",
+                ComponentMapper.MapOpenedActionPanel(ap, rq?.ActionId, rq?.Parameters), null, null, "Add", null)]),
         // A route string → navigate; a UICommand → pass through (dispatchEvent / closeModal),
         // retargeting the "ux_main" placeholder at the initiator (the frontend drops commands
         // whose target matches no component id).

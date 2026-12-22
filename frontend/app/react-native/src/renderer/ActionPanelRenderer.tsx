@@ -20,17 +20,22 @@ import { actionPanelView, panelLabel, type ActionPanelMeta, type PanelAction } f
  *
  * The wire `shortcut` (e.g. "ctrl+i") opens it from a hardware keyboard where the app hears one
  * (react-native-web — see core/keyShortcuts.ts).
+ *
+ * `overlay` (an action answered with it — a listing row's "Actions…"; drawn by the session's overlay
+ * layer, which passes `onClose` and already is a Modal): no trigger, open at once, and closing it
+ * closes that layer.
  */
-export function ActionPanelRenderer({ metadata, state }: { metadata: Record<string, unknown>; state: Record<string, unknown> }) {
+export function ActionPanelRenderer({ metadata, state, onClose }: { metadata: Record<string, unknown>; state: Record<string, unknown>; onClose?: () => void }) {
   const controller = useViewController();
   const meta = metadata as ActionPanelMeta;
-  const [open, setOpen] = React.useState(false);
+  const overlay = meta.overlay === true;
+  const [open, setOpen] = React.useState(overlay);
   const [expanded, setExpanded] = React.useState<Set<number>>(() => new Set());
   const [hideUnpopulated, setHideUnpopulated] = React.useState(false);
   const shortcut = typeof meta.shortcut === 'string' ? meta.shortcut : '';
   React.useEffect(
-    () => controller.session.keyShortcuts?.register({ shortcut, scope: 'screen', run: () => setOpen(true) }),
-    [controller, shortcut],
+    () => (overlay ? undefined : controller.session.keyShortcuts?.register({ shortcut, scope: 'screen', run: () => setOpen(true) })),
+    [controller, shortcut, overlay],
   );
 
   const label = interpolate(panelLabel(meta), { state });
@@ -39,6 +44,7 @@ export function ActionPanelRenderer({ metadata, state }: { metadata: Record<stri
   const close = () => {
     setOpen(false);
     setExpanded(new Set());
+    if (overlay) onClose?.();
   };
 
   const choose = (action: PanelAction) => {
@@ -49,11 +55,13 @@ export function ActionPanelRenderer({ metadata, state }: { metadata: Record<stri
 
   return (
     <View>
-      <TouchableOpacity {...buttonA11y({ expanded: open })} style={styles.trigger} onPress={() => setOpen(true)}>
-        <Text style={styles.triggerText}>{label}</Text>
-      </TouchableOpacity>
+      {!overlay && (
+        <TouchableOpacity {...buttonA11y({ expanded: open })} style={styles.trigger} onPress={() => setOpen(true)}>
+          <Text style={styles.triggerText}>{label}</Text>
+        </TouchableOpacity>
+      )}
       {open && (
-        <Modal {...modalA11y(label)} accessibilityViewIsModal animationType="fade" transparent onRequestClose={close}>
+        <ModalOrLayer embedded={overlay && !!onClose} label={label} onRequestClose={close}>
           <View style={styles.backdrop}>
             <View style={styles.sheet}>
               <View style={styles.header}>
@@ -115,9 +123,19 @@ export function ActionPanelRenderer({ metadata, state }: { metadata: Record<stri
               </ScrollView>
             </View>
           </View>
-        </Modal>
+        </ModalOrLayer>
       )}
     </View>
+  );
+}
+
+/** Its own Modal, or — inside the session's overlay host, already a Modal — a full-size layer. */
+function ModalOrLayer({ embedded, label, onRequestClose, children }: { embedded: boolean; label: string; onRequestClose: () => void; children: React.ReactNode }) {
+  if (embedded) return <View {...modalA11y(label)} accessibilityViewIsModal style={StyleSheet.absoluteFill}>{children}</View>;
+  return (
+    <Modal {...modalA11y(label)} accessibilityViewIsModal animationType="fade" transparent onRequestClose={onRequestClose}>
+      {children}
+    </Modal>
   );
 }
 

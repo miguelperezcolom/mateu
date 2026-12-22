@@ -61,6 +61,7 @@ export interface ActionPanelDto {
   hideUnpopulatedToggle?: boolean;
   label?: string;
   maxPerCategory?: number;
+  overlay?: boolean;
   shortcut?: string;
 }
 

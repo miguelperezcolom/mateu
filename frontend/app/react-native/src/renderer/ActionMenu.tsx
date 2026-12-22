@@ -71,7 +71,7 @@ export function ActionSheet({ visible, title, entries, onClose, onPick }: {
                   }}
                 >
                   <View style={styles.rowText}>
-                    <Text style={[styles.rowLabel, !entry.enabled && styles.rowLabelDisabled]} numberOfLines={2}>{entry.label}</Text>
+                    <Text style={[styles.rowLabel, !!entry.node?.populated && styles.rowLabelPopulated, !entry.enabled && styles.rowLabelDisabled]} numberOfLines={2}>{entry.label}</Text>
                     {!entry.enabled && !!entry.reason && <Text style={styles.reason} numberOfLines={3}>{entry.reason}</Text>}
                   </View>
                   {!!entry.children && <MIcon name="chevron-right" size={22} />}
@@ -183,5 +183,7 @@ const styles = themed(() => StyleSheet.create({
   rowText: { flex: 1 },
   rowLabel: { color: theme.ink, fontSize: 16 },
   rowLabelDisabled: { color: theme.disabled },
+  // a row action with records behind it ("Notes (3)"): emphasised, like the action panel's
+  rowLabelPopulated: { fontWeight: '700' },
   reason: { color: theme.muted, fontSize: 14, marginTop: 2 },
 }));

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { recordTiming } from '../core/timing';
 import { AccessibilityInfo, ActivityIndicator, Modal, Platform, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
+import { ActionPanelRenderer } from '../renderer/ActionPanelRenderer';
 import { Text } from '../ui/Text';
 import { declineLabelOf } from '../core/actionConfirmation';
 import { toastLifetime } from '../core/toastLifetime';
@@ -294,6 +295,19 @@ function OverlayLayer({ entry, top, fallbackSession, onController }: { entry: Ov
   const closeButton = <IconButton icon="close" accessibilityLabel={title ? `Close ${title}` : 'Close'} onPress={close} />;
   // a lower layer stays drawn (dimmed by the one above) but takes no touches
   const layer = StyleSheet.absoluteFill;
+
+  // an ActionPanel an action answered with (a listing row's "Actions…"): open at once; its actions
+  // (row-bound by the server) run on the view that opened it
+  if (type === 'ActionPanel') {
+    if (!opener) return null;
+    return (
+      <View style={layer} pointerEvents={top ? 'auto' : 'none'}>
+        <ViewControllerProvider value={opener}>
+          <ActionPanelRenderer metadata={meta} state={opener.rendered.state ?? {}} onClose={close} />
+        </ViewControllerProvider>
+      </View>
+    );
+  }
 
   if (type === 'ConfirmDialog') {
     // its buttons close it, then run their action on the opener (vaadin-confirm-dialog closes on

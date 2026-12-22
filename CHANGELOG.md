@@ -8,6 +8,23 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **A listing row opens an action panel, built for that row when it is opened.** A row action
+  (`ColumnAction`) whose method returns an `ActionPanel` opens it at once over the listing (no
+  trigger): everything you can do with the record in columns by category, each with its count of
+  related records, populated ones first and a "hide empty" toggle. The method runs only on click, so
+  the counts cost queries for that row alone, never for every row of the search. Each action of the
+  panel runs as a row action of the same row (`action-on-row-<actionId>` with the row). Keyboard: the
+  row's button opens it, the focus stays in the layer, Escape closes it and the focus goes back to the
+  row's button. Any other action may return an `ActionPanel` too (wire: `ActionPanel.overlay`, an
+  `Add` fragment). Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and
+  TypeScript (the ports, which have no per-row actions, open a panel any action returns); new
+  conformance case `action-panel-overlay`.
+- **Row actions show counts.** `ColumnAction` gains `count` and `populated` (`withCount(3)`): the row's
+  button or menu shows "Notes (3)" (capped at "25+") and emphasises populated entries, on every web
+  renderer and React Native.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

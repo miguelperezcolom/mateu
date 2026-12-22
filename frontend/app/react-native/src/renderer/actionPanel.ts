@@ -31,6 +31,8 @@ export interface ActionPanelMeta {
   categories?: ActionPanelCategoryMeta[] | null;
   maxPerCategory?: number | null;
   hideUnpopulatedToggle?: boolean;
+  /** An action answered with it (a listing row's "Actions…"): open at once, no trigger. */
+  overlay?: boolean;
 }
 
 export interface PanelAction {

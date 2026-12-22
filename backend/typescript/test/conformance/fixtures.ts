@@ -76,6 +76,7 @@ import {
   groupBy,
   aggregate,
   action,
+  ActionPanel,
   Drawer,
   Dialog,
   Text,
@@ -917,6 +918,24 @@ class DrawerPage {
   @action()
   openDetails(): unknown {
     return new Drawer({ headerTitle: "Details", subtitle: "Read only", content: new Text({ text: "Nothing to edit here" }), position: "end" });
+  }
+}
+
+@ui("/conformance/action-panel-overlay")
+@title("Order")
+class ActionPanelOverlayPage {
+  code = "O-1001";
+
+  @action()
+  actions(): unknown {
+    return new ActionPanel({
+      label: "Order O-1001",
+      hideUnpopulatedToggle: true,
+      categories: [
+        { title: "View", actions: [{ label: "Notes", actionId: "notes", count: 3 }, { label: "Payments", actionId: "payments" }] },
+        { title: "Go to", actions: [{ label: "Customer", actionId: "customer" }] },
+      ],
+    });
   }
 }
 
@@ -1797,6 +1816,7 @@ const cases: Record<string, Function> = {
   "crud-grouped": SalesCrud,
   "action-effects": ActionEffectsPage,
   drawer: DrawerPage,
+  "action-panel-overlay": ActionPanelOverlayPage,
   "dialog-placement": DialogPlacementPage,
   "action-extras": ActionExtrasPage,
   "rejected-save": RejectedSaveForm,

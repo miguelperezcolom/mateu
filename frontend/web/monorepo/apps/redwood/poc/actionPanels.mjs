@@ -65,7 +65,8 @@ export function installActionPanels(doc = typeof document !== 'undefined' ? docu
   doc.addEventListener('valueChanged', (e) => {
     const sw = e.target
     if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-ap-hide')) return
-    const dialog = sw.closest('oj-dialog')
+    // an overlay panel (in the modal) keeps the class on its own box: the modal outlives it
+    const dialog = sw.closest('.mateu-ap-overlay') || sw.closest('oj-dialog')
     if (dialog) dialog.classList.toggle('mateu-ap-hide-unpopulated', !!(e.detail && e.detail.value))
   }, true)
   doc.addEventListener('keydown', (e) => {

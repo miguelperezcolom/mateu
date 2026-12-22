@@ -53,7 +53,7 @@ export const withCellAtoms = (atoms, flags = CELL_ATOM_FLAGS) => {
 export const actionMenuItemsMarkup = (expr, level = 1) => {
   const option = (inner) => '<oj-option :value="[[ $current.data.value ]]" disabled="[[ !!$current.data.disabled ]]"'
     + ' :title="[[ $current.data.reason ]]" :aria-description="[[ $current.data.reason ]]"'
-    + ' :data-bulk-rule="[[ $current.data.bulkRule || null ]]">' + inner + '</oj-option>'
+    + ' :data-bulk-rule="[[ $current.data.bulkRule || null ]]" :class="[[ $current.data.itemClass || null ]]">' + inner + '</oj-option>'
   const label = '<oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>'
   return '<oj-bind-for-each data="[[ ' + expr + ' ]]"><template>'
     + '<oj-bind-if test="[[ $current.data.isSeparator ]]"><oj-option></oj-option></oj-bind-if>'

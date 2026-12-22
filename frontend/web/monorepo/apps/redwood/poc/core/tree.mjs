@@ -411,7 +411,10 @@ export function overlayOf(reg) {
 
 /** Is this overlay context a Dialog (the decision modal), not a Drawer? */
 export function isDialogOverlay(ctx) {
-  return !!(ctx && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'Dialog')
+  const md = ctx && ctx.tree && ctx.tree.metadata
+  // an ActionPanel an action answered with (a listing row's «Actions…», `overlay`) is painted by the
+  // modal too: its columns are the modal's content (the atom drops its own trigger and dialog)
+  return !!(md && (md.type === 'Dialog' || (md.type === 'ActionPanel' && md.overlay)))
 }
 
 /**
@@ -509,7 +512,9 @@ function overlayProjectionOf(reg, id) {
   // Cancel / Apply (A2) live there, not in the form
   const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
   const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
-  const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
+  // an overlay ActionPanel's actions are its columns (the content atom), never footer buttons
+  const panelOverlay = !!(ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'ActionPanel')
+  const actions = panelOverlay ? [] : actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
   // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
   // replaces the danger Notice the crud puts on top of the form, which then leaves the content
   const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })
