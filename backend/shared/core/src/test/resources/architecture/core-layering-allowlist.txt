@@ -108,6 +108,7 @@ domain -> application: io/mateu/core/domain/out/componentmapper/AppMenuBuilder.j
 domain -> application: io/mateu/core/domain/out/componentmapper/EmbeddedOrchestratorFieldBuilder.java
 domain -> application: io/mateu/core/domain/out/componentmapper/HomeRouteResolver.java
 domain -> application: io/mateu/core/domain/out/componentmapper/ReflectionObjectToComponentMapper.java
+domain -> application: io/mateu/core/domain/out/componentmapper/ScopeSeals.java
 domain -> application: io/mateu/core/domain/out/componentmapper/Subresources.java
 domain -> application: io/mateu/core/domain/out/fragmentmapper/ComponentToFragmentDtoMapper.java
 domain -> application: io/mateu/core/domain/out/fragmentmapper/UIFragmentAssembler.java
@@ -150,6 +151,7 @@ domain -> infra: io/mateu/core/domain/out/componentmapper/PageInference.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/PageListingBuilder.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/PageTypeResolver.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/ReflectionFormFieldMapper.java
+domain -> infra: io/mateu/core/domain/out/componentmapper/ScopeSeals.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/SectionFormRenderer.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/ComponentToFragmentDtoMapper.java
 domain -> infra: io/mateu/core/domain/out/fragmentmapper/UIFragmentAssembler.java

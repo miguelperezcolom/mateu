@@ -24,6 +24,11 @@ public final class RouteChains {
 
   private RouteChains() {}
 
+  /** The route registry of the running app, or null when there is none (a bare test). */
+  public static RouteRegistry registryOrNull() {
+    return registry();
+  }
+
   static RouteRegistry registry() {
     try {
       return MateuBeanProvider.getSingletonBean(RouteRegistry.class);

@@ -106,7 +106,7 @@
                                 "children" : [ {
                                   "metadata" : {
                                     "homeConsumedRoute" : "/_subresource/RtVcnDetail/internet",
-                                    "homeRoute" : "/_subresource/RtVcnDetail/internet?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1",
+                                    "homeRoute" : "/_subresource/RtVcnDetail/internet?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1&_seal=<seal>",
                                     "layout" : "SINGLE_SLOT",
                                     "rootRoute" : "_empty",
                                     "route" : "/_subresource/RtVcnDetail/internet",
@@ -120,9 +120,10 @@
                                 "initialData" : {
                                   "_embeddedMediator" : true,
                                   "_hideTitle" : true,
+                                  "_seal" : "<seal>",
                                   "vcnId" : "7"
                                 },
-                                "route" : "/_subresource/RtVcnDetail/internet?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1",
+                                "route" : "/_subresource/RtVcnDetail/internet?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1&_seal=<seal>",
                                 "style" : "width: 100%;",
                                 "type" : "ServerSide"
                               } ],
@@ -160,7 +161,7 @@
                                 "children" : [ {
                                   "metadata" : {
                                     "homeConsumedRoute" : "/_subresource/RtVcnDetail/nat",
-                                    "homeRoute" : "/_subresource/RtVcnDetail/nat?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1",
+                                    "homeRoute" : "/_subresource/RtVcnDetail/nat?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1&_seal=<seal>",
                                     "layout" : "SINGLE_SLOT",
                                     "rootRoute" : "_empty",
                                     "route" : "/_subresource/RtVcnDetail/nat",
@@ -174,9 +175,10 @@
                                 "initialData" : {
                                   "_embeddedMediator" : true,
                                   "_hideTitle" : true,
+                                  "_seal" : "<seal>",
                                   "vcnId" : "7"
                                 },
-                                "route" : "/_subresource/RtVcnDetail/nat?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1",
+                                "route" : "/_subresource/RtVcnDetail/nat?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_lazy=1&_seal=<seal>",
                                 "style" : "width: 100%;",
                                 "type" : "ServerSide"
                               } ],
@@ -221,7 +223,7 @@
                               "children" : [ {
                                 "metadata" : {
                                   "homeConsumedRoute" : "/_subresource/RtVcnDetail/subnets",
-                                  "homeRoute" : "/_subresource/RtVcnDetail/subnets?_embeddedMediator=1&_hideTitle=1&_scope=vcnId",
+                                  "homeRoute" : "/_subresource/RtVcnDetail/subnets?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_seal=<seal>",
                                   "layout" : "SINGLE_SLOT",
                                   "rootRoute" : "_empty",
                                   "route" : "/_subresource/RtVcnDetail/subnets",
@@ -235,9 +237,10 @@
                               "initialData" : {
                                 "_embeddedMediator" : true,
                                 "_hideTitle" : true,
+                                "_seal" : "<seal>",
                                 "vcnId" : "7"
                               },
-                              "route" : "/_subresource/RtVcnDetail/subnets?_embeddedMediator=1&_hideTitle=1&_scope=vcnId",
+                              "route" : "/_subresource/RtVcnDetail/subnets?_embeddedMediator=1&_hideTitle=1&_scope=vcnId&_seal=<seal>",
                               "style" : "width: 100%;",
                               "type" : "ServerSide"
                             },

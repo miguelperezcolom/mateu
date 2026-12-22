@@ -75,6 +75,7 @@ public class WireTypePolicy implements io.mateu.core.infra.dev.SpecsCache {
   /** Dev mode: a spec changed — the authored view models may be different ones now. */
   @Override
   public void invalidateSpecs() {
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.invalidate();
     registered = null;
     reachable = null;
     io.mateu.core.infra.versioning.AppBuild.invalidate();

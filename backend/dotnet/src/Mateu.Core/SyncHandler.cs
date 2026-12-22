@@ -413,6 +413,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         var caller = identity?.Invoke();
         StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders));
         FileUploads.SetCurrent(Uploads);
+        ScopeSeals.SetCurrent(Seals ?? Uploads ?? DefaultSeals);
         RequestLocale.Value = locale?.Invoke();
         MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
         MateuCatalogs.Set(_restSources.Catalog, _components.Catalog, _fieldTypes.Catalog);
@@ -659,7 +660,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (ReflectionMapper.ListingTypes(type) is { } listing)
         {
             var view = Activator.CreateInstance(type)!;
-            if (IslandFlags(rq).Embedded) HydrateScope(view, rq);
+            ApplyScope(view, rq, IslandFlags(rq).Embedded);
             if (ExportKind(view, rq.ActionId) is { } listingExport)
             {
                 rq = NarrowListingQuery(rq, listing.Row, listing.Filters);

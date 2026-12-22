@@ -1167,6 +1167,13 @@ fields on the value (they seed the island's state). `Inline()` drops the island'
 A view action returning `self` re-renders it in place — that is how an island switches between
 its own server-decided states.
 
+The page **seals** what it fixes for an embedded crud or listing (a `Subresource()`'s parent, the
+values it seeded): `_seal`, signed with the uploads secret (`add_mateu(uploads_secret=…)` /
+`MATEU_UPLOADS_SECRET`; set it when the app runs on several instances). A request of the island
+that names another parent, or carries no seal or a changed one, is refused (403) before the list is
+built; the list's own page (its menu route) takes no context from the request. Your store must
+still scope by that parent the records a request names (route ids, bulk selections, exports).
+
 ## `layoutDelta:` pages
 
 A `specs/ui/<route>.yaml` with `viewModel:` + `layoutDelta: {order, hidden, overrides}` re-applies

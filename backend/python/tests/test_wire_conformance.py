@@ -1825,6 +1825,30 @@ def _is_default(value) -> bool:
     return value is None or value == [] or value == {} or value is False or value == 0 or value == ""
 
 
+#: A page's seal of what it fixes for a list it embeds (``_seal``): signed with a per-run secret and
+#: an expiry, so its value is masked on every side — that it is there, and where, is pinned.
+SEAL = re.compile(r"_seal=[^&\"]+")
+SEAL_PLACEHOLDER = "<seal>"
+
+
+def with_seal(handler, view_cls, req: dict) -> dict:
+    """A request naming ``<seal>`` gets a real one: what the island's page would have sealed — the
+    ``_subresource/<Host>/<field>`` it names, with the state's values of the names its ``_scope`` lists."""
+    route = req.get("route", "") or ""
+    if SEAL_PLACEHOLDER not in route:
+        return req
+    from urllib.parse import parse_qs
+
+    from mateu_ui.core import scope_seals
+
+    path, _, query = route.partition("?")
+    parts = path.strip("/").split("/")
+    names = [n for n in (parse_qs(query).get("_scope") or [""])[0].split(",") if n]
+    state = req.get("componentState", {}) or {}
+    seal = scope_seals.issue(handler.mapper, view_cls, f"{parts[1]}.{parts[2]}", {n: state.get(n) for n in names})
+    return {**req, "route": route.replace(SEAL_PLACEHOLDER, seal)}
+
+
 def normalise(node, in_actions: bool = False):
     """Mirrors the Java normaliser: drop volatile and empty members, sort keys. An ACTION's id is
     not volatile: it is the name the client sends, so a missing or renamed action is a contract
@@ -1835,6 +1859,9 @@ def normalise(node, in_actions: bool = False):
         for key in sorted(node):
             if key in VOLATILE and not (key == "id" and in_actions):
                 continue
+            if key == "_seal" and isinstance(node[key], str):
+                out[key] = SEAL_PLACEHOLDER
+                continue
             value = normalise(node[key], key == "actions")
             if _is_default(value) and not (key in MEANINGFUL_ZERO and _is_zero(value)):
                 continue  # absent and default mean the same thing to a renderer
@@ -1844,6 +1871,8 @@ def normalise(node, in_actions: bool = False):
         return [normalise(v, in_actions) for v in node]
     if isinstance(node, str) and REFERENCE.search(node):
         return REFERENCE.sub("Reference: <ref>", node)
+    if isinstance(node, str) and "_seal=" in node:
+        return SEAL.sub("_seal=" + SEAL_PLACEHOLDER, node)
     return node
 
 
@@ -1970,7 +1999,7 @@ def actual(view_cls, case: str | None = None) -> dict:
     # the first load — identical in the three runners.
     request_file = CORPUS / case / "request.json" if case else None
     if request_file is not None and request_file.is_file():
-        req = json.loads(request_file.read_text())
+        req = with_seal(handler, view_cls, json.loads(request_file.read_text()))
         try:
             inc = handler.handle(RunActionRq(
                 route=req.get("route", ""), consumed_route=req.get("consumedRoute"),

@@ -166,6 +166,20 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /** The registered stores + the ticket secret. */
+// A seal's payload version, and the purpose its signature is computed for: a ticket never passes for
+// a seal, nor a seal for a ticket.
+const SEAL_VERSION = "s1";
+const SEAL_PURPOSE = "seal|";
+
+/** What a page fixed for a list it embeds: the list's type, where it embeds it, the values. */
+export interface Seal {
+  islandType: string;
+  origin: string;
+  scope: Json;
+  caller: string;
+  expires: number;
+}
+
 export class Uploads {
   readonly storages: FileStorage[];
   readonly defaultMaxBytes: number;
@@ -237,6 +251,37 @@ export class Uploads {
     if (claims.expires <= Math.trunc(now)) return undefined;
     if (!safeEqual(claims.caller, callerHash(identity))) return undefined;
     return claims;
+  }
+
+  /** The seal of what a page fixes for a list it embeds (`scopeSeals`): signed with the tickets'
+   *  secret, for its own purpose (a ticket never passes for a seal), bound to the list's type, where
+   *  the page embeds it, the caller and {@link TICKET_TTL_SECONDS}. */
+  issueSeal(islandType: string, origin: string, scope: Json, identity: CallerIdentity | null | undefined, now = Date.now() / 1000): string {
+    const expires = Math.trunc(now) + TICKET_TTL_SECONDS;
+    const sorted = Object.fromEntries(Object.keys(scope).sort().map((k) => [k, scope[k]]));
+    const payload = [SEAL_VERSION, encodeComponent(islandType), encodeComponent(origin), encodeComponent(JSON.stringify(sorted)), callerHash(identity), String(expires)].join("|");
+    const payloadB64 = b64(Buffer.from(payload, "utf8"));
+    return payloadB64 + "." + this.sign(SEAL_PURPOSE + payloadB64);
+  }
+
+  /** What a seal fixes when it is ours, intact, unexpired and the caller's; else undefined. */
+  openSeal(seal: unknown, identity: CallerIdentity | null | undefined, now = Date.now() / 1000): Seal | undefined {
+    if (typeof seal !== "string" || seal.split(".").length !== 2 || !/^[\x20-\x7e]+$/.test(seal)) return undefined;
+    const [payloadB64, signature] = seal.split(".") as [string, string];
+    if (!safeEqual(this.sign(SEAL_PURPOSE + payloadB64), signature)) return undefined;
+    const parts = Buffer.from(payloadB64, "base64url").toString("utf8").split("|");
+    if (parts.length !== 6 || parts[0] !== SEAL_VERSION || !/^\d+$/.test(parts[5]!)) return undefined;
+    let scope: unknown;
+    try {
+      scope = JSON.parse(decodeComponent(parts[3]!));
+    } catch {
+      return undefined;
+    }
+    if (!scope || typeof scope !== "object" || Array.isArray(scope)) return undefined;
+    const opened: Seal = { islandType: decodeComponent(parts[1]!), origin: decodeComponent(parts[2]!), scope: scope as Json, caller: parts[4]!, expires: Number(parts[5]) };
+    if (opened.expires <= Math.trunc(now)) return undefined;
+    if (!safeEqual(opened.caller, callerHash(identity))) return undefined;
+    return opened;
   }
 
   /** The attributes a `@fileUpload()` field carries: the declared ones, then uploadUrl/uploadTicket/uploadDirect. */

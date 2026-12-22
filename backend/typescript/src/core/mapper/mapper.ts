@@ -40,6 +40,7 @@ import {
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
+import * as scopeSeals from "../scopeSeals.js";
 import { iconsWire, listingDataType, toneRulesWire } from "../crud.js";
 import { normalizeRoute, typeName } from "../registry.js";
 import { editedInPlace, VALIDATIONS_ATTRIBUTE } from "../rowEditing.js";
@@ -499,6 +500,7 @@ export class Mapper {
       if (Object.keys(ctx).length) marked += `&${SCOPE_MARKER}=` + Object.keys(ctx).join(",");
       if (String(marker.load).toUpperCase() !== "EAGER") marked += `&${LAZY_MARKER}=1`;
     }
+
     const islandType = typeName(cls);
     const componentId = "_" + camelCase(f.name);
     const app = client(
@@ -522,6 +524,12 @@ export class Mapper {
     if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
     const value = (instance as Json)[f.name];
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
+    // what the page fixes (its context and the values it seeded), sealed: the island's requests are
+    // checked against it
+    const seal = scopeSeals.issue(this.uploads, cls, scopeSeals.originOf(instance.constructor, f.name), scopeSeals.scopeOfInitial(initial));
+    marked += `&${scopeSeals.SEAL_MARKER}=${seal}`;
+    initial[scopeSeals.SEAL_MARKER] = seal;
+    ((app as unknown as Json)["metadata"] as Json)["homeRoute"] = marked;
     const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: initial, actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {

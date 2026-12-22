@@ -9,6 +9,9 @@ import { Crud, Listing, readOnly, RouteEntrySupplier, subresource, title, typeNa
 
 type J = Record<string, any>;
 const SPEC = JSON.parse(readFileSync(new URL("../../../conformance/lists-in-tabs/journey.json", import.meta.url), "utf8")) as J;
+const FORGED = JSON.parse(readFileSync(new URL("../../../conformance/lists-in-tabs/forged-scope.json", import.meta.url), "utf8")) as J;
+/** Every call the lists make to their store. */
+const store: string[] = [];
 
 class Guest {
   id = "";
@@ -18,9 +21,10 @@ const guest = (id: string, name: string): Guest => Object.assign(new Guest(), { 
 
 const byBooking = new Map<string, Map<string, Guest>>();
 const saved: J[] = [];
-const rowsOf = (booking: string | null): Guest[] => [...byBooking].filter(([b]) => booking === null || b === booking).flatMap(([, rows]) => [...rows.values()]);
-const find = (id: string): Guest | undefined => rowsOf(null).find((g) => g.id === id);
+const rowsOf = (booking: string | null): Guest[] => (store.push("rows"), [...byBooking].filter(([b]) => booking === null || b === booking).flatMap(([, rows]) => [...rows.values()]));
+const find = (id: string): Guest | undefined => (store.push("find"), [...byBooking.values()].flatMap((rows) => [...rows.values()]).find((g) => g.id === id));
 const keep = (booking: string | null, g: Guest): string => {
+  store.push("save");
   g.id ||= `g${10 + saved.length}`;
   saved.push({ bookingId: booking, name: g.name });
   byBooking.set(String(booking), (byBooking.get(String(booking)) ?? new Map<string, Guest>()).set(g.id, g));
@@ -39,7 +43,9 @@ class OfBooking extends Crud(Guest) {
   save(g: Guest): void {
     keep(this.bookingId, g);
   }
-  delete(): void {}
+  delete(): void {
+    store.push("delete");
+  }
 }
 
 @ui("/conformance/lists-in-tabs/guests")
@@ -97,8 +103,12 @@ function all(tree: unknown, key: string, value: string): J[] {
 }
 
 /** What a browser does with a list in a tab: loads it, presses its buttons, follows its moves. */
+const HANDLER = createSyncHandler(new MateuRegistry([Guests, Notes, Calls, BookingPage, Routes]), {});
+
 class Tab {
-  private readonly handler = createSyncHandler(new MateuRegistry([Guests, Notes, Calls, BookingPage, Routes]), {});
+  private readonly handler = HANDLER;
+  /** Who sends the requests. */
+  identity: J | undefined = undefined;
   private readonly type: string;
   private base = "";
   private query = "";
@@ -135,6 +145,18 @@ class Tab {
     for (const kind of ["edit", "view"]) if (this.shown() === kind) await this.press("cancel-" + kind);
   }
 
+  /** The seal the page gave the list. */
+  get seal(): string | undefined {
+    return this.seed["_seal"];
+  }
+
+  /** The list's next requests carry `seal` (none when undefined), in the route and the state. */
+  forge(seal: string | undefined): void {
+    this.query = this.query.replace(/&_seal=[^&]*/, seal === undefined ? "" : `&_seal=${encodeURIComponent(seal)}`);
+    if (seal === undefined) delete this.state["_seal"];
+    else this.state["_seal"] = seal;
+  }
+
   shown(): string {
     const buttons = all(this.page, "type", "Button").map((b) => b["actionId"]);
     return ["new", "edit", "view"].find((kind) => buttons.includes("cancel-" + kind)) ?? "list";
@@ -162,12 +184,13 @@ class Tab {
 
   private async send(route: string, consumedRoute: string, serverSideType: string | null, actionId: string, row: string | null, state: J): Promise<J> {
     const rq = { route, consumedRoute, serverSideType, actionId, initiatorComponentId: "tab", componentState: structuredClone(state), parameters: row ? { id: row } : {} };
-    return JSON.parse(JSON.stringify(await withRequest({}, () => this.handler.handle(rq)))) as J;
+    return JSON.parse(JSON.stringify(await withRequest({ identity: this.identity }, () => this.handler.handle(rq)))) as J;
   }
 }
 
 beforeEach(() => {
   saved.length = 0;
+  store.length = 0;
   byBooking.clear();
   for (const row of SPEC["rows"]) byBooking.set(row.bookingId, (byBooking.get(row.bookingId) ?? new Map<string, Guest>()).set(row.id, guest(row.id, row.name)));
 });
@@ -199,5 +222,77 @@ describe("a list in a tab", () => {
     Object.assign(tab.state, { name: "Eve", bookingId: "8" });
     await tab.press("create");
     expect(saved).toEqual([{ bookingId: "7", name: "Eve" }]);
+  });
+});
+
+describe("a forged scope", () => {
+  const cases = (FORGED["lists"] as string[]).flatMap((list) => (FORGED["cases"] as J[]).map((c) => [list, c["name"], c] as const));
+  test.each(cases)("%s: %s", async (list, _name, c) => {
+    const tab = new Tab(TYPES[list]!);
+    await tab.open(FORGED["page"]);
+    const other = new Tab(list === "notes" ? Guests : Notes);
+    await other.open(FORGED["page"]);
+    if (c["after"]) await tab.press(c["after"]);
+    let seal = tab.seal;
+    if (c["seal"] === "tampered") {
+      const dot = seal!.indexOf(".");
+      seal = seal!.slice(0, dot + 1) + (seal![dot + 1] === "A" ? "B" : "A") + seal!.slice(dot + 2);
+    } else if (c["seal"] === "another list") seal = other.seal;
+    else if (c["seal"] === "stripped") seal = undefined;
+    tab.forge(seal);
+    Object.assign(tab.state, structuredClone(c["state"] ?? {}));
+    store.length = 0;
+    saved.length = 0;
+    if (c["refused"]) {
+      await expect(tab.press(c["action"], c["row"] ?? null)).rejects.toThrow(/Forbidden/);
+      expect(store).toEqual([]);
+      return;
+    }
+    await tab.press(c["action"], c["row"] ?? null);
+    if (c["rows"]) expect(tab.rows).toEqual(c["rows"]);
+    if (c["saved"]) expect(saved).toEqual([c["saved"]]);
+  });
+
+  test("a list on its own page takes no scope from the request", async () => {
+    const answer = JSON.parse(JSON.stringify(await withRequest({}, () => HANDLER.handle({
+      route: "/conformance/lists-in-tabs/guests", consumedRoute: "/conformance/lists-in-tabs/guests", serverSideType: typeName(Guests),
+      actionId: "search", componentState: { bookingId: "8" }, parameters: {},
+    })))) as J;
+    const names = (answer["fragments"] as J[]).flatMap((f) => f["data"]?.["crud"]?.["page"]?.["content"] ?? []).map((r: J) => r["name"]);
+    expect(names).toHaveLength(3);
+  });
+
+  test("a list with no route is reached only through its page", async () => {
+    await expect(withRequest({}, () => HANDLER.handle({
+      route: "/_subresource/BookingPage/notes", consumedRoute: "/_subresource/BookingPage/notes", serverSideType: typeName(Notes),
+      actionId: "search", componentState: { bookingId: "8" }, parameters: {},
+    }))).rejects.toThrow(/Forbidden/);
+    expect(store).toEqual([]);
+  });
+
+  test("a seal is the caller's own, expires, and is no upload ticket", async () => {
+    const { Uploads } = await import("../src/core/uploads.js");
+    const u = new Uploads([], { secret: "s" });
+    const ana = { name: "ana", roles: [] as string[] };
+    const seal = u.issueSeal("app.Notes", "BookingPage.notes", { bookingId: "7" }, ana, 1000);
+    expect(u.openSeal(seal, ana, 1001)?.scope).toEqual({ bookingId: "7" });
+    expect(u.openSeal(seal, { name: "luis", roles: [] }, 1001)).toBeUndefined();
+    expect(u.openSeal(seal, ana, 1000 + 8 * 3600)).toBeUndefined();
+    expect(new Uploads([], { secret: "other" }).openSeal(seal, ana, 1001)).toBeUndefined();
+    expect(u.verify(seal, ana, 1001)).toBeUndefined();
+    expect(u.openSeal(u.issue("", "file", 10, "", false, ana, 1000), ana, 1001)).toBeUndefined();
+    for (const garbage of ["", "x", "a.b.c", "Zm9v.YmFy", 7]) expect(u.openSeal(garbage, ana)).toBeUndefined();
+  });
+
+  test("a seal follows the caller of the page", async () => {
+    const tab = new Tab(Notes);
+    tab.identity = { name: "ana", roles: [] };
+    await tab.open(FORGED["page"]);
+    await tab.press("search");
+    expect(tab.rows).toEqual(["Ana", "Luis"]);
+    store.length = 0;
+    tab.identity = { name: "luis", roles: [] };
+    await expect(tab.press("search")).rejects.toThrow(/Forbidden/);
+    expect(store).toEqual([]);
   });
 });

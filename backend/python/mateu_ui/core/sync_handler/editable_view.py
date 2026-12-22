@@ -69,9 +69,15 @@ class EditableViewHandlerMixin(MixinBase):
         ).lower() == "true"
 
     def _orchestrator(self, cls, rq: RunActionRq):
+        from .. import scope_seals
+
         instance = cls()
         instance.http_request = rq
         self.bind_state(instance, rq.component_state or {})
+        # what the page it is embedded in fixes: from the page's seal, never from the request
+        fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
+        if fixed is not None:
+            scope_seals.apply(instance, fixed)
         return instance
 
     # ── EditableView ───────────────────────────────────────────────────────────

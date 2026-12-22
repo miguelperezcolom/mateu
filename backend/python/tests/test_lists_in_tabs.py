@@ -21,8 +21,14 @@ SPEC = json.loads(
     (Path(__file__).resolve().parents[3] / "conformance/lists-in-tabs/journey.json").read_text(encoding="utf-8")
 )
 
+FORGED = json.loads(
+    (Path(__file__).resolve().parents[3] / "conformance/lists-in-tabs/forged-scope.json").read_text(encoding="utf-8")
+)
+
 BY_BOOKING: dict[str, dict[str, "Guest"]] = {}
 SAVED: list[dict[str, str]] = []
+#: every call the lists make to their store
+STORE: list[str] = []
 
 
 class Guest:
@@ -34,14 +40,17 @@ class Guest:
 
 
 def _rows(booking):
+    STORE.append("rows")
     return [g for b, rows in BY_BOOKING.items() if booking in (None, b) for g in rows.values()]
 
 
 def _find(id):
+    STORE.append("find")
     return next((g for g in _rows(None) if g.id == id), None)
 
 
 def _save(booking, guest):
+    STORE.append("save")
     guest.id = guest.id or f"g{10 + len(SAVED)}"
     SAVED.append({"bookingId": booking, "name": guest.name})
     BY_BOOKING.setdefault(booking, {})[guest.id] = guest
@@ -63,7 +72,7 @@ class OfBooking(Crud[Guest]):
         _save(self.booking_id, entity)
 
     def delete(self, id):
-        pass
+        STORE.append("delete")
 
 
 @ui("/conformance/lists-in-tabs/guests")
@@ -196,6 +205,7 @@ class Tab:
 @pytest.fixture(autouse=True)
 def rows():
     SAVED.clear()
+    STORE.clear()
     BY_BOOKING.clear()
     for row in SPEC["rows"]:
         BY_BOOKING.setdefault(row["bookingId"], {})[row["id"]] = Guest(row["id"], row["name"])
@@ -231,3 +241,53 @@ def test_what_the_page_fixes_wins_over_a_form_that_names_it():
     tab.state.update({"name": "Eve", "bookingId": "8"})
     tab.press("create")
     assert SAVED == [{"bookingId": "7", "name": "Eve"}]
+
+
+def _with_seal(text: str, seal: str | None) -> str:
+    import re
+
+    return re.sub(r"&_seal=[^&]*", "" if seal is None else f"&_seal={seal}", text)
+
+
+def _forge(tab: Tab, how: str | None, other: Tab) -> None:
+    """The seal the forged requests carry, in the route and the state, as ``how`` says."""
+    seal = tab.seed["_seal"]
+    if how == "tampered":
+        body, _, signature = seal.partition(".")
+        seal = body + "." + ("A" if signature[0] != "A" else "B") + signature[1:]
+    elif how == "another list":
+        seal = other.seed["_seal"]
+    elif how == "stripped":
+        seal = None
+    tab.query = _with_seal(tab.query, seal)
+    if seal is None:
+        tab.state.pop("_seal", None)
+    else:
+        tab.state["_seal"] = seal
+
+
+@pytest.mark.parametrize("crud", [Guests, Notes, Calls], ids=["guests", "notes", "calls"])
+@pytest.mark.parametrize("case", FORGED["cases"], ids=[c["name"] for c in FORGED["cases"]])
+def test_a_forged_scope_is_refused_or_ignored(crud, case):
+    from mateu_ui.core.action_guard import MateuForbiddenException
+
+    tab = Tab(crud)
+    tab.open(FORGED["page"])
+    other = Tab(Notes if crud is not Notes else Guests)
+    other.open(FORGED["page"])
+    if "after" in case:
+        tab.press(case["after"])
+    _forge(tab, case.get("seal"), other)
+    tab.state.update(copy.deepcopy(case.get("state", {})))
+    STORE.clear()
+    SAVED.clear()
+    if case.get("refused"):
+        with pytest.raises(MateuForbiddenException):
+            tab.press(case["action"], case.get("row"))
+        assert STORE == [], "the store was called for a refused request"
+        return
+    tab.press(case["action"], case.get("row"))
+    if "rows" in case:
+        assert tab.rows == case["rows"]
+    if "saved" in case:
+        assert SAVED == [case["saved"]]

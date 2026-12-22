@@ -80,7 +80,7 @@ class CrudHandlerMixin(MixinBase):
     def handle_crud(self, crud_type, element, base_route, rq: RunActionRq) -> UIIncrement:
         if island_lists.is_embedded(rq):
             answer = island_lists.handle(
-                crud_type, base_route, rq, lambda r: self._handle_crud(crud_type, element, base_route, r),
+                self.mapper, crud_type, base_route, rq, lambda r: self._handle_crud(crud_type, element, base_route, r),
                 (element,),
             )
         else:
@@ -102,16 +102,23 @@ class CrudHandlerMixin(MixinBase):
         # Java's mountOf applies them to the known type's state on every request
         from .. import routed_tabs
 
-        for name, value in routed_tabs.scope_values_for(crud_type).items():
+        chain = routed_tabs.scope_values_for(crud_type)
+        for name, value in chain.items():
             setattr(crud, name, value)
-        # the request state hydrates the crud's own fields (a sub-resource's parent context —
-        # its vcnId), as Java hydrates the orchestrator from the component state
-        from .. import subresources
+        from .. import scope_seals, subresources
 
-        for wire, name in subresources.own_fields(crud_type).items():
-            value = (rq.component_state or {}).get(wire)
-            if value is not None and getattr(crud, name, None) is None:
-                setattr(crud, name, value)
+        # what a page fixes for a crud it embeds (a sub-resource's parent context — its vcnId)
+        # comes from the page's seal, never from the request (refused before the store is called)
+        fixed = scope_seals.fixed_scope(self.mapper, crud_type, rq)
+        if fixed is not None:
+            scope_seals.apply(crud, fixed, keep=chain)
+        else:
+            # no field of it is any page's context: the request state seeds its own fields, as Java
+            # hydrates the orchestrator from the component state
+            for wire, name in subresources.own_fields(crud_type).items():
+                value = (rq.component_state or {}).get(wire)
+                if value is not None and getattr(crud, name, None) is None:
+                    setattr(crud, name, value)
         mode, id_ = self.parse_crud_route(base_route, rq.route)
         aid = rq.action_id
         # A drawer's Save names no record in its route (it is sent with the listing's): the record

@@ -32,13 +32,46 @@ internal sealed partial class SyncHandler
             .Concat(OwnBaseProperties(type))
             .Where(p => p.CanWrite && p.GetIndexParameters().Length == 0);
 
-    /// <summary>The orchestrator's own properties still empty, given what the page fixes (its
-    /// booking): whose rows it lists.</summary>
-    private static void HydrateScope(object orchestrator, RunActionRqDto rq)
+    /// <summary>A sealer of its own when the host gives none (tests, a bare handler): the
+    /// MATEU_UPLOADS_SECRET, else one per process, and the caller of the request.</summary>
+    private FileUploads DefaultSeals => _defaultSeals ??= new FileUploads([], null,
+        () => FileUploads.CallerHash(identity?.Invoke()?.Name ?? Principal?.Invoke(), identity?.Invoke()));
+
+    private FileUploads? _defaultSeals;
+
+    /// <summary>What the page it is embedded in fixes of an orchestrator (its booking: whose rows it
+    /// lists): the page's seal (<see cref="ScopeSeals"/>; a request it does not cover is refused before
+    /// the orchestrator is used). One none of whose properties is any page's context is seeded from
+    /// the request state when <paramref name="hydrate"/>, as before.</summary>
+    private static void ApplyScope(object orchestrator, RunActionRqDto rq, bool hydrate)
     {
-        foreach (var p in OwnProperties(orchestrator.GetType()))
+        var type = orchestrator.GetType();
+        if (ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded) is { } fixedScope)
+        {
+            SetScope(orchestrator, fixedScope, clear: false);
+            return;
+        }
+        if (!hydrate) return;
+        foreach (var p in OwnProperties(type))
             if (p.GetValue(orchestrator) is null && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw)
                 SetSimple(p, orchestrator, raw);
+    }
+
+    /// <summary>The context properties set to what the seal fixed; an unsealed one is cleared when
+    /// <paramref name="clear"/> (the request bound it), else left as the route set it.</summary>
+    private static void SetScope(object orchestrator, Dictionary<string, object?> fixedScope, bool clear)
+    {
+        foreach (var p in OwnProperties(orchestrator.GetType()))
+        {
+            if (!fixedScope.TryGetValue(Naming.CamelCase(p.Name), out var value)) continue;
+            if (value is null or JsonElement { ValueKind: JsonValueKind.Null })
+            {
+                if (clear && p.CanWrite && (!p.PropertyType.IsValueType || Nullable.GetUnderlyingType(p.PropertyType) is not null))
+                    p.SetValue(orchestrator, null);
+                continue;
+            }
+            SetSimple(p, orchestrator, value);
+        }
     }
 
     /// <summary>The own properties the host gave a value: carried by the page, else (the island's
@@ -46,6 +79,8 @@ internal sealed partial class SyncHandler
     /// the same name.</summary>
     private static Dictionary<string, object?> ScopeOf(Type type, RunActionRqDto rq)
     {
+        if (ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded) is { } fixedScope)
+            return ScopeSeals.Sealed(fixedScope);
         switch (GetState(rq.ComponentState, PageScopeKey))
         {
             case JsonElement { ValueKind: JsonValueKind.Object } carried:
@@ -69,6 +104,7 @@ internal sealed partial class SyncHandler
         if (!IslandFlags(rq).Embedded) return inner(rq);
         var root = baseRoute.TrimEnd('/');
         var scope = ScopeOf(type, rq);
+        var seal = ScopeSeals.TokenOf(rq);
         var hidesTitle = RoutedTabs.HidesListingTitle()
                          || IsTrue(GetState(rq.ComponentState, ReflectionMapper.HideTitleMarker));
         var state = new Dictionary<string, object?>(rq.ComponentState);
@@ -81,7 +117,8 @@ internal sealed partial class SyncHandler
         // the island's markers, whichever way the client named it: its own route, or its host's
         var markers = "?" + ReflectionMapper.EmbeddedMarker + "=1"
                       + (hidesTitle ? "&" + ReflectionMapper.HideTitleMarker + "=1" : "")
-                      + (scope.Count > 0 ? "&" + ReflectionMapper.ScopeMarker + "=" + string.Join(",", scope.Keys) : "");
+                      + (scope.Count > 0 ? "&" + ReflectionMapper.ScopeMarker + "=" + string.Join(",", scope.Keys) : "")
+                      + (seal is not null ? "&" + ScopeSeals.SealMarker + "=" + Uri.EscapeDataString(seal) : "");
         // the mapping reads the listing's title and its fixed filters from the request's route
         using var routed = RoutedTabs.RequestRoute?.Contains(ReflectionMapper.EmbeddedMarker, StringComparison.Ordinal) == true
             ? null
@@ -112,6 +149,7 @@ internal sealed partial class SyncHandler
         var carried = new Dictionary<string, object?> { [ReflectionMapper.EmbeddedMarker] = true };
         if (hidesTitle) carried[ReflectionMapper.HideTitleMarker] = true;
         if (scope.Count > 0) carried[PageScopeKey] = scope;
+        if (seal is not null) carried[ScopeSeals.SealMarker] = seal;
         // back on the list: the client keeps one state for the tab, and the record's values left in
         // it would be read as the list's filters
         if (cameFrom.Length > 0 && where.Length == 0)

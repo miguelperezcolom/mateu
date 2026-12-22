@@ -38,7 +38,7 @@ internal sealed partial class SyncHandler
         ActionGuard.EnsureViewVisible(profile.ListingType);
         var listing = Activator.CreateInstance(profile.ListingType)!;
         // what the page it is embedded in fixes (its booking): whose rows it lists
-        if (IslandFlags(rq).Embedded) HydrateScope(listing, rq);
+        ApplyScope(listing, rq, IslandFlags(rq).Embedded);
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
 
         // Reference fields on the detail/edit/create forms keep working like on cruds.

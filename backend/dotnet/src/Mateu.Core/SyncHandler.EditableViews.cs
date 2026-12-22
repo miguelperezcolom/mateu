@@ -37,6 +37,9 @@ internal sealed partial class SyncHandler
         ActionGuard.EnsureViewVisible(type);
         var instance = Activator.CreateInstance(type)!;
         BindState(instance, rq.ComponentState);
+        // what the page it is embedded in fixes: from the page's seal, never from the request
+        if (ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded) is { } fixedScope)
+            SetScope(instance, fixedScope, clear: true);
         return instance is IEditableView editable
             ? HandleEditableView(type, editable, baseRoute, rq)
             : HandleMasterDetail(type, (IMasterDetailView)instance, baseRoute, rq);

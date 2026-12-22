@@ -37,6 +37,9 @@ internal static class RoutedTabs
         public void Dispose() => Current.Value = previous;
     }
 
+    /// <summary>The route table and the type registry of the request being handled.</summary>
+    internal static (RouteRegistry? Routes, MateuRegistry? Registry) Tables => (Current.Value?.Routes, Current.Value?.Registry);
+
     /// <summary>The request route of the request being handled.</summary>
     public static string? RequestRoute => Current.Value?.Route;
 

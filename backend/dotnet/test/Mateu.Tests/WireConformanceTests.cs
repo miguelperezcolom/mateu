@@ -48,6 +48,12 @@ public class WireConformanceTests
                 foreach (var name in obj.Select(p => p.Key).OrderBy(n => n, StringComparer.Ordinal))
                 {
                     if (Volatile_.Contains(name) && !(name == "id" && inActions)) continue;
+                    // a page's seal (ScopeSeals): a per-run secret and an expiry, so its value is masked
+                    if (name == "_seal" && obj[name] is JsonValue { } sealValue && sealValue.GetValueKind() == JsonValueKind.String)
+                    {
+                        result[name] = SealPlaceholder;
+                        continue;
+                    }
                     var value = Normalise(obj[name]?.DeepClone(), name == "actions");
                     if (IsDefault(value) && !(MeaningfulZero.Contains(name) && IsZero(value))) continue;
                     result[name] = value;
@@ -68,6 +74,8 @@ public class WireConformanceTests
             case JsonValue v when v.GetValueKind() == JsonValueKind.String
                                   && Reference.IsMatch(v.GetValue<string>()):
                 return JsonValue.Create(Reference.Replace(v.GetValue<string>(), "Reference: <ref>"));
+            case JsonValue v when v.GetValueKind() == JsonValueKind.String && v.GetValue<string>().Contains("_seal="):
+                return JsonValue.Create(Seal.Replace(v.GetValue<string>(), "_seal=" + SealPlaceholder));
             default:
                 return node;
         }
@@ -83,6 +91,23 @@ public class WireConformanceTests
 
     private static readonly System.Text.RegularExpressions.Regex Reference =
         new("Reference: [A-Za-z0-9-]+");
+
+    private const string SealPlaceholder = "<seal>";
+
+    private static readonly System.Text.RegularExpressions.Regex Seal = new("_seal=[^&\"]+");
+
+    /// <summary>A request naming <c>&lt;seal&gt;</c> gets a real one: what the island's page would have
+    /// sealed — the <c>_subresource/&lt;Host&gt;/&lt;field&gt;</c> it names, with the state's values of
+    /// the names its <c>_scope</c> lists.</summary>
+    private static string WithSeal(string route, Type view, IReadOnlyDictionary<string, object?> state)
+    {
+        if (!route.Contains(SealPlaceholder)) return route;
+        var path = route.Split('?')[0].Trim('/').Split('/');
+        var query = route.Split('?', 2)[1].Split('&').Select(p => p.Split('=', 2)).ToDictionary(p => p[0], p => p.Length > 1 ? p[1] : "");
+        var scope = (query.GetValueOrDefault("_scope") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .ToDictionary(n => n, n => state.GetValueOrDefault(n));
+        return route.Replace(SealPlaceholder, Uri.EscapeDataString(ScopeSeals.Issue(view, path[1] + "." + path[2], scope)));
+    }
 
     private static bool IsZero(JsonNode? value) =>
         value is JsonValue v && (v.GetValueKind() is JsonValueKind.False or JsonValueKind.Number);
@@ -127,13 +152,16 @@ public class WireConformanceTests
         if (requestFile is not null && File.Exists(requestFile))
         {
             var req = JsonNode.Parse(File.ReadAllText(requestFile))!.AsObject();
+            var requestState = req["componentState"] is JsonObject sent
+                ? JsonSerializer.Deserialize<Dictionary<string, object?>>(sent.ToJsonString())!
+                : new Dictionary<string, object?>();
             rq = new RunActionRqDto
             {
                 // a request.json naming "serverSideType": null is a FRESH load (no type yet)
                 ServerSideType = yaml ? null
                     : req.ContainsKey("serverSideType") ? req["serverSideType"]?.GetValue<string>()
                     : view.FullName,
-                Route = req["route"]?.GetValue<string>() ?? "",
+                Route = WithSeal(req["route"]?.GetValue<string>() ?? "", view, requestState),
                 ConsumedRoute = req["consumedRoute"]?.GetValue<string>(),
                 ActionId = req["actionId"]?.GetValue<string>() ?? "",
                 ComponentState = req["componentState"] is JsonObject state

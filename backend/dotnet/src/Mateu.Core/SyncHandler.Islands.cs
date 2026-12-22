@@ -25,6 +25,9 @@ internal sealed partial class SyncHandler
             if (key is ReflectionMapper.EmbeddedMarker or ReflectionMapper.InlineMarker or ReflectionMapper.LevelMarker
                 && !state.ContainsKey(key))
                 state[key] = true;
+            // the seal of what the island's page fixes (ScopeSeals): the route's is the one checked
+            else if (key == ScopeSeals.SealMarker && pair.Length > key.Length + 1)
+                state[key] = Uri.UnescapeDataString(pair[(key.Length + 1)..]);
             // the key an island taking part in its host's save posts under (HostSaveIslands)
             else if (key == ReflectionMapper.HostSaveMarker && !state.ContainsKey(key) && pair.Length > key.Length + 1)
                 state[key] = Uri.UnescapeDataString(pair[(key.Length + 1)..]);

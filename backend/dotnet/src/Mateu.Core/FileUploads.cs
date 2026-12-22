@@ -147,6 +147,59 @@ internal sealed class FileUploads
             StoredFile.Decode(parts[4]), parts[5] == "1", parts[6], expires);
     }
 
+    /// <summary>What a page fixed for a list it embeds (<see cref="ScopeSeals"/>).</summary>
+    public sealed record Seal(string IslandType, string Origin, IReadOnlyDictionary<string, object?> Scope,
+        string CallerHash, long ExpiresEpochSeconds);
+
+    // A seal is signed for its own purpose: a ticket never passes for a seal, nor a seal for a ticket.
+    private const string SealVersion = "s1";
+    private const string SealPurpose = "seal|";
+
+    /// <summary>The seal of what a page fixes for a list it embeds: signed with the tickets' secret,
+    /// bound to the list's type, where the page embeds it, the caller and <see cref="TicketLifetime"/>.</summary>
+    public string IssueSeal(string islandType, string origin, IReadOnlyDictionary<string, object?> scope,
+        string callerHash, DateTimeOffset? now = null)
+    {
+        var expires = (now ?? DateTimeOffset.UtcNow).Add(TicketLifetime).ToUnixTimeSeconds();
+        var values = System.Text.Json.JsonSerializer.Serialize(
+            new SortedDictionary<string, object?>(scope.ToDictionary(e => e.Key, e => e.Value), StringComparer.Ordinal));
+        var payload = string.Join("|", SealVersion, StoredFile.Encode(islandType), StoredFile.Encode(origin),
+            StoredFile.Encode(values), callerHash, expires.ToString(CultureInfo.InvariantCulture));
+        var encoded = Base64Url(Encoding.UTF8.GetBytes(payload));
+        return encoded + "." + Base64Url(Sign(SealPurpose + encoded));
+    }
+
+    /// <summary>What <paramref name="seal"/> fixes, or null when it is missing, malformed, not signed
+    /// by this backend, expired or another caller's.</summary>
+    public Seal? OpenSeal(string? seal, string callerHash, DateTimeOffset? now = null)
+    {
+        if (string.IsNullOrEmpty(seal)) return null;
+        var dot = seal.IndexOf('.');
+        if (dot <= 0 || dot != seal.LastIndexOf('.')) return null;
+        var encoded = seal[..dot];
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(seal[(dot + 1)..]), Encoding.UTF8.GetBytes(Base64Url(Sign(SealPurpose + encoded))))) return null;
+        var raw = FromBase64Url(encoded);
+        if (raw is null) return null;
+        string[] parts;
+        try { parts = Encoding.UTF8.GetString(raw).Split('|'); }
+        catch (ArgumentException) { return null; }
+        if (parts.Length != 6 || parts[0] != SealVersion) return null;
+        if (!long.TryParse(parts[5], NumberStyles.None, CultureInfo.InvariantCulture, out var expires)) return null;
+        if (expires <= (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds()) return null;
+        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(parts[4]), Encoding.UTF8.GetBytes(callerHash)))
+            return null;
+        Dictionary<string, object?> scope;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(StoredFile.Decode(parts[3]));
+            if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+            scope = doc.RootElement.EnumerateObject().ToDictionary(e => e.Name, e => (object?)e.Value.Clone());
+        }
+        catch (System.Text.Json.JsonException) { return null; }
+        return new Seal(StoredFile.Decode(parts[1]), StoredFile.Decode(parts[2]), scope, parts[4], expires);
+    }
+
     private byte[] Sign(string encodedPayload) => HMACSHA256.HashData(_secret, Encoding.ASCII.GetBytes(encodedPayload));
 
     /// <summary>Hex SHA-256 of <c>name \u0001 roles \u0001 groups \u0001 scopes \u0001 permissions</c>

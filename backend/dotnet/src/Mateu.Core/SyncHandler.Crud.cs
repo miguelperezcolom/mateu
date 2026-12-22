@@ -78,7 +78,7 @@ internal sealed partial class SyncHandler
         // the request state hydrates its own properties (a sub-resource's parent context) — Java's
         // mountOf + the orchestrator hydrated from the component state
         foreach (var (p, v) in RoutedTabs.ScopeValuesFor(crudType)) SetSimple(p, crud, v);
-        HydrateScope(crud, rq);
+        ApplyScope(crud, rq, hydrate: true);
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
         // A drawer's Save names no record in its route (it is sent with the listing's): the record
         // is the one the drawer's form state names. Read off the route alone, a save of an EXISTING

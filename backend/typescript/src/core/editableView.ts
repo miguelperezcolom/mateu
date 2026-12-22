@@ -15,12 +15,16 @@ import { clientValidations, describeViolations, formViolations, VALIDATION_TITLE
 import { trimSlashes } from "./paths.js";
 import { fieldAt, ISLANDS, isHostSaveRequest, participatesInHostSave } from "./recordEditing.js";
 import { fieldClass } from "./subresources.js";
+import * as scopeSeals from "./scopeSeals.js";
 import { isEditableView } from "../uidl/editableViews.js";
 
 export async function handleEditableView(handler: SyncHandler, cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
   handler.ensureClassAccess(cls);
   const view = new (cls as new () => EditableView)();
   handler.bindState(view, rq.componentState ?? {});
+  // what the page it is embedded in fixes: from the page's seal, never from the request
+  const fixed = scopeSeals.fixedScope(handler.mapper.uploads, cls, rq);
+  if (fixed) scopeSeals.apply(view, fixed);
   const aid = rq.actionId ?? "";
   const sub = trimSlashes(normalizeRoute(rq.route).slice(normalizeRoute(baseRoute).length));
   const editable = () => {

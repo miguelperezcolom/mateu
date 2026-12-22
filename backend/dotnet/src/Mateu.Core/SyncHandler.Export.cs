@@ -27,6 +27,10 @@ internal sealed partial class SyncHandler
     /// the data-URI fallback). AddMateu builds it from the IFileStorage services. EXPERIMENTAL.</summary>
     public FileUploads? Uploads { get; init; }
 
+    /// <summary>What seals the scope of the lists a page embeds (<see cref="ScopeSeals"/>): the
+    /// uploads' secret and caller; without it, one of its own (MATEU_UPLOADS_SECRET, else per process).</summary>
+    public FileUploads? Seals { get; init; }
+
     /// <summary>Multilingual fields: the app's translator and languages (null = none of either:
     /// no translation, English). AddMateu builds it. EXPERIMENTAL.</summary>
     public MultilingualSupport? Multilingual { get; init; }

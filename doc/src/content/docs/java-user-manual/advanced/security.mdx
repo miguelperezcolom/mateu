@@ -339,6 +339,39 @@ write is not advertised either. The ids of a bulk delete reach your store as its
 (a `long` id arrives as a `Long`, not as the `Integer` JSON produced). The .NET and Python backends
 apply the same gate (`[ReadOnly]` / `@read_only`, the `CanX` switches, `Display`).
 
+**What a page fixes for a list it embeds is sealed.** A `@Subresource` list gets its parent as
+context (`bookingId = 7`), and any embedded crud or listing starts from the values its page seeds
+into it. The list is an island: the browser sends each of its requests on its own, and used to send
+that context back with them, so a request could name another parent. Now the page **seals** the
+context when it draws the island: `_seal`, in the island's route and its initial state, an HMAC
+signed with the upload tickets' secret (`mateu.uploads.secret` / `MATEU_UPLOADS_SECRET`; a
+deployment of several instances must set it) over the list's type, where the page embeds it, the
+values, the caller and an expiry of eight hours. Every request of the island is checked before the
+list is used:
+
+- with a valid seal, the list's context fields take the sealed values, whatever the request says;
+- a missing, changed, expired or foreign seal (another list's, another page's, another user's) is
+  refused with HTTP 403, and your store is never called;
+- the same list reached on a page of its own (its menu route) takes **no** context from the
+  request; a list with no route of its own is reachable only through its page's seal.
+
+Which fields are context is read from your declarations: the list's own fields that a
+`@Subresource` of it fills (named like a field of the host, like a path parameter of the route
+table, or bound by `context`). The four backends seal and check the same way.
+
+What the seal does not do, and your store still must:
+
+- **check the records a request names.** The seal fixes *whose* list it is, not *which* row: an id
+  in the route (`/{id}`, `/{id}/edit`), the ids of a bulk delete or action and the rows of an export
+  come from the browser. Load, save and delete them scoped by the sealed parent
+  (`findById(bookingId, id)`, not `findById(id)`), and refuse an id that is not the parent's;
+- **authorize the parent itself.** The seal only says the page drew this parent for this user; that
+  the user may see the parent is decided where the page loaded it, as for any route;
+- **treat the URL as input.** A crud under `customers/:customerId/orders` takes `customerId` from
+  the address, which the user can type: check it like any URL;
+- **validate form fields and lookups.** What the user edits, and the value a dependent lookup
+  filters by, are the user's input, not the page's.
+
 **A `nested-form-action-<field>-<method>`** must name a field of the view: a prefix naming no
 field is refused (it used to fall back to the view's own method), and a validated nested button is
 re-checked against the whole page like any other `validationRequired` action.

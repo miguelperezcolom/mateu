@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys, step_up, subresources
+from .. import action_guard, idempotency_keys, scope_seals, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -143,7 +143,7 @@ class ListingHandlerMixin(MixinBase):
     def handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
         if island_lists.is_embedded(rq):
             return island_lists.handle(
-                cls, base_route, rq, lambda r: self._handle_listing(cls, base_route, r),
+                self.mapper, cls, base_route, rq, lambda r: self._handle_listing(cls, base_route, r),
                 (*(listing_types(cls) or ()), capability_class(cls, Editable), capability_class(cls, Creatable)),
             )
         return self._handle_listing(cls, base_route, rq)
@@ -151,8 +151,12 @@ class ListingHandlerMixin(MixinBase):
     def _handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
         action_guard.ensure_class_access(self.mapper, cls)
         view = cls()
-        if island_lists.is_embedded(rq):
-            # what the page it is embedded in fixes (its booking): whose rows it lists
+        # what the page it is embedded in fixes (its booking): whose rows it lists — from the page's
+        # seal, never from the request (refused before the listing is searched)
+        fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
+        if fixed is not None:
+            scope_seals.apply(view, fixed)
+        elif island_lists.is_embedded(rq):
             for wire, name in subresources.own_fields(cls).items():
                 value = (rq.component_state or {}).get(wire)
                 if value is not None and getattr(view, name, None) is None:

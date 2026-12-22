@@ -25,6 +25,7 @@ import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
 import { hydrateScope, insideIsland, isEmbeddedList } from "./islandLists.js";
+import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
@@ -950,7 +951,7 @@ export class CrudHandler {
 
   async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     // a list in a tab moves inside its tab
-    if (isEmbeddedList(rq)) return insideIsland(crudType, baseRoute, rq, (r) => this.runCrud(crudType, element, baseRoute, r), [element]);
+    if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.runCrud(crudType, element, baseRoute, r), [element]);
     return this.runCrud(crudType, element, baseRoute, rq);
   }
 
@@ -959,11 +960,19 @@ export class CrudHandler {
     const crud = new (crudType as new () => CrudBase<unknown>)();
     // a crud inside a record master's tab gets the chain's path parameters (its customerId), and
     // the request state hydrates its own fields (a sub-resource's parent context, its vcnId)
-    Object.assign(crud, scopeValuesFor(crudType));
-    const own = crud as unknown as Json;
-    for (const f of viewFields(crudType)) {
-      const value = rq.componentState?.[f.name];
-      if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
+    const chain = scopeValuesFor(crudType);
+    Object.assign(crud, chain);
+    // what a page fixes for a crud it embeds (a sub-resource's parent context, its vcnId) comes from
+    // the page's seal, never from the request (refused before the store is called)
+    const fixed = scopeSeals.fixedScope(this.mapper.uploads, crudType, rq);
+    if (fixed) scopeSeals.apply(crud, fixed, chain);
+    else {
+      // no field of it is any page's context: the request state seeds its own fields
+      const own = crud as unknown as Json;
+      for (const f of viewFields(crudType)) {
+        const value = rq.componentState?.[f.name];
+        if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
+      }
     }
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
@@ -1165,7 +1174,7 @@ export class CrudHandler {
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     if (isEmbeddedList(rq)) {
       const { row, options } = listingTypes(cls)!;
-      return insideIsland(cls, baseRoute, rq, (r) => this.runListing(cls, baseRoute, r), [row, options.filters]);
+      return insideIsland(this.mapper.uploads, cls, baseRoute, rq, (r) => this.runListing(cls, baseRoute, r), [row, options.filters]);
     }
     return this.runListing(cls, baseRoute, rq);
   }
@@ -1174,7 +1183,10 @@ export class CrudHandler {
     this.handler.ensureClassAccess(cls);
     const view = new (cls as new () => ListingBase<unknown> & Record<string, (...a: unknown[]) => unknown>)();
     // what the page it is embedded in fixes (its booking): whose rows it lists
-    if (isEmbeddedList(rq)) hydrateScope(cls, view, rq);
+    // from the page's seal, never from the request (refused before the listing is searched)
+    const fixed = scopeSeals.fixedScope(this.mapper.uploads, cls, rq);
+    if (fixed) scopeSeals.apply(view, fixed);
+    else if (isEmbeddedList(rq)) hydrateScope(cls, view, rq);
     const lt = listingTypes(cls)!;
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";

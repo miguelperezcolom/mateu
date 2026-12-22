@@ -14,6 +14,7 @@ import hashlib
 import threading
 from collections import OrderedDict
 import hmac
+import json
 import logging
 import os
 import secrets
@@ -186,6 +187,23 @@ def file_name(name: str | None) -> str:
     return "file" if bare in ("", ".", "..") else bare
 
 
+#: A seal's payload version, and the purpose its signature is computed for: a ticket never passes
+#: for a seal, nor a seal for a ticket.
+_SEAL_VERSION = "s1"
+_SEAL_PURPOSE = "seal|"
+
+
+@dataclass(frozen=True)
+class Seal:
+    """What a page fixed for a list it embeds: the list's type, where it embeds it, the values."""
+
+    island_type: str
+    origin: str
+    scope: dict
+    caller: str
+    expires: int
+
+
 class Uploads:
     """The registered stores + the ticket secret (one per SyncHandler)."""
 
@@ -291,6 +309,44 @@ class Uploads:
         if not hmac.compare_digest(claims.caller, caller_hash(identity)):
             return None
         return claims
+
+    # -- seals ---------------------------------------------------------------------------------
+
+    def issue_seal(self, island_type: str, origin: str, scope: dict, identity, now: float | None = None) -> str:
+        """The seal of what a page fixes for a list it embeds (``scope_seals``): signed with the
+        tickets' secret, for its own purpose (a ticket never passes for a seal), bound to the list's
+        type, where the page embeds it, the caller and :data:`TICKET_TTL_SECONDS`."""
+        expires = int(now if now is not None else time.time()) + TICKET_TTL_SECONDS
+        payload = "|".join([
+            _SEAL_VERSION, encode_component(island_type or ""), encode_component(origin or ""),
+            encode_component(json.dumps(scope, sort_keys=True, separators=(",", ":"), default=str)),
+            caller_hash(identity), str(expires),
+        ])
+        payload_b64 = _b64(payload.encode("utf-8"))
+        return payload_b64 + "." + self._sign(_SEAL_PURPOSE + payload_b64)
+
+    def open_seal(self, seal: str | None, identity, now: float | None = None) -> "Seal | None":
+        """What a seal fixes when it is ours, intact, unexpired and the caller's; else None."""
+        if not seal or not isinstance(seal, str) or seal.count(".") != 1 or not seal.isascii():
+            return None
+        payload_b64, signature = seal.split(".")
+        if not hmac.compare_digest(self._sign(_SEAL_PURPOSE + payload_b64), signature):
+            return None
+        try:
+            parts = _unb64(payload_b64).decode("utf-8").split("|")
+            if len(parts) != 6 or parts[0] != _SEAL_VERSION:
+                return None
+            scope = json.loads(decode_component(parts[3]))
+            if not isinstance(scope, dict):
+                return None
+            opened = Seal(decode_component(parts[1]), decode_component(parts[2]), scope, parts[4], int(parts[5]))
+        except (ValueError, UnicodeDecodeError):
+            return None
+        if opened.expires <= int(now if now is not None else time.time()):
+            return None
+        if not hmac.compare_digest(opened.caller, caller_hash(identity)):
+            return None
+        return opened
 
     # -- the field's attributes ----------------------------------------------------------------
 

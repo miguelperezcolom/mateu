@@ -803,7 +803,7 @@ class FieldMapperMixin(MixinBase):
         and, for a ``Subresource()``, its title and help line above it (Java's
         EmbeddedOrchestratorFieldBuilder.build). ``current_tab`` = (label, sub-resources in it,
         fields in it) when it sits in a tab."""
-        from .. import routed_tabs, subresources
+        from .. import routed_tabs, scope_seals, subresources
 
         cls = f.type
         marker = subresources.marker_of(f)
@@ -874,6 +874,12 @@ class FieldMapperMixin(MixinBase):
         value = getattr(instance, f.name, None)
         if value is not None:
             initial.update(seed_state(value))
+        # what the page fixes (its context and the values it seeded), sealed: the island's requests
+        # are checked against it
+        seal = scope_seals.issue(self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial))
+        marked += f"&{scope_seals.SEAL_MARKER}={seal}"
+        app.metadata.home_route = marked
+        initial[scope_seals.SEAL_MARKER] = seal
         wrapper = ServerSideComponent(
             id=component_id,
             server_side_type=island_type,

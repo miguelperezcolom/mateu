@@ -47,6 +47,10 @@ class ListsInTabsJourneyTest {
 
   static final ObjectMapper JSON = new ObjectMapper();
   static final Path SPEC = Path.of("../../../conformance/lists-in-tabs/journey.json");
+  static final Path FORGED = Path.of("../../../conformance/lists-in-tabs/forged-scope.json");
+
+  /** Every call the lists make to their store. */
+  static final List<String> STORE = new ArrayList<>();
 
   public static class Guest implements Identifiable {
     public String id;
@@ -71,6 +75,7 @@ class ListsInTabsJourneyTest {
   static final List<Map<String, String>> SAVED = new ArrayList<>();
 
   static List<Guest> rowsOf(String booking) {
+    STORE.add("rows");
     return BY_BOOKING.entrySet().stream()
         .filter(e -> booking == null || booking.equals(e.getKey()))
         .flatMap(e -> e.getValue().values().stream())
@@ -78,10 +83,16 @@ class ListsInTabsJourneyTest {
   }
 
   static Guest guest(String id) {
-    return rowsOf(null).stream().filter(g -> g.id.equals(id)).findFirst().orElse(null);
+    STORE.add("find");
+    return BY_BOOKING.values().stream()
+        .flatMap(rows -> rows.values().stream())
+        .filter(g -> g.id.equals(id))
+        .findFirst()
+        .orElse(null);
   }
 
   static String keep(String booking, Guest guest) {
+    STORE.add("save");
     if (guest.id == null || guest.id.isEmpty()) guest.id = "g" + (10 + SAVED.size());
     SAVED.add(Map.of("bookingId", String.valueOf(booking), "name", guest.name));
     BY_BOOKING
@@ -113,7 +124,9 @@ class ListsInTabsJourneyTest {
         }
 
         @Override
-        public void deleteAllById(List<String> selectedIds) {}
+        public void deleteAllById(List<String> selectedIds) {
+          STORE.add("delete");
+        }
       };
     }
   }
@@ -193,10 +206,12 @@ class ListsInTabsJourneyTest {
 
   static TestMateu mateu;
   static JsonNode spec;
+  static JsonNode forged;
 
   @BeforeAll
   static void boot() throws IOException {
     spec = JSON.readTree(SPEC.toFile());
+    forged = JSON.readTree(FORGED.toFile());
     mateu = TestMateu.withUisAndBeans(List.of(new Routes()), Guests.class);
   }
 
@@ -208,6 +223,7 @@ class ListsInTabsJourneyTest {
   @BeforeEach
   void rows() {
     SAVED.clear();
+    STORE.clear();
     BY_BOOKING.clear();
     for (var row : spec.path("rows")) {
       BY_BOOKING
@@ -264,6 +280,116 @@ class ListsInTabsJourneyTest {
     assertThat(SAVED).containsExactly(Map.of("bookingId", "7", "name", "Eve"));
   }
 
+  static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> forgedCases()
+      throws IOException {
+    var all = JSON.readTree(FORGED.toFile());
+    var out = new ArrayList<org.junit.jupiter.params.provider.Arguments>();
+    for (var list : all.path("lists")) {
+      for (var c : all.path("cases")) {
+        out.add(
+            org.junit.jupiter.params.provider.Arguments.of(list.asText(), c.path("name").asText()));
+      }
+    }
+    return out.stream();
+  }
+
+  @ParameterizedTest(name = "{0}: {1}")
+  @org.junit.jupiter.params.provider.MethodSource("forgedCases")
+  void aForgedScopeIsRefusedOrIgnored(String list, String name) {
+    JsonNode c = null;
+    for (var x : forged.path("cases")) if (x.path("name").asText().equals(name)) c = x;
+    var tab = new Tab(TYPES.get(list));
+    tab.open(forged.path("page").asText());
+    var other = new Tab("notes".equals(list) ? Guests.class : Notes.class);
+    other.open(forged.path("page").asText());
+    if (c.has("after")) tab.press(c.path("after").asText(), null);
+    var seal = tab.seal();
+    switch (c.path("seal").asText("")) {
+      case "tampered" -> {
+        int dot = seal.indexOf('.');
+        seal =
+            seal.substring(0, dot + 1)
+                + (seal.charAt(dot + 1) == 'A' ? 'B' : 'A')
+                + seal.substring(dot + 2);
+      }
+      case "another list" -> seal = other.seal();
+      case "stripped" -> seal = null;
+      default -> {}
+    }
+    tab.forge(seal);
+    c.path("state").properties().forEach(e -> tab.state.set(e.getKey(), e.getValue().deepCopy()));
+    STORE.clear();
+    SAVED.clear();
+    var action = c.path("action").asText();
+    var row = c.path("row").asText(null);
+    if (c.path("refused").asBoolean()) {
+      assertThat(refused(() -> tab.press(action, row))).as(name).isTrue();
+      assertThat(STORE).as("the store was called for a refused request").isEmpty();
+      return;
+    }
+    tab.press(action, row);
+    if (c.has("rows"))
+      assertThat(tab.rows).isEqualTo(JSON.convertValue(c.path("rows"), List.class));
+    if (c.has("saved")) {
+      assertThat(SAVED).containsExactly(JSON.convertValue(c.path("saved"), Map.class));
+    }
+  }
+
+  /**
+   * Whether the request was refused as forbidden (thrown, or answered as the 403 it travels as).
+   */
+  static boolean refused(Runnable request) {
+    try {
+      request.run();
+      return false;
+    } catch (RuntimeException e) {
+      for (Throwable t = e; t != null; t = t.getCause()) {
+        if (t instanceof io.mateu.core.application.security.MateuForbiddenException) return true;
+      }
+      throw e;
+    }
+  }
+
+  @Test
+  void aListOnItsOwnPageTakesNoScopeFromTheRequest() {
+    var tab = new Tab(Guests.class);
+    var answer =
+        tab.send(
+            "/conformance/lists-in-tabs/guests",
+            "/conformance/lists-in-tabs/guests",
+            Guests.class.getName(),
+            "search",
+            null,
+            JSON.createObjectNode().put("bookingId", "8"));
+    var names = new ArrayList<String>();
+    for (var fragment : answer.path("fragments")) {
+      fragment
+          .path("data")
+          .path("crud")
+          .path("page")
+          .path("content")
+          .forEach(r -> names.add(r.path("name").asText()));
+    }
+    assertThat(names).hasSize(3);
+  }
+
+  @Test
+  void aListWithNoRouteIsReachedOnlyThroughItsPage() {
+    var tab = new Tab(Notes.class);
+    assertThat(
+            refused(
+                () ->
+                    tab.send(
+                        "/_subresource/BookingPage/notes",
+                        "/_subresource/BookingPage/notes",
+                        Notes.class.getName(),
+                        "search",
+                        null,
+                        JSON.createObjectNode().put("bookingId", "8"))))
+        .isTrue();
+    assertThat(STORE).isEmpty();
+  }
+
   /** What a browser does with a list in a tab: loads it, presses its buttons, follows its moves. */
   static final class Tab {
     final String type;
@@ -280,6 +406,26 @@ class ListsInTabsJourneyTest {
 
     Tab(Class<?> crud) {
       this.type = crud.getName();
+    }
+
+    /** The seal the page gave the list. */
+    String seal() {
+      return seed.path("_seal").asText(null);
+    }
+
+    /** The list's next requests carry {@code seal} (none when null), in the route and the state. */
+    void forge(String seal) {
+      query =
+          query.replaceAll(
+              "&_seal=[^&]*",
+              seal == null
+                  ? ""
+                  : java.util.regex.Matcher.quoteReplacement(
+                      "&_seal="
+                          + java.net.URLEncoder.encode(
+                              seal, java.nio.charset.StandardCharsets.UTF_8)));
+      if (seal == null) state.remove("_seal");
+      else state.put("_seal", seal);
     }
 
     void open(String host) {
@@ -345,7 +491,7 @@ class ListsInTabsJourneyTest {
       return "list";
     }
 
-    private JsonNode send(
+    JsonNode send(
         String route, String consumed, String sst, String action, String row, ObjectNode sent) {
       return JSON.valueToTree(
           mateu.run(

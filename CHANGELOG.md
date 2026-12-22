@@ -8,6 +8,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Changed
+
+- **An embedded list is bound to the page that drew it.** What a page fixes for a crud or listing it
+  embeds (a `@Subresource`'s parent, the values it seeds) is signed when the page is drawn (`_seal`,
+  with the uploads secret) and each request of the list is checked against it; a list with no route of
+  its own is reached only from its page. A deployment of several instances sets `mateu.uploads.secret`
+  / `MATEU_UPLOADS_SECRET` (.NET `UploadsSecret`, Python `uploads_secret`, TypeScript `uploadsSecret`)
+  even without upload fields. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

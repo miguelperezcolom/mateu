@@ -51,7 +51,7 @@
                               "children" : [ {
                                 "metadata" : {
                                   "homeConsumedRoute" : "/_subresource/RtOnlySubnets/subnets",
-                                  "homeRoute" : "/_subresource/RtOnlySubnets/subnets?_embeddedMediator=1&_hideTitle=1&_lazy=1",
+                                  "homeRoute" : "/_subresource/RtOnlySubnets/subnets?_embeddedMediator=1&_hideTitle=1&_lazy=1&_seal=<seal>",
                                   "layout" : "SINGLE_SLOT",
                                   "rootRoute" : "_empty",
                                   "route" : "/_subresource/RtOnlySubnets/subnets",
@@ -64,9 +64,10 @@
                               } ],
                               "initialData" : {
                                 "_embeddedMediator" : true,
-                                "_hideTitle" : true
+                                "_hideTitle" : true,
+                                "_seal" : "<seal>"
                               },
-                              "route" : "/_subresource/RtOnlySubnets/subnets?_embeddedMediator=1&_hideTitle=1&_lazy=1",
+                              "route" : "/_subresource/RtOnlySubnets/subnets?_embeddedMediator=1&_hideTitle=1&_lazy=1&_seal=<seal>",
                               "style" : "width: 100%;",
                               "type" : "ServerSide"
                             },

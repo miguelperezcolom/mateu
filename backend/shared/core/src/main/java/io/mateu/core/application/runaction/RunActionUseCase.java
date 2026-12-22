@@ -405,6 +405,7 @@ public class RunActionUseCase {
     return Mono.just(command)
         .flatMap(ignored -> actionInstanceCreator.createInstance(command))
         .map(instance -> enforceClassLevelAccess(instance, command))
+        .map(instance -> enforceSealedScope(instance, command))
         .map(
             instance ->
                 io.mateu.core.infra.declarative.orchestrators.crud.CapabilityCrud.bridgeIfNeeded(
@@ -702,6 +703,40 @@ public class RunActionUseCase {
    * this a restricted screen was only hidden from the menu: typing its URL rendered it. Checked on
    * the instance created for the route and again on what a {@code RouteHandler} hands over.
    */
+  /**
+   * What the page a list is embedded in fixes (its booking: whose rows it lists) comes from the
+   * page's seal, never from the request: the instance's context fields, hydrated from the state,
+   * are overwritten with the sealed values, and a request the seal does not cover is refused before
+   * the instance is used ({@link io.mateu.core.domain.out.componentmapper.ScopeSeals}).
+   */
+  private Object enforceSealedScope(Object instance, RunActionCommand command) {
+    if (instance == null || instance instanceof Mono<?>) {
+      return instance;
+    }
+    Class<?> type = instance.getClass();
+    if (type.getName().contains("$$") && type.getSuperclass() != null) {
+      type = type.getSuperclass();
+    }
+    var name = type.getName();
+    var registry = RouteChains.registryOrNull();
+    var hasOwnRoute =
+        type.isAnnotationPresent(io.mateu.uidl.annotations.UI.class)
+            || (registry != null
+                && registry.table().routes().stream().anyMatch(e -> name.equals(e.viewModel())));
+    return io.mateu.core.domain.out.componentmapper.ScopeSeals.enforce(
+        instance,
+        type,
+        command.route(),
+        command.serverSideComponentRoute(),
+        command.componentState(),
+        hasOwnRoute,
+        () ->
+            wireTypePolicy == null
+                ? java.util.List.<String>of()
+                : wireTypePolicy.exposedTypeNames(),
+        command.httpRequest());
+  }
+
   static Object enforceClassLevelAccess(Object instance, RunActionCommand command) {
     if (instance == null || instance instanceof Mono<?>) {
       return instance;

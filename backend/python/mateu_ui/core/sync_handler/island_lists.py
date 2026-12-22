@@ -18,7 +18,7 @@ from typing import Any
 
 from mateu_ui.dtos import ServerSideComponent, UICommand, UIIncrement
 
-from .. import islands, routed_tabs, subresources
+from .. import islands, routed_tabs, scope_seals, subresources
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..registry import normalize, type_name
@@ -38,10 +38,13 @@ def is_embedded(rq: RunActionRq) -> bool:
     )
 
 
-def scope_of(cls, rq: RunActionRq) -> dict[str, Any]:
-    """The orchestrator's own fields the host gave a value: carried by the page, else (the island's
-    first load) the ones its initial data brings. What the page carries wins over a form field of
-    the same name."""
+def scope_of(mapper, cls, rq: RunActionRq) -> dict[str, Any]:
+    """What the host fixes of the orchestrator: what its page sealed (``scope_seals``: a request
+    without the seal is refused). An orchestrator none of whose fields is context keeps the values
+    its page seeded it with: carried by the page, else (the island's first load) its initial data."""
+    fixed = scope_seals.fixed_scope(mapper, cls, rq)
+    if fixed is not None:
+        return scope_seals.sealed(fixed)
     state = rq.component_state or {}
     carried = state.get(SCOPE_KEY)
     if isinstance(carried, dict):
@@ -53,11 +56,12 @@ def scope_of(cls, rq: RunActionRq) -> dict[str, Any]:
     }
 
 
-def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UIIncrement:
+def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UIIncrement:
     """``inner(rq)`` for an embedded list: the request put where its page says it is, and the answer
     kept inside the island. ``record_types``: what its forms edit."""
     base = base_route.rstrip("/")
-    scope = scope_of(cls, rq)
+    scope = scope_of(mapper, cls, rq)
+    seal = scope_seals.token_of(rq)
     hides_title = (rq.component_state or {}).get(subresources.HIDE_TITLE_MARKER) not in (None, "", False)
     if routed_tabs.request_route() and subresources.hides_title(routed_tabs.request_route()):
         hides_title = True
@@ -76,6 +80,8 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
         marked += f"&{subresources.HIDE_TITLE_MARKER}=1"
     if scope:
         marked += f"&{subresources.SCOPE_MARKER}=" + ",".join(scope)
+    if seal:
+        marked += f"&{scope_seals.SEAL_MARKER}={seal}"
     token = routed_tabs.set_request_route(marked) if subresources.EMBEDDED_MARKER not in (
         routed_tabs.request_route() or ""
     ) else None
@@ -104,6 +110,8 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
         carried[subresources.HIDE_TITLE_MARKER] = True
     if scope:
         carried[SCOPE_KEY] = scope
+    if seal:
+        carried[scope_seals.SEAL_MARKER] = seal
     if came_from and not inner_route:
         # back on the list: the client keeps one state for the tab, and the record's values left in
         # it would be read as the list's filters
