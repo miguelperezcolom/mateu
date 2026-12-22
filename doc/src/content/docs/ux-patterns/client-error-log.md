@@ -54,6 +54,12 @@ loops), `ResizeObserver loop` noise.
 authenticated principal's name, added by the server. URLs lose their `#fragment`, and query values
 such as `code`, `state` and `access_token` are masked as `***`.
 
+When a report carries a valid, sampled `traceparent`, the backend writes its line **inside that trace's
+context**, so a log appender that stamps trace ids (the OpenTelemetry Java agent's, Spring Boot's,
+Datadog's) links the line to the trace of the failed request with no parsing. With
+[Real User Monitoring](/deploy/real-user-monitoring/) on, sampled tabs send a `traceparent` on every
+Mateu request, so every client error of those tabs has its trace.
+
 ### Volume control
 
 - **De-duplication.** The same error (kind, status, message, url, action, first stack line) within a

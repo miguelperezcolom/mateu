@@ -1,0 +1,22 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu features · %RENDERER%",
+  "open.title": "**Real User Monitoring**",
+  "open.sub": "what users wait for · one trace per click",
+  "on.pill": "`mateu.rum.enabled` · `mateu.rum.sample-rate` — off by default",
+  "desk.pill": "HTTP to a service · JDBC · `@Action(timeoutMillis = 1000)`",
+  "clicks.pill": "timed click → paint · `traceparent` on every request",
+  "dashboard.pill": "`mateu.rum.*` histograms · by route template, action, renderer",
+  "trace.pill": "browser wait → Mateu → HTTP → database",
+  "errors.pill": "`client-error` in Loki · same trace id",
+  "datadog.pill": "Datadog Agent · OTLP receiver · logs + distributions",
+  "where.eyebrow": "Same wire, same rules",
+  "where.title": "Java · .NET · Python · TypeScript",
+  "where.sub": "Vaadin · Aura · Redwood — conformance/rum/ingest.json",
+  "close.line": "Real User Monitoring · one trace per click",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/deploy/real-user-monitoring",
+  "close.demo": "Demo · demo/demo-observability",
+  "thumb.title": "**One click, one trace**",
+  "thumb.sub": "Mateu Real User Monitoring"
+}

@@ -588,3 +588,4 @@ Explorer-backed features first (in the Explorer's menu order), then the features
 | F162 | Architecture | `audit` | Audit trail | `/java-user-manual/advanced/audit/` | `/behaviour/listings/audit-history` | — |  |
 | F163 | NEW | `busy-button` | The busy button (spinner + busy label, screen stays usable) | `/ux-patterns/slow-connections/` | `/behaviour/resilience-a11y/busy-button` | 3.2.0 | new feature: own video (owner 2026-12-21) |
 | F164 | NEW | `live-component` | Live (server-pushed) updates | `(new page, 3.3)` | `(new Explorer entry, 3.3)` | 3.3 | new feature: own video |
+| F165 | NEW | `rum-and-traces` | Real User Monitoring and one trace per click (client errors in Loki/Tempo; Datadog explained) | `/deploy/real-user-monitoring/` | `demo/demo-observability` + grafana/otel-lgtm | 3.5 | new feature: own video; script in `media/video-season/chapters/features/rum-and-traces` (not rendered yet) |

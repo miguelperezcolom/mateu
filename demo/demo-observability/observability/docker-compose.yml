@@ -1,0 +1,13 @@
+# Local observability stack for the demo: Grafana + Loki (logs) + Tempo (traces) + Prometheus
+# (metrics, exemplars on) + an OpenTelemetry Collector, all in grafana/otel-lgtm. OTLP on 4317/4318,
+# Grafana on http://localhost:3000 (no login: the image signs everyone in as admin, hence loopback only). The Mateu dashboard is provisioned from ./grafana.
+services:
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    ports:
+      - "127.0.0.1:3000:3000"   # Grafana (anonymous admin inside the image: keep it on loopback)
+      - "127.0.0.1:4317:4317"   # OTLP gRPC
+      - "127.0.0.1:4318:4318"   # OTLP HTTP
+    volumes:
+      - ./grafana/mateu-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/mateu.yaml:ro
+      - ./grafana/dashboards:/otel-lgtm/mateu-dashboards:ro

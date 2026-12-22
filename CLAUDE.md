@@ -1448,6 +1448,22 @@ Durable rules and where they live:
   Tests `ObservabilityTests`. **Python**: `mateu_ui/core/observability.py` (optional `opentelemetry`
   import, `mateu-ui[otel]`), `add_mateu(audit_listeners=…)`, `mateu_ui.uidl.audit`; tests
   `test_observability.py` (span tests skip without `opentelemetry-sdk`).
+- **RUM (opt-in, 3.5, `design/rum.md`, `deploy/real-user-monitoring.md`)**: header `X-Mateu-Rum:
+  sample=<r>;traces=<0|1>` on every /mateu/ answer (stamped next to `X-Mateu-Build`, CORS-exposed);
+  `POST …/mateu/v3/client-metrics` (404 off, 413 >16 KiB, 400, 429 past
+  `mateu.rum.max-measurements-per-minute` per principal/address, 204). Java: `ClientMetrics` (endpoint
+  logic, served by `MateuClientMetricsFilter`/`WebFilter` + Helidon/Quarkus routes + the Micronaut
+  `controller.ftl`) → `RumIngest.normalize` (pure, closed schema, charset/allow-list → `_other`,
+  `SeriesGuard` 500) → `Telemetry.recordRum` (histograms recorded in `Context.root().with(remote span)`
+  = exemplars; `mateu.rum <action> <route>` CLIENT span child of the browser span). `ClientErrorLog`
+  logs each line inside `Telemetry.inRemoteTrace(traceparent)`. Ports: .NET `ClientMetrics.cs`,
+  Python `mateu_ui/core/rum.py`, TS `src/core/rum.ts`; ALL run `conformance/rum/ingest.json`.
+  Browser: `libs/mateu/src/mateu/ui/infra/rum/` (own PerformanceObserver collector, no web-vitals
+  dep) wired into `AxiosMateuApiClient`/`SSEService` (traceparent only to `mayCarryCredentials`, only
+  from sampled tabs with traces=1) and `HttpService` (`startActionTiming` → `answered` → `settle`);
+  Redwood `poc/rum.mjs` (in make-amd MODULES, `NOT_IN_EMBEDDED`). Primer/SLDS/UI5 (React renderer):
+  not yet. Demo + Grafana dashboard: `demo/demo-observability` (otel-lgtm compose, `run.sh` with the
+  Java agent).
 
 ## New Mateu project — one generator, three front doors (2026-10-10)
 

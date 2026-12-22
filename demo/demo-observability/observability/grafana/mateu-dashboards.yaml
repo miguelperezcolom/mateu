@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: "Mateu"
+    type: file
+    folder: "Mateu"
+    options:
+      path: /otel-lgtm/mateu-dashboards

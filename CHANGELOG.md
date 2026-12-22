@@ -8,6 +8,26 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Real User Monitoring (opt-in), and one trace per click.** `mateu.rum.enabled=true` (.NET
+  `o.Rum.Enabled`, Python `RumConfig(enabled=True)`, TypeScript `rum: { enabled: true }`, or
+  `MATEU_RUM_ENABLED=true`) makes a sampled share of browser tabs (`mateu.rum.sample-rate`, 0.1) report
+  Core Web Vitals (LCP, INP, CLS, FCP, TTFB), each action's wait from input to paint split into network
+  and render, route loads and long tasks to `POST <base>/mateu/v3/client-metrics`. The backend records
+  them through OpenTelemetry as `mateu.rum.action.duration`, `mateu.rum.web_vital.duration`,
+  `mateu.rum.cls` and `mateu.rum.long_task.duration`, by route template, action, renderer and outcome
+  (bounded labels, no PII, no free text). Sampled tabs send a W3C `traceparent` on every Mateu request,
+  so the server's span and everything below it join the browser's trace; the measurements are recorded
+  in that trace (exemplars) with a `mateu.rum <action> <route>` span for the browser's wait, and a
+  client-error line is logged inside the trace of its request. Vaadin, Aura and Redwood; Java (every
+  adapter), .NET, Python and TypeScript, pinned by `conformance/rum/ingest.json`. Off by default: no
+  header, the endpoint answers 404, the browser installs nothing. A Grafana dashboard and a runnable
+  demo with grafana/otel-lgtm are in `demo/demo-observability`; the docs cover Grafana and Datadog
+  ([Real User Monitoring](https://mateu.io/deploy/real-user-monitoring/), design: `design/rum.md`).
+- **Java: `mateu.request.duration` has seconds buckets** (25 ms … 30 s) instead of the SDK's default
+  ones, which put every request in the first bucket.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
