@@ -8,6 +8,12 @@ using Xunit;
 
 namespace Mateu.Tests;
 
+public class ExtraRow
+{
+    [Required] public string? Id { get; set; }
+    public string? Name { get; set; }
+}
+
 public class RoomRow
 {
     [Required] public string? Name { get; set; }
@@ -20,6 +26,8 @@ public class RoomRow
 public class RoomsForm
 {
     [DetailForm] public List<RoomRow> Rooms { get; set; } = [new() { Name = "101" }, new() { Name = "102" }];
+
+    [DetailForm] public List<ExtraRow> Extras { get; set; } = [];
 
     [InlineEditing] public List<RoomRow> Quick { get; set; } = [];
 
@@ -111,6 +119,13 @@ public class FieldCrudTests
         Assert.Contains("\"actionId\":\"rooms_create-and-stay\"", json);
         Assert.Contains("\"fieldId\":\"name\"", json);
     }
+
+    /// <summary>A crud's creation form hides a technical id (the store assigns it); nothing assigns
+    /// a row's, so its editor asks for it (Java's NewGridRowIdSyncTest).</summary>
+    [Fact]
+    public void The_editor_of_a_new_row_asks_for_its_id() =>
+        Assert.Contains("\"fieldId\":\"id\"",
+            JsonSerializer.Serialize(Run("extras_add", new() { ["extras"] = El("[]") }).Fragments[1].Component, Json));
 
     [Fact]
     public void Add_on_an_inline_grid_appends_an_empty_row_in_place()

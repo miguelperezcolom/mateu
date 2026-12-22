@@ -1,0 +1,90 @@
+# A denser mode, opt-in
+
+Status: proposal, nothing implemented. Decision needed: the name of the level and whether it is offered
+to end users (see *Open questions*).
+
+## The need
+
+Back-office staff who work a full day on one screen (reservations, rates, invoice entry) prefer more
+rows and fields in sight over air. `@App(density = COMPACT)` exists, but it is a spacing change: on
+Redwood the fields keep their full height because their label lives inside them, and no text gets
+smaller. A form of 20 fields still does not fit in a laptop window.
+
+## How an app turns it on
+
+A third level of the enum that exists, so nothing is added to `@App`:
+
+```java
+@App(density = Density.DENSE)
+```
+
+- YAML `density: dense`, .NET `Density.Dense`, Python `density="dense"`, TypeScript `density: "dense"`.
+  On the wire `AppDto.density: "dense"`.
+- Never inferred and never a default. `DEFAULT` and `COMPACT` do not change.
+- A renderer that does not know the value draws the ordinary density: that is what
+  `conformance/client/density.json` says today for an unknown one. An app that wants *compact* as the
+  fallback cannot say so in the first version.
+- `densityToggle` keeps its two states: the app's own level, or the ordinary one. In a dense app the
+  switch reads "Dense view".
+- Below 768px, or with a coarse pointer, dense is drawn as compact: a finger needs the height.
+- `@Compact` on a page of a dense app changes nothing (the denser one wins).
+
+On the page the value is `data-mateu-density="dense"` on the document root, as `compact` is today.
+
+## Tokens
+
+| What | Ordinary (Redwood) | Dense |
+|---|---|---|
+| Label of a field | inside the field | above it, 11px |
+| Text of a field | 16px | 13px |
+| Height of a field | 52px | 26px |
+| Height of a button | 44px | 26px |
+| Row of a table | 48px | 24px |
+| Item of a list (title and caption) | 63px | 36px |
+| Gap between form rows | 24px | 8px |
+| Gap between sections | 32px | 16px |
+| Page title | unchanged | one step down |
+
+The field, button, table row and list item heights and the field's text were measured on a 1440px
+window; the gaps are Redwood's spacing scale and are to be measured before the work starts. No target goes under
+24 × 24px (WCAG 2.5.8), so 24px is the floor for anything that can be clicked. Text stays in `rem`, so
+the browser's zoom and font size still apply (1.4.4), and contrast does not change.
+
+## Components
+
+1. **Forms**: labels above, field height, gaps, and one more column where the width allows it. Most of
+   the gain is here.
+2. **Tables**: `Listing`, editable grids, `MatrixGrid`, `PlanningBoard` rows.
+3. **Lists**: `CollectionDetail`, to-do list, the phone's list items (compact there).
+4. **Buttons, chips, badges, tabs, pager and filter bar**, so a toolbar is as tall as a field.
+5. **Shell**: header and menu entries.
+
+Left as they are: welcome and hero pages, wizards, dashboards' cards, dialogs' titles, charts.
+
+## Renderers
+
+| Renderer | How | Effort |
+|---|---|---|
+| Redwood | the token block in `app.css` beside the compact one, plus the form projection (`poc/core/content.mjs`) for the label's place. JET text inputs refuse `label-edge="top"`: the layout sets it and the inputs take `provided` | high |
+| Vaadin (Lumo, Aura) | labels are already above, and Lumo's compact preset already goes to about 22px, below the 24px floor: dense adds the smaller text and must keep the floor | low |
+| UI5 | its own compact class is about this dense; dense adds the text size | low |
+| Primer, SLDS | their small control sizes, condensed tables and the smaller text | medium |
+| React Native | compact: it is a touch screen | none |
+| IntelliJ | the IDE's own compact mode decides; dense is read as compact | none |
+
+## Order of work
+
+1. Redwood forms and tables behind the enum value, on a back-office form and a long listing. Measure how
+   many fields and rows fit at 1440 × 900 before and after. Stop if a form gains less than a third.
+2. The rest of Redwood, then the cases in `density.json` and the other backends.
+3. The other web renderers.
+
+Every step needs the accessibility suite and the text at 200% zoom in dense, because fixed heights are
+what usually cuts text.
+
+## Open questions
+
+- **Name.** `DENSE` reads well beside `COMPACT` but does not say which is denser. Recommendation: keep it
+  and say so in the javadoc.
+- **Raise `COMPACT` instead of adding a level?** It would change apps that already use it. Recommendation: no.
+- **Should the user choose among three levels?** Recommendation: not in the first version.

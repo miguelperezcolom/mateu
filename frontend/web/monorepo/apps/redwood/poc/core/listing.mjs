@@ -6,13 +6,13 @@ import { actionMenuChoiceOf, actionMenuItemsOf, actionState, bulkBarOf, flatActi
 import { buttonRouteOf, clearUiValues, heldAppScope, columnPrefsReader, islandContentOf, interpolate, isExternalRoute, rowRouteOf, dataProviderFactory, uiValueOf } from './content.mjs'
 import { iconClassOf, safeHref, treeDisclosureOf } from './display.mjs'
 import { stableHashOf } from './overviews.mjs'
-import { currentRoutePathOf, urlOfRoute } from '../mount.mjs'
+import { currentRoutePathOf, sameScreenRoute, urlOfRoute } from '../mount.mjs'
 import { optionsOf } from './rowEditor.mjs'
 import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
 import { cellIconOf, cellIconToneClassOf, cellToneClassOf, cellToneOf, groupSpanMarksOf, isSpanGrouping, rowToneByRulesOf, summaryBandOf } from './cellRules.mjs'
 import { appDensity } from '../density.mjs'
-import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
+import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, foldedFiltersOf, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
 /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -663,7 +663,7 @@ export function listingBaseOf(ctx, opts = {}) {
   // the size the answer was served at > 10
   const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
   // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
-  const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+  const filterSplit = quickFiltersSplitOf(foldedFiltersOf(filtersOf(ctx)))
   // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
   // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
   // group's first row (_groupStart: its stronger top rule, tables.mjs)
@@ -1113,18 +1113,67 @@ export function withListingSelection(componentState, listing, rows, selection) {
 // selection, written by the nestedListingSelected chain). A nested listing's rows are not the
 // page's listing, so they have no place in mateuListingSelection.
 const nestedSelections = new Map()
+// …and the table each was marked on: a list painted again (its rows reloaded) is a new table with
+// nothing marked, and the marks go by row number — kept, they would point at other rows
+const nestedSelectionTables = new Map()
+const nestedSelectionOf = (key) => {
+  const table = nestedSelectionTables.get(String(key))
+  if (table && table.isConnected === false) clearNestedSelection(key)
+  return nestedSelections.get(String(key))
+}
 
 /** What is marked on a nested listing: oj-table's KeySet (`detail.value.row`), kept as a selection. */
-export function setNestedSelection(key, keySet) {
+export function setNestedSelection(key, keySet, table) {
   if (!key) return
+  // a table leaving the page says it has nothing marked: not the one on screen now
+  if (table && table.isConnected === false) return
+  if (table) nestedSelectionTables.set(String(key), table)
   const selection = selectionOfKeySet(keySet)
   if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
   else nestedSelections.delete(String(key))
 }
 
+/** Whether rows are marked on a nested listing or a list in a tab (its key: the island's id). */
+export function hasNestedSelection(key) {
+  const selection = nestedSelectionOf(key)
+  return !!selection && (selection.all || selection.keys.length > 0)
+}
+
+/** Turns the buttons of a list that need marked rows (data-needs-rows: Delete) on with the first
+ *  marked row and off with the last, as on Vaadin: a selection does not paint the page again. */
+export function gateNestedToolbar(table, key) {
+  const box = table && table.parentElement
+  if (!box || typeof box.querySelectorAll !== 'function') return
+  const on = hasNestedSelection(key)
+  for (const b of box.querySelectorAll('.mateu-nested-toolbar [data-needs-rows]')) b.disabled = !on
+}
+
 /** Forgets what was marked on a nested listing (its rows were reloaded). */
 export function clearNestedSelection(key) {
   nestedSelections.delete(String(key))
+  nestedSelectionTables.delete(String(key))
+}
+
+/**
+ * The componentState of an action of a SURFACE that is a list of its own (a crud in a tab): its
+ * marked rows as crud_selected_items. A surface with no list on screen is left as it is.
+ */
+export function withSurfaceSelection(componentState, ctx, surfaceId) {
+  const crud = findByType(ctx && ctx.tree, 'Crud')
+  if (!crud) return componentState
+  const rows = ((((ctx.data || {}).crud || {}).page) || {}).content || []
+  return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(surfaceId)) })
+}
+
+/** Does this action of a list in a tab need rows, with none marked? (`rowsSelectedRequired`, on the
+ *  declared action or on the button itself.) */
+export function surfaceNeedsRows(ctx, surfaceId, actionId) {
+  const crud = findByType(ctx && ctx.tree, 'Crud')
+  if (!crud || !actionId) return false
+  const required = ((ctx.tree && ctx.tree.actions) || []).some((a) => a && a.id === actionId && a.rowsSelectedRequired)
+    || flatActionLeavesOf((crud.metadata && crud.metadata.toolbar) || [], { state: ctx.state || {}, data: {} })
+      .some((b) => b.actionId === actionId && b.rowsSelectedRequired)
+  return required && !withSurfaceSelection({}, ctx, surfaceId).crud_selected_items.length
 }
 
 /**
@@ -1143,7 +1192,7 @@ export function withNestedSelection(componentState, host, actionId, nestedKey) {
   if (!owner) return componentState
   const key = nestedListingKeyOf(owner)
   const rows = (((host.data || {})[key] || {}).page || {}).content || []
-  return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelections.get(key)) })
+  return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(key)) })
 }
 
 // rows with @Status columns: the {type, message} value gets stamped with the JET badge
@@ -1909,7 +1958,7 @@ export function primaryCellRows(rows, columns) {
     const out = { ...row }
     for (const c of cols) {
       out[c.id + PRIMARY_CELL_SUFFIX] = {
-        title: text(row[c.id]),
+        title: text(valueLabelOf(c, row[c.id])),
         caption: c.captionPath ? text(row[c.captionPath]) : '',
         leading: c.leadingPath ? text(row[c.leadingPath]) : '',
         ...(c.badgeColumn ? { badge: badgeOf(row, c.badgeColumn) } : {}),
@@ -2052,6 +2101,7 @@ export function filterDescriptorOf(f, data) {
     toKey: f.fieldId + '_to',
     // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
     mainFilter: f.mainFilter === true,
+    foldsToChip: f.foldsToChip === true,
   }
 }
 
@@ -2121,7 +2171,9 @@ export function navTargetOf(requested, currentFull) {
   const route = q >= 0 ? raw.slice(0, q) : raw
   const query = q >= 0 ? raw.slice(q + 1) : ''
   const full = query ? route + '?' + query : route
-  return { route, full, filters: queryFiltersOf(query), same: full === (currentFull || '') }
+  // nothing loaded yet is no screen, not the home ('/')
+  const same = currentFull ? sameScreenRoute(full, currentFull) : full === ''
+  return { route, full, filters: queryFiltersOf(query), same }
 }
 
 export function queryFiltersOf(query) {

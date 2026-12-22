@@ -91,7 +91,8 @@
 /* an editor fills its cell; a status label, a check, a button keeps its own size */
 .mateu-grid-field td:not(.actions):not(.mateu-grid-select) > :is(input, select, textarea, [data-component=TextInput], [data-component=Select]) { inline-size: 100%; min-inline-size: 6rem; }
 
-.mateu-bullets { margin: 0; padding-inline-start: var(--base-size-20); }
+/* the markers are declared: SLDS's reset takes them away from every list */
+.mateu-bullets { margin: 0; padding-inline-start: var(--base-size-20); list-style: disc; }
 .mateu-plain-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mateu-plain-text.multiline { white-space: pre-wrap; overflow: visible; }
 

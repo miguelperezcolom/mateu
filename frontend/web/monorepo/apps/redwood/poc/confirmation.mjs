@@ -1,5 +1,6 @@
 // The question before an action that demands a confirmation: the title says the action, the text the
-// record (or how many), the confirm button carries the action's verb and the other says Cancel; each
+// record (or how many), the confirm button carries the action's verb and the other says Cancel (or
+// Go back, when the question is about cancelling); each
 // text the app declares wins on its own. Port of libs/mateu confirmationTexts.ts, held to the same
 // corpus (conformance/client/confirmation-texts.json, poc/test-conformance.mjs). Pure.
 import { selectionOf } from './actionTree.mjs'
@@ -120,6 +121,21 @@ const actionIdWords = (actionId) => {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** Whether a text of the question already says "cancel" («Cancel booking»): by the start of its words,
+ *  in the UI's language and in English (an app's own texts may be in another language). */
+const saysCancel = (text, cancel) => {
+  const stems = [cancel.toLowerCase().slice(0, 5), 'cance']
+  return String(text == null ? '' : text).toLowerCase().split(/[^\p{L}]+/u).some((word) => stems.some((stem) => word.startsWith(stem)))
+}
+
+/** The button that turns the question down: Cancel, or Go back when the question itself talks about
+ *  cancelling («Cancel» beside «Cancel booking» reads as two ways of doing the same thing). */
+export function declineTextOf(said, lang) {
+  const l = chromeLanguage(lang)
+  const cancel = chromeText('cancel', null, l)
+  return said.some((text) => saysCancel(text, cancel)) ? chromeText('goBack', null, l) : cancel
+}
+
 /** The dialog's texts: { title, message, confirmText, denyText, destructive }. */
 export function confirmationTextsOf(action, asked = {}, lang) {
   const l = chromeLanguage(lang)
@@ -135,13 +151,12 @@ export function confirmationTextsOf(action, asked = {}, lang) {
         : say(isDelete ? 'confirmDeleteMessage' : 'confirmContinue')
   const verb = pick(asked.label, isDelete ? say('delete') : id ? actionIdWords(id) : say('ok'))
   const confirmText = pick(texts.confirmationText, verb)
-  const cancel = say('cancel')
+  const title = pick(texts.title, verb)
   return {
-    title: pick(texts.title, verb),
+    title,
     message: pick(texts.message, message),
     confirmText,
-    // an action called Cancel cannot be turned down with another Cancel
-    denyText: pick(texts.denialText, confirmText.trim().toLowerCase() === cancel.toLowerCase() ? say('goBack') : cancel),
+    denyText: pick(texts.denialText, declineTextOf([title, confirmText, texts.message], l)),
     destructive: isDelete || asked.color === 'error',
   }
 }

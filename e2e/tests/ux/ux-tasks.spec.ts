@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { rendererOf, skipKnownGaps } from './renderers';
 
 /**
@@ -42,6 +42,15 @@ const focusedText = (page: Page) => page.evaluate(() => {
   }
   return `${textOf(el)} ${textOf(row)} ${hosts.join(' ')}`;
 });
+
+/** Ticks a checkbox. The fallback clicks the input itself, and only while it is still unticked: check()
+ *  also gives up when the box takes the click a moment late, and a second click would undo it. */
+const tick = async (box: Locator) => {
+  await box.check({ timeout: 3000 }).catch(async () => {
+    await box.page().waitForTimeout(300);
+    if (!(await box.isChecked())) await box.dispatchEvent('click');
+  });
+};
 
 const stamp = () => Date.now().toString(36).slice(-5);
 
@@ -91,6 +100,67 @@ test.describe('ux tasks (any renderer)', () => {
     await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(urlBefore);
     await page.goBack();
     await expect.poll(() => page.url(), { timeout: 15000 }).toBe(urlBefore);
+  });
+
+  test('Back and Forward change the content with the URL: list, record, edit', async ({ page }) => {
+    // found on Redwood: a record opened by its row changed the URL and, on Back, only the URL came back
+    test.setTimeout(90000);
+    // its own record: the shared suite runs first on the same app and changes the fixture rows
+    const title = `Back and forth ${stamp()}`;
+    await open(page, '/full-crud');
+    await button(page, /^(New|Create|Add)$/).click();
+    await field(page, 'Title').fill(title);
+    await field(page, 'Priority').fill('1');
+    await button(page, /^(Save|Create)$/).click();
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 15000 });
+    await open(page, '/full-crud');
+    const listUrl = page.url();
+    const row = (title: string) => page.getByText(title, { exact: true }).first();
+    const edit = page.getByRole('button', { name: /^Edit$/ }).filter({ visible: true }).first();
+    const save = page.getByRole('button', { name: /^Save$/ }).filter({ visible: true }).first();
+    await row(title).click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
+    await expect(edit).toBeVisible({ timeout: 15000 });
+    const recordUrl = page.url();
+    await edit.click();
+    await expect(save).toBeVisible({ timeout: 15000 });
+    const editIsAPage = page.url() !== recordUrl;
+    if (editIsAPage) {
+      await page.goBack();
+      await expect(edit).toBeVisible({ timeout: 15000 });
+      expect(page.url()).toBe(recordUrl);
+    }
+    await page.goBack();
+    await expect.poll(() => page.url(), { timeout: 15000 }).toBe(listUrl);
+    await expect(row(title)).toBeVisible({ timeout: 15000 });
+    await expect(edit).toHaveCount(0);
+    await page.goForward();
+    await expect(edit).toBeVisible({ timeout: 15000 });
+    expect(page.url()).toBe(recordUrl);
+    await page.goBack();
+    await expect(row(title)).toBeVisible({ timeout: 15000 });
+  });
+
+  test('Back and Forward walk the pages of a listing that is the whole app', async ({ page }) => {
+    test.setTimeout(90000);
+    // UI5 lists grow ("Show more"): there is no page to go back to
+    test.skip(rendererOf(test.info()).id === 'ui5', 'a growing list has no pages');
+    await open(page, '/sideways');
+    const item = (n: string) => page.getByText(`Sideways item ${n}`, { exact: true }).first();
+    await expect(item('01')).toBeVisible({ timeout: 15000 });
+    const listUrl = page.url();
+    await page.getByRole('button', { name: /next page|^2$|page 2/i }).filter({ visible: true }).first().click();
+    await expect(item('12')).toBeVisible({ timeout: 15000 });
+    await expect.poll(() => page.url(), { timeout: 15000 }).toContain('page=1');
+    // a record of page 2, and back: page 2, not the first one
+    await item('12').click();
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toContain('page=1');
+    await page.goBack();
+    await expect(item('12')).toBeVisible({ timeout: 15000 });
+    await expect(item('01')).toHaveCount(0);
+    await page.goBack();
+    await expect(item('01')).toBeVisible({ timeout: 15000 });
+    expect(page.url()).toBe(listUrl);
   });
 
   test('a two-level menu: the hamburger picks a section, the second-level band reaches its entries', async ({ page }) => {
@@ -253,6 +323,28 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(field(page, 'Season')).toBeFocused({ timeout: 10000 });
   });
 
+  test('the tabs of a record are places: Back and Forward open the tab the URL names', async ({ page }) => {
+    test.setTimeout(90000);
+    const tab = (name: string) => page.getByRole('tab', { name, exact: true })
+      .or(page.getByRole('link', { name, exact: true }))
+      .or(page.getByRole('button', { name, exact: true }))
+      .first();
+    const applyRate = button(page, 'Apply rate').filter({ visible: true });
+    await open(page, '/backoffice/hotel/42/conditions/prices');
+    await expect(applyRate).toHaveCount(1, { timeout: 15000 });
+    const prices = page.url();
+    await tab('General').click();
+    await expect(applyRate).toHaveCount(0, { timeout: 15000 });
+    await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(prices);
+    const general = page.url();
+    await page.goBack();
+    await expect(applyRate).toHaveCount(1, { timeout: 15000 });
+    expect(page.url()).toBe(prices);
+    await page.goForward();
+    await expect(applyRate).toHaveCount(0, { timeout: 15000 });
+    expect(page.url()).toBe(general);
+  });
+
   test('a deep record: edit a level, an island and a bound dialog, then one Save keeps them all', async ({ page }) => {
     // design/backoffice-components.md A2/A5: one edit state across levels (HotelRecord)
     test.setTimeout(120000);
@@ -298,6 +390,41 @@ test.describe('ux tasks (any renderer)', () => {
     await expect(page.getByText('printA4').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
   });
 
+  test('a clickable timeline event says its title once, and no line crosses it', async ({ page }) => {
+    await open(page, '/arch/interactive');
+    const title = page.getByText('Created', { exact: false }).filter({ visible: true });
+    await expect(title.first()).toBeVisible({ timeout: 15000 });
+    await expect(title.first()).toHaveText(/^\s*Created\s*$/);
+    await expect(title).toHaveCount(1);
+    // SLDS draws the line as the item's ::before
+    const crossing = await title.first().evaluate((el) => {
+      const item = el.closest('.slds-timeline__item_expandable');
+      if (!item) return false;
+      const line = getComputedStyle(item, '::before');
+      const x = item.getBoundingClientRect().left + parseFloat(line.left) + parseFloat(line.marginLeft);
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return x + parseFloat(line.width) > range.getBoundingClientRect().left;
+    });
+    expect(crossing).toBe(false);
+  });
+
+  test('a list in a tab opens a record and comes back inside the tab', async ({ page }) => {
+    await open(page, '/polish/trips/T-1');
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 20000 });
+    const where = new URL(page.url()).pathname;
+    await page.getByText('5/3/2027', { exact: true }).first().click();
+    const back = button(page, /^Back to list$/);
+    await expect(back).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Ada Moreno').first()).toBeVisible();
+    await back.click();
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 15000 });
+    await button(page, /^New$/).click();
+    await button(page, /^Cancel$/).click();
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 15000 });
+    expect(new URL(page.url()).pathname).toBe(where);
+  });
+
   test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
     await open(page, '/hierarchical-actions-listing');
     const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();
@@ -308,7 +435,7 @@ test.describe('ux tasks (any renderer)', () => {
     // a design system may draw its own box over the native input (SLDS's span takes the pointer):
     // then the input is clicked the way its label would
     const firstRow = page.getByRole('checkbox').nth(1);
-    await firstRow.check({ timeout: 3000 }).catch(() => firstRow.dispatchEvent('click'));
+    await tick(firstRow);
     await expect(firstRow).toBeChecked();
     await expect(openButton).toBeEnabled();
     await openButton.click();
@@ -330,7 +457,7 @@ test.describe('ux tasks (any renderer)', () => {
     const rows = page.getByRole('checkbox').filter({ visible: true });
     const pick = async (n: number) => {
       const box = rows.nth(n);
-      await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+      await tick(box);
       await expect(box).toBeChecked();
     };
     // the first checkbox selects them all: lines L1 and L3
@@ -347,13 +474,13 @@ test.describe('ux tasks (any renderer)', () => {
     const archive = page.getByRole('button', { name: 'Archive', exact: true }).filter({ visible: true });
     await expect(archive).toHaveCount(0);
     const box = page.getByRole('checkbox').filter({ visible: true }).nth(1);
-    await box.check({ timeout: 3000 }).catch(() => box.dispatchEvent('click'));
+    await tick(box);
     await expect(page.getByText(/1 selected/).filter({ visible: true }).first()).toBeVisible({ timeout: 10000 });
     await archive.first().click();
     await expect(page.getByText('1 lines archived').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
     // Clear selection empties it and the bar goes
     const box2 = page.getByRole('checkbox').filter({ visible: true }).nth(2);
-    await box2.check({ timeout: 3000 }).catch(() => box2.dispatchEvent('click'));
+    await tick(box2);
     await page.getByRole('button', { name: 'Clear selection' }).filter({ visible: true }).first().click();
     await expect(archive).toHaveCount(0, { timeout: 10000 });
   });
@@ -481,6 +608,19 @@ test.describe('ux tasks (any renderer)', () => {
     await search.press('Enter');
     await expect(summary).not.toContainText('USD', { timeout: 15000 });
     await expect(summary).toContainText('EUR');
+  });
+
+  test('what was typed in a tab is still there after visiting another tab', async ({ page }) => {
+    // TabShortcutForm: three tabs, one field each
+    await open(page, '/tab-shortcuts');
+    const tab = (name: string) => page.getByRole('tab', { name }).or(page.locator('oj-tab-bar').getByText(name, { exact: true })).filter({ visible: true }).first();
+    const field = (name: RegExp) => page.getByRole('textbox', { name }).filter({ visible: true }).first();
+    await field(/first name/i).fill('Ada');
+    await field(/first name/i).press('Tab');
+    await tab('Contact').click();
+    await expect(field(/email/i)).toBeVisible();
+    await tab('General').click();
+    await expect(field(/first name/i)).toHaveValue('Ada');
   });
 
   test('a compact app is compact everywhere, and the user can switch back to the ordinary density', async ({ page }) => {

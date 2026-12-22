@@ -7,6 +7,7 @@ import { usePageFabs, type FabLike } from '@mr/shell/fabs'
 import { ComponentRenderer } from './ComponentRenderer'
 import { labelVariantOf } from './looks'
 import { WireIcon } from './catalogue/display/shared'
+import { keyFigureText } from '@rn/core/keyFigure'
 import { headerToneOf } from '@rn/core/headerTones'
 import { bulkBarActionIds, withoutBulkActions } from '@rn/core/bulkBar'
 import { HeaderButton, HeaderButtons, isCommitButton, splitToolbar, useHeaderPress } from './page/HeaderButtons'
@@ -214,7 +215,7 @@ function usePageHeader({ component, metadata, ctx, level, compact, noCrumbs, noH
       subtitle: subtitle,
       timestamp: timestamp,
       widgets: widgets.length > 0 ? widgets.map((w, i) => <ComponentRenderer key={`w${i}`} component={w} state={ctx.state} data={ctx.data} />) : null,
-      facts: kpis.map((k) => ({ label: text(String(k['title'] ?? '')), value: text(String(k['text'] ?? '')), tone: headerToneOf(k['tone']) })),
+      facts: kpis.map((k) => ({ label: text(String(k['title'] ?? '')), value: keyFigureText({ text: text(String(k['text'] ?? '')), dataType: k['dataType'], locale: text(String(k['locale'] ?? '')) }, document.documentElement.lang || undefined), tone: headerToneOf(k['tone']) })),
       hasDescription: hasDescription,
   } }
 }

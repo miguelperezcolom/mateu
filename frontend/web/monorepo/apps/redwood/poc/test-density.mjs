@@ -118,6 +118,19 @@ test('the table\'s columns: the pinned ⋮ takes its button, and nothing changes
   assert.equal(listingColumnsAt(listing, 384), listingColumnsAt({ ...listing }, 384))
   assert.notEqual(listingColumnsAt(listing, 384), listingColumnsAt(listing, 500))
   assert.equal(listingColumnsAt(null, 384), undefined)
+  // the grid look rules every column: its 3 px are part of the room
+  const total = (l) => listingColumnsAt(l, 384).reduce((n, c) => n + parseInt(c.width, 10), 0)
+  assert.equal(total({ ...listing, display: 'list' }) - total({ ...listing, display: 'grid' }), 3)
+  // and each view of a table that scrolls by whole columns keeps its own, so it still ends at a column's end
+  const wide = ['a', 'b', 'c', 'd'].map((id) => ({ id }))
+  const each = Object.fromEntries(wide.map((c) => [c.id, size('whole', 100)]))
+  assert.deepEqual(columnsAtWidth(wide, each, 210, false, 1).map((c) => c.width), ['104px', '104px', '104px', '104px'])
+  // a table that fits but for its rules is not split into views for those few px
+  const justFits = { columns: wide, columnFit: each, display: 'grid' }
+  const loose = listingColumnsAt(justFits, 402)
+  assert.ok(!loose.some((c) => String(c.headerClassName || '').includes(SNAP_CLASS)))
+  assert.equal(loose.reduce((n, c) => n + parseInt(c.width, 10), 0), 402)
+  assert.equal(listingColumnsAt(justFits, 404).reduce((n, c) => n + parseInt(c.width, 10), 0), 400)
 })
 
 test('what each column needs: figures whole, the row\'s name first, the other texts from header to content', () => {

@@ -53,6 +53,27 @@ public final class EmbeddedOrchestratorFieldBuilder {
   /** Marker carrying the names a {@code @Subresource}'s parent fixes (its scope). */
   static final String SCOPE_MARKER = "_scope";
 
+  /**
+   * Whether the request comes from an orchestrator embedded in a host page: a list in a tab. Its
+   * load carries the marker in its route; its actions name the HOST's route, and carry the marker
+   * in the state the load left in the browser.
+   */
+  public static boolean isEmbeddedRequest(HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    if (rq == null) {
+      return false;
+    }
+    if (rq.componentState() != null) {
+      var marker = String.valueOf(rq.componentState().get(EMBEDDED_MARKER));
+      if ("true".equals(marker) || "1".equals(marker)) {
+        return true;
+      }
+    }
+    return (rq.route() != null && rq.route().contains(EMBEDDED_MARKER))
+        || (rq.serverSideComponentRoute() != null
+            && rq.serverSideComponentRoute().contains(EMBEDDED_MARKER));
+  }
+
   /** The scope names an island's route carries ({@code _scope=a,b}), or empty. */
   public static java.util.Set<String> scopeOf(HttpRequest httpRequest) {
     var rq = httpRequest == null ? null : httpRequest.runActionRq();
@@ -212,12 +233,6 @@ public final class EmbeddedOrchestratorFieldBuilder {
             + type.getSimpleName()
             + ", which is neither a listing nor a crud, so there is nothing to embed. Declare a"
             + " type that implements Listing (or extends AutoCrud), or remove @Subresource.");
-  }
-
-  /** Whether the current request targets an orchestrator that is embedded in a host page. */
-  static boolean isEmbeddedRequest(HttpRequest httpRequest) {
-    var rq = httpRequest.runActionRq();
-    return rq != null && rq.route() != null && rq.route().contains(EMBEDDED_MARKER);
   }
 
   /**

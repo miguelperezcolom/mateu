@@ -119,6 +119,11 @@ export function collectionOfRecord(route: string, now = Date.now()): { key: stri
     const here = normalizeRoute(route)
     const linked = m.links[here]
     if (linked && m.collections[linked] && isAmong(m.collections[linked].page, here)) {
+        // shown again by a Forward after a return: the next Back restores as the first did
+        if (m.collections[linked].restore === false) {
+            m.collections[linked].restore = true
+            write(m)
+        }
         return { key: linked, page: m.collections[linked].page }
     }
     const pending = m.pending

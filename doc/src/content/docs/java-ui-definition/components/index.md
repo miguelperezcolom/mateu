@@ -51,6 +51,8 @@ explains it.
 | [KPI](kpi/) | Key performance indicator tile |
 | [Text](text/) | Styled text block |
 | [Markdown](markdown/) | Rendered Markdown content |
+| [BulletedList](bulleted-list/) | Plain bulleted list of texts |
+| [HeroSection](hero-section/) | Title band that opens a landing or welcome page |
 | [Image](image/) | Image from URL or data URI |
 | [VirtualList](virtual-list/) | Virtualised paginated list |
 | [Directory](directory/) | Nested menu directory |

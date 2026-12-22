@@ -58,9 +58,10 @@ export class MateuMarkdown extends Base {
         // which must survive sanitization; custom elements only from the allow-list (a
         // `<mateu-ux baseurl=…>` in an answer must not boot a client against another origin).
         installDataHtmlHooks(DOMPurify as never)
-        const html = DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string
+        const html = codeLines(DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string)
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
         scrollableCodeBlocks(this)
+        installStyles(this.getRootNode())
         this.#watchTables()
     }
 
@@ -70,7 +71,6 @@ export class MateuMarkdown extends Base {
         this.#tables?.disconnect()
         const wrappers = scrollableTables(this)
         if (!wrappers.length) return
-        installTableStyles(this.getRootNode())
         if (typeof ResizeObserver === 'undefined') return
         this.#tables = new ResizeObserver(() => wrappers.forEach(reachableWhenItScrolls))
         for (const wrapper of wrappers) {
@@ -83,6 +83,17 @@ export class MateuMarkdown extends Base {
         this.#tables?.disconnect()
     }
 }
+
+/**
+ * The reading width is for text: past ~75 characters a line is hard to follow. A code block or a table
+ * is not read that way, and capped with the text it scrolled inside a card with room to spare, so both
+ * take the whole width; so does a line that is only code (a file's path), which would break mid-name. The renderer that wants a measure sets it (markdownRenderer.ts); a chat bubble
+ * sets none.
+ */
+export const READING_STYLES = `
+mateu-markdown { overflow-wrap: break-word; }
+mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
+`
 
 /**
  * The look of a Markdown table: an outline, a header that reads as one, a line between rows, and room
@@ -120,23 +131,27 @@ mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
 const styledRoots = new WeakSet<Node>()
 
 /**
- * The table styles, once per root: the markdown is light DOM of a host that usually sits in a shadow
+ * The styles, once per root: the markdown is light DOM of a host that usually sits in a shadow
  * root, out of reach of the document's style sheets.
  */
-const installTableStyles = (root: Node): void => {
+const installStyles = (root: Node): void => {
     if (styledRoots.has(root)) return
     styledRoots.add(root)
     const target = root as Document | ShadowRoot
     if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined') {
         const sheet = new CSSStyleSheet()
-        sheet.replaceSync(TABLE_STYLES)
+        sheet.replaceSync(READING_STYLES + TABLE_STYLES)
         target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet]
         return
     }
     const style = document.createElement('style')
-    style.textContent = TABLE_STYLES
+    style.textContent = READING_STYLES + TABLE_STYLES
     ;((target as Document).head ?? target).appendChild(style)
 }
+
+/** Marks the paragraphs that are nothing but one piece of code (sanitised HTML in and out). */
+export const codeLines = (html: string): string =>
+    html.replace(/<p>(<code>[^<]*<\/code>)<\/p>/g, '<p class="mateu-md-code-line">$1</p>')
 
 /** Puts every table in a box of its own that scrolls sideways; returns the boxes. */
 export const scrollableTables = (root: ParentNode): HTMLElement[] =>

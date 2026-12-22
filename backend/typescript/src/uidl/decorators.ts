@@ -387,7 +387,9 @@ export const hiddenInList = (): AnyDecorator => marker({ hiddenInList: true });
 export const hiddenInView = (): AnyDecorator => marker({ hiddenInView: true });
 export const hiddenInEditor = (): AnyDecorator => marker({ hiddenInEditor: true });
 export const hiddenInCreate = (): AnyDecorator => marker({ hiddenInCreate: true });
-export const mainFilter = (): AnyDecorator => marker({ mainFilter: true });
+/** A quick filter: a field above the rows. `foldsToChip`: there before a search, a chip once a search
+ *  applied it (drawn by the Redwood renderer). */
+export const mainFilter = (options: { foldsToChip?: boolean } = {}): AnyDecorator => marker({ mainFilter: options.foldsToChip ? { foldsToChip: true } : true });
 export const rangeFilter = (): AnyDecorator => marker({ rangeFilter: true });
 export const primaryColumn = (options: { caption?: string; leading?: string } = {}): AnyDecorator => marker({ primaryColumn: options });
 export const columnWidth = (value: string): AnyDecorator => marker({ columnWidth: value });
@@ -450,9 +452,12 @@ export const actionOptions = (options: ActionOptions): AnyDecorator => marker({ 
 export const listToolbarButton = (label?: string, options: { confirmationRequired?: boolean; rowsSelectedRequired?: boolean } & ActionLookOptions = {}): AnyDecorator =>
   marker({ listToolbarButton: { ...options, label, confirmationRequired: options.confirmationRequired ?? false, rowsSelectedRequired: options.rowsSelectedRequired ?? true } });
 
-/** A button on a crud's record VIEW page, run on the record shown. */
+/**
+ * A button on a crud's record VIEW page, run on the record shown. It asks first with
+ * `confirmationRequired: true` or a confirmation text in `@actionOptions`; by default it runs at once.
+ */
 export const viewToolbarButton = (label?: string, options: { confirmationRequired?: boolean } = {}): AnyDecorator =>
-  marker({ viewToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? true } });
+  marker({ viewToolbarButton: { label, confirmationRequired: options.confirmationRequired ?? false } });
 
 /** The hierarchical-action members of a declarative button (design/backoffice-components.md §B). */
 export interface ActionLookOptions {

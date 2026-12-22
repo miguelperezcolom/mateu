@@ -41,6 +41,7 @@ import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
 import { embeddingChromeOf, isInsideMicroFrontend, ownEmbeddedChromeOf } from '@infra/ui/embeddedChrome.ts'
 import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
+import { keyFigureText, type KeyFigure } from '@infra/ui/keyFigure.ts'
 import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 export { possiblyHtml } from './interpolation'
@@ -307,6 +308,10 @@ export class MateuContentHeader extends LitElement {
      * as text) and a literal `\${` shows as written (N8; Redwood, RN and IntelliJ already did).
      */
     factText = (raw: string | undefined) => interpolate(raw ?? '', this.state ?? {}, this.data ?? {})
+
+    /** A key figure: a date and an amount of money in the UI's locale, anything else as it comes. */
+    kpiText = (kpi: KeyFigure) =>
+        keyFigureText({ text: this.factText(kpi.text ?? ''), dataType: kpi.dataType, locale: this.factText(kpi.locale ?? '') })
 
     /**
      * The way back, as a chevron before the title.
@@ -678,10 +683,10 @@ export class MateuContentHeader extends LitElement {
                                 <span class="header-fact-label">${this.evalLabel(kpi.title)}</span>
                                 ${kpi.actionId ? html`
                                     <span class="fact-value-row">
-                                        <span class="header-fact-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.factText(kpi.text)}</span>
+                                        <span class="header-fact-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.kpiText(kpi)}</span>
                                         ${renderFactAction({ ...kpi, label: kpi.title })}
                                     </span>
-                                ` : html`<span class="header-fact-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.factText(kpi.text)}</span>`}
+                                ` : html`<span class="header-fact-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.kpiText(kpi)}</span>`}
                             </div>
                         `) : nothing}
                         ${metadata?.header?.map((component: Component) => renderComponent(this, component, this.baseUrl, this.state ?? {}, this.data ?? {}, this.appState, this.appData))}
@@ -697,7 +702,7 @@ export class MateuContentHeader extends LitElement {
                     ${metadata.kpis.map((kpi) => html`
                         <div class="kpi-pair">
                             <span class="kpi-label">${this.evalLabel(kpi.title)}</span>
-                            <span class="kpi-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.factText(kpi.text)}</span>
+                            <span class="kpi-value" data-tone="${headerToneOf(kpi.tone) ?? nothing}">${this.kpiText(kpi)}</span>
                             ${renderFactAction({ ...kpi, label: kpi.title })}
                         </div>
                     `)}

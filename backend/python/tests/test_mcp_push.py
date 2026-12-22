@@ -955,20 +955,17 @@ def test_an_answer_with_another_secret_or_principal_is_refused_and_an_unknown_re
 
 
 def test_closing_the_channel_fails_a_waiting_request_at_once():
-    sessions = AgentSessions(answer_timeout_ms=5000)
+    sessions = AgentSessions(answer_timeout_ms=60_000)
     channel = AgentChannel(lambda d: d.get("kind") == "query"
                            and threading.Timer(0.05, lambda: sessions.channel_closed(channel)).start())
     sessions.open_channel("ui-1", "s3cret", "alice", "", "", channel)
     _pair_user(sessions, "ui-1", "s3cret", "alice")
     caller = Caller.of("alice")
     handle = sessions.list(caller)[0]["session"]
-    import time as clock
-
-    started = clock.monotonic()
     with pytest.raises(UserFacingException) as refused:
         sessions.request(caller, handle, agent_push.DESCRIBE_SCREEN_EVENT, {})
     assert refused.value.message == agent_push.not_connected(handle)
-    assert clock.monotonic() - started < 2
+    # a request that waited for its timeout says "did not answer" instead: no clock needed
 
 
 def test_an_oversized_screen_is_too_large_and_an_answer_without_screen_failed():

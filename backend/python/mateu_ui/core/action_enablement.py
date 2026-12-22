@@ -41,27 +41,45 @@ _SELECTION_RULES = {
     Selection.MANY: ("selectionCount >= 1", "Select at least one row"),
 }
 
+#: On a collection-detail page the selection is the OPEN ITEM: it has no checked rows, so
+#: ``selectionCount`` would always be 0.
+_OPEN_ITEM_RULES = {
+    Selection.NONE: ("!state._selectedId", "Clear the selection first"),
+    Selection.ONE: ("!!state._selectedId", "Select an item"),
+    Selection.MANY: ("!!state._selectedId", "Select an item"),
+}
+
 
 def compile_selection(
-    selection: Selection | str | None, enabled_when: str | None, disabled_reason: str | None
+    selection: Selection | str | None,
+    enabled_when: str | None,
+    disabled_reason: str | None,
+    open_item: bool = False,
 ) -> tuple[str | None, str | None, bool]:
     """``(enabled_when, disabled_reason, rows_selected_required)`` once ``selection`` is compiled:
     the selection condition ANDed before a declared ``enabled_when``
     (``(selectionCount == 1) && (<declared>)``), the default reason only when neither a reason nor
-    an ``enabled_when`` is declared, ``many`` also requiring selected rows."""
+    an ``enabled_when`` is declared, ``many`` also requiring selected rows. ``open_item``: a CollectionDetail's action, whose
+    selection is the open item."""
     if selection is not None and not isinstance(selection, Selection):
         selection = Selection(str(selection).lower())
-    rule = _SELECTION_RULES.get(selection) if selection is not None else None
+    rules = _OPEN_ITEM_RULES if open_item else _SELECTION_RULES
+    rule = rules.get(selection) if selection is not None else None
     if rule is None:
         return enabled_when, disabled_reason, False
     condition, default_reason = rule
     compiled = f"({condition}) && ({enabled_when})" if enabled_when else condition
     reason = disabled_reason if disabled_reason else (None if enabled_when else default_reason)
-    return compiled, reason, selection is Selection.MANY
+    return compiled, reason, selection is Selection.MANY and not open_item
 
 
 def look_of(fn) -> ActionLook | None:
     return getattr(fn, "__mateu_action_look__", None) if fn is not None else None
+
+
+def picks_an_item(fn) -> bool:
+    """Whether ``fn`` is an action of a CollectionDetail (marked when the class is defined)."""
+    return bool(getattr(fn, "__mateu_picks_item__", False))
 
 
 def wire_members(fn) -> dict:
@@ -70,7 +88,9 @@ def wire_members(fn) -> dict:
     look = look_of(fn)
     if look is None:
         return {}
-    enabled_when, reason, rows = compile_selection(look.selection, look.enabled_when, look.disabled_reason)
+    enabled_when, reason, rows = compile_selection(
+        look.selection, look.enabled_when, look.disabled_reason, picks_an_item(fn)
+    )
     out: dict[str, Any] = {
         "section": look.section,
         "enabled_when": enabled_when,
@@ -161,7 +181,9 @@ def declared_enablement(mapper, instance, fn, action_id: str | None, layout_over
     action. None when nothing declares one."""
     look = look_of(fn)
     if look is not None:
-        enabled_when, reason, _ = compile_selection(look.selection, look.enabled_when, look.disabled_reason)
+        enabled_when, reason, _ = compile_selection(
+            look.selection, look.enabled_when, look.disabled_reason, picks_an_item(fn)
+        )
         if enabled_when:
             return enabled_when, reason, False
     if not action_id or instance is None:

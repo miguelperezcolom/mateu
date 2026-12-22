@@ -8,6 +8,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-22
+
 ### Added
 
 - **A guide to designing a screen**, in three layers: information architecture (with the ORCA process
@@ -32,6 +34,16 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **`MetricCard.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
   metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
   colour. In every backend and renderer.
+- **`MetricCard.lowerIsBetter` and `Stat.lowerIsBetter`** (experimental; .NET `LowerIsBetter`, Python `lower_is_better`): for a
+  metric that is good when it falls, such as overdue invoices, the trend keeps its arrow and swaps its
+  colour. In every backend and renderer.
+- **`@MainFilter(foldsToChip = true)`** (experimental, opt-in; .NET `FoldsToChip`, Python
+  `folds_to_chip`, TypeScript `foldsToChip`): a quick filter is a field until a search applies it, then a
+  removable chip, so the results start higher. Redwood; the other renderers keep the field.
+- **`selection` on the actions of a `CollectionDetail`** means the open item:
+  `@Toolbar(selection = ActionSelection.ONE)` keeps *Approve* disabled ("Select an item") until one is
+  open, and the server refuses the call. Every backend. It used to compare with a row selection these
+  pages do not have, so such a button could never be enabled.
 
 ### Changed
 
@@ -77,9 +89,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   ("Project: Production") on the button that opens the picker; it was a gear without them.
 - **Redwood type and spacing.** Page titles and subtitles in the sans headers are regular instead of
   bold (welcome and guided process keep their serif), and sections are 24px closer together.
+- **Redwood's search button moved to the header.** "Search or go" (`@App(askLabel, askIcon)`) was a
+  round button floating over every page, on top of the last row or the page's actions. It is now an
+  icon button in the header; the shortcut is the same. An app without a header keeps the floating
+  button, with room reserved under the content. On a phone the header's values (`@AppContext` and the
+  like) show their value without the label, which screen readers still hear.
 
 ### Fixed
 
+- **Redwood: the Delete of a list inside a tab waits for a marked row**, as on Vaadin; it was enabled
+  with nothing marked and did nothing.
+- **Timeline:** on SLDS the line no longer runs through the event titles, and on UI5 an event with an
+  action says its title once.
 - **The top bar fits a phone** (Vaadin and Aura). With the menu as tabs, its last icon hung 18 px off the screen at 390 px
   and the page scrolled sideways.
 - **Vaadin: a form no longer opens scrolled down to a list box that has a value.** `vaadin-list-box`
@@ -91,6 +112,21 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   (`<mateu-markdown>`, e.g. the Explorer's Code tab) ran past the edge of what held them, cutting long
   lines with no way to read the rest; they now scroll horizontally, by mouse or, once focused, with the
   arrow keys.
+- **Markdown code blocks and tables use the whole width of what holds them** (every web renderer but
+  Redwood, which already did). The 72 characters a line of text stops at also stopped them, so a table
+  or a code block scrolled inside a card with room to spare. Only the text keeps that reading width (a line
+  that is only code, such as a file's path, does not); a
+  component that declares its own `max-width` still sets it for everything. They scroll only when they
+  do not fit. On Vaadin, Aura and Redwood a long path or address in the text breaks into the next line
+  instead of being cut at the edge of a phone.
+- **Vaadin and Aura: a `ProgressBar` in a `VerticalLayout` was as wide as its text** (about 125 px); it
+  now takes the width of the stack. A `style` declared on it was applied twice, so `width: 50%` drew a
+  quarter.
+- **Vaadin and Aura: a `FileList` drew the plain file icon for every MIME type** (`application/pdf`,
+  `image/png`, the office ones); only short words such as `pdf` had an icon of their own. On Primer,
+  SLDS and UI5 the word `image` had none.
+- **UI5: the percentage beside a progress bar is a whole number** (1 of 3 read `33.33333333333333%`).
+- **Vaadin and Aura: an `OfferCard` cut its title and subtitle after one line**; they now wrap.
 - **A top menu entry that opens a submenu says so.** With the menu on top, Vaadin (Lumo) drew an entry
   with sub-options like a plain one; it now carries Vaadin's chevron after the label, and on Lumo and
   Aura the chevron turns while the submenu is open. A group that opens as cards
@@ -139,12 +175,32 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   wider than its place scrolls sideways inside its own box, by keyboard too, instead of running past it.
   Before, the browser's bare table was shown: header centred over left-aligned cells, no lines. Primer, SLDS
   and UI5 already had this.
+- **A popover opened with a click keeps its inner padding** (Vaadin and Aura). Its text, or a list's
+  bullets, touched the edge of the panel; one opened with the pointer already had the padding.
+- **`CookieConsent` remembers the answer in the cookie it declares** (Vaadin and Aura). `cookieName` was
+  ignored, so every notice shared one cookie: closing one closed them all, and changing the name did not
+  show it again. A notice that declares no texts gets its default ones; it was an empty bar.
+- **Lists show their bullets on SLDS.** The design system's own reset removed the markers, so a
+  `BulletedList`, a `@BulletedList` field and the lists of a Markdown text read as loose lines (a
+  numbered one without its numbers).
+- **Redwood: a Markdown table wider than its place scrolls inside its own box.** Its card cut the last
+  columns off, with no way to reach them on a phone.
 - **The component descriptions are whole again.** The catalogue (`uidl-catalog.json`, the schemas, the
   docs' component list and the Explorer) dropped the markup a description quotes ("a horizontal divider
   line ()", "a simple of text items") and quoted an internal plan. Code in them is now code, and the plan
   is gone from the public Javadoc.
+- `BulletedList` and `HeroSection` have a page of their own in the
+  [component reference](https://mateu.io/java-ui-definition/components/).
 - The docs of `Container` and `FullWidth` say what they do: a container is not the page's container, and
   `FullWidth` fills its place, not the browser window.
+- **Redwood: what was typed in a form disappeared from the screen after visiting another tab**, folding a
+  panel or reordering tiles, although it was still sent on save. The fields now keep showing it.
+- **Redwood, `PlanningBoard`:** the line of today is drawn behind the blocks, not across their names.
+- **Redwood, grids edited in their rows:** the row number is on the line of its fields.
+- **Redwood, compact tables** were some pixels wider than their box and scrolled sideways.
+- **Header badges on a record opened from a listing or crud (Java):** `@BadgeInHeader` fields and
+  `HeaderBadgesSupplier` were ignored there, so the badge was missing and its field shown nowhere. The
+  record's page now follows the same rule as any other page.
 - **A `CollectionDetail`, `CalendarPage`, `TodoList` or `GeneralOverview` opened from an app's
   `@Menu` came without its data.** The page was never bound to the request, so a collection said
   "5 items" over an empty list. All renderers (Java backend).
@@ -165,6 +221,52 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Header badges on a record opened from a listing or crud (Java):** `@BadgeInHeader` fields and
   `HeaderBadgesSupplier` were ignored there, so the badge was missing and its field shown nowhere. The
   record's page now follows the same rule as any other page.
+- **Back and Forward (Redwood).** Back from a record opened by its row changed the URL and left the
+  record on screen; the same happened between a record's tabs, and with the pages and searches of a
+  listing that is the app's first page. Picking an item in a `CollectionDetail` or `GeneralOverview` never
+  reached the URL, so Back left the page. A listing gets its scroll back every time, not only the first.
+- **Back to the first page of a listing (Vaadin, Aura):** page 2, a record, Back, Back stayed on
+  page 2 and lost the first page from the history.
+- **The scroll of a listing on Back** is kept every time, in every web renderer; after a Forward it
+  was lost.
+- **Redwood quick filters (`@MainFilter`) were not drawn at all:** their fields raised a script error.
+- **Redwood, a `PlanningBoard` on a phone:** row labels are no longer cut.
+- **Redwood forms:** the gap before the section that follows a form was twice the usual one, and the
+  text of an aside column touched the field beside it.
+- **Banners follow the dark theme.** Page and form banners, and the offline notice, were pale panels on
+  a dark page. Vaadin and Aura; the colours can be set with `--mateu-banner-*`.
+- **A date or an amount in the first column of a crud is formatted**, as in the other columns. The column
+  that opens the record showed the raw value (`2027-05-03`).
+- **A question about cancelling no longer offers "Cancel" twice.** Next to *Cancel booking* the other
+  button now says "Go back", in the app's language. A declared `confirmationDenialText` wins. Every
+  renderer.
+- **A list button keeps its busy label.** `@Toolbar(busyLabel = …)` and `@Action(busyLabel = …)` had no
+  effect on a `@ListToolbarButton` (Vaadin, Aura) or on a `@ViewToolbarButton`. In .NET, Python and
+  TypeScript the action options of a record's own buttons were ignored altogether, confirmation texts
+  included.
+- **A list in a tab opens its records inside the tab.** On a page bound by the routes registry or a YAML
+  route (`bookings/:id`), *New* and opening a row drew the whole page again inside its own tab, and
+  changed the browser's address. In .NET, Python and TypeScript they left the page. The form now opens
+  in the tab, *Cancel* and *Back* return to the list, and the crud keeps what its page fixes
+  (`@Subresource(context = …)`) when it saves. The four servers walk the same steps in
+  `conformance/lists-in-tabs`.
+- **Python, .NET, TypeScript: a list inside a tab keeps the record it belongs to** when searching,
+  creating, opening and going back.
+- **A list in a tab is drawn with the TypeScript server.** On Vaadin and Aura the tab read "Cannot display
+  mateu-app".
+- **Cancelling the edit of a record goes back to the record** in a .NET listing with `INavigable` and
+  `IEditable`. It went to the list.
+- **On Redwood, a list in a tab has its buttons.** *New*, *Delete* and the crud's own
+  `@ListToolbarButton`s were not drawn there, and a row could not be opened. They act on that list, with
+  the rows marked in it.
+- **The column chooser is drawn whole** (Vaadin and Aura). Beside a tall search bar it was wider than its
+  place and its right side was cut off.
+- **A date-time field stays in its column.** On Vaadin and Aura it ran over the field beside it.
+- **A new grid row asks for its id.** The id was hidden, as in the form of a new record, although no store
+  assigns it, so a row whose id is required could not be added. One marked `@GeneratedValue` is still not
+  asked for. (Java)
+- **A page with an `Instant`, `OffsetDateTime` or `ZonedDateTime` field opens** instead of failing with
+  "Something went wrong". (Java)
 
 ### Changed — a default that changes
 
@@ -172,6 +274,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   pinned as one line: title, key figures and actions. Nothing below it moves when it changes. Pages
   without key figures, pages with a section index (their header was pinned already) and windows below
   600 px are as before.
+- **An `Amount` without a locale follows the language of the interface.** It was always written the German
+  way (`1.552,00 €`). To keep that, write `new Amount("EUR", 1552, "de-DE")`. `Amount.locale()` is now
+  `null` when none was given, and `toString()` then uses the JVM's locale.
+- **`@KPI` writes dates, times and amounts by their type**, in the language of the interface; they were
+  shown as the text of the value (`2027-05-03`). A figure you format yourself as a `String` is unchanged.
+  Wire: `KPIDto.dataType` and `KPIDto.locale`.
+- **`@ViewToolbarButton` does not ask for confirmation unless you say so.** Its `confirmationRequired` is
+  now `false` by default, like that of `@ListToolbarButton`. Java apps see no change on a plain button:
+  the documented question never reached the browser. In .NET, Python and TypeScript a plain button did
+  ask, and now runs at once. Set `confirmationRequired = true` on what destroys something or cannot be
+  undone. A confirmation text on the method also makes it ask, and in Java both now work.
+- **`@ListToolbarButton` asks when its question is written.** A confirmation text on the method was ignored
+  unless `confirmationRequired` was set too. The rule is now the same on a list and on a record: a button
+  asks if the flag is set or a confirmation text is declared.
 
 ## [3.2.0] - 2026-12-21
 

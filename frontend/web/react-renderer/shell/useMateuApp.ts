@@ -14,6 +14,7 @@ import { useToasts, type ToastsState } from './toasts'
 import { useOverlays, type OverlaysState } from './overlays'
 import { tx } from '../i18n/texts'
 import { bootLoad } from '../offline/offlineBoot'
+import { webCollections } from '../views/render/listing/collections'
 
 type Dict = Record<string, unknown>
 
@@ -183,6 +184,7 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
         window.history.pushState(null, '', locationOfRoute(content?.route ?? route, routeBase) + carriedQuery())
         return
       }
+      webCollections.revisited(next)
       setContent(null)
       setRoute(next)
       setBoot((b) => ({ ...b, attempt: b.attempt + 1 }))

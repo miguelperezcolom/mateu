@@ -14,7 +14,7 @@
  */
 import { actionState, menuEntries, overflowSplit, selectionOf, type ActionNode, type ActionScope, type MenuEntry } from './actionTree.ts'
 import { chromeLanguageOf, type ChromeLanguage } from './chromeLanguage.ts'
-import type { ConfirmationDialogTexts } from './actionConfirmation.ts'
+import { saysCancel, type ConfirmationDialogTexts } from './actionConfirmation.ts'
 
 type Dict = Record<string, unknown>
 
@@ -176,14 +176,15 @@ export function menuItemA11y(entry: Extract<MenuEntry, { kind: 'item' }>, words 
 
 /**
  * The dialog a `confirm` text asks: titled by the action, the question as its text, the action's own
- * verb on the confirm button, Cancel on the other (Back, when the action is itself a Cancel);
+ * verb on the confirm button, Cancel on the other (Back, when the question is about cancelling);
  * destructive when the action is. With no label to go by, the question alone and OK.
  */
 export function itemConfirmation(question: string, node?: { color?: unknown; label?: unknown }, words = ACTION_MENU_WORDS.en): ConfirmationDialogTexts {
     const label = str(node?.label)?.trim()
     const destructive = node?.color === 'error'
-    if (!label) return { header: question, message: '', confirmationText: words.ok, denialText: words.cancel, destructive }
-    return { header: label, message: question, confirmationText: label, denialText: label.toLowerCase() === words.cancel.toLowerCase() ? words.back : words.cancel, destructive }
+    const denialText = saysCancel(label, words.cancel) || saysCancel(question, words.cancel) ? words.back : words.cancel
+    if (!label) return { header: question, message: '', confirmationText: words.ok, denialText, destructive }
+    return { header: label, message: question, confirmationText: label, denialText, destructive }
 }
 
 /**

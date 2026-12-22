@@ -205,7 +205,8 @@ function listedCollectionDetailOf(ctx, title) {
     detail: selected ? detailBlocks : [],
     noSelection: selected ? [] : detailBlocks,
     ownSearch: true,
-    actions: collectionDetailActionsOf(ctx),
+    // an item the search dropped is not open: its actions follow the pane, not the id the state keeps
+    actions: collectionDetailActionsOf(selected || !id ? ctx : { ...ctx, state: { ...state, _selectedId: '' } }),
   }
 }
 
@@ -214,7 +215,7 @@ function listedCollectionDetailOf(ctx, title) {
 function collectionDetailActionsOf(ctx) {
   const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
   return toolbar.filter((b) => b.chroming === 'callToAction').concat(toolbar.filter((b) => b.chroming !== 'callToAction'))
-    .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) }))
+    .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled', ...(b.reason ? { reason: b.reason } : {}) } : {}) }))
 }
 
 /** A leading <h1>–<h4> of a rich-text html: { text, rest } or null. */

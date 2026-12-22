@@ -4,6 +4,7 @@ import { html, LitElement, nothing } from "lit";
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { interpolateAndEvaluate } from "@infra/ui/interpolation.ts";
+import { declineText } from "@infra/ui/confirmationTexts.ts";
 
 /**
  * Vaadin adapter ConfirmDialog → vaadin-confirm-dialog. Lives in apps/vaadin so the core stays
@@ -43,6 +44,7 @@ export const renderConfirmDialog = (container: LitElement, component: ClientSide
                 header="${metadata.header}"
                 ?cancel-button-visible="${metadata.canCancel}"
                 ?reject-button-visible="${metadata.canReject}"
+                cancel-text="${metadata.rejectText && !metadata.canReject ? metadata.rejectText : declineText([metadata.header, metadata.confirmText])}"
                 reject-text="${metadata.rejectText}"
                 confirm-text="${metadata.confirmText}"
                 .opened="${opened}"

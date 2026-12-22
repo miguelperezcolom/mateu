@@ -277,6 +277,7 @@ define([
       }
 
       const host = reg.contexts[bridge.HOST_ID];
+      bridge.noteAppliedFilters($application.variables.mateuFiltersPending ? $application.variables.mateuFilterValues : {});
       const listingSummary = bridge.listingOf(host);
       $application.variables.mateuListing = listingSummary;
       $application.variables.mateuListingRows = listingSummary ? listingSummary.rows : [];

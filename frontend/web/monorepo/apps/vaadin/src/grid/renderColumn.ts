@@ -20,8 +20,6 @@ import type { GridColumn as VaadinGridColumn } from "@vaadin/grid/vaadin-grid-co
 import { renderStatusCell } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
 import { cellIcon, cellTone, valueKey } from "@infra/ui/toneRules.ts";
 import { renderValueIcon, withCellTone } from "@infra/ui/renderers/columnRenderers/tonedCell.ts";
-import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
-import { isFreeMap, mapCellText } from "@infra/ui/renderers/columnRenderers/mapCellText.ts";
 import { renderPrimaryCell } from "@infra/ui/renderers/columnRenderers/primaryColumnRenderer.ts";
 import { renderBooleanCell } from "@infra/ui/renderers/columnRenderers/booleanColumnRenderer.ts";
 import { renderMoneyCell } from "@infra/ui/renderers/columnRenderers/moneyColumnRenderer.ts";
@@ -45,9 +43,8 @@ import "@vaadin/date-picker";
 import "@vaadin/time-picker";
 import "@vaadin/date-time-picker";
 import "@vaadin/combo-box";
-import { columnAlign, formatNumberCell } from "@infra/ui/columnAlign.ts";
-import { formatTemporalCell } from "@infra/ui/dateFormat.ts";
-import { uiLocale } from "@infra/ui/uiLocale.ts";
+import { columnAlign } from "@infra/ui/columnAlign.ts";
+import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 import { isCellEdit, noteEditStart } from "./inlineCellCommit.ts";
 import { editorWidthRem, rowKey } from "@infra/ui/gridRows.ts";
 
@@ -568,9 +565,7 @@ const cellContent = (item: any,
     // a date / date-time / time column reads in the UI's locale, like the date fields ("5/11/2026")
     // a free-form map (a row record's Map<String, String>) reads as its entries, not "[object Object]"
     const raw = item[vaadinColumn.path!]
-    const cellValue = isFreeMap(raw) ? mapCellText(raw) : formatTemporalCell(
-        formatNumberCell(valueLabel(raw, column.valueLabels), column.dataType, document.documentElement.lang),
-        column.dataType, uiLocale())
+    const cellValue = plainCellText(raw, column)
     // A listing that declares a rowRoute makes its IDENTIFIER column the way in, as a real anchor.
     // The row itself is clickable too, but a click target you cannot see is not an affordance: this
     // is the visible one, and being an <a> it also focuses with the keyboard, opens in a new tab and

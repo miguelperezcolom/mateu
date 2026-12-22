@@ -473,7 +473,8 @@ define([
       // the "ask" FAB: Ask Oracle with its glyph, or the @App(askLabel, askIcon) label/icon
       const askFab = bridge.askFabOf(reg.shell, assetBase);
       $application.variables.mateuAskLabel = askFab.label;
-      brandAskFabSoon(askFab);
+      $application.variables.mateuAskButton = bridge.askButtonOf(askFab, chrome.ask);
+      if (chrome.ask === 'fab') brandAskFabSoon(askFab);
       if (reg.shell && reg.shell.title) {
         document.title = reg.shell.title;
       }
@@ -698,7 +699,8 @@ define([
           // the echo of our own history.go (the user stayed): nothing to load
           if (pathMode && !bridge.notePopState(event.state, window)) return;
           // in path mode, going back to '/' is going back to the home
-          const route = urlRoute() || (pathMode ? ($application.variables.mateuHomeRoute || '') : '');
+          // (a listing that IS the mount, on another page: '?page=1' → '/?page=1')
+          const route = urlRoute().replace(/^\?/, '/?') || (pathMode ? ($application.variables.mateuHomeRoute || '') : '');
           if (route) {
             Actions.callChain(liveContext(), {
               chain: 'onMateuNavigate',

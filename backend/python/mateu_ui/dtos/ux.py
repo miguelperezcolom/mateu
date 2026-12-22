@@ -96,6 +96,7 @@ class StatMetadata(Wire):
     trend: str | None = None
     spark: list[float] = Field(default_factory=list)
     action_id: str | None = None
+    lower_is_better: bool | None = None  # true or absent
 
 
 class CalendarEventRecord(Wire):

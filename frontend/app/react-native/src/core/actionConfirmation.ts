@@ -6,6 +6,7 @@
  * React web renderers.
  */
 import { selectionOf } from './actionMenus.ts';
+import { uiLocale } from './money.ts';
 import { chromeLanguageOf, type ChromeLanguage } from './chromeLanguage.ts';
 
 export interface ConfirmationDialogTexts {
@@ -239,6 +240,34 @@ const idInWords = (actionId: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+/**
+ * Whether a text of the question already says "cancel" ("Cancel booking"): by the start of its
+ * words, in the UI's language and in English (an app's own texts may be in another language).
+ */
+export const saysCancel = (text: unknown, cancel: string): boolean => {
+  if (typeof text !== 'string') return false;
+  const stems = [cancel.toLowerCase().slice(0, 5), 'cance'];
+  return text.toLowerCase().split(/[^\p{L}]+/u).some((word) => stems.some((stem) => word.startsWith(stem)));
+};
+
+/**
+ * The button that turns the question down: Cancel, or Go back when the question itself talks about
+ * cancelling ("Cancel" beside "Cancel booking" reads as two ways of doing the same thing).
+ */
+export function declineText(said: unknown[], locale?: string | null): string {
+  const words = CONFIRMATION_WORDS[chromeLanguageOf(locale)];
+  return said.some((text) => saysCancel(text, words.cancel)) ? words.goBack : words.cancel;
+}
+
+/**
+ * What the Cancel button of a declared `ConfirmDialog` says: its own text, the reject text when that
+ * is the only way out, else the framework's word.
+ */
+export function declineLabelOf(dialog: Dict, locale: string | null = uiLocale()): string {
+  const own = dialog['cancelText'] || (!dialog['canReject'] && dialog['rejectText']);
+  return own ? String(own) : declineText([dialog['header'], dialog['confirmText']], locale);
+}
+
 /** The dialog texts when the action asks for confirmation, null when it runs straight away. */
 export function confirmationOf(action: ActionLike, asked: ConfirmationAsked = {}, locale?: string | null): ConfirmationDialogTexts | null {
   if (!action || action.confirmationRequired !== true) return null;
@@ -259,12 +288,12 @@ export function confirmationOf(action: ActionLike, asked: ConfirmationAsked = {}
   const id = typeof action.id === 'string' ? action.id : '';
   const verb = asked.label?.trim() || (isDelete ? words.delete : id ? idInWords(id) : words.ok);
   const confirmationText = declared('confirmationText', verb);
+  const header = declared('title', verb);
   return {
-    header: declared('title', verb),
+    header,
     message: declared('message', message),
     confirmationText,
-    // an action called Cancel cannot be turned down with another Cancel
-    denialText: declared('denialText', confirmationText.trim().toLowerCase() === words.cancel.toLowerCase() ? words.goBack : words.cancel),
+    denialText: declared('denialText', declineText([header, confirmationText, texts['message']], locale)),
     destructive: isDelete || asked.color === 'error',
   };
 }

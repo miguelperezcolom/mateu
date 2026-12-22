@@ -297,7 +297,7 @@ public record ProgressStepsMetadataDto(IReadOnlyList<StepDto> Steps, bool Vertic
 public record StepDto(string? Id, string? Title, string? Description, string? Status);
 
 /// <summary>KPI stat metadata: value/unit, delta, trend (up|down|flat) and a sparkline.</summary>
-public record StatMetadataDto(string? Label, string? Value, string? Unit, string? Delta, string? Trend, IReadOnlyList<double> Spark, string? ActionId) : ComponentMetadataDto;
+public record StatMetadataDto(string? Label, string? Value, string? Unit, string? Delta, string? Trend, IReadOnlyList<double> Spark, string? ActionId, bool? LowerIsBetter = null) : ComponentMetadataDto;
 
 /// <summary>Calendar metadata; Month (the anchor) and every date are ISO-8601 (yyyy-MM-dd). View is
 /// month|week|day|list (default month), Views the switchable ones, Days the per-date cells and

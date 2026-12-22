@@ -254,7 +254,7 @@ export function foldoutToolbarHeaderOf(header, toolbar, parent = null) {
     out.overviewActions = (header.overviewActions || []).concat(rest.map((b, i) => {
       const id = 'toolbar-' + i
       ctas[id] = { actionId: b.actionId, route: b.route || '' }
-      return { id, label: b.label, display: b.disabled ? 'disabled' : 'on',
+      return { id, label: b.label, display: b.disabled ? 'disabled' : 'on', ...(b.disabled && b.reason ? { reason: b.reason } : {}),
         ...(i === 0 && b.chroming === 'callToAction' && /^edit\b/i.test(b.label || '') ? { icon: 'oj-ux-ico-edit' } : {}) }
     }))
   }

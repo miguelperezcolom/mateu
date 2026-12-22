@@ -4636,6 +4636,9 @@
             "$ref" : "#/$defs/UserTrigger"
           }
         },
+        "foldsToChip" : {
+          "type" : "boolean"
+        },
         "note" : {
           "type" : "string",
           "description" : "A design note: what this piece of the screen is meant to do. For the people and agents reading the file (the visual editor puts notes in the prompts it writes); never rendered."
@@ -5806,7 +5809,7 @@
       }
     },
     "KPI" : {
-      "description" : "A small key-performance-indicator pair showing a title and a value. `tone` (info, success, warning, danger) makes the value of a page's key figure stand out; `null` for none.",
+      "description" : "A small key-performance-indicator pair showing a title and a value. `tone` (info, success, warning, danger) makes the value of a page's key figure stand out; `null` for none. `dataType` (`date`, `dateTime`, `time` or `money`) says that the text of a page's key figure is a plain value (an ISO date, `1552.0 EUR`) to write in the page's locale, or in `locale` when the amount has its own.",
       "type" : "object",
       "required" : [ "type" ],
       "properties" : {
@@ -5827,6 +5830,12 @@
           "type" : "string"
         },
         "tone" : {
+          "type" : "string"
+        },
+        "dataType" : {
+          "$ref" : "#/$defs/FieldDataType"
+        },
+        "locale" : {
           "type" : "string"
         },
         "note" : {
@@ -9223,6 +9232,9 @@
         },
         "cssClasses" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "note" : {
           "type" : "string",

@@ -59,6 +59,12 @@ export const mateuFieldStyles = css`
         :host vaadin-custom-field {
             width: 100%;
         }
+        /* A date and a time side by side are wider than one column of a form: the picker's own
+           minimum width ran on over the next field. It keeps its width and stops at its cell. */
+        :host vaadin-date-time-picker {
+            max-width: 100%;
+            min-width: 0;
+        }
         /* A field spanning several columns (host colspan attribute, set when colspan > 1) stretches
            every input — including the naturally-narrow date/numeric ones — to fill the columns. */
         :host([colspan]) vaadin-date-picker,

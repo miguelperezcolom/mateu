@@ -5,6 +5,7 @@ The Python mirror of Java's crud-field action handlers."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -46,6 +47,16 @@ class GuestsForm:
         a.name, a.age = "Alice", 34
         b.name, b.age = "Bob", 29
         self.guests = [a, b]
+
+
+class ExtraRow:
+    id: Annotated[str, Required()] = ""
+    name: str = ""
+
+
+@ui("ge-row-id")
+class ExtrasForm:
+    extras: Annotated[list[ExtraRow], DetailForm()] = []
 
 
 @ui("ge-wide")
@@ -184,6 +195,13 @@ def test_add_opens_an_empty_row_editor_in_the_detail_container():
     assert form["type"] == "Form" and form["title"] == "New guest"
     assert [b["label"] for b in form["buttons"]] == ["Save", "Save and add another", "Cancel"]
     assert editor["component"]["initialData"] == {"name": "", "age": 0}
+
+
+def test_the_editor_of_a_new_row_asks_for_its_id():
+    """A crud's creation form hides a technical id (the store assigns it); nothing assigns a row's
+    (Java's NewGridRowIdSyncTest)."""
+    out = act("extras_add", {"extras": []}, cls=ExtrasForm)
+    assert '"fieldId": "id"' in json.dumps(out["fragments"][1]["component"])
 
 
 def test_create_appends_the_edited_row_and_closes_the_editor():

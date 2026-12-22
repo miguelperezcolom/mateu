@@ -68,7 +68,7 @@ export const renderPopover = (container: LitElement, component: ClientSideCompon
         <vaadin-popover
                 for="${id}"
                 .trigger="${hover ? ['hover', 'focus'] : ['click']}"
-                theme="${hover ? 'arrow' : 'arrow no-padding'}"
+                theme="arrow"
                 ?modal="${!hover}"
                 @closed="${returnFocusToTrigger}"
                 accessible-name="${chromeText('popoverDetails')}"

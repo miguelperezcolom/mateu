@@ -31,6 +31,8 @@ Stat.builder()
         .build();
 ```
 
+For a metric that is good when it falls (cancellations, overdue invoices, waiting time), set `lowerIsBetter`: the arrow stays and the colours swap, as on [`MetricCard`](/ux-patterns/dashboard/). It is experimental.
+
 Put several inside a `HorizontalLayout` for a KPI band:
 
 ```java

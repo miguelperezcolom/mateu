@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { sanitizeHtml } from '@mr/render/safeHtml'
+import { codeLines } from '@mr/render/styleOf'
 
 /**
  * Markdown (a Markdown component, a markdown field's value): rendered with marked, then the web
@@ -19,7 +20,7 @@ const RenderedMarkdown = React.lazy(async () => {
   const { marked } = await import('marked')
   return {
     default: function RenderedMarkdown({ source }: { source: string }) {
-      const html = useMemo(() => sanitizeHtml(marked.parse(source, { async: false, gfm: true, breaks: false }) as string), [source])
+      const html = useMemo(() => codeLines(sanitizeHtml(marked.parse(source, { async: false, gfm: true, breaks: false }) as string)), [source])
       return <div className="mateu-markdown" dangerouslySetInnerHTML={{ __html: html }} />
     },
   }

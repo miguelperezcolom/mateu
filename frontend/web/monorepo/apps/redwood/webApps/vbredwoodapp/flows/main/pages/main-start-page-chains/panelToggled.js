@@ -21,13 +21,14 @@ define([
      * @param {boolean} params.expanded
      */
     async run(context, { key, expanded, updatedFrom }) {
-      const { $application } = context;
+      const { $application, $page } = context;
       // the writeback echo after re-projecting is not a click
       if (!key || (updatedFrom && updatedFrom !== 'internal')) return;
       if (bridge.panelExpanded(key, !expanded) === !!expanded) return;
       bridge.setPanelExpanded(key, !!expanded);
       // the re-projection is poc/reproject.mjs (tested): the host content and the island
-      const next = bridge.reprojectedContentOf($application.variables);
+      const next = bridge.reprojectedContentOf($application.variables,
+        $page.variables.mateuIslandDraft, $page.variables.mateuDraft); // what was typed stays
       if (next.hostContent) {
         $application.variables.mateuHostContent = next.hostContent;
         bridge.mountElementsSoon(bridge.elementAtomsOf(next.hostContent));

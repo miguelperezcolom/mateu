@@ -103,7 +103,7 @@
                         :data-row-ids="[[ $current.data.rowIds ]]" :data-row-labels="[[ $current.data.rowLabels ]]"
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
-                        row-axis.rendered="on" row-axis.max-width="30%"
+                        row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -725,6 +725,7 @@
                                 <oj-button class="oj-sm-margin-1x-start" chroming="[[ $current.data.chroming ]]"
                                   disabled="[[ !!$current.data.disabled ]]"
                                   :data-action-id="[[ $current.data.actionId ]]"
+                                  :data-needs-rows="[[ $current.data.needsRows ? 'true' : null ]]"
                                   on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
                               </template>
                             </oj-bind-for-each>
@@ -845,6 +846,7 @@
                                 <oj-button :class="[[ $current.data.buttonClass ]]" chroming="[[ $current.data.chroming ]]"
                                   disabled="[[ !!$current.data.disabled ]]"
                                   :data-action-id="[[ $current.data.actionId ]]"
+                                  :data-needs-rows="[[ $current.data.needsRows ? 'true' : null ]]"
                                   on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
                                 <oj-menu-button class="mateu-split-more" chroming="[[ $current.data.chroming ]]" display="icons" disabled="[[ !!$current.data.disabled ]]"
                                   :title="[[ $current.data.moreLabel ]]"><oj-bind-text value="[[ $current.data.moreLabel ]]"></oj-bind-text>
@@ -1273,6 +1275,20 @@
                         <oj-bind-if test="[[ !!$current.data.label ]]">
                           <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></h3>
                         </oj-bind-if>
+                        <!-- the buttons of a list of its own inside the page (a tab's: New, Delete…) -->
+                        <oj-bind-if test="[[ !!$current.data.hasToolbar ]]">
+                          <div class="oj-flex oj-sm-justify-content-flex-end oj-sm-margin-2x-bottom mateu-nested-toolbar">
+                            <oj-bind-for-each data="[[ $current.data.toolbar ]]">
+                              <template>
+                                <oj-button class="oj-sm-margin-1x-start" chroming="[[ $current.data.chroming ]]"
+                                  disabled="[[ !!$current.data.disabled ]]"
+                                  :data-action-id="[[ $current.data.actionId ]]"
+                                  :data-needs-rows="[[ $current.data.needsRows ? 'true' : null ]]"
+                                  on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                              </template>
+                            </oj-bind-for-each>
+                          </div>
+                        </oj-bind-if>
                         <!-- BULK BAR (design/backoffice-components.md §4): Spectra has none — Redwood's "table with
                              selection" puts the actions on the checked rows in a toolbar over the table. Painted
                              hidden; tables.mjs installBulkBars shows it while rows are checked, writes the count and
@@ -1284,6 +1300,8 @@
                           data="[[ $current.data.adp ]]"
                           columns="[[ $current.data.columns ]]"
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
+                          :data-nested-key="[[ $current.data.nestedKey || null ]]"
+                          on-selected-changed="[[ $listeners.nestedListingSelected ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -2111,6 +2129,7 @@
                                 <oj-button :class="[[ $current.data.buttonClass ]]" chroming="[[ $current.data.chroming ]]"
                                   disabled="[[ !!$current.data.disabled ]]"
                                   :data-action-id="[[ $current.data.actionId ]]"
+                                  :data-needs-rows="[[ $current.data.needsRows ? 'true' : null ]]"
                                   on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
                               </template>
                             </oj-bind-for-each>

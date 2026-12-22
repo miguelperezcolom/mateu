@@ -1,6 +1,7 @@
 package io.mateu.core.domain;
 
 import io.mateu.core.infra.declarative.BuiltInTexts;
+import io.mateu.core.infra.declarative.orchestrators.collectiondetail.CollectionDetail;
 import io.mateu.uidl.UserFacingException;
 import io.mateu.uidl.annotations.ActionSelection;
 import io.mateu.uidl.interfaces.HttpRequest;
@@ -81,6 +82,34 @@ public final class ActionEnablement {
       reason = BuiltInTexts.translate(defaultReason, rq);
     }
     return new Compiled(expression, reason, selection == ActionSelection.MANY);
+  }
+
+  /**
+   * {@link #compile(ActionSelection, String, String, HttpRequest)} for the button {@code element}
+   * declares. On a {@link CollectionDetail} page the selection is the OPEN ITEM — it has no checked
+   * rows, so {@code selectionCount} would always be 0 —: ONE and MANY need an item open, NONE none.
+   */
+  public static Compiled compile(
+      java.lang.reflect.AnnotatedElement element,
+      ActionSelection selection,
+      String enabledWhen,
+      String disabledReason,
+      HttpRequest rq) {
+    var picksAnItem =
+        element instanceof java.lang.reflect.Member member
+            && CollectionDetail.class.isAssignableFrom(member.getDeclaringClass());
+    if (!picksAnItem || selection == null || selection == ActionSelection.ANY) {
+      return compile(selection, enabledWhen, disabledReason, rq);
+    }
+    var none = selection == ActionSelection.NONE;
+    var rule = none ? "!state._selectedId" : "!!state._selectedId";
+    var declared = blankToNull(enabledWhen);
+    var reason = blankToNull(disabledReason);
+    if (reason == null && declared == null) {
+      reason = BuiltInTexts.translate(none ? "Clear the selection first" : "Select an item", rq);
+    }
+    return new Compiled(
+        declared == null ? rule : "(" + rule + ") && (" + declared + ")", reason, false);
   }
 
   /**
@@ -298,7 +327,7 @@ public final class ActionEnablement {
     if (d.isNone()) {
       return button;
     }
-    var compiled = compile(d.selection(), d.enabledWhen(), d.disabledReason(), rq);
+    var compiled = compile(element, d.selection(), d.enabledWhen(), d.disabledReason(), rq);
     return button.toBuilder()
         .section(d.section())
         .enabledWhen(compiled.enabledWhen())
@@ -318,7 +347,7 @@ public final class ActionEnablement {
     if (d.isNone()) {
       return;
     }
-    var compiled = compile(d.selection(), d.enabledWhen(), d.disabledReason(), rq);
+    var compiled = compile(element, d.selection(), d.enabledWhen(), d.disabledReason(), rq);
     check(compiled.enabledWhen(), compiled.disabledReason(), rq, bulkBarGridOf(element, rq));
   }
 

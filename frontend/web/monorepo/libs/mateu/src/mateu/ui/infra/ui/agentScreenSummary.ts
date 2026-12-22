@@ -1,3 +1,4 @@
+import { keyFigureText } from '@infra/ui/keyFigure.ts'
 import { interpolate } from '@infra/ui/interpolation.ts'
 
 /**
@@ -363,7 +364,7 @@ function describeView(into: Record<string, unknown>, views: SummaryView[], extra
             if (text(h, 'overline')) header.overline = interp(text(h, 'overline'), state, appState)
             if (text(h, 'timestamp')) header.timestamp = text(h, 'timestamp')
             if (Array.isArray(h.badges) && h.badges.length) header.badges = h.badges.map((b: any) => interp(text(b, 'text', text(b, 'label')), state, appState))
-            if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k: any) => ({ title: interp(text(k, 'title'), state, appState), value: interp(text(k, 'text'), state, appState) }))
+            if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k: any) => ({ title: interp(text(k, 'title'), state, appState), value: keyFigureText({ text: interp(text(k, 'text'), state, appState), dataType: k.dataType, locale: interp(text(k, 'locale'), state, appState) }) }))
             if (Object.keys(header).length) into.header = header
             if (Array.isArray(h.breadcrumbs) && h.breadcrumbs.length) {
                 into.breadcrumbs = h.breadcrumbs.map((b: any) => {

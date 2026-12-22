@@ -28,13 +28,7 @@ final class FormFieldFilter {
     // a crud's creation form draws no input for a technical id: the store assigns it
     if (forCreationForm
         && !readOnly
-        && field
-            .getName()
-            .equals(
-                TechnicalId.of(
-                    instance == null
-                        ? field.getDeclaringClass()
-                        : instance instanceof Class<?> type ? type : instance.getClass()))) {
+        && TechnicalId.isAssignedOnCreation(field, instance, httpRequest)) {
       return false;
     }
     if (ComponentDto.class.isAssignableFrom(field.getType())) {

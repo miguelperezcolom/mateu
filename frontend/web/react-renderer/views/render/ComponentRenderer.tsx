@@ -17,7 +17,7 @@ import { FieldRenderer } from './FieldRenderer'
 import { PageRenderer } from './PageRenderer'
 import { CrudRenderer } from './CrudRenderer'
 import { buttonVariantOf, labelVariantOf } from './looks'
-import { IMAGE_STYLE, LAYOUT_STYLE, styleOf } from '@mr/render/styleOf'
+import { IMAGE_STYLE, LAYOUT_STYLE, markdownStyle, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
 import { octiconOf } from './catalogue/display/shared'
 import { CATALOGUE } from './catalogue'
@@ -398,8 +398,8 @@ const CORE: Record<string, Draw> = {
   Skeleton: ({ m }) => <SkeletonText lines={Math.max(1, Number(m['count'] ?? 3) || 3)} />,
   Image: image,
   // never interpolated (a page documenting `${state.x}` shows it as written), a reading measure
-  Markdown: ({ component, m }) => <div style={{ maxWidth: '72ch', ...styleOf(component) }}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
-  BulletedList: ({ m }) => <ul style={{ margin: 0, paddingInlineStart: 'var(--base-size-20)' }}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
+  Markdown: ({ component, m }) => <div style={markdownStyle(styleOf(component))}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
+  BulletedList: ({ component, m }) => <ul className="mateu-bullets" style={styleOf(component)}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
   // no type, only children: a root the core composed (a component-tree archetype's page)
   '': ({ component, kids }) => <Stack direction="vertical" gap="normal" style={styleOf(component)}>{kids()}</Stack>,
 }

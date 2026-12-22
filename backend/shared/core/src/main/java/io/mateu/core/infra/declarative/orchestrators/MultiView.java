@@ -275,7 +275,10 @@ public abstract class MultiView
               ? id
               : RoutedPage.recordId(httpRequest);
       dto =
-          dto.withInitialData(RoutedPage.stamp(dto.initialData(), pageId, consumedRoute, recordId));
+          dto.withInitialData(
+              RoutedPage.stampEmbedded(
+                  RoutedPage.stamp(dto.initialData(), pageId, consumedRoute, recordId),
+                  httpRequest));
     }
     return dto;
   }

@@ -6,6 +6,7 @@ import static io.mateu.core.domain.out.componentmapper.GridColumnBuilder.getDeta
 import static io.mateu.core.domain.out.componentmapper.PageFormBuilder.getForm;
 import static io.mateu.uidl.reflection.GenericClassProvider.getGenericClass;
 
+import io.mateu.core.domain.out.componentmapper.TechnicalId;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.uidl.annotations.Title;
@@ -118,6 +119,10 @@ class CrudFieldHandlerHelper {
   static ServerSideComponentDto newRowEditor(
       Field field, String fieldId, HttpRequest httpRequest, Object item) {
     String fid = getFieldId(field, "", false);
+    // no store assigns the id of a row: its editor asks for it
+    httpRequest.setAttribute(
+        TechnicalId.NEW_ROW_CLASS,
+        item != null ? item.getClass() : getGenericClass(field, field.getType(), "E"));
     var editor =
         wrap(
                 buildDetailForm(

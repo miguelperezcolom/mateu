@@ -2,10 +2,13 @@ package io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers;
 
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 
+import io.mateu.core.domain.out.fragmentmapper.mappers.FieldActionCollector;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.RestAction;
 import io.mateu.uidl.annotations.Toolbar;
+import io.mateu.uidl.annotations.ViewToolbarButton;
 import io.mateu.uidl.fluent.Action;
+import io.mateu.uidl.fluent.ToolbarButtons;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Method;
 import java.util.HashSet;
@@ -35,7 +38,33 @@ public final class RecordToolbarActions {
   /** Request attribute: the record a crud's record page is being drawn for. */
   public static final String RECORD_PAGE = "_mateuCrudRecordPage";
 
+  /** Request attribute: the class whose {@code @ViewToolbarButton} methods lead that page. */
+  public static final String CRUD_CLASS = "_mateuCrudRecordPageCrud";
+
   private RecordToolbarActions() {}
+
+  /**
+   * The actions of a crud's {@code @ViewToolbarButton} methods: what they ask before running and
+   * what their button says meanwhile. They bubble to the crud, which only knows them as {@code
+   * action-on-view-*}: advertised nowhere, the declared question was never asked.
+   */
+  public static List<Action> ofCrud(Class<?> crudClass, HttpRequest httpRequest) {
+    return getAllMethods(crudClass).stream()
+        .filter(method -> MetaAnnotations.isPresent(method, ViewToolbarButton.class))
+        .filter(method -> io.mateu.core.domain.Authorizer.isVisible(method, httpRequest))
+        .map(
+            method ->
+                FieldActionCollector.withBusyLabelOf(
+                        method,
+                        ToolbarButtons.toolbarAction(
+                            PREFIX + method.getName(),
+                            MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class),
+                            MetaAnnotations.find(method, ViewToolbarButton.class)
+                                .confirmationRequired(),
+                            false))
+                    .withBubble(true))
+        .toList();
+  }
 
   /** The action id of the button for a record's {@code @Toolbar} method. */
   static String actionId(Method method) {
@@ -65,9 +94,14 @@ public final class RecordToolbarActions {
         names.add(method.getName());
       }
     }
-    return recordActions.stream()
+    var actions = new java.util.ArrayList<Action>();
+    recordActions.stream()
         .filter(action -> names.contains(action.id()))
         .map(action -> action.withId(PREFIX + action.id()).withBubble(true))
-        .toList();
+        .forEach(actions::add);
+    if (httpRequest.getAttribute(CRUD_CLASS) instanceof Class<?> crudClass) {
+      actions.addAll(ofCrud(crudClass, httpRequest));
+    }
+    return actions;
   }
 }

@@ -20,6 +20,8 @@ export class MateuStat extends LitElement {
     @property() trend: string | undefined
     @property({ type: Array }) spark: number[] = []
     @property() actionId: string | undefined
+    /** Good when it falls (overdue invoices): the trend keeps its arrow and swaps its color. */
+    @property({ type: Boolean }) lowerIsBetter = false
 
     static styles = css`
         :host {
@@ -68,13 +70,20 @@ export class MateuStat extends LitElement {
             font-size: var(--lumo-font-size-s, .8rem);
             font-weight: 600;
         }
-        .delta.up { color: var(--lumo-success-text-color, #12b76a); }
-        .delta.down { color: var(--lumo-error-text-color, #e11d48); }
+        .delta.good { color: var(--lumo-success-text-color, #12b76a); }
+        .delta.bad { color: var(--lumo-error-text-color, #e11d48); }
         .delta.flat { color: var(--lumo-secondary-text-color, #888); }
         svg { display: block; }
     
         ${activatableFocusStyles}
     `
+
+    /** What the trend means: up is good, or down when lower is better. */
+    private get tone(): 'good' | 'bad' | 'flat' {
+        const trend = this.trend ?? 'up'
+        if (trend !== 'up' && trend !== 'down') return 'flat'
+        return (trend === 'up') !== this.lowerIsBetter ? 'good' : 'bad'
+    }
 
     private sparkline() {
         const pts = this.spark
@@ -92,9 +101,9 @@ export class MateuStat extends LitElement {
         })
         const line = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')
         const area = `${line} L${coords[coords.length - 1][0].toFixed(1)} ${h} L${coords[0][0].toFixed(1)} ${h} Z`
-        const color = this.trend === 'down'
+        const color = this.tone === 'bad'
             ? 'var(--lumo-error-color, #e11d48)'
-            : this.trend === 'flat'
+            : this.tone === 'flat'
                 ? 'var(--lumo-secondary-text-color, #888)'
                 : 'var(--lumo-success-color, #12b76a)'
         return svg`
@@ -124,7 +133,7 @@ export class MateuStat extends LitElement {
                 ${this.label ? html`<span class="label">${this.label}</span>` : nothing}
                 <span class="value">${this.value}${this.unit ? html`<span class="unit">${this.unit}</span>` : nothing}</span>
                 <div class="foot">
-                    ${this.delta ? html`<span class="delta ${trend}">${trend === 'up' ? '▲' : trend === 'down' ? '▼' : '→'} ${this.delta}</span>` : html`<span></span>`}
+                    ${this.delta ? html`<span class="delta ${this.tone}">${trend === 'up' ? '▲' : trend === 'down' ? '▼' : '→'} ${this.delta}</span>` : html`<span></span>`}
                     ${this.sparkline()}
                 </div>
             </div>
