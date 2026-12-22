@@ -24,6 +24,8 @@
 #                                         origin/<branch…> merged (e.g. r331-dt release/3.3.1 feat/data-mateu-type)
 #   farm.sh explorer-src <name> <renderer…>  mvn install of src/<name>/backend (0.0.1-MATEU) + Explorer jars
 #                                         jars/explorer-<name>-<renderer>.jar (dry runs: farm.sh job <name> …)
+#   farm.sh dry <version> <renderer> <chapter>   a dry run: TTS, checks and the recording only (RECORD_ONLY)
+#   farm.sh dryqueue <file> [parallel]    dry runs of a queue file (lines as for queue); results in logs/dry.log
 #   farm.sh job <version> <renderer> <chapter>   render one video (e.g. 3.3.0 redwood components/badge)
 #   farm.sh queue <file> [parallel=2]     lines "<version> <renderer> <chapter>", 2 at a time; skips done ones
 set -euo pipefail
@@ -71,6 +73,13 @@ case "${1:-}" in
       cp $F/src/$n/demo/demo-explorer/target/demo-explorer-1.0-SNAPSHOT.jar $F/jars/explorer-$n-$r.jar
       echo "built jars/explorer-$n-$r.jar"
     done ;;
+  dry)
+    v="$2"; r="$3"; ch="$4"; key="${ch//\//-}-$r"
+    run --name "vf-dry-$v-$key" -e RECORD_ONLY=1 $IMG nice -n 10 /farm/mateu/media/video-season/farm/job.sh "$v" "$r" "$ch" > $F/logs/dry-$v-$key.log 2>&1 \
+      && echo "OK $v $r $ch" || { echo "FAIL $v $r $ch (logs/dry-$v-$key.log)"; exit 1; } ;;
+  dryqueue)
+    f="$2"; p="${3:-1}"; [ "$p" -le 2 ] || { echo "max 2 parallel jobs per VM"; exit 1; }
+    grep -vE '^\s*(#|$)' "$f" | xargs -P "$p" -L 1 "$F/mateu/media/video-season/farm/farm.sh" dry | tee -a $F/logs/dry.log ;;
   job)
     v="$2"; r="$3"; ch="$4"; key="${ch//\//-}-$r"
     run --name "vf-$v-$key" $IMG nice -n 10 /farm/mateu/media/video-season/farm/job.sh "$v" "$r" "$ch" > $F/logs/$v-$key.log 2>&1 \

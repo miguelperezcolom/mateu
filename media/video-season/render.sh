@@ -12,7 +12,7 @@
 #   6 assemble   master + thumbnail + YouTube texts + the ≤ 10 MB upload copy
 #   7 check      a frame every 3 s → build/<key>/en/check/ (LOOK at them before anything is uploaded)
 # Env: RENDERER (lumo), PORT (8640: the Explorer), OUT (build/out), SKIP_RECORD=1 (reuse frames),
-#      ONLY=scene,… (record some scenes), TOOLS (Kokoro venv dir), KEEP=1 (keep the intermediate frames/wavs).
+#      ONLY=scene,… (record some scenes), RECORD_ONLY=1 (a dry run: stop after recording), TOOLS (Kokoro venv dir), KEEP=1 (keep the intermediate frames/wavs).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here"
 ch="${1:?video, e.g. components/text-fields}"; lang="${2:-en}"
@@ -36,6 +36,7 @@ if [ -z "${SKIP_RECORD:-}" ]; then
   curl -sf -o /dev/null "http://localhost:${PORT:-8640}/" || { echo "the Explorer is not answering on :${PORT:-8640} (demo/demo-explorer)"; exit 1; }
   node scripts/record-live.mjs "$ch" "$lang"
 fi
+[ -n "${RECORD_ONLY:-}" ] && { echo "record only (a dry run): every scene recorded"; exit 0; }
 echo "== 4 render"
 node scripts/render-video.mjs "$ch" "$lang"
 echo "== 5 audio + subtitles"
