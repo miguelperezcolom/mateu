@@ -42,7 +42,7 @@
     [
       "Prepare",
       "PO",
-      "policy, threat model, checklist ✓ · next: **security notes for coding agents**",
+      "policy, threat model, checklist, **rules for coding agents** ✓",
       "c1"
     ],
     [
@@ -60,7 +60,7 @@
     [
       "Respond",
       "RV",
-      "private reports, advisories, backports ✓ · next: **a written incident runbook**",
+      "private reports, advisories, backports ✓ · next: **the incident runbook, public**",
       "c3"
     ]
   ]

@@ -1,6 +1,6 @@
 # F165 — How Mateu is built securely
 
-Written 2026-12-22 on master at ef5bbc19 (Mateu 3.3.0). No app.
+Written 2026-12-22 on master at ef5bbc19 (Mateu 3.3.0); corrected and re-recorded 2026-12-22 on master at 52965afa. No app.
 
 | Claim | Source |
 |---|---|
@@ -12,8 +12,9 @@ Written 2026-12-22 on master at ef5bbc19 (Mateu 3.3.0). No app.
 | Scorecard + ZAP baseline weekly against the starter demo | `scorecard.yml`, `zap-baseline.yml` (cron Tuesdays, target `localhost:8089`) |
 | Release signs, attaches SBOMs, records provenance | `buid-and-publish.yml`; `doc/…/reference/verify-downloads.mdx` |
 | Adversarial test campaigns; backports | the 3.1.1/3.0.28 and 3.3.x security releases (CHANGELOG); support policy in `SECURITY.md` |
-| "Next" items | `design/secure-development-lifecycle.md` (same PR) — PLANNED |
+| Coding agents follow the security rules | `CLAUDE.md` § "Security (rules for agents)" |
+| "Next" items, checked against master 2026-12-22: Semgrep/SpotBugs ✗ (no workflow), fuzzing ✗, active DAST ✗ (ZAP baseline only), incident runbook only as an outline in the design doc (§6.6), not on the public page | `design/secure-development-lifecycle.md` |
 
 Doc defect noticed while writing (not shown): the "Browser headers" row of the threat-model table has the mitigation text in
 its Threat column (a missing cell), so `threats` prints a mitigation there; the `cut -c1-110` keeps the frame tidy.
-Re-record after that row is fixed.
+Fixed on master; re-recorded from the current page on 2026-12-22.

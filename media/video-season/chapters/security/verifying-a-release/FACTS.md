@@ -18,3 +18,11 @@ Not shown, and why (report to the owner):
   fingerprint in the guide; then add a gpg scene.
 - **A Trivy scan of the Maven SBOM**: for 3.3.0 it reports 1 CRITICAL (tomcat-embed-core 11.0.27) and 5 HIGH (jackson-core /
   jackson-databind 2.21.5), all with fixed versions. Reported to the SDL work; to be fixed by a dependency bump, not filmed.
+
+Corrected 2026-12-22 (review), re-recorded on master at 52965afa:
+- Every terminal runs in its own empty `mkdtemp` directory and shows exactly the command that ran (`gh release download`
+  carries `--repo miguelperezcolom/mateu`; the SBOM loop shows the real glob).
+- SHA256SUMS covers the IntelliJ plugin, the desktop apps (dmg/zip/exe/tar.gz), the Android apk, the UI bundle and
+  `mateu-desktop-update.json` — NOT the 5 `.nupkg` (NuGet signs them) nor the 4 SBOMs. Checked with `gh release view v3.3.0`.
+- Provenance on every file: checked by hand on a `.nupkg`, an SBOM and `mateu-desktop-update.json` (all `slsa.dev/provenance/v1`).
+- The `sums` and `central` scenes were under 10 s (a YouTube chapter needs ≥ 10 s): narration lengthened.
