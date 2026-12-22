@@ -258,7 +258,9 @@ export class Uploads {
    *  the page embeds it, the caller and {@link TICKET_TTL_SECONDS}. */
   issueSeal(islandType: string, origin: string, scope: Json, identity: CallerIdentity | null | undefined, now = Date.now() / 1000): string {
     const expires = Math.trunc(now) + TICKET_TTL_SECONDS;
-    const sorted = Object.fromEntries(Object.keys(scope).sort().map((k) => [k, scope[k]]));
+    // Code-unit order, as Python's sort_keys: the same scope always signs the same, whatever the locale.
+    const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+    const sorted = Object.fromEntries(Object.keys(scope).sort(byCodeUnit).map((k) => [k, scope[k]]));
     const payload = [SEAL_VERSION, encodeComponent(islandType), encodeComponent(origin), encodeComponent(JSON.stringify(sorted)), callerHash(identity), String(expires)].join("|");
     const payloadB64 = b64(Buffer.from(payload, "utf8"));
     return payloadB64 + "." + this.sign(SEAL_PURPOSE + payloadB64);
