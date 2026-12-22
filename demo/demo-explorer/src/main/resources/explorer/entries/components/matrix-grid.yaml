@@ -10,12 +10,19 @@ description: |
   place and commits through `editActionId`; a `link` cell runs `cellActionId`. Both receive
   `_rowId`, `_columnId` and `_value`.
 
-  Try: in the Java example, change a Quota cell and watch "Left" follow; click a "Sold" number.
+  Since 3.4 a grid can declare `layers`: each cell holds one value per layer, the user picks the
+  layers shown (no round trip; several give each row one sub-row per layer), and « / » page the
+  date window through `windowActionId`.
+
+  Try: in the Java example, change a Quota cell and watch "Left" follow; click a "Sold" number. In
+  the layers example, turn Rate on, edit an Allotment, then page to the next week.
 examples:
   - title: In YAML — groups, tones, collapsible sections
     yaml: specs/ui/explorer/components/matrix-grid/availability.yaml
   - title: In Java — cells you edit, cells you click
     java: io.mateu.explorer.examples.components.matrixgrid.TicketQuota
+  - title: In Java — layers and a paged date window
+    java: io.mateu.explorer.examples.components.matrixgrid.StockLayers
 code:
   - {label: "C#", path: src/main/ports/components/matrix-grid/TicketQuota.cs}
   - {label: Python, path: src/main/ports/components/matrix-grid/ticket_quota.py}

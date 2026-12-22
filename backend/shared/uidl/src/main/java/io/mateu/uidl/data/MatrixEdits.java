@@ -11,6 +11,10 @@ import java.util.Map;
  * them in {@code <gridId>_edits} ({@code rowId → columnId → value}): one {@link Edit} per edited
  * cell, the value as typed (already checked by the cell's {@link MatrixEditor}). The server checks
  * them again before writing — the browser is not trusted.
+ *
+ * <p>A grid with {@link MatrixLayer}s keeps the edits of each layer under {@code
+ * <gridId>_edits_<layerId>} (same shape): read one layer with {@link #from(HttpRequest, String,
+ * String)}.
  */
 @Experimental("matrix grid wave 2 (since 3.0)")
 public final class MatrixEdits {
@@ -25,16 +29,35 @@ public final class MatrixEdits {
     return gridId + "_edits";
   }
 
+  /**
+   * The state key the edits of layer {@code layerId} of grid {@code gridId} travel under: {@code
+   * <gridId>_edits_<layerId>} ({@link #stateKey(String)} when {@code layerId} is blank).
+   */
+  public static String stateKey(String gridId, String layerId) {
+    return layerId == null || layerId.isBlank()
+        ? stateKey(gridId)
+        : stateKey(gridId) + "_" + layerId;
+  }
+
   public static List<Edit> from(HttpRequest httpRequest, String gridId) {
+    return fromKey(httpRequest, stateKey(gridId));
+  }
+
+  /** The batch edits of one layer of a layered grid. */
+  public static List<Edit> from(HttpRequest httpRequest, String gridId, String layerId) {
+    return fromKey(httpRequest, stateKey(gridId, layerId));
+  }
+
+  private static List<Edit> fromKey(HttpRequest httpRequest, String key) {
     var rq = httpRequest == null ? null : httpRequest.runActionRq();
     if (rq == null) {
       return List.of();
     }
-    Object raw = rq.componentState() == null ? null : rq.componentState().get(stateKey(gridId));
+    Object raw = rq.componentState() == null ? null : rq.componentState().get(key);
     if (raw == null
         && rq.parameters() != null
         && rq.parameters().get("initiatorState") instanceof Map<?, ?> initiator) {
-      raw = initiator.get(stateKey(gridId));
+      raw = initiator.get(key);
     }
     return editsOf(raw);
   }

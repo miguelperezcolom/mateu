@@ -3770,6 +3770,12 @@
         },
         "value" : {
           "type" : "string"
+        },
+        "values" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
         }
       }
     },
@@ -3846,6 +3852,12 @@
         "editMode" : {
           "type" : "string"
         },
+        "layers" : {
+          "type" : "array",
+          "items" : {
+            "$ref" : "#/$defs/MatrixLayerDto"
+          }
+        },
         "legend" : {
           "type" : "array",
           "items" : {
@@ -3881,9 +3893,38 @@
           "items" : {
             "$ref" : "#/$defs/MatrixToneRuleDto"
           }
+        },
+        "windowActionId" : {
+          "type" : "string"
+        },
+        "windowLabel" : {
+          "type" : "string"
+        },
+        "windowStart" : {
+          "type" : "string"
         }
       },
       "required" : [ "type" ]
+    },
+    "MatrixLayerDto" : {
+      "type" : "object",
+      "properties" : {
+        "editable" : {
+          "type" : "boolean"
+        },
+        "editor" : {
+          "$ref" : "#/$defs/MatrixEditorDto"
+        },
+        "hidden" : {
+          "type" : "boolean"
+        },
+        "id" : {
+          "type" : "string"
+        },
+        "label" : {
+          "type" : "string"
+        }
+      }
     },
     "MatrixLegendItemDto" : {
       "type" : "object",
