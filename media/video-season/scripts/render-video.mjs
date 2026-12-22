@@ -30,7 +30,10 @@ const json = (p) => JSON.parse(read(p));
 const renderers = json(resolve(here, 'scenes/renderers.json'));
 const R = renderers[process.env.RENDERER || 'lumo'];
 if (!R) throw new Error(`unknown RENDERER ${process.env.RENDERER} (scenes/renderers.json)`);
-const forRenderer = (text) => text.replaceAll('%RENDERER_SHORT%', R.short).replaceAll('%RENDERER%', R.name);
+// %OTHER_RENDERERS%: every other renderer, spoken form ("A, B, C or D"), as in the narration and subtitles.
+const otherNames = Object.entries(renderers).filter(([k]) => k !== (process.env.RENDERER || 'lumo')).map(([, v]) => v.spoken);
+const OTHERS = otherNames.slice(0, -1).join(', ') + ' or ' + otherNames.at(-1);
+const forRenderer = (text) => text.replaceAll('%OTHER_RENDERERS%', OTHERS).replaceAll('%RENDERER_SHORT%', R.short).replaceAll('%RENDERER%', R.name);
 const script = JSON.parse(forRenderer(read(`${chDir}/script.json`)));
 // Release notes shared by every chapter (one place to flip when a release ships), then the chapter's own strings.
 const releasePath = resolve(here, `scenes/release.${lang}.json`);
