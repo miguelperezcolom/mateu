@@ -161,7 +161,10 @@ def ensure_enabled(
     if proxy_expression.names_root(enabled_when, CLIENT_ONLY):
         return
     rq = _request.get()
-    state = dict(getattr(rq, "component_state", None) or {})
+    from . import page_scope
+
+    # as the page has checked it: a read-only status is not the request's to say
+    state = page_scope.checked(dict(getattr(rq, "component_state", None) or {}))
     app_state = dict(getattr(rq, "app_state", None) or {})
     state, roots = _scope(state, app_state, header, listing_id)
     try:

@@ -94,6 +94,38 @@ def request(mapper, rq, address_at, query: dict[str, Any]):
         _request.reset(token)
 
 
+def checked(state: dict[str, Any], but: tuple[str, ...] = ()) -> dict[str, Any]:
+    """``state`` — a request's, with whatever its parameters or its rows laid over it — with every field the
+    request may not decide as the page says it. What the server does on a page's behalf (a proxied call, the
+    re-check of an action's ``enabled_when``) reads this, never the request. ``but``: left as they are."""
+    current = _request.get()
+    if current is None:
+        return state
+    out = dict(state)
+    # a page with no object of its own (a definition) still has an address
+    said = dict(current.address) if not current.pages else {}
+    for page in current.pages:
+        said.update(page.checked(current))
+    for key, value in said.items():
+        if key not in but:
+            _lay(out, key, value)
+    return out
+
+
+def _lay(state: dict[str, Any], key: str, value: Any) -> None:
+    """``value`` as what ``state`` says of ``key``, however the request spelled it (nested, flattened with
+    dashes or with dots)."""
+    for other in [k for k in state if str(k) != key and str(k).replace(".", "-") == key]:
+        del state[other]
+    step, _, rest = key.partition("-")
+    if not rest:
+        state[key] = value
+        return
+    inner = {**(nested_forms.nested_state_of(state, step) or {})}
+    _lay(inner, rest, value)
+    state[step] = inner
+
+
 def later(draw):
     """``draw``, called once this request is over (an item its task streams): what it draws is still of this
     request's pages, and is sealed only as they allow."""
@@ -219,6 +251,7 @@ class Bound:
     def __init__(self, page: Any, rule: Page, before: dict[str, Any], values, hooks):
         self.page = page
         self.sealed = rule.sealed
+        self._rule = rule
         # what the request changed of what the user cannot edit or the address names — emptying it, or
         # switching it off, counts — unless it says just what the server or the address does
         self._loose: dict[str, tuple[Any, Any]] = {}
@@ -231,6 +264,26 @@ class Bound:
                 self._loose[key] = held, rule.address.get(key)
         self._values, self._hooks, self._fixed = values, hooks, rule.fixed
         self._doubt: str | None | bool = False
+
+    def checked(self, current: Request) -> dict[str, Any]:
+        """What the page says of each field a request may not decide, as the wire says it: what the request
+        does when it says just what the server or the address did, else the address, the page's seal, or the
+        page itself."""
+        out: dict[str, Any] = {}
+        fresh: Any = None
+        for key in self._rule.guarded:
+            raw = _from(self._rule.state, key)
+            if key not in self._loose:
+                out[key] = raw if raw is not None else _wire(_at(self.page, key))
+            elif key in self._rule.address:
+                out[key] = self._rule.address[key]
+            elif key in self.sealed:
+                value = self.sealed[key]
+                out[key] = None if str(value).startswith(_DIGEST) else value
+            else:
+                fresh = fresh or self._fresh(current)
+                out[key] = _wire(_at(fresh, key))
+        return out
 
     def disagrees(self, current: Request) -> str | None:
         """The first of its fields only the request says, or None."""
@@ -297,6 +350,12 @@ def _sealed_form(value: Any) -> Any:
     if not isinstance(value, (dict, list, str)) or (isinstance(value, str) and len(value) <= 100):
         return value
     return _DIGEST + hashlib.sha256(_canonical(value).encode()).hexdigest()
+
+
+def _wire(value: Any) -> Any:
+    if isinstance(value, Enum):
+        return value.name
+    return value.isoformat() if hasattr(value, "isoformat") else value
 
 
 def _at(page: Any, key: str) -> Any:
@@ -469,12 +528,12 @@ class Page:
         if not record:
             self.sealed, here = _open(current.mapper, cls, self.state, current.route)
             said = dict(_said(cls))
-            if embeds(cls) and current.loading:
-                # its code may make the list about any of its fields: on a load the address says the ones
-                # it names. An action keeps what the user typed, and `Bound` checks it before any seal
-                for wire in said:
-                    if wire in address and not (here and wire in self.sealed):
-                        self._put("", wire, address[wire])
+            # its code may make the list about any of its fields: the address says the ones it names. An
+            # action keeps what the user typed in one they can edit, and `Bound` checks it before any seal
+            loads = current.loading and embeds(cls)
+            for wire, locked in said.items():
+                if wire in address and (loads or locked) and not (here and wire in self.sealed):
+                    self._put("", wire, address[wire])
         for level, prefix, own in levels:
             for wire, locked in feeding(level).items():
                 key = prefix + wire

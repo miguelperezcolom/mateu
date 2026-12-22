@@ -13,7 +13,8 @@ import urllib.request
 
 from mateu_ui.dtos import UIIncrement
 
-from .. import sample_sources
+from .. import page_scope, sample_sources
+from ..action_guard import MateuForbiddenException
 from ..url_template import interpolate_url, resolve_expression, secret_env_name, template_text
 from ._base import MixinBase
 from ._common import (
@@ -261,7 +262,11 @@ class ProxyHandlerMixin(MixinBase):
             from .. import scope_seals
 
             pinned: dict[str, Any] = {}
+            fixed = None
             if scope_seals.scoped(cls):
+                if scope_seals.is_unborn(self.mapper, cls, rq):
+                    # the list of a record not stored yet: no rows, and nobody to ask for them
+                    return UIIncrement(app_data={"_restfetch": []})
                 # what the page a list is embedded in fixes (its parent) is the page's, as in its
                 # search: neither the state nor the parameters of the request say it
                 fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
@@ -276,7 +281,9 @@ class ProxyHandlerMixin(MixinBase):
             if isinstance(cls, type):
                 try:
                     instance = cls()
-                    self.bind_state(instance, rq.component_state or {})
+                    self.bind_state(instance, rq.component_state or {}, fixed=fixed)
+                except MateuForbiddenException:
+                    raise  # what the request says, the page does not
                 except Exception as e:  # noqa: BLE001 - the annotations still answer
                     log.warning("__restfetch__: %s could not be instantiated (%s)", cls, e)
                     instance = None
@@ -355,7 +362,6 @@ class ProxyHandlerMixin(MixinBase):
         if not getattr(source, "proxy", False) and getattr(source, "url", None):
             # a DIRECT source is the browser's to call: proxying it on request ran a server-side
             # call (with ${secret.X} resolved) the author never asked for
-            from ..action_guard import MateuForbiddenException
 
             raise MateuForbiddenException(
                 f"Forbidden: __restfetch__ {kind}/{source_id} is not a proxied source"
@@ -365,9 +371,9 @@ class ProxyHandlerMixin(MixinBase):
         # hydrating the view would be a suggestion to a proxied url (Java's RestProxyCalls.fetch).
         match = self.routes.match(rq.route) if getattr(self, "routes", None) else None
         fixed = {**(pinned or {}), **(dict(match.entry.fixed_params or {}) if match is not None else {})}
-        state = {**_call_state(rq), **fixed}
+        state = page_scope.checked({**_call_state(rq), **fixed})
         if str(rq.parameters.get("_forEachSelectedRow")).lower() == "true":
-            return self._for_each_selected_row(source, state, fixed)
+            return self._for_each_selected_row(source, state, fixed, self._declares_rows(rq))
         try:
             return UIIncrement(app_data={"_restfetch": self._fetch_proxy(source, state)})
         except ProxyError as e:
@@ -390,10 +396,22 @@ class ProxyHandlerMixin(MixinBase):
         resolve = self.rest_sources.resolve if self.rest_sources is not None else None
         return source_for(definition_sources(spec, resolve), kind, source_id)
 
-    def _for_each_selected_row(self, source, state: dict, fixed: dict) -> UIIncrement:
+    def _declares_rows(self, rq: RunActionRq) -> bool:
+        """Whether the page declares that this action's call runs once per selected row (only a definition
+        can): then ``${state.id}`` is the row's."""
+        from ..translations import locale_of
+
+        spec = self.yaml_specs.load_spec_for(rq.route, self.mapper.authorized, locale_of(self.mapper)) if self.yaml_specs else None
+        wanted = str(rq.parameters.get("_sourceId") or "")
+        return spec is not None and any(
+            a.id == wanted and getattr(getattr(a.dto, "rest_action", None), "for_each_selected_row", False) for a in spec.actions
+        )
+
+    def _for_each_selected_row(self, source, state: dict, fixed: dict, declared: bool = False) -> UIIncrement:
         """Bulk (``forEachSelectedRow``): the loop runs HERE, once per selected listing row, each row
         merged over the state so ``.../people/${state.id}`` resolves to that row's id — except the
-        route's ``fixed`` params, which a row cannot override — one round trip, the secret stays
+        route's ``fixed`` params and what the page itself says, which a row cannot override (but the ``id``
+        of the row, when the page ``declared`` the loop) — one round trip, the secret stays
         server-side (Java's RestProxyCalls.forEachSelectedRow)."""
         rows = state.get("crud_selected_items")
         rows = rows if isinstance(rows, list) else []
@@ -404,6 +422,7 @@ class ProxyHandlerMixin(MixinBase):
             if isinstance(row, dict):
                 row_state.update({str(k): v for k, v in row.items()})
             row_state.update(fixed)
+            row_state = page_scope.checked(row_state, but=("id",) if declared else ())
             try:
                 self._fetch_proxy(source, row_state)
             except ProxyError as e:

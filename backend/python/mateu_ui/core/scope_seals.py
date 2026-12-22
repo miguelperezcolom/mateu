@@ -121,7 +121,11 @@ def issue(
 
     if host is not None and not page_scope.vouched(host):
         return None
-    if host is not None and context_names(island_type) and page_scope.unborn(host, scope):
+    from mateu_ui.uidl import EditableView
+
+    # a list: an editable view saved with its host is saved with a new one too
+    is_list = not issubclass(island_type, EditableView)
+    if host is not None and is_list and context_names(island_type) and page_scope.unborn(host, scope):
         scope = {**scope, UNBORN: True}
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
     return _uploads(mapper).issue_seal(type_name(island_type), origin, scope, identity)
