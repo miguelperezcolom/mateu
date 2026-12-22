@@ -329,7 +329,11 @@ Mateu.Uidl.ISearchable
 Mateu.Uidl.ISecretsProvider
 Mateu.Uidl.ISelector`1
 Mateu.Uidl.ISmartSearchPage
+Mateu.Uidl.IStepUpAuditListener
+Mateu.Uidl.IStepUpDirectory
+Mateu.Uidl.IStepUpPins
 Mateu.Uidl.IStepUpProvider
+Mateu.Uidl.IStepUpSecretRepository
 Mateu.Uidl.IStereotypeSupplier
 Mateu.Uidl.IStyleSupplier
 Mateu.Uidl.ISubtitleSupplier
@@ -355,6 +359,7 @@ Mateu.Uidl.Identity
 Mateu.Uidl.IdentityGatedAttribute
 Mateu.Uidl.Image
 Mateu.Uidl.ImportWizard`1
+Mateu.Uidl.InMemoryStepUpSecretRepository
 Mateu.Uidl.IncomingFile
 Mateu.Uidl.IncomingRequest
 Mateu.Uidl.InlineAttribute
@@ -582,7 +587,10 @@ Mateu.Uidl.Step
 Mateu.Uidl.StepAttribute
 Mateu.Uidl.StepUpApproval
 Mateu.Uidl.StepUpAttribute
+Mateu.Uidl.StepUpAuditEvent
+Mateu.Uidl.StepUpEnrolment
 Mateu.Uidl.StepUpInput
+Mateu.Uidl.StepUpOutcome
 Mateu.Uidl.StepUpPolicy
 Mateu.Uidl.StereotypeAttribute
 Mateu.Uidl.StoredFile

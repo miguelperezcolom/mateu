@@ -71,4 +71,62 @@ class ActionAuditListener(ABC):
         ...
 
 
-__all__ = ["ActionAuditEvent", "ActionAuditListener", "ActionOutcome"]
+class StepUpOutcome(str, Enum):
+    """What a step-up attempt came to (Java's ``StepUpAuditEvent.Outcome``; the values are Java's
+    names). (3.4)"""
+
+    #: The answer confirmed it: a proof was issued.
+    confirmed = "confirmed"
+    #: A first code confirmed a new authenticator: enrolled (and confirmed).
+    enrolled = "enrolled"
+    #: The answer confirmed nothing (wrong code / PIN, unknown user, no authority).
+    refused = "refused"
+    #: A supervisor override named the caller themselves.
+    self_approval = "selfApproval"
+    #: The caller ran out of attempts in the window.
+    rate_limited = "rateLimited"
+    #: The approver's user id is locked out after repeated failures.
+    locked_out = "lockedOut"
+
+
+@dataclass(frozen=True)
+class StepUpAuditEvent:
+    """One answer of step-up verification (``@step_up``) — confirmed, refused, locked out, enrolled
+    — as :class:`StepUpAuditListener` s hear it. Never carries what was typed. (3.4)
+
+    ``caller`` is who was asking (the signed-in user's name); ``approver`` who approved: the caller
+    themselves, or — a supervisor override — the approver's user id; None unless the outcome is
+    ``confirmed`` or ``enrolled`` (a refused override never records the user id typed: it may be a
+    password typed in the wrong field). ``method`` is the verifier's (``totp``,
+    ``supervisor-pin``, ``oidc``…), ``input`` its kind of answer (``code``, ``credentials``,
+    ``redirect``…)."""
+
+    at: datetime
+    outcome: StepUpOutcome
+    caller: str | None
+    approver: str | None
+    action_id: str | None
+    method: str | None
+    input: str | None
+
+
+class StepUpAuditListener(ABC):
+    """Hears every answer of step-up verification — approvals and failures: who asked, when, for
+    which action, with which verifier, and who approved. Pass any number to
+    ``add_mateu(step_up_audit_listeners=[...])``. A listener that raises does not change the answer
+    (Mateu logs it once per listener class and goes on). The action that runs afterwards is heard
+    by the :class:`ActionAuditListener` s too, with its ``approval``. (3.4)"""
+
+    @abstractmethod
+    def on_step_up(self, event: StepUpAuditEvent) -> None:  # pragma: no cover
+        ...
+
+
+__all__ = [
+    "ActionAuditEvent",
+    "ActionAuditListener",
+    "ActionOutcome",
+    "StepUpAuditEvent",
+    "StepUpAuditListener",
+    "StepUpOutcome",
+]

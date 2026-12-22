@@ -22,6 +22,15 @@ public final class Totp {
    * none matches (or the secret / the code is not usable).
    */
   public static long matchingStep(String base32Secret, String typed, long epochSecond) {
+    return matchingStep(base32Secret, typed, epochSecond, 1);
+  }
+
+  /**
+   * The step whose code {@code typed} is, among now and {@code window} steps either side (clock
+   * drift; 0–10); -1 when none matches. Every candidate is compared, in constant time, whatever
+   * matched first.
+   */
+  public static long matchingStep(String base32Secret, String typed, long epochSecond, int window) {
     if (base32Secret == null || typed == null) {
       return -1;
     }
@@ -39,12 +48,67 @@ public final class Totp {
       return -1;
     }
     var now = Math.floorDiv(epochSecond, STEP_SECONDS);
-    for (long step = now - 1; step <= now + 1; step++) {
-      if (java.security.MessageDigest.isEqual(codeAt(key, step).getBytes(), code.getBytes())) {
-        return step;
+    int drift = Math.max(0, Math.min(10, window));
+    long found = -1;
+    for (long step = now - drift; step <= now + drift; step++) {
+      if (java.security.MessageDigest.isEqual(codeAt(key, step).getBytes(), code.getBytes())
+          && found < 0) {
+        found = step;
       }
     }
-    return -1;
+    return found;
+  }
+
+  /** A fresh secret: 160 random bits (RFC 4226's recommendation), in Base32 without padding. */
+  public static String newSecret() {
+    var bytes = new byte[20];
+    new java.security.SecureRandom().nextBytes(bytes);
+    return base32Encode(bytes);
+  }
+
+  /**
+   * The {@code otpauth://} URI authenticator apps enrol from (Google / Microsoft Authenticator,
+   * 1Password, Authy…): {@code otpauth://totp/<issuer>:<account>?secret=…&issuer=…}, SHA-1, 6
+   * digits, 30 seconds.
+   */
+  public static String otpauthUri(String issuer, String account, String base32Secret) {
+    var label = enc(issuer) + ":" + enc(account);
+    return "otpauth://totp/"
+        + label
+        + "?secret="
+        + base32Secret
+        + "&issuer="
+        + enc(issuer)
+        + "&algorithm=SHA1&digits="
+        + DIGITS
+        + "&period="
+        + STEP_SECONDS;
+  }
+
+  private static String enc(String value) {
+    return java.net.URLEncoder.encode(
+            value == null ? "" : value, java.nio.charset.StandardCharsets.UTF_8)
+        .replace("+", "%20");
+  }
+
+  /** RFC 4648 Base32 without padding. */
+  static String base32Encode(byte[] bytes) {
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    var out = new StringBuilder();
+    int buffer = 0;
+    int bits = 0;
+    for (byte b : bytes) {
+      buffer = (buffer << 8) | (b & 0xff);
+      bits += 8;
+      while (bits >= 5) {
+        out.append(alphabet.charAt((buffer >> (bits - 5)) & 31));
+        bits -= 5;
+      }
+    }
+    if (bits > 0) {
+      out.append(alphabet.charAt((buffer << (5 - bits)) & 31));
+    }
+    return out.toString();
   }
 
   static String codeAt(byte[] key, long step) {

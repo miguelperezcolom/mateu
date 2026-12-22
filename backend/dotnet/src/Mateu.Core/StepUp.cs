@@ -26,19 +26,26 @@ internal sealed class StepUpRequiredException(StepUpChallengeDto challenge)
     }
 }
 
-/// <summary>RFC 6238 time-based one-time codes: HMAC-SHA1, 6 digits, 30-second steps.</summary>
+/// <summary>RFC 6238 time-based one-time codes: HMAC-SHA1, 6 digits, 30-second steps (Java's Totp).</summary>
 internal static class Totp
 {
     public const int Digits = 6;
     public const long StepSeconds = 30;
+    private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
     /// <summary>The code for <paramref name="base32Secret"/> at the step containing the second.</summary>
     public static string Code(string base32Secret, long epochSecond) =>
-        CodeAt(Base32(base32Secret), (long)Math.Floor(epochSecond / (double)StepSeconds));
+        CodeAt(Base32(base32Secret), FloorStep(epochSecond));
 
     /// <summary>The step whose code <paramref name="typed"/> is, among now and one step either side;
     /// -1 when none matches.</summary>
-    public static long MatchingStep(string? base32Secret, string? typed, long epochSecond)
+    public static long MatchingStep(string? base32Secret, string? typed, long epochSecond) =>
+        MatchingStep(base32Secret, typed, epochSecond, 1);
+
+    /// <summary>The step whose code <paramref name="typed"/> is, among now and
+    /// <paramref name="window"/> steps either side (clock drift; 0–10); -1 when none matches. Every
+    /// candidate is compared, in constant time, whatever matched first.</summary>
+    public static long MatchingStep(string? base32Secret, string? typed, long epochSecond, int window)
     {
         if (base32Secret is null || typed is null) return -1;
         var code = new string(typed.Where(c => !char.IsWhiteSpace(c)).ToArray());
@@ -47,12 +54,46 @@ internal static class Totp
         try { key = Base32(base32Secret); }
         catch (FormatException) { return -1; }
         if (key.Length == 0) return -1;
-        var now = (long)Math.Floor(epochSecond / (double)StepSeconds);
-        for (var step = now - 1; step <= now + 1; step++)
-            if (CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(CodeAt(key, step)), Encoding.ASCII.GetBytes(code)))
-                return step;
-        return -1;
+        var now = FloorStep(epochSecond);
+        var drift = Math.Clamp(window, 0, 10);
+        long found = -1;
+        for (var step = now - drift; step <= now + drift; step++)
+            if (CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(CodeAt(key, step)), Encoding.ASCII.GetBytes(code))
+                && found < 0)
+                found = step;
+        return found;
     }
+
+    /// <summary>A fresh secret: 160 random bits (RFC 4226's recommendation), in Base32 without padding.</summary>
+    public static string NewSecret() => Base32Encode(RandomNumberGenerator.GetBytes(20));
+
+    /// <summary>The <c>otpauth://</c> URI authenticator apps enrol from (Google / Microsoft
+    /// Authenticator, 1Password, Authy…): SHA-1, 6 digits, 30 seconds — Java's, character for character.</summary>
+    public static string OtpauthUri(string? issuer, string? account, string base32Secret) =>
+        "otpauth://totp/" + UrlEncoding.Encode(issuer, spaceAsPlus: false) + ":" + UrlEncoding.Encode(account, spaceAsPlus: false)
+        + "?secret=" + base32Secret + "&issuer=" + UrlEncoding.Encode(issuer, spaceAsPlus: false)
+        + "&algorithm=SHA1&digits=" + Digits + "&period=" + StepSeconds;
+
+    /// <summary>RFC 4648 Base32 without padding.</summary>
+    internal static string Base32Encode(byte[] bytes)
+    {
+        var output = new StringBuilder();
+        int buffer = 0, bits = 0;
+        foreach (var b in bytes)
+        {
+            buffer = (buffer << 8) | b;
+            bits += 8;
+            while (bits >= 5)
+            {
+                output.Append(Alphabet[(buffer >> (bits - 5)) & 31]);
+                bits -= 5;
+            }
+        }
+        if (bits > 0) output.Append(Alphabet[(buffer << (5 - bits)) & 31]);
+        return output.ToString();
+    }
+
+    private static long FloorStep(long epochSecond) => (long)Math.Floor(epochSecond / (double)StepSeconds);
 
     private static string CodeAt(byte[] key, long step)
     {
@@ -65,15 +106,15 @@ internal static class Totp
         return (binary % 1_000_000).ToString("D6");
     }
 
+    /// <summary>RFC 4648 Base32, case-insensitive, spaces, '-' and padding ignored.</summary>
     internal static byte[] Base32(string text)
     {
-        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
         var output = new List<byte>();
         int buffer = 0, bits = 0;
         foreach (var c in text.ToUpperInvariant())
         {
             if (char.IsWhiteSpace(c) || c is '=' or '-') continue;
-            var value = alphabet.IndexOf(c);
+            var value = Alphabet.IndexOf(c);
             if (value < 0) throw new FormatException("Not Base32");
             buffer = (buffer << 5) | value;
             bits += 5;
@@ -87,30 +128,105 @@ internal static class Totp
     }
 }
 
-/// <summary>Mateu's reference provider: a code from an authenticator app, checked against the
-/// secret the app's <see cref="ITotpSecrets"/> holds for the caller; a code is accepted once per
-/// caller.</summary>
-internal sealed class TotpStepUpProvider(ITotpSecrets secrets) : IStepUpProvider
+/// <summary>Java's <c>URLEncoder.encode(…, UTF-8)</c>, so the URIs this backend writes (the
+/// <c>otpauth://</c> label, the OIDC authorization request) are the ones Java writes: letters, digits
+/// and <c>.-*_</c> kept, a space as <c>+</c> (or <c>%20</c>), every other UTF-8 byte as <c>%XX</c>.
+/// (<c>Uri.EscapeDataString</c> differs on <c>*</c> and <c>~</c>.)</summary>
+internal static class UrlEncoding
+{
+    public static string Encode(string? value, bool spaceAsPlus = true)
+    {
+        var output = new StringBuilder();
+        foreach (var b in Encoding.UTF8.GetBytes(value ?? ""))
+        {
+            var c = (char)b;
+            if (char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '*' or '_') output.Append(c);
+            else if (c == ' ') output.Append(spaceAsPlus ? "+" : "%20");
+            else output.Append('%').Append(b.ToString("X2"));
+        }
+        return output.ToString();
+    }
+
+    /// <summary>Java's <c>URLDecoder.decode</c>: <c>+</c> is a space.</summary>
+    public static string Decode(string value) => Uri.UnescapeDataString(value.Replace('+', ' '));
+
+    /// <summary>A query string (<c>a=1&amp;b=2</c>, an optional leading <c>?</c>) as its pairs; a pair
+    /// without a name is ignored.</summary>
+    public static Dictionary<string, string> Query(string? text)
+    {
+        var output = new Dictionary<string, string>();
+        if (text is null) return output;
+        var q = text.StartsWith('?') ? text[1..] : text;
+        foreach (var pair in q.Split('&'))
+        {
+            var eq = pair.IndexOf('=');
+            if (eq > 0) output[Decode(pair[..eq])] = Decode(pair[(eq + 1)..]);
+        }
+        return output;
+    }
+}
+
+/// <summary>Mateu's reference provider: a code from an authenticator app (RFC 6238), checked against
+/// the caller's secret — the app's <see cref="ITotpSecrets"/>, or (3.4) Mateu's own store over the
+/// app's <see cref="IStepUpSecretRepository"/>, encrypted at rest, where a caller with no
+/// authenticator yet ENROLS one at the prompt: the challenge carries the <c>otpauth://</c> URI (the
+/// renderer draws the QR code) and the first code confirms it. A code is accepted once per user (a
+/// code seen over the shoulder cannot be reused within its window). (Java's TotpStepUpProvider.)
+///
+/// <para>Enrolment at the prompt is TRUST ON FIRST USE: whoever holds the session when the user has
+/// no authenticator yet sets one up. Turn it off (<c>mateu.step-up.totp.enrol-on-first-use</c> =
+/// false) when users enrol somewhere stronger.</para></summary>
+internal sealed class TotpStepUpProvider : IStepUpProvider
 {
     public const string MethodName = "totp";
-    private static readonly Dictionary<string, long> LastStep = new();
+    private readonly ITotpSecrets? _secrets;
+    private readonly StepUpSecretVault? _vault;
+
+    /// <summary>Over the app's own secrets (no enrolment).</summary>
+    public TotpStepUpProvider(ITotpSecrets secrets) => _secrets = secrets;
+
+    /// <summary>Over Mateu's encrypted store, with enrolment on first use. (3.4)</summary>
+    public TotpStepUpProvider(IStepUpSecretRepository repository) => _vault = new StepUpSecretVault(repository);
 
     public string Method => MethodName;
 
     public StepUpInput Input => StepUpInput.Code;
 
+    public int Digits => Totp.Digits;
+
+    public StepUpEnrolment? Enrolment(Identity? caller)
+    {
+        if (_vault is null || !_vault.Usable || !StepUpSettings.EnrolOnFirstUse) return null;
+        var user = caller?.Name;
+        if (string.IsNullOrWhiteSpace(user) || _vault.Confirmed(user) is not null) return null;
+        // the same pending secret while the user is scanning it (a retried action redraws the same QR)
+        var secret = _vault.Pending(user) ?? _vault.StartEnrolment(user);
+        return new StepUpEnrolment(Totp.OtpauthUri(StepUpSettings.Issuer, user, secret), secret);
+    }
+
     public bool Verify(string response, Identity? caller)
     {
-        var step = Totp.MatchingStep(secrets.SecretFor(caller), response, StepUpTokens.Now());
-        if (step < 0) return false;
-        var who = StepUpTokens.Sha256(IdempotencyKeys.CallerOf(null, caller));
-        lock (LastStep)
+        if (_vault is null)
         {
-            if (LastStep.TryGetValue(who, out var last) && step <= last) return false;
-            if (LastStep.Count > 10_000) LastStep.Clear();
-            LastStep[who] = step;
+            var step = Totp.MatchingStep(_secrets!.SecretFor(caller), response, StepUpTokens.Now(), StepUpSettings.SkewSteps);
+            return step >= 0 && TotpReplay.Accept(IdempotencyKeys.CallerOf(null, caller), step);
         }
+        var user = caller?.Name;
+        if (!_vault.Usable || string.IsNullOrWhiteSpace(user)) return false;
+        if (_vault.Confirmed(user) is { } secret) return Accepts(secret, user, response);
+        var pending = StepUpSettings.EnrolOnFirstUse ? _vault.Pending(user) : null;
+        if (pending is null || !Accepts(pending, user, response)) return false;
+        _vault.Confirm(user, pending);
+        StepUpAudit.Publish(StepUpOutcome.Enrolled, user, user, StepUpGate.CurrentVerifyingAction, MethodName, "code");
         return true;
+    }
+
+    /// <summary>Whether <paramref name="response"/> is a fresh code of <paramref name="secret"/> for
+    /// <paramref name="user"/>.</summary>
+    internal static bool Accepts(string secret, string user, string? response)
+    {
+        var step = Totp.MatchingStep(secret, response, StepUpTokens.Now(), StepUpSettings.SkewSteps);
+        return step >= 0 && TotpReplay.Accept("totp|" + StepUpSecretVault.Normal(user), step);
     }
 }
 
@@ -186,6 +302,17 @@ internal static class StepUpTokens
 
     internal static string IdOf(string token) => Sha256("used|" + token);
 
+    /// <summary>A signed token of another kind (the OIDC verifier's state): <c>v1|kind|parts…</c>.</summary>
+    internal static string Signed(string kind, params string[] parts) => Sign("v1|" + kind + "|" + string.Join("|", parts));
+
+    /// <summary>The parts of a <see cref="Signed"/> token of <paramref name="kind"/> with
+    /// <paramref name="size"/> parts in all; null when not signed here or not of that shape.</summary>
+    internal static string[]? Opened(string? token, string kind, int size) => Open(token, kind, size);
+
+    /// <summary>base64url(HMAC-SHA256(secret, purpose)): a value derived from the server's secret
+    /// (the OIDC verifier's nonce and PKCE verifier — nothing stored).</summary>
+    internal static string Derived(string purpose) => B64(HMACSHA256.HashData(Key(), Encoding.UTF8.GetBytes(purpose)));
+
     private static string Sign(string payload)
     {
         var body = B64(Encoding.UTF8.GetBytes(payload));
@@ -259,15 +386,20 @@ internal static class StepUpGate
     public const string TooMany = "Too many attempts. Wait a few minutes and try again.";
     public const string WrongCredentials = "Those credentials cannot approve this action. Try again.";
     public const string SelfApproval = "Someone else must approve this action.";
+    public const string LockedOut = "Too many failed attempts for that approver. Wait a few minutes and try again.";
     public const int MaxFailures = 5;
     public const long WindowSeconds = 300;
 
     internal sealed record Context(
         RunActionRqDto Rq, Func<string, string?>? Header, Identity? Identity, string? Name,
-        IReadOnlyList<IStepUpProvider> Providers)
+        IReadOnlyList<IStepUpProvider> Providers, Func<IEnumerable<IStepUpAuditListener>>? AuditListeners = null)
     {
         /// <summary>Who approved the [StepUp] action this request runs; null when nobody was asked.</summary>
         public StepUpApproval? Approval { get; set; }
+
+        /// <summary>The action a <c>_step-up-verify</c> confirms (an enrolment's audit names it; Java
+        /// keeps it as a request attribute).</summary>
+        public string? VerifyingAction { get; set; }
     }
 
     private static readonly AsyncLocal<Context?> Current = new();
@@ -280,6 +412,26 @@ internal static class StepUpGate
     /// <see cref="StepUpApproval"/> parameter); null when nobody was asked.</summary>
     internal static StepUpApproval? CurrentApproval => Current.Value?.Approval;
 
+    /// <summary>The action the current <c>_step-up-verify</c> confirms; null outside one.</summary>
+    internal static string? CurrentVerifyingAction => Current.Value?.VerifyingAction;
+
+    /// <summary>The app's <see cref="IStepUpAuditListener"/>s for the current request.</summary>
+    internal static IEnumerable<IStepUpAuditListener> CurrentAuditListeners =>
+        Current.Value?.AuditListeners?.Invoke() ?? [];
+
+    /// <summary>The hash of the current caller a challenge is bound to (the OIDC verifier binds its
+    /// state to it); null outside a request.</summary>
+    internal static string? CurrentCallerHash => Current.Value is { } ctx ? CallerHashOf(ctx) : null;
+
+    private static string CallerHashOf(Context ctx) => StepUpTokens.Sha256(IdempotencyKeys.CallerOf(ctx.Name, ctx.Identity));
+
+    /// <summary>The caller as providers see them: the identity with its Name filled from the
+    /// principal when the identity mapping left it empty (enrolment and the OIDC user check key on it).</summary>
+    internal static Identity NamedCaller(Context ctx) =>
+        ctx.Identity is { Name.Length: > 0 } named ? named : (ctx.Identity ?? new Identity()) with { Name = ctx.Name };
+
+    /// <summary>An input as the wire spells it (<c>code</c>, <c>credentials</c>, <c>redirect</c>…).</summary>
+    internal static string InputName(StepUpInput input) => input.ToString().ToLowerInvariant();
     /// <summary>The member's own [StepUp], else one on the class naming the action.</summary>
     internal static void Check(System.Reflection.MemberInfo? member, Type? type, string? actionId)
     {
@@ -330,9 +482,35 @@ internal static class StepUpGate
             Approved(ctx, proof);
             return;
         }
+        var caller = NamedCaller(ctx);
         throw new StepUpRequiredException(new StepUpChallengeDto(
             StepUpTokens.IssueChallenge(provider.Method, MaxAgeSeconds(maxAgeText), binding, roles, permissions),
-            provider.Method, provider.Input.ToString().ToLowerInvariant(), provider.Prompt(ctx.Identity), binding.ActionId));
+            provider.Method, InputName(provider.Input), provider.Prompt(caller), binding.ActionId,
+            provider.Digits > 0 ? provider.Digits : null,
+            EnrolmentOf(provider, caller),
+            provider.Input == StepUpInput.Redirect ? provider.RedirectUrl(caller) : null));
+    }
+
+    /// <summary>The caller's enrolment, with its QR code, when the verifier has one for them.</summary>
+    internal static StepUpEnrolmentDto? EnrolmentOf(IStepUpProvider provider, Identity caller)
+    {
+        if (provider.Input != StepUpInput.Code) return null;
+        StepUpEnrolment? enrolment;
+        try
+        {
+            enrolment = provider.Enrolment(caller);
+        }
+        catch (Exception e)
+        {
+            // never the message: it may carry what the store held
+            MateuLogging.For("Mateu.StepUp").LogError("A step-up enrolment could not be started: {Error}", e.GetType().Name);
+            return null;
+        }
+        if (enrolment?.Uri is null) return null;
+        string? qr;
+        try { qr = QrCode.Encode(enrolment.Uri, QrCode.Ecc.M).ToSvgDataUrl(4); }
+        catch (ArgumentException) { qr = null; }
+        return new StepUpEnrolmentDto(enrolment.Uri, enrolment.Secret, qr);
     }
 
     internal static StepUpTokens.Binding BindingOf(Context ctx) => new(
@@ -378,8 +556,13 @@ internal static class StepUpGate
         !string.IsNullOrWhiteSpace(a) && b is not null
         && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    internal static IStepUpProvider? Find(IReadOnlyList<IStepUpProvider> providers, string? method) =>
-        string.IsNullOrWhiteSpace(method) ? providers.FirstOrDefault() : providers.FirstOrDefault(p => p.Method == method);
+    /// <summary>The provider for <paramref name="method"/>; a blank method is the setting
+    /// <c>mateu.step-up.default-method</c>'s, else the first one. Null when none.</summary>
+    internal static IStepUpProvider? Find(IReadOnlyList<IStepUpProvider> providers, string? method)
+    {
+        var wanted = string.IsNullOrWhiteSpace(method) ? StepUpSettings.DefaultMethod : method;
+        return string.IsNullOrWhiteSpace(wanted) ? providers.FirstOrDefault() : providers.FirstOrDefault(p => p.Method == wanted);
+    }
 
     internal static long MaxAgeSeconds(string? maxAge)
     {
@@ -400,53 +583,96 @@ internal static class StepUpGate
             messages: [new MessageDto("warning", "middle", RequiredTitle, RequiredText, 0)]);
 
     /// <summary>The reserved action <c>_step-up-verify</c>: <c>Data{_stepUp: {proof}}</c> when the
-    /// provider confirms the caller, <c>{error}</c> otherwise. Failures are limited per caller.</summary>
+    /// provider confirms the caller, <c>{error}</c> otherwise. Failures are limited per caller, an
+    /// override's approver id is locked out after repeated failures (whoever asks), and every answer
+    /// is heard by the app's <see cref="IStepUpAuditListener"/>s — never what was typed.</summary>
     internal static UIIncrementDto Verify(RunActionRqDto rq)
     {
         var ctx = Current.Value;
         if (ctx is null || string.IsNullOrWhiteSpace(ctx.Name))
             throw new MateuForbiddenException(VerifyAction + ": the caller is not signed in");
         var challenge = StepUpTokens.ReadChallenge(Text(rq.Parameters, "challenge"));
-        var caller = BindingOf(ctx).Caller;
+        var caller = CallerHashOf(ctx);
         if (challenge is null || challenge.Binding.Caller != caller) return VerifyAnswer(rq, "error", Expired);
         var provider = Find(ctx.Providers, challenge.Method);
+        var actionId = challenge.Binding.ActionId;
+        var method = challenge.Method;
+        var input = provider is null ? "" : InputName(provider.Input);
         var credentials = provider?.Input == StepUpInput.Credentials;
+        ctx.VerifyingAction = actionId;
+        void Audit(StepUpOutcome outcome, string? approver = null) =>
+            StepUpAudit.Publish(outcome, ctx.Name, approver, actionId, method, input);
         string? user = null;
         if (credentials)
         {
             user = Text(rq.Parameters, "user") is { Length: <= 256 } typed ? typed.Trim() : null;
             // an override is someone ELSE's: refused before any provider is asked (no guess was made)
-            if (user is not null && SameUser(user, ctx.Name)) return VerifyAnswer(rq, "error", SelfApproval);
+            if (user is not null && SameUser(user, ctx.Name))
+            {
+                Audit(StepUpOutcome.SelfApproval);
+                return VerifyAnswer(rq, "error", SelfApproval);
+            }
         }
         // the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
         // counted afterwards, every guess sent while another was being checked passed the limit
-        if (Attempt(caller) is not { } attempt) return VerifyAnswer(rq, "error", TooMany);
+        if (Attempt(caller) is not { } attempt)
+        {
+            Audit(StepUpOutcome.RateLimited);
+            return VerifyAnswer(rq, "error", TooMany);
+        }
+        if (user is not null && StepUpLockout.Locked(user))
+        {
+            // the approver's id is locked, whoever is asking (keyed by the typed id: exists or not)
+            Audit(StepUpOutcome.LockedOut);
+            return VerifyAnswer(rq, "error", LockedOut);
+        }
         var wrong = credentials ? WrongCredentials : Wrong;
         var response = Text(rq.Parameters, "response");
-        if (provider is null || response is null || response.Length > 1024 || (credentials && user is null))
+        // a redirect's answer is the IdP callback's query string (state + code): longer than a code
+        var maxLength = provider?.Input == StepUpInput.Redirect ? 8192 : 1024;
+        if (provider is null || response is null || response.Length > maxLength || (credentials && user is null))
+        {
+            Audit(StepUpOutcome.Refused);
             return VerifyAnswer(rq, "error", wrong);
-        var approver = provider.Approve(user, response, ctx.Identity);
+        }
+        Identity? approver;
+        try
+        {
+            approver = provider.Approve(user, response, NamedCaller(ctx));
+        }
+        catch (Exception e)
+        {
+            // a verifier that fails confirms nothing (never logs what was typed, nor the message)
+            MateuLogging.For("Mateu.StepUp").LogError(
+                "Step-up verifier {Provider} failed: {Error}", provider.GetType().FullName, e.GetType().FullName);
+            approver = null;
+        }
         if (approver is null)
         {
+            if (credentials) StepUpLockout.Failed(user!);
             // never the user id typed (it may be a password typed in the wrong field), never the PIN
-            if (credentials)
-                MateuLogging.For("Mateu.StepUp").LogInformation(
-                    "Supervisor override refused for action {ActionId}: the credentials approve nothing", challenge.Binding.ActionId);
+            Audit(StepUpOutcome.Refused);
             return VerifyAnswer(rq, "error", wrong);
         }
         if (credentials)
         {
-            if (SameUser(approver.Name, ctx.Name)) return VerifyAnswer(rq, "error", SelfApproval);
+            if (SameUser(approver.Name, ctx.Name))
+            {
+                Audit(StepUpOutcome.SelfApproval);
+                return VerifyAnswer(rq, "error", SelfApproval);
+            }
             // the same answer as wrong credentials: whether the user exists stays unsaid
             if (!ActionGuard.Satisfies(challenge.Roles, [], [], challenge.Permissions, approver))
             {
-                MateuLogging.For("Mateu.StepUp").LogInformation(
-                    "Supervisor override refused for action {ActionId}: the approver lacks the authority", challenge.Binding.ActionId);
+                StepUpLockout.Failed(user!);
+                Audit(StepUpOutcome.Refused);
                 return VerifyAnswer(rq, "error", WrongCredentials);
             }
+            StepUpLockout.Succeeded(user!);
         }
         Confirmed(caller, attempt);
-        MateuLogging.For("Mateu.StepUp").LogInformation("Step-up confirmed for action {ActionId}", challenge.Binding.ActionId);
+        // never logs the response or the proof
+        Audit(StepUpOutcome.Confirmed, credentials ? user : ctx.Name);
         return VerifyAnswer(rq, "proof", credentials
             ? StepUpTokens.IssueProof(challenge, new StepUpTokens.Approver(user!, approver.Name ?? "", true))
             : StepUpTokens.IssueProof(challenge));
@@ -496,5 +722,7 @@ internal static class StepUpGate
     {
         lock (Used) Used.Clear();
         lock (Failures) Failures.Clear();
+        StepUpLockout.Reset();
+        TotpReplay.Reset();
     }
 }

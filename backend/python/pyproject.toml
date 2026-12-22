@@ -47,8 +47,12 @@ server = ["uvicorn>=0.55.0"]
 # Traces and metrics through the OpenTelemetry API (mateu_ui.core.observability) — imported only when
 # installed; the SDK / exporters (or opentelemetry-instrument) are the application's.
 otel = ["opentelemetry-api>=1.46.1"]
-all = ["mateu-ui[server]"]
-dev = ["pytest>=9.2.0", "httpx>=0.29.0", "mypy>=2.4.1", "types-PyYAML", "build>=1.6.1", "coverage>=7.18.0"]
+# Step-up verifiers over a StepUpSecretRepository (totp with enrolment, supervisor-totp) encrypt the
+# secrets at rest with AES-256-GCM (mateu_ui.core.step_up_verifiers). Without it those verifiers refuse
+# every answer and say why in the log; everything else in Mateu works.
+step-up = ["cryptography>=46.0.0"]
+all = ["mateu-ui[server]", "mateu-ui[step-up]"]
+dev = ["cryptography>=46.0.0", "pytest>=9.2.0", "httpx>=0.29.0", "mypy>=2.4.1", "types-PyYAML", "build>=1.6.1", "coverage>=7.18.0"]
 
 [project.urls]
 Homepage = "https://mateu.io"

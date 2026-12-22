@@ -9,6 +9,7 @@ import io.mateu.dtos.MessageDto;
 import io.mateu.dtos.NotificationPositionDto;
 import io.mateu.dtos.NotificationVariantDto;
 import io.mateu.dtos.StepUpChallengeDto;
+import io.mateu.dtos.StepUpEnrolmentDto;
 import io.mateu.dtos.UICommandDto;
 import io.mateu.dtos.UICommandTypeDto;
 import io.mateu.dtos.UIIncrementDto;
@@ -17,6 +18,9 @@ import io.mateu.uidl.annotations.StepUp;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.security.CallerIdentity;
 import io.mateu.uidl.security.StepUpApproval;
+import io.mateu.uidl.security.StepUpEnrolment;
+import io.mateu.uidl.security.StepUpInput;
+import io.mateu.uidl.security.StepUpProvider;
 import java.lang.reflect.AnnotatedElement;
 import java.time.Duration;
 import java.time.Instant;
@@ -156,7 +160,37 @@ public final class StepUpGate {
             provider.method(),
             provider.input().name(),
             provider.prompt(identity, httpRequest),
-            binding.actionId()));
+            binding.actionId(),
+            provider.digits() > 0 ? provider.digits() : null,
+            enrolmentOf(provider, identity, httpRequest),
+            provider.input() == StepUpInput.redirect
+                ? provider.redirectUrl(identity, httpRequest)
+                : null));
+  }
+
+  /** The caller's enrolment, with its QR code, when the verifier has one for them. */
+  static StepUpEnrolmentDto enrolmentOf(
+      StepUpProvider provider, CallerIdentity identity, HttpRequest httpRequest) {
+    if (provider.input() != StepUpInput.code) {
+      return null;
+    }
+    StepUpEnrolment enrolment;
+    try {
+      enrolment = provider.enrolment(identity, httpRequest);
+    } catch (RuntimeException e) {
+      log.error("A step-up enrolment could not be started: {}", e.getClass().getSimpleName());
+      return null;
+    }
+    if (enrolment == null || enrolment.uri() == null) {
+      return null;
+    }
+    String qr;
+    try {
+      qr = QrCode.encode(enrolment.uri(), QrCode.Ecc.M).toSvgDataUrl(4);
+    } catch (IllegalArgumentException tooLong) {
+      qr = null;
+    }
+    return new StepUpEnrolmentDto(enrolment.uri(), enrolment.secret(), qr);
   }
 
   /**

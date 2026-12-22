@@ -23,5 +23,9 @@
     <Content Include="catalogue-specs/**/*.yaml" CopyToOutputDirectory="PreserveNewest" />
     <!-- Field types + sample data fixtures (types.yaml, sources.yaml with a JSON sampleFile). -->
     <Content Include="field-types-specs/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The enrolment QR code's golden symbols: a copy of the Java core's
+         src/test/resources/stepup/qr-golden.json (written by the web lib's qrEncoder.ts), so the
+         three encoders draw the same symbols. -->
+    <Content Include="stepup/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

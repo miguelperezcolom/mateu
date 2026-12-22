@@ -158,14 +158,197 @@ add_mateu(app, views, totp_secrets=MyTotpSecrets())
 </TabItem>
 </Tabs>
 
-**Your own.** A password re-check, a code sent by SMS, an OIDC re-authentication (`prompt=login`,
-`max_age`): implement `StepUpProvider` (.NET `IStepUpProvider`, Python `StepUpProvider`) — a
-`method()` name, the `input()` kind (`code`, `password`, `text` or `credentials`), an optional
-`prompt` and `verify(response, caller, request)`. Register it as a bean (.NET a service, Python
-`add_mateu(step_up_providers=[…])`).
+**Your own.** A code sent by SMS, a password re-check: implement `StepUpProvider` (.NET
+`IStepUpProvider`, Python `StepUpProvider`) — a `method()` name, the `input()` kind (`code`,
+`password`, `text`, `credentials` or `redirect`), an optional `prompt` and `verify(response, caller,
+request)`. Register it as a bean (.NET a service, Python `add_mateu(step_up_providers=[…])`). A
+provider of yours with the same `method()` as one of Mateu's replaces it.
 
-Mateu verifies no tokens of its own: an OIDC re-authentication is the app's provider, checked with
-the app's own libraries.
+## Choosing the verifier
+
+`StepUpProvider` is the **verifier strategy** `@StepUp` delegates to. Pick one **per action** with
+`@StepUp(method = "…")`, or **for the whole app** with `mateu.step-up.default-method` (an action
+naming no method uses it; unset: the first registered verifier). Mateu ships these (3.4), each
+active as soon as the app supplies what it needs:
+
+| `method` | The user types | Active when the app supplies |
+| --- | --- | --- |
+| `totp` | a code from their authenticator app; **enrols it by QR code** the first time | a `StepUpSecretRepository` (or, without enrolment, `TotpSecrets`) |
+| `supervisor-totp` | *another user's* id + the code of *their* authenticator | a `StepUpSecretRepository` + a `StepUpDirectory` |
+| `pin` | their own PIN | a `StepUpPins` |
+| `supervisor-pin` | *another user's* id + PIN | a `StepUpPins` + a `StepUpDirectory` |
+| `oidc` | nothing here: they sign in again at the identity provider, with a second factor | the `mateu.step-up.oidc.*` settings |
+
+**Python**: pass the same pieces to `add_mateu(step_up_secret_repository=…, step_up_directory=…,
+step_up_pins=…, step_up_audit_listeners=[…], step_up_settings={"mateu.step-up.default-method": …})`
+(settings also from the environment, `MATEU_STEP_UP_DEFAULT_METHOD`…); the encrypted store needs
+the optional extra `pip install "mateu-ui[step-up]"` (`cryptography`). **.NET**: register `IStepUpSecretRepository`,
+`IStepUpDirectory`, `IStepUpPins` and `IStepUpAuditListener` as services; the `mateu.step-up.*`
+settings come from `IConfiguration` (`mateu:step-up:default-method` or the dotted key) or the
+environment (`MATEU_STEP_UP_DEFAULT_METHOD`…).
+
+Whatever the verifier, Mateu keeps the same guarantees: the proof is single-use and bound to the
+caller, view, action and payload; failed attempts are limited per caller (5 in 5 minutes); every
+answer is audited.
+
+### Authenticator apps (TOTP) with enrolment
+
+Supply a `StepUpSecretRepository` — a plain key–value store (a table, a column, a vault). Mateu
+hands it **encrypted** values only (AES-256-GCM, bound to the user they belong to), with the key
+`mateu.step-up.secret-store-key`:
+
+```java
+@Component
+public class JdbcStepUpSecrets implements StepUpSecretRepository {
+  // a table (key varchar primary key, value varchar(512))
+  public String load(String key) { … }
+  public void save(String key, String value) { … }
+  public void delete(String key) { … }
+}
+```
+
+```properties
+# a long random value, the same on every instance; changing it forgets every enrolment
+mateu.step-up.secret-store-key=${STEP_UP_SECRET_STORE_KEY}
+```
+
+`InMemoryStepUpSecretRepository` is the demo one (forgets everything on restart; it is the only
+repository Mateu accepts without a key).
+
+**Enrolment.** A user with no authenticator yet who reaches a `totp` action sees, in the same
+dialog, a **QR code** (the `otpauth://` URI Google Authenticator, Microsoft Authenticator, 1Password,
+Authy… read), a link that opens the app on a phone, and the key in groups of four for typing it by
+hand. The first code they type **confirms** the enrolment and the action runs. Until then nothing is
+stored as theirs: the pending secret expires after 10 minutes.
+
+Enrolment at the prompt is **trust on first use** — whoever holds the session when the user has no
+authenticator yet sets one up. When users must enrol somewhere stronger (your own page, right after
+a full sign-in), turn it off with `mateu.step-up.totp.enrol-on-first-use=false`.
+
+**Checks.** RFC 6238 (SHA-1, 6 digits, 30-second steps), one step of clock drift either side
+(`mateu.step-up.totp.skew-steps`, 0–10), every candidate compared in constant time, and **replay
+protection**: a code — or an older one — is never accepted twice for the same user, so a code seen
+over the shoulder is useless.
+
+### PINs
+
+Supply a `StepUpPins` answering the **hash** of a user's PIN; store what `StepUpPins.hash(pin)`
+answers (PBKDF2-HMAC-SHA256, 600 000 iterations, random salt), never the PIN. Mateu compares in
+constant time and spends the same time for an unknown user. `pin` asks for the caller's own PIN;
+with a `StepUpDirectory`, `supervisor-pin` asks for another user's id and PIN.
+
+```java
+@Component
+public class Pins implements StepUpPins {
+  public String pinHashFor(String userId) { return users.pinHashOf(userId); }
+}
+```
+
+### Supervisor override, built in
+
+`supervisor-pin` and `supervisor-totp` are the [supervisor override](#supervisor-override) without
+writing a provider: supply a `StepUpDirectory` that answers who a user is — their name, roles and
+permissions — by the id typed in the prompt:
+
+```java
+@Component
+public class Approvers implements StepUpDirectory {
+  public CallerIdentity find(String userId) {
+    return users.find(userId)
+        .map(u -> new CallerIdentity(u.name(), u.roles(), List.of(), List.of(), u.permissions()))
+        .orElse(null);
+  }
+}
+```
+
+```java
+@Button
+@StepUp(method = "supervisor-totp", roles = "supervisor")
+public Message waive(StepUpApproval approval) { … }
+```
+
+On top of the per-caller limit, an **approver's id is locked out** after 5 failures within 15
+minutes, whoever the callers were (`mateu.step-up.lockout.max-failures`,
+`mateu.step-up.lockout.minutes`) — it stops a PIN being guessed from several sessions. The lock is
+keyed by the typed id whether it exists or not, so it reveals nothing about which ids exist.
+`supervisor-totp` checks the approver's code against **their** secret in the same store `totp`
+enrols into: a supervisor enrols once (by reaching any `totp` action) and approves with their phone.
+
+### Delegated to the identity provider (OIDC)
+
+With `oidc`, the user confirms at your **identity provider**: the dialog shows a *Continue* button
+that opens a popup where they sign in again — and the IdP asks for its second factor. Mateu sends an
+OpenID Connect authorization request with `max_age` (default `0`: sign in again now, plus
+`prompt=login`) and `acr_values`, then redeems the code itself (PKCE S256 + the client's secret) and
+checks the ID token before issuing the proof:
+
+- `state` issued by this server **for this caller** (signed, five minutes);
+- `iss`, `aud` / `azp`, `exp`, `nonce` (derived from the state — nothing is stored);
+- `auth_time` not before the request (a fresh sign-in, not the old SSO session);
+- `acr` one of the configured values (the level that demands the second factor);
+- the user claim (`preferred_username` by default) is the caller — re-authenticating as someone
+  else confirms nothing.
+
+The ID token comes straight from the token endpoint over TLS, which OIDC Core §3.1.3.7 accepts in
+place of checking its signature; Mateu refuses a token endpoint (and an issuer) that is not `https`,
+except on `localhost`.
+
+```properties
+mateu.step-up.oidc.issuer=https://sso.example.com/realms/bank
+mateu.step-up.oidc.client-id=bank-step-up
+mateu.step-up.oidc.client-secret=${STEP_UP_OIDC_SECRET}
+# any page of the app: the renderer loaded in the popup hands the answer back and closes it
+mateu.step-up.oidc.redirect-uri=https://bank.example.com/
+mateu.step-up.oidc.acr-values=gold
+# optional: max-age (0), username-claim (preferred_username),
+#           authorization-endpoint / token-endpoint (default: the issuer's discovery document)
+```
+
+**Keycloak setup** (22+):
+
+1. *Clients → Create client*: OpenID Connect, client id `bank-step-up`, **Client authentication on**
+   (confidential), **Standard flow** only. *Valid redirect URIs*: the `redirect-uri` above exactly.
+   *Advanced → Proof Key for Code Exchange*: `S256`.
+2. *Realm settings → General → ACR to LoA Mapping*: `silver` → `1`, `gold` → `2` (or the same map on
+   the client, *Advanced → ACR to LoA mapping*).
+3. *Authentication*: duplicate the **browser** flow; in its forms sub-flow add a **Conditional**
+   sub-flow with *Condition – Level of Authentication* = `1` (password) and another with *Condition
+   – Level of Authentication* = `2` containing **OTP Form** (or *WebAuthn Authenticator*). Bind the
+   new flow as the client's *Browser flow* (client → *Advanced → Authentication flow overrides*).
+4. Users enrol their OTP in Keycloak's account console (or with the *Configure OTP* required action).
+5. Make sure the ID token carries `preferred_username` (the default *profile* scope does) and `acr`
+   (the default *acr* scope does).
+
+With `max_age=0` Keycloak asks for the password again and, because `gold` maps to level 2, for the
+OTP. Other IdPs: Entra ID uses `claims` / authentication contexts rather than `acr_values` (set the
+`acr-values` your tenant emits), Auth0 and Okta support `acr_values` for MFA policies.
+
+**Why `oidc` is not a supervisor override.** OIDC re-authenticates *the browser's* user. For
+*another person* to approve at the clerk's screen, the supervisor would sign in to the IdP in the
+clerk's browser: the IdP's session cookie would then belong to the supervisor (the clerk's other
+tabs silently become the supervisor's, or the clerk's SSO session is replaced), the supervisor types
+their full IdP password on a shared terminal, and the ID token names a different user than the
+caller, which this verifier rightly refuses. So the override stays server-side: **`supervisor-totp`**
+checks the supervisor's authenticator code against the same encrypted store, and the supervisor's
+password never travels. (Approving on the supervisor's *own* device is a different flow — OpenID
+CIBA — and a possible later step.)
+
+### Audit
+
+Every answer — `confirmed`, `enrolled`, `refused`, `selfApproval`, `rateLimited`, `lockedOut` — is
+logged and handed to every `StepUpAuditListener` bean as a `StepUpAuditEvent(at, outcome, caller,
+approver, actionId, method, input)`. It never carries what was typed: a refused override records no
+user id (it may be a password typed in the wrong field). The action that runs afterwards is heard by
+`ActionAuditListener` too, with its `approval()`.
+
+```java
+@Component
+public class StepUpTrail implements StepUpAuditListener {
+  public void onStepUp(StepUpAuditEvent e) {
+    trail.write(e.at(), e.caller(), e.outcome(), e.actionId(), e.method(), e.approver());
+  }
+}
+```
 
 ## Only when needed: `roles` / `permissions`
 
@@ -294,25 +477,37 @@ Primer, UI5, SLDS and the phone app.
   is bound to the clerk's session, the view, the action and the payload like every proof: an approval
   for "price 80" does not approve "price 8".
 - Use PINs only where the person typing is physically present; prefer a second factor of the
-  approver's (a TOTP code of theirs) where it is available — the provider decides what the secret is.
-- The demo provider in `demo/demo-bank` keeps PINs in memory, in clear text: it is a demo, never
-  a pattern for production. Store hashed PINs and compare in constant time.
+  approver's — [`supervisor-totp`](#supervisor-override-built-in), a code of *their* authenticator —
+  where it is available.
+- Writing your own provider: store hashed PINs (`StepUpPins.hash`) and compare in constant time —
+  or use the built-in `supervisor-pin`, which does both and locks an approver's id out after
+  repeated failures.
 
 ## Settings
 
 | Setting | What it does |
 | --- | --- |
-| `mateu.step-up.secret` / `MATEU_STEP_UP_SECRET` (.NET `MateuOptions.StepUpSecret`, Python `add_mateu(step_up_secret=…)`) | Signs the challenges and proofs. Without it a random key per process is used — fine for one instance; **every instance behind a load balancer must share one**. |
+| `mateu.step-up.secret` / `MATEU_STEP_UP_SECRET` (.NET `MateuOptions.StepUpSecret`, Python `add_mateu(step_up_secret=…)`) | Signs the challenges and proofs (and the OIDC state). Without it a random key per process is used — fine for one instance; **every instance behind a load balancer must share one**. |
+| `mateu.step-up.default-method` | The verifier an action naming none uses (3.4). Unset: the first registered. |
+| `mateu.step-up.secret-store-key` | Encrypts what Mateu keeps in your `StepUpSecretRepository` (3.4). Required but for the in-memory demo repository; the same on every instance. |
+| `mateu.step-up.totp.issuer` | The name authenticator apps show next to the account (default `Mateu`). |
+| `mateu.step-up.totp.skew-steps` | 30-second steps accepted either side of now (default 1, max 10). |
+| `mateu.step-up.totp.enrol-on-first-use` | Whether a user with no authenticator enrols one at the prompt (default `true`). |
+| `mateu.step-up.lockout.max-failures` / `.minutes` | Failed overrides that lock an approver's id, and for how long (defaults 5 / 15). |
+| `mateu.step-up.oidc.*` | `issuer`, `client-id`, `client-secret`, `redirect-uri`, `acr-values`, `max-age`, `username-claim`, `authorization-endpoint`, `token-endpoint` — see [OIDC](#delegated-to-the-identity-provider-oidc). |
 
 ## On the wire
 
 Additive and backward compatible:
 
 - a new command type `StepUpRequired` whose `data` is
-  `{challenge, method, input, prompt, actionId}` (`input` is `code`, `password`, `text` or — a
-  supervisor override, 3.4 — `credentials`);
+  `{challenge, method, input, prompt, actionId}` (`input` is `code`, `password`, `text` or — 3.4 —
+  `credentials` (a supervisor override) or `redirect` (the IdP)), plus, 3.4: `digits` (a numeric
+  code of that length), `enrolment: {uri, secret, qr}` (set the authenticator up; `qr` is an SVG
+  `data:` URL) and `url` (for `redirect`: open it in a popup);
 - the reserved action `_step-up-verify` with parameters `{challenge, response}` (plus `user`, the
-  approver's id, for `credentials`), answering `data._stepUp = {proof}` or `{error}`;
+  approver's id, for `credentials`; for `redirect`, `response` is the callback's query string the
+  popup posted back), answering `data._stepUp = {proof}` or `{error}`;
 - the request header `X-Mateu-Step-Up`;
 - an optional `stepUp: {maxAge, method}` on a source catalogue entry.
 
@@ -321,8 +516,15 @@ the action does not run — never the other way round.
 
 ## Limits
 
-- The used-proof and failed-attempt tables live **in memory, per process**: behind a load balancer,
-  a proof could be replayed once on another instance within its `maxAge`. Keep `maxAge` short.
+- The used-proof, failed-attempt, lock-out and used-code tables live **in memory, per process**:
+  behind a load balancer, a proof could be replayed once on another instance within its `maxAge`,
+  and a TOTP code within its 30–90 seconds. Keep `maxAge` short. (Enrolments and secrets are in
+  your repository, shared.)
+- The **enrolment** answer is the only one that carries a secret — once, to the signed-in user, over
+  your TLS. Nothing else Mateu answers or logs contains a code, a PIN or a secret.
+- `oidc` needs a browser that allows the popup. The phone app completes it only when the
+  `redirect-uri` is one of the app's own schemes (an auth session cannot reliably return to an https
+  page); otherwise it refuses the action with a message — use the web app for it.
 - A **static bundle** (no server) cannot use step-up: there is nobody to hold the action.
 - An action queued **offline** (`@Action(offline = QUEUE)`) that needs step-up is not confirmed by
   the queue's background sends; run it online.
@@ -331,7 +533,9 @@ the action does not run — never the other way round.
 
 ## Try it
 
-`demo/demo-bank` (port 8650): a transfer and a payees CRUD that ask for a code. Its **Authenticator**
-page shows the demo key to add to your phone. Its **Fee waiver** page is a supervisor override:
-the demo user may not waive a fee alone, so the prompt asks for a supervisor's user and PIN (the page
-says which demo user to type; the demo keeps its users in memory, never do that for real).
+`demo/demo-bank` (port 8650): a transfer and a payees CRUD that ask for a code. The first time, the
+dialog shows a **QR code**: scan it with your authenticator app and type the code it shows — you are
+enrolled (the demo keeps enrolments in memory: a restart forgets them). Its **Fee waiver** page is a
+supervisor override with the built-in `supervisor-pin`: the demo user may not waive a fee alone, so
+the prompt asks for a supervisor's user and PIN (the page says which demo user to type; the demo's
+two users are hard-coded, never do that for real).

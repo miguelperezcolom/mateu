@@ -90,6 +90,9 @@ public static partial class MateuExtensions
                         options.ExpoPushAccessToken ?? System.Environment.GetEnvironmentVariable("MATEU_PUSH_EXPO_ACCESS_TOKEN"))
                     : null);
             if (!string.IsNullOrWhiteSpace(options.StepUpSecret)) StepUpTokens.Secret = options.StepUpSecret;
+            // the mateu.step-up.* settings (default method, secret-store key, TOTP, lock-out, OIDC):
+            // the app's configuration, else the environment twin (Java: MateuSettings)
+            StepUpSettings.Source = SettingsOf(sp);
             var handler = new SyncHandler(
                 registry,
                 sp.GetService<ITranslator>(),
@@ -146,8 +149,11 @@ public static partial class MateuExtensions
                 // saved listing views: the app's ISavedViewStore, else Mateu's in-memory one
                 SavedViewStore = sp.GetService<ISavedViewStore>() ?? SavedViewsDefault(),
                 SavedViewsServerStorage = !string.Equals(options.SavedViewsStorage, "browser", StringComparison.OrdinalIgnoreCase),
-                // step-up ([StepUp]): the app's providers, then Mateu's TOTP over its ITotpSecrets
+                // step-up ([StepUp]): the app's providers, then Mateu's verifiers over what it registers
                 StepUpProviders = StepUpProvidersOf(sp),
+                // every step-up answer (confirmed, refused, locked out, enrolled) to the app's listeners
+                StepUpAuditListeners = () => accessor.HttpContext?.RequestServices?.GetServices<IStepUpAuditListener>()
+                                             ?? sp.GetServices<IStepUpAuditListener>(),
                 // the header's user menu: only for a caller the access checks know by name; the
                 // app's IUserProfileSupplier services first, else HttpContext.User's claims
                 SignedInUser = () => accessor.HttpContext is { } ctx
@@ -162,14 +168,25 @@ public static partial class MateuExtensions
         return services;
     }
 
-    /// <summary>The app's IStepUpProvider services, then — when it registers an ITotpSecrets and no
-    /// totp provider of its own — Mateu's TOTP provider.</summary>
-    private static IReadOnlyList<IStepUpProvider> StepUpProvidersOf(IServiceProvider sp)
+    /// <summary>The app's IStepUpProvider services, then Mateu's verifiers whose method the app does
+    /// not provide itself, each active once the app registers what it needs (Java's StepUpProviders):
+    /// totp (an IStepUpSecretRepository, else an ITotpSecrets), supervisor-totp (+ IStepUpDirectory),
+    /// pin / supervisor-pin (an IStepUpPins, + IStepUpDirectory), oidc (the mateu.step-up.oidc.* settings).</summary>
+    private static IReadOnlyList<IStepUpProvider> StepUpProvidersOf(IServiceProvider sp) =>
+        Mateu.Core.StepUpProviders.Of(sp.GetServices<IStepUpProvider>(),
+            sp.GetService<IStepUpSecretRepository>(), sp.GetService<IStepUpDirectory>(), sp.GetService<IStepUpPins>(),
+            sp.GetService<ITotpSecrets>());
+
+    /// <summary>A Mateu setting (<c>mateu.step-up.default-method</c>…): the app's configuration under the
+    /// key as written or with ':' for '.', else its environment variable (MATEU_STEP_UP_DEFAULT_METHOD).</summary>
+    private static Func<string, string?> SettingsOf(IServiceProvider sp)
     {
-        var providers = sp.GetServices<IStepUpProvider>().ToList();
-        if (providers.All(p => p.Method != TotpStepUpProvider.MethodName) && sp.GetService<ITotpSecrets>() is { } secrets)
-            providers.Add(new TotpStepUpProvider(secrets));
-        return providers;
+        var configuration = sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+        return key =>
+        {
+            var value = configuration?[key] ?? configuration?[key.Replace('.', ':')] ?? SignInProviders.FromEnvironment(key);
+            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        };
     }
 
     /// <summary>The client Mateu's Expo sender posts with.</summary>

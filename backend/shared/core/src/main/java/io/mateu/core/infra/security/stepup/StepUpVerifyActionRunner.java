@@ -5,6 +5,7 @@ import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.domain.Authorizer;
 import io.mateu.core.domain.act.ActionRunner;
 import io.mateu.core.infra.security.IdentityResolver;
+import io.mateu.uidl.audit.StepUpAuditEvent;
 import io.mateu.uidl.data.Data;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.security.CallerIdentity;
@@ -43,6 +44,8 @@ public class StepUpVerifyActionRunner implements ActionRunner {
   public static final String WRONG_CREDENTIALS =
       "Those credentials cannot approve this action. Try again.";
   public static final String SELF_APPROVAL = "Someone else must approve this action.";
+  public static final String LOCKED_OUT =
+      "Too many failed attempts for that approver. Wait a few minutes and try again.";
 
   /** Failed attempts, by caller hash: their times. Bounded. */
   private static final Map<String, Deque<Long>> FAILURES =
@@ -79,13 +82,23 @@ public class StepUpVerifyActionRunner implements ActionRunner {
       return answer(Map.of("error", EXPIRED));
     }
     var provider = StepUpProviders.find(challenge.method());
+    var actionId = challenge.binding().actionId();
+    var method = challenge.method();
+    var input = provider != null ? provider.input().name() : "";
     var credentials = provider != null && provider.input() == StepUpInput.credentials;
+    try {
+      httpRequest.setAttribute(StepUpAudit.ACTION_ATTRIBUTE, actionId);
+    } catch (RuntimeException noAttributes) {
+      // the enrolment audit then names no action
+    }
     String user = null;
     if (credentials) {
       user = text(parameters.get("user"));
       user = user == null || user.length() > 256 ? null : user.trim();
       if (user != null && sameUser(user, identity.name())) {
         // an override is someone ELSE's: refused before any provider is asked (no guess was made)
+        StepUpAudit.publish(
+            StepUpAuditEvent.Outcome.selfApproval, identity.name(), null, actionId, method, input);
         return answer(Map.of("error", SELF_APPROVAL));
       }
     }
@@ -93,41 +106,68 @@ public class StepUpVerifyActionRunner implements ActionRunner {
     // counted afterwards, every guess sent while another was being checked passed the limit
     var attempt = attempt(caller);
     if (attempt == null) {
-      log.warn("Refused a step-up confirmation: too many failed attempts by the caller");
+      StepUpAudit.publish(
+          StepUpAuditEvent.Outcome.rateLimited, identity.name(), null, actionId, method, input);
       return answer(Map.of("error", TOO_MANY));
     }
+    if (user != null && StepUpLockout.locked(user)) {
+      // the approver's id is locked, whoever is asking (keyed by the typed id: exists or not)
+      StepUpAudit.publish(
+          StepUpAuditEvent.Outcome.lockedOut, identity.name(), null, actionId, method, input);
+      return answer(Map.of("error", LOCKED_OUT));
+    }
     var response = text(parameters.get("response"));
+    var maxLength = provider != null && provider.input() == StepUpInput.redirect ? 8192 : 1024;
     if (provider == null
         || response == null
-        || response.length() > 1024
+        || response.length() > maxLength
         || (credentials && user == null)) {
+      StepUpAudit.publish(
+          StepUpAuditEvent.Outcome.refused, identity.name(), null, actionId, method, input);
       return answer(Map.of("error", credentials ? WRONG_CREDENTIALS : WRONG));
     }
-    var approver = provider.approve(user, response, identity, httpRequest);
+    CallerIdentity approver;
+    try {
+      approver = provider.approve(user, response, identity, httpRequest);
+    } catch (RuntimeException e) {
+      // a verifier that fails confirms nothing (never logs what was typed)
+      log.error(
+          "Step-up verifier {} failed: {}", provider.getClass().getName(), e.getClass().getName());
+      approver = null;
+    }
     if (approver == null) {
       if (credentials) {
-        // never the user id typed (it may be a password typed in the wrong field), never the PIN
-        log.info(
-            "Supervisor override refused for action {}: the credentials approve nothing",
-            challenge.binding().actionId());
+        StepUpLockout.failed(user);
       }
+      // never the user id typed (it may be a password typed in the wrong field), never the PIN
+      StepUpAudit.publish(
+          StepUpAuditEvent.Outcome.refused, identity.name(), null, actionId, method, input);
       return answer(Map.of("error", credentials ? WRONG_CREDENTIALS : WRONG));
     }
     if (credentials) {
       if (sameUser(approver.name(), identity.name())) {
+        StepUpAudit.publish(
+            StepUpAuditEvent.Outcome.selfApproval, identity.name(), null, actionId, method, input);
         return answer(Map.of("error", SELF_APPROVAL));
       }
       if (!holdsAuthority(approver, challenge)) {
         // the same answer as wrong credentials: whether the user exists stays unsaid
-        log.info(
-            "Supervisor override refused for action {}: the approver lacks the authority",
-            challenge.binding().actionId());
+        StepUpLockout.failed(user);
+        StepUpAudit.publish(
+            StepUpAuditEvent.Outcome.refused, identity.name(), null, actionId, method, input);
         return answer(Map.of("error", WRONG_CREDENTIALS));
       }
+      StepUpLockout.succeeded(user);
     }
     confirmed(caller, attempt);
     // never logs the response or the proof
-    log.info("Step-up confirmed for action {}", challenge.binding().actionId());
+    StepUpAudit.publish(
+        StepUpAuditEvent.Outcome.confirmed,
+        identity.name(),
+        credentials ? user : identity.name(),
+        actionId,
+        method,
+        input);
     var proof =
         credentials
             ? StepUpTokens.proof(
@@ -198,5 +238,6 @@ public class StepUpVerifyActionRunner implements ActionRunner {
   /** Forgets the failures (tests). */
   static void reset() {
     FAILURES.clear();
+    StepUpLockout.reset();
   }
 }

@@ -113,6 +113,7 @@ class SupervisorOverrideSyncTest {
 
   @BeforeEach
   void reset() {
+    io.mateu.core.infra.security.stepup.StepUpTestSupport.resetAll();
     RECEIVED.set(null);
     EVENTS.clear();
   }

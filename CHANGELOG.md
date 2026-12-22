@@ -10,6 +10,38 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Added
 
+- **Pluggable step-up verifiers: authenticator apps with QR enrolment, PINs, and the identity
+  provider** (experimental, 3.4). `StepUpProvider` is the verifier strategy `@StepUp` delegates to:
+  pick one per action (`@StepUp(method = …)`) or for the app (`mateu.step-up.default-method`). Mateu
+  now ships, each active once the app supplies what it needs: **`totp`** with **enrolment** — a
+  `StepUpSecretRepository` bean (a plain key–value store; Mateu hands it values already encrypted
+  with AES-256-GCM under `mateu.step-up.secret-store-key`; `InMemoryStepUpSecretRepository` for
+  demos): a user with no authenticator sees a QR code (`otpauth://`, Google / Microsoft
+  Authenticator…), a link that opens the app on a phone and the key, and the first code confirms;
+  configurable skew window, replay protection, trust-on-first-use switch
+  (`mateu.step-up.totp.enrol-on-first-use`). **`supervisor-totp`** — another user's id + the code of
+  *their* authenticator, checked against the same store, with a `StepUpDirectory` saying who they
+  are. **`pin`** / **`supervisor-pin`** — a `StepUpPins` bean answering PBKDF2 hashes
+  (`StepUpPins.hash`), constant-time, same cost for unknown users. **`oidc`** — the user signs in
+  again at the identity provider (`max_age`, `acr_values`, PKCE) in a popup; Mateu redeems the code
+  and checks `iss`, `aud`, `nonce`, `auth_time`, `acr` and that the user is the caller
+  (`mateu.step-up.oidc.*`, Keycloak setup in the docs). **Lock-out**: an approver's id is locked after
+  repeated failed overrides, whoever asks (`mateu.step-up.lockout.*`), on top of the per-caller
+  limit. **Audit**: every answer — confirmed, enrolled, refused, self-approval, rate-limited, locked
+  out — reaches `StepUpAuditListener` beans as a `StepUpAuditEvent` (who, when, which action, which
+  verifier, who approved), never with anything typed. Wire (additive): `StepUpRequired.data` gains
+  `digits`, `enrolment {uri, secret, qr}` and `url`, `input` may be `redirect`. Renderers (Vaadin,
+  Aura, Redwood, Primer, SLDS, UI5) draw the numeric 6-digit code field (`one-time-code`), the
+  enrolment QR and the IdP button; the phone app offers "open in authenticator app" instead of a QR
+  and refuses `oidc` with a message. Java, .NET (`IStepUpSecretRepository`, `IStepUpDirectory`, `IStepUpPins`,
+  `IStepUpAuditListener` services; settings from `IConfiguration`) and Python
+  (`add_mateu(step_up_secret_repository=, step_up_directory=, step_up_pins=,
+  step_up_audit_listeners=, step_up_settings=)`; the encrypted store needs the optional extra
+  `mateu-ui[step-up]`); the stored formats (encrypted secrets, PIN hashes) are the same on all three.
+  The TypeScript server still has no step-up. Passkeys:
+  design note only (`design/stepup-passkeys.md`). Sample: the demo bank enrols by QR code and its
+  fee waiver uses the built-in `supervisor-pin`.
+
 - **Supervisor override for `@StepUp`** (experimental). A clerk tries an action they may not do alone
   — overriding a price, waiving a fee — and a supervisor types **their own** user id and PIN in the
   prompt: the action runs and knows who approved it. A provider whose `input()` is the new

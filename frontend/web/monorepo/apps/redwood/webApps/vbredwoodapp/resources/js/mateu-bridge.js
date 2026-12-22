@@ -380,6 +380,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpConfirm: 'Confirm',
       stepUpCancel: 'Cancel',
       stepUpFailed: 'Could not check the confirmation. Try again.',
+      stepUpEnrolTitle: "Set up your authenticator app",
+      stepUpEnrolPrompt: "Scan this QR code with your authenticator app, then type the 6-digit code it shows.",
+      stepUpEnrolQrAlt: "QR code to set up your authenticator app",
+      stepUpEnrolOpenApp: "Open in authenticator app",
+      stepUpEnrolManual: "Can't scan it? Enter this key:",
+      stepUpRedirectPrompt: "Confirm it's you at your identity provider: sign in again in the window that opens.",
+      stepUpRedirectButton: "Continue",
+      stepUpPopupBlocked: "The sign-in window was blocked. Allow pop-ups for this site and try again.",
       idleSignOut: 'Sign out',
       idleSigningOut: 'Signing out…',
       // ── the built-in sign-in (signIn.mjs) ──
@@ -767,6 +775,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpConfirm: 'Confirmar',
       stepUpCancel: 'Cancelar',
       stepUpFailed: 'No se ha podido comprobar la confirmación. Inténtalo de nuevo.',
+      stepUpEnrolTitle: "Configura tu app de autenticación",
+      stepUpEnrolPrompt: "Escanea este código QR con tu app de autenticación y escribe el código de 6 dígitos que muestra.",
+      stepUpEnrolQrAlt: "Código QR para configurar tu app de autenticación",
+      stepUpEnrolOpenApp: "Abrir en la app de autenticación",
+      stepUpEnrolManual: "¿No puedes escanearlo? Introduce esta clave:",
+      stepUpRedirectPrompt: "Confirma que eres tú en tu proveedor de identidad: vuelve a iniciar sesión en la ventana que se abre.",
+      stepUpRedirectButton: "Continuar",
+      stepUpPopupBlocked: "Se bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para este sitio y vuelve a intentarlo.",
       idleSignOut: 'Cerrar sesión',
       idleSigningOut: 'Cerrando sesión…',
       signInTitle: 'Iniciar sesión',
@@ -1158,6 +1174,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpConfirm: 'Confirmer',
       stepUpCancel: 'Annuler',
       stepUpFailed: 'Impossible de vérifier la confirmation. Réessayez.',
+      stepUpEnrolTitle: "Configurez votre application d'authentification",
+      stepUpEnrolPrompt: "Scannez ce code QR avec votre application d'authentification, puis saisissez le code à 6 chiffres affiché.",
+      stepUpEnrolQrAlt: "Code QR pour configurer votre application d'authentification",
+      stepUpEnrolOpenApp: "Ouvrir dans l'application d'authentification",
+      stepUpEnrolManual: "Impossible de le scanner ? Saisissez cette clé :",
+      stepUpRedirectPrompt: "Confirmez votre identité auprès de votre fournisseur d'identité : reconnectez-vous dans la fenêtre qui s'ouvre.",
+      stepUpRedirectButton: "Continuer",
+      stepUpPopupBlocked: "La fenêtre de connexion a été bloquée. Autorisez les fenêtres pop-up pour ce site et réessayez.",
       idleSignOut: 'Se déconnecter',
       idleSigningOut: 'Déconnexion…',
       tasks: 'Tâches',
@@ -1549,6 +1573,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpConfirm: 'Bestätigen',
       stepUpCancel: 'Abbrechen',
       stepUpFailed: 'Die Bestätigung konnte nicht geprüft werden. Versuchen Sie es erneut.',
+      stepUpEnrolTitle: "Richten Sie Ihre Authenticator-App ein",
+      stepUpEnrolPrompt: "Scannen Sie diesen QR-Code mit Ihrer Authenticator-App und geben Sie den angezeigten 6-stelligen Code ein.",
+      stepUpEnrolQrAlt: "QR-Code zum Einrichten Ihrer Authenticator-App",
+      stepUpEnrolOpenApp: "In der Authenticator-App öffnen",
+      stepUpEnrolManual: "Scannen nicht möglich? Geben Sie diesen Schlüssel ein:",
+      stepUpRedirectPrompt: "Bestätigen Sie Ihre Identität bei Ihrem Identitätsanbieter: Melden Sie sich im sich öffnenden Fenster erneut an.",
+      stepUpRedirectButton: "Weiter",
+      stepUpPopupBlocked: "Das Anmeldefenster wurde blockiert. Erlauben Sie Pop-ups für diese Website und versuchen Sie es erneut.",
       idleSignOut: 'Abmelden',
       idleSigningOut: 'Abmeldung…',
       tasks: 'Aufgaben',
@@ -1940,6 +1972,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpConfirm: 'Confirmar',
       stepUpCancel: 'Cancelar',
       stepUpFailed: 'Não foi possível verificar a confirmação. Tente novamente.',
+      stepUpEnrolTitle: "Configure a sua app de autenticação",
+      stepUpEnrolPrompt: "Leia este código QR com a sua app de autenticação e escreva o código de 6 dígitos que ela mostra.",
+      stepUpEnrolQrAlt: "Código QR para configurar a sua app de autenticação",
+      stepUpEnrolOpenApp: "Abrir na app de autenticação",
+      stepUpEnrolManual: "Não consegue ler? Introduza esta chave:",
+      stepUpRedirectPrompt: "Confirme que é você no seu fornecedor de identidade: inicie sessão novamente na janela que se abre.",
+      stepUpRedirectButton: "Continuar",
+      stepUpPopupBlocked: "A janela de início de sessão foi bloqueada. Permita pop-ups para este site e tente novamente.",
       idleSignOut: 'Sair',
       idleSigningOut: 'Saindo…',
       tasks: 'Tarefas',
@@ -2331,6 +2371,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpConfirm: 'Conferma',
       stepUpCancel: 'Annulla',
       stepUpFailed: 'Impossibile verificare la conferma. Riprova.',
+      stepUpEnrolTitle: "Configura la tua app di autenticazione",
+      stepUpEnrolPrompt: "Scansiona questo codice QR con la tua app di autenticazione, poi inserisci il codice a 6 cifre che mostra.",
+      stepUpEnrolQrAlt: "Codice QR per configurare la tua app di autenticazione",
+      stepUpEnrolOpenApp: "Apri nell'app di autenticazione",
+      stepUpEnrolManual: "Non riesci a scansionarlo? Inserisci questa chiave:",
+      stepUpRedirectPrompt: "Conferma la tua identità presso il tuo provider di identità: accedi di nuovo nella finestra che si apre.",
+      stepUpRedirectButton: "Continua",
+      stepUpPopupBlocked: "La finestra di accesso è stata bloccata. Consenti i pop-up per questo sito e riprova.",
       idleSignOut: 'Esci',
       idleSigningOut: 'Uscita in corso…',
       tasks: 'Attività',
@@ -39254,23 +39302,104 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // issued: callMateu reads the challenge off the answer, asks the user (askStepUp, a dialog drawn
   // with Redwood's tokens), sends what they typed to `_step-up-verify` and repeats the request with
   // the proof in `X-Mateu-Step-Up`. The client decides nothing: the server checks the proof again.
+  //
+  // The verifiers (3.4) add three things to the challenge, all optional and additive on the wire:
+  //  - `digits`: the answer is a numeric code of that length (a TOTP) — the field becomes a one-time
+  //    code field (numeric keypad, the OS's code autofill, maxlength);
+  //  - `enrolment`: the caller has no authenticator yet — the dialog first shows the QR code, a link
+  //    that opens the authenticator app (on a phone) and the key to type by hand;
+  //  - input `redirect` + `url`: the user re-authenticates at the identity provider in a popup; the
+  //    renderer, loaded in that popup at the redirect URI, posts the IdP's answer back to this page
+  //    (relayStepUpCallback) and it is sent to `_step-up-verify` exactly like a typed code.
 
 
   const STEP_UP_HEADER = 'X-Mateu-Step-Up'
   const STEP_UP_VERIFY_ACTION = '_step-up-verify'
   const MAX_STEP_UP_ATTEMPTS = 6
+  /** The message the callback page posts to its opener (input `redirect`). */
+  const STEP_UP_CALLBACK_MESSAGE = 'mateu-step-up-callback'
+  /** Every state the OIDC verifier issues starts with it: how the callback page knows it is one. */
+  const STEP_UP_STATE_PREFIX = 'msu.'
+  /** The popup's window name: a second Continue reuses it instead of piling up windows. */
+  const STEP_UP_POPUP_NAME = 'mateu-step-up'
+  const STEP_UP_POPUP_FEATURES = 'popup,width=520,height=680'
+
+  /**
+   * The verifiers' extras, each kept only when well formed — the same rules as libs/mateu
+   * `stepUpExtrasOf` (keep them in step): a code length worth a numeric field (4–10), an enrolment
+   * only when complete (it ends up in an <a href> and an <img src>: the link must be an `otpauth:`
+   * URI, never `javascript:`, and the picture an image data URL, never a fetch to elsewhere — in an
+   * <img> even an SVG runs no script) and an IdP URL only http(s) (window.open of a `javascript:` URL
+   * would run it here).
+   */
+  function digitsOf(value) {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 4 && value <= 10 ? value : undefined
+  }
+  function enrolmentOf(value) {
+    if (!value || typeof value !== 'object') return undefined
+    const { uri, secret, qr } = value
+    if (typeof uri !== 'string' || !uri.toLowerCase().startsWith('otpauth://')) return undefined
+    if (typeof secret !== 'string' || !secret) return undefined
+    if (typeof qr !== 'string' || !qr.toLowerCase().startsWith('data:image/')) return undefined
+    return { uri, secret, qr }
+  }
+  function popupUrlOf(value) {
+    if (typeof value !== 'string' || !value) return undefined
+    try {
+      const protocol = new URL(value).protocol
+      return protocol === 'https:' || protocol === 'http:' ? value : undefined
+    } catch (e) {
+      return undefined
+    }
+  }
 
   /** The challenge an answer carries (a `StepUpRequired` command), if any. */
   function stepUpChallengeOf(increment) {
     const command = (increment?.commands || []).find(c => c?.type === 'StepUpRequired')
     const data = command?.data
     if (!data || typeof data.challenge !== 'string' || !data.challenge) return undefined
+    const digits = digitsOf(data.digits), enrolment = enrolmentOf(data.enrolment), url = popupUrlOf(data.url)
     return {
       challenge: data.challenge,
       method: typeof data.method === 'string' ? data.method : '',
       input: typeof data.input === 'string' ? data.input : 'code',
       prompt: typeof data.prompt === 'string' ? data.prompt : undefined,
       actionId: typeof data.actionId === 'string' ? data.actionId : undefined,
+      ...(digits ? { digits } : {}),
+      ...(enrolment ? { enrolment } : {}),
+      ...(url ? { url } : {}),
+    }
+  }
+
+  /** The Base32 key in groups of four ("JBSW Y3DP …"): what a person can copy by hand. */
+  function groupedSecret(secret) {
+    return String(secret || '').replace(/\s+/g, '').replace(/(.{4})(?=.)/g, '$1 ')
+  }
+
+  /** Whether the challenge is answered at the identity provider, in a popup (input `redirect`). */
+  function isRedirectStepUp(challenge) {
+    return challenge?.input === 'redirect'
+  }
+
+  /**
+   * The callback side of input `redirect`, run at boot BEFORE anything of the app (the jar page's
+   * first deferred script, and loadMateuShell before the sign-in): this page was opened by the
+   * step-up popup and the IdP sent it back with our `state` → hand the query string to the opener
+   * (same origin only: the target origin is our own) and close. True when it did — the caller must
+   * not boot the app then. Self-contained on purpose: scripts/index-page.mjs inlines its source.
+   * `__mateuInitialSearch` is the query the page was opened with (the VB router drops it).
+   */
+  function relayStepUpCallback(win) {
+    try {
+      if (!win || !win.opener || win.opener === win) return false
+      const search = typeof win.__mateuInitialSearch === 'string' && win.__mateuInitialSearch ? win.__mateuInitialSearch : win.location.search
+      const state = new URLSearchParams(search).get('state')
+      if (!state || state.indexOf('msu.') !== 0) return false
+      win.opener.postMessage({ type: 'mateu-step-up-callback', response: String(search).replace(/^\?/, '') }, win.location.origin)
+      win.close()
+      return true
+    } catch (e) {
+      return false
     }
   }
 
@@ -39335,8 +39464,63 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (challenge.prompt) return challenge.prompt
     return chromeText(challenge.input === 'password' ? 'stepUpPasswordPrompt'
       : challenge.input === 'text' ? 'stepUpTextPrompt'
-        : isSupervisorOverride(challenge) ? 'stepUpCredentialsPrompt' : 'stepUpCodePrompt')
+        : isRedirectStepUp(challenge) ? 'stepUpRedirectPrompt'
+          : isSupervisorOverride(challenge) ? 'stepUpCredentialsPrompt' : 'stepUpCodePrompt')
   }
+
+  /**
+   * A field that takes a numeric one-time code (input `code`, or an override's secret when the
+   * challenge says `digits`): a plain text field — a `number` field would drop leading zeros and
+   * show spinners — with the numeric keypad, the OS's code autofill and, when known, the length.
+   */
+  function asCodeField(input, digits) {
+    input.setAttribute('type', 'text')
+    input.setAttribute('inputmode', 'numeric')
+    input.setAttribute('pattern', '[0-9]*')
+    input.setAttribute('autocomplete', 'one-time-code')
+    input.setAttribute('spellcheck', 'false')
+    input.classList.add('mateu-step-up-code')
+    if (digits) input.setAttribute('maxlength', String(digits))
+  }
+
+  /**
+   * The enrolment block (the caller has no authenticator yet), drawn above the code field: the QR
+   * to scan, a link that opens the authenticator app with the same otpauth: URI (on a phone the user
+   * cannot scan their own screen) and the key in groups of four to type by hand — its aria-label
+   * reads the plain key, not the groups. It lives in the dialog only: gone with it on close.
+   */
+  function enrolmentBlock(enrolment) {
+    const block = document.createElement('div')
+    block.className = 'mateu-step-up-enrol'
+    block.innerHTML = `
+      <h3 id="mateu-su-enrol-title" class="oj-typography-heading-xs"></h3>
+      <p id="mateu-su-enrol-prompt" class="oj-typography-body-md"></p>
+      <img class="mateu-step-up-qr" width="180" height="180">
+      <p class="mateu-step-up-open-app oj-typography-body-md"><a class="oj-link"></a></p>
+      <p class="mateu-step-up-manual oj-typography-body-sm"></p>
+      <code class="mateu-step-up-secret"></code>`
+    block.querySelector('h3').textContent = chromeText('stepUpEnrolTitle')
+    block.querySelector('#mateu-su-enrol-prompt').textContent = chromeText('stepUpEnrolPrompt')
+    const img = block.querySelector('img')
+    if (enrolment.qr) {
+      img.setAttribute('src', enrolment.qr)
+      img.setAttribute('alt', chromeText('stepUpEnrolQrAlt'))
+    } else img.remove()
+    const link = block.querySelector('a')
+    if (enrolment.uri) {
+      link.setAttribute('href', enrolment.uri)
+      link.textContent = chromeText('stepUpEnrolOpenApp')
+    } else block.querySelector('.mateu-step-up-open-app').remove()
+    block.querySelector('.mateu-step-up-manual').textContent = chromeText('stepUpEnrolManual')
+    const secret = block.querySelector('code')
+    secret.textContent = groupedSecret(enrolment.secret)
+    secret.setAttribute('aria-label', enrolment.secret)
+    return block
+  }
+
+  /** The window the popup is opened from (tests install a fake one). */
+  let stepUpWindowRef = typeof window !== 'undefined' ? window : undefined
+  function setStepUpWindow(next) { stepUpWindowRef = next }
 
   /**
    * The dialog: a modal with ONE field and Cancel / Confirm, built from plain elements styled with
@@ -39346,9 +39530,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * A supervisor override (input `credentials`) gets two labelled fields — the approver's user id
    * and their PIN / password — kept away from the signed-in clerk's password manager: user
    * `autocomplete="off"`, secret `one-time-code` with the 1Password / LastPass ignore hints.
+   * Input `redirect` has no field: its Continue opens the identity provider (askRedirect).
    */
   function askStepUp(challenge, error) {
     if (isSupervisorOverride(challenge)) return askOverride(challenge, error)
+    if (isRedirectStepUp(challenge)) return askRedirect(challenge, error)
     return new Promise(resolve => {
       const previous = document.activeElement
       const host = document.createElement('div')
@@ -39372,10 +39558,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
       host.querySelector('.mateu-step-up-cancel').textContent = chromeText('stepUpCancel')
       confirm.textContent = chromeText('stepUpConfirm')
+      // a first use: set the authenticator up, then type its first code in the same dialog
+      if (challenge.enrolment) {
+        form.insertBefore(enrolmentBlock(challenge.enrolment), host.querySelector('#mateu-su-prompt'))
+        form.setAttribute('aria-describedby', 'mateu-su-enrol-prompt mateu-su-prompt')
+      }
       const masked = challenge.input === 'password', code = challenge.input === 'code'
-      input.type = masked ? 'password' : 'text'
-      if (code) input.inputMode = 'numeric'
-      input.autocomplete = masked ? 'current-password' : code ? 'one-time-code' : 'off'
+      if (code) asCodeField(input, challenge.digits)
+      else {
+        input.type = masked ? 'password' : 'text'
+        input.autocomplete = masked ? 'current-password' : 'off'
+      }
       if (error) {
         const shown = host.querySelector('#mateu-su-error')
         shown.textContent = error
@@ -39386,6 +39579,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       const done = (value) => {
         document.removeEventListener('keydown', onKey, true)
+        input.value = ''
         host.remove()
         try { previous?.focus?.() } catch (e) { /* the opener may be gone */ }
         resolve(value)
@@ -39393,7 +39587,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const onKey = (e) => {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); return }
         if (e.key !== 'Tab') return
-        const tabbables = [input, host.querySelector('.mateu-step-up-cancel'), confirm].filter(b => !b.disabled)
+        const link = host.querySelector('.mateu-step-up-open-app a')
+        const tabbables = [link, input, host.querySelector('.mateu-step-up-cancel'), confirm].filter(b => b && !b.disabled)
         const at = tabbables.indexOf(document.activeElement)
         const next = (at + (e.shiftKey ? -1 : 1) + tabbables.length) % tabbables.length
         e.preventDefault()
@@ -39440,6 +39635,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       host.querySelector('label[for="mateu-su-secret"]').textContent = chromeText('stepUpSecretLabel')
       cancel.textContent = chromeText('stepUpCancel')
       confirm.textContent = chromeText('stepUpConfirm')
+      // the approver answers with the code of THEIR authenticator (supervisor-totp): a code field —
+      // a one-time code is no secret worth masking, and the keypad matters on a tablet at the desk.
+      // The password-manager ignore hints stay: it is still not the clerk's credential.
+      if (challenge.digits) asCodeField(secret, challenge.digits)
       if (error) {
         const shown = host.querySelector('#mateu-su-error')
         shown.textContent = error
@@ -39480,6 +39679,97 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       document.addEventListener('keydown', onKey, true)
       document.body.appendChild(host)
       user.focus()
+    })
+  }
+
+  /**
+   * Input `redirect` (the OIDC verifier): the prompt and Continue / Cancel, no field. Continue opens
+   * the IdP's authorization URL in a popup — from the click itself, or the browser blocks it (then
+   * the dialog says so and stays). The answer is the callback page's query string, accepted ONLY
+   * from a message of our own origin, sent by that very popup, of our type: any other window that
+   * posts here is ignored. The popup closed without answering leaves the dialog open (retry or
+   * cancel); Cancel, Escape and a received answer close the popup too. Answers the string or null.
+   */
+  function askRedirect(challenge, error) {
+    return new Promise(resolve => {
+      const win = stepUpWindowRef
+      const previous = document.activeElement
+      const host = document.createElement('div')
+      host.className = 'mateu-step-up'
+      host.innerHTML = `
+        <div class="mateu-step-up-backdrop"></div>
+        <div class="mateu-step-up-dialog" role="dialog" aria-modal="true" aria-labelledby="mateu-su-title" aria-describedby="mateu-su-prompt">
+          <h2 id="mateu-su-title" class="oj-typography-heading-sm"></h2>
+          <p id="mateu-su-prompt" class="oj-typography-body-md"></p>
+          <p id="mateu-su-error" class="mateu-step-up-error oj-typography-body-sm" role="alert" hidden></p>
+          <div class="mateu-step-up-buttons">
+            <button type="button" class="mateu-step-up-cancel"></button>
+            <button type="button" class="mateu-step-up-confirm mateu-step-up-continue"></button>
+          </div>
+        </div>`
+      const cancel = host.querySelector('.mateu-step-up-cancel')
+      const go = host.querySelector('.mateu-step-up-continue')
+      const shown = host.querySelector('#mateu-su-error')
+      host.querySelector('h2').textContent = chromeText('stepUpTitle')
+      host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
+      cancel.textContent = chromeText('stepUpCancel')
+      go.textContent = chromeText('stepUpRedirectButton')
+      const showError = (text) => {
+        shown.textContent = text
+        shown.hidden = false
+        shown.removeAttribute('hidden')
+        host.querySelector('[role="dialog"]').setAttribute('aria-describedby', 'mateu-su-prompt mateu-su-error')
+        announce(text, { politeness: 'assertive' })
+      }
+      if (error) showError(error)
+      let popup = null, watch = null
+      const stopWatching = () => { if (watch) { clearInterval(watch); watch = null } }
+      const onMessage = (event) => {
+        if (!popup || event.source !== popup) return
+        if (event.origin !== win?.location?.origin) return
+        const data = event.data
+        if (!data || data.type !== STEP_UP_CALLBACK_MESSAGE || typeof data.response !== 'string') return
+        done(data.response)
+      }
+      const done = (value) => {
+        document.removeEventListener('keydown', onKey, true)
+        win?.removeEventListener?.('message', onMessage)
+        stopWatching()
+        try { if (popup && !popup.closed) popup.close() } catch (e) { /* cross-origin while at the IdP: nothing to do */ }
+        popup = null
+        host.remove()
+        try { previous?.focus?.() } catch (e) { /* the opener may be gone */ }
+        resolve(value)
+      }
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); return }
+        if (e.key !== 'Tab') return
+        const tabbables = [cancel, go]
+        const at = tabbables.indexOf(document.activeElement)
+        const next = (at + (e.shiftKey ? -1 : 1) + tabbables.length) % tabbables.length
+        e.preventDefault()
+        tabbables[next].focus()
+      }
+      go.addEventListener('click', () => {
+        let opened = null
+        try { opened = challenge.url && win?.open ? win.open(challenge.url, STEP_UP_POPUP_NAME, STEP_UP_POPUP_FEATURES) : null } catch (e) { opened = null }
+        if (!opened) { showError(chromeText('stepUpPopupBlocked')); return }
+        popup = opened
+        // closed without an answer: the dialog stays, Continue opens it again. The reference is
+        // kept — the callback posts its answer and THEN closes, so the message may come after this
+        // notices the window gone, and it must still be recognised as the popup's
+        stopWatching()
+        watch = setInterval(() => {
+          let closed = true
+          try { closed = popup.closed } catch (e) { closed = false }
+          if (closed) { stopWatching(); try { go.focus() } catch (e) { /* gone */ } }
+        }, 500)
+      })
+      cancel.addEventListener('click', () => done(null))
+      win?.addEventListener?.('message', onMessage)
+      document.addEventListener('keydown', onKey, true)
+      document.body.appendChild(host)
+      go.focus()
     })
   }
 
@@ -49687,6 +49977,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   return {
     HOST_ID,
+    // the step-up popup's callback (stepUp.mjs): relayed to the opener before anything boots
+    relayStepUpCallback,
     // the built-in sign-in (signIn.mjs): before the first bootstrap, the header's Sign out
     bootSignIn,
     signOut,

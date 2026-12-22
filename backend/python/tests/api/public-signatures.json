@@ -3114,6 +3114,37 @@
     ]
    }
   },
+  "InMemoryStepUpSecretRepository": {
+   "class": [],
+   "members": {
+    "delete": [
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "load": [
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "save": [
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "InboxStore": {
    "class": [],
    "members": {
@@ -6140,13 +6171,155 @@
     ]
    ]
   },
+  "StepUpAuditEvent": {
+   "class": [
+    [
+     "at",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "outcome",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "caller",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "approver",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "input",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
+  "StepUpAuditListener": {
+   "class": [],
+   "members": {
+    "on_step_up": [
+     [
+      "event",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "StepUpDirectory": {
+   "class": [],
+   "members": {
+    "find": [
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "StepUpEnrolment": {
+   "class": [
+    [
+     "uri",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "secret",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "StepUpInput": {
    "enum": [
     "code",
     "credentials",
     "password",
+    "redirect",
     "text"
    ]
+  },
+  "StepUpOutcome": {
+   "enum": [
+    "confirmed",
+    "enrolled",
+    "locked_out",
+    "rate_limited",
+    "refused",
+    "self_approval"
+   ]
+  },
+  "StepUpPins": {
+   "class": [],
+   "members": {
+    "derive": [
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "salt",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "iterations",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "hash": [
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "iterations",
+      "POSITIONAL_OR_KEYWORD",
+      true
+     ]
+    ],
+    "matches": [
+     [
+      "stored_hash",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "pin_hash_for": [
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "unknown_user_hash": []
+   }
   },
   "StepUpPolicy": {
    "class": [
@@ -6197,7 +6370,21 @@
       false
      ]
     ],
+    "enrolment": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "prompt": [
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "redirect_url": [
      [
       "caller",
       "POSITIONAL_OR_KEYWORD",
@@ -6212,6 +6399,37 @@
      ],
      [
       "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "StepUpSecretRepository": {
+   "class": [],
+   "members": {
+    "delete": [
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "load": [
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "save": [
+     [
+      "key",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "value",
       "POSITIONAL_OR_KEYWORD",
       false
      ]

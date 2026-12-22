@@ -194,6 +194,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
 
   return {
     HOST_ID,
+    // the step-up popup's callback (stepUp.mjs): relayed to the opener before anything boots
+    relayStepUpCallback,
     // the built-in sign-in (signIn.mjs): before the first bootstrap, the header's Sign out
     bootSignIn,
     signOut,

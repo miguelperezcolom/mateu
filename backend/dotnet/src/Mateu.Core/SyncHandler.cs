@@ -135,9 +135,12 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             : increment, rq), rq.InitiatorComponentId);
     }
 
-    /// <summary>The step-up providers ([StepUp]): the app's IStepUpProvider services, and Mateu's
-    /// TOTP provider when it registers an ITotpSecrets.</summary>
+    /// <summary>The step-up providers ([StepUp]): the app's IStepUpProvider services, then Mateu's
+    /// verifiers over what it registers (<see cref="Mateu.Core.StepUpProviders"/>).</summary>
     public IReadOnlyList<IStepUpProvider> StepUpProviders { get; init; } = [];
+
+    /// <summary>The app's step-up audit listeners, read per request (they may be scoped services).</summary>
+    public Func<IEnumerable<IStepUpAuditListener>>? StepUpAuditListeners { get; init; }
 
     private UIIncrementDto HandleUnresolved(RunActionRqDto rq, string? requestBaseUrl)
     {
@@ -411,7 +414,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         ActionGuard.SetIdentity(identity);
         var caller = identity?.Invoke();
-        StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders));
+        StepUpGate.Begin(new StepUpGate.Context(rq, RequestHeader, caller, caller?.Name ?? Principal?.Invoke(), StepUpProviders,
+            StepUpAuditListeners));
         FileUploads.SetCurrent(Uploads);
         RequestLocale.Value = locale?.Invoke();
         MultilingualSupport.SetCurrent(Multilingual, RequestLocale.Value);
