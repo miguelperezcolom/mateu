@@ -17,7 +17,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   with the uploads secret) and each request of the list is checked against it; a list with no route of
   its own is reached only from its page. A deployment of several instances sets `mateu.uploads.secret`
   / `MATEU_UPLOADS_SECRET` (.NET `UploadsSecret`, Python `uploads_secret`, TypeScript `uploadsSecret`)
-  even without upload fields. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
+  even without upload fields. It holds for every way a page embeds a list: a sub-resource of a page, a
+  section or a crud's record, a crud or listing held in a field, an `EmbeddedView`, an editable view,
+  and the calls the server makes for the list (a proxied REST source). On a page of its own, a list that
+  a page embeds takes those fields from its route only, not from its state or the query string. A page
+  opened before the upgrade (or by an instance not upgraded yet) has to be loaded again before the lists
+  it embeds answer. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
 
 ### Fixed
 

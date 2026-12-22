@@ -349,15 +349,26 @@ deployment of several instances must set it) over the list's type, where the pag
 values, the caller and an expiry of eight hours. Every request of the island is checked before the
 list is used:
 
-- with a valid seal, the list's context fields take the sealed values, whatever the request says;
+- with a valid seal, the list's context fields take the sealed values, whatever the request says —
+  before the list is built, so `onHydrated` never sees another parent, and in the calls the server
+  makes for it (`@RestListing(proxy = true)` with `${state.bookingId}`) too;
 - a missing, changed, expired or foreign seal (another list's, another page's, another user's) is
   refused with HTTP 403, and your store is never called;
 - the same list reached on a page of its own (its menu route) takes **no** context from the
   request; a list with no route of its own is reachable only through its page's seal.
 
-Which fields are context is read from your declarations: the list's own fields that a
-`@Subresource` of it fills (named like a field of the host, like a path parameter of the route
-table, or bound by `context`). The four backends seal and check the same way.
+The rule is the same however the page embeds the list: a `@Subresource` of a page, of a nested
+section or of a crud's record; a crud or listing a page holds in a field (or a `Callable` /
+`Supplier` that produces it); an `EmbeddedView`; an editable view, also when it is saved with its
+host. Which fields are context depends on it: for a `@Subresource`, the list's own fields it fills
+(named like a field of the host, like a path parameter of the route table, or bound by `context`);
+for a list the page holds, every simple field of the list (`String`, numbers, booleans, enums), since
+the page may set any of them. A field the list's own code changes while it answers (a button that
+switches a mode) keeps the change: the server seals it again. The four backends seal and check the
+same way.
+
+On a page of its own, a list takes those fields only from its route (`customers/:customerId/orders`,
+the parameters the route table fixes), not from its state nor from the query string.
 
 What the seal does not do, and your store still must:
 
@@ -367,6 +378,12 @@ What the seal does not do, and your store still must:
   (`findById(bookingId, id)`, not `findById(id)`), and refuse an id that is not the parent's;
 - **authorize the parent itself.** The seal only says the page drew this parent for this user; that
   the user may see the parent is decided where the page loaded it, as for any route;
+- **check what a page of its own is opened for.** An editable view with a route of its own
+  (`/profile` opened for a `stayId`) keeps that field in its state, which the browser holds; inside
+  another page it is sealed. A list with a route of its own that is embedded ONLY by a page no
+  declaration leads to (built inside a method: an `EmbeddedView`, an action that returns `Object`)
+  is known as embedded once that page has been drawn by the same instance. When the parent matters,
+  let your store check that the user may see it, or give the list no route of its own;
 - **treat the URL as input.** A crud under `customers/:customerId/orders` takes `customerId` from
   the address, which the user can type: check it like any URL;
 - **validate form fields and lookups.** What the user edits, and the value a dependent lookup
