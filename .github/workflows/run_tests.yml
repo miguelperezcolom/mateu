@@ -1144,6 +1144,14 @@ jobs:
       # self-hosted only: Maven, a per-runner Maven repository and .NET directory (no-op on GitHub-hosted)
       - uses: ./.github/actions/self-hosted-setup
 
+      # The hosted image ships Node; the self-hosted VM does not, and without it the bundle plugin's
+      # Figma tests skip themselves ("needs node >= 20") and its coverage floor fails.
+      - name: Set up Node (self-hosted only)
+        if: runner.environment == 'self-hosted'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
