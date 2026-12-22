@@ -130,9 +130,9 @@ public class ActionPanelTests
         var handler = new SyncHandler(new MateuRegistry(view.Assembly));
         var root = JsonSerializer.SerializeToElement(
             handler.Handle(new RunActionRqDto { ServerSideType = view.FullName }), Json);
-        return Assert.Single(Objects(root)
-            .Where(o => o.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String
-                        && t.GetString() == "ActionPanel"));
+        return Assert.Single(Objects(root),
+            o => o.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String
+                 && t.GetString() == "ActionPanel");
     }
 
     private static IEnumerable<JsonElement> Objects(JsonElement el)

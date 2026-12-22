@@ -90,7 +90,7 @@ const styles = themed(() => StyleSheet.create({
   toggleLabel: { fontSize: 14, color: theme.muted },
   blocks: { flexDirection: 'row', flexWrap: 'wrap' },
   block: { paddingRight: theme.spacing.md, paddingBottom: theme.spacing.sm },
-  blockTitle: { fontSize: 13, fontWeight: '700', color: theme.muted, textTransform: 'uppercase', marginBottom: 2 },
+  blockTitle: { fontSize: 12, fontWeight: '700', color: theme.muted, textTransform: 'uppercase', marginBottom: 2 },
   link: { paddingVertical: 6 },
   linkText: { fontSize: 14, color: theme.info },
   populated: { fontWeight: '700' },
