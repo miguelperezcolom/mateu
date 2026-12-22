@@ -49,7 +49,7 @@ jobs:
 
       - name: Test report
         if: github.ref == 'refs/heads/master'
-        run: python3 scripts/test-report.py test-report --at "$GITHUB_SHA"
+        run: python3 scripts/test-report.py --at "$GITHUB_SHA"
 
       - name: Keep the test report
         if: github.ref == 'refs/heads/master'

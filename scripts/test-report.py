@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """What the tests of this repository answered and how much code they ran.
 
-Reads the JUnit XML and the JaCoCo CSV files a build leaves behind and writes README.md, tests.svg
+Reads the JUnit XML and the JaCoCo CSV files a build leaves behind and writes test-report/: README.md, tests.svg
 and coverage.svg. CI keeps them in the `test-report` branch, where the badges of the README point.
 
-    python3 test-report.py <output directory> [--at <commit>]
+    python3 scripts/test-report.py [--at <commit>]
 """
 import argparse
 import csv
@@ -54,7 +54,6 @@ def badge(label, text, color):
 
 def main():
     args = argparse.ArgumentParser()
-    args.add_argument("out")
     args.add_argument("--at", default="")
     args = args.parse_args()
     root = Path.cwd()
@@ -96,7 +95,7 @@ def main():
         md += ["", "## Failed", ""] + [f"- `{name.replace('`', chr(39))}`" for name in sorted(failed)]
     md += ["", "Each module counts only the code its own tests run. `—`: not measured.", ""]
 
-    out = Path(args.out)
+    out = root / "test-report"
     out.mkdir(parents=True, exist_ok=True)
     (out / "README.md").write_text("\n".join(md), encoding="utf-8")
     (out / "tests.svg").write_text(badge("tests", f"{bad} failed" if bad else f"{run - skipped} passed", "#c0392b" if bad else "#2e7d32"), encoding="utf-8")
