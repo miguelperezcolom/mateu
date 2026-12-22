@@ -64,8 +64,12 @@ export function ListingTable({ m, defs: allDefs, rows, live, cellOf, titleId, so
             {defs.map((col) => {
               const g = columnGeometry(metaOf(col.fieldId), col.dataType)
               const dir = sortState.col === col.fieldId ? sortState.dir : undefined
+              // @Frozen (3.4): Fiori's responsive table never scrolls sideways — what does not fit
+              // pops in under the row — so "stays in view" is importance: a frozen column is the
+              // last to leave the row for the pop-in area
+              const frozen = metaOf(col.fieldId)['frozen'] === true || metaOf(col.fieldId)['frozenToEnd'] === true
               return (
-                <TableHeaderCell key={col.fieldId} width={g.width === 'grow' || g.width === 'growCollapse' ? undefined : g.width} minWidth={g.minWidth}
+                <TableHeaderCell key={col.fieldId} importance={frozen ? 1 : undefined} width={g.width === 'grow' || g.width === 'growCollapse' ? undefined : g.width} minWidth={g.minWidth}
                   horizontalAlign={g.centered ? 'Center' : g.align === 'end' ? 'End' : 'Start'}
                   sortIndicator={dir === 'ASC' ? 'Ascending' : dir === 'DESC' ? 'Descending' : 'None'}
                   interactive={col.sortable || undefined}

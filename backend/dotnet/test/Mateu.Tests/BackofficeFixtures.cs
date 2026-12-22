@@ -65,3 +65,23 @@ public class PaymentsListing : IListing<Payment>
         new() { Ref = "P-3", Currency = "EUR", Amount = 2, Invoice = "F-3" },
     });
 }
+
+// ── listing-frozen-columns (3.4) ────────────────────────────────────────────────────────────────
+
+public class WideOrder
+{
+    public string Ref { get; set; } = "";
+    [Frozen] public string Customer { get; set; } = "";
+    public string City { get; set; } = "";
+    [Frozen(FrozenEdge.End)] public double Total { get; set; }
+    public string Status { get; set; } = "";
+}
+
+[UI("conformance/listing-frozen-columns"), Title("Wide orders")]
+public class WideOrdersListing : IListing<WideOrder>
+{
+    public ListingData<WideOrder> Search(SearchRequest request) => ListingData.From(new List<WideOrder>
+    {
+        new() { Ref = "O-1", Customer = "Ann", City = "Lyon", Total = 120, Status = "OPEN" },
+    });
+}

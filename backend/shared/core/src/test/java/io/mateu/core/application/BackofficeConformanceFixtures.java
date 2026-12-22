@@ -1,6 +1,8 @@
 package io.mateu.core.application;
 
 import io.mateu.uidl.annotations.Aggregate;
+import io.mateu.uidl.annotations.Frozen;
+import io.mateu.uidl.annotations.FrozenEdge;
 import io.mateu.uidl.annotations.GroupBy;
 import io.mateu.uidl.annotations.GroupDisplay;
 import io.mateu.uidl.annotations.IconFor;
@@ -19,8 +21,9 @@ import java.util.List;
 
 /**
  * Fixtures of the wave-1 back-office cases (§2 cell rendering, §3 summary band): {@code
- * cell-icons-tones}, {@code group-span} and {@code summary-band}. The .NET, Python and TypeScript
- * runners declare the same three listings in their own idiom.
+ * cell-icons-tones}, {@code group-span} and {@code summary-band}, and the 3.4 {@code
+ * listing-frozen-columns}. The .NET, Python and TypeScript runners declare the same listings in
+ * their own idiom.
  */
 final class BackofficeConformanceFixtures {
 
@@ -86,6 +89,25 @@ final class BackofficeConformanceFixtures {
               new Payment("P-1", "EUR", 10.5, "F-1"),
               new Payment("P-2", "USD", 4, null),
               new Payment("P-3", "EUR", 2, "F-3")));
+    }
+  }
+
+  // ── listing-frozen-columns ──────────────────────────────────────────────────
+
+  /** A wide order row: the customer is declared second, the total in the middle (3.4). */
+  public record WideOrder(
+      String ref,
+      @Frozen String customer,
+      String city,
+      @Frozen(FrozenEdge.END) double total,
+      String status) {}
+
+  @UI("/conformance/listing-frozen-columns")
+  @Title("Wide orders")
+  public static class WideOrdersListing implements Listing<WideOrder> {
+    @Override
+    public ListingData<WideOrder> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(List.of(new WideOrder("O-1", "Ann", "Lyon", 120, "OPEN")));
     }
   }
 }

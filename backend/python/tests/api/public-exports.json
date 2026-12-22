@@ -110,6 +110,8 @@
   "FragmentCachePolicy",
   "FragmentCachePolicySupplier",
   "FragmentCacheStore",
+  "Frozen",
+  "FrozenEdge",
   "GanttPage",
   "GeneralOverview",
   "GeneralOverviewDisplay",

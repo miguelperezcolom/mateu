@@ -11047,6 +11047,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           const width = columnWidthOf(c)
           Object.assign(def, width)
           if (c.frozen) def.frozenEdge = 'start'
+          else if (c.frozenToEnd) def.frozenEdge = 'end'
           return def
         })
         atom({

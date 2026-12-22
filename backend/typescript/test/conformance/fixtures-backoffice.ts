@@ -1,7 +1,7 @@
 // Corpus fixtures of the wave-1 back-office cases (§2 cell rendering, §3 summary band):
 // cell-icons-tones, group-span and summary-band — same semantics and class names as Java's
 // BackofficeConformanceFixtures and the .NET/Python fixtures.
-import { aggregate, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui } from "../../src/index.js";
+import { aggregate, decimal, frozen, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui } from "../../src/index.js";
 
 // ── cell-icons-tones ────────────────────────────────────────────────────────
 
@@ -75,8 +75,31 @@ class PaymentsListing extends Listing(Payment) {
   }
 }
 
+// ── listing-frozen-columns (3.4) ────────────────────────────────────────────
+
+class WideOrder {
+  ref = "";
+  @frozen() customer = "";
+  city = "";
+  @frozen("end") @decimal() total = 0;
+  status = "";
+  static of(ref: string, customer: string, city: string, total: number, status: string): WideOrder {
+    return Object.assign(new WideOrder(), { ref, customer, city, total, status });
+  }
+}
+
+@ui("/conformance/listing-frozen-columns")
+@title("Wide orders")
+class WideOrdersListing extends Listing(WideOrder) {
+  search(): ListingData<WideOrder> {
+    const rows = [WideOrder.of("O-1", "Ann", "Lyon", 120, "OPEN")];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+}
+
 export const backofficeCases: Record<string, Function> = {
   "cell-icons-tones": Shipments_Listing,
   "group-span": OrderItemsListing,
   "summary-band": PaymentsListing,
+  "listing-frozen-columns": WideOrdersListing,
 };

@@ -10,6 +10,8 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.ColumnWidth;
 import io.mateu.uidl.annotations.Details;
+import io.mateu.uidl.annotations.Frozen;
+import io.mateu.uidl.annotations.FrozenEdge;
 import io.mateu.uidl.annotations.Hidden;
 import io.mateu.uidl.annotations.HiddenInList;
 import io.mateu.uidl.annotations.InlineEditing;
@@ -31,6 +33,7 @@ import java.lang.reflect.AccessibleObject;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 final class ListingColumnBuilder {
 
@@ -51,9 +54,10 @@ final class ListingColumnBuilder {
             .anyMatch(
                 field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.GroupBy.class));
     var shown =
-        getAllFields(rowClass).stream()
-            .filter(field -> filterColumn(field, instance, httpRequest))
-            .toList();
+        frozenAtTheirEdges(
+            getAllFields(rowClass).stream()
+                .filter(field -> filterColumn(field, instance, httpRequest))
+                .toList());
     // A row's action columns (ColumnAction / ColumnActionGroup) that come after every data column
     // are frozen to the END: a row with many fields is a wide grid, and its "Run" / "Edit" button
     // sat past the right edge, behind the horizontal scroll. The same rule the editable grid's
@@ -62,10 +66,14 @@ final class ListingColumnBuilder {
     int lastDataColumn = -1;
     for (int i = 0; i < shown.size(); i++) if (!isActionField(shown.get(i))) lastDataColumn = i;
     for (int i = 0; i < shown.size(); i++) {
-      var column =
-          getColumn(shown.get(i), instance, baseUrl, route, initiatorComponentId, httpRequest);
+      var field = shown.get(i);
+      var column = getColumn(field, instance, baseUrl, route, initiatorComponentId, httpRequest);
       if (!grouped) column = column.toBuilder().sortable(isSortable(rowClass, column)).build();
-      if (i > lastDataColumn) column = column.toBuilder().frozenToEnd(true).build();
+      // @Frozen: the column stays in view at its edge while the table scrolls sideways
+      var edge = frozenEdgeOf(field);
+      if (edge == FrozenEdge.START) column = column.toBuilder().frozen(true).build();
+      if (edge == FrozenEdge.END || i > lastDataColumn)
+        column = column.toBuilder().frozenToEnd(true).build();
       columns.add(column);
     }
     if (instance instanceof Selector<?>) {
@@ -80,6 +88,40 @@ final class ListingColumnBuilder {
               .build());
     }
     return columns;
+  }
+
+  /** The edge a row field's column is frozen at ({@link Frozen}), or null when it scrolls. */
+  static FrozenEdge frozenEdgeOf(Field field) {
+    var frozen = MetaAnnotations.find(field, Frozen.class);
+    return frozen == null ? null : frozen.value();
+  }
+
+  /**
+   * The shown fields with each {@link Frozen} column moved to its edge: the start-frozen ones
+   * first, then the rest, then the end-frozen ones — each group in declaration order — and the
+   * trailing run of action columns (frozen to the end by their own rule) still last. A frozen
+   * column in the middle of a row cannot stay put: every grid freezes from its edges, so it would
+   * overlap its neighbours instead.
+   */
+  static List<Field> frozenAtTheirEdges(List<Field> fields) {
+    if (fields.stream().noneMatch(field -> frozenEdgeOf(field) != null)) return fields;
+    var start = new ArrayList<Field>();
+    var middle = new ArrayList<Field>();
+    var end = new ArrayList<Field>();
+    for (var field : fields) {
+      var edge = frozenEdgeOf(field);
+      if (edge == FrozenEdge.START) start.add(field);
+      else if (edge == FrozenEdge.END) end.add(field);
+      else middle.add(field);
+    }
+    // the trailing action columns of what scrolls stay the row's last columns
+    int trailing = middle.size();
+    while (trailing > 0 && isActionField(middle.get(trailing - 1))) trailing--;
+    var ordered = new ArrayList<Field>(start);
+    ordered.addAll(middle.subList(0, trailing));
+    ordered.addAll(end);
+    ordered.addAll(middle.subList(trailing, middle.size()));
+    return ordered;
   }
 
   private static boolean isActionField(Field field) {

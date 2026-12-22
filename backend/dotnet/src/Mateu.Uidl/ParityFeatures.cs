@@ -66,6 +66,27 @@ public sealed class ColumnWidthAttribute(string value) : Attribute
     public string Value { get; } = value;
 }
 
+/// <summary>The edge a [Frozen] listing column is kept at while the table scrolls sideways. (C#
+/// analogue of io.mateu.uidl.annotations.FrozenEdge, since 3.4.)</summary>
+public enum FrozenEdge
+{
+    /// <summary>The start edge (left in a left-to-right page) — the default.</summary>
+    Start,
+    /// <summary>The end edge (right in a left-to-right page): a total or a status.</summary>
+    End,
+}
+
+/// <summary>Keeps the property's listing column in view while a wide table scrolls sideways —
+/// [Frozen] at the start edge, [Frozen(FrozenEdge.End)] at the end edge; on the wire
+/// GridColumn.frozen / frozenToEnd. The column is MOVED to its edge: start-frozen columns first,
+/// then the rest, then the end-frozen ones, each group in declaration order. (C# analogue of
+/// io.mateu.uidl.annotations.Frozen, since 3.4.)</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class FrozenAttribute(FrozenEdge edge = FrozenEdge.Start) : Attribute
+{
+    public FrozenEdge Edge { get; } = edge;
+}
+
 /// <summary>The column's priority when the listing must drop columns (lower = kept longer);
 /// <see cref="Identifier"/> marks the column that names the row. (C# analogue of
 /// io.mateu.uidl.annotations.Priority.)</summary>

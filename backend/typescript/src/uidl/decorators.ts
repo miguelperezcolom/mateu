@@ -393,6 +393,13 @@ export const mainFilter = (options: { foldsToChip?: boolean } = {}): AnyDecorato
 export const rangeFilter = (): AnyDecorator => marker({ rangeFilter: true });
 export const primaryColumn = (options: { caption?: string; leading?: string } = {}): AnyDecorator => marker({ primaryColumn: options });
 export const columnWidth = (value: string): AnyDecorator => marker({ columnWidth: value });
+/** The edge a `@frozen` listing column is kept at (Java's `FrozenEdge`, since 3.4). */
+export type FrozenEdge = "start" | "end";
+/** A listing column kept in view while a wide table scrolls sideways — `@frozen()` at the start
+ *  edge, `@frozen("end")` at the end edge (Java's `@Frozen`, since 3.4; wire `frozen` /
+ *  `frozenToEnd`). The column is MOVED to its edge: start-frozen columns first, then the rest, then
+ *  the end-frozen ones, each group in declaration order. */
+export const frozen = (edge: FrozenEdge = "start"): AnyDecorator => marker({ frozen: edge });
 export const priority = (value: number, identifier = false): AnyDecorator => marker({ priority: { value, identifier } });
 export const line = (value: number): AnyDecorator => marker({ line: value });
 export const tooltip = (field: string): AnyDecorator => marker({ tooltip: field });

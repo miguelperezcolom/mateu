@@ -3540,7 +3540,9 @@ class WireConformanceTest {
           java.util.Map.entry(
               "cell-icons-tones", BackofficeConformanceFixtures.ShipmentsListing.class),
           java.util.Map.entry("group-span", BackofficeConformanceFixtures.OrderItemsListing.class),
-          java.util.Map.entry("summary-band", BackofficeConformanceFixtures.PaymentsListing.class));
+          java.util.Map.entry("summary-band", BackofficeConformanceFixtures.PaymentsListing.class),
+          java.util.Map.entry(
+              "listing-frozen-columns", BackofficeConformanceFixtures.WideOrdersListing.class));
 
   private static final List<String> CASES =
       List.of(
@@ -3661,6 +3663,7 @@ class WireConformanceTest {
           "cell-icons-tones",
           "group-span",
           "summary-band",
+          "listing-frozen-columns",
           "definition-path-params",
           "definition-path-params-seeded",
           "inline-form",
@@ -3871,7 +3874,8 @@ class WireConformanceTest {
             ParityConformanceFixtures.AuditedPrices.class,
             BackofficeConformanceFixtures.ShipmentsListing.class,
             BackofficeConformanceFixtures.OrderItemsListing.class,
-            BackofficeConformanceFixtures.PaymentsListing.class);
+            BackofficeConformanceFixtures.PaymentsListing.class,
+            BackofficeConformanceFixtures.WideOrdersListing.class);
     // Like the other backends' runners, no view of the local socket: a relative proxied url fails
     // before any call, whatever listens on this machine's port 8080 (definition-proxied-bulk).
     mateu.withoutSelfBaseUrl();
