@@ -251,6 +251,23 @@ class Unsaved {
   id = "";
   @subresource(Rows, { context: ["parentId=id"] }) rows: Rows | null = null;
 }
+/** A list with no route of its own: it answers on `_subresource/<page>/<field>`. */
+class Homeless extends ListOf {}
+class UnsavedToo {
+  id = "";
+  @subresource(Homeless, { context: ["parentId=id"] }) rows: Homeless | null = null;
+}
+@ui("/states/unsaved-too")
+class NewRecordToo extends Crud(UnsavedToo) {
+  fetch(): UnsavedToo[] {
+    return [];
+  }
+  get(): UnsavedToo | undefined {
+    return undefined;
+  }
+  save(): void {}
+  delete(): void {}
+}
 @ui("/states/unsaved")
 class NewRecord extends Crud(Unsaved) {
   fetch(): Unsaved[] {
@@ -331,7 +348,7 @@ class Routes extends RouteEntrySupplier {
       .concat([...Object.values(STATES), Opened].filter((cls) => cls !== Opening && cls !== NewRecord).map((cls) => ({ route: cls === Changing ? "states/changing/:parentId" : `states/${cls.name}`, viewModel: typeName(cls) })));
   }
 }
-const make = () => createSyncHandler(new MateuRegistry([Rows, BuiltRows, Rec, Section, ...new Set(Object.values(KINDS).map(([cls]) => cls)), ...Object.values(STATES).filter((cls) => cls !== Opening), Opened, Routes]), {});
+const make = () => createSyncHandler(new MateuRegistry([Rows, BuiltRows, Rec, Section, ...new Set(Object.values(KINDS).map(([cls]) => cls)), ...Object.values(STATES).filter((cls) => cls !== Opening), Opened, NewRecordToo, Homeless, UnsavedToo, Routes]), {});
 beforeEach(() => void (store.length = 0));
 
 function all(tree: unknown, key: string, value: string): J[] {
@@ -424,14 +441,19 @@ describe("what the state may do to a field the user cannot edit", () => {
     expect(state["other"]).toBe("B");
     await refused(handler, await page(handler, Derived, "open", state), Rows);
   });
-  test.each([{}, { id: "B", parentId: "B" }])("a record not stored yet, with %j", async (state) => {
+  test.each([
+    [NewRecord, "/states/unsaved", Rows, {}],
+    [NewRecord, "/states/unsaved", Rows, { id: "B", parentId: "B" }],
+    [NewRecordToo, "/states/unsaved-too", Homeless, {}],
+    [NewRecordToo, "/states/unsaved-too", Homeless, { id: "B", parentId: "B" }],
+  ] as [Function, string, Function, J][])("a record not stored yet: %o at %s, %o, with %j", async (page, home, rows, state) => {
     const handler = make();
-    const answer = await send(handler, { route: "/states/unsaved/new", consumedRoute: "/states/unsaved", serverSideType: typeName(NewRecord), componentState: state });
-    const island = all(answer, "serverSideType", typeName(Rows)).find((n) => n["initialData"])!;
+    const answer = await send(handler, { route: `${home}/new`, consumedRoute: home, serverSideType: typeName(page), componentState: state });
+    const island = all(answer, "serverSideType", typeName(rows)).find((n) => n["initialData"])!;
     const ask = (actionId: string, inner = "", markers = true) => {
       const [route, query] = (island["route"] as string).split("?");
       const kept = markers ? island["initialData"] : { _seal: island["initialData"]["_seal"] };
-      return send(handler, { route: route + inner + (markers ? `?${query}` : ""), consumedRoute: "/kinds/rows", serverSideType: typeName(Rows), actionId, componentState: { ...kept, ...state } });
+      return send(handler, { route: route + inner + (markers ? `?${query}` : ""), consumedRoute: route, serverSideType: typeName(rows), actionId, componentState: { ...kept, ...state } });
     };
     expect((await ask("search"))["fragments"][0]["data"]["crud"]["page"]["content"]).toEqual([]);
     expect((await ask(""))["fragments"]).toHaveLength(1);

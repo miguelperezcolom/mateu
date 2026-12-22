@@ -113,8 +113,10 @@ export async function insideIsland(
  *  request carries): no rows, and nothing to do in it until there is a record. Its store is not asked.
  *  Undefined for any other list, and for the list's own drawing. */
 export function ofNoRecordYet(uploads: Uploads | undefined, cls: Function, baseRoute: string, rq: RunActionRq): Increment | undefined {
-  const route = "/" + normalizeRoute((rq.route ?? "").split("?")[0]);
-  const inside = route.startsWith(trimTrailingSlashes(baseRoute) + "/") && !`${route}/`.includes("/_subresource/");
+  const route = normalizeRoute((rq.route ?? "").split("?")[0]);
+  // a list with no route of its own answers on _subresource/<page>/<field>
+  const base = route.startsWith("_subresource/") ? route.split("/").slice(0, 3).join("/") : normalizeRoute(baseRoute);
+  const inside = route !== base && route.startsWith(base ? `${base}/` : "");
   if ((!rq.actionId && !inside) || !scopeSeals.isUnborn(uploads, cls, rq)) return undefined;
   if (rq.actionId !== "search") {
     const text = currentRequest().translate?.("Save the record first") ?? "Save the record first";
