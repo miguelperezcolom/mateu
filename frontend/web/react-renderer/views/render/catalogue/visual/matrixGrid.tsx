@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, ButtonGroup, Text, TextInput } from '@kit'
+import { ActionList, ActionMenu, Button, ButtonGroup, Text, TextInput } from '@kit'
+import { confirmationOf } from '@rn/core/actionConfirmation'
 import { ChevronDownIcon, ChevronRightIcon } from '@kit/icons'
 import {
   addColumnLabelOf, attributeValue, cellA11yLabel, cellEditor, cellParameters, cellTone, editableShape, editsOf, editsStateKey,
   effectiveTone, glyphOf, groupHeaders, initialCollapsed, isActionableLink, isBatch, isCellEditable, isEdited, isGreyed,
-  isNumericEditor, legendItems, markTone, matrixLines, rowLines, selectionShapeOf, selectionStateKey, selects, shouldCommit,
-  shownValue, toggleSection, type MatrixColumnMeta, type MatrixGridMeta, type MatrixRowMeta,
+  isNumericEditor, legendItems, markTone, matrixLines, rowLines, selectionActionParameters, selectionBarItems, selectionConfirmationMessage,
+  selectionShapeOf, selectionStateKey, selects, shouldCommit,
+  shownValue, toggleSection, type MatrixColumnMeta, type MatrixGridMeta, type MatrixRowMeta, type MatrixSelectionActionMeta,
 } from '@rn/renderer/matrixGrid'
 import {
   acceptValue, cellKey, emptySelection, normalisedMode, pasteEdits, selectClick, selectDrag, selectedCount, selectExtend,
@@ -85,6 +87,16 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
   const shape = useMemo(() => selectionShapeOf(m, lines), [m, lines])
   const entries = selectionEntries(shape, selection)
   const count = selectedCount(entries)
+  /** A selection action: its parameters with the selection, after its question if it asks one. */
+  const runSelectionAction = async (a: MatrixSelectionActionMeta) => {
+    if (a.confirmation) {
+      const texts = confirmationOf(
+        { id: a.actionId, confirmationRequired: true, confirmationTexts: { ...a.confirmation, message: selectionConfirmationMessage(a.confirmation.message, count) } },
+        { label: a.label ?? undefined, count })
+      if (texts && !(await controller.session.confirmAction(texts))) return
+    }
+    await controller.runAction(String(a.actionId), selectionActionParameters(a, entries))
+  }
 
   useEffect(() => {
     if (!wantFocus.current || editing) return
@@ -339,10 +351,21 @@ export function MatrixGrid({ component, metadata, state }: CatalogueProps) {
         <div role="toolbar" aria-label={tx('matrixSelection')} className="mv-matrix-selection">
           <Text weight="semibold" size="small" aria-live="polite">{tx('matrixSelected', { n: count })}</Text>
           <ButtonGroup>
-            {(m.selectionActions ?? []).filter((a) => (a.actionId ?? '').trim()).map((a) => (
-              <Button key={a.actionId!} size="small" onClick={() => void controller.runAction(String(a.actionId), { _selection: entries })}>
-                {a.label || a.actionId}
+            {selectionBarItems(m.selectionActions).map((item, i) => item.kind === 'action' ? (
+              <Button key={`a${i}`} size="small" onClick={() => void runSelectionAction(item.action)}>
+                {item.action.label || item.action.actionId}
               </Button>
+            ) : (
+              <ActionMenu key={`g${i}`}>
+                <ActionMenu.Button size="small">{item.label}</ActionMenu.Button>
+                <ActionMenu.Overlay>
+                  <ActionList>
+                    {item.actions.map((a, j) => (
+                      <ActionList.Item key={j} onSelect={() => void runSelectionAction(a)}>{a.label || a.actionId}</ActionList.Item>
+                    ))}
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
             ))}
           </ButtonGroup>
           <Button size="small" variant="invisible" onClick={() => applySelection(emptySelection())}>{tx('matrixClearSelection')}</Button>

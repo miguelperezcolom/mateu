@@ -42,7 +42,48 @@ export interface MatrixRowMeta {
 export interface MatrixSectionMeta {
   id?: string | null; title?: string | null; collapsed?: boolean; rows?: MatrixRowMeta[] | null; header?: string | null;
 }
-export interface MatrixSelectionActionMeta { actionId?: string | null; label?: string | null; icon?: string | null }
+export interface MatrixSelectionActionMeta {
+  actionId?: string | null;
+  label?: string | null;
+  icon?: string | null;
+  /** fixed parameters sent with `_selection` */
+  parameters?: Record<string, unknown> | null;
+  /** the menu it is an item of; absent for a button of its own */
+  group?: string | null;
+  /** the question asked before it runs; `{count}` in its message is the number of cells selected */
+  confirmation?: { title?: string | null; message?: string | null; confirmationText?: string | null; denialText?: string | null } | null;
+}
+
+/** What the selection bar shows: an action of its own, or a menu of the actions sharing a group. */
+export type SelectionBarItem =
+  | { kind: 'action'; action: MatrixSelectionActionMeta }
+  | { kind: 'group'; label: string; actions: MatrixSelectionActionMeta[] };
+
+/** The bar's items in declaration order; a group stands where its first action was declared
+ *  (libs/mateu matrixModel.selectionBarItems). Actions without an id are left out. */
+export const selectionBarItems = (actions: (MatrixSelectionActionMeta | null | undefined)[] | null | undefined): SelectionBarItem[] => {
+  const items: SelectionBarItem[] = [];
+  const groups = new Map<string, MatrixSelectionActionMeta[]>();
+  for (const action of actions ?? []) {
+    if (!action || !(action.actionId ?? '').trim()) continue;
+    const group = (action.group ?? '').trim();
+    if (!group) { items.push({ kind: 'action', action }); continue; }
+    const members = groups.get(group);
+    if (members) { members.push(action); continue; }
+    const created = [action];
+    groups.set(group, created);
+    items.push({ kind: 'group', label: group, actions: created });
+  }
+  return items;
+};
+
+/** What a selection action sends: its own parameters, and the selection (which always wins). */
+export const selectionActionParameters = (action: MatrixSelectionActionMeta, entries: unknown): Record<string, unknown> =>
+  ({ ...(action.parameters ?? {}), _selection: entries });
+
+/** A selection action's question with `{count}` as the number of cells selected. */
+export const selectionConfirmationMessage = (message: string | null | undefined, count: number): string | undefined =>
+  message == null ? undefined : message.split('{count}').join(String(count));
 export interface MatrixToneRuleMeta { when?: string | null; tone?: string | null }
 export interface MatrixLegendItemMeta { label?: string | null; tone?: string | null; kind?: string | null }
 export interface MatrixGridMeta {

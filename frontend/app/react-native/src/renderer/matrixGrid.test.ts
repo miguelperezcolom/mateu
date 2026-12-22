@@ -181,3 +181,20 @@ test('a point of the cells pane names its cell; headers and section lines name n
   assert.equal(nextEditableBelow(allotment, lines, 1, 0), 2);
   assert.equal(nextEditableBelow(allotment, lines, 2, 0), -1);
 });
+
+test('selection bar: a group is one menu where its first action was declared; parameters travel with the selection', async () => {
+  const { selectionBarItems, selectionActionParameters, selectionConfirmationMessage } = await import('./matrixGrid.ts');
+  const items = selectionBarItems([
+    { actionId: 'close', label: 'Close' },
+    { actionId: 'season', label: 'High', group: 'Season', parameters: { season: 'high' } },
+    { actionId: '', label: 'no id' },
+    { actionId: 'open', label: 'Open' },
+    { actionId: 'season', label: 'Low', group: 'Season', parameters: { season: 'low' } },
+  ]);
+  assert.deepEqual(items.map((i) => i.kind === 'action' ? i.action.actionId : `${i.label}:${i.actions.map((a) => a.label).join('+')}`),
+    ['close', 'Season:High+Low', 'open']);
+  const entries = [{ rowId: 'r', columnIds: ['c'] }];
+  assert.deepEqual(selectionActionParameters({ actionId: 'a', parameters: { season: 'low', _selection: 'x' } }, entries), { season: 'low', _selection: entries });
+  assert.equal(selectionConfirmationMessage('Close {count} days? {count}', 3), 'Close 3 days? 3');
+  assert.equal(selectionConfirmationMessage(null, 3), undefined);
+});

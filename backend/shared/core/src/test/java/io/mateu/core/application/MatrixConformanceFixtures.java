@@ -18,6 +18,7 @@ import io.mateu.uidl.data.MatrixSelectionMode;
 import io.mateu.uidl.data.MatrixToneRule;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.fluent.Component;
+import io.mateu.uidl.fluent.ConfirmationTexts;
 import io.mateu.uidl.fluent.Form;
 import io.mateu.uidl.interfaces.ComponentTreeSupplier;
 import io.mateu.uidl.interfaces.HttpRequest;
@@ -25,6 +26,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -89,8 +91,29 @@ public final class MatrixConformanceFixtures {
                       MatrixLegendItem.mark("On request", "warning")))
               .selectionActions(
                   List.of(
-                      new MatrixSelectionAction("stopSell", "Stop sell", "lock"),
-                      new MatrixSelectionAction("openSell", "Open sell")))
+                      MatrixSelectionAction.builder()
+                          .actionId("stopSell")
+                          .label("Stop sell")
+                          .icon("lock")
+                          .confirmation(
+                              ConfirmationTexts.builder()
+                                  .message("Close sales on {count} days?")
+                                  .confirmationText("Stop sell")
+                                  .build())
+                          .build(),
+                      new MatrixSelectionAction("openSell", "Open sell"),
+                      MatrixSelectionAction.builder()
+                          .actionId("moveToSeason")
+                          .label("High season")
+                          .parameters(Map.of("season", "high"))
+                          .group("Season")
+                          .build(),
+                      MatrixSelectionAction.builder()
+                          .actionId("moveToSeason")
+                          .label("Low season")
+                          .parameters(Map.of("season", "low"))
+                          .group("Season")
+                          .build()))
               .build();
       return Form.builder().title("Inventory").content(List.of(strip)).build();
     }
@@ -108,6 +131,16 @@ public final class MatrixConformanceFixtures {
     @io.mateu.uidl.annotations.Action
     public Message openSell(HttpRequest httpRequest) {
       return new Message("Open sell: " + MatrixSelection.from(httpRequest, "inventory").size());
+    }
+
+    @io.mateu.uidl.annotations.Action
+    public Message moveToSeason(HttpRequest httpRequest) {
+      return new Message(
+          "Season "
+              + MatrixSelection.parameter(httpRequest, "season")
+              + ": "
+              + MatrixSelection.dates(httpRequest, "inventory").size()
+              + " days");
     }
   }
 

@@ -3479,6 +3479,9 @@ class WireConformanceTest {
           java.util.Map.entry("drawer", DrawerPage.class),
           java.util.Map.entry(
               "matrix-selection-action", MatrixConformanceFixtures.InventoryStripPage.class),
+          java.util.Map.entry(
+              "matrix-selection-action-parameters",
+              MatrixConformanceFixtures.InventoryStripPage.class),
           java.util.Map.entry("matrix-editor-save", MatrixConformanceFixtures.AllotmentPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
           java.util.Map.entry("crud-hidden-in-edit", EmployeesCrud.class),
@@ -3614,6 +3617,7 @@ class WireConformanceTest {
           "button-groups",
           "matrix-selection",
           "matrix-selection-action",
+          "matrix-selection-action-parameters",
           "matrix-editor",
           "matrix-editor-save",
           "matrix-spreadsheet",

@@ -113,6 +113,39 @@ public Message stopSell(HttpRequest rq) {
 
 The strip selects in **reading order** (`selection = rowRange`): click the 28th of May, Shift+click the 3rd of June and the six days in between are selected. While days are selected a **Selection** bar shows how many and one button per `selectionActions` entry, and stays in view while you scroll; dragging over the days selects cells, never their text; the action receives the selection (`MatrixSelection.from(rq, id)` as cells, `.dates(rq, id)` as dates).
 
+A selection action can do more than run a method:
+
+- **`parameters`** travel with the selection, so one method serves several entries. `MatrixSelection.parameter(rq, name)` reads them.
+- **`group`** puts the actions that share it in one menu named by it. The menu stands where the group's first action is declared.
+- **`confirmation`** asks before the action runs. `{count}` in its message is the number of cells selected. Texts left out get the usual defaults.
+
+```java
+.selectionActions(List.of(
+    MatrixSelectionAction.builder().actionId("stopSell").label("Stop sell").icon("lock")
+        .confirmation(ConfirmationTexts.builder().message("Close sales on {count} days?").build())
+        .build(),
+    MatrixSelectionAction.builder().actionId("moveToSeason").label("High season")
+        .parameters(Map.of("season", "high")).group("Season").build(),
+    MatrixSelectionAction.builder().actionId("moveToSeason").label("Low season")
+        .parameters(Map.of("season", "low")).group("Season").build()))
+
+public Message moveToSeason(HttpRequest rq) {
+    var season = MatrixSelection.parameter(rq, "season");
+    var days = MatrixSelection.dates(rq, "inventory");
+    ...
+}
+```
+
+The ports say the same:
+
+- .NET: `new MatrixSelectionAction("moveToSeason", "High season") { Parameters = …, Group = "Season", Confirmation = new ConfirmationTexts(Message: …) }`, read with `MatrixSelection.Parameter(rq, "season")`.
+- Python: `MatrixSelectionAction("moveToSeason", "High season", parameters={...}, group="Season", confirmation=ConfirmationTexts(message=...))`, read with `MatrixSelection.parameter`.
+- TypeScript: `{ actionId, label, parameters, group, confirmation }`, read with `MatrixSelection.parameter`.
+
+In Java, don't start the method's name with `set` or `get` (`setSeason(HttpRequest)`): Mateu reads such a method as an accessor, not as an action.
+
+On a phone (React Native) there is no menu: each action of a group is a button that names its group.
+
 ### A matrix editor
 
 Rows can nest **sub-rows** (`MatrixRow.children`), drawn indented and shaded under their parent, which folds them. Cells are edited with a typed editor (`MatrixEditor.integer(min, max)`, `.number()`, `.text()` — on the column or the row, the column's wins); a refused value keeps the editor open.
@@ -157,7 +190,7 @@ public Message save(HttpRequest rq) {
 | `MatrixRow.children`, `collapsed`, `editor`, `attributes` | sub-rows; starts folded; the row's editor; values for `attributeColumns` |
 | `MatrixSection.header` | free text after the section's title |
 | `MatrixGrid.selection` | `cell`, `range` (rectangle) or `rowRange` (reading order) |
-| `selectionActions`, `selectionActionId` | the Selection bar's buttons; an action run on every selection change |
+| `selectionActions`, `selectionActionId` | the Selection bar's buttons (with `parameters`, a `group` menu, a `confirmation`); an action run on every selection change |
 | `editMode` | `batch`: edits join the page's Save |
 | `toneRules`, `legend`, `rowFilter`, `attributeColumns`, `addColumnActionId`, `addColumnLabel` | as above |
 

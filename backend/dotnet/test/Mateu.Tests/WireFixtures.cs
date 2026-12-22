@@ -2016,8 +2016,22 @@ public class InventoryStripPage : IComponentTreeSupplier
                 ],
                 SelectionActions =
                 [
-                    new MatrixSelectionAction("stopSell", "Stop sell") { Icon = "lock" },
+                    new MatrixSelectionAction("stopSell", "Stop sell")
+                    {
+                        Icon = "lock",
+                        Confirmation = new ConfirmationTexts(Message: "Close sales on {count} days?", ConfirmationText: "Stop sell"),
+                    },
                     new MatrixSelectionAction("openSell", "Open sell"),
+                    new MatrixSelectionAction("moveToSeason", "High season")
+                    {
+                        Parameters = new Dictionary<string, object?> { ["season"] = "high" },
+                        Group = "Season",
+                    },
+                    new MatrixSelectionAction("moveToSeason", "Low season")
+                    {
+                        Parameters = new Dictionary<string, object?> { ["season"] = "low" },
+                        Group = "Season",
+                    },
                 ],
             },
         ],
@@ -2037,6 +2051,10 @@ public class InventoryStripPage : IComponentTreeSupplier
     [Action]
     public Message OpenSell(RunActionRqDto rq) =>
         new($"Open sell: {MatrixSelection.From(rq, "inventory").Count}");
+
+    [Action]
+    public Message MoveToSeason(RunActionRqDto rq) =>
+        new($"Season {MatrixSelection.Parameter(rq, "season")}: {MatrixSelection.Dates(rq, "inventory").Count} days");
 }
 
 [UI("conformance/matrix-editor"), Title("Allotment")]

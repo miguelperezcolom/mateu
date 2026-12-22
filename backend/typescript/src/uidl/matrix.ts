@@ -89,10 +89,27 @@ export type MatrixEditMode = "immediate" | "batch";
 export type MatrixLegendKind = "fill" | "mark";
 
 /** A bulk action over the selected cells (runs with `parameters._selection`). */
+/** The texts of a confirmation question; what is left out takes the client's default. */
+export interface ConfirmationTexts {
+  title?: string;
+  message?: string;
+  confirmationText?: string;
+  denialText?: string;
+}
+
+/**
+ * A bulk action over the selected cells. `parameters` travel with `_selection` (read them with
+ * {@link MatrixSelection.parameter}), so one method serves several entries; actions with the same
+ * `group` are one menu named by it; a `confirmation` asks first (`{count}` in its message is the
+ * number of cells selected).
+ */
 export interface MatrixSelectionAction {
   actionId: string;
   label?: string;
   icon?: string;
+  parameters?: Record<string, unknown>;
+  group?: string;
+  confirmation?: ConfirmationTexts;
 }
 
 /** Client-evaluated per cell (`value`, `row`, `column`); the first match wins over the cell's tone. */
@@ -233,6 +250,12 @@ export const MatrixSelection = {
     if (raw === undefined || raw === null) raw = initiatorState(request)?.[key];
     if (raw === undefined || raw === null) raw = request.componentState?.[key];
     return MatrixSelection.cellsOf(raw);
+  },
+
+  /** A parameter the selection action declared ({@link MatrixSelectionAction.parameters}), as text. */
+  parameter(request: MatrixRequest | null | undefined, name: string): string | undefined {
+    const value = request?.parameters?.[name];
+    return value === undefined || value === null ? undefined : String(value);
   },
 
   /** Reads a selection value (`[{rowId, columnIds: [...]}]`) into cells. */

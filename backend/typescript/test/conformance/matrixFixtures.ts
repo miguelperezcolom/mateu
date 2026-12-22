@@ -53,8 +53,15 @@ class InventoryStripPage implements ComponentTreeSupplier {
       rowHeaderLabel: "Month",
       legend: [MatrixLegendItem.fill("Closed", "danger"), MatrixLegendItem.fill("Weekend", "neutral"), MatrixLegendItem.mark("On request", "warning")],
       selectionActions: [
-        { actionId: "stopSell", label: "Stop sell", icon: "lock" },
+        {
+          actionId: "stopSell",
+          label: "Stop sell",
+          icon: "lock",
+          confirmation: { message: "Close sales on {count} days?", confirmationText: "Stop sell" },
+        },
         { actionId: "openSell", label: "Open sell" },
+        { actionId: "moveToSeason", label: "High season", parameters: { season: "high" }, group: "Season" },
+        { actionId: "moveToSeason", label: "Low season", parameters: { season: "low" }, group: "Season" },
       ],
     });
     return new Form({ title: "Inventory", content: [strip] });
@@ -70,6 +77,11 @@ class InventoryStripPage implements ComponentTreeSupplier {
   @action()
   openSell(rq: ActionRequest): Message {
     return new Message(`Open sell: ${MatrixSelection.from(rq, "inventory").length}`);
+  }
+
+  @action()
+  moveToSeason(rq: ActionRequest): Message {
+    return new Message(`Season ${MatrixSelection.parameter(rq, "season")}: ${MatrixSelection.dates(rq, "inventory").length} days`);
   }
 }
 
@@ -190,6 +202,7 @@ class RatesSheetPage implements ComponentTreeSupplier {
 export const matrixCases: Record<string, Function> = {
   "matrix-selection": InventoryStripPage,
   "matrix-selection-action": InventoryStripPage,
+  "matrix-selection-action-parameters": InventoryStripPage,
   "matrix-editor": AllotmentPage,
   "matrix-editor-save": AllotmentPage,
   "matrix-spreadsheet": RatesSheetPage,

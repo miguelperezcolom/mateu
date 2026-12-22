@@ -3969,11 +3969,23 @@
         "actionId" : {
           "type" : "string"
         },
+        "confirmation" : {
+          "$ref" : "#/$defs/ConfirmationTextsDto"
+        },
+        "group" : {
+          "type" : "string"
+        },
         "icon" : {
           "type" : "string"
         },
         "label" : {
           "type" : "string"
+        },
+        "parameters" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "description" : "Any JSON value."
+          }
         }
       }
     },

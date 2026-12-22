@@ -6768,7 +6768,34 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selection, batch, editsKey, selectionKey, edits, toneRules,
       initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
       editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
-      selectionActionId: m.selectionActionId || '' }
+      selectionActionId: m.selectionActionId || '',
+      // what each selection action sends besides `_selection` (the bar's `data-mx-sel-index`)
+      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId)
+        .map((a) => ({ actionId: a.actionId, parameters: a.parameters || null })) }
+  }
+
+  /** The selection bar's items: `{isGroup: false, actionId, label, icon…, index}` for an action of
+   *  its own, `{isGroup: true, label, options: [{value: '<grid>|<index>', label}]}` for a group. */
+  function matrixBarItemsOf(actions, gridDomId, interp = (x) => x) {
+    const items = []
+    const groups = new Map()
+    ;(actions || []).filter((a) => a && a.actionId).forEach((a, index) => {
+      const label = interp(a.label || a.actionId)
+      const group = String(a.group || '').trim()
+      if (!group) {
+        items.push({
+          key: String(index), isGroup: false, actionId: a.actionId, label, index: String(index),
+          iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+        })
+        return
+      }
+      const option = { key: String(index), value: gridDomId + '|' + index, actionId: a.actionId, label }
+      if (groups.has(group)) { groups.get(group).options.push(option); return }
+      const item = { key: 'g' + index, isGroup: true, label: interp(group), options: [option], actionId: '', iconClass: '', hasIcon: false }
+      groups.set(group, item)
+      items.push(item)
+    })
+    return items
   }
 
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -6915,10 +6942,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       selectionBarHidden: count === 0,
       selectionBarLabel: chromeText('matrixSelection'),
       selectionCountText: chromeText('matrixSelected', { count }),
-      selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
-        key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
-        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
-      })),
+      // the bar's actions: a button each, and one menu for the actions that share a group (where its
+      // first one was declared); `index` points into spec.selectionActions (their parameters)
+      selectionActions: matrixBarItemsOf(m.selectionActions, 'mateuMatrix-' + spec.gridId, interp),
       clearSelectionLabel: chromeText('matrixClearSelection'),
       // above the grid: the row filter and the add-column button
       hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
@@ -17634,6 +17660,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function confirmationOf(ctx, actionId, lang, state, parameters) {
     const action = declaredActionOf(ctx, actionId)
     const tree = ctx && ctx.tree
+    // a matrix grid's selection action may ask its own question (`{count}`: the cells selected)
+    const matrixAction = tree ? matrixSelectionActionOf(tree, actionId, parameters) : null
+    if (matrixAction && matrixAction.confirmation) {
+      const count = selectedCellsOf(parameters)
+      const c = matrixAction.confirmation
+      return confirmationTextsOf({ id: actionId, confirmationTexts: { ...c, message: c.message == null ? c.message : String(c.message).split('{count}').join(String(count)) } },
+        { label: matrixAction.label || undefined, count }, lang)
+    }
     // a bulk bar's action counts the rows checked on ITS grid (`Cancel ${selectionCount} lines?`)
     const bulkField = tree ? bulkFieldOfAction(tree, actionId) : ''
     const st = state || (ctx && ctx.state) || {}
@@ -17648,6 +17682,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return question ? confirmationTextsOf({ id: actionId, confirmationTexts: { message: question } }, asked, lang) : null
     }
     return confirmationTextsOf({ ...action, id: actionId }, asked, lang)
+  }
+
+  /** The cells a matrix selection action runs on (its `_selection`: `[{rowId, columnIds}]`). */
+  const selectedCellsOf = (parameters) => {
+    const entries = parameters && Array.isArray(parameters._selection) ? parameters._selection : []
+    return entries.reduce((n, e) => n + (e && Array.isArray(e.columnIds) ? e.columnIds.length : 0), 0)
+  }
+
+  /** The selection action of a matrix grid in `tree` that a run of `actionId` with `parameters` is:
+   *  the same id, and every parameter it declares sent with the same value (one method may serve
+   *  several entries, told apart by their parameters). */
+  function matrixSelectionActionOf(tree, actionId, parameters) {
+    if (!parameters || !Array.isArray(parameters._selection)) return null
+    let found = null
+    const walk = (node, isRoot) => {
+      if (found || !node || typeof node !== 'object') return
+      if (Array.isArray(node)) { node.forEach((x) => walk(x, false)); return }
+      if (!isRoot && node.type === 'ServerSide') return
+      if (node.metadata && node.metadata.type === 'MatrixGrid') {
+        found = (node.metadata.selectionActions || []).find((a) => a && a.actionId === actionId
+          && Object.entries(a.parameters || {}).every(([k, v]) => String(parameters[k]) === String(v))) || null
+        if (found) return
+      }
+      for (const v of Object.values(node)) if (v && typeof v === 'object') walk(v, false)
+    }
+    walk(tree, true)
+    return found
   }
 
   /** A listing ROW action's own question (`confirm`): titled and answered with the action's verb. */
@@ -33124,7 +33185,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const rt = matrixRuntimeOf(grid)
       if (!rt) return
       if (btn.hasAttribute('data-mx-clear')) { clearMatrixSelection(grid, rt); return }
-      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+      const declared = (rt.spec.selectionActions || [])[Number(btn.getAttribute('data-mx-sel-index'))]
+      const extra = declared && declared.parameters ? declared.parameters : {}
+      if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { ...extra, _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+    }, true)
+
+    // a group's menu (it may be drawn in JET's popup layer, away from its grid): '<grid>|<index>'
+    doc.addEventListener('ojMenuAction', (e) => {
+      const menu = e.target && e.target.closest ? e.target.closest('[data-mx-sel-menu]') : null
+      const value = e.detail && e.detail.selectedValue
+      if (!menu || typeof value !== 'string' || value.indexOf('|') < 0) return
+      const at = value.lastIndexOf('|')
+      const grid = doc.getElementById(value.slice(0, at))
+      const rt = matrixRuntimeOf(grid)
+      const declared = rt && (rt.spec.selectionActions || [])[Number(value.slice(at + 1))]
+      if (!declared || !matrixSink) return
+      matrixSink(declared.actionId, { ...(declared.parameters || {}), _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
     }, true)
 
     doc.addEventListener('click', (e) => {

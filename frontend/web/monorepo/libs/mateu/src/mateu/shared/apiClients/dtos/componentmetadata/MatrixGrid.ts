@@ -40,7 +40,17 @@ export interface MatrixSection {
     header?: string | null
 }
 
-export interface MatrixSelectionAction { actionId: string, label?: string | null, icon?: string | null }
+export interface MatrixSelectionAction {
+    actionId: string
+    label?: string | null
+    icon?: string | null
+    /** Fixed parameters sent with `_selection`. */
+    parameters?: Record<string, unknown> | null
+    /** The menu it is an item of; absent for a button of its own. */
+    group?: string | null
+    /** The question asked before it runs; `{count}` in its message is the number of cells selected. */
+    confirmation?: { title?: string | null, message?: string | null, confirmationText?: string | null, denialText?: string | null } | null
+}
 export interface MatrixToneRule { when: string, tone: string }
 export interface MatrixLegendItem { label?: string | null, tone?: string | null, kind?: 'fill' | 'mark' | string | null }
 
