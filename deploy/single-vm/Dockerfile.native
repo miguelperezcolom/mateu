@@ -5,9 +5,15 @@
 # APP is the executable's name: the project's artifactId. The image is built for the machine that builds
 # it; for an x86 VM from an Apple Silicon Mac add `--platform linux/amd64` (emulated: much slower).
 FROM ghcr.io/graalvm/native-image-community:25 AS build
+# Maven, checked against the SHA-512 Apache publishes for that version (apache-maven-<v>-bin.tar.gz.sha512):
+# change both together, or the build stops here.
 ARG MAVEN_VERSION=3.9.11
-RUN curl -fsSL https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz \
-    | tar xz -C /opt && ln -s /opt/apache-maven-${MAVEN_VERSION}/bin/mvn /usr/local/bin/mvn
+ARG MAVEN_SHA512=bcfe4fe305c962ace56ac7b5fc7a08b87d5abd8b7e89027ab251069faebee516b0ded8961445d6d91ec1985dfe30f8153268843c89aa392733d1a3ec956c9978
+RUN curl -fsSL --proto '=https' --tlsv1.2 -o /tmp/maven.tar.gz \
+      "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz" \
+    && echo "${MAVEN_SHA512}  /tmp/maven.tar.gz" | sha512sum -c - \
+    && tar xzf /tmp/maven.tar.gz -C /opt && rm /tmp/maven.tar.gz \
+    && ln -s "/opt/apache-maven-${MAVEN_VERSION}/bin/mvn" /usr/local/bin/mvn
 WORKDIR /src
 COPY pom.xml .
 COPY src src
@@ -15,7 +21,9 @@ RUN mvn -B -ntp -Pnative native:compile -DskipTests
 ARG APP
 # The executable, plus the few JDK libraries the build places beside it (libawt*.so…, when the app
 # reaches AWT: images, fonts, PDF/Excel exporters). They must stay in the same directory.
-RUN mkdir /out && cp "target/${APP:?--build-arg APP=<artifactId>}" /out/app && { cp target/*.so /out/ 2>/dev/null || true; }
+RUN mkdir /out \
+    && cp "target/${APP:?--build-arg APP=<artifactId>}" /out/app \
+    && { cp target/*.so /out/ 2>/dev/null || true; }
 
 # glibc and zlib (the executable links both), CA certificates; runs as a non-root user.
 FROM debian:12-slim
