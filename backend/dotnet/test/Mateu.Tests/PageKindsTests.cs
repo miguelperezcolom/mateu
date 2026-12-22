@@ -264,6 +264,22 @@ public sealed class PageKindsTests
         [Subresource(Context = ["parentId=id"])] public Rows? List { get; set; }
     }
 
+    /// <summary>A list with no route of its own: it answers on <c>_subresource/&lt;page&gt;/&lt;property&gt;</c>.</summary>
+    public class Homeless : ListOf;
+
+    public class UnsavedToo
+    {
+        public string? Id { get; set; }
+        [Subresource(Context = ["parentId=id"])] public Homeless? List { get; set; }
+    }
+
+    [UI("/states/unsaved-too")]
+    public class NewRecordToo : Crud<UnsavedToo>
+    {
+        public override IEnumerable<UnsavedToo> Fetch(string? searchText) => [];
+        public override UnsavedToo? Get(string id) => null;
+    }
+
     [UI("/states/unsaved")]
     public class NewRecord : Crud<Unsaved>
     {
@@ -515,21 +531,24 @@ public sealed class PageKindsTests
 
     /// <summary>The server says so — it drew a creation form —, never the request.</summary>
     [Theory]
-    [InlineData("{}")]
-    [InlineData("""{"id":"B","parentId":"B"}""")]
-    public void The_list_of_a_record_not_stored_yet_is_empty(string state)
+    [InlineData("{}", typeof(NewRecord), typeof(Rows))]
+    [InlineData("""{"id":"B","parentId":"B"}""", typeof(NewRecord), typeof(Rows))]
+    [InlineData("{}", typeof(NewRecordToo), typeof(Homeless))]
+    [InlineData("""{"id":"B","parentId":"B"}""", typeof(NewRecordToo), typeof(Homeless))]
+    public void The_list_of_a_record_not_stored_yet_is_empty(string state, Type page, Type rows)
     {
+        var home = page.GetCustomAttribute<UIAttribute>()!.Route;
         var answer = Send(new RunActionRqDto
         {
-            Route = "/states/unsaved/new", ConsumedRoute = "/states/unsaved", ServerSideType = typeof(NewRecord).FullName, ComponentState = Json(state),
+            Route = home + "/new", ConsumedRoute = home, ServerSideType = page.FullName, ComponentState = Json(state),
         });
-        var island = Objects(answer).First(o => $"{o["serverSideType"]}" == typeof(Rows).FullName && o["initialData"] is JsonObject { Count: > 0 });
+        var island = Objects(answer).First(o => $"{o["serverSideType"]}" == rows.FullName && o["initialData"] is JsonObject { Count: > 0 });
         JsonNode Ask(string action, string inner = "", bool markers = true)
         {
             var sent = StateOf(island["initialData"]).Where(e => markers || e.Key == "_seal").ToDictionary(e => e.Key, e => e.Value);
             var parts = $"{island["route"]}".Split('?', 2);
             foreach (var (k, v) in Json(state)) sent[k] = v;
-            return Send(new RunActionRqDto { Route = parts[0] + inner + (markers ? "?" + parts[1] : ""), ConsumedRoute = "/kinds/rows", ServerSideType = typeof(Rows).FullName, ActionId = action, ComponentState = sent });
+            return Send(new RunActionRqDto { Route = parts[0] + inner + (markers ? "?" + parts[1] : ""), ConsumedRoute = parts[0], ServerSideType = rows.FullName, ActionId = action, ComponentState = sent });
         }
         Assert.Empty(Ask("search")["fragments"]![0]!["data"]!["crud"]!["page"]!["content"]!.AsArray());
         Assert.NotEmpty(Ask("")["fragments"]!.AsArray());

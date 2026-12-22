@@ -173,9 +173,12 @@ internal sealed partial class SyncHandler
     /// asked. Null for any other list, and for the list's own drawing.</summary>
     private UIIncrementDto? OfNoRecordYet(Type type, string baseRoute, RunActionRqDto rq)
     {
-        var route = "/" + MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
-        var inside = route.StartsWith(baseRoute.TrimEnd('/') + "/", StringComparison.Ordinal)
-                     && !(route + "/").Contains("/_subresource/", StringComparison.Ordinal);
+        var route = MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
+        // a list with no route of its own answers on _subresource/<page>/<property>
+        var home = route.StartsWith("_subresource/", StringComparison.Ordinal)
+            ? string.Join('/', route.Split('/').Take(3))
+            : MateuRegistry.Normalize(baseRoute);
+        var inside = route != home && route.StartsWith(home.Length > 0 ? home + "/" : "", StringComparison.Ordinal);
         if ((string.IsNullOrEmpty(rq.ActionId) && !inside) || !ScopeSeals.IsUnborn(type, rq)) return null;
         if (rq.ActionId != "search")
             return MapResult(new Message(_mapper.Translate("Save the record first"), MessageVariant.Info), rq);
