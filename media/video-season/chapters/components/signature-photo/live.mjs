@@ -8,7 +8,7 @@ const ROUTE = '/behaviour/forms/capture-and-images';
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Signatures, photos, images & files'), async (s, page) => {
     const sigField = page.getByRole('group', { name: 'Signature' }).first();
-    const pad = page.locator('mateu-signature-pad canvas').first();
+    const pad = page.locator('mateu-signature-pad canvas, canvas[aria-label^="Signature"]').first();
     const accept = page.getByRole('button', { name: 'Accept' }).first();
     const photo = page.getByRole('group', { name: 'Photo' }).first();
     await scrollNow(page, page.getByText('Capture — signature and photo', { exact: true }), 110);

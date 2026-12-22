@@ -29,9 +29,11 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.click(page.locator('vaadin-grid vaadin-checkbox').nth(1));
+    // the listing's row checkboxes (0 is "select all"): Vaadin's grid draws vaadin-checkbox, the others a checkbox role
+    const boxes = (await page.locator('vaadin-grid').count()) ? page.locator('vaadin-grid vaadin-checkbox') : page.getByRole('checkbox');
+    await s.click(boxes.nth(1));
     await s.hold(0.3);
-    await s.click(page.locator('vaadin-grid vaadin-checkbox').nth(2));
+    await s.click(boxes.nth(2));
     await s.hold(0.4);
     await s.untilCue(1, -0.4);
     await s.moveTo(t(page, 'The Starry Night'), 0.7);
