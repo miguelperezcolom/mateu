@@ -78,6 +78,7 @@ menu:
     submenu:
       - {type: RouteLink, label: "Advanced create and edit", route: tpl-advanced-create-edit}
       - {type: RouteLink, label: "Advanced create and edit (detail)", route: tpl-advanced-create-edit-detail}
+      - {type: RouteLink, label: "Availability calendar", route: tpl-availability-calendar}
       - {type: RouteLink, label: "Collection detail", route: tpl-collection-detail}
       - {type: RouteLink, label: "Collection detail (selected)", route: tpl-collection-detail-selected}
       - {type: RouteLink, label: "Dashboard", route: tpl-dashboard}
@@ -99,6 +100,7 @@ menu:
       - {type: RouteLink, label: "Message page (sign-in)", route: tpl-message-sign-in}
       - {type: RouteLink, label: "Multimedia content", route: tpl-multimedia}
       - {type: RouteLink, label: "Not found", route: tpl-not-found}
+      - {type: RouteLink, label: "Planning board", route: tpl-planning-board}
       - {type: RouteLink, label: "Record page", route: tpl-record-page}
       - {type: RouteLink, label: "Search and row actions", route: tpl-search-results}
       - {type: RouteLink, label: "Skeletons", route: tpl-skeletons}

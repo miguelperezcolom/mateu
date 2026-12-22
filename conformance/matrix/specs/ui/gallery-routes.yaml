@@ -101,6 +101,8 @@ routes:
     state: {"guest":"Sofia Rossi","tier":"Gold","stays":14,"lastStay":"2027-01-11","balance":0,"ref":"BK-24121","checkIn":"2027-01-11","checkOut":"2027-01-14","requests":"High floor"}
   - route: tpl-advanced-create-edit
     layout: gallery/tpl-advanced-create-edit.yaml
+  - route: tpl-availability-calendar
+    layout: gallery/tpl-availability-calendar.yaml
   - route: tpl-collection-detail-selected
     layout: gallery/tpl-collection-detail-selected.yaml
     state: {"id":4,"name":"Suite 104","type":"Suite","floor":1,"beds":2,"rate":182,"status":"OUT_OF_ORDER","view":"Pool","notes":"Air-conditioning unit replaced on 2 January; the engineer signs it off on the 5th. Do not sell before then.","nextGuest":"عبد الرحمن الهاشمي","nextArrival":"2027-01-06"}
@@ -149,6 +151,8 @@ routes:
     layout: gallery/tpl-multimedia.yaml
   - route: tpl-not-found
     layout: gallery/tpl-not-found.yaml
+  - route: tpl-planning-board
+    layout: gallery/tpl-planning-board.yaml
   - route: tpl-record-page
     layout: gallery/tpl-record-page.yaml
   - route: tpl-search-results

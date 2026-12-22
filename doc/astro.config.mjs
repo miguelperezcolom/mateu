@@ -240,6 +240,8 @@ export default defineConfig({
 										{ slug: 'ux-patterns/record-page' },
 										{ slug: 'ux-patterns/search-results-row-actions', label: 'Search → Results → Row Actions' },
 										{ slug: 'ux-patterns/gantt' },
+										{ slug: 'ux-patterns/planning-board-page', label: 'Planning Board Page' },
+										{ slug: 'ux-patterns/availability-calendar', label: 'Availability Calendar' },
 										{ slug: 'ux-patterns/data-management' },
 										{ slug: 'ux-patterns/wizard' },
 										{ slug: 'ux-patterns/dashboard' },

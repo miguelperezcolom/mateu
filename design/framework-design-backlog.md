@@ -1183,3 +1183,19 @@ administración a #1609; el modo denso a #1602.
 - **Acciones secundarias de cabecera en Vaadin.** Con tres secundarias y espacio, Vaadin las deja en
   línea (y la que pide confirmación como enlace a la izquierda) mientras Redwood las pliega en «…»;
   la doc dice "dos o más se pliegan". Decidir la regla y que los dos renderers la sigan.
+
+### 16.2 Tablero de planificación y calendario de disponibilidad — huecos
+
+- **Columnas de atributos del `PlanningBoard` en Redwood.** Vaadin las pinta como columnas (Clase,
+  Estado); Redwood las pega a la etiqueta del recurso ("Van 01 · 3.5 t · Large · Ready").
+- **Ancho del tablero y de la matriz en Redwood.** A 1440 px el día 21 del tablero queda cortado y
+  la `MatrixGrid` muestra unos diez días con columnas de ancho fijo (Vaadin empaqueta tres semanas).
+  Debería seguir la regla de Vaadin: a partir de 13 columnas, modo calendario.
+- **`danger` en Redwood.** Vaadin lo pinta sólido (cerrado/agotado salta a la vista); Redwood, como
+  relleno suave, casi igual que `warning`.
+- **Acciones de selección en Redwood.** Siempre visibles bajo la rejilla, en vez de una barra que
+  aparece con la selección y dice cuántas celdas hay.
+- **Celda enlace + selección.** Pulsar una cifra enlazada abre el día Y la selecciona; para elegir un
+  rango sin abrir nada hay que saber usar Mayús. Valorar separar los dos gestos.
+- Ya esperado: parámetros en una acción de rango (motivo del cierre, estancia mínima para todo el
+  rango) — #1603; varios valores por celda (disponibilidad, precio, restricción) — #1604.
