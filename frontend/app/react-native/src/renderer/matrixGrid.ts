@@ -23,6 +23,7 @@ import {
   cellKey, editsFrom, normalisedMode, rowsMatchingFilter, toneByRules,
   type EditableColumn, type EditableRow, type MatrixEdits, type MatrixEditor, type SelectionShape,
 } from './matrixModel.ts';
+import { LAYER_SEP } from './matrixLayers.ts';
 
 export type Tone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
@@ -266,7 +267,8 @@ export const effectiveTone = (
 ): Tone | undefined => {
   const fallback = cellTone(cell, column) ?? '';
   if (!(meta.toneRules ?? []).length) return fallback || undefined;
-  return normTone(toneByRules(meta.toneRules as never, value, row.id ?? '', column.id ?? '', fallback));
+  // a layer's sub-row is `<rowId>\u001f<layerId>`: the rules see the real row
+  return normTone(toneByRules(meta.toneRules as never, value, String(row.id ?? '').split(LAYER_SEP)[0], column.id ?? '', fallback));
 };
 
 /** A cell's value under the batch edits (the typed value when there is one). */
