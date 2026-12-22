@@ -24,7 +24,7 @@ import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
-import { insideIsland, isEmbeddedList } from "./islandLists.js";
+import { insideIsland, ofNoRecordYet, isEmbeddedList } from "./islandLists.js";
 import { bindList, fromServer, notStored } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
@@ -951,6 +951,8 @@ export class CrudHandler {
   }
 
   async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    const nothing = ofNoRecordYet(this.mapper.uploads, crudType, baseRoute, rq);
+    if (nothing) return nothing;
     // a list in a tab moves inside its tab
     if (isEmbeddedList(rq)) return insideIsland(this.mapper.uploads, crudType, baseRoute, rq, (r) => this.runCrud(crudType, element, baseRoute, r), [element]);
     return this.runCrud(crudType, element, baseRoute, rq);
@@ -1167,6 +1169,8 @@ export class CrudHandler {
   }
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    const nothing = ofNoRecordYet(this.mapper.uploads, cls, baseRoute, rq);
+    if (nothing) return nothing;
     if (isEmbeddedList(rq)) {
       const { row, options } = listingTypes(cls)!;
       return insideIsland(this.mapper.uploads, cls, baseRoute, rq, (r) => this.runListing(cls, baseRoute, r), [row, options.filters]);

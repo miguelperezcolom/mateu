@@ -27,9 +27,12 @@ class ListOf extends Crud(Row) {
     return [new Row()];
   }
   get(): Row {
+    store.push(this.parentId);
     return new Row();
   }
-  save(): void {}
+  save(): void {
+    store.push(this.parentId);
+  }
   delete(): void {}
 }
 @ui("/kinds/rows")
@@ -425,10 +428,17 @@ describe("what the state may do to a field the user cannot edit", () => {
     const handler = make();
     const answer = await send(handler, { route: "/states/unsaved/new", consumedRoute: "/states/unsaved", serverSideType: typeName(NewRecord), componentState: state });
     const island = all(answer, "serverSideType", typeName(Rows)).find((n) => n["initialData"])!;
-    const ask = (actionId: string) => send(handler, { route: island["route"], consumedRoute: "/kinds/rows", serverSideType: typeName(Rows), actionId, componentState: { ...island["initialData"], ...state } });
+    const ask = (actionId: string, inner = "", markers = true) => {
+      const [route, query] = (island["route"] as string).split("?");
+      const kept = markers ? island["initialData"] : { _seal: island["initialData"]["_seal"] };
+      return send(handler, { route: route + inner + (markers ? `?${query}` : ""), consumedRoute: "/kinds/rows", serverSideType: typeName(Rows), actionId, componentState: { ...kept, ...state } });
+    };
     expect((await ask("search"))["fragments"][0]["data"]["crud"]["page"]["content"]).toEqual([]);
     expect((await ask(""))["fragments"]).toHaveLength(1);
     expect((await ask("new"))["messages"].map((m: J) => m["text"])).toEqual(["Save the record first"]);
+    // it is the seal that says so, not the markers beside it
+    for (const [action, inner] of [["search", ""], ["save", ""], ["", "/r1"], ["", "/r1/edit"], ["save", "/r1"]] as const)
+      for (const markers of [true, false]) expect(all(await ask(action, inner, markers), "id", "r1")).toEqual([]);
     expect(store).toEqual([]);
   });
   test("flattened beside the section", async () => {

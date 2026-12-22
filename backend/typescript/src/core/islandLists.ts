@@ -65,7 +65,6 @@ export async function insideIsland(
   const base = trimTrailingSlashes(baseRoute);
   const scope = scopeOf(uploads, cls, rq);
   const seal = scopeSeals.tokenOf(rq);
-  if (rq.actionId && scopeSeals.isUnborn(uploads, cls, rq)) return ofNoRecordYet(rq);
   const [path, query] = (rq.route ?? "").split("?", 2);
   const hidesTitle = (query ?? "").includes(HIDE_TITLE_MARKER) || isSet(rq.componentState?.[HIDE_TITLE_MARKER]);
   const state: Json = { ...(rq.componentState ?? {}), ...scope };
@@ -110,9 +109,13 @@ export async function insideIsland(
   return keptInside(cls, answer, carried, scope);
 }
 
-/** The answer of a list whose parent is a record still being created: no rows, and nothing to do in it
- *  until there is a record. Its store is not asked. */
-function ofNoRecordYet(rq: RunActionRq): Increment {
+/** The answer of a list whose parent is a record still being created (its seal says so, whatever else the
+ *  request carries): no rows, and nothing to do in it until there is a record. Its store is not asked.
+ *  Undefined for any other list, and for the list's own drawing. */
+export function ofNoRecordYet(uploads: Uploads | undefined, cls: Function, baseRoute: string, rq: RunActionRq): Increment | undefined {
+  const route = "/" + normalizeRoute((rq.route ?? "").split("?")[0]);
+  const inside = route.startsWith(trimTrailingSlashes(baseRoute) + "/") && !`${route}/`.includes("/_subresource/");
+  if ((!rq.actionId && !inside) || !scopeSeals.isUnborn(uploads, cls, rq)) return undefined;
   if (rq.actionId !== "search") {
     const text = currentRequest().translate?.("Save the record first") ?? "Save the record first";
     return increment({ messages: [Message.info(text).toWire()] });

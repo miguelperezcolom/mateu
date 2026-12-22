@@ -222,6 +222,8 @@ export function fixedScope(uploads: Uploads | undefined, cls: Function, rq: RunA
   for (const token of tokens) {
     const seal = sealerOf(uploads).openSeal(token, currentRequest().identity);
     if (!seal || seal.islandType !== typeName(cls) || (origin !== undefined && seal.origin !== origin) || seal.origin.startsWith(PAGE_ORIGIN)) continue;
+    // its parent is not stored yet: whoever answers must have answered before asking the store
+    if (seal.scope[UNBORN] === true && rq.actionId) throw new MateuForbiddenException(`Forbidden: ${typeName(cls)}: its parent is not stored yet`);
     // whatever is known of the pages that embed it: what the seal says is fixed, is
     const fixed = new Set([...names, ...Object.keys(seal.scope).filter((n) => own.has(n))]);
     return Object.fromEntries([...fixed].map((n) => [n, seal.scope[n] ?? null]));
