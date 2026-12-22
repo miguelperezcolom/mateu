@@ -159,3 +159,65 @@ export const isListingMove = (
         return false
     }
 }
+
+/**
+ * What a menu entry's navigation reports up as the top-level route (`route-changed`), the same
+ * computation MateuApp.selectRoute has always made, pulled out so the entry's `<a href>` can name the
+ * place the click goes to (newTab.ts: Ctrl/⌘-click, a middle click and "Open link in new tab" use the
+ * href). `appBaseUrl` is the shell's own base url, `origin` the page's.
+ *
+ * <p>Returns the route relative to the shell (what mateu-ui resolves with {@link routeTargetUrl}),
+ * and the target URL the path and query were taken from (selectRoute compares it with the address
+ * bar to decide whether anything changes).
+ */
+export const menuRouteOf = (
+    route: string | undefined,
+    consumedRoute: string | undefined,
+    uriPrefix: string | undefined,
+    appBaseUrl: string | undefined,
+    origin: string,
+): { route: string, target: URL } => {
+    let baseUrl = appBaseUrl ?? ''
+    if (baseUrl.indexOf('://') < 0) {
+        if (!baseUrl.startsWith('/')) {
+            baseUrl = '/' + baseUrl
+        }
+        baseUrl = origin + baseUrl
+    }
+    let r = route ?? ''
+    if (baseUrl.endsWith('/') && r.startsWith('/')) {
+        r = r.substring(1)
+    }
+    let targetUrl = new URL(baseUrl + r)
+    // the consumed route is mount-relative: looked for below the mount (pathBelowConsumedRoute),
+    // or a record master's tab under a non-root mount doubled it in the address bar
+    const pathAfterConsumed = pathBelowConsumedRoute(targetUrl.pathname, new URL(baseUrl).pathname, consumedRoute)
+    if (pathAfterConsumed !== undefined) {
+        // the query is part of where we are going (a listing's filters): keep it
+        targetUrl = new URL(targetUrl.origin + pathAfterConsumed + targetUrl.search)
+    }
+    let pathname = targetUrl.pathname
+    if (targetUrl.search) {
+        pathname += targetUrl.search
+    }
+    if (pathname && !pathname.startsWith('/')) {
+        pathname = '/' + pathname
+    }
+    if (appBaseUrl && pathname.startsWith(appBaseUrl)) {
+        pathname = pathname.substring(appBaseUrl.length)
+    }
+    let effectiveRoute = pathname
+    if (uriPrefix) {
+        if (effectiveRoute.startsWith('/') && uriPrefix.endsWith('/')) {
+            effectiveRoute = uriPrefix + effectiveRoute.substring(1)
+        } else if (!effectiveRoute.startsWith('/') && !uriPrefix.endsWith('/')) {
+            effectiveRoute = uriPrefix + '/' + effectiveRoute
+        } else {
+            effectiveRoute = uriPrefix + effectiveRoute
+        }
+    }
+    if (effectiveRoute == '/_page') {
+        effectiveRoute = ''
+    }
+    return { route: effectiveRoute, target: targetUrl }
+}

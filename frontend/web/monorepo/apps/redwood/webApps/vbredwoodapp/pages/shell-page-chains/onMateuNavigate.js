@@ -96,8 +96,7 @@ define([
         await Actions.callChain(context, { chain: 'runMateuMenuRules', params: { ruleId: route } });
         return;
       }
-      // Any transport failure during this navigation leaves a retry registered
-      // that repeats it whole (the error band offers it).
+      // Any transport failure during this navigation leaves a retry registered that repeats it whole (the error band offers it).
       const registerRetry = () => bridge.setLastRetry({ kind: 'navigate', route });
       // ?field=value in the route (e.g. /reservas?vista=LLEGADAS_HOY, the home's
       // KPIs): the quick filter travels in the URL — it is consumed here as a
@@ -119,6 +118,7 @@ define([
         : ($application.variables.mateuSelectedNavId || $application.variables.mateuSelectedRoute);
       const target = bridge.navTargetOf(route, current);
       route = target.route;
+      if (!fromUrl && !liveState && !target.same && bridge.openedInNewTab(target.full, requested, $application.variables)) return; // asked for in a new tab (Ctrl/⌘, a middle click: newTab.mjs)
       // free text (?searchText= or ?q=) goes to the search box as a keyword chip, not as a filter
       const fromQuery = bridge.splitListingQuery(target.filters);
       // …and the page and sort (?page=2&sort=name:descending): back from a record, a reload

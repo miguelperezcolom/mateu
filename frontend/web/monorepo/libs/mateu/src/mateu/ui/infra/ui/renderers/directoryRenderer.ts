@@ -6,6 +6,7 @@ import Directory from "@mateu/shared/apiClients/dtos/componentmetadata/Directory
 import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { ifDefined } from 'lit/directives/if-defined.js'
 import { isMenuGroup, selectContentMenuOption } from '@infra/ui/contentMenus.ts'
+import { followAppLink } from '@infra/ui/newTab.ts'
 
 export const renderDirectory = (component: ClientSideComponent, _baseUrl: string | undefined, _state: ComponentState, _data: ComponentData) => {
     const metadata = component.metadata as Directory
@@ -33,11 +34,9 @@ const renderItem = (item: MenuOption):TemplateResult => {
                 <a href="${ifDefined(safeHref(item.route || item.path))}"
                    @click="${(e: MouseEvent) => {
                        // a plain click stays in the app (the shell's router); a modified one
-                       // (new tab / window) keeps the browser's default
-                       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                       // (new tab / window) keeps the browser's default (newTab.ts)
                        if (!item.route && !item.actionId) return
-                       e.preventDefault()
-                       selectContentMenuOption(e.currentTarget as HTMLElement, item)
+                       followAppLink(e, () => selectContentMenuOption(e.currentTarget as HTMLElement, item))
                    }}">${item.label}</a>
         `}
         `

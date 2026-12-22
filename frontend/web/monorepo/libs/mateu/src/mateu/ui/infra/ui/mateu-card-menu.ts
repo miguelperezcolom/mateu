@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing } from 'lit'
+import { followAppLink } from './newTab.ts'
 import { customElement, property, state } from 'lit/decorators.js'
 import type { MenuBarItem } from './mateu-app'
 
@@ -78,6 +79,17 @@ export class MateuCardMenu extends LitElement {
         this.onSelect?.(item)
     }
 
+    /** A click on an entry that is a link (newTab.ts): a plain one is the app's, any other the browser's. */
+    private follow(item: MenuBarItem, e: MouseEvent) {
+        e.stopPropagation()
+        if (followAppLink(e, () => this.select(item))) return
+        this.open = false
+    }
+
+    private hrefOf(item: MenuBarItem): string | undefined {
+        return item.disabled ? undefined : (item as { href?: string }).href
+    }
+
     private renderIcon(card: MenuCard) {
         if (card.image) return html`<img class="visual image" src="${card.image}" alt="" />`
         if (card.icon && customElements.get('vaadin-icon')) return html`<vaadin-icon class="visual icon" icon="${card.icon}"></vaadin-icon>`
@@ -96,7 +108,16 @@ export class MateuCardMenu extends LitElement {
             </button>
             ${this.open ? html`
                 <div class="panel" role="menu" aria-label="${item.text ?? ''}">
-                    ${cards.map((card) => html`
+                    ${cards.map((card) => card.navigable && !card.actions.length && this.hrefOf(card.item) ? html`
+                        <a class="card navigable mateu-card-menu-link ${card.item.selected ? 'active' : ''}"
+                           role="menuitem" href="${this.hrefOf(card.item)}" aria-label="${card.title}"
+                           @click="${(e: MouseEvent) => this.follow(card.item, e)}">
+                            ${this.renderIcon(card)}
+                            <div class="body">
+                                <div class="title">${card.title}</div>
+                                ${card.description ? html`<div class="description">${card.description}</div>` : nothing}
+                            </div>
+                        </a>` : html`
                         <div class="card ${card.navigable ? 'navigable' : ''} ${card.item.selected ? 'active' : ''}"
                              role="${card.navigable ? 'menuitem' : 'group'}"
                              tabindex="${card.navigable ? '0' : nothing}"
@@ -111,7 +132,9 @@ export class MateuCardMenu extends LitElement {
                                 ${card.description ? html`<div class="description">${card.description}</div>` : nothing}
                                 ${card.actions.length ? html`
                                     <div class="actions">
-                                        ${card.actions.map((action) => html`
+                                        ${card.actions.map((action) => this.hrefOf(action) ? html`
+                                            <a class="action" role="menuitem" href="${this.hrefOf(action)}"
+                                               @click="${(e: MouseEvent) => this.follow(action, e)}">${action.text}</a>` : html`
                                             <button class="action" type="button" role="menuitem"
                                                     @click="${(e: Event) => this.select(action, e)}">${action.text}</button>`)}
                                     </div>` : nothing}
@@ -153,6 +176,7 @@ export class MateuCardMenu extends LitElement {
             border-radius: var(--lumo-border-radius-m, 6px);
         }
         .card.navigable { cursor: pointer; }
+        a.card, a.action { color: inherit; text-decoration: none; }
         .card.navigable:hover, .card.active { background: var(--lumo-contrast-5pct, rgba(0,0,0,.05)); }
         .visual { flex: 0 0 auto; }
         .icon { width: 1.5rem; height: 1.5rem; color: var(--lumo-primary-color, #0b6bcb); }

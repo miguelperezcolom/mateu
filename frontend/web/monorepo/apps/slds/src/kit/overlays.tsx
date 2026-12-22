@@ -467,7 +467,14 @@ function ActionListGroup({ children, title }: P) {
 }
 const GroupHeading = ({ children }: P) => <>{children}</>
 const Divider = () => <li className="slds-has-divider_top-space" role="separator" />
-const LinkItem = (p: ActionListItemProps) => <ActionListItem {...p} />
+/**
+ * A menu entry that is a link (its anchor keeps the href: Ctrl/⌘-click, a middle click, "Open link in
+ * new tab"). Its `onClick` runs on the anchor's click — the view decides there whether the app or the
+ * browser takes it (react-renderer/shell/newTab.ts) — and from the keyboard.
+ */
+const LinkItem = ({ onClick, onSelect, ...p }: ActionListItemProps & { onClick?: (e: React.SyntheticEvent) => void }) => (
+  <ActionListItem {...p} onSelect={onClick || onSelect ? (e) => { onClick?.(e); onSelect?.(e) } : undefined} />
+)
 
 export const ActionList = Object.assign(ActionListRoot, {
   Item: ActionListItem, LinkItem, Group: ActionListGroup, GroupHeading, Divider, LeadingVisual, TrailingVisual, Description,

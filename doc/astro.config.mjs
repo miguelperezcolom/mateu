@@ -199,6 +199,7 @@ export default defineConfig({
 									collapsed: true,
 									items: [
 										{ slug: 'ux-patterns/navigation', label: 'Navigation & Menus' },
+										{ slug: 'ux-patterns/open-in-new-tab', label: 'Open in a New Tab' },
 										{ slug: 'ux-patterns/command-center', label: 'Command Center (Ask Oracle)' },
 										{ slug: 'ux-patterns/action-panel', label: 'Action Panel (I want to…)' },
 										{ slug: 'ux-patterns/app-shortcuts', label: 'App Shortcuts & Quick Launch' },

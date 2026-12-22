@@ -38,6 +38,7 @@ import { setServerWindowTitle } from '@infra/ui/windowTitle.ts'
 import { literalText } from '@infra/ui/interpolation.ts'
 import { isSuppressedWindowCommand } from '@infra/ui/embeddedChrome.ts'
 import { carryOverRecentMessages, reloadsThePage } from '@infra/notify/messageCarryOver.ts'
+import { navigationWantsNewTab } from '@infra/ui/newTab.ts'
 import { saneTree } from '@infra/ui/renderers/renderSafety.ts'
 
 export default abstract class ConnectedElement extends LitElement {
@@ -297,6 +298,12 @@ export default abstract class ConnectedElement extends LitElement {
             // any more, so the page leaves without the browser's "Leave site?" prompt — as the
             // navigate-to-requested path does (mateu-ui). A new tab (cross-origin) leaves nothing.
             if (destination) {
+                // The click that ran the action asked for another tab (Ctrl/⌘, a middle click —
+                // newTab.ts): the destination opens there and this screen stays as it is.
+                if (navigationWantsNewTab()) {
+                    safeNavigate(destination, { newTab: true })
+                    return
+                }
                 const resolved = resolveSafeUrl(destination)
                 if (resolved?.sameOrigin) {
                     dirtyGuard.markClean()

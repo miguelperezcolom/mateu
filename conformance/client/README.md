@@ -34,6 +34,12 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
   the rows stack as forms (`stacked`). Run by `gridRows.conformance.test.ts` (libs/mateu),
   `poc/test-conformance.mjs` (Redwood) and `gridRows.conformance.test.ts` (React Native, also Primer,
   UI5 and SLDS). IntelliJ edits in its cells but leaves the cell checks to the server.
+- `new-tab-gestures.json` — which clicks open a navigation in a new tab or window: `{ event, link, action }`.
+  `link` says what a real `<a href>` does (`app`: the renderer navigates in place; `browser`: left to the
+  browser), `action` what an action whose answer is a NavigateTo does (`newTab` / `here`). Run by
+  `newTab.conformance.test.ts` (libs/mateu), `poc/test-newtab.mjs` (Redwood), `shell/newTab.conformance.test.ts`
+  (react-renderer: Primer, SLDS, UI5) and `NewTabGestureConformanceTest.kt` (IntelliJ, `action` only — the
+  desktop wiring is a stub, design/open-in-new-tab-desktop.md). React Native has no tabs or windows.
 - `route-params.json` — registry entries + a pre-rendered increment + a sync path → the state,
   data, appState and initialData a statically served load must carry. Run by the web and Redwood
   suites; React Native opens a static bundle too (`src/core/staticBundle.ts`) and runs the corpus'

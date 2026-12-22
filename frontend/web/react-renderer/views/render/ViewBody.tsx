@@ -11,6 +11,7 @@ import type { ResolvedPageWidth } from '@infra/ui/layout/pageWidth.ts'
 import './page/page.css'
 import { tx } from '@mr/i18n/texts'
 import { useOwnIndicator } from '@mr/resilience/useResilience'
+import { appHref, followNavigation, type NavigationEvent } from '@mr/shell/newTab'
 
 /** What a view shows: a skeleton while its first answer is on its way, a failure with Retry, or the tree. */
 export function ViewBody({ controller, view, retry, embedded }: {
@@ -88,11 +89,11 @@ function NestedAppChrome({ controller }: { controller: MateuViewController }) {
           {app.tabs.map((t) => (
             <UnderlineNav.Item
               key={t.route}
-              href="#"
+              href={appHref(t.route)}
               aria-current={t.route.replace(/^\/+|\/+$/g, '') === here ? 'page' : undefined}
               onSelect={(e: React.MouseEvent | React.KeyboardEvent) => {
-                e.preventDefault()
-                void controller.navigate(t.route, t.consumedRoute, t.serverSideType)
+                // a link to the tab's screen: a plain click opens it here, Ctrl/⌘ or a middle click in a new tab
+                followNavigation(e as unknown as NavigationEvent, appHref(t.route), () => void controller.navigate(t.route, t.consumedRoute, t.serverSideType))
               }}
             >
               {t.label}

@@ -21,7 +21,8 @@ import { shellActionFor } from "@infra/ui/shellFlows.ts";
 import { notify } from "@application/Notifier.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { fabPosition, onFabRail } from "@infra/ui/layout/fabRail.ts";
-import { navigateToRoute } from "@infra/ui/rowRoute.ts";
+import { navigateToRoute, routeHref } from "@infra/ui/rowRoute.ts";
+import { followAppLink } from "@infra/ui/newTab.ts";
 import { dirtyGuard } from "@infra/ui/dirtyGuard.ts";
 import { isLazyRoute } from "@infra/ui/mateu-when-visible.ts";
 import MenuOption from "@mateu/shared/apiClients/dtos/componentmetadata/MenuOption";
@@ -131,11 +132,23 @@ const renderHeaderActions = (metadata: App, container: MateuApp, actions: AppHea
 // DS-neutral top navigation from the app menu items (was a vaadin-menu-bar). A leaf item is a nav
 // button; an item with children is a native <details> dropdown (no component state needed). Reuses the
 // existing itemSelected handler directly (onSelect(item)).
-const navLeaf = (item: MenuBarItem, onSelect: (item: MenuBarItem) => void) => html`
-    <button class="mateu-nav-item ${(item as { selected?: boolean }).selected ? 'mateu-nav-item--active' : ''} ${item.className ?? ''}"
+//
+// A leaf that goes somewhere (`href`, MateuApp.optionHref) is a link: a plain click navigates in the
+// app, Ctrl/⌘-click, a middle click and "Open link in new tab" open its href elsewhere (newTab.ts).
+const navLeaf = (item: MenuBarItem, onSelect: (item: MenuBarItem) => void) => {
+    const selected = (item as { selected?: boolean }).selected
+    const href = item.disabled ? undefined : (item as { href?: string }).href
+    if (href) return html`
+    <a class="mateu-nav-item ${selected ? 'mateu-nav-item--active' : ''} ${item.className ?? ''}"
+            href="${href}" aria-current="${selected ? 'page' : nothing}"
+            title="${(item as { title?: string }).title ?? nothing}"
+            @click="${(e: MouseEvent) => followAppLink(e, () => onSelect(item))}">${item.text}</a>`
+    return html`
+    <button class="mateu-nav-item ${selected ? 'mateu-nav-item--active' : ''} ${item.className ?? ''}"
             ?disabled="${item.disabled}"
             title="${(item as { title?: string }).title ?? nothing}"
             @click="${() => onSelect(item)}">${item.text}</button>`
+}
 
 /**
  * The logo and the title, the header's brand. The title takes part in the row's baseline (see
@@ -256,13 +269,13 @@ const fireSelect = (container: MateuApp, handler: (e: CustomEvent) => void) => (
  */
 export const renderBackLink = (metadata: App, container: MateuApp) =>
     metadata.backRoute ? html`
-        <a href="${ifDefined(safeHref(metadata.backRoute))}" class="mateu-back-link"
+        <a href="${ifDefined(routeHref(container, metadata.backRoute) ?? safeHref(metadata.backRoute))}" class="mateu-back-link"
            style="align-self: center; margin-left: 10px; white-space: nowrap; font-size: var(--lumo-font-size-s, .875rem);"
-           @click="${(e: Event) => {
-               e.preventDefault()
+           @click="${(e: MouseEvent) => followAppLink(e, () => {
+               // a plain click is the app's; Ctrl/⌘-click, a middle click open the href elsewhere
                if (!dirtyGuard.confirmLeave()) return
                navigateToRoute(container, metadata.backRoute!)
-           }}">← ${metadata.backLabel ?? chromeText('back')}</a>` : nothing
+           })}">← ${metadata.backLabel ?? chromeText('back')}</a>` : nothing
 
 /**
  * An icon-only button of the header's chrome. The active renderer draws it with its own design
@@ -945,12 +958,22 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                             </button>
                             <nav class="mateu-tabs ${container.component?.cssClasses ?? ''}" style="flex-grow: 1; min-width: 0; margin-left: 1.5rem;"
                                  role="${(metadata.menu?.length ?? 0) < 2 ? nothing : 'tablist'}">
-                                ${(metadata.menu?.length ?? 0) < 2 ? nothing : metadata.menu.map((option, i) => html`
+                                ${(metadata.menu?.length ?? 0) < 2 ? nothing : metadata.menu.map((option, i) => {
+                                    const select = () => container.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)
+                                    const active = i === container.getSelectedIndex(metadata.menu)
+                                    // a tab that goes somewhere is a link too (newTab.ts)
+                                    const href = container.optionHref(option)
+                                    return href ? html`
+                                <a role="tab" href="${href}"
+                                        aria-selected="${active ? 'true' : 'false'}"
+                                        class="mateu-tab ${active ? 'mateu-tab--active' : ''}"
+                                        @click="${(e: MouseEvent) => followAppLink(e, select)}"
+                                >${option.label}</a>` : html`
                                 <button type="button" role="tab"
-                                        aria-selected="${i === container.getSelectedIndex(metadata.menu) ? 'true' : 'false'}"
-                                        class="mateu-tab ${i === container.getSelectedIndex(metadata.menu) ? 'mateu-tab--active' : ''}"
-                                        @click="${() => container.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)}"
-                                >${option.label}</button>`)}
+                                        aria-selected="${active ? 'true' : 'false'}"
+                                        class="mateu-tab ${active ? 'mateu-tab--active' : ''}"
+                                        @click="${select}"
+                                >${option.label}</button>`})}
                             </nav>
                             <div class="m-hl mateu-app-widgets" style="align-items: center;">
                                 ${renderHeaderWidgets(metadata, container)}

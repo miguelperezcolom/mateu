@@ -2077,7 +2077,8 @@
       :data-drag-type="[[ $application.variables.mateuListing.dragType || '' ]]"
       on-selected-changed="[[ $listeners.mateuListingSelectionChanged ]]"
       on-oj-sort="[[ $listeners.mateuListingSort ]]"
-      on-oj-row-action="[[ $listeners.mateuRowAction ]]">
+      on-oj-row-action="[[ $listeners.mateuRowAction ]]"
+      :data-selection-mode="[[ ($application.variables.mateuListing.selectionMode && $application.variables.mateuListing.selectionMode.row) || 'none' ]]">
       <template slot="noData">
         <!-- inside a Spectra page template the table draws this slot once before it is attached, with
              no page behind its context: without the guard its bindings threw -->
@@ -2137,7 +2138,12 @@
             <img class="mateu-primary-cell-leading" :src="[[ $current.data.leading ]]" alt="" loading="lazy">
           </oj-bind-if>
           <span class="mateu-primary-cell-text">
-            <span><oj-bind-text value="[[ ($current.data && $current.data.title) || '' ]]"></oj-bind-text></span>
+            <oj-bind-if test="[[ $current.row.__rowLinkColumn === $current.columnKey ]]">
+              <a class="mateu-row-link" data-mateu-nav :href="[[ $current.row.__rowHref ]]"><oj-bind-text value="[[ ($current.data && $current.data.title) || '' ]]"></oj-bind-text></a>
+            </oj-bind-if>
+            <oj-bind-if test="[[ $current.row.__rowLinkColumn !== $current.columnKey ]]">
+              <span><oj-bind-text value="[[ ($current.data && $current.data.title) || '' ]]"></oj-bind-text></span>
+            </oj-bind-if>
             <oj-bind-if test="[[ !!($current.data && $current.data.caption) ]]">
               <span class="oj-typography-body-sm oj-text-color-secondary"><oj-bind-text value="[[ $current.data.caption ]]"></oj-bind-text></span>
             </oj-bind-if>
@@ -2150,12 +2156,28 @@
       <!-- abbreviated UUID: the cell brings {text: "…-<last block>", full: the UUID}, precomputed
            in listingOf; the full UUID stays in the tooltip -->
       <template slot="cellUuid">
-        <span :title="[[ ($current.data && $current.data.full) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+        <oj-bind-if test="[[ $current.row.__rowLinkColumn === $current.columnKey ]]">
+          <a class="mateu-row-link" data-mateu-nav :href="[[ $current.row.__rowHref ]]" :title="[[ ($current.data && $current.data.full) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></a>
+        </oj-bind-if>
+        <oj-bind-if test="[[ $current.row.__rowLinkColumn !== $current.columnKey ]]">
+          <span :title="[[ ($current.data && $current.data.full) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+        </oj-bind-if>
       </template>
       <!-- fixed WIDTH (@ColumnWidth, flexGrow 0) / tooltipPath: the text is cut with an ellipsis
            at the column width and shown whole in the title; {text, title} precomputed in listingOf -->
       <template slot="cellClip">
-        <span :class="[[ ($current.data && $current.data.cls) || '' ]]" :title="[[ ($current.data && $current.data.title) || '' ]]" :data-mateu-hover="[[ ($current.data && $current.data.hover) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></span>
+        <span :class="[[ ($current.data && $current.data.cls) || '' ]]" :title="[[ ($current.data && $current.data.title) || '' ]]" :data-mateu-hover="[[ ($current.data && $current.data.hover) || '' ]]"><oj-bind-if test="[[ $current.row.__rowLinkColumn === $current.columnKey ]]"><a class="mateu-row-link" data-mateu-nav :href="[[ $current.row.__rowHref ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></a></oj-bind-if><oj-bind-if test="[[ $current.row.__rowLinkColumn !== $current.columnKey ]]"><oj-bind-text value="[[ ($current.data && $current.data.text) || '' ]]"></oj-bind-text></oj-bind-if></span>
+      </template>
+      <!-- OPEN IN A NEW TAB (newTab.mjs): the row's primary cell is a real link to the record it opens
+           (__rowHref precomputed in listing.mjs withRowHrefs; a clipped / UUID / primary cell draws it
+           on the column the row names, __rowLinkColumn). A plain click is still the
+           row's (the guard prevents the browser's default and the row action opens the record);
+           Ctrl/⌘-click, a middle click and the context menu's "Open link in new tab" are the browser's -->
+      <template slot="cellRowLink">
+        <oj-bind-if test="[[ !!$current.row.__rowHref ]]">
+          <a class="mateu-row-link" data-mateu-nav :href="[[ $current.row.__rowHref ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
+        </oj-bind-if>
+        <oj-bind-if test="[[ !$current.row.__rowHref ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></oj-bind-if>
       </template>
       <!-- a tree listing (gridLayout: tree): the first column carries the indentation and the
            disclosure; the rest of the cell still opens the record -->

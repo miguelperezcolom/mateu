@@ -21,6 +21,7 @@
 }
 
 .mateu-app-brand {
+  text-decoration: none;
   display: inline-flex;
   align-items: baseline;
   gap: var(--base-size-8);
@@ -275,6 +276,7 @@
 .mateu-section-band .mateu-bandnav { flex: 1; margin-block: 0; padding: 0 var(--base-size-8); min-height: 48px; display: flex; }
 .mateu-section-band .mateu-bandnav ul { min-height: 48px; }
 .mateu-section-name {
+  text-decoration: none;
   flex: none;
   margin-left: var(--base-size-16);
   padding: var(--base-size-4) var(--base-size-8);
@@ -350,8 +352,11 @@
   font: inherit;
   text-align: left;
 }
-button.mateu-card-menu-main { cursor: pointer; }
-button.mateu-card-menu-main:hover { background: var(--bgColor-muted); }
+button.mateu-card-menu-main, a.mateu-card-menu-main { cursor: pointer; }
+button.mateu-card-menu-main:hover, a.mateu-card-menu-main:hover { background: var(--bgColor-muted); }
+/* a tile or a card that is a link (open in a new tab) looks like the button one */
+a.mateu-tile { text-decoration: none; }
+a.mateu-card-menu-main { color: inherit; text-decoration: none; box-sizing: border-box; }
 .mateu-card-menu-image { width: 100%; max-height: 120px; object-fit: cover; border-radius: var(--borderRadius-medium); margin-bottom: var(--base-size-8); }
 .mateu-card-menu-glyph { font-size: 24px; }
 .mateu-card-menu-title { font-weight: var(--base-text-weight-semibold); }

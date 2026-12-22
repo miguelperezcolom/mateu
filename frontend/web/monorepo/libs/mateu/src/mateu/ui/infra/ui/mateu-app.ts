@@ -24,7 +24,7 @@ import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { publishShellMenu } from "@infra/ui/breadcrumbTrail.ts";
 import { activeSection, activeTopIndex, isActiveFor, isMostSpecificFor, isMount, menuSpellingOf, mountRootPath, sectionHome, selectionSourceFor, type SelectionSource } from "@infra/ui/navTree.ts";
 import { retryUnavailableMenus } from "@infra/ui/remoteMenuRetry.ts";
-import { pathBelowConsumedRoute } from "@infra/ui/navigationUrl.ts";
+import { menuRouteOf } from "@infra/ui/navigationUrl.ts";
 import App from "@mateu/shared/apiClients/dtos/componentmetadata/App.ts";
 import { linkStyles } from "@infra/ui/linkStyles.ts";
 
@@ -46,6 +46,8 @@ import { runDeclaredFlow } from '@infra/ui/flowRunner.ts'
 import { dispatchAppHeaderAction, findComponent } from '@infra/ui/renderers/appHeaderActions.ts'
 import { notify } from '@application/Notifier.ts'
 import { onActivate } from '@infra/a11y/activate.ts'
+import { followAppLink, navigationWantsNewTab, openInNewTab } from '@infra/ui/newTab.ts'
+import { isExternalRoute, topRouteHref } from '@infra/ui/rowRoute.ts'
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts'
 import { inAppRoute, shellActionFor, shellActionTarget } from '@infra/ui/shellFlows.ts'
 import { setActionCatalogue } from '@infra/ui/actionCatalogue.ts'
@@ -473,6 +475,8 @@ export class MateuApp extends ComponentElement {
             if (route !== undefined) {
                 const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
                 const root = (app?.rootRoute ?? '').replace(/\/+$/, '')
+                // the click that ran the flow asked for another tab (newTab.ts): the route opens there
+                if (navigationWantsNewTab() && openInNewTab(this.optionHref({ route: root + '/' + route, consumedRoute: root }))) return
                 this.selectRoute(root, root + '/' + route, undefined, undefined, undefined, undefined)
                 return
             }
@@ -562,7 +566,11 @@ export class MateuApp extends ComponentElement {
     }
 
     itemSelected = (e: MenuBarItemSelectedEvent) => {
-        const v = e.detail.value as unknown as MenuOption
+        const v = e.detail.value as unknown as MenuOption & { href?: string }
+        // Ctrl/⌘-click (or a middle click) on an entry drawn without an anchor of its own: its href
+        // opens in a new tab and the screen stays where it is. A renderer whose items ARE anchors
+        // lets the browser open it and does not hand the selection on (renderTopNav).
+        if (navigationWantsNewTab() && openInNewTab(v.href ?? this.optionHref(v))) return
         // a remote section whose remote did not answer: nothing to open — ask it again instead
         if (v.unavailable) {
             retryUnavailableMenus()
@@ -763,6 +771,23 @@ export class MateuApp extends ComponentElement {
                 this.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)
             }
         }
+        const content = html`
+                ${option.icon
+                    ? icon(option.icon, undefined, 'rail-icon')
+                    : html`<div class="rail-icon-placeholder">${option.label.charAt(0).toUpperCase()}</div>`
+                }
+                <span class="rail-label">${option.label}</span>`
+        // a leaf that goes somewhere is a link: Ctrl/⌘-click, a middle click and "Open link in new
+        // tab" open it elsewhere, a plain click navigates in the app (newTab.ts)
+        const href = isGroup ? undefined : this.optionHref(option)
+        if (href) {
+            return html`
+            <a class="rail-item ${isActive ? 'rail-item--active' : ''}" href="${href}"
+                aria-label="${option.label}"
+                aria-current="${isActive ? 'page' : nothing}"
+                @click=${(e: MouseEvent) => followAppLink(e, activate)}
+            >${content}</a>`
+        }
         // a button for the keyboard and the screen reader: it was a bare <div> with a click
         // handler, so a rail shell could not be navigated without a mouse
         return html`
@@ -772,13 +797,7 @@ export class MateuApp extends ComponentElement {
                 aria-current="${!isGroup && isActive ? 'page' : nothing}"
                 @click=${activate}
                 @keydown=${onActivate(activate)}
-            >
-                ${option.icon
-                    ? icon(option.icon, undefined, 'rail-icon')
-                    : html`<div class="rail-icon-placeholder">${option.label.charAt(0).toUpperCase()}</div>`
-                }
-                <span class="rail-label">${option.label}</span>
-            </div>
+            >${content}</div>
         `
     }
 
@@ -794,6 +813,12 @@ export class MateuApp extends ComponentElement {
                             this.selectRoute(sub.consumedRoute, sub.route, sub.actionId, sub.baseUrl, sub.serverSideType, sub.uriPrefix, sub.rules)
                         }
                     }
+                    const href = this.optionHref(sub)
+                    if (href) return html`
+                    <a class="rail-sub-item ${sub.selected ? 'rail-sub-item--active' : ''}" href="${href}"
+                        aria-current="${sub.selected ? 'page' : nothing}"
+                        @click=${(e: MouseEvent) => followAppLink(e, activate)}
+                    >${sub.label}</a>`
                     return html`
                     <div class="rail-sub-item ${sub.selected ? 'rail-sub-item--active' : ''}" role="button" tabindex="0"
                         aria-current="${sub.selected ? 'page' : nothing}"
@@ -819,19 +844,43 @@ export class MateuApp extends ComponentElement {
                                 this.selectRoute(sub.consumedRoute, sub.route, sub.actionId, sub.baseUrl, sub.serverSideType, sub.uriPrefix, sub.rules)
                             }
                         }
+                        const tile = html`
+                            ${sub.icon ? icon(sub.icon, 'font-size: 2rem; color: var(--lumo-primary-color); display: block; margin-bottom: 0.75rem;') : nothing}
+                            <div class="nav-tile-title">${sub.label}</div>
+                            ${sub.description ? html`<div class="nav-tile-desc">${sub.description}</div>` : nothing}`
+                        const href = this.optionHref(sub)
+                        if (href) return html`
+                        <a class="nav-tile" href="${href}" style="color: inherit; text-decoration: none;"
+                            @click=${(e: MouseEvent) => followAppLink(e, activate)}
+                        >${tile}</a>`
                         return html`
                         <div class="nav-tile" role="button" tabindex="0"
                             @click=${activate}
                             @keydown=${onActivate(activate)}
-                        >
-                            ${sub.icon ? icon(sub.icon, 'font-size: 2rem; color: var(--lumo-primary-color); display: block; margin-bottom: 0.75rem;') : nothing}
-                            <div class="nav-tile-title">${sub.label}</div>
-                            ${sub.description ? html`<div class="nav-tile-desc">${sub.description}</div>` : nothing}
-                        </div>`
+                        >${tile}</div>`
                     })}
                 </div>
             </div>
         `
+    }
+
+    /**
+     * The URL a menu entry's click goes to — what selectRoute will put in the address bar — for its
+     * `<a href>`: Ctrl/⌘-click, a middle click and "Open link in new tab" use it (newTab.ts).
+     * Undefined for an entry that does not navigate (a rule leaf, an action, a remote that did not
+     * answer, a group) or whose place cannot be resolved here.
+     */
+    optionHref = (option: { route?: string, consumedRoute?: string, uriPrefix?: string, rules?: unknown[],
+        unavailable?: boolean, submenus?: unknown[], children?: unknown[] } | undefined | null): string | undefined => {
+        if (!option?.route || option.unavailable || (option.rules?.length ?? 0) > 0) return undefined
+        if ((option.submenus?.length ?? 0) > 0 || (option.children?.length ?? 0) > 0) return undefined
+        if (isExternalRoute(option.route)) return undefined
+        try {
+            const { route } = menuRouteOf(option.route, option.consumedRoute, option.uriPrefix, this.baseUrl, window.location.origin)
+            return topRouteHref(this, route)
+        } catch {
+            return undefined
+        }
     }
 
     goHome = () => {
@@ -873,55 +922,13 @@ export class MateuApp extends ComponentElement {
             if (this.state && this.state._route != undefined) {
                 this.state._route = undefined
             }
-            let baseUrl = this.baseUrl??''
-            if (baseUrl.indexOf('://') < 0) {
-                if (!baseUrl.startsWith('/')) {
-                    baseUrl = '/' + baseUrl
-                }
-                baseUrl = window.location.origin + baseUrl
-            }
-            if (baseUrl.endsWith('/') && (route??'').startsWith('/')) {
-                route = (route??'').substring(1)
-            }
-            let targetUrl = new URL(baseUrl + route)
-            // the consumed route is mount-relative: looked for below the mount (pathBelowConsumedRoute),
-            // or a record master's tab under a non-root mount doubled it in the address bar
-            const pathAfterConsumed = pathBelowConsumedRoute(targetUrl.pathname, new URL(baseUrl).pathname, consumedRoute)
-            if (pathAfterConsumed !== undefined) {
-                // the query is part of where we are going (a listing's filters): keep it
-                targetUrl = new URL(targetUrl.origin + pathAfterConsumed + targetUrl.search)
-            }
+            const { route: effectiveRoute, target: targetUrl } =
+                menuRouteOf(route, consumedRoute, this.selectedUriPrefix, this.baseUrl, window.location.origin)
             // The same path with another query is another place: /bookings?status=Cancelled is not
             // /bookings. Comparing paths alone left the address bar on the old query, and the
             // listing — which reads its filters off the URL — showed the old rows.
             if ((window.location.pathname || targetUrl.pathname)
                 && (window.location.pathname != targetUrl.pathname || window.location.search != targetUrl.search)) {
-                let pathname = targetUrl.pathname
-                if (targetUrl.search) {
-                    pathname += targetUrl.search
-                }
-                if (pathname && !pathname.startsWith('/')) {
-                    pathname = '/' + pathname
-                }
-                if (this.baseUrl && pathname.startsWith(this.baseUrl)) {
-                    pathname = pathname.substring(this.baseUrl.length)
-                }
-
-
-                let effectiveRoute = pathname
-                if (this.selectedUriPrefix) {
-                    if (effectiveRoute.startsWith('/') && this.selectedUriPrefix.endsWith('/')) {
-                        effectiveRoute = this.selectedUriPrefix + effectiveRoute.substring(1)
-                    } else if (!effectiveRoute.startsWith('/') && !this.selectedUriPrefix.endsWith('/')) {
-                        effectiveRoute = this.selectedUriPrefix + '/' + effectiveRoute
-                    } else {
-                        effectiveRoute = this.selectedUriPrefix + effectiveRoute
-                    }
-                }
-                if (effectiveRoute == '/_page') {
-                    effectiveRoute = ''
-                }
-
                 this.dispatchEvent(new CustomEvent('route-changed', {
                     detail: {
                         route: effectiveRoute,
@@ -1020,6 +1027,8 @@ export class MateuApp extends ComponentElement {
                     // a rule leaf (RuleLink): itemSelected hands these to selectRoute, which RUNS
                     // them instead of navigating — without them the click went to the label path
                     rules: option.rules,
+                    // where the entry goes, for its anchor (Ctrl/⌘-click opens a new tab)
+                    href: this.optionHref(option),
                 }
             } else return undefined
         }) as Array<MenuBarItem | undefined>).filter((option): option is MenuBarItem => option != null)
@@ -1096,8 +1105,15 @@ export class MateuApp extends ComponentElement {
                 </details>
 `
         }
+        const select = () => this.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)
+        // a link when it goes somewhere: Ctrl/⌘-click and "Open link in new tab" (newTab.ts)
+        const href = this.optionHref(option)
+        if (href) return html`<a class="left-menu-item" href="${href}"
+                aria-current="${this.isActiveOption(option) ? 'page' : nothing}"
+                @click="${(e: MouseEvent) => followAppLink(e, select)}"
+        >${option.label}</a>`
         return html`<button class="left-menu-item"
-                @click="${() => this.selectRoute(option.consumedRoute, option.route, option.actionId, option.baseUrl, option.serverSideType, option.uriPrefix, option.rules)}"
+                @click="${select}"
         >${option.label}</button>`
     }
 
@@ -1139,10 +1155,16 @@ export class MateuApp extends ComponentElement {
 
                         ${item.component == 'hr'?html`<hr/>`:html`
                                 <div class="side-nav-item ${item.selected?'side-nav-item--active':''}">
-                                    <button class="side-nav-link"
-                                            @click="${() => { if (item.route && !item.children) this.selectRoute(undefined, item.route as string, undefined, this.baseUrl, undefined, undefined) }}">
-                                        ${item.icon ? icon('vaadin:dashboard', 'margin-right:.5rem;') : nothing}${item.text}
-                                    </button>
+                                    ${(() => {
+                                        const select = () => { if (item.route && !item.children) this.selectRoute(undefined, item.route as string, undefined, this.baseUrl, undefined, undefined) }
+                                        const label = html`${item.icon ? icon('vaadin:dashboard', 'margin-right:.5rem;') : nothing}${item.text}`
+                                        // a leaf is a link (newTab.ts); its href is where this click goes
+                                        const href = item.children ? undefined : this.optionHref({ route: item.route })
+                                        return href
+                                            ? html`<a class="side-nav-link" href="${href}" aria-current="${item.selected ? 'page' : nothing}"
+                                                      @click="${(e: MouseEvent) => followAppLink(e, select)}">${label}</a>`
+                                            : html`<button class="side-nav-link" @click="${select}">${label}</button>`
+                                    })()}
                                     ${item.children ? html`<div class="side-nav-children">${this.renderSideNav(item.children as MenuBarItem[] | undefined, 'children')}</div>` : nothing}
                                 </div>
                         `}
@@ -1189,7 +1211,9 @@ export class MateuApp extends ComponentElement {
                 publishShellMenu(this, app.navMenu ?? app.menu, app.noBreadcrumbs, (option, route) =>
                     this.selectRoute(option.consumedRoute, route, option.actionId, option.baseUrl,
                         option.serverSideType, option.uriPrefix),
-                    () => ({ base: this.selectedBaseUrl, shellBase: this.baseUrl }))
+                    () => ({ base: this.selectedBaseUrl, shellBase: this.baseUrl }),
+                    // where that navigation goes, for a crumb's anchor (newTab.ts)
+                    (option, route) => this.optionHref({ route, consumedRoute: option.consumedRoute, uriPrefix: option.uriPrefix }))
                 // The app's REST source catalogue, published for the fetch layer: a surface carries
                 // only a source's name, so the lookup table has to be in place before it fetches.
                 setRestSourceCatalogue(app.restSources)
@@ -1486,6 +1510,15 @@ export class MateuApp extends ComponentElement {
         .app-tabs { display: flex; gap: .1rem; align-items: flex-end; }
         .app-tab { border: none; background: transparent; font: inherit; padding: .6rem 1rem; cursor: pointer; border-bottom: 2px solid transparent; color: var(--lumo-secondary-text-color, #667); }
         .app-tab.active { color: var(--lumo-primary-text-color, #1676f3); border-bottom-color: var(--lumo-primary-color, #1676f3); font-weight: 600; }
+
+        /* Menu entries that go somewhere are links (newTab.ts: Ctrl/⌘-click opens a new tab): they
+           look like the buttons they used to be — no underline, the item's own colour. */
+        a.side-nav-link, a.left-menu-item, a.mateu-nav-item, a.mateu-tab, a.rail-item, a.rail-sub-item,
+        a.nav-tile, a.mateu-card-menu-link { text-decoration: none; color: inherit; }
+        a.side-nav-link, a.rail-sub-item { display: block; }
+        a.mateu-nav-item, a.mateu-tab { display: inline-flex; align-items: center; }
+        a.mateu-tab:not(.mateu-tab--active) { color: var(--lumo-secondary-text-color, #667); }
+        a.mateu-tab--active, .side-nav-item--active > a.side-nav-link, a.mateu-nav-item--active { color: var(--lumo-primary-text-color, #1676f3); }
 
         /* side nav (hamburger drawer) + left menu (tiles) */
         .side-nav-item { display: flex; flex-direction: column; }

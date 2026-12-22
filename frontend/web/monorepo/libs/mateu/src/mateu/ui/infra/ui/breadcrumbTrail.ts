@@ -162,6 +162,7 @@ let shellNoBreadcrumbs = false
 let owner: unknown
 
 let shellNavigator: ((option: MenuOption, route: string) => void) | undefined
+let shellHref: ((option: MenuOption, route: string) => string | undefined) | undefined
 
 // Where the shell's content came from (navTree.SelectionSource): two remotes may hold the same route.
 let shellSource: (() => SelectionSource | undefined) | undefined
@@ -170,9 +171,11 @@ const shellMenuListeners = new Set<() => void>()
 
 export function publishShellMenu(from: unknown, menu: MenuOption[] | undefined, noBreadcrumbs: boolean | undefined,
                                  navigate?: (option: MenuOption, route: string) => void,
-                                 source?: () => SelectionSource | undefined): void {
+                                 source?: () => SelectionSource | undefined,
+                                 hrefOf?: (option: MenuOption, route: string) => string | undefined): void {
     if (owner && owner !== from && (owner as { isConnected?: boolean }).isConnected !== false) return
     owner = from
+    shellHref = hrefOf
     const changed = shellMenu !== menu || shellNoBreadcrumbs !== !!noBreadcrumbs
     shellMenu = menu
     shellNoBreadcrumbs = !!noBreadcrumbs
@@ -195,6 +198,17 @@ export function onShellMenuChange(listener: () => void): () => void {
  * route events from inside the page only rewrote the URL: the crud showing the record kept it on
  * screen. False when the shell has no entry for the route (the caller falls back).
  */
+/**
+ * The URL {@link navigateLikeMenu} takes `route` to, for a crumb's `<a href>` (newTab.ts: Ctrl/⌘-click
+ * opens it in a new tab). Undefined when the shell has no entry for the route (the caller resolves
+ * it as a plain route).
+ */
+export function hrefLikeMenu(route: string): string | undefined {
+    if (!shellNavigator || !shellHref) return undefined
+    const option = menuEntryFor(shellMenu, route, shellSource?.())
+    return option ? shellHref(option, route) : undefined
+}
+
 export function navigateLikeMenu(route: string): boolean {
     if (!shellNavigator) return false
     const option = menuEntryFor(shellMenu, route, shellSource?.())

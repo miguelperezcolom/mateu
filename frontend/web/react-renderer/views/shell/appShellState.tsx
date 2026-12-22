@@ -5,7 +5,7 @@ import type { HeaderValue } from '@rn/core/appShellExtras'
 import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { appTargetOf } from '@mr/shell/appLevel'
 import { NARROW_SHELL, menuLayoutOf, useMediaQuery } from '@mr/shell/layout'
-import { holdsCurrent, useMenuActivation, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { holdsCurrent, menuHref, useMenuActivation, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
 import { ContextPickers } from './header/ContextPickers'
 import { HeaderValues, useLiveUpdates } from './header/LiveHeader'
 import { AgentOperatingNotice, useAgentChannel } from './header/AgentPush'
@@ -14,6 +14,7 @@ import { OfflineBand } from './offline/OfflineSlots'
 import { useSavedViewsServer } from '../../shell/savedViews'
 import { useDensity } from '@mr/shell/density'
 import { useWebMcp } from '../../shell/webMcp'
+import { appHref, followNavigation, type NavigationEvent } from '@mr/shell/newTab'
 
 const MobileQrDialog = React.lazy(() => import('./header/MobileQr'))
 
@@ -61,7 +62,11 @@ export function useAppShell({ session, app, current, onNavigate }: {
   const activate = useMenuActivation(session, app, target, navigate)
   // WebMCP (@App(webMcp)): the browser's own agent gets tools to read and operate this screen
   useWebMcp(session, agentMeta, activate)
-  const h: MenuHandlers = { currentRoute, activate, openCards: (g) => { setDrawer(false); setCards(g) } }
+  const h: MenuHandlers = {
+    currentRoute, activate, openCards: (g) => { setDrawer(false); setCards(g) },
+    // every leaf that navigates is an anchor with its address (shell/newTab.ts: open in a new tab)
+    hrefOf: (item) => menuHref(item, app, target),
+  }
 
   const title = String(app['title'] ?? '') || 'Mateu' // i18n-ok: the product name
   const logo = typeof app['logo'] === 'string' && app['logo'] ? safeHref(app['logo'], { allowData: true }) : undefined
@@ -72,11 +77,15 @@ export function useAppShell({ session, app, current, onNavigate }: {
     if (!narrow && layout === 'side') setPaneOpen((o) => !o)
     else setDrawer(true)
   }
+  const goHome = () => navigate({ label: '', ...appHomeOf(app) })
+  // the app's name is a link home (open in a new tab like any other navigation)
+  const homeHref = appHref(appHomeOf(app).route)
   return {
     narrow, color, density, layout, target, agentMeta, themeToggle, menu, currentRoute,
     paneOpen, setPaneOpen, drawer, setDrawer, qr, setQr, cards, setCards, hub, setHub,
     menuSearch: Number(app['totalMenuOptions'] ?? 0) > 10,
-    navigate, activate, h, goHome: () => navigate({ label: '', ...appHomeOf(app) }),
+    navigate, activate, h, goHome, homeHref,
+    onHomeClick: (e: NavigationEvent) => { followNavigation(e, homeHref, goHome) },
     title, subtitle: String(app['subtitle'] ?? ''), logo, section, onStart,
   }
 }

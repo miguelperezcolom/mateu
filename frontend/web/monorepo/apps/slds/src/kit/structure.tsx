@@ -97,7 +97,9 @@ function UnderlineNavItem({ children, href, onSelect, 'aria-current': current, c
   const active = current === 'page' || current === true || current === 'true'
   return (
     <li className={cx('slds-tabs_default__item', active && 'slds-is-active')}>
-      <a href={href ?? '#'} className="slds-tabs_default__link" aria-current={active ? 'page' : undefined} onClick={(e) => { if (onSelect) { e.preventDefault(); onSelect(e) } }} {...rest}>
+      {/* the view's onSelect decides whether the app takes the click (a plain one: it prevents the default)
+          or the browser does (Ctrl/⌘, a middle click: the href opens in a new tab) — react-renderer/shell/newTab.ts */}
+      <a href={href ?? '#'} className="slds-tabs_default__link" aria-current={active ? 'page' : undefined} onClick={(e) => { if (onSelect) onSelect(e); else if (!href) e.preventDefault() }} {...rest}>
         {children}
         {counter != null && <span className="slds-badge slds-badge_lightest slds-m-left_x-small">{counter}</span>}
       </a>

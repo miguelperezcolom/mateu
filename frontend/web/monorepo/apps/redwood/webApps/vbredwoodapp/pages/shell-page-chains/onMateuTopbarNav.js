@@ -1,5 +1,5 @@
 /* Click on a top-level option of the topbar (MENU_ON_TOP variant): the route travels in
- * the button's data-route. */
+ * the entry's data-route (an <a href> that navigates, or an oj-button / action card). */
 
 define([
   'vb/action/actionChain',
@@ -18,7 +18,11 @@ define([
      * @param {Object} params.event  ojAction of the oj-button
      */
     async run(context, { event }) {
-      const route = event && event.target && event.target.dataset && event.target.dataset.route;
+      // the entry is an oj-button (its ojAction) or, when it navigates, a real <a href> (its click —
+      // a plain one: any other is the browser's, newTab.mjs): the route is on the element itself
+      const target = event && event.target;
+      const entry = target && typeof target.closest === 'function' ? target.closest('[data-route]') : target;
+      const route = entry && entry.dataset && entry.dataset.route;
       if (!route) {
         return;
       }

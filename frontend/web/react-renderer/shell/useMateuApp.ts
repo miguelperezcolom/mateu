@@ -10,6 +10,7 @@ import { appHomeOf, innerRouteOf } from '@rn/core/componentContext'
 import { bootFailureOf } from '@rn/core/uxRules'
 import { applyAppExtras, type AccentCss, type StaticBundleLike } from './appExtras'
 import { locationOfRoute, routeOfLocation } from './pageConfig'
+import { carryNewTabIntent, installNewTabGestures, navigationOpensNewTab, openInNewTab, setRouteBase } from './newTab'
 import { storedAppContext } from './appLevel'
 import { useToasts, type ToastsState } from './toasts'
 import { useOverlays, type OverlaysState } from './overlays'
@@ -90,8 +91,13 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
     const s = new MateuSession(baseUrl, newSessionId(), storedAppContext()) /* the @AppContext the user fixed rides every request */
     // a static bundle (<mateu-ui bundleUrl>): loads are answered from it, actions still go to a host if there is one
     if (bundle) s.openStaticBundle(bundle as never)
+    // "open in a new tab": an action's click intent rides its request to the NavigateTo of its answer
+    carryNewTabIntent(s.api as never)
     return s
   }, [baseUrl, bundle])
+  // the hrefs every navigation draws (shell/newTab.ts), and the click gestures, once per page
+  setRouteBase(routeBase)
+  useEffect(() => { installNewTabGestures() }, [])
   const toasts = useToasts()
   const overlays = useOverlays(session)
   const [route, setRoute] = useState(() => routeOfLocation(window.location.pathname, routeBase))
@@ -102,6 +108,9 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
 
   const go = useCallback((target: NavTarget, replace = false) => {
     const url = locationOfRoute(target.route, routeBase) + carriedQuery()
+    // an action run by a Ctrl/⌘- or middle click answered with a NavigateTo (or a client-side route
+    // pressed that way): the destination opens in a new tab, this screen stays
+    if (navigationOpensNewTab() && openInNewTab(url)) return
     if (url !== window.location.pathname + window.location.search) {
       if (replace) window.history.replaceState(null, '', url)
       else window.history.pushState(null, '', url)
@@ -207,7 +216,11 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
 
   // a federated screen runs against its own backend (credentials only where the menu trusted it)
   const contentBase = content ? baseUrlOf(content) : undefined
-  const screenSession = useMemo(() => (contentBase ? navigationSession(session, contentBase) : session), [session, contentBase])
+  const screenSession = useMemo(() => {
+    const s = contentBase ? navigationSession(session, contentBase) : session
+    carryNewTabIntent(s.api as never)
+    return s
+  }, [session, contentBase])
 
   const navigate = useCallback(async (target: NavTarget) => {
     if (session.anyUnsavedChanges() && !(await session.confirmDiscard())) return

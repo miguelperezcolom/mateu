@@ -65,6 +65,12 @@ define([
         }
         return;
       }
+      // OPEN IN A NEW TAB (newTab.mjs): a Ctrl/⌘ or middle click on a row (or a card) whose record has
+      // a URL opens it in another tab; this screen stays as it is
+      if (row.__rowHref && (bridge.wantsNewTab(detail.originalEvent) || bridge.navigationWantsNewTab())
+        && bridge.openInNewTab(row.__rowHref)) {
+        return;
+      }
       // gridLayout = masterDetail: the row's fields open in the detail pane beside the list
       if (listing && listing.masterDetail) {
         $application.variables.mateuRowDetail = bridge.masterDetailOf(listing, row);

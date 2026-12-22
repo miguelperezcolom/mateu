@@ -42,6 +42,7 @@ import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import { needsComposedHeading } from "@infra/ui/composedHeading.ts";
 import { embeddingChromeOf, insideIsland } from "@infra/ui/embeddedChrome.ts";
 import { actionOriginOf } from "@infra/ui/actionOrigin.ts";
+import { navigationWantsNewTab, newTabIntentOfInput, openInNewTab } from "@infra/ui/newTab.ts";
 import {RuleAction} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleAction.ts";
 import { missingRuleRequired, ruleRequiredFields } from "@infra/ui/ruleRequired.ts";
 import {RuleFieldAttribute} from "@mateu/shared/apiClients/dtos/componentmetadata/RuleFieldAttribute.ts";
@@ -62,7 +63,7 @@ const hasEntries = (state: Record<string, any> | undefined): boolean => {
 }
 import Validation from "@mateu/shared/apiClients/dtos/componentmetadata/Validation.ts";
 import {evaluateExpression, interpolate, interpolateAndEvaluate, templateResolver} from "@infra/ui/interpolation.ts";
-import {leaveToRoute, navigateToRoute} from "@infra/ui/rowRoute.ts";
+import {appRouteHref, leaveToRoute, navigateToRoute} from "@infra/ui/rowRoute.ts";
 import { restActionSettlesTheForm } from "./restActionSettles";
 import {fetchExternalJson, getByPath, proxiedCallOf} from "@infra/http/externalOptions.ts";
 import { hasRestSourceInterceptor, interceptRestSource } from '@infra/http/restInterceptor.ts'
@@ -1069,6 +1070,8 @@ export class MateuComponent extends ComponentElement {
         if (command.type === 'NavigateTo') {
             const route = inAppRoute(command.data)
             if (route !== undefined) {
+                // the click that ran the flow asked for another tab: the route opens there
+                if (navigationWantsNewTab() && openInNewTab(appRouteHref(this, route))) return
                 leaveToRoute(this, route)
                 return
             }
@@ -1121,7 +1124,8 @@ export class MateuComponent extends ComponentElement {
     }, serverSideComponent: ServerSideComponent, action: Action | undefined, origin?: Element) => {
 
         if (action && action.href) {
-            safeNavigate(action.href)
+            // Ctrl/⌘ or a middle click: the action's page in another tab (newTab.ts)
+            safeNavigate(action.href, { newTab: navigationWantsNewTab() })
             return
         }
 
@@ -1308,7 +1312,10 @@ export class MateuComponent extends ComponentElement {
                 superseded,
                 // where it came from: the detail's own _origin (triggers, events), an agent scope or
                 // the user's last click/key, with the control and its field (actionOrigin.ts)
-                origin: actionOriginOf(detail as never, origin)
+                origin: actionOriginOf(detail as never, origin),
+                // the click that ran it asked for another tab (Ctrl/⌘, a middle click): a NavigateTo
+                // answer opens the destination there instead of leaving the screen (newTab.ts)
+                newTab: (detail as { _newTab?: boolean })._newTab ?? (background ? false : newTabIntentOfInput())
             },
             bubbles: true,
             composed: true

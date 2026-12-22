@@ -1,5 +1,6 @@
 import React from 'react'
 import { Breadcrumbs, BreadcrumbsItem, Label as Ui5Label, Text as Ui5Text, Title } from '@ui5/webcomponents-react'
+import { followNavigation, linkHref, type NavigationEvent } from '@mr/shell/newTab'
 import '@ui5/webcomponents-icons/dist/nav-back.js'
 import { IconButton, Stack, sapIcon } from '@kit'
 import type { HeaderParts } from '@mr/views/render/page/PageHeaderMarkup'
@@ -62,11 +63,13 @@ export function HeaderCrumbs({ crumbs, onCrumb }: Pick<HeaderParts, 'crumbs' | '
     <div className="mateu-object-header__crumbs">
       <Breadcrumbs design="Standard"
         onItemClick={(e: CustomEvent<{ item: HTMLElement }>) => {
-          e.preventDefault()
           const c = crumbs[Number(e.detail.item.getAttribute('data-index'))]
-          if (c?.route) onCrumb(c.route, c.routeLabel)
+          if (!c?.route) { e.preventDefault(); return }
+          // the item is a real <a href> (modifiers in the event's detail): a plain click opens the
+          // level here, Ctrl/⌘, a middle click or "Open link in new tab" are the browser's
+          followNavigation(Object.assign(e, { mateuAnchor: true }) as unknown as NavigationEvent, linkHref(c.route), () => onCrumb(c.route, c.routeLabel))
         }}>
-        {crumbs.map((c, i) => <BreadcrumbsItem key={i} data-index={i} href={c.route ? '#' : undefined}>{c.label}</BreadcrumbsItem>)}
+        {crumbs.map((c, i) => <BreadcrumbsItem key={i} data-index={i} href={c.route ? linkHref(c.route) ?? '#' : undefined}>{c.label}</BreadcrumbsItem>)}
       </Breadcrumbs>
       {crumbs.map((c, i) => (c.switcher ? <React.Fragment key={i}>{c.switcher(i !== crumbs.length - 1)}</React.Fragment> : null))}
     </div>

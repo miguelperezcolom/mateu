@@ -8,6 +8,7 @@ import { formatShortcut } from "@infra/ui/shortcuts.ts";
 import { builtInButtonLabel } from "@infra/ui/builtInButtonLabels.ts";
 import { icon } from "@infra/ui/renderers/neutralIcon.ts";
 import { leaveToRoute } from "@infra/ui/rowRoute.ts";
+import { middleClickAsClick } from "@infra/ui/newTab.ts";
 import { chromeText } from "@infra/ui/chromeTexts.ts";
 
 export const handleButtonClick = (event: Event, button: Button) =>
@@ -229,6 +230,7 @@ export const renderButton = (component: ClientSideComponent, state?: ComponentSt
             data-action-id="${metadata.actionId}"
             data-route="${resolvedRoute(metadata, state, data) ?? nothing}"
             @click="${(e:any) => handleButtonClick(e, metadata)}"
+            @auxclick="${resolvedRoute(metadata, state, data) ? middleClickAsClick : nothing}"
             style="${themeStyle(metadata)}${component.style}"
             class="${component.cssClasses}"
             ?disabled="${disabled}"

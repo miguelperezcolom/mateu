@@ -249,6 +249,10 @@ define([
       bridge.installAnnouncer();
       // remembers the user's last click/key: each action request tells how it was set off
       bridge.installActionOriginTracker();
+      // OPEN IN A NEW TAB (newTab.mjs): every navigation anchor (menu entries, a row's link) keeps
+      // Ctrl/⌘-click, a middle click and the context menu for the browser; a middle click on an action
+      // control runs it with the new-tab intent; an action's NavigateTo honours the click that set it off
+      bridge.installNavLinkGuard();
       // WCAG 1.3.5: a field's autocomplete token reaches its native input (a11y.mjs)
       bridge.installInputPurpose();
       bridge.installActionReasons();

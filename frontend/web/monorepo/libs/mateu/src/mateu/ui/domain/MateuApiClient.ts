@@ -71,6 +71,12 @@ export interface RunActionOptions {
     cachedLayout?: CachedLayoutGuard
     /** Extra request headers (the offline sync's `Idempotency-Key` — the change id of a push). */
     headers?: Record<string, string>
+    /**
+     * The click that ran the action asked for another tab (Ctrl/⌘ or a middle click — newTab.ts):
+     * a `NavigateTo` in its answer opens the destination in a new tab instead of leaving the screen.
+     * Client-side only, never sent.
+     */
+    newTab?: boolean
 }
 
 export interface MateuApiClient {

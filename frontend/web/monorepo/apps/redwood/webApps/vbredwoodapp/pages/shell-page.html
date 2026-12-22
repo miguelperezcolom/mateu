@@ -39,7 +39,17 @@
       <oj-bind-if test="[[ $application.variables.mateuMenuTopbar && !$application.variables.mateuNarrow ]]">
         <oj-bind-for-each data="[[ $application.variables.mateuMenuTree ]]">
           <template>
-            <oj-bind-if test="[[ !$current.data.hasChildren ]]">
+            <!-- an entry that navigates is a real link (newTab.mjs: Ctrl/⌘-click, a middle click and the
+                 context menu open it in another tab; a plain click is the app's, topbarNavClicked) -->
+            <oj-bind-if test="[[ !$current.data.hasChildren && !$current.data.disabled && !!$functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) ]]">
+              <a class="mateu-nav-link mateu-topbar-link" data-mateu-nav
+                :data-route="[[ $current.data.id ]]"
+                :href="[[ $functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) ]]"
+                :title="[[ $current.data.hint || null ]]"
+                on-click="[[ $listeners.topbarNavClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
+            </oj-bind-if>
+            <!-- a rule leaf (it runs actions) or a disabled entry: a button -->
+            <oj-bind-if test="[[ !$current.data.hasChildren && ($current.data.disabled || !$functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute)) ]]">
               <oj-button chroming="borderless"
                 :data-route="[[ $current.data.id ]]"
                 :disabled="[[ !!$current.data.disabled ]]"
@@ -359,7 +369,18 @@
         <div :class="[[ $application.variables.mateuNarrow && !$application.variables.mateuMenuSections ? 'mateu-subheader-menu mateu-phone-folded' : 'mateu-subheader-menu' ]]">
           <oj-bind-for-each data="[[ $functions.subheaderItemsOf($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId, $application.variables.mateuMenuSections) ]]">
             <template>
-              <oj-bind-if test="[[ !$current.data.hasChildren ]]">
+              <!-- an entry that navigates is a real link (newTab.mjs: Ctrl/⌘-click, a middle click and the
+                   context menu open it in another tab; a plain click is the app's, topbarNavClicked) -->
+              <oj-bind-if test="[[ !$current.data.hasChildren && !$current.data.disabled && !!$functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) ]]">
+                <a data-nav-item data-mateu-nav
+                  :class="[[ $functions.subheaderItemClass($current.data, $functions.subheaderItemsOf($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId, $application.variables.mateuMenuSections), $application.variables.mateuSelectedNavId) + ' mateu-nav-link' ]]"
+                  :data-route="[[ $current.data.id ]]"
+                  :href="[[ $functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) ]]"
+                  :title="[[ $current.data.hint || null ]]"
+                  on-click="[[ $listeners.topbarNavClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
+              </oj-bind-if>
+              <!-- a rule leaf (it runs actions) or a disabled entry: a button -->
+              <oj-bind-if test="[[ !$current.data.hasChildren && ($current.data.disabled || !$functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute)) ]]">
                 <oj-button chroming="borderless" data-nav-item
                   :class="[[ $functions.subheaderItemClass($current.data, $functions.subheaderItemsOf($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId, $application.variables.mateuMenuSections), $application.variables.mateuSelectedNavId) ]]"
                   :data-route="[[ $current.data.id ]]"
@@ -480,13 +501,15 @@
       <div id="mateuSectionsOverlay" role="dialog" :aria-label="[[ $application.translations.appBundle.sections ]]"
         :aria-hidden="[[ $application.variables.mateuNavDrawerOpen ? 'false' : 'true' ]]"
         :class="[[ $application.variables.mateuNavDrawerOpen ? 'mateu-sections-overlay mateu-open' : 'mateu-sections-overlay' ]]">
-        <oj-navigation-list id="mateuSectionList" drill-mode="none" :aria-label="[[ $application.translations.appBundle.sections ]]"
+        <!-- oj-navigationlist-nofollow-link: each entry is a real link (newTab.mjs) whose plain click
+             selects (and navigates through navDrawerSelected) instead of loading the href -->
+        <oj-navigation-list id="mateuSectionList" class="oj-navigationlist-nofollow-link" drill-mode="none" :aria-label="[[ $application.translations.appBundle.sections ]]"
           selection="[[ $functions.sectionListSelection($application.variables.mateuMenuTree, $application.variables.mateuSelectedNavId) ]]"
           on-selection-changed="[[ $listeners.navDrawerSelected ]]">
           <ul>
             <oj-bind-for-each data="[[ $application.variables.mateuSectionList ]]">
               <template>
-                <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a data-mateu-nav :href="[[ $functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) || '#' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
               </template>
             </oj-bind-for-each>
           </ul>
@@ -832,14 +855,18 @@
         :class="[[ $application.variables.mateuMenuRail ? 'mateu-nav-rail' : '' ]]"
         :style.width="[[ $application.variables.mateuMenuRail ? '176px' : '280px' ]]">
         <oj-bind-if test="[[ !$application.variables.mateuMenuSections ]]">
-                <oj-navigation-list id="mateuNavList" drill-mode="collapsible"
+                <!-- oj-navigationlist-nofollow-link: each leaf is a real link (newTab.mjs: Ctrl/⌘-click, a
+                     middle click and the context menu open it in another tab) whose plain click selects
+                     and navigates through navDrawerSelected instead of loading the href; a group keeps
+                     its `#` (it only expands) -->
+                <oj-navigation-list id="mateuNavList" class="oj-navigationlist-nofollow-link" drill-mode="collapsible"
           selection="[[ $application.variables.mateuSelectedNavId ]]"
           on-selection-changed="[[ $listeners.navDrawerSelected ]]">
           <ul>
             <oj-bind-for-each data="[[ $application.variables.mateuMenuTree ]]">
               <template>
                 <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                  <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                  <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a data-mateu-nav :href="[[ $functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) || '#' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
                 </oj-bind-if>
                 <oj-bind-if test="[[ $current.data.hasChildren ]]">
                   <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a>
@@ -847,7 +874,7 @@
                       <oj-bind-for-each data="[[ $current.data.children ]]">
                         <template>
                           <oj-bind-if test="[[ !$current.data.hasChildren ]]">
-                            <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                            <li :id="[[ $current.data.id ]]" :class="[[ $current.data.disabled ? 'oj-disabled' : '' ]]" :title="[[ $current.data.hint || '' ]]"><a data-mateu-nav :href="[[ $functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) || '#' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
                           </oj-bind-if>
                           <!-- third level (federated shell): the pod's group with its screens -->
                           <oj-bind-if test="[[ $current.data.hasChildren ]]">
@@ -855,7 +882,7 @@
                               <ul>
                                 <oj-bind-for-each data="[[ $current.data.children ]]">
                                   <template>
-                                    <li :id="[[ $current.data.id ]]"><a href="#"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
+                                    <li :id="[[ $current.data.id ]]"><a data-mateu-nav :href="[[ $functions.menuHrefOf($current.data.id, $application.variables.mateuHomeRoute) || '#' ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></a></li>
                                   </template>
                                 </oj-bind-for-each>
                               </ul>

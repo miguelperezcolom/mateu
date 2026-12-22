@@ -1,5 +1,6 @@
 import React from 'react'
 import { Breadcrumbs, IconButton, PageHeader, Stack, Text } from '@kit'
+import { followNavigation, linkHref, type NavigationEvent } from '@mr/shell/newTab'
 import { ArrowLeftIcon } from '@kit/icons'
 import type { HeaderTone } from '@rn/core/headerTones'
 
@@ -58,8 +59,12 @@ export function PageHeaderMarkup(p: HeaderParts) {
               <Breadcrumbs>
                 {p.crumbs.map((c, i) => {
                   const item = (
-                    <Breadcrumbs.Item key={i} href={c.route ? '#' : undefined} selected={i === p.crumbs.length - 1 && !c.route}
-                      onClick={(e: React.MouseEvent) => { e.preventDefault(); if (c.route) p.onCrumb(c.route, c.routeLabel) }}>
+                    // a crumb is a link to its level (open in a new tab like any navigation)
+                    <Breadcrumbs.Item key={i} href={c.route ? linkHref(c.route) ?? '#' : undefined} selected={i === p.crumbs.length - 1 && !c.route}
+                      onClick={(e: React.MouseEvent) => {
+                        if (!c.route) { e.preventDefault(); return }
+                        followNavigation(e as unknown as NavigationEvent, linkHref(c.route), () => p.onCrumb(c.route, c.routeLabel))
+                      }}>
                       {c.label}
                     </Breadcrumbs.Item>
                   )

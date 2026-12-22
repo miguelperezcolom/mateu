@@ -1,0 +1,15 @@
+{
+  "about": "Which click opens a navigation somewhere else. Every navigation a renderer draws (menu entries, a listing's row link, breadcrumbs, links to records) is a real anchor with the route's URL as its href. `link` is what a click on it does: `app` = a plain primary click, the renderer prevents the default and navigates in place (the shell's own router); `browser` = any other click (Ctrl/⌘, Shift, Alt, a middle click, a click someone already handled), left to the browser, which opens the href in a new tab / window (or downloads it on Alt). `action` is what a click on an ACTION control asks for when the server answers with a NavigateTo: `newTab` = Ctrl/⌘ with the primary button, or the middle button; `here` = anything else (Shift alone is the browser's new WINDOW, which an action cannot offer; Alt is a download). An event field left out is false / 0. Run by libs/mateu (newTab.conformance.test.ts, the reference), Redwood (poc/test-newtab.mjs) and the React renderers (react-renderer/shell/newTab.conformance.test.ts).",
+  "cases": [
+    { "name": "a plain left click stays in the app", "event": {}, "link": "app", "action": "here" },
+    { "name": "Ctrl-click opens a new tab", "event": { "ctrlKey": true }, "link": "browser", "action": "newTab" },
+    { "name": "⌘-click opens a new tab (macOS)", "event": { "metaKey": true }, "link": "browser", "action": "newTab" },
+    { "name": "Ctrl+Shift-click opens a new tab in front", "event": { "ctrlKey": true, "shiftKey": true }, "link": "browser", "action": "newTab" },
+    { "name": "a middle click opens a new tab", "event": { "button": 1 }, "link": "browser", "action": "newTab" },
+    { "name": "Shift-click is the browser's new window", "event": { "shiftKey": true }, "link": "browser", "action": "here" },
+    { "name": "Alt-click is the browser's (a download)", "event": { "altKey": true }, "link": "browser", "action": "here" },
+    { "name": "the secondary button is the context menu's", "event": { "button": 2 }, "link": "browser", "action": "here" },
+    { "name": "Ctrl with the secondary button is no new tab", "event": { "button": 2, "ctrlKey": true }, "link": "browser", "action": "here" },
+    { "name": "a click someone already handled is not the app's", "event": { "defaultPrevented": true }, "link": "browser", "action": "here" }
+  ]
+}

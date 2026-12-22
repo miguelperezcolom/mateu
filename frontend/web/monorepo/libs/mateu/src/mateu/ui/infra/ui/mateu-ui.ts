@@ -1,4 +1,5 @@
 import {customElement, property, state} from "lit/decorators.js";
+import { installNewTabTracker } from '@infra/ui/newTab.ts'
 import {css, html, LitElement, nothing} from "lit";
 import {appData, appState} from "@domain/state";
 import './mateu-ux'
@@ -46,6 +47,9 @@ startTabSessionClaim()
 registerNeutralNotifier()
 // remembers the user's last click/key so each action request can tell how it was set off
 installActionOriginTracker()
+// remembers whether the user's last click asked for a new tab (Ctrl/⌘, a middle click), so an
+// action's NavigateTo answer can open there (newTab.ts)
+installNewTabTracker()
 // Losing the connection is a state, not an event: one document-wide strip states it for as long
 // as it lasts, on every renderer, without any shell having to render it.
 mountConnectivityBanner()

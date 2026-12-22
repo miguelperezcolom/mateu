@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 /**
  * MENU_ON_LEFT on a phone (390px): the 16em side menu used to stay open, taking ~40% of the width
  * and squeezing every page to ~150px. Under vaadin-app-layout's overlay breakpoint the menu is now
- * an overlay drawer: it starts closed, the ☰ toggle opens it (focus on its first entry), and a
+ * an overlay drawer (its entries are links — Ctrl/⌘-click opens them in a new tab): it starts closed, the ☰ toggle opens it (focus on its first entry), and a
  * navigation or Escape closes it — Escape with the focus back on the toggle.
  */
 test.describe('MENU_ON_LEFT at 390px', () => {
@@ -14,7 +14,7 @@ test.describe('MENU_ON_LEFT at 390px', () => {
   });
 
   test('the menu starts closed and the page takes the whole width', async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Yearly' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Yearly' })).toBeHidden();
     const toggle = page.getByRole('button', { name: 'Menu', exact: true });
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -26,9 +26,9 @@ test.describe('MENU_ON_LEFT at 390px', () => {
     const toggle = page.getByRole('button', { name: 'Menu', exact: true });
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await page.getByRole('button', { name: 'Yearly' }).click();
+    await page.getByRole('link', { name: 'Yearly' }).click();
     await expect(page).toHaveURL(/\/shell-left\/reports\/archive\/yearly$/);
-    await expect(page.getByRole('button', { name: 'Yearly' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Yearly' })).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -36,9 +36,9 @@ test.describe('MENU_ON_LEFT at 390px', () => {
     const toggle = page.getByRole('button', { name: 'Menu', exact: true });
     await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: 'Monthly' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Monthly' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('button', { name: 'Monthly' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Monthly' })).toBeHidden();
     await expect(toggle).toBeFocused();
   });
 });
@@ -46,7 +46,7 @@ test.describe('MENU_ON_LEFT at 390px', () => {
 test('MENU_ON_LEFT at 1280px keeps the menu open beside the page, with no toggle', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/shell-left');
-  await expect(page.getByRole('button', { name: 'Yearly' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Yearly' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeHidden();
 });
 
@@ -64,7 +64,7 @@ test.describe('HAMBURGER_MENU at 390px', () => {
   test('the menu starts closed, opens over the page and closes on a navigation', async ({ page }) => {
     const toggle = page.getByRole('button', { name: 'Menu', exact: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    const entry = page.getByRole('navigation').getByRole('button', { name: 'Monthly' });
+    const entry = page.getByRole('navigation').getByRole('link', { name: 'Monthly' });
     await expect(entry).toBeHidden();
     const main = await page.getByRole('main').first().boundingBox();
     expect(main!.width).toBeGreaterThan(350);
@@ -81,9 +81,9 @@ test.describe('HAMBURGER_MENU at 390px', () => {
     const toggle = page.getByRole('button', { name: 'Menu', exact: true });
     await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('navigation').getByRole('button', { name: 'Monthly' })).toBeVisible();
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Monthly' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('navigation').getByRole('button', { name: 'Monthly' })).toBeHidden();
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Monthly' })).toBeHidden();
     await expect(toggle).toBeFocused();
   });
 });

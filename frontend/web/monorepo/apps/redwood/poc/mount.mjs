@@ -27,6 +27,7 @@ import { safeHref } from './core/display.mjs'
 import { HOST_ID } from './core/tree.mjs'
 import { navigationRouteOfEvent, pendingReturnOf } from './collectionMemory.mjs'
 import { stepSideways } from './collectionReturn.mjs'
+import { takeNewTabNavigation, openInNewTab } from './newTab.mjs'
 // trailing '/'s off, in linear time (a /\/+$/ regex backtracks on a long run of slashes)
 const trimSlashesAtEnd = (s) => {
   let end = s.length
@@ -340,6 +341,8 @@ export function navigationLeavingMountOf(navigate, reg) {
 export function leftMountFor(navigate, reg, win = typeof window !== 'undefined' ? window : null) {
   const path = navigationLeavingMountOf(navigate, reg)
   if (!path || !win || !win.location) return false
+  // an action asked for with Ctrl/⌘ or a middle click: that other UI opens in a new tab (newTab.mjs)
+  if (takeNewTabNavigation(navigate && navigate.route) && openInNewTab(path, win)) return true
   win.location.assign(path)
   return true
 }

@@ -8,6 +8,7 @@ import { labelVariantOf } from '../../looks'
 import { type CatalogueProps, type Dict } from '../types'
 import { childrenOf, list, safeHref, str, useOpenRoute, useRun, useText, WireIcon } from './shared'
 import { tx } from '@mr/i18n/texts'
+import { followNavigation, linkHref, type NavigationEvent } from '@mr/shell/newTab'
 export { Breadcrumbs } from './Breadcrumbs'
 
 /**
@@ -123,7 +124,9 @@ export function NotFound({ metadata }: CatalogueProps) {
       <Blankslate.Heading as="h2">{str(metadata['title']) || tx('notFound')}</Blankslate.Heading>
       <Blankslate.Description>{str(metadata['message']) || tx('pageNotFoundMessage')}</Blankslate.Description>
       {back && (
-        <Button leadingVisual={ArrowLeftIcon} onClick={() => open(back)}>{str(metadata['backLabel']) || tx('goBack')}</Button>
+        // the way back is a link to it (open in a new tab like any navigation)
+        <Button as="a" href={linkHref(back) ?? '#'} leadingVisual={ArrowLeftIcon}
+          onClick={(e: React.MouseEvent) => { followNavigation(e as unknown as NavigationEvent, linkHref(back), () => open(back)) }}>{str(metadata['backLabel']) || tx('goBack')}</Button>
       )}
     </Blankslate>
   )

@@ -36,7 +36,7 @@ export const SHELL_CHAINS = [
 
 /** The shell page's functions the menu band binds: the bridge's (navTree.mjs), which the
  *  component's $mateuFunctions adds to the content page module's. */
-export const SHELL_FUNCTIONS = ['subheaderItemsOf', 'subheaderTitleOf', 'subheaderClassOf', 'subheaderItemClass', 'sectionListSelection']
+export const SHELL_FUNCTIONS = ['subheaderItemsOf', 'subheaderTitleOf', 'subheaderClassOf', 'subheaderItemClass', 'sectionListSelection', 'menuHrefOf']
 
 /** Variables of the component's own (not in the VB app's descriptors). */
 export const EMBEDDED_VARIABLES = {

@@ -8,6 +8,7 @@ import { useController } from '@mr/render/ViewHost'
 import { ComponentRenderer } from '../../ComponentRenderer'
 import { type CatalogueProps, type Dict, list, str, useText } from './common'
 import { tx } from '@mr/i18n/texts'
+import { followNavigation, linkHref, type NavigationEvent } from '@mr/shell/newTab'
 export { Directory } from './Directory'
 
 /** What a menu entry does: run its action, or open its route (in the app; an absolute url leaves it). */
@@ -23,6 +24,21 @@ export function useRunOption() {
   }
 }
 
+/** The address an entry that opens a route goes to (an action entry, a disabled one: none). */
+export function optionHref(o: MenuOptionLike): string | undefined {
+  const intent = menuIntent(o)
+  return intent.kind === 'route' ? linkHref(intent.target) : undefined
+}
+
+/**
+ * An entry that opens a route drawn as an anchor: its address and the click that keeps a plain one
+ * in the app (`run`) and leaves Ctrl/⌘, a middle click or "Open link in new tab" to the browser.
+ */
+export function optionLinkProps(o: MenuOptionLike, run: (o: MenuOptionLike) => void): { href: string; onClick: (e: NavigationEvent) => void } {
+  const href = optionHref(o)
+  return { href: href ?? '#', onClick: (e) => { followNavigation(e, href, () => run(o)) } }
+}
+
 function OptionItems({ options, run }: { options: MenuOptionLike[]; run: (o: MenuOptionLike) => void }) {
   return (
     <>
@@ -33,6 +49,8 @@ function OptionItems({ options, run }: { options: MenuOptionLike[]; run: (o: Men
               <ActionList.GroupHeading>{o.label}</ActionList.GroupHeading>
               <OptionItems options={o.submenus} run={run} />
             </ActionList.Group>
+          ) : optionHref(o) ? (
+            <ActionList.LinkItem key={i} {...optionLinkProps(o, run)}>{o.label}</ActionList.LinkItem>
           ) : (
             <ActionList.Item key={i} disabled={!!o.disabled} onSelect={() => run(o)}>{o.label}</ActionList.Item>
           ))}
@@ -53,6 +71,9 @@ export function MenuBar({ metadata: m }: CatalogueProps) {
               <ActionMenu.Button variant="invisible" disabled={!!o.disabled}>{o.label}</ActionMenu.Button>
               <ActionMenu.Overlay><ActionList><OptionItems options={o.submenus} run={run} /></ActionList></ActionMenu.Overlay>
             </ActionMenu>
+          ) : optionHref(o) ? (
+            // an entry that opens a route is a link (open in a new tab)
+            <Button key={i} as="a" variant="invisible" role="menuitem" {...optionLinkProps(o, run)}>{o.label}</Button>
           ) : (
             <Button key={i} variant="invisible" role="menuitem" disabled={!!o.disabled} onClick={() => run(o)}>{o.label}</Button>
           ))}
