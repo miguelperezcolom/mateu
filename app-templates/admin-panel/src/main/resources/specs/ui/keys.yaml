@@ -1,0 +1,36 @@
+# API keys — list and revoke the checked ones. Only the prefix of a key is ever read back.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: API keys
+rowsSelectionEnabled: true
+searchable: true
+toolbar:
+  - {type: Button, label: Revoke, color: error, actionId: revoke-selected}
+filters:
+  - type: FormField
+    id: status
+    label: Status
+    options:
+      - {value: ACTIVE, label: Active}
+      - {value: REVOKED, label: Revoked}
+rowsSource: {ref: keys}
+columns:
+  # the key must be a column: a checked row carries only the displayed columns (README, gaps)
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: name, label: Name, identifier: true}
+  - {type: GridColumn, id: prefix, label: Prefix}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {ACTIVE: success, REVOKED: neutral}, valueLabels: {ACTIVE: Active, REVOKED: Revoked}}
+  - {type: GridColumn, id: expiresOn, label: Expires on, dataType: date}
+  - {type: GridColumn, id: lastUsedAt, label: Last used, dataType: dateTime}
+actions:
+  - id: revoke-selected
+    rowsSelectedRequired: true
+    confirmationRequired: true
+    confirmationTexts:
+      message: Revoke the checked keys? Anything using them stops working at once.
+    restAction:
+      forEachSelectedRow: true
+      source:
+        ref: key-revoke
+      successMessage: Done
+      successRoute: keys

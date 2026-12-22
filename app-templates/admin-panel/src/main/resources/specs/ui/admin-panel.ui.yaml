@@ -1,0 +1,9 @@
+# The admin panel's YAML twin: the same shell and the list-and-act screens as the Java reference,
+# authored as data, mounted at /yaml next to it and reading the SAME backend over binding v1 (/api,
+# see sources.yaml). Only existing YAML keys are used; what YAML cannot express yet is listed in
+# app-templates/admin-panel/README.md («The YAML twin»).
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/mount-schema.json
+type: UI
+basePath: /yaml
+routes:
+  - routes.yaml

@@ -1,0 +1,35 @@
+# Feature flags — switch the checked flags on or off.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Feature flags
+rowsSelectionEnabled: true
+searchable: true
+toolbar:
+  - {type: Button, label: Enable, actionId: enable-selected}
+  - {type: Button, label: Disable, actionId: disable-selected}
+rowsSource: {ref: flags}
+columns:
+  - {type: GridColumn, id: name, label: Name, identifier: true}
+  - {type: GridColumn, id: id, label: Key}
+  - {type: GridColumn, id: enabled, label: Enabled, dataType: bool}
+  - {type: GridColumn, id: rolloutPercent, label: Rollout %}
+  - {type: GridColumn, id: updatedAt, label: Updated, dataType: dateTime}
+actions:
+  - id: enable-selected
+    rowsSelectedRequired: true
+
+    restAction:
+      forEachSelectedRow: true
+      source:
+        ref: flag-enable
+      successMessage: Done
+      successRoute: flags
+  - id: disable-selected
+    rowsSelectedRequired: true
+
+    restAction:
+      forEachSelectedRow: true
+      source:
+        ref: flag-disable
+      successMessage: Done
+      successRoute: flags

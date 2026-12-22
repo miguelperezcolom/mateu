@@ -8,8 +8,26 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **App templates, experimental: the admin panel.** One level above page templates, an app template
+  is a whole runnable application to copy and grow — the shell (menu, notification bell, ⌘K search,
+  user menu), the common modules (users, roles and teams; settings with inherited levels; the audit
+  log; notifications; a home dashboard) and the typical screens of its kind, each an existing page
+  template. The first one, `app-templates/admin-panel` (port 8660), adds API keys, feature flags and
+  the organization's admin area with its danger zone. Each template declares the backend it needs in
+  `app-template.yaml` (format `mateu.io/app-template/v1alpha1`, JSON Schema
+  `app-templates/app-template.schema.json`, a fixed HTTP binding v1) and runs on an in-memory backend
+  with invented data or on any backend that implements the contract (`app.backend.url`).
+  `ContractVerifier` checks a backend against the contract; the template's test runs it against the
+  sample backend and checks the Java records against the contract field for field. A YAML twin of the
+  list-and-act screens is mounted at `/yaml`. Docs: *App templates* under Page templates.
+
 ### Fixed
 
+- **A listing row with a list of enum constants no longer fails the whole listing.** A field such as an
+  API key's `List<Scope> scopes` was mapped as an object, reflecting into `java.lang.Enum`, and the
+  module system refused it (*Something went wrong*); its constants' names are sent now.
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
   list moves inside its tab and the address stays the same, so Back used to leave the page. Opening a
   record now writes one history entry (same address) and Back loads the page again with the tab on its

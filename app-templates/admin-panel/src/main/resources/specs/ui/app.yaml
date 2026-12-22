@@ -1,0 +1,19 @@
+# The shell: the left menu of the Java reference. The home dashboard, the layered settings and the
+# organization's admin area stay in Java for now (README.md, «The YAML twin»).
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/uidl-schema.json
+type: AppShell
+title: Lumen YAML
+variant: MENU_ON_LEFT
+themeToggle: true
+homeRoute: users
+menu:
+  - type: Menu
+    label: Access
+    submenu:
+      - {type: RouteLink, label: Users, route: users}
+      - {type: RouteLink, label: Roles, route: roles}
+      - {type: RouteLink, label: Teams, route: teams}
+  - {type: RouteLink, label: API keys, route: keys}
+  - {type: RouteLink, label: Feature flags, route: flags}
+  - {type: RouteLink, label: Audit log, route: audit}
+  - {type: RouteLink, label: Notifications, route: notifications}

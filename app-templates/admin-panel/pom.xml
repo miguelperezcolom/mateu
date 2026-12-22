@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>io.mateu.apptemplates</groupId>
+    <artifactId>app-template-admin-panel</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <name>app-template-admin-panel</name>
+    <description>Mateu app template #1, the admin panel: users, roles, teams, layered settings, audit
+        log, notifications, API keys, feature flags and the admin area, behind one shell — on an
+        in-memory backend with invented data, or any backend implementing app-template.yaml.</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <!-- Tracks master: install the backend first (cd backend && mvn install -DskipTests). -->
+        <mateu.version>0.0.1-MATEU</mateu.version>
+        <!-- Which renderer serves the UI: mateu-vaadin (default) or mateu-redwood.
+             mvn spring-boot:run -Dmateu.renderer=mateu-redwood -->
+        <mateu.renderer>mateu-vaadin</mateu.renderer>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.mateu.apptemplates</groupId>
+            <artifactId>app-template-common</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>mateu-mvc</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>mateu-annotation-processor-mvc</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <!-- The renderer: one jar serves the frontend. -->
+        <dependency>
+            <groupId>io.mateu</groupId>
+            <artifactId>${mateu.renderer}</artifactId>
+            <version>${mateu.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.validation</groupId>
+            <artifactId>jakarta.validation-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The contract travels with the app: contract/app-template.yaml includes
+                 ../common/modules/*.yaml, so both land on the classpath side by side. -->
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>contract</targetPath>
+                <includes>
+                    <include>app-template.yaml</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}/../common/modules</directory>
+                <targetPath>common/modules</targetPath>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>io.mateu</groupId>
+                            <artifactId>mateu-annotation-processor-mvc</artifactId>
+                            <version>${mateu.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

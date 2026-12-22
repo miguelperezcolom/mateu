@@ -274,6 +274,37 @@ def check_overrides(s: dict, r: dict) -> None:
         r["errors"].append({"line": 0, "message": f"{path}: {e.message}"})
 
 
+APP_TEMPLATE_SCHEMA = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "..",
+    "app-templates", "app-template.schema.json")
+
+
+def is_app_template(code: str) -> bool:
+    return bool(re.search(r"^apiVersion:\s*mateu\.io/app-template/", code, re.M))
+
+
+def check_app_template(s: dict, r: dict) -> None:
+    """An app template's contract (app-template.yaml or a module fragment), validated against
+    app-templates/app-template.schema.json — as published (its own closed objects), not re-closed."""
+    import jsonschema
+    import yaml
+
+    try:
+        code = re.sub(r"\[\s*(\.\.\.|…)\s*\]", "[]", s["code"])
+        code = re.sub(r"(?m)^\s*(-\s*)?(\.\.\.|…)\s*$", "", code)
+        doc = yaml.safe_load(code)
+    except yaml.YAMLError as e:
+        r["status"] = "fail"
+        r["errors"].append({"line": 0, "message": f"not YAML: {e}"})
+        return
+    own = json.load(open(APP_TEMPLATE_SCHEMA))
+    validator = jsonschema.validators.validator_for(own)(own)
+    for e in validator.iter_errors(doc):
+        r["status"] = "fail"
+        path = "/".join(str(x) for x in e.absolute_path) or "(root)"
+        r["errors"].append({"line": 0, "message": f"{path}: {e.message[:300]}"})
+
+
 def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
     import jsonschema
     import yaml
@@ -291,6 +322,10 @@ def check_yaml(snippets: list[dict], schema_path: str) -> list[dict]:
     for s in snippets:
         r = {"id": s["id"], "status": "pass", "errors": [], "assumed": []}
         results.append(r)
+        if is_app_template(s["code"]):
+            # an app template's backend contract is not a specs/ui file: it has its own schema
+            check_app_template(s, r)
+            continue
         if not wants_schema(s["code"]):
             r["status"] = "skipped"
             continue

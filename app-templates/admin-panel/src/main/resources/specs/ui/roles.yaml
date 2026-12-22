@@ -1,0 +1,10 @@
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Roles
+searchable: true
+rowsSource: {ref: roles}
+columns:
+  - {type: GridColumn, id: name, label: Name, identifier: true}
+  - {type: GridColumn, id: description, label: Description}
+  - {type: GridColumn, id: builtIn, label: Built in, dataType: bool}
+  - {type: GridColumn, id: members, label: Members}

@@ -51,7 +51,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
-          PATTERN: '^(backend|starters|demo)/|^frontend/app/vscode-extension/(src/newProject\.ts|scripts/new-project\.mjs)$|^\.github/workflows/examples\.yml$'
+          PATTERN: '^(backend|starters|demo|app-templates)/|^frontend/app/vscode-extension/(src/newProject\.ts|scripts/new-project\.mjs)$|^\.github/workflows/examples\.yml$'
         run: scripts/ci-changes.sh
 
   java-starters-and-demos:
@@ -149,6 +149,12 @@ jobs:
       # checked against this commit.
       - name: Compile every demo against the reactor
         run: mvn -B compile -Dmateu.version=0.0.1-MATEU --file demo/pom.xml
+
+      # App templates (design/app-templates.md): build and TEST each one — its test serves the
+      # in-memory backend over binding v1 and runs the ContractVerifier any real backend must pass
+      # (reads and writes), and checks the Java records against app-template.yaml field for field.
+      - name: Build and test the app templates against the reactor
+        run: mvn -B verify -Dmateu.version=0.0.1-MATEU --file app-templates/pom.xml
 
       # Spring Boot compatibility (what start.spring.io asks of a third-party entry): an app shaped
       # like an Initializr project — spring-boot-starter-parent, io.mateu:mateu-spring-boot-starter
