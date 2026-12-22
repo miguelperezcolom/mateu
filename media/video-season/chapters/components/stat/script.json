@@ -1,0 +1,253 @@
+{
+  "chapter": "C59",
+  "family": "components",
+  "slug": "stat",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/kpis",
+  "title": {
+    "en": "Stat"
+  },
+  "youtube": {
+    "title": "Mateu components · Stat (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Stat in Mateu is a figure with its change and a small curve of its recent history: label, value, unit, delta, trend and spark, and an action to open the detail.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nStat: https://mateu.io/ux-patterns/stat/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme. Pressing the stat only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Stat: in YAML"
+    },
+    {
+      "at": "row",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "A stat that acts"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Stat.",
+          "A figure, how much it changed, and how it got there."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/kpis/kpis.yaml",
+        "from": 17,
+        "to": 19
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                17,
+                17
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                17,
+                19
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                17,
+                18
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 388
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 508
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three stats, in the Explorer's YAML.",
+          "A label, a value and its unit.",
+          "Delta is the change, and trend its direction: up, down or flat.",
+          "And spark, the last values, to draw a small curve."
+        ]
+      }
+    },
+    {
+      "id": "row",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "row.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, up is green, down is red, and flat is grey.",
+          "And the curve is drawn from the numbers you gave."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/kpis/FrontDeskKpis.java",
+        "from": 48,
+        "to": 56
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                55,
+                55
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 505
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 625
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, a stat can also open its detail.",
+          "Action I D is the name of the method to run."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The whole card can be pressed.",
+          "And the server answers with the revenue by segment."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same stats are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Stat: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Stat: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

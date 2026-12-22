@@ -1,0 +1,243 @@
+{
+  "chapter": "C57",
+  "family": "components",
+  "slug": "file-list",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/activity",
+  "title": {
+    "en": "File list"
+  },
+  "youtube": {
+    "title": "Mateu components · File list (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "FileList in Mateu shows the files attached to something: name, size and type, with an address to download each one or an action to run.\n\nFilmed on the Mateu Explorer (entry \"Timeline, comments & files\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nFile list: https://mateu.io/ux-patterns/file-list/\nTry it: the Mateu Explorer, Components → Display → Timeline, comments & files (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/activity, light colour scheme. Pressing the invoice only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "File list: in YAML"
+    },
+    {
+      "at": "files",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "A file that acts"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "File list.",
+          "The papers of a booking, one row each."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/activity/activity.yaml",
+        "from": 21,
+        "to": 25
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                23,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                25,
+                25
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 388
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 508
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three files, in the Explorer's YAML.",
+          "Each has a name, a size as you want it written, and a type.",
+          "And the last one also has its address, the URL."
+        ]
+      }
+    },
+    {
+      "id": "files",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "files.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, one row per file, with its size on the right.",
+          "The one with an address can be downloaded, and shows an arrow."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/activity/FluentActivity.java",
+        "from": 54,
+        "to": 56
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                55,
+                55
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 296
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 416
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, a file can run a method instead.",
+          "Useful when the document doesn't exist until somebody asks for it."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press the invoice,",
+          "and the server starts to make it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same files are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "File list: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "File list: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

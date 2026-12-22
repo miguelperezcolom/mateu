@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Payment picker**",
+  "open.sub": "how they pay · how much · one button",
+  "code.pill": "`PaymentPicker.builder()`",
+  "methods.pill": "`methods` · `contextValue`",
+  "methodcode.pill": "`_method`",
+  "charge.pill": "`pay()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Payment picker · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/payment-picker",
+  "close.explorer": "Explorer · AddOnPicker & PaymentPicker",
+  "thumb.title": "**Payment picker**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

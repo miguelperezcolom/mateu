@@ -1,0 +1,238 @@
+{
+  "chapter": "C34",
+  "family": "components",
+  "slug": "anchor",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/text",
+  "title": {
+    "en": "Anchor"
+  },
+  "youtube": {
+    "title": "Mateu components · Anchor (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Anchor in Mateu is a link: a text, a URL and, if you want it, a target to open it in another tab. In YAML or with a Java builder.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAnchor: https://mateu.io/java-ui-definition/components/anchor/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/text, light colour scheme. No link is followed.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Anchor: in YAML"
+    },
+    {
+      "at": "links",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Anchor.",
+          "A link: some text, and where it goes."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/text/text.yaml",
+        "from": 35,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                35,
+                35
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                36
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 205
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 325
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two links, in the Explorer's YAML.",
+          "The first has a text and a URL, and opens in the same tab.",
+          "The second adds a target, blank, to open in a new one."
+        ]
+      }
+    },
+    {
+      "id": "links",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "links.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, they look like any link of the page.",
+          "The difference is only where they open."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/text/FluentText.java",
+        "from": 26,
+        "to": 26
+      },
+      "spec": {
+        "fontSize": 24,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                26,
+                26
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 150
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 270
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And in Java, one line.",
+          "The builder takes the same three things: text, URL and target."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same link, now from the Java example."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same links are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Anchor: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Anchor: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

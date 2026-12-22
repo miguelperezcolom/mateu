@@ -1,0 +1,212 @@
+{
+  "chapter": "C81",
+  "family": "components",
+  "slug": "bpmn",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/bpmn",
+  "title": {
+    "en": "BPMN"
+  },
+  "youtube": {
+    "title": "Mateu components · BPMN (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Bpmn in Mateu draws a BPMN 2.0 process from its XML, the file any modeller saves. It's for reading: the diagram can't be edited here.\n\nFilmed on the Mateu Explorer (entry \"Bpmn\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Bpmn (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/bpmn, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "BPMN: in YAML"
+    },
+    {
+      "at": "diagram",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "BPMN.",
+          "A process diagram, from the file you already have."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/bpmn/loan-process.yaml",
+        "from": 4,
+        "to": 7
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                5
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                6,
+                7
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Here it is, in the Explorer's YAML.",
+          "Its size, like any other component.",
+          "And the X M L of the process. It's standard BPMN two, the kind any modeller saves."
+        ]
+      }
+    },
+    {
+      "id": "xmlcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/bpmn/loan-process.yaml",
+        "from": 13,
+        "to": 20
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                15,
+                17
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        },
+        "pills": [
+          {
+            "key": "xmlcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 620
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This one is about lending a painting.",
+          "Someone asks, a curator reviews it, and it's approved or not."
+        ]
+      }
+    },
+    {
+      "id": "diagram",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "diagram.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, that text is a diagram.",
+          "If it's approved, the painting is shipped.",
+          "And if not, the request ends there."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same diagrams are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "BPMN: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "BPMN: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

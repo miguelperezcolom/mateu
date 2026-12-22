@@ -1,0 +1,18 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Workflow**",
+  "open.sub": "let your users draw the process",
+  "code.pill": "`type: Workflow` · `value`",
+  "steps.pill": "`steps` · `preconditionStepId`",
+  "step.pill": "`parallel` · `timeout` · `retries`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Workflow · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/component-catalogue",
+  "close.explorer": "Explorer · FormEditor & Workflow (visual editors)",
+  "thumb.title": "**Workflow**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

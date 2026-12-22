@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Status list**",
+  "open.sub": "things, and the state each one is in",
+  "code.pill": "`type: StatusList` · `items`",
+  "list.pill": "`status` · `statusColor`",
+  "compactcode.pill": "`compact: true` · `columns: 2`",
+  "rooms.pill": "`compact` · `columns`",
+  "javacode.pill": "`actionLabel` · `actionId`",
+  "action.pill": "`assign()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Status list · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/status-list",
+  "close.explorer": "Explorer · Status lists, ledger & process monitor",
+  "thumb.title": "**Status list**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

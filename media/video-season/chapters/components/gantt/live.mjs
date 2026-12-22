@@ -1,0 +1,38 @@
+// C77 Gantt — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Charts & visualisation → Gantt: the plan of its YAML panel,
+// then the Java one, pressing a bar (it only returns a message).
+import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+
+const ROUTE = '/components/visualisation/gantt';
+const t = (page, text) => page.getByText(text, { exact: true }).first();
+
+export async function run(c) {
+  await c.shot('plan', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
+    await scrollNow(page, page.locator('mateu-gantt').nth(0), 300);
+    await s.cameraNow('full');
+    await s.moveTo({ x: 1450, y: 700 }, 0.01);
+    await s.untilCue(0, 0.4);
+    await s.camera(page.locator('mateu-gantt').nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
+    await s.moveTo(page.locator('mateu-gantt').nth(0).locator('.bar').nth(0), 0.9);
+    await s.hold(0.3);
+    await s.moveTo(page.locator('mateu-gantt').nth(0).locator('.bar').nth(1), 0.8);
+    await s.untilCue(1, -0.4);
+    await s.moveTo(page.locator('mateu-gantt').nth(0).locator('.bar').nth(2), 0.9);
+    await s.hold(1.8);
+    await s.park(0.6);
+  }, VIEW);
+  await setOrigin(c, 'plan', c.base + ROUTE);
+
+  await c.shot('action', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
+    await scrollNow(page, page.locator('mateu-gantt').nth(1), 470);
+    await s.cameraNow('full');
+    await s.moveTo({ x: 1300, y: 820 }, 0.01);
+    await s.untilCue(0, 0.4);
+    await s.moveTo(page.locator('mateu-gantt').nth(1).getByText('Design the rooms', { exact: true }).first(), 0.9);
+    await s.untilCue(1, 0.2);
+    await s.click(page.locator('mateu-gantt').nth(1).locator('.bar').nth(2));
+    await page.getByText(/30% done/).first().waitFor({ timeout: 5000 });
+    await s.hold(2.8);
+    await s.park(0.6);
+  }, VIEW);
+  await setOrigin(c, 'action', c.base + ROUTE);
+}

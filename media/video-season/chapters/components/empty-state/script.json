@@ -1,0 +1,246 @@
+{
+  "chapter": "C43",
+  "family": "components",
+  "slug": "empty-state",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/notices",
+  "title": {
+    "en": "Empty state"
+  },
+  "youtube": {
+    "title": "Mateu components · Empty state (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "EmptyState in Mateu is what you show when there is nothing to show: an icon, a title, a description and, if you want, a button with the next step.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nEmpty states and skeletons: https://mateu.io/ux-patterns/empty-states-and-skeletons/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/notices, light colour scheme. New walk-in booking only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Empty state: in YAML"
+    },
+    {
+      "at": "empty",
+      "en": "On the page"
+    },
+    {
+      "at": "actioncode",
+      "en": "The next step"
+    },
+    {
+      "at": "action",
+      "en": "Pressing it"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Empty state.",
+          "What to show when there is nothing to show."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/notices/notices.yaml",
+        "from": 27,
+        "to": 27
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                27,
+                27
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                27,
+                27
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 204
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 324
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "One line, in the Explorer's YAML.",
+          "An icon, a title: no arrivals yet,",
+          "and a description that says why."
+        ]
+      }
+    },
+    {
+      "id": "empty",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "empty.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, a calm message in the middle of the space.",
+          "It says that nothing is wrong: the bookings will come."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "actioncode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/notices/ActionableNotices.java",
+        "from": 40,
+        "to": 46
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                44,
+                45
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "actioncode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "It can also offer the next step.",
+          "In Java: a label, and the method to run."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "No arrivals yet, and a way to add one.",
+          "New walk-in booking runs the method on the server, which answers with a message."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same empty states are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Empty state: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Empty state: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

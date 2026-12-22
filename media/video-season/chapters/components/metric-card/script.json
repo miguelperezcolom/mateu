@@ -1,0 +1,253 @@
+{
+  "chapter": "C61",
+  "family": "components",
+  "slug": "metric-card",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/kpis",
+  "title": {
+    "en": "Metric card"
+  },
+  "youtube": {
+    "title": "Mateu components · Metric card (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "MetricCard in Mateu is the figure of a dashboard: title, value and unit, a trend with its words, the moment it speaks of, a description, and an action to open the detail.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDashboard: https://mateu.io/ux-patterns/dashboard/\nStat, with a small curve: https://mateu.io/ux-patterns/stat/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme. Pressing the card only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Metric card: in YAML"
+    },
+    {
+      "at": "cards",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "A card that acts"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Metric card.",
+          "The figure of a dashboard, with its moment and its trend."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/kpis/kpis.yaml",
+        "from": 28,
+        "to": 31
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                28,
+                31
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                28,
+                28
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                31,
+                31
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 434
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 554
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Four metric cards, in the Explorer's YAML.",
+          "A title and a value, with a unit if it needs one.",
+          "Trend is the arrow, trend label the words beside it, and timeframe the moment.",
+          "And the last one adds a description."
+        ]
+      }
+    },
+    {
+      "id": "cards",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "cards.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, forty two arrivals today, six more than yesterday.",
+          "And two complaints this week, with the reason."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/kpis/FrontDeskKpis.java",
+        "from": 33,
+        "to": 40
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                39,
+                39
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 620
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the card can lead to its detail.",
+          "Action I D is the name of the method to run."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press the card,",
+          "and the server says how many have already checked in."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same cards are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Metric card: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Metric card: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Component reference**",
+  "open.sub": "your own components · called by their name",
+  "code.pill": "`new ComponentEntry(name, …)`",
+  "usecode.pill": "`type: ComponentRef` · `ref`",
+  "prices.pill": "`ref: ExplorerTicketPrices`",
+  "javacode.pill": "`new ComponentRef(\"…\")`",
+  "java.pill": "`new ComponentRef(\"…\")`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Component reference · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/component-catalogue",
+  "close.explorer": "Explorer · Partial & ComponentRef (reuse by name)",
+  "thumb.title": "**Component reference**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

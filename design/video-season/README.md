@@ -134,9 +134,7 @@ C015 `form` (presses *Send confirmation*, which only returns a message) · C020 
 C022 `horizontal-layout` · C023 `vertical-layout` · C024 `master-detail-layout` · C025 `responsive-grid` ·
 C026 `scroller` · C027 `split-layout` · C028 `tab-layout` · C029 `separator` · C030 `foldout-layout`
 
-Next: C032 `text`.
-
-Found while filming (open, none of them shows in the videos):
+Found while filming (fixed in PR #1581; none of them shows in the videos):
 
 6. **Component descriptions lose their HTML and quote an internal plan.** The Explorer and the catalogue say
    "A horizontal divider line () separating…" and "renders as a simple of text items": the `{@code <hr>}` and `<ul>` of
@@ -144,10 +142,113 @@ Found while filming (open, none of them shows in the videos):
    "(coherence-plan .9)" and "(coherence-plan .7)". Generated into `uidl-catalog.json`, `uidl-schema.json` and
    `specs-schema.json`.
 7. **The docs describe `Container` and `FullWidth` as something else.** `components/container.md` says a centred,
-   width-constrained block, and `components/full-width.md` the entire browser width. On the page a Container is a plain
-   wrapper, and FullWidth fills its container, which is what the catalogue says.
+   width-constrained block, and `components/full-width.md` the entire browser width. On the page FullWidth fills its
+   container, which is what the catalogue says. Measured for the fix, a Container on Vaadin *is* centred and at most
+   1200 px wide, but as wide as its content inside a vertical or horizontal layout; the other renderers draw the box
+   alone. The docs now say that.
 8. **Vaadin: a table in Markdown has no style.** On `/components/display/text` its header is centred over
-   left-aligned cells, with no lines and almost no gap between the columns. To decide before C033 `markdown`.
+   left-aligned cells, with no lines and almost no gap between the columns. C033 `markdown` waits for a release with the fix.
+
+## Batch 4 — Vaadin Lumo, Mateu 3.2.0 (2026-12-21)
+
+Fifteen components of the Display group. **Not uploaded.** C033 `markdown` waits for the table style (PR #1581) to be
+released; C046 `entity-header` is on hold.
+
+C032 `text` · C034 `anchor` · C035 `image` · C036 `icon` · C037 `avatar` · C038 `badge` · C039 `bulleted-list` ·
+C040 `notice` · C041 `callout-card` · C043 `empty-state` · C044 `skeleton` · C045 `not-found` · C047 `hero-section` ·
+C048 `details` · C049 `tooltip`
+
+`notice`, `callout-card`, `empty-state` and `hero-section` press a button that only returns a message. A code scene can
+now wrap its long lines (`"wrap": true` in the scene's `spec`), as an editor's soft wrap: one-line YAML of 150 columns
+was too small to read.
+
+Next: C050 `popover` (after deciding 9), then C051 `faq`.
+
+Found while filming (open, not in these videos):
+
+9. **Vaadin: the panel of a popover has no inner padding.** On `/components/display/card`, press *Opening hours*: the
+   bullets and the text touch the panel's edges.
+10. **Two components have no page of their own in the docs.** `BulletedList` is only in the component list, and
+    `HeroSection` only appears inside other pages, so their videos link to the component list and to the hero search.
+
+## Batch 5 — Vaadin Lumo, Mateu 3.2.0 (2026-12-21)
+
+Fifteen components: the rest of Display, and the figures, offers and steps of *Status, KPIs & cards*. **Not uploaded.**
+
+C051 `faq` · C052 `feature-grid` · C053 `testimonials` · C055 `timeline` · C056 `comment-thread` · C057 `file-list` ·
+C058 `kpi` · C059 `stat` · C060 `meter` · C061 `metric-card` · C062 `scoreboard` · C063 `comparison-card` ·
+C064 `offer-card` · C065 `pricing-table` · C067 `progress-steps`
+
+On the landing page the cookie notice would cover a corner of the picture, so those shots open the page with its cookie
+already set (`cookies` in the shot's options), as for a visitor who closed it before. The buttons and cards that are
+pressed only return a message.
+
+Waiting for a fix: C050 `popover` (9), C054 `cookie-consent` (11), C066 `progress-bar` (12). Next: C068 `task-progress`.
+
+Found while filming (open, not in these videos):
+
+11. **Vaadin: `CookieConsent` ignores `cookieName`.** It always writes `mateu-cookieconsent`, so every notice shares one
+    cookie. And a notice that declares no texts is an empty bar with an empty button.
+12. **Vaadin: a `ProgressBar` inside a `VerticalLayout` built in Java is as wide as its text,** not as its place
+    (`/components/status-and-kpis/progress`, the Java panel: about 125 px).
+13. **Vaadin: `FileList` draws the same icon for every file whose `type` is a MIME type** (`application/pdf`), as in the
+    Explorer's own example; only the short names (`pdf`, `image`…) have their icon.
+14. **Vaadin: `OfferCard` cuts its subtitle after one line** ("Separate lounge, bay views on two…"), with no way to read
+    the rest.
+15. **`Stat` paints a fall in red even when it is good news** (*Cancellations*, −5, in the Explorer). The next release gives
+    `MetricCard` a `lowerIsBetter`; `Stat` has none.
+
+## Batch 6 — scripts only, to be filmed on Mateu 3.3.0 (2026-12-21)
+
+All 62 videos are filmed again, in one go, once 3.3.0 is on Maven Central. Until then these scripts are written and
+dry-run (every locator resolves, every press does what the narration says) against the Explorer with the fixes of
+3.3.0, **with no final render**. Not uploaded.
+
+Fixed in 3.3.0 and now scripted: C050 `popover`, C054 `cookie-consent`, C066 `progress-bar`.
+
+C033 `markdown` · C068 `task-progress` · C069 `checklist` · C070 `status-list` · C071 `ledger` · C072 `process-monitor` ·
+C073 `chart` · C074 `trend-chart` · C075 `funnel` · C076 `heatmap` · C077 `gantt` · C078 `calendar` · C079 `map` ·
+C080 `org-chart` · C081 `bpmn` · C082 `kanban` · C083 `planning-board` · C084 `matrix-grid` · C085 `button` ·
+C086 `button-group` · C087 `menu-bar` · C088 `context-menu` · C089 `action-panel` · C090 `directory` · C092 `dialog` ·
+C093 `confirm-dialog` · C094 `drawer` · C098 `tree-grid` · C100 `task-queue` · C101 `resource-grid` · C102 `drop-zone` ·
+C103 `record-merge` · C104 `add-on-picker` · C105 `payment-picker` · C106 `chat` · C107 `form-editor` · C108 `workflow` ·
+C109 `partial` · C110 `component-ref` · C112 `element` · C113 `embedded-view` · C114 `micro-frontend` ·
+C115 `content-slot` · C116 `future-component` · C118 `state`
+
+Scripted after the fixes of findings 20–25 (branch `fix/video-findings-2`, for 3.3.1; dry run on the 3.2.0 Explorer
+with that branch's backend and statics swapped in): C095 `notification`, C099 `virtual-list`, and again C092 `dialog`
+(the modeless one is dragged), C102 `drop-zone` (two checked rows dragged together) and C113 `embedded-view` (*Arrive*
+pressed). They are filmed with 3.3.0 only if the fixes are in it; otherwise with the next release.
+
+Not scripted yet: C111 `custom-component` (nothing to
+show without a renderer registered in the front end; the Explorer registers none). Still on hold: C031, C046, C091,
+C097, C117, and C119 `live-component` (3.3). C079 `map` needs the internet for its tiles. The chat's agent is a small
+endpoint of the Explorer that knows three paintings; the videos say so. Buttons, actions and picks only return a
+message or keep the change in the view's state.
+
+Found while scripting. Not regressions: 17 and 20–25 behave the same on the released 3.2.0; 16, 18 and 19 were not compared.
+16–18 and 20–25 are fixed on the local branch `fix/video-findings-2` (for 3.3.1); 19 is fixed by the second
+integration of 2026-12-21 (`fd0597758c`).
+
+16. **`ProcessMonitor` says "1 warnings",** and its words *warnings* / *errors* are fixed English
+    (`libs/mateu/.../mateu-process-monitor.ts`, lines 76–77).
+17. **Vaadin: a Java `Chart` with only a height, inside a `VerticalLayout`, is 300 px wide** (charts page, Java panel).
+18. **`Gantt`: a task with progress 0 does not show its colour,** and a month that only shows a sliver reads "S".
+19. **SLDS: the timeline's line crosses the events' titles; UI5: a clickable timeline event shows its title twice.**
+20. **Selecting a row in the DropZone page's listing freezes the tab** (`/components/listings-and-data/drop-zone`): the
+    selection re-renders `mateu-table`, whose `updated()` clears the grid's cache, which fires the selection again — an
+    endless loop (`apps/vaadin/src/grid/mateu-table.ts`, `updated` and `@selected-items-changed`). Dragging one row
+    works; dragging several checked rows can't be filmed.
+21. **Vaadin: in a `VirtualList` row, a `HorizontalLayout` stacks its texts and stretches its badge to the full width**
+    (`/components/listings-and-data/virtual-list`).
+22. **`Notification` returned from an action replaces the panel that holds the button** (the response is a fragment
+    `Replace` on the button's container with `ClientSide` `Notification`): the toast shows, the buttons are gone.
+23. **`Dialog`'s `draggable`, `resizable`, `top` and `left` do nothing on the web** (`libs/mateu/.../mateu-dialog.ts`
+    never reads them), though the Explorer's text and the dialog itself say "drag me by the header".
+24. **Opening a dialog while a modeless one is open replaces it, and then the new dialog's `Close` does nothing**
+    (`/components/overlays/dialog`: *Open a modeless…*, then *Open a dialog*, then *Close*).
+25. **An `EmbeddedView` of a reflected form shows the host page's breadcrumb inside the island after one of its actions**
+    (*Arrive* on `/components/composition/embedded-view`).
 
 ## Existing videos (33 published Mateu videos)
 

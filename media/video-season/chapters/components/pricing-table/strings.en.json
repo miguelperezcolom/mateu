@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Pricing table**",
+  "open.sub": "the plans side by side · one recommended",
+  "code.pill": "`type: PricingTable` · `plans`",
+  "plans.pill": "`featured: true`",
+  "javacode.pill": "`actionId(\"choosePlan\")`",
+  "action.pill": "`choosePlan()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Pricing table · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/pricing-table",
+  "close.explorer": "Explorer · Status, KPIs & cards → Offers & pricing",
+  "thumb.title": "**Pricing table**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

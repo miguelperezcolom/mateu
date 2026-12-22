@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Bulleted list**",
+  "open.sub": "a list of short texts",
+  "code.pill": "`type: BulletedList`",
+  "list.pill": "`BulletedList` · three items",
+  "javacode.pill": "`BulletedList.builder()`",
+  "java.pill": "`BulletedList.builder()` · in Java",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Bulleted list · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/supported-components",
+  "close.explorer": "Explorer · Text, Markdown, links & lists",
+  "thumb.title": "**Bulleted list**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

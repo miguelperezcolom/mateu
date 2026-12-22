@@ -1,0 +1,251 @@
+{
+  "chapter": "C113",
+  "family": "components",
+  "slug": "embedded-view",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/embedded-view",
+  "title": {
+    "en": "Embedded view"
+  },
+  "youtube": {
+    "title": "Mateu components · Embedded view (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "EmbeddedView in Mateu puts a whole view inside another page. It keeps its own state and runs its own actions, and the rest of the page doesn't change.\n\nFilmed on the Mateu Explorer (entry \"EmbeddedView & FutureComponent (islands)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Composition & plumbing → EmbeddedView & FutureComponent (islands) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/embedded-view, light colour scheme. The counts are state of each view: nothing is kept after the visit.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Embedded view: in Java"
+    },
+    {
+      "at": "counter",
+      "en": "On the page"
+    },
+    {
+      "at": "shop",
+      "en": "Each one with its own state"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Embedded view.",
+          "A page inside another one, with a life of its own."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/embeddedview/TwoGalleries.java",
+        "from": 32,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                34,
+                34
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                36
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 355
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 475
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A page, in Java, with two others inside.",
+          "One is a counter of visitors.",
+          "And the other one, a gift shop."
+        ]
+      }
+    },
+    {
+      "id": "viewcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/embeddedview/Visitors.java",
+        "from": 11,
+        "to": 20
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                14,
+                14
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                17,
+                20
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 598
+        },
+        "pills": [
+          {
+            "key": "viewcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 718
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This is the counter. It's a normal view, and it could be a page of its own.",
+          "It has a field.",
+          "And a button that changes it."
+        ]
+      }
+    },
+    {
+      "id": "counter",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "counter.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, it's just a part of the page.",
+          "Press its button, and only the counter changes."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "shop",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "shop.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Sell a postcard here.",
+          "The other shop on the page hasn't sold any more. Each one keeps its own count."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same views are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Embedded view: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Embedded view: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

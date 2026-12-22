@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**State**",
+  "open.sub": "what the page remembers · and who can read it",
+  "code.pill": "`${state.x}` · `${data.x}`",
+  "statecode.pill": "`new State(this)` · `new Data(…)`",
+  "mine.pill": "`State` · `Data`",
+  "appcode.pill": "`AppState` · `AppData`",
+  "app.pill": "`AppState` · `AppData`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "State · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/concepts/state-and-triggers",
+  "close.explorer": "Explorer · State, Data, AppState & AppData",
+  "thumb.title": "**State**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

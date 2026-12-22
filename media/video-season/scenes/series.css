@@ -37,6 +37,8 @@ h1, h2 { font-family: var(--mono); font-weight: 700; line-height: 1.04; letter-s
 .code { position: absolute; left: 0; right: 0; top: 0; font-family: var(--mono); font-size: 25px; line-height: 38px; white-space: pre; padding: 20px 0; }
 .code .l { display: block; height: 38px; padding-left: 26px; position: relative; color: #cfe0e2; }
 .code .l .n { display: inline-block; width: 52px; text-align: right; margin-right: 28px; color: #2f5360; }
+.code .l.wrap { height: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 46px; padding-left: calc(106px + var(--hang)); padding-right: 30px; text-indent: calc(-80px - var(--hang)); }
+.code .l.wrap .n { text-indent: 0; }
 .code .l.dim { opacity: .38; }
 .code .l.em { opacity: 1; background: linear-gradient(90deg, rgba(246,178,60,.16), rgba(246,178,60,.04) 70%, transparent); }
 .code .l.em::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--amber); }

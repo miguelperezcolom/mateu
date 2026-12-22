@@ -1,0 +1,249 @@
+{
+  "chapter": "C87",
+  "family": "components",
+  "slug": "menu-bar",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/menus",
+  "title": {
+    "en": "Menu bar"
+  },
+  "youtube": {
+    "title": "Mateu components · Menu bar (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "MenuBar in Mateu puts a row of menus inside a page: menus with their submenus, links to other pages and separators.\n\nFilmed on the Mateu Explorer (entry \"MenuBar, ContextMenu & Directory\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMenuBar: https://mateu.io/java-ui-definition/records/menu-bar/\nTry it: the Mateu Explorer, Components → Actions & navigation → MenuBar, ContextMenu & Directory (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/menus, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Menu bar: in YAML"
+    },
+    {
+      "at": "bar",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Menu bar.",
+          "A row of menus, inside a page."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/menus/menus.yaml",
+        "from": 5,
+        "to": 13
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                7,
+                9
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                10,
+                11
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                12,
+                12
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 549
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 669
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A menu bar, in the Explorer's YAML.",
+          "Each option can be a menu, with its own submenu.",
+          "Inside, links to other pages of the app.",
+          "And a separator, to keep them apart."
+        ]
+      }
+    },
+    {
+      "id": "bar",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "bar.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the first menu, with its line in the middle.",
+          "And the second one. The last option has no menu: it's only a link."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/menus/CollectionMenus.java",
+        "from": 24,
+        "to": 34
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                26,
+                32
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 628
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 748
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, one option after another.",
+          "A menu takes its list of links."
+        ]
+      }
+    },
+    {
+      "id": "go",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "go.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Choose the calendar, and you're there. No code for that."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same menus are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Menu bar: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Menu bar: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

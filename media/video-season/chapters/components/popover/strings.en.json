@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Popover**",
+  "open.sub": "a small panel, next to what it explains",
+  "code.pill": "`type: Popover` · `wrapped` · `content`",
+  "click.pill": "`wrapped` → `content`",
+  "hovercode.pill": "`trigger: hover`",
+  "hover.pill": "`trigger: hover`",
+  "javacode.pill": "`Popover.builder()`",
+  "java.pill": "`Popover.builder()`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Popover · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/popover",
+  "close.explorer": "Explorer · Card, Details, Tooltip & Popover",
+  "thumb.title": "**Popover**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

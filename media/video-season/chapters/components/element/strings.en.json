@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Element**",
+  "open.sub": "plain HTML · when no component fits",
+  "code.pill": "`type: Element` · `name`",
+  "raw.pill": "`name` · `attributes` · `html: true`",
+  "javacode.pill": "`on(…)` · `import`",
+  "act.pill": "`elementClicked()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Element · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/element",
+  "close.explorer": "Explorer · Element & CustomComponent (escape hatches)",
+  "thumb.title": "**Element**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

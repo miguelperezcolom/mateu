@@ -1,0 +1,240 @@
+{
+  "chapter": "C53",
+  "family": "components",
+  "slug": "testimonials",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/landing-blocks",
+  "title": {
+    "en": "Testimonials"
+  },
+  "youtube": {
+    "title": "Mateu components · Testimonials (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Testimonials in Mateu shows what customers say: the quote, who said it, in which role, an avatar if you have one and a rating from zero to five.\n\nFilmed on the Mateu Explorer (entry \"FAQ, features, testimonials & cookies\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nTestimonials: https://mateu.io/ux-patterns/testimonials/\nTry it: the Mateu Explorer, Components → Display → FAQ, features, testimonials & cookies (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/landing-blocks, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Testimonials: in YAML"
+    },
+    {
+      "at": "quotes",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Testimonials.",
+          "What your customers say, with their name and their stars."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/landing-blocks/landing.yaml",
+        "from": 12,
+        "to": 15
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                14,
+                14
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                14,
+                15
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 388
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 508
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two quotes, in the Explorer's YAML.",
+          "Each has its words, who said them, and in which role.",
+          "And a rating, from zero to five."
+        ]
+      }
+    },
+    {
+      "id": "quotes",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "quotes.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the quote goes in italics, with its author below.",
+          "Four stars out of five leave the last one empty."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/landing/FluentLanding.java",
+        "from": 33,
+        "to": 35
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                34,
+                34
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 296
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 416
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the same values in order.",
+          "Where this one says null, you can give an avatar: an emoji, or the address of a photo."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A single quote takes the whole width."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same quotes are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Testimonials: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Testimonials: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

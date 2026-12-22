@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Icon**",
+  "open.sub": "by name, from the built-in set",
+  "code.pill": "`type: Icon`",
+  "row.pill": "`Icon` · five names",
+  "javacode.pill": "`IconKey.Key`",
+  "java.pill": "`new Icon(IconKey.Key)`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Icon · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/icon",
+  "close.explorer": "Explorer · Images, icons, avatars & badges",
+  "thumb.title": "**Icon**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

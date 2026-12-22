@@ -1,0 +1,166 @@
+{
+  "chapter": "C99",
+  "family": "components",
+  "slug": "virtual-list",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/virtual-list",
+  "title": {
+    "en": "Virtual list"
+  },
+  "youtube": {
+    "title": "Mateu components · Virtual list (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "VirtualList in Mateu shows thousands of rows, each one any component, and only draws the ones in sight. Its rows come in a page.\n\nFilmed on the Mateu Explorer (entry \"VirtualList\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nVirtualList: https://mateu.io/java-ui-definition/components/virtual-list/\nTry it: the Mateu Explorer, Components → Listings & data → VirtualList (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/virtual-list, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Virtual list: in Java"
+    },
+    {
+      "at": "rows",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Virtual list.",
+          "Thousands of rows, and only the ones in sight are drawn."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/virtuallist/AccessionLog.java",
+        "from": 24,
+        "to": 39
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                25,
+                34
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                39
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 889
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 1009
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, two thousand rows.",
+          "Each one is a layout, with two texts and a badge.",
+          "And the list gets them all, in a page, with a height."
+        ]
+      }
+    },
+    {
+      "id": "rows",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "rows.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, two thousand rows, each one a layout.",
+          "Scroll, and only the rows in sight are drawn."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same lists are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Virtual list: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Virtual list: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

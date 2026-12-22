@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Text**",
+  "open.sub": "headings · paragraphs · five sizes · bold and italic",
+  "code.pill": "`container` · what the text is",
+  "headings.pill": "`h2` · `h4` · `p`",
+  "sizecode.pill": "`size` · `variants`",
+  "sizes.pill": "`size: xl … xs` · `variants: [b, i]`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Text · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/text",
+  "close.explorer": "Explorer · Text, Markdown, links & lists",
+  "thumb.title": "**Text**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,18 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Tree grid**",
+  "open.sub": "a table · whose rows open",
+  "code.pill": "`Grid.builder().tree(true)`",
+  "datacode.pill": "`children`",
+  "tree.pill": "`children` → rows that open",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Tree grid · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/tree-grid",
+  "close.explorer": "Explorer · Grid, GridColumn & GridGroupColumn",
+  "thumb.title": "**Tree grid**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

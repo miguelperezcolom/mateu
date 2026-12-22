@@ -1,0 +1,168 @@
+{
+  "chapter": "C33",
+  "family": "components",
+  "slug": "markdown",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/text",
+  "title": {
+    "en": "Markdown"
+  },
+  "youtube": {
+    "title": "Mateu components · Markdown (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Markdown in Mateu shows a text with its format: headings, bold, lists, links, tables and code. Useful for the long texts of a page, or for the ones that come from your data.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMarkdown: https://mateu.io/java-ui-definition/components/markdown/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/text, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Markdown: in YAML"
+    },
+    {
+      "at": "rules",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Markdown.",
+          "A text with its format, written the way you already know."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/text/text.yaml",
+        "from": 25,
+        "to": 34
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                27,
+                29
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                31,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 598
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 718
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The house rules, in the Explorer's YAML.",
+          "A heading, some words in bold, and a link.",
+          "And a table, with its bars and dashes."
+        ]
+      }
+    },
+    {
+      "id": "rules",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "rules.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, that is what your users read.",
+          "The link is a link.",
+          "And the table looks like one."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same texts are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Markdown: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Markdown: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

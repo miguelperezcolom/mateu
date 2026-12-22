@@ -1,0 +1,310 @@
+{
+  "chapter": "C50",
+  "family": "components",
+  "slug": "popover",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/card",
+  "title": {
+    "en": "Popover"
+  },
+  "youtube": {
+    "title": "Mateu components · Popover (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Popover in Mateu opens a small panel next to what it wraps, on a click or when the mouse is over it. Its content is any component, not only text.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPopover: https://mateu.io/java-ui-definition/components/popover/\nTooltip: https://mateu.io/java-ui-definition/components/tooltip/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/card, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Popover: in YAML"
+    },
+    {
+      "at": "click",
+      "en": "On a click"
+    },
+    {
+      "at": "hovercode",
+      "en": "On hover"
+    },
+    {
+      "at": "javacode",
+      "en": "In Java"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Popover.",
+          "A small panel, next to the thing it explains."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/card/cards.yaml",
+        "from": 41,
+        "to": 45
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                42,
+                42
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                43,
+                45
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 346
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 466
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A popover, in the Explorer's YAML.",
+          "Wrapped is what you see on the page: here, a button.",
+          "Content is what it opens, and it can be any component. Here, a list."
+        ]
+      }
+    },
+    {
+      "id": "click",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "click.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, there is only the button.",
+          "Press it, and the hours open right under it. Press outside, and they close."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "hovercode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/card/cards.yaml",
+        "from": 46,
+        "to": 49
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                47,
+                47
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "hovercode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This one has no button to press.",
+          "Trigger hover opens it when the mouse is over it."
+        ]
+      }
+    },
+    {
+      "id": "hover",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "hover.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Point at the badge, and the panel appears."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/card/FluentCard.java",
+        "from": 53,
+        "to": 56
+      },
+      "spec": {
+        "fontSize": 28,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                54,
+                55
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 293
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 413
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And in Java, the same two pieces.",
+          "What is wrapped, and its content."
+        ]
+      }
+    },
+    {
+      "id": "java",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "java.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The hours of the day, one click away."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same popovers are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Popover: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Popover: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Skeleton**",
+  "open.sub": "a placeholder while the content loads · four shapes",
+  "code.pill": "`type: Skeleton` · `variant`",
+  "first.pill": "`variant: text` · `variant: card`",
+  "second.pill": "`variant: grid` · `variant: form`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Skeleton · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/empty-states-and-skeletons",
+  "close.explorer": "Explorer · Notices, callouts & empty states",
+  "thumb.title": "**Skeleton**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,249 @@
+{
+  "chapter": "C94",
+  "family": "components",
+  "slug": "drawer",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/overlays/drawer",
+  "title": {
+    "en": "Drawer"
+  },
+  "youtube": {
+    "title": "Mateu components · Drawer (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Drawer in Mateu is something your method returns: a panel that comes in from the right, the left or the bottom, with a title, any content and its buttons, in the size you choose.\n\nFilmed on the Mateu Explorer (entry \"Drawer\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDrawer: https://mateu.io/ux-patterns/drawer/\nTry it: the Mateu Explorer, Components → Overlays → Drawer (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/drawer, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Drawer: in Java"
+    },
+    {
+      "at": "details",
+      "en": "On the page"
+    },
+    {
+      "at": "morecode",
+      "en": "From another side"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Drawer.",
+          "The detail, from the side, without leaving the page."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/drawer/DrawerExamples.java",
+        "from": 44,
+        "to": 50
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                46,
+                47
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                48,
+                49
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A button runs this method, and the method returns a drawer.",
+          "It has a title, and a line under it.",
+          "And a size. This one can also be made bigger."
+        ]
+      }
+    },
+    {
+      "id": "details",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "details.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, it comes in from the right.",
+          "Not enough room? Press the button on top."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "morecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/drawer/DrawerExamples.java",
+        "from": 74,
+        "to": 79
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                77,
+                77
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                78,
+                78
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 403
+        },
+        "pills": [
+          {
+            "key": "morecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 523
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "It doesn't have to be on the right.",
+          "It can come from the left, or from the bottom.",
+          "And this one folds, when it's in the way."
+        ]
+      }
+    },
+    {
+      "id": "bottom",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "bottom.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The activity of the day, under the page."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same drawers are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Drawer: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Drawer: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

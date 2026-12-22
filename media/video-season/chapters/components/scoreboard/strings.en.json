@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Scoreboard**",
+  "open.sub": "the figures of the day · in one band",
+  "code.pill": "`type: Scoreboard` · `metrics`",
+  "band.pill": "`metrics` → four cards",
+  "javacode.pill": "`Scoreboard.builder()`",
+  "java.pill": "`.metrics(List.of(…))`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Scoreboard · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/dashboard",
+  "close.explorer": "Explorer · Status, KPIs & cards → KPIs, stats & meters",
+  "thumb.title": "**Scoreboard**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,339 @@
+{
+  "chapter": "C40",
+  "family": "components",
+  "slug": "notice",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/notices",
+  "title": {
+    "en": "Notice"
+  },
+  "youtube": {
+    "title": "Mateu components · Notice (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Notice in Mateu is a strip of text inside the page: four themes, an icon of its own or none, a status on the right, components inside and, if you want, one action.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nNotice: https://mateu.io/ux-patterns/notice/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/notices, light colour scheme. Review only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Notice: Four themes"
+    },
+    {
+      "at": "themes",
+      "en": "On the page"
+    },
+    {
+      "at": "extracode",
+      "en": "Icons and content"
+    },
+    {
+      "at": "actioncode",
+      "en": "An action"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Notice.",
+          "A strip that tells the user something, right where it matters."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/notices/notices.yaml",
+        "from": 9,
+        "to": 12
+      },
+      "spec": {
+        "fontSize": 26,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                9,
+                12
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                11,
+                11
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                12,
+                12
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 280
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 400
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Four notices, in the Explorer's YAML.",
+          "Theme says how serious it is: info, success, warning and danger.",
+          "Status adds a short text on the right,",
+          "and slim makes the strip thinner."
+        ]
+      }
+    },
+    {
+      "id": "themes",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "themes.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, each theme has its colour and its icon.",
+          "The status, since ten past nine, is on the right.",
+          "And the slim one takes less room."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "extracode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/notices/notices.yaml",
+        "from": 13,
+        "to": 24
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                13,
+                14
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                18,
+                24
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 695
+        },
+        "pills": [
+          {
+            "key": "extracode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 815
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three more.",
+          "One brings its own icon, and another has none.",
+          "And the last one holds components: three badges."
+        ]
+      }
+    },
+    {
+      "id": "extras",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "extras.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Its own icon, or no icon at all.",
+          "And a notice with three badges inside."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "actioncode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/notices/ActionableNotices.java",
+        "from": 26,
+        "to": 31
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                29,
+                30
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 403
+        },
+        "pills": [
+          {
+            "key": "actioncode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 523
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A notice can also carry an action.",
+          "In Java: a label, and the name of the method to run."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two complaints pending, and a button.",
+          "Review runs that method on the server, which answers with a message."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same notices are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Notice: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Notice: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

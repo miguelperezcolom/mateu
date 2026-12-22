@@ -1,0 +1,241 @@
+{
+  "chapter": "C68",
+  "family": "components",
+  "slug": "task-progress",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/progress",
+  "title": {
+    "en": "Task progress"
+  },
+  "youtube": {
+    "title": "Mateu components · Task progress (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "TaskProgress in Mateu counts a task that repeats: one pill for each, yellow while something is left and green when all are done, with a button for the next one if you want it.\n\nFilmed on the Mateu Explorer (entry \"Progress & checklists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nTask progress: https://mateu.io/ux-patterns/task-progress/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Progress & checklists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/progress, light colour scheme. Register next only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Task progress: in YAML"
+    },
+    {
+      "at": "both",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "The next one"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Task progress.",
+          "The same task, several times, and how many are left."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/progress/progress.yaml",
+        "from": 28,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                28,
+                28
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                29,
+                29
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 209
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 329
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two of them, in the Explorer's YAML.",
+          "One guest of three is registered.",
+          "And both key cards are ready."
+        ]
+      }
+    },
+    {
+      "id": "both",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "both.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, there's a pill for each one, and the box is yellow while something is left.",
+          "When all of them are done, it turns green."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/progress/RoomReadiness.java",
+        "from": 44,
+        "to": 44
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                44,
+                44
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 204
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 324
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, it can also take you to the next one, with the words of the button and the name of a method."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "One guest is done, and two are left.",
+          "Press register next, and the server goes on with the second guest."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same counters are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Task progress: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Task progress: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

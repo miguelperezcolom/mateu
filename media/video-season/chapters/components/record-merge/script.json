@@ -1,0 +1,265 @@
+{
+  "chapter": "C103",
+  "family": "components",
+  "slug": "record-merge",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/record-merge",
+  "title": {
+    "en": "Record merge"
+  },
+  "youtube": {
+    "title": "Mateu components · Record merge (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "RecordMerge in Mateu puts two records side by side: what's different stands out, you choose a value for each field or write another, and you see the result before you merge.\n\nFilmed on the Mateu Explorer (entry \"RecordMerge (compare & merge)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nRecord merge: https://mateu.io/ux-patterns/record-merge/\nTry it: the Mateu Explorer, Components → Listings & data → RecordMerge (compare & merge) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/record-merge, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Record merge: in Java"
+    },
+    {
+      "at": "compare",
+      "en": "On the page"
+    },
+    {
+      "at": "choose",
+      "en": "Choose"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Record merge.",
+          "Two records, and you keep what's right."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/recordmerge/MergeArtists.java",
+        "from": 25,
+        "to": 35
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                27,
+                28
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                31,
+                35
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 664
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 784
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same artist, twice. In Java.",
+          "First, the two records, with where each one comes from.",
+          "Then the fields, with the value in each record."
+        ]
+      }
+    },
+    {
+      "id": "morecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/recordmerge/MergeArtists.java",
+        "from": 33,
+        "to": 39
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                33,
+                33
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                35,
+                35
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                36,
+                37
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 480
+        },
+        "pills": [
+          {
+            "key": "morecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 600
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "You can propose which value is better.",
+          "Or let people write another one.",
+          "And say which method does the merge."
+        ]
+      }
+    },
+    {
+      "id": "compare",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "compare.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, one column for each record.",
+          "The rows that are different stand out.",
+          "And below, the record you'd get."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "choose",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "choose.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Choose the other value, and the result changes.",
+          "And with only the differences, the rows that are equal go away."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same comparisons are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Record merge: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Record merge: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

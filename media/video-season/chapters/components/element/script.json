@@ -1,0 +1,255 @@
+{
+  "chapter": "C112",
+  "family": "components",
+  "slug": "element",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/element",
+  "title": {
+    "en": "Element"
+  },
+  "youtube": {
+    "title": "Mateu components · Element (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Element in Mateu is plain HTML for when no component fits: a tag, its attributes and its content. It can run your methods, and load a web component from anyone.\n\nFilmed on the Mateu Explorer (entry \"Element & CustomComponent (escape hatches)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nElement: https://mateu.io/java-ui-definition/components/element/\nTry it: the Mateu Explorer, Components → Composition & plumbing → Element & CustomComponent (escape hatches) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/element, light colour scheme. The button only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Element: in YAML"
+    },
+    {
+      "at": "raw",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "Events and web components"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Element.",
+          "Plain H T M L, for when no component fits."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/element/elements.yaml",
+        "from": 4,
+        "to": 13
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                7
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                11,
+                13
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 664
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 784
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two elements, in the Explorer's YAML.",
+          "A tag, with its attributes and its text.",
+          "And with H T M L, what's inside can have its own tags."
+        ]
+      }
+    },
+    {
+      "id": "raw",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "raw.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, a coloured box.",
+          "A quote.",
+          "And an element of the browser that opens by itself."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/element/ElementExamples.java",
+        "from": 25,
+        "to": 35
+      },
+      "spec": {
+        "fontSize": 26,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                28,
+                28
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                31,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 575
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 695
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, they can do more.",
+          "On says which method runs when it's pressed.",
+          "And import loads a web component, from anyone."
+        ]
+      }
+    },
+    {
+      "id": "act",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "act.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press this button, and the server knows where.",
+          "And this clock is a web component. Mateu didn't draw it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same elements are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Element: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Element: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

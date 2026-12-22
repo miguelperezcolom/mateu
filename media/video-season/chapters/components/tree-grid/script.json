@@ -1,0 +1,223 @@
+{
+  "chapter": "C98",
+  "family": "components",
+  "slug": "tree-grid",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/grid",
+  "title": {
+    "en": "Tree grid"
+  },
+  "youtube": {
+    "title": "Mateu components · Tree grid (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "A tree grid in Mateu is a Grid with tree set to true: each row carries its children, and it opens to show them, with the same columns at every level.\n\nFilmed on the Mateu Explorer (entry \"Grid, GridColumn & GridGroupColumn\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nTree grid: https://mateu.io/java-ui-definition/components/tree-grid/\nGrid: https://mateu.io/java-ui-definition/components/grid/\nTry it: the Mateu Explorer, Components → Listings & data → Grid, GridColumn & GridGroupColumn (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/grid, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Tree grid: in Java"
+    },
+    {
+      "at": "tree",
+      "en": "On the page"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Tree grid.",
+          "A table whose rows open."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/grid/ArtworkGrid.java",
+        "from": 57,
+        "to": 64
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                58,
+                58
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                61,
+                62
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 620
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A grid, in Java, like any other.",
+          "Tree is the only thing that makes it different.",
+          "And its columns: the department, and how many works it has."
+        ]
+      }
+    },
+    {
+      "id": "datacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/grid/ArtworkGrid.java",
+        "from": 31,
+        "to": 41
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                32,
+                33
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                34,
+                37
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 646
+        },
+        "pills": [
+          {
+            "key": "datacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 766
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The rest is in the data.",
+          "Each row has its values.",
+          "And children, with the rows that go under it."
+        ]
+      }
+    },
+    {
+      "id": "tree",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "tree.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, only the first level is there.",
+          "Open the paintings, and you see its two styles.",
+          "Every level uses the same columns."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same trees are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Tree grid: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Tree grid: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
