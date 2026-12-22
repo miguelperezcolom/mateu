@@ -37,3 +37,5 @@ runs:
         echo "npm_config_cache=$HOME/.npm-$RUNNER_NAME" >> "$GITHUB_ENV"
         echo "PIP_CACHE_DIR=$HOME/.cache/pip-$RUNNER_NAME" >> "$GITHUB_ENV"
         echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # and its own Docker client config: docker/login-action logs out in its post step
+        echo "DOCKER_CONFIG=$HOME/.docker-$RUNNER_NAME" >> "$GITHUB_ENV"

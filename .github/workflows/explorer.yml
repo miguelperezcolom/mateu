@@ -81,7 +81,7 @@ jobs:
           (cd python-remote && python -m venv .venv && .venv/bin/pip install -q -r requirements.txt)
 
       - name: Install Playwright (chromium)
-        run: cd e2e && npm ci --no-audit --no-fund && npx playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
+        run: cd e2e && npm ci --ignore-scripts --no-audit --no-fund && npx playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
 
       - name: Boot the Explorer and the remotes
         working-directory: demo/demo-explorer/remotes
