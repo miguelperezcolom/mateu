@@ -17,8 +17,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   test or recording script now finds a component on every renderer. When a component's root is
   another component's root, the innermost one carries it. Redwood: a component it folds into another
   (MetricCards into a Spectra scoreboard band) is found as the one it is drawn as; the page-level
-  ones (App, Page, Crud, Form, Dialog, Drawer) are not stamped yet, nor the embedded `<mateu-ui>`
-  component. Held by a conformance test per renderer family and by the conformance matrix (each
+  ones (App, Page, Crud, Form, Dialog, Drawer), pages drawn by its form or list templates (buttons
+  and form layouts among fields, virtual lists), folded containers (BoardLayout, Container, FullWidth)
+  and micro-frontend islands are not stamped yet, nor the embedded `<mateu-ui>` component. Held by a conformance test per renderer family and by the conformance matrix (each
   gallery page's component must be found by its type on every renderer).
 
 ### Fixed
