@@ -1,0 +1,86 @@
+# The test report of master behind the README's badges. Once a day and by hand: run_tests.yml runs the same
+# suites on every pull request, and a run per merge would only repeat them.
+name: Test report
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-report
+
+env:
+  MAVEN_ARGS: >-
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=5000
+    -Daether.connector.http.retryHandler.intervalMax=60000
+    -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Dmaven.wagon.http.retryHandler.count=8
+
+jobs:
+  java:
+    name: Java module tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: zulu
+
+      - name: Restore the shared Maven repository
+        uses: ./.github/actions/restore-maven-repo
+
+      # The same command as the backend-tests job of run_tests.yml.
+      - name: Java module tests
+        run: >-
+          mvn -B install -Dgpg.skip=true -Dmaven.javadoc.skip=true -Darchetype.test.skip=true
+          --file backend/pom.xml
+
+      - name: Test report
+        if: github.ref == 'refs/heads/master'
+        run: python3 scripts/test-report.py test-report --at "$GITHUB_SHA"
+
+      - name: Keep the test report
+        if: github.ref == 'refs/heads/master'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report
+          path: test-report/
+          retention-days: 7
+
+  # The report of the last green build, in the branch `test-report`: GitHub shows its README.md, and the
+  # badges of the main README are its images. One commit, replaced each time.
+  test-report:
+    name: Publish the test report
+    needs: java
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-report
+          path: test-report
+      - name: Replace the branch
+        working-directory: test-report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b test-report
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Test report of $GITHUB_SHA"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:test-report
