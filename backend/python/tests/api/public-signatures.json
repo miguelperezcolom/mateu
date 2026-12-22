@@ -977,7 +977,9 @@
       false
      ]
     ],
+    "past_days": [],
     "previous_calendar_month": [],
+    "rolling_days": [],
     "show_create": [],
     "style": [],
     "switch_calendar_view": [
@@ -985,6 +987,11 @@
       "requested",
       "POSITIONAL_OR_KEYWORD",
       false
+     ],
+     [
+      "requested_date",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ],
     "views": []
@@ -9412,6 +9419,21 @@
      "day_action_id",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "rolling_days",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "past_days",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "view_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -9483,7 +9505,10 @@
     "day",
     "list",
     "month",
-    "week"
+    "past",
+    "rolling",
+    "week",
+    "year"
    ]
   },
   "CalloutCard": {

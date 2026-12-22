@@ -47,9 +47,10 @@ public class ArchetypeNavigationTests
         Assert.Equal("2026-11-21", page.Month);
         page.SwitchView(null); // a click without a view keeps the current one
         Assert.Equal("month", page.View);
-        page.SwitchView("decade"); // a view the page does not offer falls back to the first one
+        page.SwitchView("decade"); // a view the page does not offer leaves the current one (3.4)
+        Assert.Equal("month", page.View);
         page.NextMonth();
-        Assert.Equal("2026-11-28", page.Month);
+        Assert.Equal("2026-12-21", page.Month);
     }
 
     [Fact]

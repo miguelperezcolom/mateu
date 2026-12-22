@@ -17,6 +17,12 @@ import lombok.Builder;
  * {@code days} put a label and a tone in each date's cell (the availability of a Property
  * Calendar), and {@code dayActionId} makes the cells themselves clickable: the action receives the
  * date as {@code _date}. Design-system neutral, dark-mode aware.
+ *
+ * <p>{@code rollingDays} and {@code pastDays} size the {@link CalendarView#rolling} and {@link
+ * CalendarView#past} windows (default 30 days each). {@code viewActionId}, when set, makes the
+ * calendar ask the server for a view change instead of switching in place: a drill-down (a day or a
+ * month of the year view, a day's "+N more") dispatches that action with {@code _view} and {@code
+ * _date} — what {@code CalendarPage} does, so its toolbar stays the one place that knows the view.
  */
 @Builder
 public record Calendar(
@@ -27,12 +33,29 @@ public record Calendar(
     @Experimental("calendar views (since 3.0)") List<CalendarView> views,
     @Experimental("calendar views (since 3.0)") List<CalendarDay> days,
     @Experimental("calendar views (since 3.0)") String dayActionId,
+    @Experimental("calendar year and rolling views (since 3.4)") Integer rollingDays,
+    @Experimental("calendar year and rolling views (since 3.4)") Integer pastDays,
+    @Experimental("calendar year and rolling views (since 3.4)") String viewActionId,
     String style,
     String cssClasses)
     implements Component {
 
   public Calendar(
       String id, LocalDate month, List<CalendarEvent> events, String style, String cssClasses) {
-    this(id, month, events, null, null, null, null, style, cssClasses);
+    this(id, month, events, null, null, null, null, null, null, null, style, cssClasses);
+  }
+
+  /** The 3.0 shape, before the year and rolling views (kept source compatible). */
+  public Calendar(
+      String id,
+      LocalDate month,
+      List<CalendarEvent> events,
+      CalendarView view,
+      List<CalendarView> views,
+      List<CalendarDay> days,
+      String dayActionId,
+      String style,
+      String cssClasses) {
+    this(id, month, events, view, views, days, dayActionId, null, null, null, style, cssClasses);
   }
 }

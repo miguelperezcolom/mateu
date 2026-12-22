@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-    addDays, agendaOf, calendarTitleOf, calendarViewLabelOf, dayOf, eventCountOf, eventsOn, longDateOf, monthWeeks, periodOf,
-    timeRangeOf, toneClassOf, weekdayNamesOf, weekdayOf, weekHeadOf,
+    addDays, agendaOf, calendarTitleOf, calendarViewLabelOf, dayOf, drillTargetOf, eventCountOf, eventsOn, longDateOf, monthWeeks,
+    moreCountOf, overflowOf, periodOf, timeRangeOf, toneClassOf, weekdayNamesOf, weekdayOf, weekHeadOf, yearMonths,
 } from './calendarModel'
 
 const events = [
@@ -48,6 +48,40 @@ describe('calendar model', () => {
         expect(timeRangeOf(events[1])).toBe('20:00')
         expect(toneClassOf('danger')).toBe('tone-danger')
         expect(toneClassOf('pink')).toBe('')
+    })
+})
+
+describe('the year and the rolling windows (3.4)', () => {
+    it('periods: the year, the next N days from the anchor, the past N days up to it (30 by default)', () => {
+        expect(periodOf('year', '2027-03-10')).toEqual({ from: '2027-01-01', to: '2027-12-31' })
+        expect(periodOf('rolling', '2027-03-10')).toEqual({ from: '2027-03-10', to: '2027-04-08' })
+        expect(periodOf('rolling', '2027-03-10', { rollingDays: 7 })).toEqual({ from: '2027-03-10', to: '2027-03-16' })
+        expect(periodOf('past', '2027-03-10', { pastDays: 14 })).toEqual({ from: '2027-02-25', to: '2027-03-10' })
+        expect(periodOf('past', '2027-03-10', { pastDays: 0 })).toEqual({ from: '2027-02-09', to: '2027-03-10' })
+    })
+
+    it('the year has twelve months; a cell shows three entries and counts the rest', () => {
+        expect(yearMonths('2027-03-10')).toHaveLength(12)
+        expect(yearMonths('2027-03-10')[11]).toBe('2027-12-01')
+        expect(overflowOf([1, 2, 3])).toEqual({ shown: [1, 2, 3], hidden: [] })
+        expect(overflowOf([1, 2, 3, 4, 5])).toEqual({ shown: [1, 2, 3], hidden: [4, 5] })
+        expect(moreCountOf(2, 'en')).toBe('+2 more')
+        expect(moreCountOf(2, 'es')).toBe('+2 más')
+    })
+
+    it('a drill-down lands on a declared view, the month instead of a missing day, else nowhere', () => {
+        expect(drillTargetOf('day', ['year', 'month', 'day'])).toBe('day')
+        expect(drillTargetOf('day', ['year', 'month'])).toBe('month')
+        expect(drillTargetOf('month', ['year', 'rolling'])).toBeNull()
+        expect(drillTargetOf('day', undefined)).toBeNull()
+    })
+
+    it('titles and switcher labels', () => {
+        expect(calendarTitleOf('year', '2027-03-10', 'en-US')).toBe('2027')
+        expect(calendarTitleOf('past', '2027-03-10', 'en-US', { pastDays: 14 })).toBe('Feb 25 – Mar 10, 2027')
+        expect(calendarViewLabelOf('year', 'en')).toBe('Year')
+        expect(calendarViewLabelOf('rolling', 'en')).toBe('Next 30 days')
+        expect(calendarViewLabelOf('past', 'de', { pastDays: 14 })).toBe('Letzte 14 Tage')
     })
 })
 

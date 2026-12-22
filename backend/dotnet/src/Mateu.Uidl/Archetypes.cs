@@ -789,8 +789,13 @@ public interface ICalendarPage
     /// Experimental (since 3.0).</summary>
     void GoToDate(string? date) { }
 
-    /// <summary>Switches to the requested view (month|week|day|list); ignored when null.</summary>
+    /// <summary>Switches to the requested view (month|week|day|list|year|rolling|past); ignored when null.</summary>
     void SwitchView(string? view);
+
+    /// <summary>Switches to the requested view and moves to <paramref name="date"/> (an ISO date,
+    /// optional): what a calendar's drill-down dispatches (<c>_view</c> + <c>_date</c>). Default:
+    /// the view only, for implementations written before it existed. Experimental (since 3.4).</summary>
+    void SwitchView(string? view, string? date) => SwitchView(view);
 
     /// <summary>Runs the "+ Create" action; null means "nothing to do" (re-render).</summary>
     object? CreateCalendarEvent();
@@ -806,7 +811,10 @@ public interface ICalendarPage
 /// <see cref="ShowCreate"/> and <see cref="CreateAction"/> enable the create flow,
 /// <see cref="Views"/> enables the week/day/list views (the chevrons then step by the view's
 /// period), <see cref="Days"/> puts a label and a tone in each date's cell and
-/// <see cref="DaysClickable"/> + <see cref="ActionOnDay"/> make the cells themselves act.</summary>
+/// <see cref="DaysClickable"/> + <see cref="ActionOnDay"/> make the cells themselves act. Since 3.4
+/// <see cref="Views"/> may also list Year (the chevrons step by a year; a click on a day or a month
+/// drills into it) and the rolling windows Rolling and Past, sized by <see cref="RollingDays"/> and
+/// <see cref="PastDays"/> (the chevrons step by the window).</summary>
 public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
 {
     /// <summary>The displayed anchor date (ISO-8601; bound from componentState).</summary>
@@ -849,6 +857,16 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
     /// <summary>What clicking a date's cell does — e.g. open that day's availability.</summary>
     protected virtual object? ActionOnDay(DateOnly date) => null;
 
+    /// <summary>How many days the Rolling view shows, starting at the anchor date. Default: 30.
+    /// Experimental (since 3.4).</summary>
+    protected virtual int RollingDays() => 30;
+
+    /// <summary>How many days the Past view shows, ending at the anchor date. Default: 30.
+    /// Experimental (since 3.4).</summary>
+    protected virtual int PastDays() => 30;
+
+    private static int WindowOf(int days) => Math.Max(1, days);
+
     private DateOnly CurrentMonth() =>
         Month is not null && DateOnly.TryParse(Month, out var parsed) ? parsed : InitialMonth();
 
@@ -869,7 +887,7 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
     }
 
     /// <summary>The first and last date of the period the view shows around the anchor.</summary>
-    private static (DateOnly From, DateOnly To) Period(CalendarView view, DateOnly anchor)
+    private (DateOnly From, DateOnly To) Period(CalendarView view, DateOnly anchor)
     {
         switch (view)
         {
@@ -878,6 +896,12 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
             case CalendarView.Week:
                 var monday = anchor.AddDays(-(((int)anchor.DayOfWeek + 6) % 7));
                 return (monday, monday.AddDays(6));
+            case CalendarView.Year:
+                return (new DateOnly(anchor.Year, 1, 1), new DateOnly(anchor.Year, 12, 31));
+            case CalendarView.Rolling:
+                return (anchor, anchor.AddDays(WindowOf(RollingDays()) - 1));
+            case CalendarView.Past:
+                return (anchor.AddDays(-(WindowOf(PastDays()) - 1)), anchor);
             default:
                 var first = new DateOnly(anchor.Year, anchor.Month, 1);
                 return (first, first.AddMonths(1).AddDays(-1));
@@ -903,6 +927,9 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
     {
         CalendarView.Week => anchor.AddDays(7 * direction),
         CalendarView.Day => anchor.AddDays(direction),
+        CalendarView.Year => anchor.AddYears(direction),
+        CalendarView.Rolling => anchor.AddDays(direction * WindowOf(RollingDays())),
+        CalendarView.Past => anchor.AddDays(direction * WindowOf(PastDays())),
         _ => anchor.AddMonths(direction),
     };
 
@@ -933,9 +960,23 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
             Month = Iso(parsed);
     }
 
-    public void SwitchView(string? view)
+    public void SwitchView(string? view) => SwitchView(view, null);
+
+    /// <summary>Switches to <paramref name="view"/> when it is one of <see cref="Views"/> — a
+    /// requested <c>day</c> the page lacks shows the month instead (a drill-down from the year view),
+    /// any other unknown view is ignored — and moves to <paramref name="date"/> (an ISO date) when it
+    /// parses. Experimental (since 3.4).</summary>
+    public void SwitchView(string? view, string? date)
     {
-        if (view is not null) View = view;
+        if (view is not null)
+        {
+            var allowed = AllowedViews().Select(ViewName).ToList();
+            var name = view;
+            if (!allowed.Contains(name) && name == "day") name = "month";
+            if (allowed.Contains(name)) View = name;
+        }
+        if (date is not null && DateOnly.TryParse(date, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            Month = Iso(parsed);
     }
 
     public object? CreateCalendarEvent() => CreateAction();
@@ -979,6 +1020,9 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
                     Month = anchor, Events = events, View = view,
                     Days = Days(from, to),
                     DayActionId = DaysClickable ? "openCalendarDay" : null,
+                    RollingDays = WindowOf(RollingDays()),
+                    PastDays = WindowOf(PastDays()),
+                    ViewActionId = views.Count > 1 ? "switchCalendarView" : null,
                 },
             ],
         };
@@ -986,11 +1030,14 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
 
     private static string ViewName(CalendarView view) => view.ToString().ToLowerInvariant();
 
-    private static string ViewLabel(CalendarView view) => view switch
+    private string ViewLabel(CalendarView view) => view switch
     {
         CalendarView.Week => "Week",
         CalendarView.Day => "Day",
         CalendarView.List => "List",
+        CalendarView.Year => "Year",
+        CalendarView.Rolling => $"Next {WindowOf(RollingDays())} days",
+        CalendarView.Past => $"Past {WindowOf(PastDays())} days",
         _ => "Month",
     };
 

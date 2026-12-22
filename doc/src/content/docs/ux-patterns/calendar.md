@@ -1,6 +1,6 @@
 ---
 title: Calendar
-description: Show events by month, week, day or as an agenda — a schedule, a team calendar, a hotel's property calendar with availability per date.
+description: Show events by month, week, day, year, the next or past N days, or as an agenda — a schedule, a team calendar, a restrictions calendar with several entries per date.
 ---
 
 **Status:** ✅ Implemented
@@ -57,6 +57,67 @@ Calendar.builder()
         .build();
 ```
 
+### The year and rolling windows (3.4)
+
+Three more views, for calendars that are read **across a long period** — a restrictions or
+availability calendar for rooms, a staff rota, a maintenance plan:
+
+- **`CalendarView.year`** — the anchor's year as twelve mini-months. A date with events is marked
+  (bold, with a dot) and a date with a `days` tone is tinted; its tooltip and accessible name say
+  the date, its label and how many entries it has. Clicking a **day** drills into the day view,
+  clicking a **month's name** drills into that month (see *Drill-downs* below). The year's dates do
+  not run `dayActionId` — they are too small to be a target of their own.
+- **`CalendarView.rolling`** — the **`rollingDays`** days *starting* at the anchor date ("the next
+  30 days").
+- **`CalendarView.past`** — the **`pastDays`** days *ending* at the anchor date ("the past 14
+  days").
+
+Both windows default to 30 days. They render as a compact strip of day cells, seven per row from
+the window's first date (not aligned to Monday — the window starts where you say). A cell lists up
+to **three entries** with their times, then a **"+N more"** whose tooltip names the rest and which
+drills into the day. The cell keeps everything a month cell has: its `days` label and tone, today's
+mark, and `dayActionId`.
+
+```java
+// a restrictions calendar for rooms: several entries per date
+Calendar.builder()
+        .month(LocalDate.of(2027, 3, 10))                   // the anchor
+        .view(CalendarView.rolling)
+        .views(List.of(CalendarView.year, CalendarView.rolling, CalendarView.past, CalendarView.month,
+                CalendarView.day))
+        .rollingDays(30)
+        .pastDays(14)
+        .days(List.of(new CalendarDay(LocalDate.of(2027, 3, 12), "Sold out", "danger")))
+        .events(List.of(
+                CalendarEvent.builder().title("Min stay 2").date(LocalDate.of(2027, 3, 12)).build(),
+                CalendarEvent.builder().title("Closed to arrival").date(LocalDate.of(2027, 3, 12)).build(),
+                CalendarEvent.builder().title("Rate 120").date(LocalDate.of(2027, 3, 12)).build(),
+                CalendarEvent.builder().title("Group block").date(LocalDate.of(2027, 3, 12))
+                        .endDate(LocalDate.of(2027, 3, 14)).build()))
+        .build();
+```
+
+The switcher names the windows with their length — *Year*, *Next 30 days*, *Past 14 days* — in
+the UI's language.
+
+**Drill-downs.** A drill-down (a year's day or month, a cell's "+N more") switches the calendar in
+place to the target view and moves it to that date — when the target is among `views`; a missing
+day view falls back to the month view, and with neither the element is not clickable (a view the
+switcher does not offer would trap the user in it). Set **`viewActionId`** to have the server decide
+instead: the calendar then dispatches that action with the parameters `_view` (`day` or `month`) and
+`_date` (an ISO date) — what `CalendarPage` does, below.
+
+The bare `Calendar` has no previous/next arrows of its own (as before): moving through time is the
+job of the page that owns the data — `CalendarPage`'s toolbar, or your own buttons that re-render
+the calendar with another anchor.
+
+**Other backends.** .NET: `CalendarView.Year` / `Rolling` / `Past`, the `Calendar` properties
+`RollingDays`, `PastDays`, `ViewActionId`, and `CalendarPage.RollingDays()` / `PastDays()`; Python:
+`CalendarView.year` / `rolling` / `past`, `rolling_days`, `past_days`, `view_action_id`, and
+`CalendarPage.rolling_days()` / `past_days()`; TypeScript: `CalendarView.year` / `rolling` / `past`,
+`rollingDays`, `pastDays`, `viewActionId`, and `CalendarPage.rollingDays()` / `pastDays()`. The wire
+is the same everywhere (conformance case `calendar-views`).
+
 ## Calendar page (the RDS template)
 
 The `CalendarPage` archetype turns the component into the full Redwood **Calendar** page template: a calendar toolbar — previous/next chevrons, a *Today* button, the view switcher and an optional primary *+ Create* button — over the calendar. Navigation re-runs `events(month)` for every month the displayed period touches (so events can be fetched per month), and clicking an event runs `actionOn(event)`. Override `views()` to offer the week, day and list views (the chevrons then step by the view's period), `days(from, to)` to put a label and a tone in each date, and `daysClickable()` + `actionOnDay(date)` to make the dates act — the shape of OPERA's Property Calendar (demo: `demo-vb-pms` `/home/calendar`).
@@ -85,6 +146,37 @@ public class HousekeepingCalendar extends CalendarPage {
 
 ![Calendar page](/images/docs/calendar/calendar-demo.png)
 
+- **Year and rolling windows (3.4):** list `CalendarView.year`, `rolling` or `past` in `views()`
+  and size the windows with `rollingDays()` / `pastDays()` (30 by default). ‹ / › step by a
+  **year** in the year view and by the **window's length** in the rolling views; *Today* moves the
+  anchor to today (so *Next 30 days* starts today and *Past 14 days* ends today). The year view
+  fetches `events(month)` once per month of the year. With more than one view, the page's calendar
+  carries `viewActionId = "switchCalendarView"`: a drill-down from the year view round-trips, and
+  the toolbar shows the view it landed on (a page without a day view lands on the month).
+
+```java
+@UI("/room-restrictions")
+@Title("Room restrictions")
+public class RoomRestrictions extends CalendarPage {
+
+    @Autowired RestrictionsQuery restrictions;   // your use case / repository
+
+    @Override protected List<CalendarView> views() {
+        return List.of(CalendarView.rolling, CalendarView.past, CalendarView.year, CalendarView.month,
+                CalendarView.day);
+    }
+    @Override protected int pastDays() { return 14; }
+    @Override
+    protected List<CalendarEvent> events(LocalDate month, HttpRequest httpRequest) {
+        return restrictions.ofMonth(month);       // several entries per date
+    }
+    @Override
+    protected Object actionOn(CalendarEvent event, HttpRequest httpRequest) {
+        return URI.create("/restrictions/" + event.id());
+    }
+}
+```
+
 - `initialMonth()` defaults to the current month; the displayed month is page state, so ‹ / › and *Today* round-trip through the backend and re-fetch.
 - Works on every renderer — Vaadin, Redwood, React Native and the IntelliJ plugin — and on the .NET (`CalendarPage`) and Python (`CalendarPage`) backends. On Redwood the calendar **is Spectra's `oj-sp-calendar`**, fed from what the page sends (no Oracle data provider): a `CalendarPage`'s ‹ / › / *Today*, view buttons and *Create* are the component's own toolbar, running the page's actions; the date labels and tones are painted on its cells. Event colours map to the closest of Spectra's six event colours (it has no per-event colour). If the component cannot load, a grid drawn with Redwood's tokens is shown instead.
 
@@ -104,6 +196,7 @@ canonical page-header elements shared by every template are documented once in
 | `displayOptions.createEvent` / `createEventLabel` | `showCreate()` + `createAction(HttpRequest)` | ✅ |
 | Event click | `actionOn(CalendarEvent, HttpRequest)` — return a `URI` to navigate | ✅ |
 | `selectedViewValue` + `displayOptions {monthView, weekView, dayView, listView}` | `views()` (+ `Calendar.view`/`views`): month, week, day and list | ✅ |
+| Year view, rolling windows | `CalendarView.year` / `rolling` / `past` (+ `rollingDays()` / `pastDays()`) — beyond the template: Spectra's calendar has no such views, so Redwood draws them with its own token-styled grid | ✅ |
 | Date cell content / date click | `days(from, to)` labels and tones; `daysClickable()` + `actionOnDay(date)` | ✅ |
 | `displayOptions.firstDayOfWeek` | Monday-first on every renderer (Redwood: `firstDayOfWeek: monday`) | 🟡 |
 | `displayOptions {eventCounter, eventSortCriteria, eventDetailMode}` | Redwood: Spectra's defaults (`eventCounter: auto`, its own sort; `eventDetailMode` off — a click runs `actionOn`) | 🟡 |
@@ -117,6 +210,6 @@ canonical page-header elements shared by every template are documented once in
 
 ## When to use it
 
-Use a `Calendar` to show **dated events by month, week, day or as an agenda** for scanning and light interaction (click an event to drill in). It is read-only by design; for scheduling/drag-to-create, pair it with a form that creates or moves events and re-renders. Demo: `/calendar-demo`.
+Use a `Calendar` to show **dated events by month, week, day, year, a rolling window or as an agenda** for scanning and light interaction (click an event to drill in). It is read-only by design; for scheduling/drag-to-create, pair it with a form that creates or moves events and re-renders. Demo: `/calendar-demo`.
 
 **See it live in the Explorer:** [Calendar page](https://explorer.mateu.io/archetypes/collections/calendar-page) · [Calendar](https://explorer.mateu.io/components/visualisation/calendar)

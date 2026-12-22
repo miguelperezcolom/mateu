@@ -34,7 +34,7 @@ import { safeImageSrc } from './inputs.mjs'
 import { routeUnderMount, normalizeMount, baseUrlOf, routeOfPath, pathOfRoute, initMount, setMount, isPathMode, mateuBase, mateuAssetBase, urlOfRoute, currentRouteOf, currentRoutePathOf, scrollToTopOnNavigate, scrollToTopWhenReplaced, keepViewport, focusSelectorOf, keepsViewport, menuRoutesOf, pathLeavingMountOf, leftMountFor, requestPeerNavigation, spelledWithTheBase, underPublicBase, currentPublicBase, pageBackendOf, normalizePageBackend, assetRootOf } from './mount.mjs'
 import { inAppRouteOfLink } from './links.mjs'
 import { chartAtomOf, metricOf, gridTrackWeights, gridColClasses, panelColClass, scoreboardTrendOf, scoreboardItemOf, scoreboardAtomOf, emptyStateAtomOf } from './reduceContexts.mjs'
-import { calendarAtomOf, calPeriod, calEventsOn, calAddDays, spColorKeyOf, spCalendarSpecOf, calendarPageToolbarOf, spNavActionOf, spCalendarHostClassOf, spDayCellNamedByContent } from './calendar.mjs'
+import { calendarAtomOf, calPeriod, calEventsOn, calAddDays, spColorKeyOf, spCalendarSpecOf, calendarPageToolbarOf, spNavActionOf, spCalendarHostClassOf, spDayCellNamedByContent, calDrillOf, calBuiltInLabel, calViewLabel } from './calendar.mjs'
 import { setChromeLanguage, chromeText } from './i18n.mjs'
 import { notificationsOf, notificationListOf, takeUndoToasts, undoMessageOf, toastLifetimeOf } from './notify.mjs'
 import { startPolling, actionSucceeded, setPollingRunner, timedOnLoadTriggers, notePollingRegistry } from './polling.mjs'
@@ -1427,7 +1427,7 @@ test('calendario Spectra: la barra de un CalendarPage pasa a la barra de oj-sp-c
 test('calendario: sus textos siguen al idioma de la UI (Intl para días y meses, el catálogo para el resto)', () => {
   const en = calendarAtomOf({ ...calWire, month: '2026-11-02', views: ['month', 'week', 'day', 'list'] }, 'cal', '2026-11-02', null, 'en-US')
   assert.deepEqual(en.dows, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
-  assert.deepEqual(en.titles, { month: 'November 2026', week: 'Nov 2 – Nov 8, 2026', day: 'Monday, November 2, 2026', list: 'November 2026' })
+  assert.deepEqual(en.titles, { month: 'November 2026', week: 'Nov 2 – Nov 8, 2026', day: 'Monday, November 2, 2026', list: 'November 2026', year: '2026', rolling: 'Nov 2 – Dec 1, 2026', past: 'Oct 4 – Nov 2, 2026' })
   assert.equal(en.weekHeads[0], 'Mon 2')
   assert.deepEqual(en.viewOptions.map((o) => o.label), ['Month', 'Week', 'Day', 'List'])
   setChromeLanguage('es')
@@ -1475,6 +1475,155 @@ test('calendario Spectra: navegar en su barra = la acción de página (‹ › H
     { kind: 'action', actionId: 'goCalendarToDate', params: { _date: '2027-05-01' } })
   // the neighbours still use their own actions
   assert.deepEqual(spNavActionOf(jumping, 'month', '2026-10-28', '2026-11-01', '2026-10-28'), { kind: 'action', actionId: 'nextCalendarMonth' })
+})
+
+// ── 3.4: year, rolling and past views ───────────────────────────────────────────────────────
+const calViewsWire = {
+  type: 'Calendar', month: '2026-03-18', view: 'year', views: ['month', 'day', 'year', 'rolling', 'past'], rollingDays: 30, pastDays: 14,
+  dayActionId: 'openCalendarDay',
+  days: [{ date: '2026-03-20', label: 'Full', tone: 'danger' }],
+  events: [1, 2, 3, 4, 5].map((i) => ({ id: 'e' + i, title: 'Order ' + i, date: '2026-03-20', startTime: '0' + i + ':00' }))
+    .concat([{ id: 'x', title: 'Stock count', date: '2026-04-16' }]),
+}
+test('calendar 3.4: periods of the year / rolling / past views (rollingDays / pastDays, absent → 30)', () => {
+  assert.deepEqual(calPeriod('year', '2026-03-18'), { from: '2026-01-01', to: '2026-12-31' })
+  assert.deepEqual(calPeriod('rolling', '2026-03-18'), { from: '2026-03-18', to: '2026-04-16' }, '30 days from the anchor')
+  assert.deepEqual(calPeriod('rolling', '2026-03-18', { rollingDays: 7 }), { from: '2026-03-18', to: '2026-03-24' })
+  assert.deepEqual(calPeriod('past', '2026-03-18', { pastDays: 14 }), { from: '2026-03-05', to: '2026-03-18' })
+  assert.deepEqual(calPeriod('past', '2026-03-18', { pastDays: 0 }), { from: '2026-02-17', to: '2026-03-18' }, 'not positive → 30')
+})
+
+test('calendar 3.4: the year view — 12 mini-months Monday first, tone tint, event marker, today, drill-down', () => {
+  const a = calendarAtomOf(calViewsWire, 'cal', '2026-03-18', null, 'en-US')
+  assert.equal(a.view, 'year')
+  assert.equal(a.titles.year, '2026')
+  assert.equal(a.yearMonths.length, 12)
+  const march = a.yearMonths[2]
+  assert.equal(march.name, 'March')
+  assert.deepEqual(march.dows, ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+  assert.equal(march.cells.filter((c) => c.blank).length, 6, 'March 2026 starts on a Sunday')
+  assert.equal(march.cells.filter((c) => !c.blank).length, 31)
+  assert.equal(march.drill, 'month', 'the month name drills to the month')
+  assert.equal(march.month, '2026-03-01')
+  const d20 = march.cells.find((c) => c.date === '2026-03-20')
+  assert.match(d20.cls, /mateu-cal-danger/)
+  assert.match(d20.cls, /mateu-cal-ymd-busy/)
+  assert.equal(d20.title, 'Friday, March 20, Full, 5 events')
+  assert.equal(d20.drill, 'day')
+  assert.equal(d20.role, 'button')
+  assert.match(march.cells.find((c) => c.date === '2026-03-18').cls, /mateu-cal-today/)
+  assert.doesNotMatch(march.cells.find((c) => c.date === '2026-03-19').cls, /busy|today|danger/)
+  // a calendar with neither day nor month declared (and no viewActionId) has nothing to drill to
+  const flat = calendarAtomOf({ ...calViewsWire, views: ['year', 'rolling'] }, 'cal', '2026-03-18', null, 'en-US')
+  assert.equal(flat.yearMonths[2].drill, '')
+  assert.equal(flat.yearMonths[2].cells[10].drill, '')
+  assert.equal(flat.yearMonths[2].cells[10].role, null)
+  assert.doesNotMatch(flat.yearMonths[2].cells[10].cls, /clickable/)
+  assert.equal(flat.localModel, '', 'nothing to re-anchor')
+})
+
+test('calendar 3.4: rolling / past — a 7-column strip from the first date, 3 entries then "+N more"', () => {
+  const a = calendarAtomOf({ ...calViewsWire, view: 'rolling' }, 'cal', '2026-03-18', null, 'en-US')
+  assert.equal(a.titles.rolling, 'Mar 18 – Apr 16, 2026')
+  assert.equal(a.titles.past, 'Mar 5 – Mar 18, 2026')
+  assert.equal(a.rollingCells.length, 30)
+  assert.equal(a.pastCells.length, 14)
+  assert.equal(a.rollingCells[0].head, 'Wed 18 Mar', 'starts at the anchor (not Monday), month on the first cell')
+  assert.equal(a.rollingCells[1].head, 'Thu 19')
+  assert.equal(a.rollingCells[14].head, 'Wed 1 Apr', 'and on the 1st of a month')
+  const busy = a.rollingCells[2]
+  assert.equal(busy.date, '2026-03-20')
+  assert.deepEqual(busy.events.map((e) => e.text), ['01:00 Order 1', '02:00 Order 2', '03:00 Order 3'])
+  assert.equal(busy.hasMore, true)
+  assert.equal(busy.moreText, '+2 more')
+  assert.equal(busy.moreTitle, 'Order 4\nOrder 5', 'the hidden titles')
+  assert.equal(busy.moreDrill, 'day')
+  assert.equal(busy.label, 'Full')
+  assert.match(busy.cls, /mateu-cal-danger/)
+  assert.match(busy.cls, /mateu-cal-clickable/, 'the cell fires dayActionId as in month/week')
+  assert.equal(a.rollingCells[1].hasMore, false)
+  assert.match(a.rollingCells[0].cls, /mateu-cal-today/)
+  assert.equal(a.rollingCells[29].events[0].title, 'Stock count')
+  assert.equal(a.pastCells[13].date, '2026-03-18')
+  assert.equal(a.pastCells[0].head, 'Thu 5 Mar')
+})
+
+test('calendar 3.4: the drill rule — viewActionId → the server; else the declared view; day → month; else none', () => {
+  assert.deepEqual(calDrillOf({ viewActionId: 'switchCalendarView', views: [] }, 'day'), { kind: 'action', view: 'day' })
+  assert.deepEqual(calDrillOf({ views: ['year', 'day'] }, 'day'), { kind: 'local', view: 'day' })
+  assert.deepEqual(calDrillOf({ views: ['year', 'month'] }, 'day'), { kind: 'local', view: 'month' })
+  assert.deepEqual(calDrillOf({ views: ['year', 'month'] }, 'month'), { kind: 'local', view: 'month' })
+  assert.equal(calDrillOf({ views: ['year', 'day'] }, 'month'), null)
+  assert.equal(calDrillOf({ views: ['year', 'rolling'] }, 'day'), null)
+  assert.equal(calDrillOf({ views: ['year'] }, 'week'), null)
+  // the atom carries the action (server-side drill) or, for a local one, the model to re-anchor from
+  const served = calendarAtomOf({ ...calViewsWire, viewActionId: 'switchCalendarView' }, 'cal', '2026-03-18', null, 'en-US')
+  assert.equal(served.viewActionId, 'switchCalendarView')
+  assert.equal(served.localModel, '')
+  const local = calendarAtomOf(calViewsWire, 'cal', '2026-03-18', null, 'en-US')
+  assert.equal(local.viewActionId, '')
+  assert.equal(JSON.parse(local.localModel).month, '2026-03-18')
+  // Spectra draws month/week/day/list only: a calendar with the new views keeps the drawn grid
+  assert.equal(local.spSpec, '')
+  assert.notEqual(calendarAtomOf(calWire, 'cal', '2026-10-28').spSpec, '')
+})
+
+test('calendar 3.4: switcher and CalendarPage toolbar labels for year / rolling / past, in every language', () => {
+  const a = calendarAtomOf(calViewsWire, 'cal', '2026-03-18', null, 'en-US')
+  assert.deepEqual(a.viewOptions.map((o) => o.label), ['Month', 'Day', 'Year', 'Next 30 days', 'Past 14 days'])
+  assert.equal(calViewLabel('rolling'), 'Next 30 days', 'absent → 30')
+  assert.equal(calBuiltInLabel('switchCalendarView', { _view: 'year' }, 'Year'), 'Year')
+  assert.equal(calBuiltInLabel('switchCalendarView', { _view: 'rolling' }, 'Next 7 days'), 'Next 7 days')
+  const toolbar = node({ type: 'HorizontalLayout' }, [
+    node({ type: 'Button', label: '‹', actionId: 'previousCalendarMonth' }),
+    node({ type: 'Button', label: '›', actionId: 'nextCalendarMonth' }),
+    node({ type: 'Button', label: 'Month', actionId: 'switchCalendarView', parameters: { _view: 'month' } }),
+    node({ type: 'Button', label: 'Year', actionId: 'switchCalendarView', parameters: { _view: 'year' } }),
+    node({ type: 'Button', label: 'Next 7 days', actionId: 'switchCalendarView', parameters: { _view: 'rolling' } }),
+    node({ type: 'Button', label: 'Past 14 days', actionId: 'switchCalendarView', parameters: { _view: 'past' } }),
+  ])
+  const expected = {
+    es: ['Mes', 'Año', 'Próximos 7 días', 'Últimos 14 días', '+3 más'],
+    fr: ['Mois', 'Année', '7 prochains jours', '14 derniers jours', '+3 de plus'],
+    de: ['Monat', 'Jahr', 'Nächste 7 Tage', 'Letzte 14 Tage', '+3 weitere'],
+    pt: ['Mês', 'Ano', 'Próximos 7 dias', 'Últimos 14 dias', '+3 mais'],
+    it: ['Mese', 'Anno', 'Prossimi 7 giorni', 'Ultimi 14 giorni', '+3 altri'],
+  }
+  for (const [lang, words] of Object.entries(expected)) {
+    setChromeLanguage(lang)
+    try {
+      const nav = calendarPageToolbarOf(toolbar)
+      assert.ok(nav, 'the new views fold into the calendar like the others')
+      assert.deepEqual(nav.views, ['month', 'year', 'rolling', 'past'])
+      assert.deepEqual(nav.buttons.slice(2).map((b) => b.label), words.slice(0, 4), lang)
+      assert.equal(chromeText('calendarMore', { count: 3 }), words[4], lang)
+      assert.equal(calBuiltInLabel('switchCalendarView', { _view: 'rolling' }, 'Prochainement'), 'Prochainement', 'a translated label stays')
+    } finally {
+      setChromeLanguage('')
+    }
+  }
+  // with a CalendarPage toolbar that offers the new views, Spectra is not mounted (it cannot draw them)
+  const nav = calendarPageToolbarOf(toolbar)
+  assert.equal(calendarAtomOf({ month: '2026-03-18', view: 'month', events: [] }, 'cal', '2026-03-18', nav).spSpec, '')
+})
+
+test('calendar 3.4: the templates paint the year / rolling / past views, with drill-down attributes; CSS shows them', () => {
+  for (const f of ['atoms.html', 'listing-body.html']) {
+    const tpl = readFileSync(join(here, 'templates', f), 'utf8')
+    for (const v of ['year', 'rolling', 'past']) {
+      assert.match(tpl, new RegExp('mateu-cal-title" data-for="' + v + '"><oj-bind-text value="\\[\\[ \\$current\\.data\\.titles\\.' + v), f + ' ' + v)
+      assert.match(tpl, new RegExp('class="mateu-cal-view[^"]*" data-for="' + v + '"'), f + ' ' + v)
+    }
+    assert.match(tpl, /:data-cal-view-action="\[\[ \$current\.data\.viewActionId \]\]"/, f)
+    assert.match(tpl, /:data-cal-model="\[\[ \$current\.data\.localModel \]\]"/, f)
+    assert.match(tpl, /\$current\.data\.rollingCells/, f)
+    assert.match(tpl, /\$current\.data\.pastCells/, f)
+    assert.match(tpl, /:data-cal-drill="\[\[ \$current\.data\.moreDrill \]\]"/, f)
+  }
+  const css = webApp('resources/css/app.css')
+  assert.match(css, /\.mateu-cal\[data-cal-shown="year"\] \.mateu-cal-view\[data-for="year"\]/)
+  assert.match(css, /\.mateu-cal\[data-cal-shown="past"\] \.mateu-cal-view\[data-for="past"\]/)
+  assert.match(css, /\.mateu-cal\.mateu-cal-local-on > \.mateu-cal-view/)
 })
 
 test('calendario Spectra: la plantilla lleva data-cal-sp y la shell lo monta; CSS oculta la rejilla de reserva', () => {
