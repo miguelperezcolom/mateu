@@ -123,4 +123,15 @@ public class ${simpleClassName}MateuController implements MateuController {
                         body, user, remote == null ? null : remote.getHostString())));
     }
 
+    // Real User Monitoring (io.mateu.core.infra.ClientMetrics): 404 unless mateu.rum.enabled=true.
+    @Post(value = "v3/client-metrics", consumes = MediaType.ALL)
+    @ExecuteOn(TaskExecutors.BLOCKING)
+    public HttpResponse<?> clientMetrics(@Body byte[] body, HttpRequest<?> request) {
+        String user = request.getUserPrincipal().map(java.security.Principal::getName).orElse(null);
+        var remote = request.getRemoteAddress();
+        return HttpResponse.status(
+                io.micronaut.http.HttpStatus.valueOf(io.mateu.core.infra.ClientMetrics.handle(
+                        body, user, remote == null ? null : remote.getHostString())));
+    }
+
 }

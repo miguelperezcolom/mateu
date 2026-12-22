@@ -161,6 +161,11 @@ public class MateuHelidonRoutes {
                   if (build != null) {
                     res.header(io.mateu.core.infra.versioning.AppBuild.HEADER, build);
                   }
+                  // Real User Monitoring on? (ClientMetrics: no header = off)
+                  var rum = io.mateu.core.infra.ClientMetrics.header();
+                  if (rum != null) {
+                    res.header(io.mateu.core.infra.ClientMetrics.HEADER, rum);
+                  }
                   if (stream) {
                     // an event stream a buffering proxy passes on as it is written (SseHeaders)
                     io.mateu.core.infra.SseHeaders.HEADERS.forEach(res::header);
@@ -242,6 +247,31 @@ public class MateuHelidonRoutes {
           var principal = HelidonSeIdentity.principalOf(req);
           res.status(
                   ClientErrorLog.handle(
+                      body,
+                      principal == null ? null : principal.getName(),
+                      req.remotePeer().host()))
+              .send();
+        });
+
+    // POST <baseUrl>/mateu/v3/client-metrics: Real User Monitoring (ClientMetrics; 404 when off)
+    routing.route(
+        Method.POST,
+        "/*",
+        (req, res) -> {
+          if (!io.mateu.core.infra.ClientMetrics.isEndpoint(req.path().path())) {
+            res.next();
+            return;
+          }
+          byte[] body;
+          try (InputStream in = req.content().inputStream()) {
+            body = in.readNBytes(io.mateu.core.infra.ClientMetrics.MAX_BODY_BYTES + 1);
+          } catch (IOException e) {
+            res.status(io.mateu.core.infra.ClientMetrics.BAD_REQUEST).send();
+            return;
+          }
+          var principal = HelidonSeIdentity.principalOf(req);
+          res.status(
+                  io.mateu.core.infra.ClientMetrics.handle(
                       body,
                       principal == null ? null : principal.getName(),
                       req.remotePeer().host()))

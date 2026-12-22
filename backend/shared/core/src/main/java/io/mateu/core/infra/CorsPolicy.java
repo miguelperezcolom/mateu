@@ -266,7 +266,9 @@ public final class CorsPolicy {
       headers.put("Access-Control-Allow-Credentials", "true");
     }
     // a cross-origin renderer reads the build id to notice a redeployment
-    headers.put("Access-Control-Expose-Headers", io.mateu.core.infra.versioning.AppBuild.HEADER);
+    headers.put(
+        "Access-Control-Expose-Headers",
+        io.mateu.core.infra.versioning.AppBuild.HEADER + ", " + ClientMetrics.HEADER);
     return headers;
   }
 

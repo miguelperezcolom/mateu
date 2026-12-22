@@ -24,6 +24,25 @@ public interface Telemetry {
       Map<String, Object> attributes,
       String error);
 
+  /**
+   * Records what a renderer measured (Real User Monitoring, {@link RumIngest}): each measurement in
+   * the trace context it names (an exemplar links the bucket to the trace), and — when {@code
+   * withSpans} — each {@code mateu.rum} span as a child of the browser's span.
+   */
+  default void recordRum(
+      java.util.List<RumIngest.Measurement> measurements,
+      java.util.List<RumIngest.RumSpan> spans,
+      boolean withSpans) {}
+
+  /**
+   * Runs {@code work} inside the trace a W3C {@code traceparent} names (a sampled, valid one), so a
+   * log line written meanwhile is stamped with that trace's ids by whatever log correlation the app
+   * has (the OpenTelemetry agent, Spring Boot, Datadog). Without one, it just runs.
+   */
+  default void inRemoteTrace(String traceparent, Runnable work) {
+    work.run();
+  }
+
   interface RequestSpan {
     /** Makes the request's span current on this thread, until the returned scope closes. */
     AutoCloseable makeCurrent();
