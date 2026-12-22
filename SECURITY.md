@@ -65,6 +65,8 @@ How to run a Mateu app safely — token verification, CSP, CORS, secrets in REST
 
 ## Secure development lifecycle
 
+Everything above in one page, with what CI checks: [Security](https://mateu.io/security/).
+
 How security is handled while Mateu is developed — requirements, the STRIDE threat model, the
 review checklist for security-sensitive pull requests, the checks CI runs and the release
 checklist — is in [Secure development lifecycle](https://mateu.io/reference/secure-development-lifecycle/).
