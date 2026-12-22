@@ -101,7 +101,7 @@ class Shot {
     if (ringP >= 1) this.ring = null;
     const name = String(this.f).padStart(5, '0') + '.jpg';
     await p.screenshot({ path: `${this.dir}/${name}`, type: 'jpeg', quality: 90, animations: 'allow', caret: 'initial', timeout: 180000 });
-    this.frames.push({ f: name, cam: { ...this.cam }, m: { x: +this.mouse.x.toFixed(1), y: +this.mouse.y.toFixed(1) } });   // m: the pointer, for the caption-overlap warning
+    this.frames.push({ f: name, cam: { ...this.cam }, m: { x: +this.mouse.x.toFixed(1), y: +this.mouse.y.toFixed(1), ...(this.parked ? { parked: 1 } : {}) } });   // m: the pointer, for the caption-overlap warning
     this.f++;
   }
   /** Hold until scene time t (seconds), filming. */
@@ -119,6 +119,7 @@ class Shot {
   }
   /** Move the real mouse along an eased path to the target's centre, over `dur` seconds. */
   async moveTo(target, dur = 0.8, dx = 0, dy = 0) {
+    this.parked = !!this.toPark; this.toPark = false;   // a parked pointer (the corner) is no caption-overlap
     const b = typeof target.x === 'number' ? { x: target.x, y: target.y, width: target.width ?? 0, height: target.height ?? 0 } : await this.box(target);   // a point, a box, or a locator
     const to = { x: b.x + b.width / 2 + dx, y: b.y + b.height / 2 + dy }, from = { ...this.mouse };
     const n = Math.max(1, Math.round(dur * FPS));
@@ -132,7 +133,7 @@ class Shot {
     await this.page.mouse.move(to.x, to.y);
   }
   /** Park the cursor in the bottom-right corner, out of the way. */
-  async park(dur = 0.5) { await this.moveTo({ x: this.vw - 60, y: this.vh - 40 }, dur); }
+  async park(dur = 0.5) { this.toPark = true; await this.moveTo({ x: this.vw - 60, y: this.vh - 40 }, dur); }
   async click(target, { dur = 0.8, double = false } = {}) {
     if (target) await this.moveTo(target, dur);
     this.ring = this.f;
