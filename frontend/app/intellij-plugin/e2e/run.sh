@@ -8,7 +8,9 @@
 #   e2e/run.sh                 build the plugin, run every scenario
 #   SKIP_BUILD=1 e2e/run.sh    reuse build/distributions
 #   KEEP=1 e2e/run.sh          leave the IDE running afterwards (DevTools at http://127.0.0.1:9333/json)
-#   E2E_DEVTOOLS_PORT=0        DevTools on a free port instead of 9333 (CI: runners share the host); E2E_NAME names
+#   E2E_DEVTOOLS_PORT=0        DevTools on a free port instead of 9333 (CI: runners share the host); E2E_DEVTOOLS_HOST
+#                              the host address it is published on (default 127.0.0.1; a runner in a network namespace
+#                              of its own reaches the host's published ports at another address); E2E_NAME names
 #                              the container (default mateu-ide-e2e)
 #   IDE_HOME=/path e2e/run.sh  a Linux IntelliJ of your own instead of the one this plugin is built against
 #
@@ -16,12 +18,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME=${E2E_NAME:-mateu-ide-e2e}
-export E2E_DEVTOOLS_PORT=${E2E_DEVTOOLS_PORT:-9333}
+export E2E_DEVTOOLS_PORT=${E2E_DEVTOOLS_PORT:-9333} E2E_DEVTOOLS_HOST=${E2E_DEVTOOLS_HOST:-127.0.0.1}
 W=$PWD/build/e2e; P=$W/project; PAGE=$P/specs/ui/orders.yaml
 
 gradle() { ./gradlew -q --no-daemon ${E2E_GRADLE_ARGS:-} "$@"; }
 [ -n "${SKIP_BUILD:-}" ] || gradle buildPlugin
-info=$(gradle idePath)
+info=$([ -n "${IDE_HOME:-}" ] || gradle idePath)
 GRADLE_IDE=$(sed -n 's/^ide=//p' <<< "$info"); VERSION=$(sed -n 's/^version=//p' <<< "$info")
 
 # The IDE runs inside a Linux container: the one Gradle downloaded when that is a Linux build (CI), else the Linux
@@ -52,7 +54,7 @@ python3 -m zipfile -e "$(ls build/distributions/*.zip | head -1)" "$W/plugins"
 [ -n "${KEEP:-}" ] || trap 'docker rm -f $NAME > /dev/null' EXIT
 docker run -d --name $NAME --user "$(id -u):$(id -g)" --memory "${E2E_MEMORY:-5g}" --shm-size 1g \
   --security-opt seccomp=unconfined -e E2E_VM_OPTIONS="${E2E_VM_OPTIONS:-}" -v "$IDE:/idea:ro" -v "$W:/work" \
-  -p "127.0.0.1:$([ "$E2E_DEVTOOLS_PORT" = 0 ] || echo "$E2E_DEVTOOLS_PORT"):9333" \
+  -p "$E2E_DEVTOOLS_HOST:$([ "$E2E_DEVTOOLS_PORT" = 0 ] || echo "$E2E_DEVTOOLS_PORT"):9333" \
   ide-e2e bash /work/start.sh /work/project /work/project/specs/ui/orders.yaml > /dev/null
 # E2E_DEVTOOLS_PORT=0: a free port (CI, where several runners share a host)
 [ "$E2E_DEVTOOLS_PORT" != 0 ] || E2E_DEVTOOLS_PORT=$(docker port $NAME 9333/tcp | head -1 | sed 's/.*://')

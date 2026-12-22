@@ -64,7 +64,11 @@ jobs:
           SKIP_BUILD: "1"
           E2E_NAME: mateu-ide-e2e-${{ github.run_id }}-${{ github.run_attempt }}
           E2E_DEVTOOLS_PORT: "0"
-        run: frontend/app/intellij-plugin/e2e/run.sh
+        run: |
+          # the self-hosted runners live in a network namespace of their own: the host's published ports are at
+          # TESTCONTAINERS_HOST_OVERRIDE (set in the runner's .env), not at 127.0.0.1
+          export E2E_DEVTOOLS_HOST=${TESTCONTAINERS_HOST_OVERRIDE:-127.0.0.1}
+          frontend/app/intellij-plugin/e2e/run.sh
 
       - name: Screenshots and IDE log
         if: always()

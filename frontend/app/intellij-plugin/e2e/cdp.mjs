@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 
 const [container, tag, command, expression] = process.argv.slice(2);
 const port = process.env.E2E_DEVTOOLS_PORT || '9333';
+const host = process.env.E2E_DEVTOOLS_HOST || '127.0.0.1';
 const HELPERS = `
   const $all = (css, root = document, out = []) => {
     root.querySelectorAll(css).forEach((e) => out.push(e));
@@ -24,15 +25,16 @@ const HELPERS = `
 
 async function pages() {
   try {
-    const list = await (await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(3000) })).json();
+    const list = await (await fetch(`http://${host}:${port}/json`, { signal: AbortSignal.timeout(3000) })).json();
     return list.filter((p) => p.type === 'page' && p.webSocketDebuggerUrl);
-  } catch {
+  } catch (e) {
+    process.stderr.write(`no DevTools at http://${host}:${port}/json (${e.cause?.code ?? e.message})\n`);
     return [];
   }
 }
 
 async function connect(page) {
-  const ws = new WebSocket(page.webSocketDebuggerUrl.replace(/ws:\/\/[^/]+/, `ws://127.0.0.1:${port}`));
+  const ws = new WebSocket(page.webSocketDebuggerUrl.replace(/ws:\/\/[^/]+/, `ws://${host}:${port}`));
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
   let next = 0;
   const run = (js) => new Promise((ok, no) => {
