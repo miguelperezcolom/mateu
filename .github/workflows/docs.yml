@@ -142,11 +142,16 @@ jobs:
     needs: changes
     if: needs.changes.outputs.snippets == 'true' && github.event_name != 'schedule'
     timeout-minutes: 20
-    runs-on: ubuntu-latest
+    # A Hetzner runner (self-hosted) for this repository's own pull requests and every non-PR run; a
+    # fork's pull request never reaches it. Long Maven work, no fixed ports, no privileged secrets.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # self-hosted only: Maven, a per-runner Maven repository and .NET directory (no-op on GitHub-hosted)
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
@@ -154,6 +159,8 @@ jobs:
 
       # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
       - name: Restore the shared Maven repository
+        # the self-hosted runners keep their own repository (self-hosted-setup)
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
