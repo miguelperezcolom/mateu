@@ -111,6 +111,8 @@ internal sealed class RequestObservation : IDisposable
     public string? ErrorType { get; set; }
     public string? ErrorReference { get; set; }
     public string? CorrelationId { get; set; }
+    /// <summary>Who approved the [StepUp] action the request ran (its audit event carries it).</summary>
+    public StepUpApproval? Approval { get; set; }
     public Activity? Activity { get; }
 
     private RequestObservation()
@@ -247,7 +249,7 @@ internal sealed class RequestObservation : IDisposable
         var all = listeners as IReadOnlyCollection<IActionAuditListener> ?? listeners.ToList();
         if (all.Count == 0) return;
         var auditEvent = new ActionAuditEvent(principal, identity, Route, ActionId, View, RecordIdList(), At,
-            (long)elapsed.TotalMilliseconds, Outcome, CorrelationId, ErrorReference);
+            (long)elapsed.TotalMilliseconds, Outcome, CorrelationId, ErrorReference, Approval);
         foreach (var listener in all)
         {
             try

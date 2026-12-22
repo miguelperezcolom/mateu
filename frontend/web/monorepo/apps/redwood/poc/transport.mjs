@@ -22,7 +22,7 @@ import { withSurfaceSelection, clearNestedSelection } from './core/listing.mjs'
 import { pageFlowOf, isEmbeddedMediator } from './shellFlows.mjs'
 import { actionOriginOf } from './actionOrigin.mjs'
 import { viaOffline, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
-import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice } from './stepUp.mjs'
+import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, stepUpVerifyParameters, withoutStepUpNotice } from './stepUp.mjs'
 
 /** An absolute base url on another origin than the page's (false outside a browser). */
 export function isForeignBase(base) {
@@ -94,8 +94,8 @@ export async function callMateu(base, body, options = {}) {
   const challenge = stepUpChallengeOf(increment)
   const ask = stepUpAsker()
   if (!challenge || !ask || options.stepUpProof) return increment
-  const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
-    ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
+  const proof = await confirmStepUp(challenge, ask, async (answer) => stepUpVerdictOf(await callMateu(base, {
+    ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: stepUpVerifyParameters(challenge, answer),
   }, { ...options, quiet: true })), chromeText('stepUpFailed'))
   if (!proof) return withoutStepUpNotice(increment)
   return callMateu(base, body, { ...options, stepUpProof: proof })

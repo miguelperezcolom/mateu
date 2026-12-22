@@ -23,10 +23,11 @@ import threading
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 from ..dtos import Message as MessageDto, UICommand, UIFragment, UIIncrement
-from ..uidl.step_up import STEP_UP_MARKER, StepUpPolicy, StepUpProvider, TotpSecrets
+from ..uidl.step_up import STEP_UP_MARKER, StepUpApproval, StepUpInput, StepUpPolicy, StepUpProvider, TotpSecrets
 from . import idempotency_keys
 
 log = logging.getLogger("mateu_ui.step_up")
@@ -39,6 +40,8 @@ UNAVAILABLE_TEXT = "This action needs you to confirm your identity, and the app 
 EXPIRED = "This confirmation has expired. Try the action again."
 WRONG = "That did not confirm it's you. Try again."
 TOO_MANY = "Too many attempts. Wait a few minutes and try again."
+WRONG_CREDENTIALS = "Those credentials cannot approve this action. Try again."
+SELF_APPROVAL = "Someone else must approve this action."
 MAX_FAILURES = 5
 WINDOW_SECONDS = 300
 CHALLENGE_TTL_SECONDS = 300
@@ -210,47 +213,68 @@ def _dec(value: str) -> str:
     return _unb64(value).decode("utf-8")
 
 
-def issue_challenge(method: str, max_age_seconds: int, b: Binding) -> str:
+def _lines(value: str) -> tuple[str, ...]:
+    return tuple(value.split("\n")) if value else ()
+
+
+@dataclass(frozen=True)
+class Approver:
+    """Who confirmed: the user id, their provider's name for them, whether it was another user
+    than the caller. Never the secret."""
+
+    user_id: str = ""
+    name: str = ""
+    override: bool = False
+
+
+def issue_challenge(method: str, max_age_seconds: int, b: Binding,
+                    roles: tuple[str, ...] = (), permissions: tuple[str, ...] = ()) -> str:
     return _sign(
         "|".join(
             ["v1", "c", _enc(method), str(max_age_seconds), b.caller, b.view, _enc(b.action_id), b.payload,
-             str(clock() + CHALLENGE_TTL_SECONDS)]
+             str(clock() + CHALLENGE_TTL_SECONDS), _enc("\n".join(roles)), _enc("\n".join(permissions))]
         )
     )
 
 
-def read_challenge(token: str | None) -> tuple[str, int, Binding, int] | None:
-    p = _open(token, "c", 9)
+def read_challenge(token: str | None) -> tuple[str, int, Binding, int, tuple[str, ...], tuple[str, ...]] | None:
+    """``(method, max_age, binding, expires, roles, permissions)`` — roles/permissions are the
+    authority an override's approver must hold."""
+    p = _open(token, "c", 11)
     if p is None:
         return None
     try:
         method, max_age, expires = _dec(p[2]), int(p[3]), int(p[8])
         binding = Binding(p[4], p[5], _dec(p[6]), p[7])
+        roles, permissions = _lines(_dec(p[9])), _lines(_dec(p[10]))
     except (ValueError, UnicodeError):
         return None
-    return None if expires < clock() else (method, max_age, binding, expires)
+    return None if expires < clock() else (method, max_age, binding, expires, roles, permissions)
 
 
-def issue_proof(method: str, max_age_seconds: int, b: Binding) -> str:
+def issue_proof(method: str, max_age_seconds: int, b: Binding, approver: Approver | None = None) -> str:
     at = clock()
+    who = approver or Approver()
     return _sign(
         "|".join(
             ["v1", "p", _enc(method), b.caller, b.view, _enc(b.action_id), b.payload, str(at),
-             str(at + max(1, max_age_seconds))]
+             str(at + max(1, max_age_seconds)), _enc(who.user_id), _enc(who.name), "o" if who.override else "s"]
         )
     )
 
 
-def read_proof(token: str | None) -> tuple[str, Binding, int] | None:
-    p = _open(token, "p", 9)
+def read_proof(token: str | None) -> tuple[str, Binding, int, int, Approver] | None:
+    """``(method, binding, expires, confirmed_at, approver)``."""
+    p = _open(token, "p", 12)
     if p is None:
         return None
     try:
-        method, expires = _dec(p[2]), int(p[8])
+        method, confirmed_at, expires = _dec(p[2]), int(p[7]), int(p[8])
         binding = Binding(p[3], p[4], _dec(p[5]), p[6])
+        approver = Approver(_dec(p[9]), _dec(p[10]), p[11] == "o")
     except (ValueError, UnicodeError):
         return None
-    return None if expires < clock() else (method, binding, expires)
+    return None if expires < clock() else (method, binding, expires, confirmed_at, approver)
 
 
 # ── the gate ──────────────────────────────────────────────────────────────────────────────────
@@ -262,6 +286,8 @@ class _Context:
     header: Callable[[str], str | None]
     identity: Any
     providers: list[StepUpProvider] = field(default_factory=list)
+    #: who approved the @step_up action this request runs; None when nobody was asked
+    approval: StepUpApproval | None = None
 
 
 _current: ContextVar[_Context | None] = ContextVar("mateu_step_up", default=None)
@@ -273,6 +299,27 @@ _lock = threading.Lock()
 def begin(rq: Any, header: Callable[[str], str | None], identity: Any, providers: list[StepUpProvider]) -> None:
     """The per-request context (the sync handler sets it)."""
     _current.set(_Context(rq, header, identity, list(providers or [])))
+
+
+def current_approval() -> StepUpApproval | None:
+    """Who approved the ``@step_up`` action this request runs (an action method's
+    ``StepUpApproval`` parameter); None when nobody was asked."""
+    ctx = _current.get()
+    return ctx.approval if ctx is not None else None
+
+
+def _holds(identity: Any, roles: tuple[str, ...], permissions: tuple[str, ...]) -> bool:
+    """The EyesOnly rule over roles and permissions: each declared dimension needs one match."""
+    if identity is None:
+        return False
+    if roles and not any(r in (getattr(identity, "roles", ()) or ()) for r in roles):
+        return False
+    return not permissions or any(p in (getattr(identity, "permissions", ()) or ()) for p in permissions)
+
+
+def same_user(a: str | None, b: str | None) -> bool:
+    """Whether two user names are the same user (case-insensitive, trimmed)."""
+    return bool(a and a.strip() and b is not None and a.strip().casefold() == str(b).strip().casefold())
 
 
 def providers_of(providers: list[StepUpProvider] | None, totp_secrets: TotpSecrets | None) -> list[StepUpProvider]:
@@ -342,6 +389,10 @@ def require(policy: StepUpPolicy | None) -> None:
     ctx = _current.get()
     if ctx is None or _name(ctx.identity) is None:
         raise MateuForbiddenException("Forbidden: @step_up needs a signed-in caller")
+    roles, permissions = tuple(policy.roles or ()), tuple(policy.permissions or ())
+    if (roles or permissions) and _holds(ctx.identity, roles, permissions):
+        # conditional step-up: the caller holds the authority the action names — nobody to ask
+        return
     provider = _find(ctx.providers, policy.method)
     if provider is None:
         log.error(
@@ -351,11 +402,13 @@ def require(policy: StepUpPolicy | None) -> None:
         raise UserFacingException(UNAVAILABLE_TEXT, title=REQUIRED_TITLE)
     binding = binding_of(ctx)
     token = (ctx.header(HEADER) or "").strip()
-    if token and _consume(token, provider.method, binding):
+    proof = _consume(token, provider.method, binding) if token else None
+    if proof is not None:
+        _approved(ctx, proof)
         return
     raise StepUpRequired(
         {
-            "challenge": issue_challenge(provider.method, max_age_seconds(policy.max_age), binding),
+            "challenge": issue_challenge(provider.method, max_age_seconds(policy.max_age), binding, roles, permissions),
             "method": provider.method,
             "input": getattr(getattr(provider, "input", "code"), "value", getattr(provider, "input", "code")),
             "prompt": provider.prompt(ctx.identity),
@@ -364,19 +417,39 @@ def require(policy: StepUpPolicy | None) -> None:
     )
 
 
-def _consume(token: str, method: str, binding: Binding) -> bool:
+def _consume(token: str, method: str, binding: Binding):
+    """The proof when ``token`` is a fresh one for this binding (marked used); else None."""
     proof = read_proof(token)
     if proof is None or proof[0] != method or proof[1] != binding:
-        return False
+        return None
     token_id = _sha256("used|" + token)
     now = clock()
     with _lock:
         for expired in [k for k, v in _used.items() if v < now]:
             del _used[expired]
         if token_id in _used:
-            return False
+            return None
         _used[token_id] = proof[2]
-    return True
+    return proof
+
+
+def _approved(ctx: _Context, proof) -> None:
+    """The action runs on ``proof``: who approved it is kept for the action's
+    ``StepUpApproval`` parameter and its audit event."""
+    method, binding, _, confirmed_at, who = proof
+    caller = _name(ctx.identity)
+    user_id = who.user_id or caller
+    name = who.name or (None if who.override else caller)
+    approval = StepUpApproval(user_id=user_id, name=name, method=method,
+                              at=datetime.fromtimestamp(confirmed_at, timezone.utc), override=who.override)
+    ctx.approval = approval
+    from . import observability
+
+    observed = observability.current()
+    if observed is not None:
+        observed.approval = approval
+    if approval.override:
+        log.info("Supervisor override: action %s approved by %s", binding.action_id, user_id)
 
 
 def answer(required: StepUpRequired, rq: Any) -> UIIncrement:
@@ -409,6 +482,16 @@ def verify(rq: Any) -> UIIncrement:
     caller = binding_of(ctx).caller
     if challenge is None or challenge[2].caller != caller:
         return _verify_answer(rq, "error", EXPIRED)
+    method, max_age, binding, _, roles, permissions = challenge
+    provider = _find(ctx.providers, method)
+    credentials = provider is not None and getattr(provider, "input", None) == StepUpInput.credentials
+    user: str | None = None
+    if credentials:
+        typed = params.get("user")
+        user = typed.strip() if isinstance(typed, str) and typed.strip() and len(typed) <= 256 else None
+        if user is not None and same_user(user, _name(ctx.identity)):
+            # an override is someone ELSE's: refused before any provider is asked (no guess made)
+            return _verify_answer(rq, "error", SELF_APPROVAL)
     # the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
     # counted afterwards, every guess sent while another was being checked passed the limit
     now = clock()
@@ -425,17 +508,31 @@ def verify(rq: Any) -> UIIncrement:
             _failures.pop(caller, None)
     if too_many:
         return _verify_answer(rq, "error", TOO_MANY)
-    method, max_age, binding, _ = challenge
-    provider = _find(ctx.providers, method)
+    wrong = WRONG_CREDENTIALS if credentials else WRONG
     response = params.get("response")
     if (
         provider is None
         or not isinstance(response, str)
         or not response
         or len(response) > 1024
-        or not provider.verify(response, ctx.identity)
+        or (credentials and user is None)
     ):
-        return _verify_answer(rq, "error", WRONG)
+        return _verify_answer(rq, "error", wrong)
+    approver = provider.approve(user, response, ctx.identity)
+    if approver is None:
+        if credentials:
+            # never the user id typed (it may be a password typed in the wrong field), never the PIN
+            log.info("Supervisor override refused for action %s: the credentials approve nothing",
+                     binding.action_id)
+        return _verify_answer(rq, "error", wrong)
+    if credentials:
+        if same_user(_name(approver), _name(ctx.identity)):
+            return _verify_answer(rq, "error", SELF_APPROVAL)
+        if (roles or permissions) and not _holds(approver, roles, permissions):
+            # the same answer as wrong credentials: whether the user exists stays unsaid
+            log.info("Supervisor override refused for action %s: the approver lacks the authority",
+                     binding.action_id)
+            return _verify_answer(rq, "error", WRONG_CREDENTIALS)
     with _lock:  # the right answer: this attempt does not count as a failure
         failed = _failures.get(caller)
         if failed is not None:
@@ -444,7 +541,8 @@ def verify(rq: Any) -> UIIncrement:
             if not failed:
                 del _failures[caller]
     log.info("Step-up confirmed for action %s", binding.action_id)
-    return _verify_answer(rq, "proof", issue_proof(method, max_age, binding))
+    who = Approver(user or "", _name(approver) or "", True) if credentials else None
+    return _verify_answer(rq, "proof", issue_proof(method, max_age, binding, who))
 
 
 def reset() -> None:

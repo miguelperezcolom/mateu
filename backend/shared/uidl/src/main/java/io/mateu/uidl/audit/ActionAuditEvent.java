@@ -2,6 +2,7 @@ package io.mateu.uidl.audit;
 
 import io.mateu.uidl.annotations.Experimental;
 import io.mateu.uidl.security.CallerIdentity;
+import io.mateu.uidl.security.StepUpApproval;
 import java.time.Instant;
 import java.util.List;
 import lombok.Builder;
@@ -26,6 +27,8 @@ import lombok.Builder;
  * @param correlationId the request's correlation id ({@code X-Mateu-Correlation-Id}, else the W3C
  *     trace id, else a fresh one) — the same id the micro frontends it called received
  * @param errorReference the reference id the user was shown, for {@link ActionOutcome#ERROR}
+ * @param approval who confirmed the {@code @StepUp} action — the caller, or the supervisor who
+ *     approved an override (3.4); null when the action asked for no confirmation
  */
 @Experimental
 @Builder
@@ -39,12 +42,39 @@ public record ActionAuditEvent(
     long durationMillis,
     ActionOutcome outcome,
     String correlationId,
-    String errorReference) {
+    String errorReference,
+    StepUpApproval approval) {
 
   public ActionAuditEvent {
     caller = caller == null ? CallerIdentity.anonymous() : caller;
     actionId = actionId == null ? "" : actionId;
     recordIds = recordIds == null ? List.of() : List.copyOf(recordIds);
+  }
+
+  /** The event without an approval (the 3.0–3.3 shape). */
+  public ActionAuditEvent(
+      CallerIdentity caller,
+      String route,
+      String actionId,
+      String view,
+      List<String> recordIds,
+      Instant at,
+      long durationMillis,
+      ActionOutcome outcome,
+      String correlationId,
+      String errorReference) {
+    this(
+        caller,
+        route,
+        actionId,
+        view,
+        recordIds,
+        at,
+        durationMillis,
+        outcome,
+        correlationId,
+        errorReference,
+        null);
   }
 
   /**

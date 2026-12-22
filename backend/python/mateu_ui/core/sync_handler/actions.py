@@ -18,6 +18,7 @@ from mateu_ui.uidl import (
     ActionRequest,
     Document,
     FieldActionEvent,
+    StepUpApproval,
     Multilingual,
     UserFacingException,
     FlowStep,
@@ -26,7 +27,7 @@ from mateu_ui.uidl import (
     PageBanners,
 )
 
-from .. import action_guard, documents, field_actions, multilingual, nested_forms
+from .. import action_guard, documents, field_actions, multilingual, nested_forms, step_up
 from ..validation import editable
 from ..naming import camel_case
 from ..reflection import view_fields
@@ -310,6 +311,10 @@ class ActionHandlerMixin(MixinBase):
                 row_args = typing.get_args(ann)
                 row_type = row_args[0] if row_args and isinstance(row_args[0], type) else None
                 args.append(rq.selected_rows(camel_case(grid), row_type if row_type not in (dict, None) else None))
+            elif ann is StepUpApproval:
+                # who confirmed a @step_up action (a supervisor override's approver); None when
+                # nobody had to
+                args.append(step_up.current_approval())
             elif ann is FieldActionEvent:
                 # a field's action is told the field, its value, the language and the origin
                 args.append(field_actions.event_of(rq))

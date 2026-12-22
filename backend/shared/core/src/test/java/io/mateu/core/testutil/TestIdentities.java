@@ -18,6 +18,9 @@ public final class TestIdentities {
   /** Test-only: comma-separated roles of the caller the "framework" authenticated. */
   public static final String ROLES_HEADER = "X-Test-Authenticated-Roles";
 
+  /** Test-only: comma-separated permissions of the caller the "framework" authenticated. */
+  public static final String PERMISSIONS_HEADER = "X-Test-Authenticated-Permissions";
+
   /** Test-only: the name of the caller the "framework" authenticated (default "test-user"). */
   public static final String NAME_HEADER = "X-Test-Authenticated-Name";
 

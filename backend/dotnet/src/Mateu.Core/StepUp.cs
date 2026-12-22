@@ -134,39 +134,51 @@ internal static class StepUpTokens
 
     public sealed record Binding(string Caller, string View, string ActionId, string Payload);
 
-    public sealed record Challenge(string Method, long MaxAgeSeconds, Binding Binding, long Expires);
+    /// <summary>A challenge; <paramref name="Roles"/> / <paramref name="Permissions"/> are the
+    /// authority an override's approver must hold (one of each declared).</summary>
+    public sealed record Challenge(string Method, long MaxAgeSeconds, Binding Binding, long Expires,
+        IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 
-    public sealed record Proof(string Method, Binding Binding, long ConfirmedAt, long Expires);
+    /// <summary>Who confirmed: the user id, their provider's name for them, whether it was another
+    /// user than the caller. Never the secret.</summary>
+    public sealed record Approver(string UserId, string Name, bool Override);
 
-    public static string IssueChallenge(string method, long maxAgeSeconds, Binding b) =>
+    public sealed record Proof(string Method, Binding Binding, long ConfirmedAt, long Expires, Approver Approver);
+
+    public static string IssueChallenge(string method, long maxAgeSeconds, Binding b,
+        IReadOnlyList<string>? roles = null, IReadOnlyList<string>? permissions = null) =>
         Sign(string.Join("|", "v1", "c", Encode(method), maxAgeSeconds, b.Caller, b.View, Encode(b.ActionId),
-            b.Payload, Now() + ChallengeTtlSeconds));
+            b.Payload, Now() + ChallengeTtlSeconds, Encode(string.Join("\n", roles ?? [])),
+            Encode(string.Join("\n", permissions ?? []))));
 
     public static Challenge? ReadChallenge(string? token)
     {
-        if (Open(token, "c", 9) is not { } p) return null;
+        if (Open(token, "c", 11) is not { } p) return null;
         try
         {
-            var c = new Challenge(Decode(p[2]), long.Parse(p[3]), new Binding(p[4], p[5], Decode(p[6]), p[7]), long.Parse(p[8]));
+            var c = new Challenge(Decode(p[2]), long.Parse(p[3]), new Binding(p[4], p[5], Decode(p[6]), p[7]), long.Parse(p[8]),
+                Lines(Decode(p[9])), Lines(Decode(p[10])));
             return c.Expires < Now() ? null : c;
         }
         catch (FormatException) { return null; }
     }
 
-    public static string IssueProof(Challenge c)
+    public static string IssueProof(Challenge c, Approver? approver = null)
     {
         var at = Now();
         var b = c.Binding;
+        var who = approver ?? new Approver("", "", false);
         return Sign(string.Join("|", "v1", "p", Encode(c.Method), b.Caller, b.View, Encode(b.ActionId), b.Payload,
-            at, at + Math.Max(1, c.MaxAgeSeconds)));
+            at, at + Math.Max(1, c.MaxAgeSeconds), Encode(who.UserId), Encode(who.Name), who.Override ? "o" : "s"));
     }
 
     public static Proof? ReadProof(string? token)
     {
-        if (Open(token, "p", 9) is not { } p) return null;
+        if (Open(token, "p", 12) is not { } p) return null;
         try
         {
-            var proof = new Proof(Decode(p[2]), new Binding(p[3], p[4], Decode(p[5]), p[6]), long.Parse(p[7]), long.Parse(p[8]));
+            var proof = new Proof(Decode(p[2]), new Binding(p[3], p[4], Decode(p[5]), p[6]), long.Parse(p[7]), long.Parse(p[8]),
+                new Approver(Decode(p[9]), Decode(p[10]), p[11] == "o"));
             return proof.Expires < Now() ? null : proof;
         }
         catch (FormatException) { return null; }
@@ -228,6 +240,8 @@ internal static class StepUpTokens
     private static string Encode(string? value) => B64(Encoding.UTF8.GetBytes(value ?? ""));
 
     private static string Decode(string value) => Encoding.UTF8.GetString(UnB64(value));
+
+    private static IReadOnlyList<string> Lines(string value) => value.Length == 0 ? [] : value.Split('\n');
 }
 
 /// <summary>Where a [StepUp] action is held until the request carries a valid proof — right before
@@ -243,12 +257,18 @@ internal static class StepUpGate
     public const string Expired = "This confirmation has expired. Try the action again.";
     public const string Wrong = "That did not confirm it's you. Try again.";
     public const string TooMany = "Too many attempts. Wait a few minutes and try again.";
+    public const string WrongCredentials = "Those credentials cannot approve this action. Try again.";
+    public const string SelfApproval = "Someone else must approve this action.";
     public const int MaxFailures = 5;
     public const long WindowSeconds = 300;
 
     internal sealed record Context(
         RunActionRqDto Rq, Func<string, string?>? Header, Identity? Identity, string? Name,
-        IReadOnlyList<IStepUpProvider> Providers);
+        IReadOnlyList<IStepUpProvider> Providers)
+    {
+        /// <summary>Who approved the [StepUp] action this request runs; null when nobody was asked.</summary>
+        public StepUpApproval? Approval { get; set; }
+    }
 
     private static readonly AsyncLocal<Context?> Current = new();
     private static readonly Dictionary<string, long> Used = new();
@@ -256,12 +276,16 @@ internal static class StepUpGate
 
     internal static void Begin(Context context) => Current.Value = context;
 
+    /// <summary>Who approved the [StepUp] action this request runs (an action method's
+    /// <see cref="StepUpApproval"/> parameter); null when nobody was asked.</summary>
+    internal static StepUpApproval? CurrentApproval => Current.Value?.Approval;
+
     /// <summary>The member's own [StepUp], else one on the class naming the action.</summary>
     internal static void Check(System.Reflection.MemberInfo? member, Type? type, string? actionId)
     {
         if (member?.GetCustomAttributes(typeof(StepUpAttribute), true).FirstOrDefault() is StepUpAttribute declared)
         {
-            Require(declared.MaxAge, declared.Method);
+            Require(declared.MaxAge, declared.Method, declared.Roles, declared.Permissions);
             return;
         }
         CheckClass(type, actionId);
@@ -272,7 +296,7 @@ internal static class StepUpGate
     {
         if (type?.GetCustomAttributes(typeof(StepUpAttribute), true).FirstOrDefault() is StepUpAttribute declared
             && actionId is not null && declared.Actions.Contains(actionId))
-            Require(declared.MaxAge, declared.Method);
+            Require(declared.MaxAge, declared.Method, declared.Roles, declared.Permissions);
     }
 
     /// <summary>A proxied call of a source whose catalogue entry declares stepUp.</summary>
@@ -281,11 +305,16 @@ internal static class StepUpGate
         if (policy is not null) Require(policy.MaxAge, policy.Method);
     }
 
-    internal static void Require(string? maxAgeText, string? method)
+    internal static void Require(string? maxAgeText, string? method,
+        IReadOnlyList<string>? roles = null, IReadOnlyList<string>? permissions = null)
     {
+        roles ??= [];
+        permissions ??= [];
         var ctx = Current.Value ?? throw new MateuForbiddenException("[StepUp]: no request context");
         if (string.IsNullOrWhiteSpace(ctx.Name))
             throw new MateuForbiddenException("[StepUp] needs a signed-in caller");
+        // conditional step-up: a caller holding the authority the action names is not asked
+        if (roles.Count + permissions.Count > 0 && ActionGuard.Satisfies(roles, [], [], permissions, ctx.Identity)) return;
         var provider = Find(ctx.Providers, method);
         if (provider is null)
         {
@@ -296,9 +325,13 @@ internal static class StepUpGate
         }
         var binding = BindingOf(ctx);
         var token = ctx.Header?.Invoke(Header)?.Trim();
-        if (!string.IsNullOrEmpty(token) && Consume(token, provider.Method, binding)) return;
+        if (!string.IsNullOrEmpty(token) && Consume(token, provider.Method, binding) is { } proof)
+        {
+            Approved(ctx, proof);
+            return;
+        }
         throw new StepUpRequiredException(new StepUpChallengeDto(
-            StepUpTokens.IssueChallenge(provider.Method, MaxAgeSeconds(maxAgeText), binding),
+            StepUpTokens.IssueChallenge(provider.Method, MaxAgeSeconds(maxAgeText), binding, roles, permissions),
             provider.Method, provider.Input.ToString().ToLowerInvariant(), provider.Prompt(ctx.Identity), binding.ActionId));
     }
 
@@ -308,19 +341,42 @@ internal static class StepUpGate
         ctx.Rq.ActionId ?? "",
         IdempotencyKeys.FingerprintOf(ctx.Rq.ComponentState, ctx.Rq.Parameters));
 
-    internal static bool Consume(string token, string method, StepUpTokens.Binding binding)
+    /// <summary>The proof when <paramref name="token"/> is a fresh one for this binding (marked
+    /// used); else null.</summary>
+    internal static StepUpTokens.Proof? Consume(string token, string method, StepUpTokens.Binding binding)
     {
         var proof = StepUpTokens.ReadProof(token);
-        if (proof is null || proof.Method != method || proof.Binding != binding) return false;
+        if (proof is null || proof.Method != method || proof.Binding != binding) return null;
         var id = StepUpTokens.IdOf(token);
         var now = StepUpTokens.Now();
         lock (Used)
         {
             foreach (var expired in Used.Where(e => e.Value < now).Select(e => e.Key).ToList()) Used.Remove(expired);
-            if (!Used.TryAdd(id, proof.Expires)) return false;
+            if (!Used.TryAdd(id, proof.Expires)) return null;
         }
-        return true;
+        return proof;
     }
+
+    /// <summary>The action runs on <paramref name="proof"/>: who approved it is kept for the
+    /// action's <see cref="StepUpApproval"/> parameter and its audit event.</summary>
+    private static void Approved(Context ctx, StepUpTokens.Proof proof)
+    {
+        var who = proof.Approver;
+        var userId = string.IsNullOrWhiteSpace(who.UserId) ? ctx.Name : who.UserId;
+        var name = string.IsNullOrWhiteSpace(who.Name) ? (who.Override ? null : ctx.Name) : who.Name;
+        var approval = new StepUpApproval(userId, name, proof.Method,
+            DateTimeOffset.FromUnixTimeSeconds(proof.ConfirmedAt), who.Override);
+        ctx.Approval = approval;
+        if (Observability.RequestObservation.Current is { } observed) observed.Approval = approval;
+        if (approval.Override)
+            MateuLogging.For("Mateu.StepUp").LogInformation(
+                "Supervisor override: action {ActionId} approved by {Approver}", proof.Binding.ActionId, userId);
+    }
+
+    /// <summary>Whether two user names are the same user (case-insensitive, trimmed).</summary>
+    internal static bool SameUser(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(a) && b is not null
+        && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     internal static IStepUpProvider? Find(IReadOnlyList<IStepUpProvider> providers, string? method) =>
         string.IsNullOrWhiteSpace(method) ? providers.FirstOrDefault() : providers.FirstOrDefault(p => p.Method == method);
@@ -353,16 +409,47 @@ internal static class StepUpGate
         var challenge = StepUpTokens.ReadChallenge(Text(rq.Parameters, "challenge"));
         var caller = BindingOf(ctx).Caller;
         if (challenge is null || challenge.Binding.Caller != caller) return VerifyAnswer(rq, "error", Expired);
+        var provider = Find(ctx.Providers, challenge.Method);
+        var credentials = provider?.Input == StepUpInput.Credentials;
+        string? user = null;
+        if (credentials)
+        {
+            user = Text(rq.Parameters, "user") is { Length: <= 256 } typed ? typed.Trim() : null;
+            // an override is someone ELSE's: refused before any provider is asked (no guess was made)
+            if (user is not null && SameUser(user, ctx.Name)) return VerifyAnswer(rq, "error", SelfApproval);
+        }
         // the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
         // counted afterwards, every guess sent while another was being checked passed the limit
         if (Attempt(caller) is not { } attempt) return VerifyAnswer(rq, "error", TooMany);
-        var provider = Find(ctx.Providers, challenge.Method);
+        var wrong = credentials ? WrongCredentials : Wrong;
         var response = Text(rq.Parameters, "response");
-        if (provider is null || response is null || response.Length > 1024 || !provider.Verify(response, ctx.Identity))
-            return VerifyAnswer(rq, "error", Wrong);
+        if (provider is null || response is null || response.Length > 1024 || (credentials && user is null))
+            return VerifyAnswer(rq, "error", wrong);
+        var approver = provider.Approve(user, response, ctx.Identity);
+        if (approver is null)
+        {
+            // never the user id typed (it may be a password typed in the wrong field), never the PIN
+            if (credentials)
+                MateuLogging.For("Mateu.StepUp").LogInformation(
+                    "Supervisor override refused for action {ActionId}: the credentials approve nothing", challenge.Binding.ActionId);
+            return VerifyAnswer(rq, "error", wrong);
+        }
+        if (credentials)
+        {
+            if (SameUser(approver.Name, ctx.Name)) return VerifyAnswer(rq, "error", SelfApproval);
+            // the same answer as wrong credentials: whether the user exists stays unsaid
+            if (!ActionGuard.Satisfies(challenge.Roles, [], [], challenge.Permissions, approver))
+            {
+                MateuLogging.For("Mateu.StepUp").LogInformation(
+                    "Supervisor override refused for action {ActionId}: the approver lacks the authority", challenge.Binding.ActionId);
+                return VerifyAnswer(rq, "error", WrongCredentials);
+            }
+        }
         Confirmed(caller, attempt);
         MateuLogging.For("Mateu.StepUp").LogInformation("Step-up confirmed for action {ActionId}", challenge.Binding.ActionId);
-        return VerifyAnswer(rq, "proof", StepUpTokens.IssueProof(challenge));
+        return VerifyAnswer(rq, "proof", credentials
+            ? StepUpTokens.IssueProof(challenge, new StepUpTokens.Approver(user!, approver.Name ?? "", true))
+            : StepUpTokens.IssueProof(challenge));
     }
 
     private static UIIncrementDto VerifyAnswer(RunActionRqDto rq, string key, string value) =>

@@ -10,5 +10,13 @@ public enum StepUpInput {
   /** A password (masked). */
   password,
   /** Free text. */
-  text
+  text,
+  /**
+   * ANOTHER user's id and secret (a PIN, a password): a supervisor override. Two fields — the user
+   * (never pre-filled, autocomplete off) and the secret (masked, never offered by the caller's
+   * password manager). The provider implements {@link StepUpProvider#approve} and answers who
+   * approved; Mateu refuses the caller themselves and, when {@code @StepUp} names {@code roles} /
+   * {@code permissions}, an approver who holds none of them. (3.4)
+   */
+  credentials
 }

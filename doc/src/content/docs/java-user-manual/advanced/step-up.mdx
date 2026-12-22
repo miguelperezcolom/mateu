@@ -1,6 +1,6 @@
 ---
 title: "Step-up authentication"
-description: "Ask the user to confirm who they are right before a sensitive action runs: a transfer, a change of payee, a deletion."
+description: "Ask the user to confirm who they are right before a sensitive action runs — a transfer, a change of payee, a deletion — or have a supervisor approve it on the spot."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -160,12 +160,143 @@ add_mateu(app, views, totp_secrets=MyTotpSecrets())
 
 **Your own.** A password re-check, a code sent by SMS, an OIDC re-authentication (`prompt=login`,
 `max_age`): implement `StepUpProvider` (.NET `IStepUpProvider`, Python `StepUpProvider`) — a
-`method()` name, the `input()` kind (`code`, `password` or `text`), an optional `prompt` and
-`verify(response, caller, request)`. Register it as a bean (.NET a service, Python
+`method()` name, the `input()` kind (`code`, `password`, `text` or `credentials`), an optional
+`prompt` and `verify(response, caller, request)`. Register it as a bean (.NET a service, Python
 `add_mateu(step_up_providers=[…])`).
 
 Mateu verifies no tokens of its own: an OIDC re-authentication is the app's provider, checked with
 the app's own libraries.
+
+## Only when needed: `roles` / `permissions`
+
+`@StepUp` can name the authority the action needs. A caller who **holds** it runs the action without
+being asked; anyone else is asked. The matching is the `@EyesOnly` rule: any of the roles, any of the
+permissions, and both when both are declared.
+
+```java
+@Button
+@StepUp(method = "totp", permissions = "payments.large")   // holders of payments.large are not asked
+public Message send() { … }
+```
+
+.NET `[StepUp(Roles = …, Permissions = …)]`, Python `@step_up(roles=…, permissions=…)`.
+
+## Supervisor override
+
+The everyday counter pattern: a clerk tries something they may not do alone — overriding a price,
+a closed rate, a credit limit. A supervisor walks over, types **their own** user id and PIN in the
+prompt, and the action runs — and the approver is recorded.
+
+That is a step-up whose provider asks for **another user's credentials**: `input()` is
+`credentials`, and the provider implements `approve(userId, secret, caller, request)` instead of
+`verify`, answering the approver's identity (or `null`).
+
+<Tabs syncKey="lang">
+<TabItem label="Java">
+
+```java
+@UI("/orders/price")
+public class PriceOverride {
+  String order;
+  BigDecimal price;
+
+  @Button
+  @StepUp(method = "supervisor", permissions = "prices.override")
+  public Message overridePrice(StepUpApproval approval) {
+    // approval == null: the caller holds prices.override and was not asked
+    orders.setPrice(order, price, approval != null ? approval.userId() : null);
+    return new Message("Price changed" + (approval != null ? ", approved by " + approval.userId() : ""));
+  }
+}
+
+@Component
+public class SupervisorPins implements StepUpProvider {
+  @Override public String method() { return "supervisor"; }
+  @Override public StepUpInput input() { return StepUpInput.credentials; }
+
+  @Override
+  public CallerIdentity approve(String userId, String secret, CallerIdentity caller, HttpRequest rq) {
+    var user = directory.find(userId);                       // your user store
+    if (user == null || !user.pinMatches(secret)) return null; // the same null either way
+    return new CallerIdentity(user.id(), user.roles(), List.of(), List.of(), user.permissions());
+  }
+}
+```
+
+</TabItem>
+<TabItem label="C#">
+
+```csharp
+[Button, StepUp(Method = "supervisor", Permissions = ["prices.override"])]
+public Message OverridePrice(StepUpApproval? approval) { … }
+
+public sealed class SupervisorPins : IStepUpProvider
+{
+    public string Method => "supervisor";
+    public StepUpInput Input => StepUpInput.Credentials;
+    public Identity? Approve(string? userId, string secret, Identity? caller) => …; // null = refused
+}
+```
+
+</TabItem>
+<TabItem label="Python">
+
+```python
+@button()
+@step_up(method="supervisor", permissions="prices.override")
+def override_price(self, approval: StepUpApproval): ...
+
+class SupervisorPins(StepUpProvider):
+    method = "supervisor"
+    input = StepUpInput.credentials
+
+    def approve(self, user_id, secret, caller):
+        ...  # the approver's Identity, or None
+```
+
+</TabItem>
+</Tabs>
+
+What Mateu does, so the provider does not have to:
+
+- **The approver must hold the authority.** When `@StepUp` names `roles` / `permissions`, the
+  identity the provider answers must hold them (the same rule as above); with none named, any other
+  user the provider vouches for may approve. The provider only checks the credentials.
+- **Never the caller themselves.** A user id equal to the caller's (case-insensitive), or an
+  answered identity with the caller's name, is refused with *"Someone else must approve this
+  action."*
+- **The same answer for every refusal.** An unknown user, a wrong PIN and an approver without the
+  authority all read *"Those credentials cannot approve this action."* — the prompt does not tell
+  which user ids exist. Return `null` for both cases in your provider too.
+- **Rate-limited and logged** like any step-up: 5 failures in 5 minutes per caller, then *"Too many
+  attempts"*. A refused override is logged with the action id only — never the typed user id (it may
+  be a password typed in the wrong field) and never the PIN; an approved one is logged with the
+  approver's id.
+- **The approver reaches the action and the audit trail.** A parameter of type `StepUpApproval`
+  (`userId`, `name`, `method`, `at`, `override`) is bound like `HttpRequest` — `null` when nobody
+  was asked. Every `ActionAuditListener` hears it in `ActionAuditEvent.approval()` (.NET
+  `ActionAuditEvent.Approval`, Python `event.approval`). A self-confirmation (TOTP, password) is
+  reported the same way with `override = false`.
+
+**What the renderers draw.** A dialog titled *"Supervisor approval"* with two labelled fields: the
+approver's **user** and their **PIN or password**. Because both belong to another person than the
+one signed in, the user field has `autocomplete="off"` (not `username`) and the secret field is a
+masked `one-time-code` field (not `current-password`) with the 1Password / LastPass "ignore" hints:
+the clerk's password manager neither fills its saved login in nor offers to save the supervisor's
+PIN over it. Both fields are emptied when the dialog closes. Vaadin (Lumo and Aura), Redwood,
+Primer, UI5, SLDS and the phone app.
+
+**Security notes.**
+
+- The secret goes to the server **once**, in the `_step-up-verify` request, and nowhere else: it is
+  not in the challenge, not in the proof, not in the audit event, not in a log.
+- The proof carries the approver's user id and name (signed, so the client cannot change them) and
+  is bound to the clerk's session, the view, the action and the payload like every proof: an approval
+  for "price 80" does not approve "price 8".
+- Use PINs only where the person typing is physically present; prefer a second factor of the
+  approver's (a TOTP code of theirs) where it is available — the provider decides what the secret is.
+- The demo provider in `demo/demo-bank` keeps PINs in memory, in clear text: it is a demo, never
+  a pattern for production. Store hashed PINs and compare in constant time.
 
 ## Settings
 
@@ -178,9 +309,10 @@ the app's own libraries.
 Additive and backward compatible:
 
 - a new command type `StepUpRequired` whose `data` is
-  `{challenge, method, input, prompt, actionId}`;
-- the reserved action `_step-up-verify` with parameters `{challenge, response}`, answering
-  `data._stepUp = {proof}` or `{error}`;
+  `{challenge, method, input, prompt, actionId}` (`input` is `code`, `password`, `text` or — a
+  supervisor override, 3.4 — `credentials`);
+- the reserved action `_step-up-verify` with parameters `{challenge, response}` (plus `user`, the
+  approver's id, for `credentials`), answering `data._stepUp = {proof}` or `{error}`;
 - the request header `X-Mateu-Step-Up`;
 - an optional `stepUp: {maxAge, method}` on a source catalogue entry.
 
@@ -200,4 +332,6 @@ the action does not run — never the other way round.
 ## Try it
 
 `demo/demo-bank` (port 8650): a transfer and a payees CRUD that ask for a code. Its **Authenticator**
-page shows the demo key to add to your phone.
+page shows the demo key to add to your phone. Its **Fee waiver** page is a supervisor override:
+the demo user may not waive a fee alone, so the prompt asks for a supervisor's user and PIN (the page
+says which demo user to type; the demo keeps its users in memory, never do that for real).

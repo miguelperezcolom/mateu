@@ -3,12 +3,18 @@ import { customElement, property, state } from 'lit/decorators.js'
 import { FocusTrap, trapFocus } from '@infra/a11y/focusTrap.ts'
 import { announce } from '@infra/a11y/announcer.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
-import { setStepUpAsker, type StepUpChallenge } from '@infra/http/stepUp.ts'
+import { isSupervisorOverride, setStepUpAsker, type StepUpAnswer, type StepUpChallenge } from '@infra/http/stepUp.ts'
 
 /**
  * The step-up dialog: "Confirm it's you" with ONE field — a one-time code, a password or a text,
- * as the server's provider asks — and Confirm / Cancel. It only collects what the user types; the
- * server checks it and issues the proof (stepUp.ts).
+ * as the server's provider asks — and Confirm / Cancel. A SUPERVISOR OVERRIDE (input
+ * `credentials`) shows two labelled fields instead: the approver's user id and their PIN /
+ * password. It only collects what is typed; the server checks it and issues the proof (stepUp.ts).
+ *
+ * Password managers: the override's fields belong to ANOTHER user than the one signed in, so the
+ * user field is `autocomplete="off"` (not `username`) and the secret `one-time-code` (not
+ * `current-password`) with the 1Password / LastPass ignore hints — the clerk's saved credentials
+ * are neither offered nor saved over. Both are cleared on every ask; nothing is kept after.
  *
  * Accessible: role="dialog" + aria-modal, labelled and described; focus goes to the field and is
  * trapped; Escape cancels; a wrong answer is announced and shown under the field (aria-invalid).
@@ -19,23 +25,28 @@ export class MateuStepUpDialog extends LitElement {
     @property({ attribute: false }) challenge: StepUpChallenge | undefined
     @property() error = ''
     @state() private value = ''
+    @state() private user = ''
 
-    private resolve: ((value: string | null) => void) | undefined
+    private resolve: ((value: string | StepUpAnswer | null) => void) | undefined
     private trap: FocusTrap | undefined
 
     /** Shows the dialog and resolves with what the user typed, or null when they cancel. */
-    ask(challenge: StepUpChallenge, error?: string): Promise<string | null> {
+    ask(challenge: StepUpChallenge, error?: string): Promise<string | StepUpAnswer | null> {
         this.challenge = challenge
         this.error = error ?? ''
         this.value = ''
+        this.user = ''
         if (error) announce(error, { politeness: 'assertive' })
         return new Promise(resolve => { this.resolve = resolve })
     }
 
-    private finish(value: string | null) {
+    private finish(value: string | StepUpAnswer | null) {
         const resolve = this.resolve
         this.resolve = undefined
         this.challenge = undefined
+        // what was typed is not kept once handed over (a PIN must not linger in the component)
+        this.value = ''
+        this.user = ''
         this.trap?.release()
         this.trap = undefined
         resolve?.(value)
@@ -71,7 +82,17 @@ export class MateuStepUpDialog extends LitElement {
         e.preventDefault()
         const typed = this.value.trim()
         if (!typed) return
+        if (isSupervisorOverride(this.challenge)) {
+            const user = this.user.trim()
+            if (!user) return
+            this.finish({ user, response: typed })
+            return
+        }
         this.finish(typed)
+    }
+
+    private ready(): boolean {
+        return !!this.value.trim() && (!isSupervisorOverride(this.challenge) || !!this.user.trim())
     }
 
     private promptText(): string {
@@ -79,6 +100,7 @@ export class MateuStepUpDialog extends LitElement {
         if (c?.prompt) return c.prompt
         if (c?.input === 'password') return chromeText('stepUpPasswordPrompt')
         if (c?.input === 'text') return chromeText('stepUpTextPrompt')
+        if (isSupervisorOverride(c)) return chromeText('stepUpCredentialsPrompt')
         return chromeText('stepUpCodePrompt')
     }
 
@@ -87,6 +109,8 @@ export class MateuStepUpDialog extends LitElement {
         if (!c) return nothing
         const password = c.input === 'password'
         const code = c.input === 'code'
+        const override = isSupervisorOverride(c)
+        if (override) return this.renderOverride()
         return html`
             <div class="backdrop"></div>
             <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="su-title" aria-describedby="su-prompt"
@@ -107,7 +131,51 @@ export class MateuStepUpDialog extends LitElement {
                 ${this.error ? html`<p id="su-error" class="error">${this.error}</p>` : nothing}
                 <div class="buttons">
                     <button class="cancel" type="button" @click="${() => this.finish(null)}">${chromeText('stepUpCancel')}</button>
-                    <button class="confirm" type="submit" ?disabled="${!this.value.trim()}">${chromeText('stepUpConfirm')}</button>
+                    <button class="confirm" type="submit" ?disabled="${!this.ready()}">${chromeText('stepUpConfirm')}</button>
+                </div>
+            </form>`
+    }
+
+    /** A supervisor override: the approver's user id and secret, each with its own label. */
+    private renderOverride() {
+        return html`
+            <div class="backdrop"></div>
+            <form class="dialog" role="dialog" aria-modal="true" aria-labelledby="su-title" aria-describedby="su-prompt"
+                  autocomplete="off" @submit="${(e: Event) => this.submit(e)}">
+                <h2 id="su-title">${chromeText('stepUpOverrideTitle')}</h2>
+                <p id="su-prompt">${this.promptText()}</p>
+                <label for="su-user">${chromeText('stepUpUserLabel')}</label>
+                <input
+                    id="su-user"
+                    name="mateu-approver"
+                    type="text"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    data-1p-ignore
+                    data-lpignore="true"
+                    maxlength="256"
+                    aria-invalid="${this.error ? 'true' : 'false'}"
+                    aria-describedby="${this.error ? 'su-error' : nothing}"
+                    .value="${this.user}"
+                    @input="${(e: Event) => { this.user = (e.target as HTMLInputElement).value }}">
+                <label for="su-secret">${chromeText('stepUpSecretLabel')}</label>
+                <input
+                    id="su-secret"
+                    name="mateu-approver-secret"
+                    type="password"
+                    autocomplete="one-time-code"
+                    data-1p-ignore
+                    data-lpignore="true"
+                    maxlength="1024"
+                    aria-invalid="${this.error ? 'true' : 'false'}"
+                    aria-describedby="${this.error ? 'su-error' : nothing}"
+                    .value="${this.value}"
+                    @input="${(e: Event) => { this.value = (e.target as HTMLInputElement).value }}">
+                ${this.error ? html`<p id="su-error" class="error">${this.error}</p>` : nothing}
+                <div class="buttons">
+                    <button class="cancel" type="button" @click="${() => this.finish(null)}">${chromeText('stepUpCancel')}</button>
+                    <button class="confirm" type="submit" ?disabled="${!this.ready()}">${chromeText('stepUpConfirm')}</button>
                 </div>
             </form>`
     }
@@ -126,6 +194,7 @@ export class MateuStepUpDialog extends LitElement {
         input { font: inherit; width: 100%; box-sizing: border-box; padding: var(--lumo-space-s, 0.5rem);
             border-radius: var(--lumo-border-radius-m, 6px); border: 1px solid var(--lumo-contrast-30pct, rgba(0, 0, 0, 0.3));
             background: var(--lumo-contrast-5pct, transparent); color: inherit; letter-spacing: 0.05em; }
+        label { display: block; margin: var(--lumo-space-s, 0.5rem) 0 var(--lumo-space-xs, 0.25rem); font-size: var(--lumo-font-size-s, 0.875rem); font-weight: 600; }
         input[aria-invalid="true"] { border-color: var(--lumo-error-color, #c62828); }
         .error { color: var(--lumo-error-text-color, #c62828); margin-top: var(--lumo-space-xs, 0.25rem); }
         .buttons { display: flex; justify-content: flex-end; gap: var(--lumo-space-s, 0.5rem); margin-top: var(--lumo-space-m, 1rem); }

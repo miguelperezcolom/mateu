@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +37,23 @@ class StepUpTokensTest {
   }
 
   @Test
+  void aChallengeCarriesTheAuthorityAndAProofItsApprover() {
+    at(1_000);
+    var challenge =
+        StepUpTokens.readChallenge(
+            StepUpTokens.challenge(
+                "supervisor", 60, binding, List.of("supervisor"), List.of("rates.override")));
+    assertThat(challenge.roles()).containsExactly("supervisor");
+    assertThat(challenge.permissions()).containsExactly("rates.override");
+    var proof =
+        StepUpTokens.readProof(
+            StepUpTokens.proof(
+                challenge, new StepUpTokens.Approver("ana", "Ana | Supervisor", true)));
+    assertThat(proof.approver())
+        .isEqualTo(new StepUpTokens.Approver("ana", "Ana | Supervisor", true));
+  }
+
+  @Test
   void aChallengeExpires() {
     at(1_000);
     var challenge = StepUpTokens.challenge("totp", 60, binding);
@@ -59,13 +77,13 @@ class StepUpTokensTest {
   void aProofIsUsedOnceAndOnlyForItsBinding() {
     var proof =
         StepUpTokens.proof(StepUpTokens.readChallenge(StepUpTokens.challenge("totp", 60, binding)));
-    assertThat(StepUpGate.consume(proof, "password", binding)).isFalse();
+    assertThat(StepUpGate.consume(proof, "password", binding)).isNull();
     assertThat(
             StepUpGate.consume(
                 proof, "totp", new StepUpTokens.Binding("caller", "view", "pay", "other")))
-        .isFalse();
-    assertThat(StepUpGate.consume(proof, "totp", binding)).isTrue();
-    assertThat(StepUpGate.consume(proof, "totp", binding)).isFalse();
+        .isNull();
+    assertThat(StepUpGate.consume(proof, "totp", binding)).isNotNull();
+    assertThat(StepUpGate.consume(proof, "totp", binding)).isNull();
   }
 
   /** Every other spelling of a token's signature that Base64 decodes to the same bytes. */
@@ -89,11 +107,11 @@ class StepUpTokensTest {
   void aUsedProofIsNotAcceptedAgainInAnotherSpelling() {
     var proof =
         StepUpTokens.proof(StepUpTokens.readChallenge(StepUpTokens.challenge("totp", 60, binding)));
-    assertThat(StepUpGate.consume(proof, "totp", binding)).isTrue();
+    assertThat(StepUpGate.consume(proof, "totp", binding)).isNotNull();
     // the same proof, its signature spelled with other unread bits or with padding: single use
     // is remembered by the token's text, so each spelling ran the confirmed action once more
     for (var respelled : respellings(proof)) {
-      assertThat(StepUpGate.consume(respelled, "totp", binding)).as(respelled).isFalse();
+      assertThat(StepUpGate.consume(respelled, "totp", binding)).isNull();
     }
   }
 

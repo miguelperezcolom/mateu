@@ -580,6 +580,7 @@ Mateu.Uidl.StatusMappingAttribute
 Mateu.Uidl.StatusType
 Mateu.Uidl.Step
 Mateu.Uidl.StepAttribute
+Mateu.Uidl.StepUpApproval
 Mateu.Uidl.StepUpAttribute
 Mateu.Uidl.StepUpInput
 Mateu.Uidl.StepUpPolicy

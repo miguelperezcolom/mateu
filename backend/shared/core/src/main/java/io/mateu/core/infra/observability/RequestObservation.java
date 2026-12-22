@@ -29,6 +29,7 @@ public final class RequestObservation {
   volatile String errorType;
   volatile String errorReference;
   volatile String correlationId;
+  volatile io.mateu.uidl.security.StepUpApproval approval;
 
   /** Path segments of {@link #route} that name a record (a crud's {@code /:id}), or empty. */
   private final java.util.Set<String> recordSegments =
@@ -53,6 +54,15 @@ public final class RequestObservation {
       return httpRequest.getAttribute(ATTRIBUTE) instanceof RequestObservation known ? known : null;
     } catch (RuntimeException noAttributes) {
       return null;
+    }
+  }
+
+  /** Who approved the {@code @StepUp} action this request runs (its audit event carries it). */
+  public static void approval(
+      HttpRequest httpRequest, io.mateu.uidl.security.StepUpApproval approval) {
+    var observation = of(httpRequest);
+    if (observation != null) {
+      observation.approval = approval;
     }
   }
 

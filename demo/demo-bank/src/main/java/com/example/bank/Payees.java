@@ -11,7 +11,7 @@ import io.mateu.uidl.interfaces.CrudStore;
  * does not.
  */
 @Title("Payees")
-@StepUp(actions = {"create", "save", "delete"})
+@StepUp(method = "totp", actions = {"create", "save", "delete"})
 public class Payees extends AutoCrud<Payee> {
 
   @Override

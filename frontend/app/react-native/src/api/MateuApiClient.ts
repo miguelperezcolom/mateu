@@ -1,7 +1,7 @@
 import { authHeaders, authHeadersFrom, type TokenProvider } from '../core/auth.ts';
 import {
   confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpTexts, stepUpVerdictOf,
-  withoutStepUpNotice,
+  stepUpVerifyParameters, withoutStepUpNotice,
 } from '../core/stepUp.ts';
 import { handleSessionExpired } from '../core/sessionGuard.ts';
 import { checkWireVersion } from '../core/wireVersion.ts';
@@ -308,9 +308,9 @@ export class MateuApiClient {
     const challenge = stepUpChallengeOf(answer);
     const ask = stepUpAsker();
     if (!challenge || !ask || params.stepUpProof || params.silentReauth) return answer;
-    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await this.runActionOnce({
+    const proof = await confirmStepUp(challenge, ask, async (answer) => stepUpVerdictOf(await this.runActionOnce({
       ...params, actionId: STEP_UP_VERIFY_ACTION, idempotencyKey: undefined,
-      parameters: { challenge: challenge.challenge, response },
+      parameters: stepUpVerifyParameters(challenge, answer),
     })), stepUpTexts(uiLocale()).failed);
     if (!proof) return withoutStepUpNotice(answer);
     return this.runAction({ ...params, stepUpProof: proof });

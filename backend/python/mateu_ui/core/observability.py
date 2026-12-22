@@ -126,6 +126,8 @@ class RequestObservation:
     record_segments: set[str] = field(default_factory=set)
     span: Any = None
     ended: bool = False
+    #: who approved the ``@step_up`` action the request ran (its audit event carries it)
+    approval: Any = None
 
 
 _current: ContextVar[RequestObservation | None] = ContextVar("mateu_observation", default=None)
@@ -296,6 +298,7 @@ def end(observation: RequestObservation | None, listeners: Iterable[ActionAuditL
         outcome=observation.outcome,
         correlation_id=observation.correlation_id,
         error_reference=observation.error_reference,
+        approval=observation.approval,
     )
     for listener in listeners:
         try:

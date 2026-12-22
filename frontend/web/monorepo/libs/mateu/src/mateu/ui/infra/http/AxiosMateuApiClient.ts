@@ -30,7 +30,7 @@ import { sendWithCachedLayoutRecovery } from '@infra/http/cachedLayoutRecovery.t
 import { viaOffline } from '@infra/offline/web/offlineHook.ts'
 import {
     confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf,
-    withoutStepUpNotice,
+    stepUpVerifyParameters, withoutStepUpNotice,
 } from '@infra/http/stepUp.ts'
 
 let abortControllers: AbortController[] = []
@@ -442,10 +442,10 @@ export class AxiosMateuApiClient implements MateuApiClient {
         const challenge = stepUpChallengeOf(answer)
         const ask = stepUpAsker()
         if (!challenge || !ask || options.headers?.[STEP_UP_HEADER]) return answer
-        const proof = await confirmStepUp(challenge, ask, async (response) => {
+        const proof = await confirmStepUp(challenge, ask, async (answer) => {
             const verified = await this.post(uri, {
                 ...payload, knownStructureHash: undefined, actionId: STEP_UP_VERIFY_ACTION,
-                parameters: { challenge: challenge.challenge, response },
+                parameters: stepUpVerifyParameters(challenge, answer),
             }, options.timeoutMillis, options.isStale, undefined, options.headers)
             return stepUpVerdictOf(verified.data as UIIncrement)
         }, chromeText('stepUpFailed'))

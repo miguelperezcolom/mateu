@@ -19,14 +19,33 @@ export const MAX_STEP_UP_ATTEMPTS = 6
 export interface StepUpChallenge {
     challenge: string
     method: string
-    /** `code` | `password` | `text`. */
+    /** `code` | `password` | `text` | `credentials` (a supervisor override: another user's id + secret). */
     input: string
     prompt?: string | null
     actionId?: string
 }
 
-/** What the user typed, or null when they cancelled. */
-export type StepUpAsker = (challenge: StepUpChallenge, error?: string) => Promise<string | null>
+/**
+ * What was typed for a supervisor override ({@link isSupervisorOverride}): the approver's user id
+ * and their secret (PIN / password). A plain string is the one field of the other inputs.
+ */
+export interface StepUpAnswer { response: string, user?: string }
+
+/** What the user typed (the one field, or the approver's id + secret), or null when they cancelled. */
+export type StepUpAsker = (challenge: StepUpChallenge, error?: string) => Promise<string | StepUpAnswer | null>
+
+/** Whether the challenge asks for ANOTHER user's id and secret (a supervisor override). */
+export const isSupervisorOverride = (challenge: StepUpChallenge | undefined | null): boolean =>
+    challenge?.input === 'credentials'
+
+/**
+ * The parameters `_step-up-verify` is sent: the challenge, what was typed and — an override — the
+ * approver's user id. Never kept anywhere: built for the one request.
+ */
+export const stepUpVerifyParameters = (challenge: StepUpChallenge, answer: StepUpAnswer): Record<string, string> =>
+    answer.user != null && isSupervisorOverride(challenge)
+        ? { challenge: challenge.challenge, user: answer.user, response: answer.response }
+        : { challenge: challenge.challenge, response: answer.response }
 
 /** The answer of `_step-up-verify`: a proof, or the text of why not. */
 export interface StepUpVerdict { proof?: string, error?: string }
@@ -75,16 +94,17 @@ export const stepUpVerdictOf = (increment: UIIncrement | undefined | null): Step
 export const confirmStepUp = async (
     challenge: StepUpChallenge,
     ask: StepUpAsker,
-    verify: (response: string) => Promise<StepUpVerdict>,
+    verify: (answer: StepUpAnswer) => Promise<StepUpVerdict>,
     failedText: string,
 ): Promise<string | null> => {
     let error: string | undefined
     for (let attempt = 0; attempt < MAX_STEP_UP_ATTEMPTS; attempt++) {
-        const response = await ask(challenge, error)
-        if (response == null) return null
+        const typed = await ask(challenge, error)
+        if (typed == null) return null
+        const answer: StepUpAnswer = typeof typed === 'string' ? { response: typed } : typed
         let verdict: StepUpVerdict
         try {
-            verdict = await verify(response)
+            verdict = await verify(answer)
         } catch {
             verdict = { error: failedText }
         }

@@ -150,7 +150,10 @@ public class ActionOnEditorActionHandler implements CrudOrchestratorActionHandle
       var args = new Object[method.getParameterCount()];
       for (int i = 0; i < args.length; i++) {
         var type = method.getParameterTypes()[i];
-        args[i] = type.isInstance(httpRequest) ? httpRequest : null;
+        args[i] =
+            type == io.mateu.uidl.security.StepUpApproval.class
+                ? io.mateu.core.infra.security.stepup.StepUpGate.approvalOf(httpRequest)
+                : type.isInstance(httpRequest) ? httpRequest : null;
       }
       try {
         return method.invoke(editor, args);

@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ALL_STEP_UP_TEXTS, confirmStepUp, MAX_STEP_UP_ATTEMPTS, stepUpChallengeOf, stepUpPrompt, stepUpTexts,
-  stepUpVerdictOf, withoutStepUpNotice,
+  ALL_STEP_UP_TEXTS, confirmStepUp, isSupervisorOverride, MAX_STEP_UP_ATTEMPTS, stepUpChallengeOf, stepUpPrompt,
+  stepUpTexts, stepUpVerdictOf, stepUpVerifyParameters, withoutStepUpNotice,
 } from './stepUp.ts';
 
 const held = {
@@ -31,7 +31,7 @@ describe('step-up on the native client (mirror of libs/mateu stepUp.ts)', () => 
     const errors: (string | undefined)[] = [];
     const answers = ['1', '2'];
     const proof = await confirmStepUp(stepUpChallengeOf(held)!, async (_c, e) => { errors.push(e); return answers.shift() ?? null; },
-      async (r) => (r === '2' ? { proof: 'P' } : { error: 'Wrong' }), 'Failed');
+      async ({ response }) => (response === '2' ? { proof: 'P' } : { error: 'Wrong' }), 'Failed');
     assert.equal(proof, 'P');
     assert.deepEqual(errors, [undefined, 'Wrong']);
     let asked = 0;
@@ -44,5 +44,17 @@ describe('step-up on the native client (mirror of libs/mateu stepUp.ts)', () => 
     assert.equal(stepUpTexts('es-ES').confirm, 'Confirmar');
     assert.equal(stepUpPrompt({ challenge: 'C', method: 'totp', input: 'password' }, stepUpTexts('en')), 'Enter your password.');
     assert.equal(stepUpPrompt({ challenge: 'C', method: 'x', input: 'code', prompt: 'Code from SMS' }, stepUpTexts('en')), 'Code from SMS');
+  });
+
+  it('a supervisor override sends the approver’s user id with the secret, a user id only when asked for', async () => {
+    const override = { challenge: 'C', method: 'supervisor', input: 'credentials' };
+    assert.equal(isSupervisorOverride(override), true);
+    const sent: Record<string, string>[] = [];
+    const proof = await confirmStepUp(override, async () => ({ user: 'ana', response: '4321' }),
+      async (answer) => { sent.push(stepUpVerifyParameters(override, answer)); return { proof: 'P' }; }, 'Failed');
+    assert.equal(proof, 'P');
+    assert.deepEqual(sent, [{ challenge: 'C', user: 'ana', response: '4321' }]);
+    assert.deepEqual(stepUpVerifyParameters(stepUpChallengeOf(held)!, { user: 'x', response: '1' }), { challenge: 'C', response: '1' });
+    assert.equal(stepUpPrompt(override, stepUpTexts('en')), stepUpTexts('en').credentialsPrompt);
   });
 });

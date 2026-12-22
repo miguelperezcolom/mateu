@@ -98,9 +98,10 @@ Mateu.Uidl.AccordionPanel property System.Boolean Active { get;init; }
 Mateu.Uidl.AccordionPanel property System.Boolean Disabled { get;init; }
 Mateu.Uidl.AccordionPanel property System.String Label { get;init; }
 Mateu.Uidl.ActionAttribute ctor()
-Mateu.Uidl.ActionAuditEvent ctor(System.String, Mateu.Uidl.Identity, System.String, System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>, System.DateTimeOffset, System.Int64, Mateu.Uidl.ActionOutcome, System.String, System.String)
+Mateu.Uidl.ActionAuditEvent ctor(System.String, Mateu.Uidl.Identity, System.String, System.String, System.String, System.Collections.Generic.IReadOnlyList<System.String>, System.DateTimeOffset, System.Int64, Mateu.Uidl.ActionOutcome, System.String, System.String, Mateu.Uidl.StepUpApproval = null)
 Mateu.Uidl.ActionAuditEvent property Mateu.Uidl.ActionOutcome Outcome { get;init; }
 Mateu.Uidl.ActionAuditEvent property Mateu.Uidl.Identity Identity { get;init; }
+Mateu.Uidl.ActionAuditEvent property Mateu.Uidl.StepUpApproval Approval { get;init; }
 Mateu.Uidl.ActionAuditEvent property System.Boolean ReservedAction { get; }
 Mateu.Uidl.ActionAuditEvent property System.Collections.Generic.IReadOnlyList<System.String> RecordIds { get;init; }
 Mateu.Uidl.ActionAuditEvent property System.DateTimeOffset At { get;init; }
@@ -1503,9 +1504,10 @@ Mateu.Uidl.ISecretsProvider abstract method System.String Secret(System.String)
 Mateu.Uidl.ISelector<TRow> abstract method Mateu.Uidl.SelectedItem Selected(TRow)
 Mateu.Uidl.ISmartSearchPage abstract method System.String PageSubtitle()
 Mateu.Uidl.ISmartSearchPage virtual method Mateu.Uidl.IComponent PreSearchContent()
-Mateu.Uidl.IStepUpProvider abstract method System.Boolean Verify(System.String, Mateu.Uidl.Identity)
 Mateu.Uidl.IStepUpProvider property Mateu.Uidl.StepUpInput Input { get; }
 Mateu.Uidl.IStepUpProvider property System.String Method { get; }
+Mateu.Uidl.IStepUpProvider virtual method Mateu.Uidl.Identity Approve(System.String, System.String, Mateu.Uidl.Identity)
+Mateu.Uidl.IStepUpProvider virtual method System.Boolean Verify(System.String, Mateu.Uidl.Identity)
 Mateu.Uidl.IStepUpProvider virtual method System.String Prompt(Mateu.Uidl.Identity)
 Mateu.Uidl.IStereotypeSupplier abstract method System.String Stereotype(System.String)
 Mateu.Uidl.IStyleSupplier abstract method System.String Style(System.String)
@@ -2776,11 +2778,20 @@ Mateu.Uidl.Step property System.String Status { get;init; }
 Mateu.Uidl.Step property System.String Title { get;init; }
 Mateu.Uidl.StepAttribute ctor(System.Int32)
 Mateu.Uidl.StepAttribute property System.Int32 Step { get; }
+Mateu.Uidl.StepUpApproval ctor(System.String, System.String, System.String, System.DateTimeOffset, System.Boolean)
+Mateu.Uidl.StepUpApproval property System.Boolean Override { get;init; }
+Mateu.Uidl.StepUpApproval property System.DateTimeOffset At { get;init; }
+Mateu.Uidl.StepUpApproval property System.String Method { get;init; }
+Mateu.Uidl.StepUpApproval property System.String Name { get;init; }
+Mateu.Uidl.StepUpApproval property System.String UserId { get;init; }
 Mateu.Uidl.StepUpAttribute ctor()
 Mateu.Uidl.StepUpAttribute property System.String MaxAge { get;set; }
 Mateu.Uidl.StepUpAttribute property System.String Method { get;set; }
 Mateu.Uidl.StepUpAttribute property System.String[] Actions { get;set; }
+Mateu.Uidl.StepUpAttribute property System.String[] Permissions { get;set; }
+Mateu.Uidl.StepUpAttribute property System.String[] Roles { get;set; }
 Mateu.Uidl.StepUpInput enum Code
+Mateu.Uidl.StepUpInput enum Credentials
 Mateu.Uidl.StepUpInput enum Password
 Mateu.Uidl.StepUpInput enum Text
 Mateu.Uidl.StepUpPolicy ctor(System.String = null, System.String = null)

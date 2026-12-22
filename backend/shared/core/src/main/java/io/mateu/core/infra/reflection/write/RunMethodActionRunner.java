@@ -343,6 +343,11 @@ public class RunMethodActionRunner implements ActionRunner {
         }
       } else if (HttpRequest.class.equals(p.getType())) {
         params.add(command.httpRequest());
+      } else if (io.mateu.uidl.security.StepUpApproval.class.equals(p.getType())) {
+        // who confirmed the @StepUp action (a supervisor override's approver); null when no one
+        // had to
+        params.add(
+            io.mateu.core.infra.security.stepup.StepUpGate.approvalOf(command.httpRequest()));
       } else if (FieldActionEvent.class.equals(p.getType())) {
         params.add(fieldActionEvent(command.httpRequest()));
       } else {

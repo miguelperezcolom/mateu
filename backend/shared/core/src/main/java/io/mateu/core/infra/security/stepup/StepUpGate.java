@@ -1,6 +1,8 @@
 package io.mateu.core.infra.security.stepup;
 
 import io.mateu.core.application.security.MateuForbiddenException;
+import io.mateu.core.domain.Authorizer;
+import io.mateu.core.infra.observability.RequestObservation;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.security.IdentityResolver;
 import io.mateu.dtos.MessageDto;
@@ -13,8 +15,11 @@ import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.UserFacingException;
 import io.mateu.uidl.annotations.StepUp;
 import io.mateu.uidl.interfaces.HttpRequest;
+import io.mateu.uidl.security.CallerIdentity;
+import io.mateu.uidl.security.StepUpApproval;
 import java.lang.reflect.AnnotatedElement;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -36,6 +41,9 @@ public final class StepUpGate {
 
   /** The request header carrying the proof. */
   public static final String HEADER = "X-Mateu-Step-Up";
+
+  /** The request attribute holding the {@link StepUpApproval} of the action that runs. */
+  static final String APPROVAL_ATTRIBUTE = "mateu.stepUp.approval";
 
   public static final String REQUIRED_TITLE = "Confirm it's you";
   public static final String REQUIRED_TEXT =
@@ -86,7 +94,12 @@ public final class StepUpGate {
   }
 
   static void require(StepUp declared, HttpRequest httpRequest) {
-    require(declared.maxAge(), declared.method(), httpRequest);
+    require(
+        declared.maxAge(),
+        declared.method(),
+        List.of(declared.roles()),
+        List.of(declared.permissions()),
+        httpRequest);
   }
 
   /**
@@ -100,11 +113,24 @@ public final class StepUpGate {
   }
 
   static void require(String maxAgeText, String method, HttpRequest httpRequest) {
+    require(maxAgeText, method, List.of(), List.of(), httpRequest);
+  }
+
+  static void require(
+      String maxAgeText,
+      String method,
+      List<String> roles,
+      List<String> permissions,
+      HttpRequest httpRequest) {
     var identity = IdentityResolver.resolve(httpRequest);
     if (identity.name() == null || identity.name().isBlank()) {
       // a proof is bound to who confirmed: there is nobody to confirm for an anonymous caller
       log.warn("Refused a @StepUp action: the caller is not signed in");
       throw new MateuForbiddenException("@StepUp needs a signed-in caller");
+    }
+    if (holdsAuthority(identity, roles, permissions)) {
+      // conditional step-up: the caller holds the authority the action needs — nobody to ask
+      return;
     }
     var provider = StepUpProviders.find(method);
     if (provider == null) {
@@ -116,35 +142,101 @@ public final class StepUpGate {
     }
     var binding = StepUpTokens.Binding.of(httpRequest);
     var token = header(httpRequest);
-    if (token != null && consume(token, provider.method(), binding)) {
-      return;
+    if (token != null) {
+      var proof = consume(token, provider.method(), binding);
+      if (proof != null) {
+        approved(httpRequest, proof);
+        return;
+      }
     }
     var maxAge = maxAgeSeconds(maxAgeText);
     throw new StepUpRequiredException(
         new StepUpChallengeDto(
-            StepUpTokens.challenge(provider.method(), maxAge, binding),
+            StepUpTokens.challenge(provider.method(), maxAge, binding, roles, permissions),
             provider.method(),
             provider.input().name(),
             provider.prompt(identity, httpRequest),
             binding.actionId()));
   }
 
-  /** Whether {@code token} is a fresh proof for this binding; marks it used when it is. */
-  static boolean consume(String token, String method, StepUpTokens.Binding binding) {
+  /**
+   * Whether {@code caller} holds the authority a conditional {@code @StepUp} names: none named →
+   * false (always asked); else the {@code @EyesOnly} rule over the roles and the permissions.
+   */
+  static boolean holdsAuthority(
+      CallerIdentity caller, List<String> roles, List<String> permissions) {
+    if (roles.isEmpty() && permissions.isEmpty()) {
+      return false;
+    }
+    return Authorizer.matches(
+        caller,
+        roles.toArray(String[]::new),
+        new String[0],
+        new String[0],
+        permissions.toArray(String[]::new));
+  }
+
+  /** The proof when {@code token} is a fresh one for this binding (marked used); else null. */
+  static StepUpTokens.Proof consume(String token, String method, StepUpTokens.Binding binding) {
     var proof = StepUpTokens.readProof(token);
     if (proof == null || !method.equals(proof.method()) || !binding.equals(proof.binding())) {
-      return false;
+      return null;
     }
     var id = StepUpTokens.idOf(token);
     var now = StepUpTokens.now();
     synchronized (USED) {
       USED.values().removeIf(expires -> expires < now);
       if (USED.containsKey(id)) {
-        return false;
+        return null;
       }
       USED.put(id, proof.expires());
     }
-    return true;
+    return proof;
+  }
+
+  /**
+   * The action runs on {@code proof}: who approved it is kept on the request — the action's {@link
+   * StepUpApproval} parameter — and on its audit event.
+   */
+  static void approved(HttpRequest httpRequest, StepUpTokens.Proof proof) {
+    var approver = proof.approver();
+    var userId = approver.userId();
+    var name = approver.name();
+    if (userId == null || userId.isBlank()) {
+      var caller = IdentityResolver.resolve(httpRequest);
+      userId = caller.name();
+      name = name == null || name.isBlank() ? caller.name() : name;
+    }
+    var approval =
+        new StepUpApproval(
+            userId,
+            name == null || name.isBlank() ? null : name,
+            proof.method(),
+            Instant.ofEpochSecond(proof.confirmedAt()),
+            approver.override());
+    try {
+      httpRequest.setAttribute(APPROVAL_ATTRIBUTE, approval);
+    } catch (RuntimeException noAttributes) {
+      // a request with no attribute storage: the action runs without its approval parameter
+    }
+    RequestObservation.approval(httpRequest, approval);
+    if (approval.override()) {
+      log.info("Supervisor override: action {} approved by {}", proof.binding().actionId(), userId);
+    }
+  }
+
+  /** Who approved the action this request runs, or null (no {@code @StepUp}, or not needed). */
+  public static StepUpApproval approvalOf(HttpRequest httpRequest) {
+    if (httpRequest == null) {
+      return null;
+    }
+    try {
+      return httpRequest.getAttribute(APPROVAL_ATTRIBUTE) instanceof StepUpApproval approval
+          ? approval
+          : null;
+    } catch (RuntimeException noAttributes) {
+      return null;
+    }
   }
 
   /** The answer to a held action: the challenge, and a message for renderers that cannot ask. */

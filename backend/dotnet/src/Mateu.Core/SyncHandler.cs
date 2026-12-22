@@ -1323,6 +1323,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             if (p.ParameterType == typeof(RunActionRqDto)) return rq;
             // a [FieldAction] method is told which field, what it held and where it came from
             if (p.ParameterType == typeof(FieldActionEvent)) return FieldActionIds.EventOf(rq);
+            // who confirmed a [StepUp] action (a supervisor override's approver); null when nobody had to
+            if (p.ParameterType == typeof(StepUpApproval)) return StepUpGate.CurrentApproval;
             // a grid's selected rows ([SelectedRows("rates")]): the level's own grid first
             // (<path>-rates_selected_items), then by its bare name (Java's getSelectedRows)
             if (p.GetCustomAttribute<SelectedRowsAttribute>() is { } selection

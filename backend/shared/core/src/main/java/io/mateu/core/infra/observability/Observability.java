@@ -208,7 +208,8 @@ public final class Observability {
         observation.durationNanos() / 1_000_000,
         observation.outcome,
         observation.correlationId,
-        observation.errorReference);
+        observation.errorReference,
+        observation.approval);
   }
 
   static void audit(Collection<ActionAuditListener> listeners, ActionAuditEvent event) {
