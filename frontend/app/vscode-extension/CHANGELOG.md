@@ -4,6 +4,7 @@ All notable changes to the Mateu Visual Editor extension.
 
 ## Unreleased
 
+- `*.ui.yaml` files open in the visual editor, and are validated, wherever they are, not only under `specs/ui`.
 - **Routes File** is now created EMPTY (`routes: []`, no sample routes pointing at files that do not
   exist), registered in the chosen `type: UI` mount's `routes:` list, with an optional `basePath`.
 - **Mateu: Add Route…** (Explorer/editor context menu on a routes file + command palette): append one
