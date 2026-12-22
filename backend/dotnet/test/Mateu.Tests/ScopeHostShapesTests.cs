@@ -229,6 +229,22 @@ public sealed class ScopeHostShapesTests
     }
 
     [Fact]
+    public void The_pages_own_request_does_not_say_what_the_list_is_about()
+    {
+        foreach (var state in Spec["pageStates"]!["states"]!.AsArray())
+        {
+            var answer = Send(new RunActionRqDto
+            {
+                Route = "/shapes/held-page", ConsumedRoute = "/shapes/held-page",
+                ServerSideType = typeof(HeldPage).FullName, ComponentState = StateOf(state!),
+            });
+            var drawn = Objects(answer).Where(o => $"{o["serverSideType"]}" == typeof(Held).FullName
+                                                   && (o["initialData"] as JsonObject)?["_seal"] is not null);
+            Assert.Equal(["7"], drawn.Select(o => $"{o["initialData"]!["parentId"]}"));
+        }
+    }
+
+    [Fact]
     public void A_crud_under_its_parents_route_keeps_it()
     {
         Send(new RunActionRqDto

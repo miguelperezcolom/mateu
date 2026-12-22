@@ -158,7 +158,10 @@ internal sealed partial class SyncHandler
         // a DETACHED copy: an in-memory Get may hand back the stored instance itself, and the page
         // state bound over it must not write into the store behind the method's back
         var record = CopyOf(GetOrNew(crud, crudType, element, id), element);
+        // whose lists the record page embeds: the stored record's to say, not the request's
+        var said = PageScope.Said(record);
         BindState(record, rq.ComponentState);
+        PageScope.KeepStored(record, said);
         if (id is not null) EntityIds.SetId(record, id);
         var args = method.GetParameters()
             .Select(p => p.ParameterType.IsInstanceOfType(record) ? record : null).ToArray();

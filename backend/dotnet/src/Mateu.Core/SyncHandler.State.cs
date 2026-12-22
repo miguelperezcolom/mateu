@@ -80,6 +80,10 @@ internal sealed partial class SyncHandler
         state = RowEditing.WithoutBlankRows(instance.GetType(), state);
         foreach (var p in ReflectionMapper.EditableProperties(instance.GetType()))
         {
+            // A list (or a routed view) the page embeds is an island: the page says what it is about, and
+            // the island posts its own requests — nothing of it comes from the page's.
+            if (ReflectionMapper.IsOrchestratorType(p.PropertyType) || ReflectionMapper.IsEmbeddedView(p.PropertyType)
+                || p.GetCustomAttribute<SubresourceAttribute>(true) is not null) continue;
             // Mass-assignment guard: a field hidden ([EyesOnly]) or locked ([ReadOnlyUnless]) for
             // this caller is never written from the wire — it keeps its server-side value.
             if (!ActionGuard.MayWrite(p)) continue;
@@ -210,7 +214,7 @@ internal sealed partial class SyncHandler
     }
 
     /// <summary>A wire value that is a JSON object (or an already-built map) as a state map; else null.</summary>
-    private static Dictionary<string, object?>? AsStateMap(object? raw) => raw switch
+    internal static Dictionary<string, object?>? AsStateMap(object? raw) => raw switch
     {
         JsonElement { ValueKind: JsonValueKind.Object } el =>
             el.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value),

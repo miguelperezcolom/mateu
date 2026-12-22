@@ -689,7 +689,11 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
         // 4. A plain view.
         var instance = Activator.CreateInstance(type)!;
-        BindState(instance, rq.ComponentState);
+        // what the page says a list it embeds is about: its address and the server, not the request
+        var page = new PageScope(type, rq.ComponentState, PageScope.Address(_routes, rq), rq.Route, RequestQuery?.Invoke());
+        rq = rq with { ComponentState = page.State };
+        BindState(instance, page.State);
+        page.Check(instance);
         // a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
         // renderers mark the open row from); "selectedId", bound above, is still read
         if (instance is ICollectionDetail selecting
@@ -1509,6 +1513,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     private static UIIncrementDto FragmentResponse(
         string title, ComponentDto component, RunActionRqDto rq, object? data = null, bool emitWindowTitle = true) =>
+        FragmentOf(title, PageScope.Sealed(component, rq), rq, data, emitWindowTitle);
+
+    private static UIIncrementDto FragmentOf(
+        string title, ComponentDto component, RunActionRqDto rq, object? data, bool emitWindowTitle) =>
         UIIncrementDto.Of(
             // SetWindowTitle rides only for a PAGE (a reflected @UI form). A ComponentTreeSupplier
             // view is not the window — Java omits the command (ViewTypeClassifier.isPage → false).

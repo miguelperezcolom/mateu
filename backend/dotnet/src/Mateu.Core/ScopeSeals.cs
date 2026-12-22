@@ -37,6 +37,9 @@ internal static class ScopeSeals
     /// <summary>The route marker (and state key) the seal travels under.</summary>
     public const string SealMarker = "_seal";
 
+    /// <summary>The origin of a PAGE's own seal (<see cref="PageScope"/>): it opens no list.</summary>
+    public const string PageOrigin = "_page:";
+
     private const string SubresourcePrefix = "_subresource/";
 
     private static readonly AsyncLocal<FileUploads?> CurrentSealer = new();
@@ -49,7 +52,7 @@ internal static class ScopeSeals
     /// <summary>The sealer of the request being handled (AsyncLocal: the handler is a singleton).</summary>
     public static void SetCurrent(FileUploads? sealer) => CurrentSealer.Value = sealer;
 
-    private static FileUploads Sealer => CurrentSealer.Value ?? Fallback;
+    internal static FileUploads Sealer => CurrentSealer.Value ?? Fallback;
 
     /// <summary>Where a page embeds a list: <c>BookingPage.guests</c> (its _subresource route's names).</summary>
     public static string OriginOf(Type host, string propertyName) => host.Name + "." + Naming.CamelCase(propertyName);
@@ -85,7 +88,7 @@ internal static class ScopeSeals
     private static readonly ConcurrentDictionary<Type, IReadOnlySet<string>> SimpleOwn = new();
 
     /// <summary>The wire names of the own properties a page can seed.</summary>
-    private static IReadOnlySet<string> SimpleOwnNames(Type type) => SimpleOwn.GetOrAdd(type, t =>
+    internal static IReadOnlySet<string> SimpleOwnNames(Type type) => SimpleOwn.GetOrAdd(type, t =>
         !IsScoped(t) ? new HashSet<string>() : SyncHandler.OwnProperties(t).Where(p =>
         {
             var value = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
@@ -240,7 +243,8 @@ internal static class ScopeSeals
         foreach (var token in tokens)
         {
             var seal = Sealer.OpenSeal(token, Sealer.Caller());
-            if (seal is null || seal.IslandType != type.FullName || (origin is not null && seal.Origin != origin)) continue;
+            if (seal is null || seal.IslandType != type.FullName || (origin is not null && seal.Origin != origin)
+                || seal.Origin.StartsWith(PageOrigin, StringComparison.Ordinal)) continue;
             // whatever is known of the pages that embed it: what the seal says is fixed, is
             return names.Union(simple.Where(seal.Scope.ContainsKey)).ToDictionary(n => n, n => seal.Scope.GetValueOrDefault(n));
         }
