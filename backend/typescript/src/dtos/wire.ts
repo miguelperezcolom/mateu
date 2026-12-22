@@ -1238,6 +1238,7 @@ export interface MatrixCellDto {
   tone?: string;
   tooltip?: string;
   value?: string;
+  values?: Record<string, string>;
 }
 
 export interface MatrixColumnDto {
@@ -1265,6 +1266,7 @@ export interface MatrixGridDto {
   columns?: Array<MatrixColumnDto>;
   editActionId?: string;
   editMode?: string;
+  layers?: Array<MatrixLayerDto>;
   legend?: Array<MatrixLegendItemDto>;
   rowFilter?: boolean;
   rowHeaderLabel?: string;
@@ -1273,6 +1275,17 @@ export interface MatrixGridDto {
   selectionActionId?: string;
   selectionActions?: Array<MatrixSelectionActionDto>;
   toneRules?: Array<MatrixToneRuleDto>;
+  windowActionId?: string;
+  windowLabel?: string;
+  windowStart?: string;
+}
+
+export interface MatrixLayerDto {
+  editable?: boolean;
+  editor?: MatrixEditorDto;
+  hidden?: boolean;
+  id?: string;
+  label?: string;
 }
 
 export interface MatrixLegendItemDto {

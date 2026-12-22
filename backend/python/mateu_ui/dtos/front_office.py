@@ -199,6 +199,18 @@ class MatrixCellRecord(Wire):
     tooltip: str | None = None
     disabled: bool = False
     past: bool = False
+    #: the value in each layer, by layer id (3.4); None for a grid without layers
+    values: dict[str, str] | None = None
+
+
+class MatrixLayerRecord(Wire):
+    """A layer of a matrix grid: one of the values each cell holds (mirrors ``MatrixLayerDto``)."""
+
+    id: str | None = None
+    label: str | None = None
+    editable: bool = False
+    hidden: bool = False
+    editor: MatrixEditorRecord | None = None
 
 
 class MatrixRowRecord(Wire):
@@ -267,6 +279,12 @@ class MatrixGridMetadata(Wire):
     attribute_columns: list[MatrixColumnRecord] = Field(default_factory=list)
     add_column_action_id: str | None = None
     add_column_label: str | None = None
+    #: the layers a cell's values are in (3.4); empty: one value per cell
+    layers: list[MatrixLayerRecord] = Field(default_factory=list)
+    #: the action « / » run to page the date window (3.4); None: no paging
+    window_action_id: str | None = None
+    window_start: str | None = None
+    window_label: str | None = None
 
 
 class MapMarkerRecord(Wire):

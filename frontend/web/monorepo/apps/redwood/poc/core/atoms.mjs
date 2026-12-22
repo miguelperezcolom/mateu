@@ -9,6 +9,10 @@ import {
   matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
   matrixCellKey, matrixSelectionEntries, matrixSelectedCount,
 } from '../matrixModel.mjs'
+import {
+  matrixLayersOf, matrixVisibleLayers, matrixLayeredGrid, matrixDrawnEdits, matrixSelectionOnDrawnRows, matrixRefOfRow,
+  matrixReadLayerChoice, matrixBrowserStorage, matrixHasWindow, matrixSelectionOfRows,
+} from '../matrixLayers.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
 // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -46,7 +50,7 @@ const numericEditor = (editor) => !!editor && (editor.type === 'integer' || edit
  */
 export function matrixCellLookOf(cell, toneRules) {
   const ruled = toneRules && toneRules.length && !cell.disabled
-    ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+    ? matrixToneByRules(toneRules, cell.v, cell.ruleRowId || cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
   const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
     cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
     cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
@@ -57,8 +61,21 @@ export function matrixCellLookOf(cell, toneRules) {
   return { cls, label, tone: ruled }
 }
 
-export function matrixSpecOf(m, id, state = {}) {
+/**
+ * The specification of a matrix for oj-data-grid. With `layers` it is drawn for the layers shown —
+ * `options.visible`, else the user's remembered choice, else the defaults (matrixLayers.mjs): the
+ * rows are matrixLayeredGrid's (ids mapped back to (row, layer) by `refs`), a layer's batch edits read
+ * from `<id>_edits_<layerId>`.
+ */
+export function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
   const stateId = String(id || 'matrix')
+  const layers = matrixLayersOf(wireGrid)
+  const visibleLayers = matrixVisibleLayers(layers, options.visible !== undefined ? options.visible
+    : matrixReadLayerChoice(matrixBrowserStorage(), stateId))
+  const view = matrixLayeredGrid(wireGrid, visibleLayers)
+  const m = view.grid
+  const refs = view.refs
+  const layered = Object.keys(refs).length > 0
   const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
   const columns = m.columns || []
   const attributeColumns = m.attributeColumns || []
@@ -69,14 +86,20 @@ export function matrixSpecOf(m, id, state = {}) {
   const selection = matrixSelectionModeOf(m.selection)
   const editsKey = stateId + '_edits'
   const selectionKey = stateId + '_selection'
-  const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+  const edits = !batch ? {} : layered ? matrixDrawnEdits(refs, (k) => (state || {})[k], stateId)
+    : (state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {})
+  // the layers' own state entries as they came (a write merges into them: rows not drawn keep theirs)
+  const layerState = {}
+  if (layered) for (const l of layers) { const k = stateId + '_edits_' + l.id; if (state && state[k] && typeof state[k] === 'object') layerState[k] = state[k] }
   const toneRules = (m.toneRules || []).filter((r) => r && r.when)
   // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
   const rows = []
   const keyOfRow = {}
   const expanded = []
   const cellsOf = (row, key, depth) => {
-    const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+    // a layer's sub-row names its row once (on the first) and its layer on each
+    const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
+    const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
     attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
     rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
     keyOfRow[row.id] = key
@@ -90,7 +113,7 @@ export function matrixSpecOf(m, id, state = {}) {
       const icon = matrixIconOf(wire.icon)
       const cell = {
         v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
-        rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+        rowId: row.id, ruleRowId: matrixRefOfRow(refs, row.id).rowId, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
         tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
         disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
         link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
@@ -155,7 +178,11 @@ export function matrixSpecOf(m, id, state = {}) {
     columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
     rows, keyOfRow, filterRows,
     selection, batch, editsKey, selectionKey, edits, toneRules,
-    initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+    initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
+    // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
+    layers: layers.map((l) => ({ id: l.id, label: l.label || l.id })), visibleLayers, refs, layered, layerState,
+    wire: wireGrid, state: state || {},
+    windowActionId: matrixHasWindow(wireGrid) ? wireGrid.windowActionId : '', windowStart: wireGrid.windowStart || '',
     editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
     selectionActionId: m.selectionActionId || '' }
 }
@@ -282,8 +309,9 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
   const expanded = new Set(spec.expanded)
   const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
   const shape = matrixShapeOf(spec, displayRows)
-  const entries = matrixSelectionEntries(shape, spec.initialSelection)
-  const count = matrixSelectedCount(entries)
+  const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
+  // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
+  const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
   const selectable = spec.selection !== 'none'
   return {
     isMatrix: true,
@@ -309,6 +337,24 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
       iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
     })),
     clearSelectionLabel: chromeText('matrixClearSelection'),
+    // above the grid (3.4): the layer toggles (remembered per grid) and the « / » of the date window
+    hasLayerBar: spec.layers.length >= 2 || !!spec.windowActionId,
+    hasLayers: spec.layers.length >= 2,
+    layersLabel: chromeText('matrixLayers'),
+    layerToggles: spec.layers.map((l) => {
+      const on = spec.visibleLayers.includes(l.id)
+      return { key: l.id, layerId: l.id, label: interp(l.label), pressed: on ? 'true' : 'false',
+        lastShown: on && spec.visibleLayers.length === 1 ? 'true' : null,
+        cls: 'mateu-matrix-layer' + (on ? ' mateu-matrix-layer-on' : '') }
+    }),
+    hasWindow: !!spec.windowActionId,
+    windowActionId: spec.windowActionId,
+    windowStart: spec.windowStart,
+    windowLabel: interp(m.windowLabel || ''),
+    hasWindowLabel: !!m.windowLabel,
+    windowGroupLabel: interp(m.windowLabel || '') || null,
+    previousWindowLabel: chromeText('matrixPreviousWindow'),
+    nextWindowLabel: chromeText('matrixNextWindow'),
     // above the grid: the row filter and the add-column button
     hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
     hasFilter: !!m.rowFilter,

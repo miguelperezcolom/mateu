@@ -19,7 +19,21 @@ public record MatrixGridDto(
     boolean rowFilter,
     List<MatrixColumnDto> attributeColumns,
     String addColumnActionId,
-    String addColumnLabel)
+    String addColumnLabel,
+    /* the layers a cell's values are in (3.4); absent: one value per cell */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        List<MatrixLayerDto> layers,
+    /* the action « / » run to page the date window (3.4); absent: no paging */
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String windowActionId,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String windowStart,
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String windowLabel)
     implements ComponentMetadataDto {
 
   public MatrixGridDto {
@@ -29,6 +43,7 @@ public record MatrixGridDto(
     toneRules = toneRules != null ? List.copyOf(toneRules) : List.of();
     legend = legend != null ? List.copyOf(legend) : List.of();
     attributeColumns = attributeColumns != null ? List.copyOf(attributeColumns) : List.of();
+    layers = layers != null ? List.copyOf(layers) : List.of();
   }
 
   public MatrixGridDto(
@@ -50,6 +65,10 @@ public record MatrixGridDto(
         null,
         null,
         false,
+        null,
+        null,
+        null,
+        null,
         null,
         null,
         null);

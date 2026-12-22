@@ -407,6 +407,7 @@ Mateu.Uidl.MatrixEditor
 Mateu.Uidl.MatrixEdits
 Mateu.Uidl.MatrixEdits+Edit
 Mateu.Uidl.MatrixGrid
+Mateu.Uidl.MatrixLayer
 Mateu.Uidl.MatrixLegendItem
 Mateu.Uidl.MatrixLegendKind
 Mateu.Uidl.MatrixRow
@@ -416,6 +417,7 @@ Mateu.Uidl.MatrixSelection+Cell
 Mateu.Uidl.MatrixSelectionAction
 Mateu.Uidl.MatrixSelectionMode
 Mateu.Uidl.MatrixToneRule
+Mateu.Uidl.MatrixWindow
 Mateu.Uidl.MenuBar
 Mateu.Uidl.MenuDisplay
 Mateu.Uidl.MenuGroupAttribute

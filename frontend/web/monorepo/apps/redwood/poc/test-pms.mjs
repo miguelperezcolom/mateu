@@ -16,7 +16,8 @@ import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChan
 import { actionPanelAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
 import { matrixSpecOf, matrixAtomOf, matrixSectionKey, matrixDisplayRows, matrixFilteredData } from './reduceContexts.mjs'
-import { matrixCellParams, matrixEditChanged, matrixSelectionFromRanges, matrixStateWriteOf } from './matrix.mjs'
+import { matrixCellParams, matrixEditChanged, matrixSelectionFromRanges, matrixStateWriteOf, matrixLayerEditWrites } from './matrix.mjs'
+import { matrixCellActionParameters, matrixWindowParameters, matrixToggleLayer, matrixReadLayerChoice, matrixWriteLayerChoice, matrixBrowserStorage, matrixSelectionOfRows, MATRIX_LAYER_SEP } from './matrixLayers.mjs'
 import { coverageProblems, wireTypesOf } from './parity-check.mjs'
 import { coverageTable } from './coverage.mjs'
 import { mapAtomOf, mapHeightOf } from './reduceContexts.mjs'
@@ -3939,3 +3940,93 @@ test('matrix model: the edges — no mode, unknown cells, odd entries, blank and
   assert.deepEqual([...m.matrixRowsMatchingFilter(rows, null)].sort((a, b) => a.localeCompare(b)), ['c', 'p'])
   assert.deepEqual([...m.matrixRowsMatchingFilter(rows, 'nothing')], [])
 })
+
+// ── MatrixGrid layers + window paging (3.4) ──────────────────────────────────────────────────────
+const mxLayersWire = {
+  rowHeaderLabel: 'Room type', editMode: 'batch', selection: 'range', windowActionId: 'moveWindow', windowStart: '2026-05-11',
+  windowLabel: '11–13 May 2026',
+  layers: [
+    { id: 'allotment', label: 'Allotment', editable: true, editor: { type: 'integer', min: 0 } },
+    { id: 'sold', label: 'Sold' },
+    { id: 'rate', label: 'Rate', editable: true, hidden: true, editor: { type: 'number' } },
+  ],
+  columns: [{ id: 'd1', label: 'Mon 11' }, { id: 'd2', label: 'Tue 12' }],
+  sections: [{ id: 'rooms', title: '', rows: [
+    { id: 'dbl', label: 'Double', editable: true, cells: [{ value: '', values: { allotment: '10', sold: '6', rate: '120' } }, { value: '9', values: { sold: '9' } }] },
+  ] }],
+}
+
+test('MatrixGrid layers: drawn for the layers shown — one sub-row per layer, the row named on the first', () => {
+  const spec = matrixSpecOf(mxLayersWire, 'stock', {}, { visible: ['allotment', 'sold'] })
+  assert.deepEqual(spec.visibleLayers, ['allotment', 'sold'])
+  assert.equal(spec.layered, true)
+  assert.deepEqual(spec.data.map((n) => [n.label, n._rowId, n.c0.v, n.c1.v, n.c0.editable]), [
+    ['Double · Allotment', 'dbl' + MATRIX_LAYER_SEP + 'allotment', '10', '9', true],
+    ['Sold', 'dbl' + MATRIX_LAYER_SEP + 'sold', '6', '9', false],
+  ])
+  assert.match(spec.data[1].c0.label, /^Double · Sold, Mon 11: 6/, 'a cell names its row and its layer')
+  assert.equal(spec.data[0].c0.editorType, 'integer', "the layer's editor types its cells")
+  // one layer: the rows keep their ids, the cells show it
+  const one = matrixSpecOf(mxLayersWire, 'stock', {}, { visible: ['rate'] })
+  assert.deepEqual(one.data.map((n) => [n.label, n._rowId, n.c0.v, n.c1.v]), [['Double', 'dbl', '120', '']])
+  // no choice given or stored: the layers not hidden
+  assert.deepEqual(matrixSpecOf(mxLayersWire, 'stock').visibleLayers, ['allotment', 'sold'])
+  // a grid without layers is as it was
+  const plain = matrixSpecOf({ ...mxLayersWire, layers: [] }, 'stock')
+  assert.equal(plain.layered, false)
+  assert.deepEqual(plain.data.map((n) => [n.label, n.c1.v]), [['Double', '9']])
+})
+
+test('MatrixGrid layers: the toggles, the window bar, and the choice remembered per grid', () => {
+  const store = {}
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v } }
+  try {
+    matrixWriteLayerChoice(matrixBrowserStorage(), 'stock', ['sold', 'rate'])
+    assert.deepEqual(matrixReadLayerChoice(matrixBrowserStorage(), 'stock'), ['sold', 'rate'])
+    const a = matrixAtomOf(mxLayersWire, 'stock')
+    assert.equal(a.hasLayerBar, true)
+    assert.equal(a.layersLabel, 'Layers')
+    assert.deepEqual(a.layerToggles.map((t) => [t.layerId, t.pressed, t.lastShown]), [['allotment', 'false', null], ['sold', 'true', null], ['rate', 'true', null]])
+    assert.equal(a.hasWindow, true)
+    assert.equal(a.windowStart, '2026-05-11')
+    assert.equal(a.windowLabel, '11–13 May 2026')
+    assert.deepEqual([a.previousWindowLabel, a.nextWindowLabel], ['Previous period', 'Next period'])
+    matrixWriteLayerChoice(matrixBrowserStorage(), 'stock', ['rate'])
+    assert.deepEqual(matrixAtomOf(mxLayersWire, 'stock').layerToggles.map((t) => t.lastShown), [null, null, 'true'], 'the last one shown cannot be unticked')
+  } finally {
+    delete globalThis.localStorage
+  }
+  const layers = mxLayersWire.layers
+  assert.deepEqual(matrixToggleLayer(layers, ['rate'], 'rate'), ['rate'])
+  assert.deepEqual(matrixToggleLayer(layers, ['rate'], 'allotment'), ['allotment', 'rate'])
+  const none = matrixAtomOf({ ...mxLayersWire, layers: [], windowActionId: null }, 'g')
+  assert.equal(none.hasLayerBar, false)
+  assert.equal(none.hasWindow, false)
+})
+
+test('MatrixGrid layers: per-layer edit keys, `_layer` on an edit, the selection with real rows, the window parameters', () => {
+  const state = { stock_edits_allotment: { dbl: { d2: '12' }, other: { d1: '1' } }, stock_edits_rate: { dbl: { d1: '130' } },
+    stock_selection: [{ rowId: 'dbl', columnIds: ['d1'] }] }
+  const spec = matrixSpecOf(mxLayersWire, 'stock', state, { visible: ['allotment', 'rate'] })
+  const allot = 'dbl' + MATRIX_LAYER_SEP + 'allotment', rate = 'dbl' + MATRIX_LAYER_SEP + 'rate'
+  assert.deepEqual(spec.edits, { [allot]: { d2: '12' }, [rate]: { d1: '130' } })
+  assert.equal(spec.data[0].c1.v, '12')
+  assert.match(spec.data[0].c1.cls, /mateu-matrix-changed/)
+  // a stored selection selects the cell in every sub-row
+  assert.equal(spec.initialSelection.cells.size, 2)
+  // an edit of the rate sub-row goes to stock_edits_rate only, keeping rows not drawn
+  const next = { ...spec.edits, [rate]: { d1: '130', d2: '140' } }
+  assert.deepEqual(matrixLayerEditWrites('stock', spec.refs, spec.edits, next, spec.layerState),
+    [['stock_edits_rate', { dbl: { d1: '130', d2: '140' } }]])
+  const undo = { [rate]: { d1: '130' } }
+  assert.deepEqual(matrixLayerEditWrites('stock', spec.refs, spec.edits, undo, spec.layerState),
+    [['stock_edits_allotment', { other: { d1: '1' } }]], 'undoing an edit leaves what other rows had')
+  assert.deepEqual(matrixCellActionParameters(spec.refs, rate, 'd1', '130'), { _rowId: 'dbl', _columnId: 'd1', _value: '130', _layer: 'rate' })
+  assert.deepEqual(matrixSelectionOfRows(spec.refs, [{ rowId: allot, columnIds: ['d1'] }, { rowId: rate, columnIds: ['d1', 'd2'] }]),
+    [{ rowId: 'dbl', columnIds: ['d1', 'd2'] }])
+  assert.deepEqual(matrixWindowParameters({ windowStart: '2026-05-11' }, 'next'), { _direction: 'next', _windowStart: '2026-05-11' })
+  assert.deepEqual(matrixWindowParameters({ windowStart: '' }, 'previous'), { _direction: 'previous' })
+  const counted = matrixAtomOf(mxLayersWire, 'stock', (x) => x, state)
+  assert.ok(counted.selectionCountText, 'the bar counts cells, not sub-rows')
+})
+

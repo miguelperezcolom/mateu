@@ -3480,6 +3480,10 @@ class WireConformanceTest {
           java.util.Map.entry(
               "matrix-selection-action", MatrixConformanceFixtures.InventoryStripPage.class),
           java.util.Map.entry("matrix-editor-save", MatrixConformanceFixtures.AllotmentPage.class),
+          java.util.Map.entry(
+              "matrix-layers-save", MatrixConformanceFixtures.StockLayersPage.class),
+          java.util.Map.entry(
+              "matrix-layers-window", MatrixConformanceFixtures.StockLayersPage.class),
           java.util.Map.entry("dialog-placement", DialogPlacementPage.class),
           java.util.Map.entry("crud-hidden-in-edit", EmployeesCrud.class),
           java.util.Map.entry("crud-hidden-in-new", EmployeesCrud.class),
@@ -3617,6 +3621,9 @@ class WireConformanceTest {
           "matrix-editor",
           "matrix-editor-save",
           "matrix-spreadsheet",
+          "matrix-layers",
+          "matrix-layers-save",
+          "matrix-layers-window",
           "action-tree",
           "action-tree-refused",
           "dense-header-bulk-bar",
@@ -3817,6 +3824,7 @@ class WireConformanceTest {
             MatrixConformanceFixtures.InventoryStripPage.class,
             MatrixConformanceFixtures.AllotmentPage.class,
             MatrixConformanceFixtures.RatesSheetPage.class,
+            MatrixConformanceFixtures.StockLayersPage.class,
             ActionTreePage.class,
             DenseHeaderOrder.class,
             BulkBarBooks.class,

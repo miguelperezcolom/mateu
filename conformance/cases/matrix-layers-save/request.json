@@ -1,0 +1,13 @@
+{
+  "route": "/conformance/matrix-layers",
+  "actionId": "save",
+  "componentState": {
+    "stock_edits_allotment": {
+      "dbl": { "2026-05-12": "12" },
+      "sgl": { "2026-05-11": "5" }
+    },
+    "stock_edits_rate": {
+      "dbl": { "2026-05-13": "140.50" }
+    }
+  }
+}

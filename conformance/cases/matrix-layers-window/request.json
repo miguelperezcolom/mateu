@@ -1,0 +1,9 @@
+{
+  "route": "/conformance/matrix-layers",
+  "actionId": "moveWindow",
+  "componentState": {},
+  "parameters": {
+    "_direction": "next",
+    "_windowStart": "2026-05-11"
+  }
+}

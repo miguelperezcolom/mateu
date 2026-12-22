@@ -1,6 +1,6 @@
 {
   "note" : "Ceiling per corpus screen = raw wire JSON bytes measured + 10%. Raise one only as a reviewed change, saying why in 'reason'. Regenerate with -Dresponse.size.write=true.",
-  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter)",
+  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); matrix-layers* added 2026-12 (3.4)",
   "ceilings" : {
     "access-annotations" : 6099,
     "action-effects" : 684,
@@ -104,6 +104,9 @@
     "lookup" : 4807,
     "matrix-editor" : 6525,
     "matrix-editor-save" : 434,
+    "matrix-layers" : 5478,
+    "matrix-layers-save" : 434,
+    "matrix-layers-window" : 371,
     "matrix-selection" : 13446,
     "matrix-selection-action" : 392,
     "matrix-spreadsheet" : 4837,
@@ -293,6 +296,9 @@
     "lookup" : 4370,
     "matrix-editor" : 5931,
     "matrix-editor-save" : 394,
+    "matrix-layers" : 4980,
+    "matrix-layers-save" : 394,
+    "matrix-layers-window" : 337,
     "matrix-selection" : 12223,
     "matrix-selection-action" : 356,
     "matrix-spreadsheet" : 4397,

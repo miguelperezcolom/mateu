@@ -36,6 +36,8 @@ export const MODULES = [
   'listingControls.mjs',
   // the MatrixGrid's pure selection/editing model (core/atoms.mjs builds its spec with it)
   'matrixModel.mjs',
+  // its layers + date-window paging (pure, 1:1 with libs/mateu matrixLayers.ts)
+  'matrixLayers.mjs',
   ...CORE_PIECES,
   // navigation in depth: the sideways rule (1:1 with libs/mateu sideways.ts), the level switcher's
   // rule (1:1 with levelSwitcher.ts) and the collection memory

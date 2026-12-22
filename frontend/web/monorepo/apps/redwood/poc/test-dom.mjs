@@ -551,6 +551,104 @@ test('matrix wave 2: the row filter re-feeds the grid, tone rules follow typing,
   }
 })
 
+test('matrix layers: a toggle re-feeds the grid for the layers shown (remembered), edits go to their layer, « / » page the window', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    type: 'MatrixGrid', editMode: 'batch', selection: 'range', windowActionId: 'moveWindow', windowStart: '2026-05-11',
+    layers: [{ id: 'allotment', label: 'Allotment', editable: true }, { id: 'sold', label: 'Sold' }, { id: 'rate', label: 'Rate', editable: true, hidden: true }],
+    columns: [{ id: 'd1', label: '1' }],
+    sections: [{ id: 's', title: null, rows: [{ id: 'a', label: 'A', editable: true, cells: [{ values: { allotment: '5', sold: '2', rate: '80' } }] }] }],
+  }
+  const ls = globalThis.localStorage
+  ls.setItem('mateu-matrix-layers', '{}')
+  const spec = matrixSpecOf(wire, 'lg')
+  const box = el('div', { class: 'mateu-matrix-box' })
+  const bar = el('div', { 'data-mx-window-start': '2026-05-11' })
+  const toggles = ['allotment', 'sold', 'rate'].map((id) => el('button', { 'data-mx-layer': id, 'aria-pressed': id === 'rate' ? 'false' : 'true' }))
+  toggles.forEach((t) => bar.appendChild(t))
+  const prev = el('button', { 'data-mx-window': 'previous', 'data-mx-window-action': 'moveWindow' })
+  const next = el('button', { 'data-mx-window': 'next', 'data-mx-window-action': 'moveWindow' })
+  bar.appendChild(prev); bar.appendChild(next)
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'lg', 'data-edit-action': '' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  box.appendChild(bar); box.appendChild(grid)
+  doc.body.appendChild(box)
+  installMatrixGrids(doc)
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  const writes = []
+  setMatrixStateSink((surfaceId, key, value, dirty) => writes.push([key, value, dirty]))
+  const fed = []
+  const keySet = { add: () => keySet, delete: () => keySet }
+  setMatrixProviderFactory((s) => { fed.push(s); return { __mateu: { spec: s, expanded: keySet, flat: { setExpanded: () => {} } } } })
+  try {
+    // a batch edit of the Sold-free allotment sub-row lands in lg_edits_allotment
+    const allotRow = spec.data[0]._rowId
+    const input = el('oj-input-text', { 'data-mx-edit': 'true', 'data-mx-numeric': 'false', 'data-mx-row': allotRow, 'data-mx-col': 'd1' })
+    grid.appendChild(input)
+    input.value = '7'
+    fire(grid, 'ojBeforeEditEnd', { detail: {} })
+    assert.deepEqual(writes[0], ['lg_edits_allotment', { a: { d1: '7' } }, true])
+    input.remove()
+    // unticking Allotment: the grid is drawn again for Sold alone, the edit kept in the state
+    fire(toggles[0], 'click')
+    assert.equal(fed.length, 1)
+    assert.deepEqual(fed[0].visibleLayers, ['sold'])
+    assert.deepEqual(fed[0].data.map((n) => [n.label, n.c0.v]), [['A', '2']])
+    assert.deepEqual(JSON.parse(ls.getItem('mateu-matrix-layers')), { lg: ['sold'] }, 'the choice is remembered per grid')
+    assert.equal(toggles[0].getAttribute('aria-pressed'), 'false')
+    assert.equal(toggles[1].getAttribute('aria-disabled'), 'true', 'the last one shown cannot be unticked')
+    fire(toggles[1], 'click')
+    assert.equal(fed.length, 1, 'unticking the last one shown changes nothing')
+    // ticking Allotment again shows the edit made before
+    fire(toggles[0], 'click')
+    assert.equal(fed[1].data[0].c0.v, '7')
+    assert.match(fed[1].data[0].c0.cls, /mateu-matrix-changed/)
+    // « / »: the window action with the direction and the window start
+    fire(next, 'click')
+    assert.deepEqual(sink.calls.at(-1), ['moveWindow', { _direction: 'next', _windowStart: '2026-05-11' }, {}])
+    fire(prev, 'click')
+    assert.deepEqual(sink.calls.at(-1), ['moveWindow', { _direction: 'previous', _windowStart: '2026-05-11' }, {}])
+  } finally {
+    ls.setItem('mateu-matrix-layers', '{}')
+    setMatrixProviderFactory(null)
+    setMatrixActionSink(null)
+    setMatrixStateSink(null)
+  }
+})
+
+test('matrix layers: an immediate edit and a linking cell name their real row and the layer', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    type: 'MatrixGrid', editActionId: 'editCell', cellActionId: 'openCell',
+    layers: [{ id: 'allotment', label: 'Allotment', editable: true }, { id: 'rate', label: 'Rate', editable: true }],
+    columns: [{ id: 'd1', label: '1' }],
+    sections: [{ id: 's', title: null, rows: [{ id: 'a', label: 'A', editable: true, cells: [{ link: true, values: { allotment: '5', rate: '80' } }] }] }],
+  }
+  const spec = matrixSpecOf(wire, 'li', {}, { visible: ['allotment', 'rate'] })
+  const grid = el('oj-data-grid', { class: 'mateu-matrix', 'data-matrix-id': 'li', 'data-edit-action': 'editCell', 'data-cell-action': 'openCell' })
+  grid.data = { __mateu: { spec, expanded: { add: () => {}, delete: () => {} }, flat: { setExpanded: () => {} } } }
+  doc.body.appendChild(grid)
+  installMatrixGrids(doc)
+  const sink = sinkLog()
+  setMatrixActionSink(sink)
+  try {
+    const rateRow = spec.data[1]._rowId
+    const input = el('oj-input-text', { 'data-mx-edit': 'true', 'data-mx-numeric': 'false', 'data-mx-row': rateRow, 'data-mx-col': 'd1' })
+    grid.appendChild(input)
+    input.value = '95'
+    fire(grid, 'ojBeforeEditEnd', { detail: {} })
+    assert.deepEqual(sink.calls[0], ['editCell', { _rowId: 'a', _columnId: 'd1', _value: '95', _layer: 'rate' }, {}])
+    input.remove()
+    const link = el('a', { 'data-mx-link': 'true', 'data-mx-row': rateRow, 'data-mx-col': 'd1', text: '80' })
+    grid.appendChild(link)
+    fire(link, 'click')
+    assert.deepEqual(sink.calls[1], ['openCell', { _rowId: 'a', _columnId: 'd1', _value: '80', _layer: 'rate' }, {}])
+  } finally {
+    setMatrixActionSink(null)
+  }
+})
+
 test('matrix wave 2: JET\'s disclosure icon of a parent row is a button named after the row, with aria-expanded', () => {
   const { el } = makeDom()
   const grid = el('oj-data-grid', { class: 'mateu-matrix' })

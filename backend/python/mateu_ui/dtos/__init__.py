@@ -152,6 +152,7 @@ from .front_office import (  # noqa: F401
     MatrixColumnRecord,
     MatrixEditorRecord,
     MatrixGridMetadata,
+    MatrixLayerRecord,
     MatrixLegendItemRecord,
     MatrixRowRecord,
     MatrixSectionRecord,
