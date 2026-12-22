@@ -12,8 +12,11 @@ const key = process.env.KEY || `${chapter.replace(/\//g, "-")}-${process.env.REN
 const json = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const script = json(resolve(here, `chapters/${chapter}/script.json`));
 const tl = json(resolve(here, `build/${key}/en/timeline.json`));
-const R = JSON.parse(readFileSync(resolve(here, 'scenes/renderers.json'), 'utf8'))[process.env.RENDERER || 'lumo'];
-const sub = (v) => (typeof v === 'string' ? v.replaceAll('%RENDERER%', R.name).replaceAll('%RENDERER_SHORT%', R.short) : v);
+const RS = JSON.parse(readFileSync(resolve(here, 'scenes/renderers.json'), 'utf8'));
+const R = RS[process.env.RENDERER || 'lumo'];
+const otherNames = Object.entries(RS).filter(([k]) => k !== (process.env.RENDERER || 'lumo')).map(([, v]) => v.spoken);
+const OTHERS = otherNames.slice(0, -1).join(', ') + ' or ' + otherNames.at(-1);
+const sub = (v) => (typeof v === 'string' ? v.replaceAll('%OTHER_RENDERERS%', OTHERS).replaceAll('%RENDERER%', R.name).replaceAll('%RENDERER_SHORT%', R.short) : v);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const byId = Object.fromEntries(tl.scenes.map((s) => [s.id, s]));
 const marks = script.youtubeChapters.map((c) => ({ t: byId[c.at].start, label: sub(c.en) }));
