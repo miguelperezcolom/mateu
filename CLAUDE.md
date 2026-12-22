@@ -1686,6 +1686,30 @@ Body: { "route": "...", "actionId": "__load__" | "<methodName>", "componentState
 
 Response is `UIIncrementDto` (see `backend/shared/dtos`).
 
+## Security (rules for agents)
+
+The secure development lifecycle is described for users in `SECURITY.md` and on the documentation site under **Security** (`doc/src/content/docs/security.md`, `reference/secure-development-lifecycle.md`). The working plan (SSDF/SAMM mapping, maturity, backlog, the
+embargo procedure and the incident runbook) is in `design/secure-development-lifecycle.md` (canonical for Mateu, EventConductor and Modux). When you change security-relevant code, follow these rules:
+
+- **Embargo.** A vulnerability you find or fix that a released version is exposed to stays private. Do not put it in a public
+  branch, PR, issue, commit message, CHANGELOG entry, design note or chat channel until its fixed release is out. Keep it in a
+  local branch or the advisory's private fork, and tell the maintainer. Commit messages and PR texts describe the behaviour, never
+  the attack. Advisories never contain an exploit recipe. Publishing a release, an advisory or a post is the owner's decision.
+- **No names.** Never write customer names, vendor product names from private work, or personal data into this public
+  repository.
+- **No secrets.** Never commit credentials, tokens, keys or real `.env` files. Test fixtures use obviously fake values. Push
+  protection is on: do not bypass it.
+- **Closed by default.** A new setting that opens access defaults to closed and is documented on the secure-defaults page.
+- **Untrusted input.** Treat every value from a browser, a definition or model, a webhook, an event or an LLM as hostile. It
+  never selects a class, method, file path, URL host, shell argument or query fragment without an allow-list. Escape it for the
+  context it lands in.
+- **Tests for mitigations.** Every mitigation and every security fix comes with a test that fails without it. After a fix, look for
+  the same bug class elsewhere (variant analysis).
+- **Threat model.** A design note that adds or changes a trust boundary includes a STRIDE section (template: `design/security/threat-model-template.md`). The
+  public SDL page's threat model is updated in the same PR.
+- **CI.** Pin new actions by full commit SHA. Give every workflow a top-level `permissions:` block with the least it needs. Never
+  check out or run PR code under `pull_request_target`. Self-hosted runners serve same-repository events only and never publish.
+
 ## Important Conventions
 
 - `@UI("/path")` on a class registers it as a routed view; the value is required — `@UI("")` is the root (a bare `@UI` does not compile). Keep a `@UI` class TOP LEVEL: on a nested class (`Outer.Inner`) the processors generate a package named like the outer class and compilation fails ("clashes with package of same name").
