@@ -116,11 +116,12 @@ returning every row (both change the behaviour of working applications); the `bf
 
 ## [3.0.29] - 2026-12-22
 
-Built from 3.0.28 plus this fix only. Upgrading from 3.2.x? Use 3.3.0 or later instead, which has it.
+Built from 3.0.28 plus these fixes only. Upgrading from 3.2.x? Use 3.3.0 or later instead, which has it.
 
 ### Fixed
 
 - **A list in a tab keeps its page's scope when it searches** in .NET and Python.
+- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 
 ### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
 
