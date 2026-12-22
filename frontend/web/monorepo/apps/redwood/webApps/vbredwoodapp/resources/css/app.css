@@ -3093,6 +3093,14 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
 .mateu-cell-tone-neutral { color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65)); }
 .mateu-cell-tone { font-weight: 600; }
 /* ICON BY VALUE (GridColumn.icons): the Redwood icon font glyph, in its tone */
+/* a BAR cell (GridColumn dataType bar, core/barCell.mjs): a track with the block at its offset */
+.mateu-bar-cell { position: relative; display: block; width: 100%; min-width: 4rem; height: .75rem; border-radius: var(--oj-core-border-radius-sm, 4px); background: var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-bar-block { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: inherit; background: var(--oj-core-brand-color, #227e9e); }
+.mateu-bar-block.mateu-bar-tone-success { background: var(--oj-core-success-3, #508223); }
+.mateu-bar-block.mateu-bar-tone-warning { background: var(--oj-core-warning-3, #c07a1d); }
+.mateu-bar-block.mateu-bar-tone-danger { background: var(--oj-core-danger-3, #d63b25); }
+.mateu-bar-block.mateu-bar-tone-info { background: var(--oj-core-info-3, #227e9e); }
+.mateu-bar-block.mateu-bar-tone-neutral { background: var(--oj-core-neutral-1, #8a8580); }
 .mateu-toned-cell { display: inline-flex; align-items: center; gap: var(--oj-core-spacing-1x, 4px); max-width: 100%; }
 .mateu-cell-icon { font-size: 1.25rem; line-height: 1; color: var(--oj-core-text-color-secondary, rgba(22, 21, 19, .65)); }
 .mateu-cell-icon.mateu-cell-icon-tone-success { color: var(--oj-core-success-text-color, #3f6b2a); }

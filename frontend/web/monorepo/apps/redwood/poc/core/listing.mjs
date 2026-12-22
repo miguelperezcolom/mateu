@@ -1,3 +1,4 @@
+import { BAR_CELL_SUFFIX, barCellRows } from './barCell.mjs'
 import { textPx, withSlack } from './textWidth.mjs'
 import { applyColumnPrefs } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
@@ -525,7 +526,7 @@ export function listingBaseOf(ctx, opts = {}) {
     currentRowTestOf(ctx, crudNode, md))
   // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
   // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
-  const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+  const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(barCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
     content, tableColumns)
   // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
   // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
@@ -567,6 +568,13 @@ export function listingBaseOf(ctx, opts = {}) {
     // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
     if (c.dataType === 'status') {
       def.template = 'cellStatusBadge'
+    }
+    // a BAR (Bar: a trace's waterfall, a share, a progress): a block on a track at its offset, in
+    // its tone — {label, cls, style} precomputed on the rows (barCellRows, CSP)
+    if (c.dataType === 'bar') {
+      def.field = c.id + BAR_CELL_SUFFIX
+      def.template = 'cellBar'
+      def.sortable = 'disabled'
     }
     // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
     // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it

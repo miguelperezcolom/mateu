@@ -4813,6 +4813,86 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  /**
+   * A `bar` listing cell (GridColumn dataType `bar`; the row's value is a Bar {start, length, scale,
+   * tone, label}) — the Redwood port of libs/mateu's barCell.ts, held to the same corpus
+   * (conformance/client/bar-cells.json, test-conformance.mjs). VB's CSP-safe templates cannot compute,
+   * so `barCellRows` precomputes each cell: <id>__barCell = {label, cls, style}.
+   */
+  const BAR_TONES = ['success', 'warning', 'danger', 'info', 'neutral']
+  const BAR_MIN_WIDTH = 0.5
+
+  function barFinite(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null
+    if (typeof value === 'string' && value.trim() !== '') {
+      const n = Number(value)
+      return Number.isFinite(n) ? n : null
+    }
+    return null
+  }
+  const barRound2 = (n) => Math.round(n * 100) / 100
+  const barClamp = (n) => Math.min(100, Math.max(0, n))
+  const barWritten = (n) => String(barRound2(n))
+
+  function barToneOf(tone) {
+    if (typeof tone !== 'string') return null
+    const t = tone.trim().toLowerCase()
+    const normalized = t === 'error' ? 'danger' : t
+    return BAR_TONES.indexOf(normalized) >= 0 ? normalized : null
+  }
+
+  /** {left, width, tone, label} of a bar value, or null when it is not one (the cell stays empty). */
+  function barGeometry(value) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+    const length = barFinite(value.length)
+    if (length === null) return null
+    const start = barFinite(value.start) ?? 0
+    const declaredScale = barFinite(value.scale)
+    const scale = declaredScale !== null && declaredScale > 0 ? declaredScale : 100
+    let left = barClamp(start / scale * 100)
+    const right = barClamp((start + length) / scale * 100)
+    let width = right - left
+    if (width < BAR_MIN_WIDTH) {
+      width = BAR_MIN_WIDTH
+      if (left + width > 100) left = 100 - width
+    }
+    const label = typeof value.label === 'string' && value.label.trim() !== ''
+      ? value.label
+      : `${barWritten(start)} – ${barWritten(start + length)} / ${barWritten(scale)}`
+    return { left: barRound2(left), width: barRound2(width), tone: barToneOf(value.tone), label }
+  }
+
+  const BAR_CELL_SUFFIX = '__barCell'
+
+  /** The ids of the bar columns. */
+  const barColumnIds = (columns) => (columns || [])
+    .map((col) => col.metadata || col)
+    .filter((c) => c && c.dataType === 'bar')
+    .map((c) => c.id)
+
+  /** What the cellBar template paints, per bar cell: the block's class (its tone) and position. */
+  function barCellOf(value) {
+    const bar = barGeometry(value)
+    if (!bar) return { label: '', cls: 'mateu-bar-block mateu-bar-none', style: { display: 'none' } }
+    return {
+      label: bar.label,
+      cls: 'mateu-bar-block' + (bar.tone ? ' mateu-bar-tone-' + bar.tone : ''),
+      style: { left: bar.left + '%', width: bar.width + '%' },
+    }
+  }
+
+  /** Rows with bar columns: each gets <id>__barCell; the row's own value stays as it came. */
+  function barCellRows(rows, columns) {
+    const ids = barColumnIds(columns)
+    if (!ids.length) return rows
+    return rows.map((row) => {
+      const out = { ...row }
+      for (const id of ids) out[id + BAR_CELL_SUFFIX] = barCellOf(row[id])
+      return out
+    })
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -8880,6 +8960,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -10270,6 +10351,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             .map((c) => {
               const def = { headerText: c.label || c.id, field: c.id }
               if (c.dataType === 'status') def.template = 'cellStatusBadge'
+              // a Bar (a trace's waterfall, a share): the block on its track (barCellRows)
+              if (c.dataType === 'bar') { def.field = c.id + BAR_CELL_SUFFIX; def.template = 'cellBar'; def.sortable = 'disabled' }
               // an enum is read by its label («In house»): the cell reads <id>__labelCell
               if (!def.template && labelColumn(c, rows)) def.field = c.id + LABEL_CELL_SUFFIX
               return def
@@ -10290,7 +10373,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           // a BULK BAR (FormFieldDto.bulkActions): the rows are checked (multiple selection, read-only
           // too) and the bar over the table acts on them — each row keyed by its position
           const bulkActions = Array.isArray(m.bulkActions) ? m.bulkActions.filter(Boolean) : []
-          const shown = labelCellRows(statusBadgeRows(rows, leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
+          const shown = barCellRows(labelCellRows(statusBadgeRows(rows, leafCols), leafCols), leafCols).map((row, i) => (bulkActions.length && !rowEditable
             ? { ...row, _rowNumber: row._rowNumber == null ? i : row._rowNumber }
             : rowEditable
             ? {
@@ -11888,7 +11971,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the per-row actions have no place in the query-only table
         .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
       const page = (((ctx.data || {}).crud || {}).page) || {}
-      const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      const named = barCellRows(labelCellRows(statusBadgeRows(page.content || [], wire), wire), wire)
       // the column that opens the record (or runs an action on its row): the cell is a link
       const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
       const rows = !links.length ? named : named.map((r, i) => {
@@ -11915,6 +11998,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         columns: wire.map((c) => {
           const def = c.dataType === 'status'
             ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
+            : c.dataType === 'bar'
+            ? { headerText: c.label || c.id, field: c.id + BAR_CELL_SUFFIX, template: 'cellBar', sortable: 'disabled' }
             : links.includes(c)
               ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
               : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
@@ -12914,6 +12999,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
   /** RENDER helper: first node of the SURFACE with the given metadata.type. It never crosses into
@@ -13426,7 +13512,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       currentRowTestOf(ctx, crudNode, md))
     // CELLS BY VALUE AND BY RULE (GridColumn.icons / toneWhen): <id>__toneCell, or a status badge in
     // the rule's tone — evaluated against the row AS IT ARRIVED (content), see cellRuleRows
-    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
+    const cellRows = cellRuleRows(rowActionCellRows(labelCellRows(clipCellRows(primaryCellRows(uuidCellRows(barCellRows(statusBadgeRows(content, md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []), md.columns || []),
       content, tableColumns)
     // SPAN GROUPING (groupDisplay "span"): no heading rows; the parent's columns (groupColumns) are
     // drawn once, on the group's first row — the others read a blank <id>__spanCell (spanCellRows)
@@ -13468,6 +13554,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // class is precomputed on the rows (statusBadgeRows, CSP without ternaries)
       if (c.dataType === 'status') {
         def.template = 'cellStatusBadge'
+      }
+      // a BAR (Bar: a trace's waterfall, a share, a progress): a block on a track at its offset, in
+      // its tone — {label, cls, style} precomputed on the rows (barCellRows, CSP)
+      if (c.dataType === 'bar') {
+        def.field = c.id + BAR_CELL_SUFFIX
+        def.template = 'cellBar'
+        def.sortable = 'disabled'
       }
       // ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen): the cell reads
       // <id>__toneCell (cellRuleRows) — a status column keeps its badge (in the rule's tone) unless it

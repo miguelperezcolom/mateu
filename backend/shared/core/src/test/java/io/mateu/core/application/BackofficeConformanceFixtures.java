@@ -10,6 +10,7 @@ import io.mateu.uidl.annotations.Title;
 import io.mateu.uidl.annotations.ToneWhen;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.AggregateFunction;
+import io.mateu.uidl.data.Bar;
 import io.mateu.uidl.data.FieldStereotype;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.SearchRequest;
@@ -86,6 +87,25 @@ final class BackofficeConformanceFixtures {
               new Payment("P-1", "EUR", 10.5, "F-1"),
               new Payment("P-2", "USD", 4, null),
               new Payment("P-3", "EUR", 2, "F-3")));
+    }
+  }
+
+  // ── bar-cells ───────────────────────────────────────────────────────────────
+
+  /** A trace's span: its offset and duration on the whole trace's time axis, toned by status. */
+  public record TraceSpan(String span, Bar timeline) {}
+
+  @UI("/conformance/bar-cells")
+  @Title("Trace")
+  public static class TraceListing implements Listing<TraceSpan> {
+    @Override
+    public ListingData<TraceSpan> search(SearchRequest request, HttpRequest httpRequest) {
+      return ListingData.from(
+          List.of(
+              new TraceSpan("checkout", new Bar(0, 6300, 6300, null, null)),
+              new TraceSpan(
+                  "charge-payment", new Bar(2593, 3717, 6300, "danger", "+2593 ms · 3.7 s")),
+              new TraceSpan("progress", Bar.percent(40))));
     }
   }
 }

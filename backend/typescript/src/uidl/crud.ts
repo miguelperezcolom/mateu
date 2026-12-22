@@ -47,6 +47,28 @@ export interface ListingSummaryBand {
   lines: SummaryLine[];
 }
 
+/**
+ * A bar drawn in a listing cell, on a scale from 0 to `scale`: a block from `start` to
+ * `start + length`, in a tone — one row's span on a shared time axis (a trace's waterfall), a share
+ * of a total, a progress. A row field typed `Bar` (`@type(Bar)` or a `Bar` initializer) is a `bar`
+ * column. `scale` 0 or less = 100; `tone` success | warning | danger | info | neutral (absent = the
+ * accent colour); `label` = the text alternative. Java's `io.mateu.uidl.data.Bar`. Experimental.
+ */
+export class Bar {
+  constructor(
+    readonly start: number,
+    readonly length: number,
+    readonly scale: number,
+    readonly tone?: string,
+    readonly label?: string,
+  ) {}
+
+  /** A progress or a share: a block from 0 to `percent`, on a scale of 100. */
+  static percent(percent: number): Bar {
+    return new Bar(0, percent, 100);
+  }
+}
+
 export class ListingData<T> {
   constructor(
     readonly rows: T[],
