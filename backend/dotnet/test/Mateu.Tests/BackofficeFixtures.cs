@@ -65,3 +65,26 @@ public class PaymentsListing : IListing<Payment>
         new() { Ref = "P-3", Currency = "EUR", Amount = 2, Invoice = "F-3" },
     });
 }
+
+// ── grid-layouts ────────────────────────────────────────────────────────────────────────────────
+
+public class Product
+{
+    public string Name { get; set; } = "";
+    public string Category { get; set; } = "";
+    public double Price { get; set; }
+}
+
+/// <summary>User-switchable result views: the listing offers table, list and cards
+/// (<c>gridLayouts</c>), the first one being the default (<c>gridLayout</c>).</summary>
+[UI("conformance/grid-layouts"), Title("Products")]
+public class SwitchableProductsListing : IListing<Product>
+{
+    public ListingData<Product> Search(SearchRequest request) => ListingData.From(new List<Product>
+    {
+        new() { Name = "Desk", Category = "Furniture", Price = 199 },
+        new() { Name = "Lamp", Category = "Lighting", Price = 39 },
+    });
+
+    public IReadOnlyList<string> GridLayouts() => ["table", "list", "cards"];
+}

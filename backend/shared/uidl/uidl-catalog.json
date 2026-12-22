@@ -1982,6 +1982,9 @@
     }, {
       "name" : "summaryPosition",
       "type" : "TOP | BOTTOM"
+    }, {
+      "name" : "gridLayouts",
+      "type" : "list of auto | table | list | cards | masterDetail | tree"
     } ]
   }, {
     "type" : "Map",

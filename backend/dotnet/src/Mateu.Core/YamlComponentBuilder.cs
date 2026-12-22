@@ -745,6 +745,7 @@ internal static class YamlComponentBuilder
         Searchable = Bool(map, "searchable"),
         PageSize = int.TryParse(Str(map, "pageSize"), out var size) ? size : 0,
         GridLayout = Str(map, "gridLayout"),
+        GridLayouts = Strings(map, "gridLayouts") ?? [],
         Compact = Bool(map, "compact"),
         EmptyStateMessage = Str(map, "emptyStateMessage"),
         Columns = Maps(map, "columns").Select(c => partials.Types.Resolve(c)).Select(c => new ListingColumn(Str(c, "id") ?? "", Str(c, "label") ?? Str(c, "id") ?? "")

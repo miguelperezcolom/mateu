@@ -578,6 +578,7 @@ export interface CrudlDto {
   filtersLayout?: string;
   footer?: Array<ComponentDto>;
   gridLayout?: string;
+  gridLayouts?: Array<string>;
   gridStyle?: string;
   groupActions?: Array<ButtonDto>;
   groupBy?: string;

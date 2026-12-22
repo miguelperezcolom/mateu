@@ -683,6 +683,7 @@ Mateu.Uidl.Crud<T> static method System.String IdOf(T)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.ListingData<T> Search(Mateu.Uidl.SearchRequest)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.PageResult<T> Find(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, Mateu.Uidl.Pageable)
 Mateu.Uidl.Crud<T> virtual method Mateu.Uidl.PageResult<T> Find(System.String, System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object>, System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FilterCriterion>, Mateu.Uidl.Pageable)
+Mateu.Uidl.Crud<T> virtual method System.Collections.Generic.IReadOnlyList<System.String> GridLayouts()
 Mateu.Uidl.Crud<T> virtual method System.String NextIdAfter(System.String)
 Mateu.Uidl.Crud<T> virtual method System.Void Delete(System.String)
 Mateu.Uidl.Crud<T> virtual method System.Void DeleteAllById(System.Collections.Generic.IReadOnlyList<System.String>)
@@ -1666,6 +1667,7 @@ Mateu.Uidl.Listing<TFilters,TRow> ctor()
 Mateu.Uidl.Listing<TFilters,TRow> property System.Boolean CsvExportable { get; }
 Mateu.Uidl.Listing<TFilters,TRow> property System.Boolean ExcelExportable { get; }
 Mateu.Uidl.Listing<TFilters,TRow> property System.Boolean PdfExportable { get; }
+Mateu.Uidl.Listing<TFilters,TRow> virtual method System.Collections.Generic.IReadOnlyList<System.String> GridLayouts()
 Mateu.Uidl.Listing<TFilters,TRow> virtual method System.String GridLayout()
 Mateu.Uidl.ListingColumn ctor(System.String, System.String)
 Mateu.Uidl.ListingColumn property System.Boolean Frozen { get;init; }
@@ -1713,6 +1715,7 @@ Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Ma
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.IComponent> PreSearch { get;init; }
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ListingColumn> Columns { get;init; }
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.ToneRule> RowToneWhen { get;init; }
+Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<System.String> GridLayouts { get;init; }
 Mateu.Uidl.ListingComponent property System.Collections.Generic.IReadOnlyList<System.String> GroupColumns { get;init; }
 Mateu.Uidl.ListingComponent property System.Int32 InitialPage { get;init; }
 Mateu.Uidl.ListingComponent property System.Int32 PageSize { get;init; }

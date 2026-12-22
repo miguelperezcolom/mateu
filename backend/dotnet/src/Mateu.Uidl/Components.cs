@@ -1580,6 +1580,10 @@ public sealed record ListingComponent : ComponentBase
     public RestDataSource? RowsSource { get; init; }
     /// <summary>auto | table | list | cards | masterDetail | tree; null = auto.</summary>
     public string? GridLayout { get; init; }
+    /// <summary>The layouts the user may switch the results between (table | list | cards |
+    /// masterDetail), <see cref="GridLayout"/> being the default; empty = no view switcher.
+    /// (Java's fluent Listing.gridLayouts.)</summary>
+    public IReadOnlyList<string> GridLayouts { get; init; } = [];
     public bool Compact { get; init; }
     public string? EmptyStateMessage { get; init; }
     /// <summary>The route a row opens (<c>people/${row.id}</c>, interpolated against the clicked row

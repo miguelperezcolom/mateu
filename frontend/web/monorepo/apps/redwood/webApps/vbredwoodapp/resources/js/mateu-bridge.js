@@ -106,6 +106,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Rename view “{name}”',
       viewSaved: 'View “{name}” saved',
       savedViewStale: 'Some conditions of “{name}” no longer apply: {fields}',
+      gridLayoutSwitcher: 'View as',
+      gridLayout_table: 'Table',
+      gridLayout_list: 'List',
+      gridLayout_cards: 'Cards',
+      gridLayout_masterDetail: 'Master / detail',
       saveCurrentView: 'Save current view…',
       clearFilters: 'Clear filters',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -500,6 +505,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renombrar la vista «{name}»',
       viewSaved: 'Vista «{name}» guardada',
       savedViewStale: 'Algunas condiciones de «{name}» ya no se aplican: {fields}',
+      gridLayoutSwitcher: 'Ver como',
+      gridLayout_table: 'Tabla',
+      gridLayout_list: 'Lista',
+      gridLayout_cards: 'Tarjetas',
+      gridLayout_masterDetail: 'Maestro / detalle',
       saveCurrentView: 'Guardar la vista actual…',
       clearFilters: 'Quitar filtros',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -879,6 +889,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renommer la vue « {name} »',
       viewSaved: 'Vue « {name} » enregistrée',
       savedViewStale: 'Certaines conditions de « {name} » ne s’appliquent plus : {fields}',
+      gridLayoutSwitcher: 'Afficher en',
+      gridLayout_table: 'Tableau',
+      gridLayout_list: 'Liste',
+      gridLayout_cards: 'Cartes',
+      gridLayout_masterDetail: 'Maître / détail',
       saveCurrentView: 'Enregistrer la vue actuelle…',
       clearFilters: 'Effacer les filtres',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1266,6 +1281,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Ansicht „{name}“ umbenennen',
       viewSaved: 'Ansicht „{name}“ gespeichert',
       savedViewStale: 'Einige Bedingungen von „{name}“ gelten nicht mehr: {fields}',
+      gridLayoutSwitcher: 'Anzeigen als',
+      gridLayout_table: 'Tabelle',
+      gridLayout_list: 'Liste',
+      gridLayout_cards: 'Karten',
+      gridLayout_masterDetail: 'Master / Detail',
       saveCurrentView: 'Aktuelle Ansicht speichern…',
       clearFilters: 'Filter entfernen',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -1653,6 +1673,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Renomear a visualização “{name}”',
       viewSaved: 'Visualização “{name}” salva',
       savedViewStale: 'Algumas condições de “{name}” já não se aplicam: {fields}',
+      gridLayoutSwitcher: 'Ver como',
+      gridLayout_table: 'Tabela',
+      gridLayout_list: 'Lista',
+      gridLayout_cards: 'Cartões',
+      gridLayout_masterDetail: 'Mestre / detalhe',
       saveCurrentView: 'Salvar a visualização atual…',
       clearFilters: 'Limpar filtros',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -2040,6 +2065,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       renameViewNamed: 'Rinomina la vista «{name}»',
       viewSaved: 'Vista «{name}» salvata',
       savedViewStale: 'Alcune condizioni di «{name}» non si applicano più: {fields}',
+      gridLayoutSwitcher: 'Visualizza come',
+      gridLayout_table: 'Tabella',
+      gridLayout_list: 'Elenco',
+      gridLayout_cards: 'Schede',
+      gridLayout_masterDetail: 'Master / dettaglio',
       saveCurrentView: 'Salva la vista attuale…',
       clearFilters: 'Rimuovi filtri',
       // the listing's quick filters (mainFilter) and its pager's size picker
@@ -2665,6 +2695,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const COLUMNS_KEY = 'mateu-column-prefs'
   const VIEWS_KEY = 'mateu-saved-views'
   const TILES_KEY = 'mateu-tile-order'
+  const GRID_LAYOUTS_KEY = 'mateu-grid-layouts'
 
   const storageOf = (storage) => storage || (typeof localStorage !== 'undefined' ? localStorage : null)
   const readAll = (key, storage) => {
@@ -2722,6 +2753,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** From the dialog's model to preferences. */
   function prefsFromChooser(items) {
     return { hidden: items.filter((x) => !x.visible).map((x) => x.id), order: items.map((x) => x.id) }
+  }
+
+  // ── USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts) — libs/mateu gridLayoutStore.ts: same key,
+  // same scope (route + listing id), so the choice follows the user across renderers ──────────────
+  /** The layouts a user may switch between: ways of looking at the same rows (tree is a data shape). */
+  const SWITCHABLE_GRID_LAYOUTS = ['table', 'list', 'cards', 'masterDetail']
+
+  /** The scope a listing's choice is kept under: its route and its id. */
+  const gridLayoutScope = (route, listingId) => String(route || '') + '#' + (listingId || 'crud')
+
+  /** The choices a listing offers (switchable ones, no duplicates); fewer than two = none. */
+  function offeredGridLayouts(gridLayouts) {
+    const offered = []
+    ;(Array.isArray(gridLayouts) ? gridLayouts : []).forEach((l) => {
+      if (SWITCHABLE_GRID_LAYOUTS.includes(l) && !offered.includes(l)) offered.push(l)
+    })
+    return offered.length >= 2 ? offered : []
+  }
+
+  function readGridLayout(scope, storage) {
+    const value = readAll(GRID_LAYOUTS_KEY, storage)[scope]
+    return typeof value === 'string' ? value : undefined
+  }
+
+  /** Remembers the user's choice; none (or the listing's default) forgets it. */
+  function writeGridLayout(scope, layout, defaultLayout, storage) {
+    const all = readAll(GRID_LAYOUTS_KEY, storage)
+    if (!layout || layout === defaultLayout) delete all[scope]
+    else all[scope] = layout
+    writeAll(GRID_LAYOUTS_KEY, all, storage)
+  }
+
+  /** The layout to draw: the remembered choice while it is offered, else the wire's default. */
+  function chosenGridLayout(offered, wireDefault, remembered) {
+    if (remembered && offered.includes(remembered)) return remembered
+    return offered.includes(wireDefault) ? wireDefault : offered[0]
   }
 
   /** Move a dialog element up (-1) or down (+1). */
@@ -2804,7 +2871,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     Object.keys((view && view.values) || {}).forEach((k) => {
       const value = view.values[k]
       if (VIEW_LAYOUT_KEYS.includes(k)) {
-        if (!columns || k === '_pageSize') { values[k] = value; return }
+        if (!columns || k === '_pageSize' || k === '_gridLayout') { values[k] = value; return }
         // a sort or a column of a field the listing no longer has
         const kept = viewList(value).filter((entry) => {
           const id = k === '_sort' ? sortFieldOfEntry(entry) : entry
@@ -2820,12 +2887,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
-  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize']
+  const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize', '_gridLayout']
   const viewList = (v) => (Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === 'string' && v ? v.split(',') : [])
   const sortFieldOfEntry = (entry) => { const at = entry.lastIndexOf(':'); return at > 0 ? entry.substring(0, at) : entry }
 
   /** The layout as view values — only what differs from the listing's own default. */
-  function layoutValuesOf(layout, defaultPageSize) {
+  function layoutValuesOf(layout, defaultPageSize, defaultGridLayout) {
     const l = layout || {}
     const values = {}
     const sort = (l.sort || []).filter((x) => x && (x.fieldId || x.field) && x.direction)
@@ -2834,6 +2901,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (l.hiddenColumns && l.hiddenColumns.length) values._hiddenColumns = [...l.hiddenColumns]
     const size = Number(l.pageSize)
     if (size > 0 && size !== Number(defaultPageSize)) values._pageSize = size
+    // the result view the user chose (gridLayouts), when it is not the listing's default
+    if (l.gridLayout && l.gridLayout !== defaultGridLayout) values._gridLayout = l.gridLayout
     return values
   }
 
@@ -2849,6 +2918,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columnOrder: viewList(v._columnOrder),
       hiddenColumns: viewList(v._hiddenColumns),
       pageSize: size > 0 ? size : undefined,
+      gridLayout: typeof v._gridLayout === 'string' && v._gridLayout ? v._gridLayout : undefined,
     }
   }
 
@@ -2923,11 +2993,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   /** What is saved of the current search: the free text and the applied filters. */
-  function currentViewValues(filterValues, searchText, layout, defaultPageSize) {
+  function currentViewValues(filterValues, searchText, layout, defaultPageSize, defaultGridLayout) {
     const values = { ...(filterValues || {}) }
     if (searchText) values.searchText = searchText
-    // and the layout: sort, columns (order + hidden), page size
-    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize))
+    // and the layout: sort, columns (order + hidden), page size, the result view chosen
+    if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize, defaultGridLayout))
     return values
   }
 
@@ -13232,6 +13302,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // the card grid shows unless the pre-search blocks stand in for the results (like the table)
       showCards: listing.cardLayout && !preSearch,
       phoneItems: listing.phoneItems && !preSearch,
+      listLayout: listing.listLayout && !preSearch,
       ...(preSearch ? {
         tableClass: listing.tableClass + ' oj-helper-hidden',
         paging: { ...listing.paging, visible: false, shown: false },
@@ -13401,6 +13472,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
     // ever sees plain columns
     const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
+    // USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts): the layout the user chose (remembered per
+    // route + listing, prefs.mjs) is the one drawn — the same rows re-projected, no round trip
+    const gridLayoutSwitcher = gridLayoutSwitcherOf(md, crudNode.id, opts)
+    if (gridLayoutSwitcher) md.gridLayout = gridLayoutSwitcher.value
     const loaded = listingDataOf(ctx, crudNode)
     // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
     // column header when no column names itself, no views/columns tools, its counter above the rows
@@ -13575,7 +13650,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
     const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
     const state0 = (ctx && ctx.state) || {}
-    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
+    const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) }) || (md.gridLayout === 'list' && !tree && !collection)
     return {
       // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
       // table footer with the range and the controls; precomputed (VB CSP)
@@ -13614,6 +13689,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
       // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
       cardLayout: isCardLayout(md),
+      // the view switcher (oj-buttonset-one in the listing tools) — null when there is no choice
+      gridLayoutSwitcher,
+      // gridLayout = list: the rows as LIST ITEMS (the phone's list items, at every width)
+      listLayout: md.gridLayout === 'list' && !tree && !collection,
       // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
       phoneItems,
       cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
@@ -14457,6 +14536,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
       return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
     })
+  }
+
+  /**
+   * The VIEW SWITCHER of a listing that offers the user several layouts (CrudlDto.gridLayouts): the
+   * offered choices as oj-buttonset-one options (an icon + the layout's name, its accessible name),
+   * the one on (the remembered choice while it is offered, else the wire's default) and the scope the
+   * choice is kept under (route + listing id, the web's gridLayoutStore). null without a choice.
+   */
+  function gridLayoutSwitcherOf(md, listingId, opts = {}) {
+    const offered = offeredGridLayouts(md && md.gridLayouts)
+    if (!offered.length) return null
+    const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
+    const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
+    const value = chosenGridLayout(offered, md.gridLayout, remembered)
+    const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-grid-view', masterDetail: 'oj-ux-ico-panel-right' }
+    return {
+      scope,
+      value,
+      defaultLayout: offered.includes(md.gridLayout) ? md.gridLayout : offered[0],
+      label: chromeText('gridLayoutSwitcher'),
+      options: offered.map((layout) => ({ value: layout, label: chromeText('gridLayout_' + layout), icon: ICONS[layout] })),
+    }
   }
 
   /**
@@ -49642,6 +49743,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     viewsButtonLabelOf,
     toggleDefaultView,
     listingScope,
+    // user-switchable result views (CrudlDto.gridLayouts): the choice per route + listing
+    writeGridLayout,
     installRowTones,
     // a tree listing re-projected in the browser (a node opened or closed): its treegrid marks follow
     setListingTones,

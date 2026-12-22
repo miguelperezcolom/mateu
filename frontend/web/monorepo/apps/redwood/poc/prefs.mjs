@@ -9,6 +9,7 @@ import { chromeText } from './i18n.mjs'
 const COLUMNS_KEY = 'mateu-column-prefs'
 const VIEWS_KEY = 'mateu-saved-views'
 const TILES_KEY = 'mateu-tile-order'
+const GRID_LAYOUTS_KEY = 'mateu-grid-layouts'
 
 const storageOf = (storage) => storage || (typeof localStorage !== 'undefined' ? localStorage : null)
 const readAll = (key, storage) => {
@@ -66,6 +67,42 @@ export function columnChooserOf(columns, prefs) {
 /** From the dialog's model to preferences. */
 export function prefsFromChooser(items) {
   return { hidden: items.filter((x) => !x.visible).map((x) => x.id), order: items.map((x) => x.id) }
+}
+
+// ── USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts) — libs/mateu gridLayoutStore.ts: same key,
+// same scope (route + listing id), so the choice follows the user across renderers ──────────────
+/** The layouts a user may switch between: ways of looking at the same rows (tree is a data shape). */
+export const SWITCHABLE_GRID_LAYOUTS = ['table', 'list', 'cards', 'masterDetail']
+
+/** The scope a listing's choice is kept under: its route and its id. */
+export const gridLayoutScope = (route, listingId) => String(route || '') + '#' + (listingId || 'crud')
+
+/** The choices a listing offers (switchable ones, no duplicates); fewer than two = none. */
+export function offeredGridLayouts(gridLayouts) {
+  const offered = []
+  ;(Array.isArray(gridLayouts) ? gridLayouts : []).forEach((l) => {
+    if (SWITCHABLE_GRID_LAYOUTS.includes(l) && !offered.includes(l)) offered.push(l)
+  })
+  return offered.length >= 2 ? offered : []
+}
+
+export function readGridLayout(scope, storage) {
+  const value = readAll(GRID_LAYOUTS_KEY, storage)[scope]
+  return typeof value === 'string' ? value : undefined
+}
+
+/** Remembers the user's choice; none (or the listing's default) forgets it. */
+export function writeGridLayout(scope, layout, defaultLayout, storage) {
+  const all = readAll(GRID_LAYOUTS_KEY, storage)
+  if (!layout || layout === defaultLayout) delete all[scope]
+  else all[scope] = layout
+  writeAll(GRID_LAYOUTS_KEY, all, storage)
+}
+
+/** The layout to draw: the remembered choice while it is offered, else the wire's default. */
+export function chosenGridLayout(offered, wireDefault, remembered) {
+  if (remembered && offered.includes(remembered)) return remembered
+  return offered.includes(wireDefault) ? wireDefault : offered[0]
 }
 
 /** Move a dialog element up (-1) or down (+1). */
@@ -148,7 +185,7 @@ export function reconcileView(view, knownKeys, knownColumns) {
   Object.keys((view && view.values) || {}).forEach((k) => {
     const value = view.values[k]
     if (VIEW_LAYOUT_KEYS.includes(k)) {
-      if (!columns || k === '_pageSize') { values[k] = value; return }
+      if (!columns || k === '_pageSize' || k === '_gridLayout') { values[k] = value; return }
       // a sort or a column of a field the listing no longer has
       const kept = viewList(value).filter((entry) => {
         const id = k === '_sort' ? sortFieldOfEntry(entry) : entry
@@ -164,12 +201,12 @@ export function reconcileView(view, knownKeys, knownColumns) {
 }
 
 // ── the listing's LAYOUT in a view (the web's savedViewsStore: same keys, same shapes) ──────────
-export const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize']
+export const VIEW_LAYOUT_KEYS = ['_sort', '_columnOrder', '_hiddenColumns', '_pageSize', '_gridLayout']
 const viewList = (v) => (Array.isArray(v) ? v.map(String).filter(Boolean) : typeof v === 'string' && v ? v.split(',') : [])
 const sortFieldOfEntry = (entry) => { const at = entry.lastIndexOf(':'); return at > 0 ? entry.substring(0, at) : entry }
 
 /** The layout as view values — only what differs from the listing's own default. */
-export function layoutValuesOf(layout, defaultPageSize) {
+export function layoutValuesOf(layout, defaultPageSize, defaultGridLayout) {
   const l = layout || {}
   const values = {}
   const sort = (l.sort || []).filter((x) => x && (x.fieldId || x.field) && x.direction)
@@ -178,6 +215,8 @@ export function layoutValuesOf(layout, defaultPageSize) {
   if (l.hiddenColumns && l.hiddenColumns.length) values._hiddenColumns = [...l.hiddenColumns]
   const size = Number(l.pageSize)
   if (size > 0 && size !== Number(defaultPageSize)) values._pageSize = size
+  // the result view the user chose (gridLayouts), when it is not the listing's default
+  if (l.gridLayout && l.gridLayout !== defaultGridLayout) values._gridLayout = l.gridLayout
   return values
 }
 
@@ -193,6 +232,7 @@ export function layoutOf(values) {
     columnOrder: viewList(v._columnOrder),
     hiddenColumns: viewList(v._hiddenColumns),
     pageSize: size > 0 ? size : undefined,
+    gridLayout: typeof v._gridLayout === 'string' && v._gridLayout ? v._gridLayout : undefined,
   }
 }
 
@@ -267,11 +307,11 @@ export function viewRouteOf(route, values) {
 }
 
 /** What is saved of the current search: the free text and the applied filters. */
-export function currentViewValues(filterValues, searchText, layout, defaultPageSize) {
+export function currentViewValues(filterValues, searchText, layout, defaultPageSize, defaultGridLayout) {
   const values = { ...(filterValues || {}) }
   if (searchText) values.searchText = searchText
-  // and the layout: sort, columns (order + hidden), page size
-  if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize))
+  // and the layout: sort, columns (order + hidden), page size, the result view chosen
+  if (layout) Object.assign(values, layoutValuesOf(layout, defaultPageSize, defaultGridLayout))
   return values
 }
 

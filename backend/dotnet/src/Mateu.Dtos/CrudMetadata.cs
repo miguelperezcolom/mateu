@@ -54,6 +54,12 @@ public record CrudMetadataDto(
     /// never auto-selected).</summary>
     public string GridLayout { get; init; } = "auto";
 
+    /// <summary>The layouts the USER may switch the results between (table | list | cards |
+    /// masterDetail), <see cref="GridLayout"/> being the default; null — and omitted — = no view
+    /// switcher (mirrors CrudlDto.gridLayouts).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? GridLayouts { get; init; }
+
     /// <summary>Rows per page. LOAD-BEARING: the renderer does not default it — without it the
     /// Vaadin grid painted every row EMPTY (the right count, no cells) and no pager. Java's
     /// CrudlDto always sends it (10 unless the listing says otherwise).</summary>
