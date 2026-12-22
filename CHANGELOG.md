@@ -26,6 +26,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **Python: a field with an unconditional `Hidden()` is no longer drawn in a form**, as in Java
+  (the column count already left it out); a field rule by scope can still show it.
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
   list moves inside its tab and the address stays the same, so Back used to leave the page. Opening a
   record now writes one history entry (same address) and Back loads the page again with the tab on its
