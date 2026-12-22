@@ -370,6 +370,15 @@ same way.
 On a page of its own, a list takes those fields only from its route (`customers/:customerId/orders`,
 the parameters the route table fixes), not from its state nor from the query string.
 
+**Whose lists a page embeds is decided by its address.** For the fields of a page that say what a
+list it embeds is about (`bookingId`), the parameters of the route's path win over the state the
+browser sends: a check on the address and a check on the page's field (in `onHydrated`) see the
+booking the list then answers for. A field the user cannot edit (`@ReadOnly`, `@Hidden`) and the path
+does not name takes, in this order, what this server itself set it to (sealed in the page's state,
+`_pageSeal`), the address's query string, and what the page's own code says; a request that claims
+another value never wins, and is refused (403) when the page says none. A plain editable field stays
+what it is: the user's input.
+
 What the seal does not do, and your store still must:
 
 - **check the records a request names.** The seal fixes *whose* list it is, not *which* row: an id
@@ -384,6 +393,10 @@ What the seal does not do, and your store still must:
   declaration leads to (built inside a method: an `EmbeddedView`, an action that returns `Object`)
   is known as embedded once that page has been drawn by the same instance. When the parent matters,
   let your store check that the user may see it, or give the list no route of its own;
+- **check what the user types.** If a list hangs from an editable field (a customer the user picks),
+  its value is the request's: your store decides whether the user may see it. The same for a page
+  that builds its list inside a method (an `EmbeddedView`): no declaration says which of its fields
+  the list hangs from, so check the parent there;
 - **treat the URL as input.** A crud under `customers/:customerId/orders` takes `customerId` from
   the address, which the user can type: check it like any URL;
 - **validate form fields and lookups.** What the user edits, and the value a dependent lookup

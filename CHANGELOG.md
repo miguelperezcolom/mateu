@@ -20,7 +20,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   even without upload fields. It holds for every way a page embeds a list: a sub-resource of a page, a
   section or a crud's record, a crud or listing held in a field, an `EmbeddedView`, an editable view,
   and the calls the server makes for the list (a proxied REST source). On a page of its own, a list that
-  a page embeds takes those fields from its route only, not from its state or the query string. A page
+  a page embeds takes those fields from its route only, not from its state or the query string. The page's
+  own parent comes from its address: for the fields a list hangs from, the route's path wins over the
+  state the browser sends, and a read-only one takes only what the server says. A page
   opened before the upgrade (or by an instance not upgraded yet) has to be loaded again before the lists
   it embeds answer. See [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
 

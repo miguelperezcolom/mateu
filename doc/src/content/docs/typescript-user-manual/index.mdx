@@ -175,7 +175,9 @@ values it seeded): `_seal`, signed with the uploads secret (the `uploadsSecret` 
 `MATEU_UPLOADS_SECRET`; set it when the app runs on several instances). A request of the island
 that names another parent, or carries no seal or a changed one, is refused (403) before the list is
 built; the list's own page (its menu route) takes no context from the request. An editable view
-with a route of its own keeps, there, what its state says. Your store must
+with a route of its own keeps, there, what its state says. The page's own parent comes from its
+address: for the fields a list hangs from, the route's path wins over the state the browser sends,
+and a read-only one takes only what the server says. Your store must
 still scope by that parent the records a request names (route ids, bulk selections, exports).
 
 ## App shell
