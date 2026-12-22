@@ -26,6 +26,11 @@ export function setRendererIdentity(identity: { name?: string, version?: string 
     if (identity.version !== undefined) version = token(identity.version)
 }
 
+/** The renderer's name alone (`vaadin`, `vaadin-aura`…), e.g. for RUM's `renderer` dimension. */
+export function rendererName(): string {
+    return name
+}
+
 /** The header value, e.g. `vaadin/0.0.15 wire/3.0`. */
 export function rendererHeaderValue(): string {
     return `${name}/${version} wire/${SUPPORTED_WIRE_VERSION}`

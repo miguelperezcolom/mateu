@@ -151,8 +151,24 @@ public final class ClientErrorLog {
       return BAD_REQUEST;
     }
     int allowed = admit(clientKey(user, client), lines.size());
-    lines.stream().limit(allowed).forEach(log::warn);
+    var telemetry = io.mateu.core.infra.observability.Observability.telemetry();
+    lines.stream()
+        .limit(allowed)
+        // written INSIDE the trace the report names (its traceparent): a log appender that stamps
+        // trace ids (the OpenTelemetry agent, Spring Boot, Datadog) correlates the line with it
+        .forEach(line -> telemetry.inRemoteTrace(traceparentOf(line), () -> log.warn(line)));
     return allowed < lines.size() ? TOO_MANY_REQUESTS : NO_CONTENT;
+  }
+
+  /** The traceparent a written line carries, or null. */
+  static String traceparentOf(String line) {
+    int at = line.indexOf("\"traceparent\":\"");
+    if (at < 0) {
+      return null;
+    }
+    int from = at + "\"traceparent\":\"".length();
+    int to = line.indexOf('"', from);
+    return to < 0 ? null : line.substring(from, to);
   }
 
   private static String clientKey(String user, String client) {

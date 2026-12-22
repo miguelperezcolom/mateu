@@ -1034,6 +1034,7 @@ tiene contrato; esto es su versión adulta — el mismo agujero, con API, tipos 
 | 7 | Rampa de escape en dos altitudes | medio | alto | criterio: que duela menos que haberla escrito a mano |
 | 10.2 | YAML del editor como delta, no como snapshot | alto | **alto** | hoy tocar una pantalla en el editor la saca de la inferencia para siempre |
 | 11.2 | Codegen de controladores (puerto generado / adaptador a mano) | alto | medio | solo después de 11.1 y 11.3; la regla de no mezclar es innegociable |
+| 16 | RUM: lo que espera el usuario + una traza por clic | medio | alto | **hecho** (rama `feat/rum`, 3.5); falta el renderer React (Primer/SLDS/UI5) |
 | 8b | "La IA escribe la declaración" como dirección | medio | **alto** | lo más diferenciador y lo menos desarrollado; depende de 6.1–6.3 y 10.1 |
 
 **9.2, 10.3 y 14.5 encabezan aunque no sean lo más barato**: son las tres fronteras de **seguridad**
@@ -1143,3 +1144,33 @@ depender de su ancho de banda.
 **Resumen en una línea:** la ingeniería va por delante del producto, y la brecha está en el lado
 barato — que es también el que es fácil posponer indefinidamente, porque nada se rompe hoy por no
 hacerlo.
+
+---
+
+## 16. Anexo (2026-12-22): lo que espera el usuario — RUM y una traza por clic
+
+> **Estado:** implementado en la rama `feat/rum` (línea 3.5, opt-in). Diseño en `design/rum.md`.
+
+Hasta ahora toda la observabilidad de Mateu (span por petición, `mateu.request.duration`, el hook
+de auditoría) mide **el servidor**. La pregunta que hace un usuario — "¿por qué tarda tanto este
+botón?" — se responde en el navegador: red, aplicar la respuesta, pintar. Y el renderer es justo la
+pieza que Mateu controla y una app hecha a mano no: sabe cuándo empieza una acción, a qué ruta y
+acción corresponde y cuándo se ha pintado su respuesta. Eso convierte el RUM en una propiedad del
+**framework**, no en un SDK de terceros que adivina acciones a partir de clics en el DOM.
+
+Decisiones que conviene recordar:
+
+- **Endpoint hermano** (`/mateu/v3/client-metrics`), no un campo más de `client-log`: otro volumen,
+  otro esquema cerrado, otra política (opt-in frente a on-by-default).
+- **Cadena W3C `traceparent` solo desde pestañas muestreadas.** Mandarla siempre cambiaría el
+  muestreo de trazas del backend con RUM apagado; mandarla solo cuando se mide acota el coste a la
+  tasa de muestreo.
+- **El backend es el exportador.** El navegador no habla OTLP; el servidor registra en el contexto de
+  la traza del clic (exemplars) y escribe el span `mateu.rum` como hijo del span del navegador. Un
+  exportador OTel en el navegador queda fuera hasta que alguien lo pida.
+- **Etiquetas acotadas como regla de wire**, fijadas por el corpus `conformance/rum/ingest.json`
+  que pasan los cuatro backends: la misma tesis de "cumplir la spec en vez de seguir a Java" (§2)
+  aplicada a la observabilidad.
+
+Pendiente: Primer/SLDS/UI5 (van sobre el renderer React compartido, que no usa el cliente HTTP de la
+lib), y `client-log` en los puertos (.NET, Python, TypeScript).

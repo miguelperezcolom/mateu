@@ -1,0 +1,693 @@
+{
+  "description": "RUM ingestion: body → status, measurements, spans. See README.md and design/rum.md.",
+  "maxEventsPerBody": 50,
+  "cases": [
+    {
+      "name": "web-vitals",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": [
+          {
+            "t": "vital",
+            "name": "LCP",
+            "value": 1840.2,
+            "route": "/orders/:id"
+          },
+          {
+            "t": "vital",
+            "name": "CLS",
+            "value": 0.04,
+            "route": "/orders/:id"
+          },
+          {
+            "t": "vital",
+            "name": "INP",
+            "value": 200,
+            "route": "/orders/:id"
+          },
+          {
+            "t": "vital",
+            "name": "ttfb",
+            "value": 120.5,
+            "route": "/orders"
+          },
+          {
+            "t": "vital",
+            "name": "FCP",
+            "value": 900,
+            "route": "/orders"
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.web_vital.duration",
+            "value": 1.8402,
+            "attributes": {
+              "mateu.route.template": "/orders/:id",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.vital": "lcp"
+            }
+          },
+          {
+            "instrument": "mateu.rum.cls",
+            "value": 0.04,
+            "attributes": {
+              "mateu.route.template": "/orders/:id",
+              "mateu.renderer": "vaadin"
+            }
+          },
+          {
+            "instrument": "mateu.rum.web_vital.duration",
+            "value": 0.2,
+            "attributes": {
+              "mateu.route.template": "/orders/:id",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.vital": "inp"
+            }
+          },
+          {
+            "instrument": "mateu.rum.web_vital.duration",
+            "value": 0.1205,
+            "attributes": {
+              "mateu.route.template": "/orders",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.vital": "ttfb"
+            }
+          },
+          {
+            "instrument": "mateu.rum.web_vital.duration",
+            "value": 0.9,
+            "attributes": {
+              "mateu.route.template": "/orders",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.vital": "fcp"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "action-with-trace",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": [
+          {
+            "t": "action",
+            "route": "/orders/:id",
+            "action": "save",
+            "total": 412,
+            "network": 288,
+            "render": 124,
+            "outcome": "ok",
+            "start": 1766400000123,
+            "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.412,
+            "attributes": {
+              "mateu.route.template": "/orders/:id",
+              "mateu.action": "save",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            },
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.288,
+            "attributes": {
+              "mateu.route.template": "/orders/:id",
+              "mateu.action": "save",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "network",
+              "mateu.outcome": "ok"
+            },
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.124,
+            "attributes": {
+              "mateu.route.template": "/orders/:id",
+              "mateu.action": "save",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "render",
+              "mateu.outcome": "ok"
+            },
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+          }
+        ],
+        "spans": [
+          {
+            "name": "mateu.rum save /orders/:id",
+            "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+            "parentSpanId": "00f067aa0ba902b7",
+            "durationMs": 412
+          }
+        ]
+      }
+    },
+    {
+      "name": "route-load-raw-route-is-templated",
+      "body": {
+        "v": 1,
+        "renderer": "redwood",
+        "events": [
+          {
+            "t": "action",
+            "route": "/orders/42/edit?tab=2",
+            "action": "",
+            "total": 950,
+            "network": 610,
+            "render": 340,
+            "start": 1766400001000
+          },
+          {
+            "t": "action",
+            "route": "/customers/3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+            "total": 100
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.95,
+            "attributes": {
+              "mateu.route.template": "/orders/:id/edit",
+              "mateu.action": "__load__",
+              "mateu.renderer": "redwood",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.61,
+            "attributes": {
+              "mateu.route.template": "/orders/:id/edit",
+              "mateu.action": "__load__",
+              "mateu.renderer": "redwood",
+              "mateu.rum.phase": "network",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.34,
+            "attributes": {
+              "mateu.route.template": "/orders/:id/edit",
+              "mateu.action": "__load__",
+              "mateu.renderer": "redwood",
+              "mateu.rum.phase": "render",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.1,
+            "attributes": {
+              "mateu.route.template": "/customers/:id",
+              "mateu.action": "__load__",
+              "mateu.renderer": "redwood",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "long-tasks",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin-aura",
+        "events": [
+          {
+            "t": "longtask",
+            "route": "/",
+            "value": 183
+          },
+          {
+            "t": "longtask",
+            "value": 51
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.long_task.duration",
+            "value": 0.183,
+            "attributes": {
+              "mateu.route.template": "/",
+              "mateu.renderer": "vaadin-aura"
+            }
+          },
+          {
+            "instrument": "mateu.rum.long_task.duration",
+            "value": 0.051,
+            "attributes": {
+              "mateu.route.template": "/",
+              "mateu.renderer": "vaadin-aura"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "bounded-labels",
+      "body": {
+        "v": 1,
+        "renderer": "Netscape Navigator",
+        "events": [
+          {
+            "t": "action",
+            "route": "/a b",
+            "action": "save me",
+            "total": 10,
+            "outcome": "weird"
+          },
+          {
+            "t": "action",
+            "route": "/ok",
+            "action": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "total": 20,
+            "outcome": "cancelled"
+          },
+          {
+            "t": "action",
+            "route": "/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+            "action": "go",
+            "total": 30,
+            "outcome": "error"
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.01,
+            "attributes": {
+              "mateu.route.template": "_other",
+              "mateu.action": "_other",
+              "mateu.renderer": "_other",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "_other"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.02,
+            "attributes": {
+              "mateu.route.template": "/ok",
+              "mateu.action": "_other",
+              "mateu.renderer": "_other",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "cancelled"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.03,
+            "attributes": {
+              "mateu.route.template": "/:id",
+              "mateu.action": "go",
+              "mateu.renderer": "_other",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "error"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "renderer-is-case-insensitive",
+      "body": {
+        "v": 1,
+        "renderer": "Vaadin-Aura",
+        "events": [
+          {
+            "t": "longtask",
+            "route": "/home",
+            "value": 60
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.long_task.duration",
+            "value": 0.06,
+            "attributes": {
+              "mateu.route.template": "/home",
+              "mateu.renderer": "vaadin-aura"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "invalid-events-are-dropped",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": [
+          {
+            "t": "vital",
+            "name": "FID",
+            "value": 10,
+            "route": "/"
+          },
+          {
+            "t": "vital",
+            "name": "LCP",
+            "value": -1,
+            "route": "/"
+          },
+          {
+            "t": "vital",
+            "name": "LCP",
+            "value": "1200",
+            "route": "/"
+          },
+          {
+            "t": "vital",
+            "name": "CLS",
+            "value": 101,
+            "route": "/"
+          },
+          {
+            "t": "action",
+            "route": "/",
+            "action": "save",
+            "total": 600001
+          },
+          {
+            "t": "action",
+            "route": "/",
+            "action": "save"
+          },
+          {
+            "t": "action",
+            "route": "/",
+            "action": "save",
+            "total": 50,
+            "network": -3,
+            "render": "x"
+          },
+          {
+            "t": "resource",
+            "route": "/",
+            "value": 3
+          },
+          "not an object",
+          {
+            "t": "longtask",
+            "route": 42,
+            "value": 70
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.05,
+            "attributes": {
+              "mateu.route.template": "/",
+              "mateu.action": "save",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.long_task.duration",
+            "value": 0.07,
+            "attributes": {
+              "mateu.route.template": "/",
+              "mateu.renderer": "vaadin"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "only-sampled-valid-traceparents-link",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": [
+          {
+            "t": "action",
+            "route": "/a",
+            "action": "go",
+            "total": 10,
+            "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00"
+          },
+          {
+            "t": "action",
+            "route": "/a",
+            "action": "go",
+            "total": 11,
+            "traceparent": "00-00000000000000000000000000000000-00f067aa0ba902b7-01"
+          },
+          {
+            "t": "action",
+            "route": "/a",
+            "action": "go",
+            "total": 12,
+            "traceparent": "garbage"
+          },
+          {
+            "t": "vital",
+            "name": "LCP",
+            "value": 13,
+            "route": "/a",
+            "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.01,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.action": "go",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.011,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.action": "go",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.012,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.action": "go",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.web_vital.duration",
+            "value": 0.013,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.vital": "lcp"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "series-cap",
+      "config": {
+        "maxSeries": 2
+      },
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": [
+          {
+            "t": "action",
+            "route": "/a",
+            "action": "go",
+            "total": 1
+          },
+          {
+            "t": "vital",
+            "name": "FCP",
+            "value": 2,
+            "route": "/a"
+          },
+          {
+            "t": "action",
+            "route": "/b",
+            "action": "go",
+            "total": 3
+          },
+          {
+            "t": "action",
+            "route": "/a",
+            "action": "go",
+            "total": 4
+          }
+        ]
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.001,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.action": "go",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.web_vital.duration",
+            "value": 0.002,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.vital": "fcp"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.003,
+            "attributes": {
+              "mateu.route.template": "_other",
+              "mateu.action": "_other",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          },
+          {
+            "instrument": "mateu.rum.action.duration",
+            "value": 0.004,
+            "attributes": {
+              "mateu.route.template": "/a",
+              "mateu.action": "go",
+              "mateu.renderer": "vaadin",
+              "mateu.rum.phase": "total",
+              "mateu.outcome": "ok"
+            }
+          }
+        ],
+        "spans": []
+      }
+    },
+    {
+      "name": "malformed-json",
+      "bodyText": "{\"events\": [",
+      "expect": {
+        "status": 400,
+        "measurements": [],
+        "spans": []
+      }
+    },
+    {
+      "name": "array-body",
+      "body": [
+        {
+          "t": "longtask",
+          "route": "/",
+          "value": 60
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "measurements": [],
+        "spans": []
+      }
+    },
+    {
+      "name": "no-events",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin"
+      },
+      "expect": {
+        "status": 400,
+        "measurements": [],
+        "spans": []
+      }
+    },
+    {
+      "name": "events-not-an-array",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": {}
+      },
+      "expect": {
+        "status": 400,
+        "measurements": [],
+        "spans": []
+      }
+    },
+    {
+      "name": "empty-events",
+      "body": {
+        "v": 1,
+        "renderer": "vaadin",
+        "events": []
+      },
+      "expect": {
+        "status": 204,
+        "measurements": [],
+        "spans": []
+      }
+    }
+  ]
+}

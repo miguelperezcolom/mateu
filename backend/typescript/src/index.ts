@@ -32,6 +32,7 @@ export { errorIncrement, newCorrelationId } from "./core/errors.js";
 export { WIRE_VERSION } from "./dtos/wire.js";
 export type * as wire from "./dtos/wire.js";
 export { MateuHttp, createMateu, isStreamedBody, LIVE_UPDATES, type MateuHttpOptions, type MateuHttpRequest, type MateuHttpResponse } from "./http/server.js";
+export { normalizeRum, normalizeRumText, SeriesGuard as RumSeriesGuard, HEADER as RUM_HEADER, type RumOptions, type RumMeasurement, type RumSpan, type RumResult } from "./core/rum.js";
 export { createSyncHandler, type HandlerOptions } from "./core/handler.js";
 export type { RestDataSource, RestSourceEntry, RestSourceProvenance, SourceOverride } from "./core/restSources.js";
 // The agent-operability plane: the MCP endpoint's protocol, the authoring tools and live UI push.

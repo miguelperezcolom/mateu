@@ -638,6 +638,7 @@
  "mateu_ui.fastapi": [
   "CORRELATION_HEADER",
   "MateuUiMiddleware",
+  "RumConfig",
   "add_mateu",
   "identity_from_claims"
  ],

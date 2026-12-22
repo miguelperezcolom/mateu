@@ -13,4 +13,9 @@ public final class TelemetryTestSupport {
   public static void resetSeries() {
     TelemetryNames.reset();
   }
+
+  /** Forget the remembered OpenTelemetry (a test that installed another global one). */
+  public static void resetOtel() {
+    OtelTelemetry.reset();
+  }
 }

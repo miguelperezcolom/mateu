@@ -10,8 +10,11 @@ import io.opentelemetry.api.common.AttributesBuilder;
 import io.opentelemetry.api.metrics.DoubleHistogram;
 import io.opentelemetry.api.metrics.LongCounter;
 import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.api.trace.StatusCode;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.propagation.TextMapGetter;
@@ -51,16 +54,22 @@ final class OtelTelemetry implements Telemetry {
   private final Tracer tracer;
   private final DoubleHistogram duration;
   private final LongCounter errors;
+  private final io.opentelemetry.api.metrics.Meter meter;
+  private volatile Map<String, DoubleHistogram> rumInstruments;
 
   private OtelTelemetry(OpenTelemetry openTelemetry) {
     this.openTelemetry = openTelemetry;
     this.tracer = openTelemetry.getTracer(SCOPE);
     var meter = openTelemetry.getMeter(SCOPE);
+    this.meter = meter;
     this.duration =
         meter
             .histogramBuilder("mateu.request.duration")
             .setUnit("s")
             .setDescription("Duration of Mateu requests (sync and sse), until their last answer")
+            // the SDK's default buckets (0, 5, 10, 25… "seconds") put every request in the first
+            // one; the same seconds buckets as RUM, so browser and server lines compare
+            .setExplicitBucketBoundariesAdvice(RUM_SECONDS)
             .build();
     this.errors =
         meter
@@ -209,6 +218,129 @@ final class OtelTelemetry implements Telemetry {
       }
     };
   }
+
+  /** Seconds buckets for what a user waits: 50 ms … 30 s. */
+  private static final List<Double> RUM_SECONDS =
+      List.of(0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 4.0, 6.0, 10.0, 30.0);
+
+  /** CLS buckets around Google's 0.1 (good) and 0.25 (poor) thresholds. */
+  private static final List<Double> CLS_BUCKETS =
+      List.of(0.01, 0.025, 0.05, 0.1, 0.15, 0.25, 0.5, 1.0);
+
+  private Map<String, DoubleHistogram> rumInstruments() {
+    var known = rumInstruments;
+    if (known != null) {
+      return known;
+    }
+    known =
+        Map.of(
+            RumIngest.ACTION_DURATION,
+            seconds(
+                RumIngest.ACTION_DURATION,
+                "What a user waited for an action or a route load, measured in the browser: total"
+                    + " (input to paint), network and render"),
+            RumIngest.WEB_VITAL_DURATION,
+            seconds(
+                RumIngest.WEB_VITAL_DURATION, "Core Web Vitals in seconds: LCP, INP, TTFB, FCP"),
+            RumIngest.LONG_TASK_DURATION,
+            seconds(RumIngest.LONG_TASK_DURATION, "Main-thread long tasks (50 ms or more)"),
+            RumIngest.CLS,
+            meter
+                .histogramBuilder(RumIngest.CLS)
+                .setUnit("1")
+                .setDescription("Cumulative Layout Shift per page view, measured in the browser")
+                .setExplicitBucketBoundariesAdvice(CLS_BUCKETS)
+                .build());
+    rumInstruments = known;
+    return known;
+  }
+
+  private DoubleHistogram seconds(String name, String description) {
+    return meter
+        .histogramBuilder(name)
+        .setUnit("s")
+        .setDescription(description)
+        .setExplicitBucketBoundariesAdvice(RUM_SECONDS)
+        .build();
+  }
+
+  private static Context remote(String traceId, String spanId) {
+    if (traceId == null || spanId == null) {
+      return Context.root();
+    }
+    var parent =
+        SpanContext.createFromRemoteParent(
+            traceId, spanId, TraceFlags.getSampled(), TraceState.getDefault());
+    return parent.isValid() ? Context.root().with(Span.wrap(parent)) : Context.root();
+  }
+
+  @Override
+  public void recordRum(
+      List<RumIngest.Measurement> measurements, List<RumIngest.RumSpan> spans, boolean withSpans) {
+    var instruments = rumInstruments();
+    for (var m : measurements) {
+      var histogram = instruments.get(m.instrument());
+      if (histogram == null) {
+        continue;
+      }
+      var attributes = Attributes.builder();
+      m.attributes().forEach((k, v) -> attributes.put(AttributeKey.stringKey(k), v));
+      histogram.record(m.value(), attributes.build(), remote(m.traceId(), m.parentSpanId()));
+    }
+    if (!withSpans) {
+      return;
+    }
+    for (var s : spans) {
+      var span =
+          tracer
+              .spanBuilder(s.name())
+              .setParent(remote(s.traceId(), s.parentSpanId()))
+              .setSpanKind(SpanKind.CLIENT)
+              .setStartTimestamp(s.startEpochMillis(), TimeUnit.MILLISECONDS)
+              .setAllAttributes(attributesOf(s.attributes()))
+              .startSpan();
+      if ("error".equals(s.attributes().get(RumIngest.OUTCOME))) {
+        span.setStatus(StatusCode.ERROR);
+      }
+      span.end(s.startEpochMillis() + s.durationMillis(), TimeUnit.MILLISECONDS);
+    }
+  }
+
+  @Override
+  public void inRemoteTrace(String traceparent, Runnable work) {
+    var context =
+        traceparent == null
+            ? Context.root()
+            : openTelemetry
+                .getPropagators()
+                .getTextMapPropagator()
+                .extract(Context.root(), Map.of("traceparent", traceparent), MAP);
+    if (!Span.fromContext(context).getSpanContext().isValid()) {
+      // no propagator configured (a bare API): read the W3C header ourselves
+      var parsed = RumIngest.traceOf(traceparent);
+      context = parsed == null ? Context.root() : remote(parsed[0], parsed[1]);
+    }
+    if (!Span.fromContext(context).getSpanContext().isValid()) {
+      work.run();
+      return;
+    }
+    try (var ignored = context.makeCurrent()) {
+      work.run();
+    }
+  }
+
+  private static final TextMapGetter<Map<String, String>> MAP =
+      new TextMapGetter<>() {
+        @Override
+        public Iterable<String> keys(Map<String, String> carrier) {
+          return carrier.keySet();
+        }
+
+        @Override
+        public String get(Map<String, String> carrier, String key) {
+          return carrier == null ? null : carrier.get(key);
+        }
+      };
 
   /** A span name takes no client-written text beyond a bounded action id. */
   private static String spanAction(String action) {

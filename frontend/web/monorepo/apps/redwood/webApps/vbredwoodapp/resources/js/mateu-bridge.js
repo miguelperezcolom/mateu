@@ -21975,6 +21975,500 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // Real User Monitoring — opt-in, server-decided, sampled per tab (design/rum.md). A plain-JS port of
+  // the web renderers' libs/mateu infra/rum (rum.ts + vitals.ts + traceContext.ts + routeTemplate.ts):
+  // same behaviour, same body shape, renderer `redwood`.
+  //
+  // Nothing happens until an answer of the page's own backend carries `X-Mateu-Rum: sample=…;traces=…`
+  // (the server's `mateu.rum.enabled`). Then the tab rolls ONCE (kept in sessionStorage under
+  // `mateu.rum`, so a reload keeps the decision; a new rate rolls again) whether it reports. An
+  // unsampled tab — and every tab of an app without RUM — installs no observer, no listener, no timer.
+  //
+  // A sampled tab measures:
+  //  - Web Vitals (LCP, INP, CLS, TTFB, FCP — the pure reducer below), reported once, on hide;
+  //  - each foreground action and route load: user input → answer → applied → next paint, split into
+  //    network and render (startActionTiming; transport.callMateu calls it);
+  //  - long tasks;
+  // and, with `traces=1`, gives every Mateu request a fresh W3C `traceparent` (resilience.fetchWithPolicy
+  // adds it) — the server's span joins that trace, and the RUM report and any client-error report carry
+  // the same id.
+  //
+  // Reports go in batches to `POST <base>/mateu/v3/client-metrics` with the client-log sender
+  // (clientLog.mjs: fetch keepalive WITH the Bearer; sendBeacon only as a last resort on pagehide
+  // without a token): every 10 s or 30 events, and when the page is hidden. At most 200 events a minute
+  // leave the page, 50 per body; an answer saying there is no endpoint (404/405…, endpointIsMissing)
+  // turns it off for the page. Nothing in a report is text the user typed: routes are templated,
+  // action ids are the app's own names.
+  //
+  // Pure except installRum (which touches window): test-rum.mjs exercises createRumController with
+  // injected clock, timers, storage, observers and listeners.
+  //
+  // Every top-level name carries a rum/Rum prefix: make-amd.mjs concatenates all modules into ONE scope.
+
+
+  const RUM_HEADER = 'X-Mateu-Rum'
+  const CLIENT_METRICS_PATH = '/mateu/v3/client-metrics'
+  const RUM_STORAGE_KEY = 'mateu.rum'
+  const RUM_RENDERER = 'redwood'
+
+  const RUM_FLUSH_EVERY_MS = 10000
+  const RUM_FLUSH_AT_EVENTS = 30
+  const RUM_MAX_EVENTS_PER_BODY = 50
+  const RUM_MAX_EVENTS_PER_MINUTE = 200
+  // An input this close before a request is what started it.
+  const RUM_INPUT_WINDOW_MS = 1000
+
+  // ── route templates (routeTemplate.ts) ──────────────────────────────────────────────────────
+  // Every segment that looks like an id becomes `:id`, the query and fragment are dropped — the same
+  // rules as the server's request metric, which templates again on arrival.
+
+  const RUM_NUMERIC = /^-?\d+$/
+  const RUM_UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+  const RUM_HEX = /^[0-9a-fA-F]{12,}$/
+  const RUM_DIGIT = /\d/
+
+  /** Whether a route segment looks like an id. */
+  function rumIdLike(segment) {
+    return RUM_NUMERIC.test(segment) || RUM_UUID.test(segment) || RUM_HEX.test(segment)
+      || (segment.length >= 8 && RUM_DIGIT.test(segment)) || segment.length > 64
+  }
+
+  /** `/orders/42/edit?tab=2` → `/orders/:id/edit`. */
+  function rumRouteTemplateOf(route) {
+    if (!route || String(route).trim() === '' || route === '_empty' || route === '_no_route') return '/'
+    let path = String(route)
+    const cut = path.search(/[?#]/)
+    if (cut >= 0) path = path.slice(0, cut)
+    const segments = path.split('/').filter((s) => s !== '').map((s) => (rumIdLike(s) ? ':id' : s))
+    return segments.length ? '/' + segments.join('/') : '/'
+  }
+
+  // ── W3C trace context (traceContext.ts) ─────────────────────────────────────────────────────
+
+  const rumHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+
+  function rumDefaultFill(bytes) {
+    const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined
+    if (c && typeof c.getRandomValues === 'function') return c.getRandomValues(bytes)
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256)
+    return bytes
+  }
+
+  function rumNonZeroId(length, fill) {
+    for (;;) {
+      const id = rumHex(fill(new Uint8Array(length)))
+      if (!/^0+$/.test(id)) return id
+    }
+  }
+
+  /** A new, sampled traceparent: a fresh trace whose root is the browser's action span. */
+  function newRumTraceparent(fill = rumDefaultFill) {
+    return `00-${rumNonZeroId(16, fill)}-${rumNonZeroId(8, fill)}-01`
+  }
+
+  const RUM_TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
+
+  /** {traceId, spanId, sampled} of a valid traceparent, else undefined. */
+  function parseRumTraceparent(value) {
+    const m = RUM_TRACEPARENT.exec(value == null ? '' : String(value))
+    if (!m || /^0+$/.test(m[1]) || /^0+$/.test(m[2])) return undefined
+    return { traceId: m[1], spanId: m[2], sampled: (parseInt(m[3], 16) & 1) === 1 }
+  }
+
+  // ── Web Vitals (vitals.ts): a PURE reducer over PerformanceEntry-shaped objects ─────────────
+  //  TTFB: responseStart of the navigation entry (minus activationStart); FCP: the
+  //  first-contentful-paint paint entry; LCP: the last largest-contentful-paint before the first input
+  //  or hide; CLS: the largest session window (1 s gap, 5 s cap) of layout-shifts without recent input;
+  //  INP: the worst interaction latency ignoring one per 50 interactions (≈ p98), by interactionId.
+
+  const RUM_MAX_INP_CANDIDATES = 10
+
+  function createVitalsCollector() {
+    let ttfb
+    let fcp
+    let lcp
+    let lcpFinal = false
+    let clsMax = 0
+    let clsSeen = false
+    let windowValue = 0
+    let windowFirst = -Infinity
+    let windowLast = -Infinity
+    const latencyById = new Map()
+    let interactions = 0
+    let longest = []
+
+    const addInteraction = (id, latency) => {
+      const known = latencyById.get(id)
+      if (known === undefined) {
+        interactions++
+        latencyById.set(id, latency)
+      } else if (latency > known) {
+        latencyById.set(id, latency)
+      } else {
+        return
+      }
+      // keep only the longest few: memory stays flat whatever the page lives
+      longest = longest.filter((c) => c.id !== id)
+      longest.push({ id, latency: latencyById.get(id) })
+      longest.sort((a, b) => b.latency - a.latency)
+      if (longest.length > RUM_MAX_INP_CANDIDATES) {
+        for (const dropped of longest.splice(RUM_MAX_INP_CANDIDATES)) latencyById.delete(dropped.id)
+      }
+    }
+
+    const add = (entries) => {
+      for (const e of entries || []) {
+        switch (e && e.entryType) {
+          case 'navigation':
+            if (typeof e.responseStart === 'number' && e.responseStart > 0) ttfb = Math.max(0, e.responseStart - (e.activationStart || 0))
+            break
+          case 'paint':
+            if (e.name === 'first-contentful-paint') fcp = Math.max(0, e.startTime)
+            break
+          case 'largest-contentful-paint':
+            if (!lcpFinal) lcp = Math.max(0, e.renderTime || e.loadTime || e.startTime)
+            break
+          case 'layout-shift':
+            if (e.hadRecentInput || typeof e.value !== 'number') break
+            clsSeen = true
+            if (e.startTime - windowLast < 1000 && e.startTime - windowFirst < 5000) {
+              windowValue += e.value
+            } else {
+              windowValue = e.value
+              windowFirst = e.startTime
+            }
+            windowLast = e.startTime
+            clsMax = Math.max(clsMax, windowValue)
+            break
+          case 'event':
+          case 'first-input':
+            if (e.interactionId && e.interactionId > 0 && typeof e.duration === 'number') addInteraction(e.interactionId, e.duration)
+            break
+          default:
+            break
+        }
+      }
+    }
+
+    const values = () => {
+      const out = {}
+      if (ttfb !== undefined) out.TTFB = ttfb
+      if (fcp !== undefined) out.FCP = fcp
+      if (lcp !== undefined) out.LCP = lcp
+      if (clsSeen) out.CLS = clsMax
+      if (longest.length) out.INP = longest[Math.min(longest.length - 1, Math.floor(interactions / 50))].latency
+      return out
+    }
+
+    return {
+      add,
+      input: () => { if (lcp !== undefined) lcpFinal = true },
+      hidden: () => { lcpFinal = true },
+      values,
+    }
+  }
+
+  /** The entry types the collector reads, with the observe() options each needs. */
+  const VITAL_OBSERVATIONS = [
+    { type: 'navigation', options: { buffered: true } },
+    { type: 'paint', options: { buffered: true } },
+    { type: 'largest-contentful-paint', options: { buffered: true } },
+    { type: 'layout-shift', options: { buffered: true } },
+    { type: 'event', options: { buffered: true, durationThreshold: 40 } },
+    { type: 'first-input', options: { buffered: true } },
+  ]
+
+  // ── header + endpoint ───────────────────────────────────────────────────────────────────────
+
+  /** `sample=0.1;traces=1` → {sample, traces}; anything unreadable → undefined (= off). */
+  function parseRumHeader(value) {
+    if (!value || typeof value !== 'string') return undefined
+    const fields = new Map()
+    for (const part of value.split(';')) {
+      const eq = part.indexOf('=')
+      if (eq > 0) fields.set(part.slice(0, eq).trim().toLowerCase(), part.slice(eq + 1).trim())
+    }
+    const sample = Number(fields.get('sample'))
+    if (!fields.has('sample') || !Number.isFinite(sample)) return undefined
+    return { sample: Math.max(0, Math.min(1, sample)), traces: fields.get('traces') === '1' }
+  }
+
+  /** A header from a fetch Headers or a plain object (case-insensitive). */
+  function rumHeaderOf(headers, name = RUM_HEADER) {
+    if (!headers || typeof headers !== 'object') return undefined
+    let value
+    if (typeof headers.get === 'function') {
+      try { value = headers.get(name) } catch (e) { value = undefined }
+    }
+    if (value === undefined || value === null) {
+      const key = Object.keys(headers).find((k) => k.toLowerCase() === name.toLowerCase())
+      value = key ? headers[key] : undefined
+    }
+    return typeof value === 'string' ? value : undefined
+  }
+
+  /** Only same-origin, like client-log: another origin would get neither our token nor CORS. */
+  function clientMetricsEndpointOf(base, origin) {
+    const b = base || ''
+    if (/^https?:\/\//i.test(b) && (!origin || b.indexOf(origin) !== 0)) return null
+    return b.replace(/\/+$/, '') + CLIENT_METRICS_PATH
+  }
+
+  // ── the controller ──────────────────────────────────────────────────────────────────────────
+
+  const rumRound = (ms) => Math.max(0, Math.round(ms * 10) / 10)
+
+  /** Calls back once the browser has painted the current DOM: rAF, then a task (web-vitals' idiom). */
+  function rumNextPaint(fn) {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(fn, 0))
+    else setTimeout(fn, 0)
+  }
+
+  function rumDefaultObserve(type, options, onEntries) {
+    try {
+      const PO = typeof globalThis !== 'undefined' ? globalThis.PerformanceObserver : undefined
+      if (!PO || !(PO.supportedEntryTypes || []).includes(type)) return
+      const observer = new PO((list) => onEntries(list.getEntries()))
+      observer.observe({ type, ...options })
+    } catch (e) {
+      // an observer the browser refuses measures nothing — never breaks the page
+    }
+  }
+
+  /**
+   * A controller. `deps`: { send(url, body, {final}) → status | Promise, endpoint() → url | null,
+   * renderer(), now() (monotonic, Event.timeStamp's base), epochNow(), random(), storage
+   * ({getItem,setItem}|null), schedule(fn, ms), cancel(h), nextPaint(fn), observe(type, options, cb),
+   * listen('window'|'document', type, handler), isHidden(), newTraceparent() }. Only send/endpoint are
+   * required.
+   */
+  function createRumController(deps = {}) {
+    const now = deps.now || (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()))
+    const epochNow = deps.epochNow || (() => Date.now())
+    const random = deps.random || Math.random
+    const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms))
+    const cancel = deps.cancel || ((h) => clearTimeout(h))
+    const nextPaint = deps.nextPaint || rumNextPaint
+    const observe = deps.observe || rumDefaultObserve
+    const renderer = deps.renderer || (() => RUM_RENDERER)
+    const makeTraceparent = deps.newTraceparent || (() => newRumTraceparent())
+
+    let config
+    let decided = false
+    let sampled = false
+    let disabled = false
+    let queue = []
+    let sentAt = []
+    let dropped = 0
+    let timer = null
+    let lastInputAt = -Infinity
+    let landingRoute
+    let currentRoute = '/'
+    let vitalsReported = false
+    const vitals = createVitalsCollector()
+
+    const decide = (c) => {
+      // one roll per tab and rate: a reload keeps it, a new rate rolls again
+      try {
+        const stored = deps.storage && deps.storage.getItem(RUM_STORAGE_KEY)
+        if (stored) {
+          const parsed = JSON.parse(stored)
+          if (parsed && parsed.rate === c.sample && typeof parsed.sampled === 'boolean') return parsed.sampled
+        }
+      } catch (e) { /* unreadable storage: roll */ }
+      const rolled = c.sample > 0 && random() < c.sample
+      try { if (deps.storage) deps.storage.setItem(RUM_STORAGE_KEY, JSON.stringify({ rate: c.sample, sampled: rolled })) } catch (e) { /* in memory only */ }
+      return rolled
+    }
+
+    const enqueue = (event) => {
+      if (disabled || !sampled) return
+      queue.push(event)
+      if (queue.length >= RUM_FLUSH_AT_EVENTS) flush(false)
+      else if (timer === null) timer = schedule(() => { timer = null; flush(false) }, RUM_FLUSH_EVERY_MS)
+    }
+
+    const reportVitals = () => {
+      if (vitalsReported) return
+      vitalsReported = true
+      const values = vitals.values()
+      const route = landingRoute !== undefined ? landingRoute : currentRoute
+      for (const name of ['TTFB', 'FCP', 'LCP', 'CLS', 'INP']) {
+        const value = values[name]
+        if (value === undefined) continue
+        enqueue({ t: 'vital', name, value: name === 'CLS' ? Math.round(value * 10000) / 10000 : rumRound(value), route })
+      }
+    }
+
+    const activate = () => {
+      for (const { type, options } of VITAL_OBSERVATIONS) observe(type, options, (entries) => vitals.add(entries))
+      observe('longtask', { buffered: true }, (entries) => {
+        for (const e of entries) enqueue({ t: 'longtask', route: currentRoute, value: rumRound(e.duration || 0) })
+      })
+      const onInput = (e) => {
+        lastInputAt = e && typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : now()
+        vitals.input()
+      }
+      if (deps.listen) {
+        deps.listen('window', 'pointerdown', onInput)
+        deps.listen('window', 'keydown', onInput)
+        deps.listen('window', 'submit', onInput)
+        deps.listen('document', 'visibilitychange', () => { if (deps.isHidden && deps.isHidden()) hide() })
+        deps.listen('window', 'pagehide', () => hide())
+      }
+    }
+
+    const configure = (header) => {
+      if (decided || disabled) return
+      const parsed = parseRumHeader(header)
+      if (!parsed) return
+      config = parsed
+      decided = true
+      sampled = decide(parsed)
+      if (sampled) activate()
+    }
+
+    const hide = () => {
+      if (!sampled || disabled) return
+      vitals.hidden()
+      reportVitals()
+      flush(true)
+    }
+
+    const flush = (final = false) => {
+      try {
+        if (timer !== null) { cancel(timer); timer = null }
+        if (disabled || !queue.length) return
+        const url = deps.endpoint()
+        if (!url) { queue = []; return }
+        const t = epochNow()
+        sentAt = sentAt.filter((s) => t - s < 60000)
+        const room = Math.max(0, RUM_MAX_EVENTS_PER_MINUTE - sentAt.length)
+        const out = queue.slice(0, room)
+        dropped += queue.length - out.length
+        queue = []
+        for (let i = 0; i < out.length; i += RUM_MAX_EVENTS_PER_BODY) {
+          const events = out.slice(i, i + RUM_MAX_EVENTS_PER_BODY)
+          events.forEach(() => sentAt.push(t))
+          const body = { v: 1, renderer: renderer(), events }
+          if (dropped) { body.dropped = dropped; dropped = 0 }
+          let sent
+          try { sent = deps.send(url, JSON.stringify(body), { final }) } catch (e) { sent = undefined }
+          Promise.resolve(sent).then((status) => {
+            if (endpointIsMissing(status)) { disabled = true; queue = [] }
+          }, () => { /* a lost batch is not retried */ })
+        }
+      } catch (e) {
+        // measuring can never break the page
+      }
+    }
+
+    const traceparent = () => (sampled && !disabled && config && config.traces ? makeTraceparent() : undefined)
+
+    const startAction = ({ actionId, route, background } = {}) => {
+      if (!sampled || disabled || background) return undefined
+      const id = actionId == null ? '' : String(actionId)
+      const sent = now()
+      const start = sent - lastInputAt <= RUM_INPUT_WINDOW_MS && lastInputAt <= sent ? lastInputAt : sent
+      const startEpoch = epochNow() - (sent - start)
+      const template = rumRouteTemplateOf(route)
+      const tp = traceparent()
+      let answeredAt
+      let settled = false
+      return {
+        traceparent: tp,
+        answered: () => { if (answeredAt === undefined) answeredAt = now() },
+        settle: (outcome) => {
+          if (settled) return
+          settled = true
+          nextPaint(() => {
+            const paintedAt = now()
+            const answer = answeredAt !== undefined ? answeredAt : paintedAt
+            if (id === '') {
+              currentRoute = template
+              if (landingRoute === undefined) landingRoute = template
+            }
+            const event = {
+              t: 'action', route: template, action: id,
+              total: rumRound(paintedAt - start), network: rumRound(answer - sent), render: rumRound(paintedAt - answer),
+              outcome, start: Math.round(startEpoch),
+            }
+            if (tp) event.traceparent = tp
+            enqueue(event)
+          })
+        },
+      }
+    }
+
+    return {
+      configure,
+      active: () => sampled && !disabled,
+      traceparent,
+      startAction,
+      hide,
+      flush,
+      pending: () => queue,
+      isDisabled: () => disabled,
+    }
+  }
+
+  // ── the page's controller ───────────────────────────────────────────────────────────────────
+
+  /** The page's controller (null until installRum) and the origin it judges "own" by. */
+  const rumPage = { controller: null, origin: undefined }
+
+  /**
+   * Hooks the page (idempotent, like installClientErrorReporting): costs nothing until a Mateu answer's
+   * header turns RUM on. `options`: { headers() → the auth headers (bridge.authHeadersOf), send }.
+   */
+  function installRum(base, options = {}) {
+    if (rumPage.controller || typeof window === 'undefined') return rumPage.controller
+    rumPage.origin = window.location && window.location.origin
+    rumPage.controller = createRumController({
+      send: options.send || clientLogSender(options.headers || (() => ({}))),
+      endpoint: () => clientMetricsEndpointOf(base, rumPage.origin),
+      renderer: () => RUM_RENDERER,
+      storage: (() => { try { return window.sessionStorage } catch (e) { return null } })(),
+      listen: (target, type, handler) => {
+        const t = target === 'window' ? window : document
+        t.addEventListener(type, handler, { capture: true, passive: true })
+      },
+      isHidden: () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
+    })
+    return rumPage.controller
+  }
+
+  /** Whether a URL is the page's own origin (a relative one is). */
+  function rumOwnOrigin(url) {
+    const text = String(url || '')
+    return !/^https?:\/\//i.test(text) || (!!rumPage.origin && text.indexOf(rumPage.origin) === 0)
+  }
+
+  /** Every Mateu answer passes its headers here: the first `X-Mateu-Rum` of the page's own backend decides. */
+  function noteRumHeaders(url, headers) {
+    try {
+      if (!rumPage.controller || !rumOwnOrigin(url)) return
+      rumPage.controller.configure(rumHeaderOf(headers, RUM_HEADER))
+    } catch (e) { /* measuring can never break the page */ }
+  }
+
+  /** A fresh traceparent for a Mateu request of this tab, or undefined (RUM off, unsampled, traces=0). */
+  function rumTraceparent() {
+    return rumPage.controller ? rumPage.controller.traceparent() : undefined
+  }
+
+  /** Times one action (undefined when this tab does not report, or for a background call). */
+  function startActionTiming(input) {
+    return rumPage.controller ? rumPage.controller.startAction(input) : undefined
+  }
+
+  /** For tests: replaces (or clears) the page's controller. */
+  function setRumController(controller, origin) {
+    rumPage.controller = controller || null
+    rumPage.origin = origin
+  }
+
+
   // PERIODIC REFRESH (triggers with a wait): the web's pattern — an OnLoad with timeoutMillis
   // starts the first round and an OnSuccess(actionId = the same, calledActionId = the same,
   // timeoutMillis) closes the loop: each refresh that ends well schedules the next. Before,
@@ -22563,6 +23057,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // ── classification ────────────────────────────────────────────────────────────────────────
 
   /** Default ceiling of a request, in ms. Overridden by `@Action(timeoutMillis = …)`. */
@@ -22887,6 +23382,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return h.traceparent || h.Traceparent || undefined
   }
 
+  /** The request init with a traceparent added — a Mateu endpoint of a trusted origin, in a tab that
+   *  propagates traces (or with the caller's own); a traceparent the caller already set is kept. */
+  function withRumTraceparent(url, init, own) {
+    if (!isMateuEndpoint(url) || !storedTokenMayGoTo(url) || traceparentOf(init)) return init
+    const traceparent = own || rumTraceparent()
+    if (!traceparent) return init
+    const headers = (init && init.headers) || {}
+    if (typeof headers.set === 'function') {
+      headers.set('traceparent', traceparent)
+      return init
+    }
+    return { ...(init || {}), headers: { ...headers, traceparent } }
+  }
+
   /**
    * One send: applies the timeout (fetch has none) and turns a 4xx/5xx into an error that
    * CARRIES the status, because fetch resolves those as success and further down there would be no way to know.
@@ -22905,6 +23414,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let bodyPending = false
     try {
       const res = await fetch(url, controller ? { ...init, signal: controller.signal } : init)
+      // Real User Monitoring on? Every Mateu answer — refusals and errors included — may carry
+      // X-Mateu-Rum; the first one of the page's own backend decides for the tab (rum.mjs)
+      if (isMateuEndpoint(url)) noteRumHeaders(url, res && res.headers)
       if (!res.ok && httpErrors) {
         const text = await res.text().catch(() => '')
         const error = new Error(`Mateu → HTTP ${res.status}${text ? `: ${text}` : ''}`)
@@ -23101,6 +23613,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   async function fetchWithPolicy(url, init, options = {}) {
     // who is calling (X-Mateu-Renderer), on Mateu's own endpoints only (versionSkew.mjs)
     init = withRendererHeader(url, init)
+    // one click, one trace (rum.mjs, design/rum.md §5): in a RUM-sampled tab with traces=1 a Mateu
+    // request carries a W3C traceparent — the action's own (its RUM timing, options.traceparent) or a
+    // fresh one; set ONCE here, so its retries share it and its client-error report carries it. Only to
+    // an origin trusted with the user's credentials, never to a third party.
+    init = withRumTraceparent(url, init, options.traceparent)
     // The token is read on EVERY send, not once: after a 401 the bootstrap leaves a new one in
     // the token store and the retry has to carry that one, not the expired one.
     // The token the LAST send went out with (undefined if it did not carry ours): on a 401
@@ -39385,6 +39902,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   /** An absolute base url on another origin than the page's (false outside a browser). */
   function isForeignBase(base) {
     if (!base || !/^https?:\/\//i.test(String(base))) return false
@@ -39429,6 +39947,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       adoptReferencedSources(increment)
       return increment
     }
+    // Real User Monitoring (rum.mjs): a FOREGROUND call — an action the user pressed, a route load —
+    // is timed input → answer → handed over → next paint; undefined unless this tab reports. Not a
+    // background one (quiet/isolated: widgets, polls, remote menus), not a component's own local
+    // request, not the step-up repetition (the outer call times the whole wait). Its traceparent
+    // rides on its request (resilience.withRumTraceparent): one click, one trace.
+    const timing = options.stepUpProof ? undefined : startActionTiming({
+      actionId: body.actionId || '',
+      route: body.route || '',
+      background: !!(options.quiet || options.isolated || (options.local !== false && isLocalRequest(body.actionId))),
+    })
+    if (timing && timing.traceparent && !options.traceparent) options = { ...options, traceparent: timing.traceparent }
+    if (!timing) return callMateuOverNetwork(base, body, options, view)
+    try {
+      const answer = await callMateuOverNetwork(base, body, options, view, timing)
+      // settled when callMateu hands the answer over: the chain applies it in the microtasks that
+      // follow (its own continuation), and the timing's nextPaint (rAF + setTimeout 0) fires after
+      // the frame that shows it — the render phase covers the application and the paint
+      timing.settle(answer && isErrorAnswer(answer) ? 'error' : 'ok')
+      return answer
+    } catch (e) {
+      timing.settle(isStaleResponse(e) ? 'cancelled' : 'error')
+      throw e
+    }
+  }
+
+  /** callMateu's request over the network (not a static remote); `timing`: its RUM timing, if any. */
+  async function callMateuOverNetwork(base, body, options, view, timing) {
     const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
     noteDocumentBase(base) // a parked Document is requested from THIS backend
     const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
@@ -39444,6 +39989,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // when the server cannot be reached; another origin's island never is
     const increment = options.isolated ? await send(false)
       : await viaOffline(base, offlineCallOf({ ...body, route: bare ? `/${bare}` : '' }), send, isUnreachableFailure)
+    if (timing) timing.answered()
     observeWireVersion(increment)
     if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
     // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
@@ -39477,7 +40023,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ...body,
         route: bare ? `/${bare}` : '',
       }),
-    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+    }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered, traceparent: options.traceparent })
   }
 
   /** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
@@ -39556,6 +40102,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // with a bundle that can boot the shell by itself, the backend is only PROBED: on a static host
     // its absence is the normal case, not an error band nor a sign of being offline
     const fallback = hasBundle() ? bundledIncrementFor('', initiator) : undefined
+    // the shell's own load is the page's first route load (RUM, rum.mjs): timed as the load `''` of
+    // `/` — but only once a header decided this tab reports: usually it is the page's FIRST Mateu
+    // request, so it is not (the decision comes with its answer, as on the web renderers); a shell
+    // re-bootstrap later in the page is. A bundle probe never is.
+    const timing = fallback ? undefined : startActionTiming({ actionId: '', route: '' })
     try {
       const send = async (covered) => {
         const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
@@ -39565,18 +40116,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
             route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
             ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
           }),
-        }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true, offlineCovered: covered })
+        }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true }
+          : { actionId: '__load__', readsJson: true, offlineCovered: covered, traceparent: timing && timing.traceparent })
         return res.json()
       }
       // the shell's load is where an app says it works offline (AppDto.offline): through the offline
       // copy (offline.mjs) as the web's shell load — the copy keeps it, and answers it with no server
       const increment = fallback ? await send(false)
         : await viaOffline(base, offlineCallOf({ route: '', consumedRoute: '_empty', actionId: '', initiatorComponentId: initiator }), send, isUnreachableFailure)
+      if (timing) timing.answered()
       observeWireVersion(increment)
       adoptReferencedSources(increment)
       // the App carries the REST source catalogue (restSources) and the sample-mode opt-in
-      return adoptAppSources(increment)
+      const shell = adoptAppSources(increment)
+      if (timing) timing.settle(shell && isErrorAnswer(shell) ? 'error' : 'ok')
+      return shell
     } catch (e) {
+      if (timing) timing.settle(isStaleResponse(e) ? 'cancelled' : 'error')
       if (fallback) return fallback
       throw e
     }
@@ -49040,6 +49596,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // it reports EVERY uncaught error of the page to the Mateu backend: in a host page most of them
     // are the host's own, and they are not ours to ship to another server
     installClientErrorReporting: 'would ship the host page errors to the Mateu backend',
+    // RUM's Web Vitals, long tasks and input timestamps are the whole PAGE's: in a host page they
+    // measure the host app, which is the host's own RUM to report
+    installRum: 'would measure the host page (its vitals, long tasks, inputs) as if it were the Mateu app',
     // the IDE visual editor's canvas frames the STANDALONE app (its preview page), never a host app
     installEditorPreview: 'the visual editor previews the standalone app only',
     // it wraps history.pushState/replaceState of the WINDOW: the host page owns its history, and an
@@ -50093,6 +50652,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // errores del cliente → log del servidor (POST <base>/mateu/v3/client-log)
     installClientErrorReporting,
     clientErrors,
+    // Real User Monitoring (opt-in, server-decided — POST <base>/mateu/v3/client-metrics, rum.mjs)
+    installRum,
     askForReauthentication,
     // la pantalla en curso: la navegación la empieza; lo que conteste para otra muere en silencio
     beginView,

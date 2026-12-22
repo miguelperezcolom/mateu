@@ -36,6 +36,11 @@ public class MateuVersionHeadersWebFilter implements WebFilter {
           if (build != null) {
             response.getHeaders().set(AppBuild.HEADER, build);
           }
+          // Real User Monitoring on? (ClientMetrics: no header = off)
+          var rum = io.mateu.core.infra.ClientMetrics.header();
+          if (rum != null) {
+            response.getHeaders().set(io.mateu.core.infra.ClientMetrics.HEADER, rum);
+          }
           if (stream) {
             // an event stream a buffering proxy passes on as it is written (SseHeaders)
             io.mateu.core.infra.SseHeaders.HEADERS.forEach(response.getHeaders()::set);

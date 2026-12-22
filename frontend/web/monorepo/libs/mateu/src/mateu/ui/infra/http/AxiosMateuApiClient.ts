@@ -28,6 +28,7 @@ import { buildOf } from '@infra/http/buildWatch.ts'
 import { noteBackendBuild } from '@infra/routeStructureCache.ts'
 import { sendWithCachedLayoutRecovery } from '@infra/http/cachedLayoutRecovery.ts'
 import { viaOffline } from '@infra/offline/web/offlineHook.ts'
+import { noteRumHeaders, rumTraceparent } from '@infra/rum/rum.ts'
 import {
     confirmStepUp, STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf,
     withoutStepUpNotice,
@@ -406,10 +407,16 @@ export class AxiosMateuApiClient implements MateuApiClient {
             ...(options.origin ? { origin: options.origin } : {}),
         }
         const idempotent = isIdempotentAction(actionId, options.idempotent)
+        // one trace per logical action, its retries included (RUM-sampled tabs only — rum.ts); only
+        // to a backend trusted with the user's credentials, never to a third party
+        const traceparent = mayCarryCredentials(uri) ? (options.traceparent ?? rumTraceparent()) : undefined
+        const headers = traceparent ? { ...options.headers, traceparent } : options.headers
         // the retry of a request a cached screen made (cachedLayoutRecovery.ts) claims no structure
         const sendOnce = (fresh: boolean) => this.post(uri, fresh ? { ...payload, knownStructureHash: undefined } : payload,
-            options.timeoutMillis, options.isStale, loopSignature, options.headers)
+            options.timeoutMillis, options.isStale, loopSignature, headers)
             .then((response) => {
+                // Real User Monitoring on? (X-Mateu-Rum — rum.ts)
+                noteRumHeaders(uri, response.headers)
                 observeWireVersion(response.data)
                 // redeployed while the page was open? (buildWatch.ts)
                 observeMateuResponse(uri, response.headers)

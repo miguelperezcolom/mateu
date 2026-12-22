@@ -613,6 +613,7 @@ export default defineConfig({
 						{ slug: 'java-user-manual/build/derived-openapi', label: 'The OpenAPI your UI implies' },
 						{ slug: 'deploy/production-checklist', label: 'Production checklist' },
 						{ slug: 'deploy/observability', label: 'Observability' },
+						{ slug: 'deploy/real-user-monitoring', label: 'Real User Monitoring & traces' },
 						{ slug: 'deploy/native-image', label: 'Native image (GraalVM)' },
 						{ slug: 'deploy/under-a-path-prefix', label: 'Under a path prefix' },
 						{ slug: 'deploy/versions-across-teams', label: 'Versions across teams' },

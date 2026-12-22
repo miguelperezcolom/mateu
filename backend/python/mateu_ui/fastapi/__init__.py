@@ -39,6 +39,7 @@ from mateu_ui.core import (
     progress,
     public_base,
     pwa,
+    rum as _rum,
     sign_in_providers,
     ui_page,
     version_skew,
@@ -46,6 +47,7 @@ from mateu_ui.core import (
 from mateu_ui.core.naming import humanize
 from mateu_ui.core.mcp import handle_jsonrpc
 from mateu_ui.core.request_context import MateuRequest, bound_request, normalise_headers
+from mateu_ui.core.rum import RumConfig
 from mateu_ui.uidl import Identity, UserFacingException
 
 log = logging.getLogger("mateu.fastapi")
@@ -273,6 +275,7 @@ def add_mateu(
     languages: Sequence[str] | str | None = None,
     listing_max_page_size: int | None = None,
     uploads_max_files_per_ticket: int | None = None,
+    rum: RumConfig | bool | None = None,
 ) -> SyncHandler:
     """Register the Mateu endpoints, discovering ``@app``/``@ui`` views in ``sources``.
 
@@ -328,6 +331,14 @@ def add_mateu(
       renderer tells the app was redeployed). Default: the ``MATEU_BUILD_ID`` env var, else a
       fingerprint computed once of the package version, the source of the modules defining the
       registered UI classes and the YAML specs served — identical on every replica of one release.
+    - ``rum`` — Real User Monitoring (opt-in, design/rum.md): a :class:`RumConfig`
+      (``enabled``, ``sample_rate``, ``trace_propagation``, ``spans``,
+      ``max_measurements_per_minute``, ``max_series``; each ``None`` field read from
+      ``MATEU_RUM_ENABLED``, ``MATEU_RUM_SAMPLE_RATE``, … else its default) or ``True``/``False``.
+      On, every Mateu answer carries ``X-Mateu-Rum: sample=<rate>;traces=<0|1>`` and
+      ``POST <base>/mateu/v3/client-metrics`` turns the browsers' reports into the
+      ``mateu.rum.*`` histograms and ``mateu.rum`` spans through OpenTelemetry; off (the default),
+      no header and a 404.
     - ``oracle_cdn_url`` — a mirror of Oracle's CDN (``https://static.oracle.com/cdn``) the Redwood
       renderer's page loads JET, Spectra, the Visual Builder runtime and the gallery images from, for
       an organisation that hosts those files itself (``https://cdn.example.com/oracle/cdn``). Mateu
@@ -550,7 +561,7 @@ def add_mateu(
             allow_origins=list(cors_origins),
             allow_methods=["POST", "OPTIONS"],
             allow_headers=["*"],
-            expose_headers=[CORRELATION_HEADER, version_skew.BUILD_HEADER],
+            expose_headers=[CORRELATION_HEADER, version_skew.BUILD_HEADER, _rum.HEADER],
         )
     # Version skew (X-Mateu-Build / X-Mateu-Renderer): added AFTER the CORS middleware, so it wraps it
     # and also stamps the responses CORS answers (and exposes the header on a CORS the app added).
@@ -562,6 +573,13 @@ def add_mateu(
     pinned_locale.configure(locale)
     pinned_locale.pinned()
     app.add_middleware(version_skew.VersionSkewMiddleware, skew=skew)
+    # Real User Monitoring (opt-in): X-Mateu-Rum on every Mateu answer, stamped like X-Mateu-Build
+    # (and exposed to CORS callers), only when it is on — no header means "install nothing".
+    client_metrics = _rum.ClientMetrics(
+        rum if isinstance(rum, RumConfig) else RumConfig(enabled=rum if isinstance(rum, bool) else None)
+    )
+    if client_metrics.header is not None:
+        app.add_middleware(_rum.RumHeaderMiddleware, value=client_metrics.header)
     # The browser security headers, outermost: every response of the app, CORS answers included.
     from mateu_ui.core import security_headers as _security_headers
 
@@ -721,6 +739,30 @@ def add_mateu(
         lambda: handler.mapper.identity_provider() if handler.mapper.identity_provider else None,
     )
     app.add_api_route(f"{prefix}/mateu/v3/sync", sync, methods=["POST"])
+
+    # Real User Monitoring reports (design/rum.md): what the user waited, measured in the browser.
+    # Not behind the JSON-body guard (like Java's client-log: a last-resort sendBeacon on pagehide
+    # arrives as text/plain); the body is a closed, allow-listed schema and writes nothing but metrics.
+    async def client_metrics_endpoint(request: Request, base: str = "") -> Response:
+        if not client_metrics.enabled:
+            return Response(status_code=404)
+        declared = request.headers.get("content-length")
+        if declared is not None and declared.strip().isdigit() and int(declared) > _rum.MAX_BODY_BYTES:
+            return Response(status_code=413)
+        body = bytearray()
+        async for chunk in request.stream():
+            body.extend(chunk)
+            if len(body) > _rum.MAX_BODY_BYTES:
+                return Response(status_code=413)
+        principal = authenticated_principal(request)
+        status = client_metrics.handle(
+            bytes(body),
+            principal.name if principal is not None else None,
+            request.client.host if request.client is not None else None,
+        )
+        return Response(status_code=status)
+
+    app.add_api_route(f"{prefix}{_rum.PATH_SUFFIX}", client_metrics_endpoint, methods=["POST"])
     # The server half of a bff sign-in provider (mateu_ui.core.bff_auth), at the ROOT like uploads.
     from mateu_ui.core import bff_auth
 
@@ -1089,6 +1131,9 @@ def add_mateu(
     else:
         # no renderer: a browser opening the mount gets a hint (still a 404), not a bare JSON 404
         app.add_middleware(MateuApiHintMiddleware, base_url=prefix)
+    # RUM at any base URL under the mount (Java: ClientMetrics.isEndpoint, a path suffix) — added
+    # LAST, so every other Mateu route (sync/sse routes ending the same way) is matched first
+    app.add_api_route(f"{prefix}/{{base:path}}{_rum.PATH_SUFFIX}", client_metrics_endpoint, methods=["POST"])
     return handler
 
 
@@ -1470,4 +1515,4 @@ def _add_dev_endpoints(app: FastAPI) -> None:
 
 # identity_from_claims: re-exported here because this is where an app wires its own token check
 # (request.state.mateu_identity = identity_from_claims(verified_claims)).
-__all__ = ["CORRELATION_HEADER", "MateuUiMiddleware", "add_mateu", "identity_from_claims"]
+__all__ = ["CORRELATION_HEADER", "MateuUiMiddleware", "RumConfig", "add_mateu", "identity_from_claims"]

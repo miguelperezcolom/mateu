@@ -55,6 +55,16 @@ public static partial class MateuExtensions
         // carries the build header, and its response-start callback runs after the host's CORS one.
         services.AddSingleton(new VersionSkew(options.BuildId, registry0));
         services.AddTransient<IStartupFilter, VersionSkewStartupFilter>();
+        // Real User Monitoring (design/rum.md): the X-Mateu-Rum header (stamped by the version-skew
+        // middleware) and POST …/mateu/v3/client-metrics, one per host; off by default.
+        services.AddSingleton(sp =>
+        {
+            var configuration = sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+            var rum = options.Rum ?? new RumOptions();
+            return new Mateu.Core.Observability.ClientMetrics(Mateu.Core.Observability.RumSettings.Resolve(
+                rum.Enabled, rum.SampleRate, rum.TracePropagation, rum.Spans, rum.MaxMeasurementsPerMinute,
+                rum.MaxSeries, configuration is null ? null : key => configuration[key]));
+        });
         // The browser security headers (SecurityHeaders; Java: mateu.security-headers.*) on every response.
         services.AddTransient<IStartupFilter>(_ => new SecurityHeadersStartupFilter(
             Mateu.Core.SecurityHeaders.Build(Mateu.Core.SecurityHeaders.Config(options.SecurityHeaders))));
@@ -261,6 +271,7 @@ public static partial class MateuExtensions
         // request the app SAW made the shell load its home from an address the browser can't reach.
         app.MapPost(prefix + "/mateu/v3/sync/{**route}", SyncEndpoint).JsonBodiesOnly();
         MapBff(app, signIn);
+        MapClientMetrics(app, prefix);
 
         async Task SyncEndpoint(HttpContext ctx, SyncHandler handler)
         {
@@ -719,6 +730,40 @@ public static partial class MateuExtensions
     /// what a cross-site page can make the browser send WITHOUT a CORS preflight, with the user's
     /// cookies — refusing them is what keeps a cookie-authenticated app safe from cross-site request
     /// forgery on sync, SSE and MCP (Java: <c>JsonBodyGuard</c>; Python: <c>json_bodies_only</c>).</summary>
+    /// <summary>Real User Monitoring (design/rum.md): <c>POST {mount}/mateu/v3/client-metrics</c> — a
+    /// renderer's batch of Web Vitals, action timings and long tasks. Always routed (so "off" is an
+    /// explicit 404, the renderers' "stop reporting" signal), in the same place of the pipeline as
+    /// sync: behind the host's authentication, open to anonymous callers (a session can expire). Any
+    /// content type: a last-chance <c>sendBeacon</c> sends <c>text/plain</c>. 404 off, 413 above
+    /// 16 KiB, 400 not a report, 429 rate-limited, else 204.</summary>
+    private static void MapClientMetrics(WebApplication app, string prefix) =>
+        app.MapPost(prefix + Mateu.Core.Observability.ClientMetrics.PathSuffix, async (HttpContext ctx) =>
+        {
+            var metrics = ctx.RequestServices.GetService<Mateu.Core.Observability.ClientMetrics>();
+            if (metrics is null || !metrics.Enabled)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+            const int max = Mateu.Core.Observability.ClientMetrics.MaxBodyBytes;
+            if (ctx.Request.ContentLength > max)
+            {
+                ctx.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                return;
+            }
+            // read at most one byte past the limit: a body without a length cannot make us buffer more
+            using var buffer = new MemoryStream();
+            var chunk = new byte[4096];
+            int read;
+            while ((read = await ctx.Request.Body.ReadAsync(chunk, ctx.RequestAborted)) > 0)
+            {
+                buffer.Write(chunk, 0, read);
+                if (buffer.Length > max) break;
+            }
+            ctx.Response.StatusCode = metrics.Handle(buffer.ToArray(), PrincipalName(ctx),
+                ctx.Connection.RemoteIpAddress?.ToString());
+        });
+
     private static RouteHandlerBuilder JsonBodiesOnly(this RouteHandlerBuilder endpoint) =>
         endpoint.AddEndpointFilter(async (context, next) =>
             IsJsonContentType(context.HttpContext.Request.ContentType)

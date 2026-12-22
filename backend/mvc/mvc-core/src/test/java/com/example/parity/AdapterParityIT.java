@@ -70,6 +70,11 @@ class AdapterParityIT {
     }
 
     @Test
+    void servesRealUserMonitoringOnlyWhenEnabled() {
+      contract.servesRealUserMonitoringOnlyWhenEnabled();
+    }
+
+    @Test
     void refusesAnActionIdThatNamesNothing() {
       contract.refusesAnActionIdThatNamesNothing();
     }

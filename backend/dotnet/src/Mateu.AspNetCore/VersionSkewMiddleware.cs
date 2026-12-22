@@ -38,24 +38,35 @@ internal static class VersionSkewMiddleware
             ctx.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Mateu.VersionSkew")
                 .LogWarning("{Warning}", warning);
         ctx.Response.Headers[VersionSkew.BuildHeader] = build;
+        // Real User Monitoring: X-Mateu-Rum rides on the same answers, only while RUM is on
+        var rum = ctx.RequestServices.GetService<Mateu.Core.Observability.ClientMetrics>()?.HeaderValue();
+        if (rum is not null) ctx.Response.Headers[Mateu.Core.Observability.ClientMetrics.Header] = rum;
         ctx.Response.OnStarting(() =>
         {
             var headers = ctx.Response.Headers;
             headers[VersionSkew.BuildHeader] = build;
-            if (headers.ContainsKey("Access-Control-Allow-Origin")) Expose(headers);
+            if (rum is not null) headers[Mateu.Core.Observability.ClientMetrics.Header] = rum;
+            if (headers.ContainsKey("Access-Control-Allow-Origin"))
+            {
+                Expose(headers);
+                if (rum is not null) Expose(headers, Mateu.Core.Observability.ClientMetrics.Header);
+            }
             return Task.CompletedTask;
         });
         await next();
     }
 
     /// <summary>Adds the build header to <c>Access-Control-Expose-Headers</c>, keeping what is there.</summary>
-    internal static void Expose(IHeaderDictionary headers)
+    internal static void Expose(IHeaderDictionary headers) => Expose(headers, VersionSkew.BuildHeader);
+
+    /// <summary>Adds <paramref name="name"/> to <c>Access-Control-Expose-Headers</c>, keeping what is there.</summary>
+    internal static void Expose(IHeaderDictionary headers, string name)
     {
         var current = headers.AccessControlExposeHeaders.ToString();
         var names = current.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (names.Any(n => string.Equals(n, VersionSkew.BuildHeader, StringComparison.OrdinalIgnoreCase))) return;
+        if (names.Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase))) return;
         headers.AccessControlExposeHeaders = names.Length == 0
-            ? VersionSkew.BuildHeader
-            : string.Join(", ", names.Append(VersionSkew.BuildHeader));
+            ? name
+            : string.Join(", ", names.Append(name));
     }
 }

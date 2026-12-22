@@ -8,6 +8,11 @@ import type { CachedLayoutGuard } from "@infra/http/cachedLayoutRecovery.ts";
  */
 export interface RunActionOptions {
     /**
+     * The W3C traceparent this action's requests carry (a RUM-sampled tab, design/rum.md §5): the
+     * server's span joins the browser's trace. Only sent to backends trusted with credentials.
+     */
+    traceparent?: string
+    /**
      * How long to wait for THIS action before giving up, in ms (`@Action(timeoutMillis = …)`).
      * A single global timeout cannot serve both a type-ahead lookup, which should give up in
      * seconds, and a report export, which may legitimately take minutes.

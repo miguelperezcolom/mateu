@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./mateu-ux', () => ({}))
 vi.mock('./mateu-api-caller', () => ({}))
 vi.mock('@infra/http/clientErrorReporter.ts', () => ({ installClientErrorReporting: mocks.installClientErrorReporting }))
+vi.mock('@infra/rum/rum.ts', () => ({ installRum: () => null, noteRumHeaders: () => undefined, rumTraceparent: () => undefined, startActionTiming: () => undefined }))
 vi.mock('@infra/http/bundleStore.ts', () => ({ loadBundleManifest: mocks.loadBundleManifest }))
 vi.mock('@infra/dev/liveReload.ts', () => ({ installLiveReload: mocks.installLiveReload }))
 

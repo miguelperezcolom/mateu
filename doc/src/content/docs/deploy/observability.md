@@ -183,3 +183,11 @@ Both the listener and the event are `@Experimental` in 3.0: they may still chang
   page and report a missing route as the error or refusal they answer with.
 - The bulk-action record ids (`@ListToolbarButton` over a selection) are Java's only; the ports
   report the ids of their CRUD writes.
+
+## What the user waited — Real User Monitoring
+
+Everything above is measured on the server. To measure the user's side — Core Web Vitals, each
+click from input to paint split into network and render, route loads, long tasks — and to make one
+click **one trace** from the browser to the database (with the client-error line on the same trace
+id), switch on [Real User Monitoring](/deploy/real-user-monitoring/) (`mateu.rum.enabled=true`). It
+records through the same OpenTelemetry setup, and that page covers Grafana (LGTM) and Datadog.

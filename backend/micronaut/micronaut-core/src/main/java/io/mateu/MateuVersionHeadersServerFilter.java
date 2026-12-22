@@ -40,6 +40,11 @@ public class MateuVersionHeadersServerFilter implements Ordered {
     if (build != null) {
       response.header(AppBuild.HEADER, build);
     }
+    // Real User Monitoring on? (ClientMetrics: no header = off)
+    var rum = io.mateu.core.infra.ClientMetrics.header();
+    if (rum != null) {
+      response.header(io.mateu.core.infra.ClientMetrics.HEADER, rum);
+    }
     if (io.mateu.core.infra.SseHeaders.isStream(request.getPath())) {
       // an event stream a buffering proxy passes on as it is written (SseHeaders)
       io.mateu.core.infra.SseHeaders.HEADERS.forEach(response.getHeaders()::set);

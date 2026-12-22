@@ -7,6 +7,7 @@ import io.mateu.core.application.runaction.YamlAppLoader;
 import io.mateu.core.infra.AssetCompression;
 import io.mateu.core.infra.ClasspathAssets;
 import io.mateu.core.infra.ClientErrorLog;
+import io.mateu.core.infra.ClientMetrics;
 import io.mateu.core.infra.CorsPolicy;
 import io.mateu.core.infra.MateuController;
 import io.mateu.core.infra.StaticAssetCaching;
@@ -93,6 +94,7 @@ public class MateuQuarkusRoutes {
     }
     rendererAssets(router);
     clientLog(router);
+    clientMetrics(router);
     documents(router);
     if (mcpEnabled) {
       mcp(router);
@@ -126,6 +128,11 @@ public class MateuQuarkusRoutes {
                       if (build != null) {
                         rc.response()
                             .putHeader(io.mateu.core.infra.versioning.AppBuild.HEADER, build);
+                      }
+                      // Real User Monitoring on? (ClientMetrics: no header = off)
+                      var rum = io.mateu.core.infra.ClientMetrics.header();
+                      if (rum != null) {
+                        rc.response().putHeader(io.mateu.core.infra.ClientMetrics.HEADER, rum);
                       }
                       if (stream) {
                         // an event stream a buffering proxy passes on as it is written
@@ -351,6 +358,28 @@ public class MateuQuarkusRoutes {
               rc.response()
                   .setStatusCode(
                       ClientErrorLog.handle(body == null ? null : body.getBytes(), user, client))
+                  .end();
+            });
+  }
+
+  // POST <baseUrl>/mateu/v3/client-metrics: Real User Monitoring (ClientMetrics; 404 when off)
+  private void clientMetrics(Router router) {
+    router
+        .routeWithRegex(
+            HttpMethod.POST, ".*" + java.util.regex.Pattern.quote(ClientMetrics.PATH_SUFFIX))
+        .order(EARLY + 2)
+        .handler(BodyHandler.create().setBodyLimit(ClientMetrics.MAX_BODY_BYTES + 1))
+        .blockingHandler(
+            rc -> {
+              var body = rc.body().buffer();
+              var user = rc.user() != null ? rc.user().subject() : null;
+              var client =
+                  java.util.Optional.ofNullable(rc.request().remoteAddress())
+                      .map(io.vertx.core.net.SocketAddress::host)
+                      .orElse(null);
+              rc.response()
+                  .setStatusCode(
+                      ClientMetrics.handle(body == null ? null : body.getBytes(), user, client))
                   .end();
             });
   }

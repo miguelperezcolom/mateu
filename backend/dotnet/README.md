@@ -59,7 +59,7 @@ C# backend with **zero client changes**. See [`DESIGN.md`](DESIGN.md) for the fu
 What an app compiles against is **`Mateu.Uidl`** (attributes, fluent components, archetypes, the SPIs
 an app implements: `ITranslator`, `ISecretsProvider`, `IListingExporter`, `IComponentAdapter`, the
 code-authoring suppliers…), **`Mateu.AspNetCore`** (`AddMateu` / `MapMateu`, `MateuOptions`,
-`ClaimsIdentityMapper`) and **`Mateu.Dtos`** (the wire model). Since 3.0-alpha.429 the engine in
+`RumOptions`, `ClaimsIdentityMapper`) and **`Mateu.Dtos`** (the wire model). Since 3.0-alpha.429 the engine in
 `Mateu.Core` — `SyncHandler`, `MateuRegistry`, `ReflectionMapper`, the route/YAML/MCP machinery — is
 `internal` (visible only to `Mateu.AspNetCore` and the test suite); hosting it outside ASP.NET Core is
 no longer a supported path. `Mateu.Core` exports only:
@@ -75,6 +75,18 @@ no longer a supported path. `Mateu.Core` exports only:
 
 The list is pinned by `PublicSurfaceTests` (`test/Mateu.Tests/api/*.txt`): growing it is a reviewed
 change (`MATEU_API_WRITE=true dotnet test` rewrites the files).
+
+### Real User Monitoring (opt-in)
+
+`o.Rum.Enabled = true` (or `Mateu:Rum:Enabled` in the app configuration, or `MATEU_RUM_ENABLED=true`)
+turns on Real User Monitoring (`design/rum.md`): every `/mateu/` answer carries
+`X-Mateu-Rum: sample=<rate>;traces=<0|1>` (exposed to CORS next to `X-Mateu-Build`), and sampled browser
+tabs post Web Vitals, per-action latency and long tasks to `POST {mount}/mateu/v3/client-metrics`
+(404 while off, 413 above 16 KiB, 429 past the per-client minute). They are recorded on the `Mateu`
+Meter (`mateu.rum.action.duration`, `mateu.rum.web_vital.duration`, `mateu.rum.long_task.duration`,
+`mateu.rum.cls`) in the browser's trace, plus a `mateu.rum <action> <route>` Client activity. Options
+(`MateuOptions.Rum` / `Mateu:Rum:*` / `MATEU_RUM_*`): `Enabled` (false), `SampleRate` (0.1),
+`TracePropagation` (true), `Spans` (true), `MaxMeasurementsPerMinute` (600), `MaxSeries` (500).
 
 ## Install (NuGet)
 

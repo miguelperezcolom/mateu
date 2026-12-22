@@ -1,0 +1,404 @@
+{
+  "chapter": "F165",
+  "family": "features",
+  "slug": "rum-and-traces",
+  "source": "Mateu 3.5 (branch feat/rum); demo/demo-observability on :8660 + grafana/otel-lgtm on :3000",
+  "title": {
+    "en": "Real User Monitoring and one trace per click"
+  },
+  "youtube": {
+    "title": "Mateu · Real User Monitoring and one trace per click (%RENDERER%)",
+    "playlist": "Mateu features · %RENDERER%",
+    "description": "What your users actually wait for, measured in the browser and recorded through your own OpenTelemetry: Core Web Vitals, each action from click to paint split into network and render, route loads and long tasks. Every request of a measured tab carries a W3C traceparent, so one click is one trace from the browser to the database — and the client-error line of a failure is written inside that trace.\n\nShown on Grafana (Prometheus with exemplars, Tempo, Loki — grafana/otel-lgtm) and explained for Datadog (the Datadog Agent's OTLP receiver).\n\nReal User Monitoring: https://mateu.io/deploy/real-user-monitoring/\nClient errors in the server log: https://mateu.io/ux-patterns/client-error-log/\nThe demo: demo/demo-observability in the repo\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-observability (branch feat/rum) with RUM on at sample rate 1, the OpenTelemetry Java agent, and grafana/otel-lgtm; traffic generated off camera first so the dashboard has data (the recorder's paused clock would distort RUM timings and Grafana's relative ranges — live.mjs passes absolute ranges).\n- Datadog is described, not filmed: no Datadog account was used.",
+    "footer": "Every screen is real: the demo running locally, Grafana showing what it recorded, and the real source files. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Server time is not user time"
+    },
+    {
+      "at": "on",
+      "en": "One property"
+    },
+    {
+      "at": "clicks",
+      "en": "Clicks, measured in the browser"
+    },
+    {
+      "at": "dashboard",
+      "en": "The dashboard"
+    },
+    {
+      "at": "trace",
+      "en": "One click, one trace"
+    },
+    {
+      "at": "errors",
+      "en": "The error the user saw, and its trace"
+    },
+    {
+      "at": "datadog",
+      "en": "The same in Datadog"
+    },
+    {
+      "at": "where",
+      "en": "Every backend"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Your server says forty milliseconds.",
+          "Your user says the button takes two seconds. Who is right?"
+        ]
+      }
+    },
+    {
+      "id": "on",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-observability/src/main/resources/application.properties",
+        "from": 4,
+        "to": 7
+      },
+      "spec": {
+        "fontSize": 28,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                6,
+                6
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                7,
+                7
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 300
+        },
+        "pills": [
+          {
+            "key": "on.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 420
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Real user monitoring in Mateu is one property, and it is off until you turn it on.",
+          "The sample rate says how many browser tabs report. Here every tab does; a public app would send one in ten, or one in a hundred."
+        ]
+      }
+    },
+    {
+      "id": "desk",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-observability/src/main/java/io/mateu/demo/observability/OrderDesk.java",
+        "from": 26,
+        "to": 49
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                26,
+                30
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                32,
+                42
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                44,
+                49
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 640
+        },
+        "pills": [
+          {
+            "key": "desk.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 760
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The demo is an order desk.",
+          "Check stock calls an inventory service over HTTP, and the inventory reads the database.",
+          "Place order reserves stock and inserts a row.",
+          "And the monthly report takes two and a half seconds on a server, but the button gives up after one."
+        ]
+      }
+    },
+    {
+      "id": "clicks",
+      "view": "live",
+      "spec": {
+        "app": "Order desk · localhost:8660",
+        "pills": [
+          {
+            "key": "clicks.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "narration": {
+        "en": [
+          "Nothing changes in the page.",
+          "Each click is timed in the browser, from the pointer going down to the answer painted on screen.",
+          "And each request carries a W3C trace parent, so the server joins the browser's trace.",
+          "Now the report. The user waits one second, and sees a timeout."
+        ]
+      }
+    },
+    {
+      "id": "dashboard",
+      "view": "live",
+      "spec": {
+        "app": "Grafana · Mateu — Real User Monitoring",
+        "pills": [
+          {
+            "key": "dashboard.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "narration": {
+        "en": [
+          "The reports land in your backend, and Mateu records them through your OpenTelemetry, as histograms.",
+          "Core Web Vitals per route, with the thresholds Google scores.",
+          "What every action costs the user, split into network and render.",
+          "And next to it, the server's own time. The gap between the two lines is what server metrics never showed you.",
+          "The slowest actions and routes, as a table. No PII, no URLs with ids, only route templates and the app's own action names."
+        ]
+      }
+    },
+    {
+      "id": "trace",
+      "view": "live",
+      "spec": {
+        "app": "Grafana · Tempo",
+        "pills": [
+          {
+            "key": "trace.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "narration": {
+        "en": [
+          "Click a point, and you get the trace behind it.",
+          "One click, one trace: the user's wait at the top, from click to paint.",
+          "Under it, Mateu's span, the HTTP call to the inventory, the inventory's own span, and the queries.",
+          "Browser to database and back, without a browser agent."
+        ]
+      }
+    },
+    {
+      "id": "errors",
+      "view": "live",
+      "spec": {
+        "app": "Grafana · Loki → Tempo",
+        "pills": [
+          {
+            "key": "errors.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "extra": 1.5,
+      "gaps": [
+        0,
+        0.4,
+        0.4,
+        0.4
+      ],
+      "narration": {
+        "en": [
+          "And the timeout the user saw?",
+          "The renderer already reports every error it shows to the server, as one log line. Mateu now writes that line inside the trace of the failed request.",
+          "So from the log line you jump straight to the trace.",
+          "And it tells the story: the browser gave up after one second, the server was still working for two and a half."
+        ]
+      }
+    },
+    {
+      "id": "datadog",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/real-user-monitoring.md",
+        "from": 178,
+        "to": 191
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [
+              "otlp_config",
+              "receiver"
+            ],
+            "lines": []
+          },
+          {
+            "at": "c2",
+            "match": [
+              "logs",
+              "enabled: true"
+            ],
+            "lines": []
+          },
+          {
+            "at": "c3",
+            "match": [
+              "distributions"
+            ],
+            "lines": []
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 620
+        },
+        "pills": [
+          {
+            "key": "datadog.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 740
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Not on Grafana? Datadog takes the same data.",
+          "Point the OpenTelemetry agent at the Datadog Agent's OTLP receiver.",
+          "Turn on OTLP logs, and the client error lines arrive linked to their traces in APM.",
+          "And the histograms become distributions you can chart by action."
+        ]
+      }
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 80
+      },
+      "narration": {
+        "en": [
+          "Java on every adapter, dot NET, Python and TypeScript, all passing the same conformance corpus.",
+          "Vaadin, Aura and Redwood in the browser."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.demo"
+        ]
+      },
+      "narration": {
+        "en": [
+          "What the user waited, what the user saw, and one trace per click.",
+          "Links in the description."
+        ]
+      }
+    }
+  ]
+}

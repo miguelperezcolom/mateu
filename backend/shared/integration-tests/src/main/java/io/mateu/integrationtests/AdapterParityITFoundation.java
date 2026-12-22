@@ -192,6 +192,62 @@ public class AdapterParityITFoundation {
   }
 
   /**
+   * Real User Monitoring ({@code io.mateu.core.infra.ClientMetrics}) is OFF by default: no {@code
+   * X-Mateu-Rum} header and {@code …/mateu/v3/client-metrics} answers 404 (a renderer reads both as
+   * "install nothing"). With {@code mateu.rum.enabled=true} every Mateu answer carries the header
+   * and the endpoint takes a report under any UI's base URL. The switch is read live from the
+   * system property (the adapters' tests embed the server), and cleared afterwards.
+   */
+  public void servesRealUserMonitoringOnlyWhenEnabled() {
+    String report =
+        "{\"v\":1,\"renderer\":\"vaadin\",\"events\":[{\"t\":\"action\",\"route\":\"/\","
+            + "\"action\":\"\",\"total\":120,\"network\":80,\"render\":40}]}";
+    System.clearProperty("mateu.rum.enabled");
+    given()
+        .contentType(ContentType.JSON)
+        .body(RQ)
+        .when()
+        .post("/hello/mateu/v3/sync/_no_route")
+        .then()
+        .statusCode(200)
+        .header("X-Mateu-Rum", nullValue());
+    given()
+        .contentType(ContentType.JSON)
+        .body(report)
+        .when()
+        .post("/hello/mateu/v3/client-metrics")
+        .then()
+        .statusCode(404);
+    System.setProperty("mateu.rum.enabled", "true");
+    try {
+      given()
+          .contentType(ContentType.JSON)
+          .body(RQ)
+          .when()
+          .post("/hello/mateu/v3/sync/_no_route")
+          .then()
+          .statusCode(200)
+          .header("X-Mateu-Rum", equalTo("sample=0.1;traces=1"));
+      given()
+          .contentType(ContentType.JSON)
+          .body(report)
+          .when()
+          .post("/hello/mateu/v3/client-metrics")
+          .then()
+          .statusCode(204);
+      given()
+          .contentType(ContentType.JSON)
+          .body("[1,2]")
+          .when()
+          .post("/hello/mateu/v3/client-metrics")
+          .then()
+          .statusCode(400);
+    } finally {
+      System.clearProperty("mateu.rum.enabled");
+    }
+  }
+
+  /**
    * A request naming a renderer of another wire major ({@code X-Mateu-Renderer}) reaches {@code
    * io.mateu.core.infra.versioning.RendererCompatibility}, which WARNs the operator once per
    * distinct value — and the request is still answered. Pinned through the checker's memory of the

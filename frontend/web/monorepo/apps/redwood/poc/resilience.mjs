@@ -15,8 +15,9 @@
 // Node with no browser and no backend.
 
 import { clientErrors } from './clientLog.mjs'
+import { noteRumHeaders, rumTraceparent } from './rum.mjs'
 import { chromeText } from './i18n.mjs'
-import { withRendererHeader, buildOfHeaders, noteResponseBuild, reportAppUpdated, staleScreenMessage } from './versionSkew.mjs'
+import { withRendererHeader, isMateuEndpoint, buildOfHeaders, noteResponseBuild, reportAppUpdated, staleScreenMessage } from './versionSkew.mjs'
 import { readStoredToken } from './authStore.mjs'
 import { hostHeadersFor, lastHostHeadersOf, hostAuthorizes, hostCredentials, storedTokenMayGoTo, hasHostHeaderProvider } from './hostHeaders.mjs'
 
@@ -344,6 +345,20 @@ function traceparentOf(init) {
   return h.traceparent || h.Traceparent || undefined
 }
 
+/** The request init with a traceparent added — a Mateu endpoint of a trusted origin, in a tab that
+ *  propagates traces (or with the caller's own); a traceparent the caller already set is kept. */
+export function withRumTraceparent(url, init, own) {
+  if (!isMateuEndpoint(url) || !storedTokenMayGoTo(url) || traceparentOf(init)) return init
+  const traceparent = own || rumTraceparent()
+  if (!traceparent) return init
+  const headers = (init && init.headers) || {}
+  if (typeof headers.set === 'function') {
+    headers.set('traceparent', traceparent)
+    return init
+  }
+  return { ...(init || {}), headers: { ...headers, traceparent } }
+}
+
 /**
  * One send: applies the timeout (fetch has none) and turns a 4xx/5xx into an error that
  * CARRIES the status, because fetch resolves those as success and further down there would be no way to know.
@@ -362,6 +377,9 @@ async function sendOnce(url, init, timeoutMillis, { httpErrors = true } = {}) {
   let bodyPending = false
   try {
     const res = await fetch(url, controller ? { ...init, signal: controller.signal } : init)
+    // Real User Monitoring on? Every Mateu answer — refusals and errors included — may carry
+    // X-Mateu-Rum; the first one of the page's own backend decides for the tab (rum.mjs)
+    if (isMateuEndpoint(url)) noteRumHeaders(url, res && res.headers)
     if (!res.ok && httpErrors) {
       const text = await res.text().catch(() => '')
       const error = new Error(`Mateu → HTTP ${res.status}${text ? `: ${text}` : ''}`)
@@ -558,6 +576,11 @@ export function setBuiltInReauthentication(handler) {
 export async function fetchWithPolicy(url, init, options = {}) {
   // who is calling (X-Mateu-Renderer), on Mateu's own endpoints only (versionSkew.mjs)
   init = withRendererHeader(url, init)
+  // one click, one trace (rum.mjs, design/rum.md §5): in a RUM-sampled tab with traces=1 a Mateu
+  // request carries a W3C traceparent — the action's own (its RUM timing, options.traceparent) or a
+  // fresh one; set ONCE here, so its retries share it and its client-error report carries it. Only to
+  // an origin trusted with the user's credentials, never to a third party.
+  init = withRumTraceparent(url, init, options.traceparent)
   // The token is read on EVERY send, not once: after a 401 the bootstrap leaves a new one in
   // the token store and the retry has to carry that one, not the expired one.
   // The token the LAST send went out with (undefined if it did not carry ours): on a 401

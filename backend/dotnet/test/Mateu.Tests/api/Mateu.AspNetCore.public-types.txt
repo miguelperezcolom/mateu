@@ -1,6 +1,7 @@
 Mateu.AspNetCore.ClaimsIdentityMapper
 Mateu.AspNetCore.MateuExtensions
 Mateu.AspNetCore.MateuOptions
+Mateu.AspNetCore.RumOptions
 Mateu.AspNetCore.Testing.MateuButton
 Mateu.AspNetCore.Testing.MateuCommand
 Mateu.AspNetCore.Testing.MateuField

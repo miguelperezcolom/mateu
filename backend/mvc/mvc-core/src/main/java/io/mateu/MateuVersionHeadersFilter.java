@@ -39,6 +39,11 @@ public class MateuVersionHeadersFilter extends OncePerRequestFilter {
     if (build != null) {
       response.setHeader(AppBuild.HEADER, build);
     }
+    // Real User Monitoring on? (ClientMetrics: no header = off)
+    var rum = io.mateu.core.infra.ClientMetrics.header();
+    if (rum != null) {
+      response.setHeader(io.mateu.core.infra.ClientMetrics.HEADER, rum);
+    }
     if (io.mateu.core.infra.SseHeaders.isStream(MateuRequestPaths.withinApp(request))) {
       // an event stream a buffering proxy passes on as it is written (SseHeaders)
       io.mateu.core.infra.SseHeaders.HEADERS.forEach(response::setHeader);
