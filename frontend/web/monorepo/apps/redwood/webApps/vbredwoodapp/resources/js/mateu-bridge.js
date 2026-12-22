@@ -227,6 +227,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legend',
       matrixAddColumn: 'Add column',
       matrixChanged: 'changed',
+      matrixLayers: 'Layers',
+      matrixPreviousWindow: 'Previous period',
+      matrixNextWindow: 'Next period',
       searchResults: 'Search results',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Connect AI',
@@ -612,6 +615,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Leyenda',
       matrixAddColumn: 'Añadir columna',
       matrixChanged: 'modificada',
+      matrixLayers: 'Capas',
+      matrixPreviousWindow: 'Periodo anterior',
+      matrixNextWindow: 'Periodo siguiente',
       searchResults: 'Resultados',
       // ── live UI push (agentPush.mjs) ──
       agentConnect: 'Conectar IA',
@@ -991,6 +997,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Légende',
       matrixAddColumn: 'Ajouter une colonne',
       matrixChanged: 'modifiée',
+      matrixLayers: 'Couches',
+      matrixPreviousWindow: 'Période précédente',
+      matrixNextWindow: 'Période suivante',
       searchResults: 'Résultats de recherche',
       agentConnect: "Connecter l'IA",
       agentDialogTitle: "Connecter un agent d'IA",
@@ -1378,6 +1387,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legende',
       matrixAddColumn: 'Spalte hinzufügen',
       matrixChanged: 'geändert',
+      matrixLayers: 'Ebenen',
+      matrixPreviousWindow: 'Vorheriger Zeitraum',
+      matrixNextWindow: 'Nächster Zeitraum',
       searchResults: 'Suchergebnisse',
       agentConnect: 'KI verbinden',
       agentDialogTitle: 'KI-Agenten verbinden',
@@ -1765,6 +1777,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legenda',
       matrixAddColumn: 'Adicionar coluna',
       matrixChanged: 'alterada',
+      matrixLayers: 'Camadas',
+      matrixPreviousWindow: 'Período anterior',
+      matrixNextWindow: 'Próximo período',
       searchResults: 'Resultados da pesquisa',
       agentConnect: 'Conectar IA',
       agentDialogTitle: 'Conectar um agente de IA',
@@ -2152,6 +2167,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       matrixLegend: 'Legenda',
       matrixAddColumn: 'Aggiungi colonna',
       matrixChanged: 'modificata',
+      matrixLayers: 'Livelli',
+      matrixPreviousWindow: 'Periodo precedente',
+      matrixNextWindow: 'Periodo successivo',
       searchResults: 'Risultati della ricerca',
       agentConnect: 'Collega IA',
       agentDialogTitle: 'Collega un agente IA',
@@ -4813,6 +4831,229 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // The pure model of a MatrixGrid's LAYERS and date-window paging (3.4) — the port of libs/mateu
+  // `infra/ui/matrixLayers.ts` (the REFERENCE), held to the same corpus
+  // (conformance/client/matrix-layers.json) by test-conformance.mjs. Names carry a `matrix` prefix:
+  // every module of the bridge falls into ONE scope (layersOf → matrixLayersOf, …).
+  //
+  // A grid declares `layers`; each cell carries `values` by layer id (its plain `value` is the FIRST
+  // layer's when `values` does not name it). The USER picks the layers shown, in the browser:
+  // - one layer shown → the grid is drawn as before, each cell showing that layer's value;
+  // - several → each row is drawn as one sub-row per shown layer (`<row> · <layer>`), in the layers'
+  //   declared order; the row's own children follow its last sub-row.
+  // The matrix draws the grid matrixLayeredGrid returns with its ordinary code: the drawn rows have ids
+  // of their own, mapped back to (row, layer) by `refs`, so an edit says which layer changed (`_layer`
+  // in an immediate edit, `<gridId>_edits_<layerId>` in batch mode) and a selection names the real rows.
+
+  /** Separates a row id from a layer id in the id of a drawn sub-row (never sent to the server). */
+  const MATRIX_LAYER_SEP = '\u001f'
+
+  /** The declared layers with an id, a repeated id keeping its first declaration. */
+  const matrixLayersOf = (grid) => {
+    const seen = new Set()
+    return ((grid && grid.layers) || []).filter((l) => !!l && typeof l.id === 'string' && l.id !== '' && !seen.has(l.id) && !!seen.add(l.id))
+  }
+
+  /**
+   * The layers shown: the user's stored choice (the ids it names that the grid declares, in the
+   * declared order) when it names any; else the layers not `hidden`; else the first. Empty when the
+   * grid has no layers.
+   */
+  const matrixVisibleLayers = (layers, stored) => {
+    if (!layers.length) return []
+    if (Array.isArray(stored)) {
+      const chosen = layers.filter((l) => stored.includes(l.id)).map((l) => l.id)
+      if (chosen.length) return chosen
+    }
+    const shown = layers.filter((l) => !l.hidden).map((l) => l.id)
+    return shown.length ? shown : [layers[0].id]
+  }
+
+  /** Ticks or unticks a layer; the last one shown cannot be unticked. Declared order. */
+  const matrixToggleLayer = (layers, visible, layerId) => {
+    if (!layers.some((l) => l.id === layerId)) return visible
+    const on = visible.includes(layerId)
+    if (on && visible.length === 1) return visible
+    return layers.filter((l) => (l.id === layerId ? !on : visible.includes(l.id))).map((l) => l.id)
+  }
+
+  /** A cell's value in a layer: its `values` entry, else (for the first layer) its plain value. */
+  const matrixLayerValue = (cell, layerId, firstLayerId) => {
+    const v = cell && cell.values ? cell.values[layerId] : undefined
+    if (v !== undefined && v !== null) return String(v)
+    return layerId === firstLayerId ? String((cell && cell.value) ?? '') : ''
+  }
+
+  /** The grid as drawn for the layers shown (pure: the matrix draws what it returns). → { grid, refs } */
+  const matrixLayeredGrid = (grid, visible) => {
+    const layers = matrixLayersOf(grid)
+    const shown = layers.filter((l) => visible.includes(l.id))
+    if (!layers.length || !shown.length) return { grid, refs: {} }
+    const first = layers[0].id
+    const refs = {}
+    const cellsIn = (row, layer) => (row.cells || []).map((c) => (c ? { ...c, value: matrixLayerValue(c, layer.id, first) } : c))
+    const asLayer = (row, layer) => ({
+      editable: !!row.editable && !!layer.editable,
+      editor: layer.editor ?? row.editor ?? null,
+      cells: cellsIn(row, layer),
+      layerId: layer.id,
+    })
+    const visit = (row) => {
+      const children = (row.children || []).flatMap(visit)
+      if (shown.length === 1) {
+        refs[row.id] = { rowId: row.id, layerId: shown[0].id }
+        return [{ ...row, ...asLayer(row, shown[0]), children }]
+      }
+      return shown.map((layer, i) => {
+        const id = `${row.id}${MATRIX_LAYER_SEP}${layer.id}`
+        refs[id] = { rowId: row.id, layerId: layer.id }
+        const last = i === shown.length - 1
+        const layerLabel = layer.label || layer.id
+        return {
+          ...row,
+          ...asLayer(row, layer),
+          id,
+          label: `${row.label ?? ''} · ${layerLabel}`,
+          rowLabel: row.label ?? '',
+          layerLabel,
+          layerFirst: i === 0,
+          children: last ? children : [],
+          collapsed: last ? row.collapsed : false,
+        }
+      })
+    }
+    const sections = (grid.sections || []).map((s) => ({ ...s, rows: (s.rows || []).flatMap(visit) }))
+    return { grid: { ...grid, sections }, refs }
+  }
+
+  /** The (row, layer) a drawn row shows; a row of a grid without layers is itself, with no layer. */
+  const matrixRefOfRow = (refs, drawnRowId) => (refs && refs[drawnRowId]) || { rowId: drawnRowId }
+
+  // ── edits ──────────────────────────────────────────────────────────────────────────────────────
+
+  /** The page-state key a layer's batch edits travel under: `<gridId>_edits_<layerId>`. */
+  const matrixLayerEditsKey = (gridId, layerId) => `${gridId}_edits_${layerId}`
+
+  const matrixLayerEditsIn = (raw) => {
+    const out = {}
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+    for (const [rowId, cols] of Object.entries(raw)) {
+      if (!cols || typeof cols !== 'object' || Array.isArray(cols)) continue
+      for (const [columnId, v] of Object.entries(cols)) {
+        if (v === undefined || v === null) continue
+        ;(out[rowId] || (out[rowId] = {}))[columnId] = String(v)
+      }
+    }
+    return out
+  }
+
+  /** The batch edits as drawn (drawn row id → column → value), read from each shown layer's state key. */
+  const matrixDrawnEdits = (refs, stateOf, gridId) => {
+    const out = {}
+    const byLayer = new Map()
+    for (const [drawn, ref] of Object.entries(refs || {})) {
+      if (!byLayer.has(ref.layerId)) byLayer.set(ref.layerId, matrixLayerEditsIn(stateOf(matrixLayerEditsKey(gridId, ref.layerId))))
+      const row = byLayer.get(ref.layerId)[ref.rowId]
+      if (row && Object.keys(row).length) out[drawn] = { ...row }
+    }
+    return out
+  }
+
+  /**
+   * Drawn edits back by layer (layer id → row id → column → value), for every layer shown — a layer
+   * with no edits left maps to `{}`. Edits of layers not shown are not touched (they stay in the state).
+   */
+  const matrixEditsByLayer = (refs, edits) => {
+    const out = {}
+    for (const ref of Object.values(refs || {})) out[ref.layerId] = out[ref.layerId] || {}
+    for (const [drawn, cols] of Object.entries(edits || {})) {
+      const ref = (refs || {})[drawn]
+      if (!ref || !cols || !Object.keys(cols).length) continue
+      out[ref.layerId][ref.rowId] = { ...(out[ref.layerId][ref.rowId] || {}), ...cols }
+    }
+    return out
+  }
+
+  /** The parameters of an immediate edit or a cell action: the real row, and the layer when there is one. */
+  const matrixCellActionParameters = (refs, drawnRowId, columnId, value) => {
+    const ref = matrixRefOfRow(refs, drawnRowId)
+    return { _rowId: ref.rowId, _columnId: columnId, _value: value, ...(ref.layerId ? { _layer: ref.layerId } : {}) }
+  }
+
+  // ── selection ──────────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * A selection over drawn rows as it travels: the real row ids, each once (in the order first met),
+   * with the columns of all its sub-rows (in the order met, each once). A selection names cells, not layers.
+   */
+  const matrixSelectionOfRows = (refs, entries) => {
+    const out = []
+    const byRow = new Map()
+    for (const e of entries || []) {
+      const rowId = matrixRefOfRow(refs, e.rowId).rowId
+      let entry = byRow.get(rowId)
+      if (!entry) { entry = { rowId, columnIds: [] }; byRow.set(rowId, entry); out.push(entry) }
+      for (const c of e.columnIds || []) if (!entry.columnIds.includes(c)) entry.columnIds.push(c)
+    }
+    return out
+  }
+
+  /** A stored selection (real rows) over the drawn rows: every sub-row of a selected row's cell. */
+  const matrixSelectionOnDrawnRows = (refs, entries) => {
+    if (!Array.isArray(entries)) return []
+    const drawnOf = new Map()
+    for (const [drawn, ref] of Object.entries(refs || {})) drawnOf.set(ref.rowId, [...(drawnOf.get(ref.rowId) || []), drawn])
+    const out = []
+    for (const e of entries) {
+      if (!e || typeof e.rowId !== 'string' || !Array.isArray(e.columnIds)) continue
+      for (const drawn of drawnOf.get(e.rowId) || [e.rowId]) out.push({ rowId: drawn, columnIds: e.columnIds.filter((c) => typeof c === 'string') })
+    }
+    return out
+  }
+
+  // ── window paging ──────────────────────────────────────────────────────────────────────────────
+
+  /** Whether the grid draws « / » (it declares a window action). */
+  const matrixHasWindow = (grid) => !!(grid && grid.windowActionId)
+
+  /** The parameters of the window action: the direction, and the window start when the grid has one. */
+  const matrixWindowParameters = (grid, direction) =>
+    ({ _direction: direction, ...(grid && grid.windowStart ? { _windowStart: grid.windowStart } : {}) })
+
+  // ── the user's choice ──────────────────────────────────────────────────────────────────────────
+
+  /** The localStorage entry holding every grid's layer choice: `{ gridId: [layerId…] }` (as the web). */
+  const MATRIX_LAYER_PREFS_KEY = 'mateu-matrix-layers'
+
+  const matrixLayerPrefsOf = (storage) => {
+    try {
+      const parsed = JSON.parse((storage && storage.getItem(MATRIX_LAYER_PREFS_KEY)) ?? '{}')
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  /** The layers the user last chose for a grid (undefined when none stored or storage unavailable). */
+  const matrixReadLayerChoice = (storage, gridId) => {
+    const v = matrixLayerPrefsOf(storage)[gridId]
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : undefined
+  }
+
+  /** Remembers the layers chosen for a grid (silently does nothing when storage is unavailable). */
+  const matrixWriteLayerChoice = (storage, gridId, visible) => {
+    if (!storage) return
+    const all = matrixLayerPrefsOf(storage)
+    all[gridId] = [...visible]
+    try { storage.setItem(MATRIX_LAYER_PREFS_KEY, JSON.stringify(all)) } catch (e) { /* private mode: the choice lasts this page */ }
+  }
+
+  /** The browser's localStorage, or null where there is none (Node, a locked-down frame). */
+  const matrixBrowserStorage = () => {
+    try { return globalThis.localStorage || null } catch (e) { return null }
+  }
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -6620,6 +6861,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -6657,7 +6899,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    */
   function matrixCellLookOf(cell, toneRules) {
     const ruled = toneRules && toneRules.length && !cell.disabled
-      ? matrixToneByRules(toneRules, cell.v, cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
+      ? matrixToneByRules(toneRules, cell.v, cell.ruleRowId || cell.rowId, cell.columnId, cell.tone || '') : (cell.tone || '')
     const cls = ['mateu-matrix-cell', toneClass(ruled) || toneClass(cell.columnTone), markClass(cell.mark),
       cell.emphasis ? 'mateu-matrix-emphasis' : '', cell.child ? 'mateu-matrix-child' : '',
       cell.link ? 'mateu-matrix-link' : '', cell.editable ? 'mateu-matrix-editable' : '',
@@ -6668,8 +6910,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { cls, label, tone: ruled }
   }
 
-  function matrixSpecOf(m, id, state = {}) {
+  /**
+   * The specification of a matrix for oj-data-grid. With `layers` it is drawn for the layers shown —
+   * `options.visible`, else the user's remembered choice, else the defaults (matrixLayers.mjs): the
+   * rows are matrixLayeredGrid's (ids mapped back to (row, layer) by `refs`), a layer's batch edits read
+   * from `<id>_edits_<layerId>`.
+   */
+  function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
     const stateId = String(id || 'matrix')
+    const layers = matrixLayersOf(wireGrid)
+    const visibleLayers = matrixVisibleLayers(layers, options.visible !== undefined ? options.visible
+      : matrixReadLayerChoice(matrixBrowserStorage(), stateId))
+    const view = matrixLayeredGrid(wireGrid, visibleLayers)
+    const m = view.grid
+    const refs = view.refs
+    const layered = Object.keys(refs).length > 0
     const gridId = stateId.replace(/[^A-Za-z0-9_-]/g, '_')
     const columns = m.columns || []
     const attributeColumns = m.attributeColumns || []
@@ -6680,14 +6935,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const selection = matrixSelectionModeOf(m.selection)
     const editsKey = stateId + '_edits'
     const selectionKey = stateId + '_selection'
-    const edits = batch && state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {}
+    const edits = !batch ? {} : layered ? matrixDrawnEdits(refs, (k) => (state || {})[k], stateId)
+      : (state && state[editsKey] && typeof state[editsKey] === 'object' ? state[editsKey] : {})
+    // the layers' own state entries as they came (a write merges into them: rows not drawn keep theirs)
+    const layerState = {}
+    if (layered) for (const l of layers) { const k = stateId + '_edits_' + l.id; if (state && state[k] && typeof state[k] === 'object') layerState[k] = state[k] }
     const toneRules = (m.toneRules || []).filter((r) => r && r.when)
     // every data row, in tree order (the model's rows: id, editable, editor, cells), and where it sits
     const rows = []
     const keyOfRow = {}
     const expanded = []
     const cellsOf = (row, key, depth) => {
-      const out = { id: key, label: row.label || '', _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
+      // a layer's sub-row names its row once (on the first) and its layer on each
+      const heading = row.layerLabel ? (row.layerFirst ? row.label || '' : row.layerLabel) : (row.label || '')
+      const out = { id: key, label: heading, _rowId: row.id, _editable: !!row.editable, _emphasis: !!row.emphasis }
       attributeColumns.forEach((col, i) => { out['a' + i] = (row.attributes || {})[col.id] == null ? '' : String(row.attributes[col.id]) })
       rows.push({ id: row.id, key, label: row.label || '', depth, editable: !!row.editable, editor: row.editor || null, cells: row.cells || [] })
       keyOfRow[row.id] = key
@@ -6701,7 +6962,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const icon = matrixIconOf(wire.icon)
         const cell = {
           v: wire.disabled ? '' : (changed ? String(editedRow[col.id]) : original), original,
-          rowId: row.id, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
+          rowId: row.id, ruleRowId: matrixRefOfRow(refs, row.id).rowId, columnId: col.id, rowLabel: row.label || '', columnLabel: col.label || col.id,
           tone: wire.tone || '', columnTone: col.tone || '', mark: wire.mark || '', tooltip: wire.tooltip || '',
           disabled: !!wire.disabled, past: !!(wire.past || col.past), emphasis: !!row.emphasis, child: depth > 0,
           link: !!(wire.link && m.cellActionId) && !wire.disabled, editable, changed,
@@ -6766,7 +7027,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
       rows, keyOfRow, filterRows,
       selection, batch, editsKey, selectionKey, edits, toneRules,
-      initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
+      initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
+      // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
+      layers: layers.map((l) => ({ id: l.id, label: l.label || l.id })), visibleLayers, refs, layered, layerState,
+      wire: wireGrid, state: state || {},
+      windowActionId: matrixHasWindow(wireGrid) ? wireGrid.windowActionId : '', windowStart: wireGrid.windowStart || '',
       editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
       selectionActionId: m.selectionActionId || '' }
   }
@@ -6893,8 +7158,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const expanded = new Set(spec.expanded)
     const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
     const shape = matrixShapeOf(spec, displayRows)
-    const entries = matrixSelectionEntries(shape, spec.initialSelection)
-    const count = matrixSelectedCount(entries)
+    const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
+    // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
+    const count = matrixSelectedCount(spec.layered ? matrixSelectionOfRows(spec.refs, drawnEntries) : drawnEntries)
     const selectable = spec.selection !== 'none'
     return {
       isMatrix: true,
@@ -6920,6 +7186,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
       })),
       clearSelectionLabel: chromeText('matrixClearSelection'),
+      // above the grid (3.4): the layer toggles (remembered per grid) and the « / » of the date window
+      hasLayerBar: spec.layers.length >= 2 || !!spec.windowActionId,
+      hasLayers: spec.layers.length >= 2,
+      layersLabel: chromeText('matrixLayers'),
+      layerToggles: spec.layers.map((l) => {
+        const on = spec.visibleLayers.includes(l.id)
+        return { key: l.id, layerId: l.id, label: interp(l.label), pressed: on ? 'true' : 'false',
+          lastShown: on && spec.visibleLayers.length === 1 ? 'true' : null,
+          cls: 'mateu-matrix-layer' + (on ? ' mateu-matrix-layer-on' : '') }
+      }),
+      hasWindow: !!spec.windowActionId,
+      windowActionId: spec.windowActionId,
+      windowStart: spec.windowStart,
+      windowLabel: interp(m.windowLabel || ''),
+      hasWindowLabel: !!m.windowLabel,
+      windowGroupLabel: interp(m.windowLabel || '') || null,
+      previousWindowLabel: chromeText('matrixPreviousWindow'),
+      nextWindowLabel: chromeText('matrixNextWindow'),
       // above the grid: the row filter and the add-column button
       hasTopBar: !!m.rowFilter || !!m.addColumnActionId,
       hasFilter: !!m.rowFilter,
@@ -32729,7 +33013,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   //     `<id>_edits` (batch: dirty when the owner tracks it, the cell shown changed); Ctrl/⌘+V pastes
   //     TSV in batch mode; tone rules follow the value while it is typed;
   //   - the row filter re-feeds the grid with the rows it keeps; add column, selection actions and a
-  //     linking cell run their action. All actions with the owning surface (surfaces.mjs).
+  //     linking cell run their action. All actions with the owning surface (surfaces.mjs);
+  //   - LAYERS (3.4): a toggle per layer re-feeds the grid drawn for the layers shown (remembered per
+  //     grid in localStorage, no round trip); a layer's batch edits go to `<id>_edits_<layerId>`, an
+  //     immediate edit / cell action carries `_layer`, a selection travels with the real row ids; « / »
+  //     run windowActionId with `_direction` / `_windowStart` (matrixLayers.mjs).
+
 
 
 
@@ -32844,7 +33133,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const walk = (list) => (list || []).forEach((n) => { nodes.set(n.id, n); walk(n.children) })
       walk(spec.data)
       st.rt = { spec, nodes, expanded: new Set(spec.expanded), data: spec.data, edits: spec.edits || {},
-        selection: spec.initialSelection || matrixEmptySelection(), drawn: null }
+        selection: spec.initialSelection || matrixEmptySelection(), drawn: null,
+        layerState: { ...(spec.layerState || {}) } }
     }
     return st.rt
   }
@@ -32865,8 +33155,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const sameMatrixRanges = (a, b) => JSON.stringify((a || []).map((r) => [r.startKey, r.endKey]))
     === JSON.stringify((b || []).map((r) => [r.startKey, r.endKey]))
 
-  function matrixEntriesOf(rt) {
+  /** The selection over the rows drawn (a layered grid's sub-rows have ids of their own). */
+  function matrixDrawnEntriesOf(rt) {
     return matrixSelectionEntries(matrixShapeOf(rt.spec, matrixDisplayRowsOf(rt)), rt.selection)
+  }
+
+  /** The selection as it travels: the real row ids (sub-rows of a layered grid merge into their row). */
+  function matrixEntriesOf(rt) {
+    const drawn = matrixDrawnEntriesOf(rt)
+    return rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawn) : drawn
   }
 
   /** The "Selection" bar follows the selection: shown while something is selected, with its count. */
@@ -32887,7 +33184,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rt.drawn = desired
       grid.selection = desired
     }
-    const entries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    const drawnEntries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+    const entries = rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawnEntries) : drawnEntries
     paintMatrixSelectionBar(grid, matrixSelectedCount(entries))
     if (!announce) return
     if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
@@ -32957,7 +33255,55 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       refreshMatrixCell(rt, cell)
       if (was !== cell.v || cell.changed !== !!(before[ref.rowId] && ref.columnId in before[ref.rowId])) repaintMatrixCell(grid, cell)
     }
-    if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true)
+    if (!matrixStateSink) return
+    if (!rt.spec.layered) { matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true); return }
+    for (const [key, value] of matrixLayerEditWrites(rt.spec.stateId, rt.spec.refs, before, next, rt.layerState)) {
+      rt.layerState[key] = value
+      matrixStateSink(matrixSurfaceOfGrid(grid), key, value, true)
+    }
+  }
+
+  /**
+   * The state writes of a layered grid's edit (pure): drawn edits back by layer, each layer that
+   * changed merged into what its `<id>_edits_<layerId>` held (rows not drawn now keep their edits).
+   * → [[key, value]]
+   */
+  function matrixLayerEditWrites(stateId, refs, before, next, stored = {}) {
+    const was = matrixEditsByLayer(refs, before)
+    const out = []
+    for (const [layerId, edits] of Object.entries(matrixEditsByLayer(refs, next))) {
+      if (JSON.stringify(edits) === JSON.stringify(was[layerId])) continue
+      const key = matrixLayerEditsKey(stateId, layerId)
+      const merged = { ...(stored[key] && typeof stored[key] === 'object' ? stored[key] : {}) }
+      for (const rowId of Object.keys(was[layerId] || {})) delete merged[rowId]
+      Object.assign(merged, edits)
+      out.push([key, merged])
+    }
+    return out
+  }
+
+  /**
+   * Draws the grid again for other layers: the spec is rebuilt from the wire with the edits and the
+   * selection the grid holds now, and fed to the grid (like the row filter). → the new spec
+   */
+  function matrixShowLayers(grid, rt, visible) {
+    const state = { ...rt.spec.state, ...rt.layerState }
+    if (rt.spec.batch && !rt.spec.layered) state[rt.spec.editsKey] = rt.edits
+    state[rt.spec.selectionKey] = matrixEntriesOf(rt)
+    const spec = matrixSpecOf(rt.spec.wire, rt.spec.stateId, state, { visible })
+    if (!matrixProviderFactory) return spec
+    const provider = matrixProviderFactory(spec)
+    grid.data = provider
+    const box = matrixBoxOf(grid)
+    for (const btn of box ? box.querySelectorAll('[data-mx-layer]') : []) {
+      const on = visible.includes(btn.getAttribute('data-mx-layer'))
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+      if (on && visible.length === 1) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled')
+      btn.classList.toggle('mateu-matrix-layer-on', on)
+    }
+    const fresh = matrixRuntimeOf(grid)
+    if (fresh) paintMatrixSelection(grid, fresh, { announce: false })
+    return spec
   }
 
   /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
@@ -32978,7 +33324,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** The paste's top-left: the selection's first cell, else the focused one. */
   function matrixPasteAnchorOf(grid, rt) {
-    const entries = matrixEntriesOf(rt)
+    const entries = matrixDrawnEntriesOf(rt)
     if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
     const current = grid.currentCell
     const keys = current && current.keys
@@ -33053,7 +33399,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (!matrixSink || !grid.dataset.editAction) return
-      matrixSink(grid.dataset.editAction, matrixCellParams(rowId, columnId, accepted.value), surfaceAtomOf(grid))
+      matrixSink(grid.dataset.editAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, rowId, columnId, accepted.value), surfaceAtomOf(grid))
     }, true)
 
     // the tone rules follow the value while it is typed; the row filter follows its box
@@ -33133,8 +33479,27 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (!link || !grid || !matrixSink || !grid.dataset.cellAction) return
       const rt = matrixRuntimeOf(grid)
       const cell = rt && matrixLiveCellOf(rt, link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'))
-      matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'),
-        cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+      matrixSink(grid.dataset.cellAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, link.getAttribute('data-mx-row'),
+        link.getAttribute('data-mx-col'), cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+    }, true)
+
+    // the layer toggles (the last one shown stays) and the « / » of the date window
+    doc.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-mx-layer], [data-mx-window]') : null
+      if (!btn) return
+      const grid = matrixGridInBox(btn)
+      if (btn.hasAttribute('data-mx-window')) {
+        const bar = btn.closest('[data-mx-window-start]')
+        const windowStart = bar ? bar.getAttribute('data-mx-window-start') : ''
+        if (matrixSink) matrixSink(btn.getAttribute('data-mx-window-action'), matrixWindowParameters({ windowStart }, btn.getAttribute('data-mx-window')), surfaceAtomOf(grid || btn))
+        return
+      }
+      const rt = matrixRuntimeOf(grid)
+      if (!rt) return
+      const next = matrixToggleLayer(rt.spec.layers, rt.spec.visibleLayers, btn.getAttribute('data-mx-layer'))
+      if (next === rt.spec.visibleLayers) return
+      matrixWriteLayerChoice(matrixBrowserStorage(), rt.spec.stateId, next)
+      matrixShowLayers(grid, rt, next)
     }, true)
 
     // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
