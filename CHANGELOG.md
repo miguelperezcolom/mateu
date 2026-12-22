@@ -8,6 +8,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Listings let the user switch between table, list, cards and master/detail, and remember the
+  choice.** A listing or crud declares the layouts the user may choose from with `gridLayouts()`
+  (fluent `Listing.gridLayouts`, YAML `gridLayouts: [table, list, cards]`; .NET `GridLayouts()`,
+  Python `grid_layouts()`, TypeScript `gridLayouts()`); `gridLayout()` — or the first one listed —
+  is the default. The renderers draw a compact, accessible view switcher in the listing's toolbar;
+  switching re-draws the rows already fetched, with no request, and the choice is remembered per
+  listing (route + listing id) and kept in a saved view (`_gridLayout`). Vaadin, Aura, Redwood (where
+  `list` now draws list items), Primer, SLDS and UI5; the phone app offers the `list` and `cards` it
+  draws. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

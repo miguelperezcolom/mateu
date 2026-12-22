@@ -1,5 +1,5 @@
 import { textPx, withSlack } from './textWidth.mjs'
-import { applyColumnPrefs } from '../prefs.mjs'
+import { applyColumnPrefs, chosenGridLayout, gridLayoutScope, listingScope, offeredGridLayouts, readGridLayout } from '../prefs.mjs'
 import { walkWithinSurface, findPageLevel } from './tree.mjs'
 import { dragMimeOf } from './atoms.mjs'
 import { actionMenuChoiceOf, actionMenuItemsOf, actionState, bulkBarOf, flatActionLeavesOf, isSelectionAction, menuEntries, selectionOf, selectionRuleOf } from '../actionTree.mjs'
@@ -331,6 +331,7 @@ export function listingOf(ctx, opts = {}) {
     // the card grid shows unless the pre-search blocks stand in for the results (like the table)
     showCards: listing.cardLayout && !preSearch,
     phoneItems: listing.phoneItems && !preSearch,
+    listLayout: listing.listLayout && !preSearch,
     ...(preSearch ? {
       tableClass: listing.tableClass + ' oj-helper-hidden',
       paging: { ...listing.paging, visible: false, shown: false },
@@ -500,6 +501,10 @@ export function listingBaseOf(ctx, opts = {}) {
   // column groups flattened to their leaf columns (leafColumnsOf): from here on a listing only
   // ever sees plain columns
   const md = { ...crudNode.metadata, columns: leafColumnsOf(crudNode.metadata.columns) }
+  // USER-SWITCHABLE RESULT VIEWS (CrudlDto.gridLayouts): the layout the user chose (remembered per
+  // route + listing, prefs.mjs) is the one drawn — the same rows re-projected, no round trip
+  const gridLayoutSwitcher = gridLayoutSwitcherOf(md, crudNode.id, opts)
+  if (gridLayoutSwitcher) md.gridLayout = gridLayoutSwitcher.value
   const loaded = listingDataOf(ctx, crudNode)
   // the CollectionDetail archetype's collection: navigation through a dataset, not a work table — no
   // column header when no column names itself, no views/columns tools, its counter above the rows
@@ -674,7 +679,7 @@ export function listingBaseOf(ctx, opts = {}) {
   const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []
   const selecting = !!(md.rowsSelectionEnabled || bulkActions.length)
   const state0 = (ctx && ctx.state) || {}
-  const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) })
+  const phoneItems = listItemsOnPhone(md, { tree: !!tree, collection, totals: aggregateFootersOf(md, loaded) }) || (md.gridLayout === 'list' && !tree && !collection)
   return {
     // PAGINATION: the page the server sent (Page: pageNumber/pageSize/totalElements) →
     // table footer with the range and the controls; precomputed (VB CSP)
@@ -713,6 +718,10 @@ export function listingBaseOf(ctx, opts = {}) {
     // gridLayout = cards: a responsive grid of CARDS instead of the table (the web renderer's
     // card grid) — the cards are precomputed per row (VB CSP); see listingCardsOf
     cardLayout: isCardLayout(md),
+    // the view switcher (oj-buttonset-one in the listing tools) — null when there is no choice
+    gridLayoutSwitcher,
+    // gridLayout = list: the rows as LIST ITEMS (the phone's list items, at every width)
+    listLayout: md.gridLayout === 'list' && !tree && !collection,
     // the table's rows as list items at phone width (the page shows one or the other by mateuNarrow)
     phoneItems,
     cards: isCardLayout(md) || phoneItems ? listingCardsOf(statusBadgeRows(page.content || [], md.columns || []), md.columns || []) : [],
@@ -1556,6 +1565,28 @@ export function rowLinesRows(rows, extra) {
     const lines = rowLinesOf(row, extra).map((pairs, i) => ({ key: 'l' + (i + 2), pairs }))
     return { ...row, [ROW_LINES_FIELD]: { lines, count: lines.length } }
   })
+}
+
+/**
+ * The VIEW SWITCHER of a listing that offers the user several layouts (CrudlDto.gridLayouts): the
+ * offered choices as oj-buttonset-one options (an icon + the layout's name, its accessible name),
+ * the one on (the remembered choice while it is offered, else the wire's default) and the scope the
+ * choice is kept under (route + listing id, the web's gridLayoutStore). null without a choice.
+ */
+export function gridLayoutSwitcherOf(md, listingId, opts = {}) {
+  const offered = offeredGridLayouts(md && md.gridLayouts)
+  if (!offered.length) return null
+  const scope = gridLayoutScope(opts.route != null ? opts.route : listingScope(), listingId)
+  const remembered = opts.gridLayout !== undefined ? opts.gridLayout : readGridLayout(scope)
+  const value = chosenGridLayout(offered, md.gridLayout, remembered)
+  const ICONS = { table: 'oj-ux-ico-table', list: 'oj-ux-ico-list', cards: 'oj-ux-ico-grid-view', masterDetail: 'oj-ux-ico-panel-right' }
+  return {
+    scope,
+    value,
+    defaultLayout: offered.includes(md.gridLayout) ? md.gridLayout : offered[0],
+    label: chromeText('gridLayoutSwitcher'),
+    options: offered.map((layout) => ({ value: layout, label: chromeText('gridLayout_' + layout), icon: ICONS[layout] })),
+  }
 }
 
 /**

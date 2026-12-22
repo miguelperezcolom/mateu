@@ -1593,6 +1593,17 @@
         }
       ]
     },
+    "gridLayoutChanged": {
+      "chains": [
+        {
+          "chain": "listingGridLayout",
+          "parameters": {
+            "value": "{{ $event.detail.value }}",
+            "updatedFrom": "{{ $event.detail.updatedFrom }}"
+          }
+        }
+      ]
+    },
     "listingTreeToggled": {
       "chains": [
         {

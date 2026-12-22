@@ -89,6 +89,12 @@ define([
       // travels in the URL like a shared link's, and so does the page size the view picked
       const layout = bridge.layoutOf(values);
       bridge.writeColumnPrefs(scope, { order: layout.columnOrder, hidden: layout.hiddenColumns });
+      // and its result view (none saved = the listing's default), on a listing that offers a choice
+      const switcher = listing.gridLayoutSwitcher;
+      if (switcher) {
+        const offered = switcher.options.some((o) => o.value === layout.gridLayout);
+        bridge.writeGridLayout(switcher.scope, offered ? layout.gridLayout : undefined, switcher.defaultLayout);
+      }
       const { searchText, ...filters } = bridge.conditionsOf(values);
       await navigateTo(context, bridge.listingUrlOf(scope, filters, searchText,
         { sort: layout.sort, size: layout.pageSize, defaultSize: listing.declaredPageSize }));
@@ -122,10 +128,13 @@ define([
   // the conditions AND the layout: the sort asked from the table header, this route's columns
   const currentValues = ({ $application }) => {
     const prefs = bridge.readColumnPrefs(bridge.listingScope()) || {};
+    const switcher = ($application.variables.mateuListing || {}).gridLayoutSwitcher;
     return bridge.currentViewValues($application.variables.mateuFilterValues, $application.variables.mateuLastSearchText,
       { sort: $application.variables.mateuListingSort || [], columnOrder: prefs.order, hiddenColumns: prefs.hidden,
-        pageSize: bridge.listingSearchSizeOf($application.variables.mateuListing) },
-      ($application.variables.mateuListing || {}).declaredPageSize || 10);
+        pageSize: bridge.listingSearchSizeOf($application.variables.mateuListing),
+        gridLayout: switcher ? switcher.value : undefined },
+      ($application.variables.mateuListing || {}).declaredPageSize || 10,
+      switcher ? switcher.defaultLayout : undefined);
   };
   // the views button's label is re-evaluated (it names the view on)
   const viewsChanged = ({ $page }) => { $page.variables.mateuViewsVersion = ($page.variables.mateuViewsVersion || 0) + 1; };

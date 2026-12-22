@@ -3,7 +3,7 @@ title: Listing layout
 description: The layouts a listing can render in — table by default, and how to ask for a different one.
 ---
 
-Every listing in Mateu renders in one of five layouts. **A listing you do not configure is a table** — at any screen width. Ask for a different layout with `gridLayout()` when a table is not the right shape for your data.
+Every listing in Mateu renders in one of five layouts. **A listing you do not configure is a table** — at any screen width. Ask for a different layout with `gridLayout()` when a table is not the right shape for your data, or let the user switch between several with `gridLayouts()`.
 
 ![Listing with search bar, filters and paginated table](/images/docs/build/listing.png)
 
@@ -18,6 +18,47 @@ Every listing in Mateu renders in one of five layouts. **A listing you do not co
 | **cards** | `gridLayout(GridLayout.cards)` | Product catalogues, media galleries |
 | **masterDetail** | `gridLayout(GridLayout.masterDetail)` | Complex entities that need side-by-side browsing |
 | **tree** | `gridLayout(GridLayout.tree)` | Hierarchical rows — see [Tree layout](#tree-layout-hierarchical-rows) |
+
+### Let the user switch layouts (`gridLayouts()`)
+
+Some listings read well in more than one shape — a product list a buyer scans as cards and a
+stock clerk compares as a table. Declare the layouts the **user** may choose from with
+`gridLayouts()`; the renderer draws a compact view switcher in the listing's toolbar:
+
+```java
+@Title("Products")
+public class Products implements Listing<Product> {
+
+  @Override
+  public ListingData<Product> search(SearchRequest request, HttpRequest httpRequest) { ... }
+
+  @Override
+  public List<GridLayout> gridLayouts() {
+    return List.of(GridLayout.table, GridLayout.list, GridLayout.cards);
+  }
+}
+```
+
+- **The default** is `gridLayout()` when you declare it, else the first layout listed. A declared
+  `gridLayout()` the list leaves out is offered first.
+- **Only `table`, `list`, `cards` and `masterDetail` are choices.** `tree` is a shape of the data,
+  not a way of looking at it, so a tree listing offers no switcher; fewer than two choices = no
+  switcher.
+- **Switching re-draws the rows already fetched** — no request to the server.
+- **The choice is remembered per listing** for that browser (route + listing id, the same entry in
+  every web renderer), and it **travels with a saved view**: saving a view keeps the result view
+  chosen, applying one gives it back (a view saved without one opens in the default).
+- The switcher is a labelled group ("View as") of icon buttons, each with its layout's name as its
+  accessible name and `aria-pressed` on the active one (Redwood: an `oj-buttonset-one`).
+- A `Crud` / `AutoCrud` orchestrator answers the same `gridLayouts()`; a fluent `Listing` takes
+  `.gridLayouts(List.of(...))`, and a YAML listing `gridLayouts: [table, list, cards]`.
+- **Ports:** .NET `GridLayouts()` (override on the listing, `GridLayouts` on the fluent/YAML
+  listing), Python `grid_layouts()`, TypeScript `gridLayouts()` / the `gridLayouts` listing option.
+- **Renderers:** Vaadin and Aura, Redwood, Primer, Fiori (UI5) and SLDS offer every choice. In
+  Redwood, `list` draws the rows as list items and `masterDetail` opens the clicked row's fields in
+  a side panel only when the row has no other destination (no `rowRoute`, not navigable). The
+  phone app (React Native) offers only the layouts it draws — `list` and `cards` — and shows no
+  switcher when fewer than two of the declared ones remain.
 
 ### Why the default is not inferred
 
@@ -37,7 +78,7 @@ totals, a tree — keep the table, and so does `gridLayout = table`.
 the identifier column (or the first one) as its title, `Status` columns as badges, the `@Line(2)`
 and later columns as secondary lines, the remaining columns (up to six) as label/value pairs, and
 the row actions as buttons (in the Redwood renderer two or more are one "⋮" menu). Clicking a card does what clicking a table row does. In the Redwood
-renderer `list` still renders as a table, `tree` as a table whose rows fold (see
+renderer `list` renders as list items (the phone's list items, at every width), `tree` as a table whose rows fold (see
 [Tree layout](#tree-layout-hierarchical-rows)) and `cards` as cards; `masterDetail`
 renders the table, and a click on a row (when it has no `rowRoute` and is not navigable) opens its
 fields in a panel beside it — a full-screen sheet on a phone.
