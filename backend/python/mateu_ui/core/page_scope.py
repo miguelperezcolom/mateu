@@ -332,11 +332,12 @@ def _own_page(cls: type) -> bool:
 
 
 def _locked(cls: type, f) -> bool:
-    from mateu_ui.uidl import Hidden, ReadOnly
+    from mateu_ui.uidl import Hidden, PlainText, ReadOnly
 
     hidden = f.marker(Hidden)
     return (
         f.has(ReadOnly)
+        or f.has(PlainText)
         or bool(getattr(cls, "__mateu_read_only__", False))
         or (hidden is not None and not getattr(hidden, "value", None))
     )
