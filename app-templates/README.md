@@ -19,8 +19,8 @@ Design note: [`design/app-templates.md`](../design/app-templates.md).
 
 | # | Template | What it is | Port | Status |
 |---|---|---|---|---|
-| 1 | `admin-panel` | Administration of a SaaS or back-office: users, roles, teams, layered settings, audit, notifications, API keys, feature flags, the admin area | 8660 | 3.5 (in progress) |
-| 2 | `operations-console` | Control plane: resource catalogue, runs with timeline, logs and traces, incidents and alerts with retry and batch actions, a human-task inbox, metrics | 8661 | 3.5 (in progress) |
+| 1 | `admin-panel` | Administration of a SaaS or back-office: users, roles, teams, layered settings, audit, notifications, API keys, feature flags, the admin area | 8660 | 3.5 |
+| 2 | `operations-console` | Control plane: resource catalogue, runs with timeline, logs and traces, incidents and alerts with retry and batch actions, a human-task inbox, metrics | 8661 | 3.5 |
 | — | developer portal, ERP back-office | later | | |
 
 ## Layout

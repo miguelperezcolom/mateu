@@ -22,6 +22,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `ContractVerifier` checks a backend against the contract; the template's test runs it against the
   sample backend and checks the Java records against the contract field for field. A YAML twin of the
   list-and-act screens is mounted at `/yaml`. Docs: *App templates* under Page templates.
+- **App templates, experimental: the operations console.** `app-templates/operations-console` (port
+  8661) is a control plane for anything that runs — nothing in it says *process* or *agent*. A
+  resource catalogue with pause/resume and schedules; runs searched by status, resource and business
+  key, retried or cancelled one by one, by selection or *all failed* as one bulk operation; a run's
+  own page (`runtime/run/:id`) with its steps as a timeline, its logs, its trace (spans indented
+  under their parent on the run's time axis) and its variables; incidents and alerts to acknowledge,
+  retry and resolve; a human-task inbox (claim, approve or reject, release — the waiting run goes on);
+  metrics over a time window. Its contract adds child resources (`runs/{id}/steps|logs|spans|variables`),
+  collection actions and call-scoped list parameters (`tasks?scope=mine`); the verifier fills a
+  required reference with an existing record when it creates one. YAML twin of the lists and the run
+  page at `/yaml`.
 
 ### Fixed
 

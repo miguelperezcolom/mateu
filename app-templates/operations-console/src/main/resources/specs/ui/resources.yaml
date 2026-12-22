@@ -1,0 +1,33 @@
+# Resources — the catalogue of what can run: pause and resume the checked ones.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Resources
+rowsSelectionEnabled: true
+searchable: true
+toolbar:
+  - {type: Button, label: Pause, actionId: pause-selected}
+  - {type: Button, label: Resume, actionId: resume-selected}
+rowsSource: {ref: resources}
+columns:
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: name, label: Name}
+  - {type: GridColumn, id: kind, label: Kind}
+  - {type: GridColumn, id: version, label: Version}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {ACTIVE: success, PAUSED: warning, DEPRECATED: neutral}, valueLabels: {ACTIVE: Active, PAUSED: Paused, DEPRECATED: Deprecated}}
+  - {type: GridColumn, id: runs24h, label: Runs (24 h)}
+  - {type: GridColumn, id: failureRate, label: Failure rate}
+actions:
+  - id: pause-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: resource-pause}
+      successMessage: Paused
+      successRoute: resources
+  - id: resume-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: resource-resume}
+      successMessage: Resumed
+      successRoute: resources

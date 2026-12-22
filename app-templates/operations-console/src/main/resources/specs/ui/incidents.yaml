@@ -1,0 +1,52 @@
+# Incidents — runs that cannot go on by themselves: acknowledge, retry (and resolve), or resolve.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Incidents
+rowsSelectionEnabled: true
+searchable: true
+rowRoute: runs/${row.run}
+toolbar:
+  - {type: Button, label: Acknowledge, actionId: acknowledge-selected}
+  - {type: Button, label: Retry, actionId: retry-selected}
+  - {type: Button, label: Resolve, actionId: resolve-selected}
+filters:
+  - type: FormField
+    id: status
+    label: Status
+    options:
+      - {value: OPEN, label: Open}
+      - {value: ACKNOWLEDGED, label: Acknowledged}
+      - {value: RESOLVED, label: Resolved}
+rowsSource: {ref: incidents}
+columns:
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: title, label: Title}
+  - {type: GridColumn, id: severity, label: Severity, dataType: status, tones: {CRITICAL: danger, HIGH: danger, MEDIUM: warning, LOW: info}, valueLabels: {CRITICAL: Critical, HIGH: High, MEDIUM: Medium, LOW: Low}}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {OPEN: danger, ACKNOWLEDGED: warning, RESOLVED: success}, valueLabels: {OPEN: Open, ACKNOWLEDGED: Acknowledged, RESOLVED: Resolved}}
+  - {type: GridColumn, id: run, label: Run}
+  - {type: GridColumn, id: openedAt, label: Opened, dataType: dateTime}
+actions:
+  - id: acknowledge-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: incident-acknowledge}
+      successMessage: Acknowledged
+      successRoute: incidents
+  - id: retry-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: incident-retry}
+      successMessage: Retried
+      successRoute: incidents
+  - id: resolve-selected
+    rowsSelectedRequired: true
+    confirmationRequired: true
+    confirmationTexts:
+      message: Resolve the checked incidents without retrying their runs?
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: incident-resolve}
+      successMessage: Resolved
+      successRoute: incidents

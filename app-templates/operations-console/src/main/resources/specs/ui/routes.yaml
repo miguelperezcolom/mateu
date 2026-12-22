@@ -1,0 +1,20 @@
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/routes-schema.json
+type: Routes
+routes:
+  - route: ""
+    layout: app.yaml
+  - route: runs
+    layout: runs.yaml
+  - route: runs/:id
+    layout: run.yaml
+    data: run
+  - route: incidents
+    layout: incidents.yaml
+  - route: alerts
+    layout: alerts.yaml
+  - route: tasks
+    layout: tasks.yaml
+  - route: resources
+    layout: resources.yaml
+  - route: schedules
+    layout: schedules.yaml

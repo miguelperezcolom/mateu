@@ -1,0 +1,58 @@
+# Tasks — the human-task inbox as a list (the Java reference shows it as a worklist with the task
+# beside it): the scope filter picks mine, the queue or done; claim, approve, reject, release.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Tasks
+rowsSelectionEnabled: true
+searchable: true
+toolbar:
+  - {type: Button, label: Claim, actionId: claim-selected}
+  - {type: Button, label: Approve, actionId: approve-selected}
+  - {type: Button, label: Reject, color: error, actionId: reject-selected}
+  - {type: Button, label: Release, actionId: release-selected}
+filters:
+  - type: FormField
+    id: scope
+    label: Show
+    options:
+      - {value: mine, label: Assigned to me}
+      - {value: queue, label: The queue}
+      - {value: done, label: Done}
+      - {value: all, label: All}
+rowsSource: {ref: tasks}
+columns:
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: title, label: Task}
+  - {type: GridColumn, id: kind, label: Kind}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {OPEN: info, CLAIMED: warning, COMPLETED: success}, valueLabels: {OPEN: Open, CLAIMED: Claimed, COMPLETED: Completed}}
+  - {type: GridColumn, id: priority, label: Priority}
+  - {type: GridColumn, id: dueAt, label: Due, dataType: dateTime}
+actions:
+  - id: claim-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: task-claim}
+      successMessage: Claimed
+      successRoute: tasks
+  - id: approve-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: task-approve}
+      successMessage: Approved
+      successRoute: tasks
+  - id: reject-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: task-reject}
+      successMessage: Rejected
+      successRoute: tasks
+  - id: release-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: task-release}
+      successMessage: Back in the queue
+      successRoute: tasks

@@ -1,0 +1,40 @@
+# Schedules — when each resource runs by itself: run the checked ones now, switch them on and off.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Schedules
+rowsSelectionEnabled: true
+toolbar:
+  - {type: Button, label: Run now, actionId: run-now-selected}
+  - {type: Button, label: Enable, actionId: enable-selected}
+  - {type: Button, label: Disable, actionId: disable-selected}
+rowsSource: {ref: schedules}
+columns:
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: resource, label: Resource}
+  - {type: GridColumn, id: cron, label: Cron}
+  - {type: GridColumn, id: timeZone, label: Time zone}
+  - {type: GridColumn, id: enabled, label: Enabled, dataType: bool}
+  - {type: GridColumn, id: nextRunAt, label: Next run, dataType: dateTime}
+  - {type: GridColumn, id: lastStatus, label: Last run, dataType: status, tones: {SUCCEEDED: success, FAILED: danger, CANCELLED: neutral}}
+actions:
+  - id: run-now-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: schedule-run-now}
+      successMessage: Queued
+      successRoute: schedules
+  - id: enable-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: schedule-enable}
+      successMessage: Enabled
+      successRoute: schedules
+  - id: disable-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: schedule-disable}
+      successMessage: Disabled
+      successRoute: schedules

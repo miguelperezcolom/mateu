@@ -109,9 +109,16 @@ public class HttpResource<T> implements ResourcePort<T> {
 
   @Override
   public ActionResult actOnCollection(String action, Map<String, Object> input) {
-    return actionResult(
+    // a collection action's item is whatever it made (a bulk operation, an export), not one of
+    // this resource's records: it is passed on as the backend's JSON tree
+    var answer =
         http.send(
-            "POST", "/" + name + "/actions/" + action, Map.of("input", input == null ? Map.of() : input)));
+            "POST", "/" + name + "/actions/" + action, Map.of("input", input == null ? Map.of() : input));
+    if (answer == null) {
+      return ActionResult.message(null);
+    }
+    var item = answer.get("item");
+    return new ActionResult(answer.path("message").asText(null), item == null || item.isNull() ? null : item);
   }
 
   @Override
