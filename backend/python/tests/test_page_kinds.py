@@ -22,6 +22,7 @@ from mateu_ui.uidl import (
     CollectionDetail, ComponentTreeSupplier, Crud, EditableView, GeneralOverview, MasterDetailView, ReadOnly,
     Step, Subresource, Wizard, button, ui, view_toolbar_button,
 )
+from mateu_ui.uidl.suppliers import PostHydrationHandler
 from mateu_ui.uidl.components import Dialog, Drawer, EmbeddedView, VerticalLayout
 
 SPEC = json.loads(
@@ -200,6 +201,60 @@ class Opening:
         return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.parent_id)))
 
 
+class RenamedPath(PostHydrationHandler):
+    ref: str | None = None
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        self.rows = _about(BuiltRows, self.ref)
+
+
+class SectionPath(PostHydrationHandler):
+    parent_id: str | None = None
+    section: Plain = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        self.section = _about(Plain, self.parent_id)
+
+
+class Renamed(PostHydrationHandler):
+    ref: Said = None
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        self.ref = self.ref or "A"
+        self.rows = _about(BuiltRows, self.ref)
+
+
+class RenamedTree(ComponentTreeSupplier, PostHydrationHandler):
+    ref: Said = None
+
+    def on_hydrated(self):
+        self.ref = self.ref or "A"
+
+    def component(self):
+        return VerticalLayout(content=(EmbeddedView(_about(BuiltRows, self.ref)),))
+
+
+class RenamedAction(PostHydrationHandler):
+    ref: Said = None
+
+    def on_hydrated(self):
+        self.ref = self.ref or "A"
+
+    @button
+    def open(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.ref)))
+
+
+class Converted:
+    num: int | None = None
+
+    @button
+    def open(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, str(self.num))))
+
+
 #: kind → (its page, the action to ask for, the list drawn), and the framework's base class it is
 KINDS: dict[str, tuple[type, str, type]] = {
     "plain": (Plain, "", Rows),
@@ -216,6 +271,12 @@ KINDS: dict[str, tuple[type, str, type]] = {
     "record": (Records, "", Rows),
     "record-action": (Records, "action-on-view-touch", Rows),
     "own-list": (OwnRows, "search", OwnRows),
+    "renamed-path": (RenamedPath, "", BuiltRows),
+    "section-path": (SectionPath, "", Rows),
+    "renamed": (Renamed, "", BuiltRows),
+    "renamed-tree": (RenamedTree, "", BuiltRows),
+    "renamed-action": (RenamedAction, "open", Rows),
+    "converted": (Converted, "open", Rows),
     "drawer": (Opening, "drawer", Rows),
     "dialog": (Opening, "dialog", Rows),
 }
@@ -232,10 +293,14 @@ BASES = {
 }
 
 
+#: the kinds whose address names another field than `parentId`
+PARAMETER = {"renamed-path": "ref", "renamed": "other", "renamed-tree": "other", "renamed-action": "other", "converted": "num"}
+
+
 class Routes(RouteEntrySupplier):
     def routes(self):
         return [
-            RouteEntry(route=f"kinds/{kind}/:parentId", view_model=type_name(cls))
+            RouteEntry(route=f"kinds/{kind}/:{PARAMETER.get(kind, 'parentId')}", view_model=type_name(cls))
             for kind, (cls, _action, _list) in KINDS.items()
             if getattr(cls, "__mateu_ui__", None) is None
         ]
@@ -269,12 +334,13 @@ def _asked(handler, answer, rows):
     return STORE[-1]
 
 
-@pytest.mark.parametrize("state", [{}, {"parentId": "B", "section": {"parentId": "B"}, "id": "1", "__step": 1}], ids=["honest", "forged"])
+@pytest.mark.parametrize("state", [{}, {"parentId": "B", "section": {"parentId": "B"}, "id": "1", "__step": 1, "ref": "B", "num": "07"}], ids=["honest", "forged"])
 @pytest.mark.parametrize("kind", SPEC)
 def test_the_list_of_every_kind_of_page_answers_for_the_address(handler, kind, state):
     cls, action, rows = KINDS[kind]
     home = getattr(cls, "__mateu_ui__", None)
-    route = "/kinds/records/1" if cls is Records else home or f"/kinds/{kind}/A"
+    says = "1" if kind == "converted" else "A"  # what the address names: a number there
+    route = "/kinds/records/1" if cls is Records else home or f"/kinds/{kind}/{says}"
     rq = dict(
         route=route, consumed_route=route if cls is not Records else "/kinds/records", server_side_type=type_name(cls),
         action_id=action, component_state=state,
@@ -289,10 +355,10 @@ def test_the_list_of_every_kind_of_page_answers_for_the_address(handler, kind, s
             _asked(handler, answer, rows)
         assert STORE == []
         return
-    assert _asked(handler, answer, rows) == "A"
+    assert _asked(handler, answer, rows) == says
     if not action and cls is not Records:
         # and when nobody has said yet what the type is: a fresh link
-        assert _asked(handler, _send(handler, **{**rq, "server_side_type": None, "consumed_route": "_empty"}), rows) == "A"
+        assert _asked(handler, _send(handler, **{**rq, "server_side_type": None, "consumed_route": "_empty"}), rows) == says
 
 
 def _names(tree: ast.AST) -> list[str]:
@@ -345,7 +411,7 @@ def test_only_the_binder_binds():
 
 def test_a_page_filled_any_other_way_gives_its_list_no_seal(handler, monkeypatch):
     """A kind of page that takes the request's state by itself fails CLOSED."""
-    def by_itself(raw, instance, state, **_):
+    def by_itself(raw, hooks, instance, state, **_):
         raw(instance, state or {})
 
     monkeypatch.setattr(page_scope, "bind", by_itself)

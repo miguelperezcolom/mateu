@@ -20,8 +20,11 @@ No kind of page can forget it, for it is not theirs to remember:
   plain view, a wizard, a master-detail, an editable view, a crud's record, a list's own fields
   (:func:`bind_list`);
 - a list is sealed only for a page object that came through here (:func:`vouched`): bound by
-  :func:`bind`, loaded by the application's store (:func:`from_server`), or built by a page whose address
-  agrees with it (:func:`built`). A page built any other way draws its lists without a seal, and they answer 403.
+  :func:`bind`, loaded by the application's store (:func:`from_server`), or built by the page
+  (:func:`built`). A page made any other way draws its lists without a seal, and they answer 403;
+- and only while the page AGREES (:class:`Bound`): the page's own code may make a list about any of its
+  fields, whatever its name, so nothing the user cannot edit and nothing the address names may hold a
+  value of the request that neither the address, nor the page's seal, nor the page itself says.
 """
 
 from __future__ import annotations
@@ -56,8 +59,16 @@ class Request:
         self.query = query
         #: page objects bound here, or made by the server
         self.known: list[Any] = []
-        #: the pages bound from this request's state (not records), and the values their seal gave them
-        self.pages: list[tuple[Any, dict[str, Any]]] = []
+        #: the pages bound from this request's state (not records)
+        self.pages: list[Bound] = []
+
+    @classmethod
+    def alone(cls, other: Request) -> Request:
+        """The same address, with nothing said by the request."""
+        made = object.__new__(cls)
+        made.mapper, made.route, made.address, made.query = other.mapper, other.route, other.address, other.query
+        made.sent, made.loading, made.known, made.pages = {}, True, [], []
+        return made
 
 
 _request: ContextVar[Request | None] = ContextVar("mateu_page_binding", default=None)
@@ -83,41 +94,29 @@ def from_server(made: Any) -> Any:
 
 
 def built(view: Any) -> Any:
-    """``view``, which a page built in its own code (an ``EmbeddedView``, what an action returned): no declaration says which field
-    of the page it is about, so it is vouched for only when every field of the page its address names
-    says what the address does (or what the server itself changed it to)."""
+    """``view``, which a page built in its own code (an ``EmbeddedView``, what an action returned): vouched
+    for as its page is."""
     from mateu_ui.uidl.components import Component
 
-    current = _request.get()
-    if current is None or view is None or isinstance(view, Component):
-        return view  # a component is no page: what it embeds is checked where it is drawn
-    if any(view is page for page, _sealed in current.pages):
-        return view
-    for page, sealed in current.pages:
-        for f in view_fields(type(page)):
-            wire = camel_case(f.name)
-            if wire not in current.address:
-                continue
-            value = getattr(page, f.name, None)
-            if (
-                value in _NOTHING
-                or str(value) == str(current.address[wire])
-                or (wire in sealed and str(value) == str(sealed[wire]))
-                or str(value) != str(current.sent.get(wire))
-            ):
-                continue
-            _log.warning(
-                "Not sealing what %s embeds: its %s is not the one its address names", type_name(type(page)), wire
-            )
-            return view
-    return from_server(view)
+    # a component is no page: what it embeds is checked where it is drawn
+    return view if isinstance(view, Component) else from_server(view)
 
 
 def vouched(host: Any) -> bool:
-    """Whether what ``host`` says may be sealed: it, or the page object that holds it, came through here.
-    Outside a request there is nobody to distrust."""
+    """Whether what ``host`` says may be sealed: it, or the page object that holds it, came through here, and
+    the pages of this request agree. Outside a request there is nobody to distrust."""
     current = _request.get()
-    return current is None or any(_holds(root, host, set()) for root in current.known)
+    if current is None:
+        return True
+    if not any(_holds(root, host, set()) for root in current.known):
+        _log.warning("Not sealing what %s embeds: it was not bound by page_scope", type_name(type(host)))
+        return False
+    for page in current.pages:
+        doubt = page.disagrees(current)
+        if doubt is not None:
+            _log.warning("Not sealing what %s embeds: only the request says its '%s'", type_name(type(host)), doubt[:60])
+            return False
+    return True
 
 
 def _holds(root: Any, wanted: Any, seen: set[int]) -> bool:
@@ -137,21 +136,97 @@ def _holds(root: Any, wanted: Any, seen: set[int]) -> bool:
     )
 
 
-def bind(raw, instance: Any, state: dict[str, Any] | None, *, record: bool = False, fixed: dict[str, Any] | None = None) -> None:
-    """Binds the request's ``state`` to ``instance`` with ``raw(instance, state)``: the ONE way in.
-    ``record``: a crud's record, a row, a form's object — not the page at the address, whose parameters
-    are not its own; what the user cannot edit keeps what the object holds. ``fixed``: what the seal of
-    the page it is embedded in says (``scope_seals``)."""
+def bind(
+    values, hooks, instance: Any, state: dict[str, Any] | None, *, record: bool = False, fixed: dict[str, Any] | None = None
+) -> None:
+    """Binds the request's ``state`` to ``instance``: the ONE way in. ``values(instance, state)`` writes it,
+    ``hooks(instance)`` runs the page's own code on it. ``record``: a crud's record, a row, a form's object
+    — not the page at the address, whose parameters are not its own; what the user cannot edit keeps what the
+    object holds. ``fixed``: what the seal of the page it is embedded in says (``scope_seals``)."""
     current = _request.get()
     if current is None:
-        raw(instance, state or {})
+        values(instance, state or {})
+        hooks(instance)
         return
     page = Page(current, type(instance), state, record=record, fixed=fixed)
-    raw(instance, page.state)
+    values(instance, page.state)
+    if not record:
+        # as bound: what the page's code does with it from here on is its own
+        current.pages.append(Bound(instance, page, values, hooks))
+    current.known.append(instance)
+    hooks(instance)
     if not record:
         page.check(instance)
-        current.pages.append((instance, page.sealed))
-    current.known.append(instance)
+
+
+class Bound:
+    """A page bound from the request, and what of it only the request says."""
+
+    def __init__(self, page: Any, rule: Page, values, hooks):
+        self.page = page
+        self.sealed = rule.sealed
+        self.held = {key: _at(page, key) for key in rule.keys}
+        self._loose = {key: named for key, named in rule.loose.items() if self.held.get(key) not in _NOTHING}
+        self._values, self._hooks = values, hooks
+        self._doubt: str | None | bool = False
+
+    def disagrees(self, current: Request) -> str | None:
+        """The first of its fields only the request says, or None."""
+        if self._doubt is False:
+            self._doubt = self._find(current)
+        return self._doubt  # type: ignore[return-value]
+
+    def _find(self, current: Request) -> str | None:
+        fresh: Any = None
+        for key, named in self._loose.items():
+            value = self.held[key]
+            if named is not None and _same(value, named):
+                continue
+            if key in self.sealed and _same(value, self.sealed[key]):
+                continue
+            if named is not None:
+                return key  # the address says another
+            if fresh is None:
+                fresh = self._fresh(current)
+            if not _same(value, _at(fresh, key)):
+                return key
+        return None
+
+    def _fresh(self, current: Request) -> Any:
+        """The page as it is at this address when the request says nothing."""
+        alone = Request.alone(current)
+        token = _request.set(alone)
+        try:
+            page = type(self.page)()
+            if hasattr(self.page, "http_request"):
+                page.http_request = self.page.http_request
+            bind(self._values, self._hooks, page, {})
+            return page
+        except Exception:  # noqa: BLE001 - a page that cannot say vouches for nothing
+            return None
+        finally:
+            _request.reset(token)
+
+
+def _same(value: Any, other: Any) -> bool:
+    if other in _NOTHING:
+        return False
+    if str(value) == str(other):
+        return True
+    try:
+        return not isinstance(value, bool) and isinstance(value, (int, float)) and float(value) == float(other)
+    except (TypeError, ValueError):
+        return False
+
+
+def _at(page: Any, key: str) -> Any:
+    """The value of the field a dash path names (``section-parentId``)."""
+    value = page
+    for step in key.split("-"):
+        if value is None:
+            return None
+        value = next((getattr(value, f.name, None) for f in view_fields(type(value)) if camel_case(f.name) == step), None)
+    return value
 
 
 def bind_list(instance: Any, state: dict[str, Any] | None, fixed: dict[str, Any] | None) -> None:
@@ -207,6 +282,49 @@ def feeding(cls: type) -> dict[str, bool]:
     return out
 
 
+def _said(cls: type, prefix: str = "", within: tuple[type, ...] = ()):
+    """Every simple field of ``cls`` and of the sections it nests: its key, and whether the user cannot edit
+    it."""
+    try:
+        fields = view_fields(cls)
+    except Exception:  # noqa: BLE001 - a type that is no view
+        return
+    for f in fields:
+        key = prefix + camel_case(f.name)
+        if nested_forms.is_nested_form_field(f):
+            if f.type is not cls and f.type not in within:
+                yield from _said(f.type, key + "-", (*within, cls))
+        elif not subresources.is_orchestrator(f.type) and not subresources.is_subresource(f):
+            yield key, _locked(cls, f)
+
+
+def embeds(cls: type) -> bool:
+    """Whether a page draws a list: one it (or a section of it) declares or holds, or any its code builds."""
+    known = _embeds.get(cls)
+    if known is None:
+        known = _embeds[cls] = _builds_its_tree(cls) or _own_page(cls) or _declares_list(cls, ())
+    return known
+
+
+_embeds: dict[type, bool] = {}
+
+
+def _declares_list(cls: type, within: tuple[type, ...]) -> bool:
+    try:
+        fields = view_fields(cls)
+    except Exception:  # noqa: BLE001 - a type that is no view
+        return False
+    return any(
+        subresources.is_subresource(f)
+        or subresources.is_orchestrator(f.type)
+        or (
+            nested_forms.is_nested_form_field(f) and f.type is not cls and f.type not in within
+            and _declares_list(f.type, (*within, cls))
+        )
+        for f in fields
+    )
+
+
 def _own_page(cls: type) -> bool:
     from mateu_ui.uidl import EditableView, MasterDetailView
 
@@ -246,20 +364,26 @@ class Page:
         self._claims: list[tuple[str, Any]] = []
         self.state = dict(state or {})
         self.sealed: dict[str, Any] = {}
+        #: the fields the request still says though the user cannot edit them, or the address names them →
+        #: what the address says, None when it says nothing
+        self.loose: dict[str, Any] = {}
+        #: every simple field, to know later what the page's code changed
+        self.keys: list[str] = []
         address = {} if record else current.address
         levels = list(_levels(cls, self.state))
-        if not levels and not _builds_its_tree(cls):
+        if record and not levels:
             return
         here = False
         if not record:
             self.sealed, here = _open(current.mapper, cls, self.state, current.route)
-        if _builds_its_tree(cls) and not record:
-            # its code may build the list from any of its fields. On a load the address says them; an
-            # action keeps what the user typed, and `built` checks it before sealing anything
-            for f in view_fields(cls):
-                wire = camel_case(f.name)
-                if wire in address and current.loading and not (here and wire in self.sealed):
-                    self._put("", wire, address[wire])
+            said = dict(_said(cls))
+            self.keys = list(said)
+            if embeds(cls) and current.loading:
+                # its code may make the list about any of its fields: on a load the address says the ones
+                # it names. An action keeps what the user typed, and `Bound` checks it before any seal
+                for wire in said:
+                    if wire in address and not (here and wire in self.sealed):
+                        self._put("", wire, address[wire])
         for level, prefix, own in levels:
             for wire, locked in feeding(level).items():
                 key = prefix + wire
@@ -275,6 +399,25 @@ class Page:
                     if own.get(wire) not in _NOTHING:
                         self._claims.append((key, own[wire]))
                     self._put(prefix, wire, None)
+        if not record:
+            for key, locked in said.items():
+                if key in (fixed or {}) or (key in self.sealed and _same(self._now(key), self.sealed[key])):
+                    continue
+                if self._now(key) in _NOTHING or not (locked or key in address):
+                    continue
+                if key in address or not _same(self._now(key), current.query.get(key)):
+                    self.loose[key] = address.get(key)
+
+    def _now(self, key: str) -> Any:
+        """What the state says of ``key``, nested or flattened."""
+        path = key.split("-")
+        level: Any = self.state
+        for i, step in enumerate(path):
+            flat = level.get("-".join(path[i:])) if isinstance(level, dict) else None
+            if flat not in _NOTHING and i < len(path) - 1:
+                return flat
+            level = level.get(step) if isinstance(level, dict) else None
+        return level
 
     def _put(self, prefix: str, wire: str, value: Any) -> None:
         path = [p for p in prefix.split("-") if p]
@@ -330,33 +473,36 @@ def _identity(mapper):
 def seal_of(mapper, cls: type, initial: dict[str, Any], address: dict[str, Any], route: str | None) -> str | None:
     """The seal of a page's own values, from the state it is answered with: those its address does not
     say. None when there is nothing to say."""
-    scope: dict[str, Any] = {}
-    for level, prefix, own in _levels(cls, initial):
-        for wire, locked in feeding(level).items():
-            value = own.get(wire)
-            if value in _NOTHING or isinstance(value, (dict, list)):
-                continue
-            if not prefix and wire in address:
-                if str(address[wire]) == str(value):
-                    continue
-            elif not locked:
-                continue
-            scope[prefix + wire] = value
+    if not embeds(cls):
+        return None
     current = _request.get()
-    if current is not None and _builds_its_tree(cls):
-        # what the server changed of what the address names (the id a new record was given)
-        kept = next((sealed for page, sealed in current.pages if type(page) is cls), {})
-        for wire, named in address.items():
-            value = initial.get(wire)
-            if value in _NOTHING or isinstance(value, (dict, list)) or str(value) == str(named):
+    bound = next((b for b in (current.pages if current is not None else ()) if type(b.page) is cls), None)
+    doubtful = bound is not None and current is not None and bound.disagrees(current) is not None
+    scope: dict[str, Any] = {}
+    for key, locked in _said(cls):
+        value = _from(initial, key)
+        if value in _NOTHING or isinstance(value, (dict, list)):
+            continue
+        if key in address:
+            if _same(value, address[key]):
                 continue
-            if str(value) != str(current.sent.get(wire)) or str(kept.get(wire)) == str(value):
-                scope[wire] = value
+        elif not locked:
+            continue
+        # what the server says: it was sealed, or its code set it (never what the request alone says)
+        if bound is None or not doubtful or not _same(value, bound.held.get(key)):
+            scope[key] = value
     if not scope:
         return None
     return scope_seals._uploads(mapper).issue_seal(
         type_name(cls), scope_seals.PAGE_ORIGIN + _path(route), scope, _identity(mapper)
     )
+
+
+def _from(state: dict[str, Any], key: str) -> Any:
+    value: Any = state
+    for step in key.split("-"):
+        value = value.get(step) if isinstance(value, dict) else None
+    return value if value is not None else state.get(key)
 
 
 def stored(cls: type, record, original) -> None:

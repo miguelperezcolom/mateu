@@ -277,11 +277,15 @@ class ResponseHelpersMixin(MixinBase):
         its lists are about is decided. ``record``, ``fixed``: see there."""
         from .. import page_scope
 
-        page_scope.bind(self._bind_and_hydrate, instance, state, record=record, fixed=fixed)
+        page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
 
     def _bind_and_hydrate(self, instance, state: dict[str, Any]) -> None:
-        """The values and the hooks of ONE object: only for ``bind_state`` and what it nests."""
+        """The values and the hooks of an object NESTED in the one ``bind_state`` binds."""
         self._bind_state(instance, state)
+        self._hydrated(instance)
+
+    @staticmethod
+    def _hydrated(instance) -> None:
         # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),
         # then on_hydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
         from mateu_ui.uidl.suppliers import Hydratable, PostHydrationHandler

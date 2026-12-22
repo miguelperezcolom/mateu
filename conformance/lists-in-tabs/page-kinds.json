@@ -15,6 +15,12 @@
     "record": { "about": "a crud's record page: the parent is the stored record's", "answers": "A" },
     "record-action": { "about": "a button of the record page, that draws it again", "answers": "A" },
     "own-list": { "about": "the list itself bound at the address", "answers": "A" },
+    "renamed-path": { "about": "the page's own code makes the list it holds about a field the address names, of another name than the list's (`ref`): bound at renamed-path/:ref, the state names ref B", "answers": "A" },
+    "section-path": { "about": "the page's own code copies the field the address names into the section that has the list", "answers": "A" },
+    "renamed": { "about": "the page's own code makes the list it holds about its read-only `ref`, which it fills in (A) only when it is empty; the address does not name it", "forbidden": true },
+    "renamed-tree": { "about": "the same on a page that builds its tree in code", "forbidden": true },
+    "renamed-action": { "about": "the same field, used by an action that opens a dialog", "forbidden": true },
+    "converted": { "about": "bound at converted/:num, a number: at 1, the state says `07` and an action opens a dialog about it", "forbidden": true },
     "drawer": { "about": "an action that opens a drawer with a view about the page's plain field, which the request set to B: the address says A", "forbidden": true },
     "dialog": { "about": "the same with a dialog", "forbidden": true }
   }

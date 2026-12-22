@@ -28,7 +28,6 @@ application checks it like any URL.
 
 from __future__ import annotations
 
-import logging
 from enum import Enum
 from typing import Any, get_args
 from urllib.parse import parse_qs
@@ -38,8 +37,6 @@ from .action_guard import MateuForbiddenException
 from .naming import camel_case
 from .reflection import view_fields
 from .registry import normalize, type_name
-
-_log = logging.getLogger("mateu.security")
 
 #: The route marker (and state key) the seal travels under.
 SEAL_MARKER = "_seal"
@@ -119,7 +116,6 @@ def issue(
     from . import page_scope
 
     if host is not None and not page_scope.vouched(host):
-        _log.warning("Not sealing %s: %s was not bound by page_scope", origin, type_name(type(host)))
         return None
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
     return _uploads(mapper).issue_seal(type_name(island_type), origin, scope, identity)
