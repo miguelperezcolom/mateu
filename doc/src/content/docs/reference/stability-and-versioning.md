@@ -317,10 +317,10 @@ same concepts.
 - `io.mateu.uidl.fluent.Action`: `busyLabel`, `offline`
 - `io.mateu.uidl.fluent.AppShell`: `accessKeys`, `ai`, `contextSelectors`, `density`, `densityToggle`, `globalSearch`, `headerActions`, `headerValues`, `idleSignOutUrl`, `idleTimeoutMinutes`, `idleWarningSeconds`, `liveUpdates`, `mobileQr`, `notifications`, `presence`, `shortcuts`, `webMcp`
 - `io.mateu.uidl.fluent.Form`: `badges`, `banners`, `confirmOnNavigationIfDirty`, `fabs`, `kpis`, `overline`, `peerNav`, `recordSwitcher`, `template`, `timestamp`, `titlePlaceholder`
-- `io.mateu.uidl.fluent.Listing`: `bulkBar`, `dragType`, `groupColumns`, `groupDisplay`, `preSearch`, `rowStatusField`, `rowToneWhen`, `summaryPosition`
+- `io.mateu.uidl.fluent.Listing`: `bulkBar`, `dragType`, `gridLayouts`, `groupColumns`, `groupDisplay`, `preSearch`, `rowStatusField`, `rowToneWhen`, `summaryPosition`
 - `io.mateu.uidl.interfaces.Actionable`: `presentation`
 - `io.mateu.uidl.interfaces.HttpRequest`: `actionOrigin`, `getRemoteAddress`
-- `io.mateu.uidl.interfaces.Listing`: `bulkBar`
+- `io.mateu.uidl.interfaces.Listing`: `bulkBar`, `gridLayouts`
 - `io.mateu.uidl.interfaces.NotificationsSupplier`: `dismissNotifications`, `notificationDetail`, `onNotificationAction`
 
 **Internal members** of otherwise stable types (`@Internal`: framework plumbing, outside the promise — do not call or override them):

@@ -1,6 +1,6 @@
 {
   "note" : "Ceiling per corpus screen = raw wire JSON bytes measured + 10%. Raise one only as a reviewed change, saying why in 'reason'. Regenerate with -Dresponse.size.write=true.",
-  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter)",
+  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); grid-layouts added 2026-12 (user-switchable result views)",
   "ceilings" : {
     "access-annotations" : 6099,
     "action-effects" : 684,
@@ -88,6 +88,7 @@
     "grid-field" : 11882,
     "grid-field-detail" : 11478,
     "grid-field-in-place" : 25554,
+    "grid-layouts" : 6514,
     "group-span" : 7210,
     "hero-search-filters" : 8205,
     "inline-form" : 20040,
@@ -277,6 +278,7 @@
     "grid-field" : 10801,
     "grid-field-detail" : 10434,
     "grid-field-in-place" : 23230,
+    "grid-layouts" : 5922,
     "group-span" : 6554,
     "hero-search-filters" : 7459,
     "inline-form" : 18218,
