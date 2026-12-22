@@ -10,11 +10,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.1.3] - 2026-12-22
 
-Built from 3.1.2 plus this fix only. Upgrading from 3.2.x? Use 3.3.0 or later instead, which has it.
+Built from 3.1.2 plus these fixes only. Upgrading from 3.2.x? Use 3.3.0 or later instead, which has it.
 
 ### Fixed
 
 - **A list in a tab keeps its page's scope when it searches** in .NET and Python.
+- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 
 ## [3.1.2] - 2026-12-21
 
