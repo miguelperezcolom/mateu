@@ -134,7 +134,62 @@ public class RuleMapper {
                           .build())
               .toList());
     }
+    pinFieldRuleOverrides(viewClass, httpRequest, rules);
     return rules;
+  }
+
+  /**
+   * A field rule by scope ({@code FieldOverrideStore}) wins over the view's own client rules: when
+   * one of them also drives the {@code required} or {@code hidden} of an overridden field, a rule
+   * pinning the override is appended LAST, so the dynamic rule cannot flip it back in the browser.
+   * With no competing rule nothing is added (the render already carries the override).
+   */
+  static void pinFieldRuleOverrides(
+      Class<?> viewClass, HttpRequest httpRequest, List<io.mateu.uidl.data.Rule> rules) {
+    if (rules.isEmpty()) {
+      return;
+    }
+    var overrides = io.mateu.core.domain.FieldRuleOverrides.forView(viewClass, httpRequest);
+    if (overrides.isEmpty()) {
+      return;
+    }
+    var pins = new ArrayList<io.mateu.uidl.data.Rule>();
+    overrides.forEach(
+        (fieldId, override) -> {
+          if (override.required() != null && drives(rules, fieldId, RuleFieldAttribute.required)) {
+            pins.add(pin(fieldId, RuleFieldAttribute.required, override.required()));
+          }
+          if (override.visible() != null && drives(rules, fieldId, RuleFieldAttribute.hidden)) {
+            pins.add(pin(fieldId, RuleFieldAttribute.hidden, !override.visible()));
+          }
+        });
+    rules.addAll(pins);
+  }
+
+  private static boolean drives(
+      List<io.mateu.uidl.data.Rule> rules, String fieldId, RuleFieldAttribute attribute) {
+    for (var rule : rules) {
+      if (rule.fieldAttribute() == attribute
+          && rule.fieldName() != null
+          && Arrays.stream(rule.fieldName().split(","))
+              .map(String::trim)
+              .anyMatch(fieldId::equals)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static io.mateu.uidl.data.Rule pin(
+      String fieldId, RuleFieldAttribute attribute, boolean value) {
+    return io.mateu.uidl.data.Rule.builder()
+        .filter("true")
+        .action(RuleAction.SetDataValue)
+        .fieldName(fieldId)
+        .fieldAttribute(attribute)
+        .expression(String.valueOf(value))
+        .result(RuleResult.Continue)
+        .build();
   }
 
   static String disabledExpression(Disabled disabled) {

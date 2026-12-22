@@ -174,6 +174,11 @@ public class FieldMetadataExtractor {
   }
 
   public static boolean isRequired(Field field, Object instance, HttpRequest httpRequest) {
+    // a field rule by scope (FieldOverrideStore) wins over the declaration, both ways
+    var override = io.mateu.core.domain.FieldRuleOverrides.of(field, instance, httpRequest);
+    if (override.required() != null) {
+      return override.required();
+    }
     return MetaAnnotations.isPresent(field, NotNull.class)
         || MetaAnnotations.isPresent(field, NotEmpty.class)
         || MetaAnnotations.isPresent(field, NotBlank.class)

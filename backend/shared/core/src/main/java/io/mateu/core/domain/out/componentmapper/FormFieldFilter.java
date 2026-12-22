@@ -16,7 +16,14 @@ final class FormFieldFilter {
       boolean readOnly,
       Object instance,
       HttpRequest httpRequest) {
-    if (instance instanceof VisibilitySupplier visibilitySupplier
+    // a field rule by scope (FieldOverrideStore) hides the field, or shows it although @Hidden /
+    // a VisibilitySupplier hide it — never past the access rules below
+    var override = io.mateu.core.domain.FieldRuleOverrides.of(field, instance, httpRequest);
+    if (override.hidden()) {
+      return false;
+    }
+    if (!override.shown()
+        && instance instanceof VisibilitySupplier visibilitySupplier
         && visibilitySupplier.isHidden(field.getName(), httpRequest)) {
       return false;
     }
@@ -37,7 +44,8 @@ final class FormFieldFilter {
     if (Status.class.equals(field.getType())) {
       return false;
     }
-    if (MetaAnnotations.isPresent(field, Hidden.class)
+    if (!override.shown()
+        && MetaAnnotations.isPresent(field, Hidden.class)
         && MetaAnnotations.find(field, Hidden.class).value().isEmpty()) {
       return false;
     }

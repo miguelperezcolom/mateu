@@ -101,6 +101,8 @@ public class ReflectionInstanceFactory implements InstanceFactory {
     // is built as it is.
     if (!io.mateu.core.domain.FieldAccess.inServerScope()) {
       data = io.mateu.core.domain.FieldAccess.writable(c, data, httpRequest);
+      // ...nor those a field rule by scope hides or makes read-only (FieldOverrideStore)
+      data = io.mateu.core.domain.FieldRuleOverrides.withoutLocked(c, data, httpRequest);
     }
     // the rows the user added to a grid edited in place and never filled in
     data = io.mateu.core.domain.out.componentmapper.RowEditing.withoutBlankRows(c, data);

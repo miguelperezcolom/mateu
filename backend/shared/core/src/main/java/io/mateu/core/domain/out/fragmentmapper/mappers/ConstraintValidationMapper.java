@@ -25,6 +25,42 @@ import java.util.List;
 final class ConstraintValidationMapper {
 
   static List<Validation> getValidationsWithFieldPrefix(String prefix, Field field) {
+    return getValidationsWithFieldPrefix(prefix, field, null);
+  }
+
+  /**
+   * The same, with a field rule by scope's {@code required} applied: {@code false} leaves the
+   * required constraints ({@code @NotNull}, {@code @NotEmpty}, {@code @NotBlank}) out, {@code true}
+   * adds the required check {@code @NotEmpty} would when the field declares none.
+   */
+  static List<Validation> getValidationsWithFieldPrefix(
+      String prefix, Field field, Boolean requiredOverride) {
+    var validations = constraintValidations(prefix, field, !Boolean.FALSE.equals(requiredOverride));
+    if (Boolean.TRUE.equals(requiredOverride) && !declaresRequired(field)) {
+      validations.add(
+          Validation.builder()
+              .fieldId(prefix + field.getName())
+              .condition(requiredOf(field, prefix + field.getName()))
+              .message(requiredMessage())
+              .build());
+    }
+    return validations;
+  }
+
+  /** Whether the field declares a required constraint ({@code @NotNull/@NotEmpty/@NotBlank}). */
+  static boolean declaresRequired(Field field) {
+    return MetaAnnotations.isPresent(field, NotNull.class)
+        || MetaAnnotations.isPresent(field, NotEmpty.class)
+        || MetaAnnotations.isPresent(field, NotBlank.class);
+  }
+
+  /** The message of a field made required by a field rule: {@code @NotEmpty}'s default. */
+  static String requiredMessage() {
+    return TranslatorContext.translate(cannotBeEmpty());
+  }
+
+  private static List<Validation> constraintValidations(
+      String prefix, Field field, boolean includeRequired) {
     List<Validation> validations = new ArrayList<>();
     if (MetaAnnotations.isPresent(field, Size.class)) {
       Arrays.stream(field.getAnnotationsByType(Size.class))
@@ -128,7 +164,7 @@ final class ConstraintValidationMapper {
               (decimalMax.inclusive() ? "<= " : "< ") + jsNumber(decimalMax.value()),
               decimalMaxMessage(decimalMax)));
     }
-    if (MetaAnnotations.isPresent(field, NotEmpty.class)) {
+    if (includeRequired && MetaAnnotations.isPresent(field, NotEmpty.class)) {
       validations.add(
           Validation.builder()
               .fieldId(prefix + field.getName())
@@ -136,7 +172,7 @@ final class ConstraintValidationMapper {
               .message(notEmptyMessage(MetaAnnotations.find(field, NotEmpty.class)))
               .build());
     }
-    if (MetaAnnotations.isPresent(field, NotBlank.class)) {
+    if (includeRequired && MetaAnnotations.isPresent(field, NotBlank.class)) {
       validations.add(
           Validation.builder()
               .fieldId(prefix + field.getName())
@@ -144,7 +180,7 @@ final class ConstraintValidationMapper {
               .message(notBlankMessage(MetaAnnotations.find(field, NotBlank.class)))
               .build());
     }
-    if (MetaAnnotations.isPresent(field, NotNull.class)) {
+    if (includeRequired && MetaAnnotations.isPresent(field, NotNull.class)) {
       validations.add(
           Validation.builder()
               .fieldId(prefix + field.getName())

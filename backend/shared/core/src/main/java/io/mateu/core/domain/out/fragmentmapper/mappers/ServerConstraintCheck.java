@@ -110,8 +110,10 @@ public final class ServerConstraintCheck {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
       }
+      // a field rule by scope (FieldOverrideStore): what the client was told, checked the same
+      var override = io.mateu.core.domain.FieldRuleOverrides.of(field, instance, httpRequest);
       var hidden = MetaAnnotations.find(field, Hidden.class);
-      if (hidden != null && !hidden.value().isBlank()) {
+      if (hidden != null && !hidden.value().isBlank() && !override.shown()) {
         continue;
       }
       // only a field the user can edit carries its constraints (the same ones the client gets)
@@ -141,7 +143,7 @@ public final class ServerConstraintCheck {
         }
         continue;
       }
-      for (String message : violatedMessages(field, value)) {
+      for (String message : violatedMessages(field, value, override.required())) {
         if (byField != null) {
           byField.putIfAbsent(prefix + field.getName(), message);
         }
@@ -248,6 +250,50 @@ public final class ServerConstraintCheck {
   }
 
   static List<String> violatedMessages(Field field, Object value) {
+    return violatedMessages(field, value, null);
+  }
+
+  /**
+   * The same, with a field rule by scope's {@code required}: {@code false} does not refuse an empty
+   * value the declaration requires, {@code true} refuses one the declaration does not (with the
+   * message the client got).
+   */
+  static List<String> violatedMessages(Field field, Object value, Boolean requiredOverride) {
+    var messages = violatedDeclared(field, value);
+    if (Boolean.FALSE.equals(requiredOverride)) {
+      // optional here: the required constraints are not checked (the client got none of them)
+      messages.removeAll(requiredMessages(field));
+    } else if (Boolean.TRUE.equals(requiredOverride)
+        && !ConstraintValidationMapper.declaresRequired(field)
+        && isEmptyForRequired(field, value)) {
+      messages.add(0, ConstraintValidationMapper.requiredMessage());
+    }
+    return messages;
+  }
+
+  /** The messages of the field's declared required constraints. */
+  private static List<String> requiredMessages(Field field) {
+    var out = new ArrayList<String>();
+    var notNull = MetaAnnotations.find(field, NotNull.class);
+    if (notNull != null) out.add(ConstraintValidationMapper.notNullMessage(notNull));
+    var notEmpty = MetaAnnotations.find(field, NotEmpty.class);
+    if (notEmpty != null) out.add(ConstraintValidationMapper.notEmptyMessage(notEmpty));
+    var notBlank = MetaAnnotations.find(field, NotBlank.class);
+    if (notBlank != null) out.add(ConstraintValidationMapper.notBlankMessage(notBlank));
+    return out;
+  }
+
+  /** Empty the way the client's required condition reads it (a multilingual: no main text). */
+  private static boolean isEmptyForRequired(Field field, Object value) {
+    if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)) {
+      var main = io.mateu.core.infra.multilingual.MultilingualLanguages.of(field, null).get(0);
+      var text = value instanceof Map<?, ?> map ? map.get(main) : null;
+      return text == null || text.toString().strip().isEmpty();
+    }
+    return isAbsent(value) || length(value) == 0;
+  }
+
+  private static List<String> violatedDeclared(Field field, Object value) {
     var messages = new ArrayList<String>();
     if (MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Multilingual.class)) {
       // required = a text in the MAIN language, like the client's condition (requiredOf)
