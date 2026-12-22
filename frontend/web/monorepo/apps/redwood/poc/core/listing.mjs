@@ -12,6 +12,7 @@ import { aggregateFootersOf, groupedRows, toneRows } from './boards.mjs'
 import { chromeText, chromeLanguage, dateConverterOptions, moneyText, temporalText } from '../i18n.mjs'
 import { cellIconOf, cellIconToneClassOf, cellToneClassOf, cellToneOf, groupSpanMarksOf, isSpanGrouping, rowToneByRulesOf, summaryBandOf } from './cellRules.mjs'
 import { appDensity } from '../density.mjs'
+import { appHrefOfRoute, ROW_LINK_CLASS } from '../newTab.mjs'
 import { defaultPageSizeOf, effectivePageSize, pageSizeOfUrlValue, pageSizeOptionsOf, pageSizeUrlParamOf, pickListingPageSize, pickedListingPageSize, foldedFiltersOf, quickFiltersSplitOf, quickFilterValuesOf, withoutQuickFilterValues } from '../listingControls.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): listings: the table, paging, sort, selection, filters and the smart search bar.
 
@@ -439,9 +440,114 @@ export function forgetEditedRows() { committedEdits.clear() }
  *  only a control INSIDE it keeps the click for itself, not the card or what wraps it. */
 export function rowActionIsRows(origin, row) {
   if (!origin || typeof origin.closest !== 'function') return true
+  // the row's own link (its primary cell, newTab.mjs): a plain click on it is the row's click
+  const rowLink = origin.closest('a.' + ROW_LINK_CLASS)
+  if (rowLink && rowLink.classList && rowLink.classList.contains(ROW_LINK_CLASS)) return true
   const control = origin.closest(ROW_CLICK_EXCLUDED)
   if (!control) return true
   return !!row && (control === row || (typeof control.contains === 'function' && control.contains(row)))
+}
+
+// ── open in a new tab: the record a row opens, as a URL (newTab.mjs) ─────────────────────────────
+
+/** The templates whose text the row's link takes over: none (a plain value — it becomes cellRowLink),
+ *  a clipped text, an abbreviated UUID, a primary cell's title (those draw the link themselves when
+ *  the row names their column in __rowLinkColumn). */
+const ROW_LINK_TEMPLATES = new Set([undefined, '', 'cellClip', 'cellUuid', 'cellPrimary'])
+
+/**
+ * How the URL of the record a row of this listing opens is found ('' = none): its rowRoute (the
+ * route the row-click chain navigates to); else, for a NAVIGABLE listing that is the screen itself
+ * (the crud's `view`), the route on screen + '/' + the row's id — what the server's
+ * CrudNavigationAdjuster does with `view` (idFieldForRow, the listing's state). A list inside a tab
+ * or a micro frontend is not the screen: no URL (Ctrl/⌘ on its row action still opens a new tab
+ * when the answer navigates).
+ */
+export function rowHrefResolverOf(ctx, md, navigable) {
+  const outbound = (ctx && ctx.outbound) || {}
+  const state = (ctx && ctx.state) || {}
+  const marker = state[EMBEDDED_MARKER]
+  // the same exclusions as libs/mateu recordLink.ts viewRecordPath: a list inside a tab / micro
+  // frontend / an embedded page (it moves inside its tab), a CRUD that edits in a drawer (no record page)
+  const embedded = marker === true || marker === 'true' || marker === 1 || marker === '1'
+    || String(outbound.route || '').includes(EMBEDDED_MARKER) || String(outbound.consumedRoute || '').includes(EMBEDDED_MARKER)
+  const topLevel = !!ctx && !outbound.embeddedChrome && !outbound.windowless && ctx.kind !== 'island' && !embedded
+    && !editsInDrawer(ctx)
+  // the row's id: the state's idFieldForRow when the server sends it, else the identifier column,
+  // else the `id` column (what the listing reads a row's id from — recordLink.ts's idField)
+  const columns = (md.columns || []).map((col) => col.metadata || col)
+  const idField = String(state.idFieldForRow || (columns.find((c) => c && c.identifier) || {}).id
+    || (columns.some((c) => c && c.id === 'id') ? 'id' : ''))
+  const scope = md.rowRoute ? rowRouteScopeOf(ctx) : null
+  const here = routeOnScreen()
+  // the path the listing is ON (the address bar's, mount-relative: '' at the mount's home); the route
+  // it was loaded with only outside a browser
+  const listRoute = String(typeof location !== 'undefined' ? here : (outbound.route || '')).split(/[?#]/)[0].replace(/\/+$/, '')
+  return (row) => {
+    if (!row || row._group || !rowOpens(row)) return ''
+    if (md.rowRoute) {
+      const route = rowRouteOf(md.rowRoute, row, scope || {}, here)
+      if (!route) return ''
+      if (isExternalRoute(route)) return /^https?:\/\//i.test(route) ? safeHref(route) : ''
+      return appHrefOfRoute(route)
+    }
+    if (!navigable || !topLevel || !idField) return ''
+    const id = row[idField]
+    if (id == null || id === '' || typeof id === 'object') return ''
+    return appHrefOfRoute(listRoute + '/' + encodeURIComponent(String(id)))
+  }
+}
+
+/** The marker of a listing embedded in a page (EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER). */
+const EMBEDDED_MARKER = '_embeddedMediator'
+/** The event a CRUD that edits in a drawer refreshes on (Crud.SAVED_IN_DRAWER_EVENT). */
+const SAVED_IN_DRAWER_EVENT = 'mateu-crud:saved-in-drawer'
+
+/** Whether the listing's CRUD edits in a drawer: its server-side component listens for the drawer's save. */
+function editsInDrawer(ctx) {
+  let found = false
+  const visit = (n) => {
+    if (found || !n || typeof n !== 'object') return
+    if ((n.triggers || []).some((t) => t && t.eventName === SAVED_IN_DRAWER_EVENT)) found = true
+  }
+  if (ctx && ctx.tree) { visit(ctx.tree); walkWithinSurface(ctx.tree, visit) }
+  return found
+}
+
+/** The index of the column that carries a row's link: the first data column whose cell is a text. */
+function rowLinkColumnIndexOf(columns, tableColumns) {
+  for (let i = 0; i < columns.length; i++) {
+    const def = columns[i]
+    const c = tableColumns[i] ? (tableColumns[i].metadata || tableColumns[i]) : {}
+    if (!def || !def.field || def.field === '_select' || c.dataType === 'actionGroup' || c.editable) continue
+    if (String(def.className || '').indexOf(NO_OPEN_CELL_CLASS) >= 0) continue
+    if (c.stereotype === 'image') continue
+    return ROW_LINK_TEMPLATES.has(def.template) ? i : -1
+  }
+  return -1
+}
+
+/**
+ * The rows with the URL of their record (__rowHref, read by the row-click chain and the cell) and,
+ * when any row has one, the primary column drawn as that link: a plain column takes the cellRowLink
+ * template (its field, sort key and width unchanged); a clipped / UUID / primary cell draws the link
+ * itself on the column the row names (__rowLinkColumn = the column key).
+ */
+export function withRowHrefs(rows, hrefOfRow, columns = [], tableColumns = []) {
+  let any = false
+  const withHref = (rows || []).map((row) => {
+    if (!row || row._group) return row
+    const href = hrefOfRow(row) || ''
+    if (href) any = true
+    return href ? { ...row, __rowHref: href } : row
+  })
+  if (!any) return withHref
+  const i = rowLinkColumnIndexOf(columns, tableColumns)
+  if (i < 0) return withHref
+  const def = columns[i]
+  if (!def.template) def.template = 'cellRowLink'
+  const key = def.id || def.field
+  return withHref.map((row) => (row && !row._group && row.__rowHref ? { ...row, __rowLinkColumn: key } : row))
 }
 
 /** Whether the listing has had a search answered: the server's page arrives in ctx.data.crud. */
@@ -667,8 +773,15 @@ export function listingBaseOf(ctx, opts = {}) {
   // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
   // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
   // group's first row (_groupStart: its stronger top rule, tables.mjs)
-  const listingRows = groupedRows(spanCellRows(ruleToneRows(rowLinesRows(cellRows, lines.extra), content, md), span, spanFields),
+  const groupedListingRows = groupedRows(spanCellRows(ruleToneRows(rowLinesRows(cellRows, lines.extra), content, md), span, spanFields),
     span ? { ...md, groupBy: null } : md, loaded)
+  // OPEN IN A NEW TAB (newTab.mjs): each row that opens a record carries that record's URL
+  // (__rowHref) and its primary cell draws it as a real anchor (the cellRowLink template) — a plain
+  // click is still the row's, Ctrl/⌘-click, a middle click or the context menu open it elsewhere
+  const editableTable = (md.columns || []).some((col) => (col.metadata || col).editable)
+  const hrefOfRow = editableTable || masterDetail || (md.detailPath && !navigable && !md.rowRoute) ? () => ''
+    : rowHrefResolverOf(ctx, md, navigable)
+  const listingRows = withRowHrefs(groupedListingRows, hrefOfRow, columns, tableColumns)
   // a BULK BAR (CrudlDto.bulkBar, design/backoffice-components.md §4): the toolbar actions that need
   // checked rows leave the header for a toolbar over the table, shown while rows are checked
   const bulkActions = md.bulkBar ? (md.toolbar || []).filter(isSelectionAction) : []

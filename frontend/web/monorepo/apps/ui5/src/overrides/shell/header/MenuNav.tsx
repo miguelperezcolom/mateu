@@ -5,7 +5,8 @@ import {
 } from '@ui5/webcomponents-react'
 import { cardsOf, isCardsGroup } from '@rn/renderer/menuCards'
 import { safeHref } from '@infra/ui/safeNavigate.ts'
-import { filterMenu, firstLeaf, holdsCurrent, isGroup, subsOf, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { filterMenu, firstLeaf, holdsCurrent, isGroup, selectMenuItem, subsOf, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { followNavigation, type NavigationEvent } from '@mr/shell/newTab'
 import { isCurrentDestination } from '@rn/core/uxRules'
 import { tx } from '@mr/i18n/texts'
 import { octiconOf } from '@mr/views/render/catalogue/display/shared'
@@ -39,9 +40,14 @@ export function SideNav({ menu, h, label = tx('mainMenu'), searchable = false, c
   const byKey = useMemo(() => keyed(shown), [shown])
 
   const leaf = (m: MenuItem, k: string, Sub: boolean) => {
+    // an entry that navigates carries its address: the item renders a real <a href> (Ctrl/⌘-click, a
+    // middle click, "Open link in new tab"); its click — preventable, the modifiers in its detail —
+    // keeps a plain one in the app
+    const href = isCardsGroup(m) ? undefined : h.hrefOf?.(m)
     const props = {
       'data-key': k, text: m.label ?? '', icon: iconOf(m), disabled: m.disabled || undefined,
       selected: isCurrentDestination(m, h.currentRoute) || undefined, tooltip: m.description ?? undefined,
+      ...(href ? { href, onClick: (e: CustomEvent) => { followNavigation(e as unknown as NavigationEvent, href, () => h.activate(m)) } } : {}),
     }
     return Sub ? <SideNavigationSubItem key={k} {...props} /> : <SideNavigationItem key={k} {...props} />
   }
@@ -67,7 +73,8 @@ export function SideNav({ menu, h, label = tx('mainMenu'), searchable = false, c
         const m = byKey.get(e.detail.item.getAttribute('data-key') ?? '')
         if (!m) return
         if (isCardsGroup(m)) h.openCards(m)
-        else if (!isGroup(m)) h.activate(m)
+        // an entry with an address is taken by its own click (above); an action entry here
+        else if (!isGroup(m) && !h.hrefOf?.(m)) h.activate(m)
       }}>
       {shown.map((m, i) => {
         if (m.separator) return null
@@ -116,9 +123,11 @@ export function TabsNav({ items, h, label = tx('mainMenu'), onHub, hub }: { item
       onTabSelect={(e: CustomEvent<{ tab: HTMLElement }>) => {
         const m = byKey.get(e.detail.tab.getAttribute('data-key') ?? '')
         if (!m) return
+        // a ui5-tab cannot be an anchor: a Ctrl/⌘-click (the click tracker's intent) opens its entry's
+        // address in a new tab instead (shell/newTab.ts followNavigation); a middle click does nothing
         if (isCardsGroup(m)) h.openCards(m)
-        else if (isGroup(m)) { if (onHub) onHub(m); else if (!e.detail.tab.querySelector('[slot="items"]')) h.activate(firstLeaf(m) ?? m) }
-        else h.activate(m)
+        else if (isGroup(m)) { if (onHub) onHub(m); else if (!e.detail.tab.querySelector('[slot="items"]')) selectMenuItem(e as unknown as NavigationEvent, firstLeaf(m) ?? m, h) }
+        else selectMenuItem(e as unknown as NavigationEvent, m, h)
       }}>
       {entries.map((m, i) => tab(m, `m.${i}`, false))}
     </TabContainer>
@@ -153,8 +162,9 @@ function TileGrid({ items, h }: { items: MenuItem[]; h: MenuHandlers }) {
     <ul className="mateu-tile-grid">
       {items.map((m, i) => (
         <li key={i}>
+          {/* a ui5-card-header cannot be an anchor: a Ctrl/⌘-click opens the entry's address in a new tab */}
           <Card header={<CardHeader slot="header" titleText={m.label ?? ''} subtitleText={m.description ?? undefined} interactive={!m.disabled || undefined}
-            onClick={() => (isGroup(m) ? h.openCards({ ...m, display: 'cards' }) : h.activate(m))} />} />
+            onClick={(e: Event) => (isGroup(m) ? h.openCards({ ...m, display: 'cards' }) : selectMenuItem(e as unknown as NavigationEvent, m, h))} />} />
         </li>
       ))}
     </ul>
@@ -167,6 +177,8 @@ function TileGrid({ items, h }: { items: MenuItem[]; h: MenuHandlers }) {
 export function CardsDialog({ group, h, baseUrl, onClose }: { group: MenuItem; h: MenuHandlers; baseUrl: string; onClose: () => void }) {
   const cards = cardsOf(group as never, baseUrl) as ReturnType<typeof cardsOf<MenuItem & { label?: string }>>
   const pick = (item: MenuItem) => { onClose(); h.activate(item) }
+  // a card cannot be an anchor (a Ctrl/⌘-click opens its address in a new tab); a card's action is a ui5-link with its href
+  const choose = (e: unknown, item: MenuItem) => { followNavigation(e as NavigationEvent, h.hrefOf?.(item), () => pick(item)) }
   return (
     <Ui5Dialog open headerText={group.label} onClose={onClose} style={{ width: 'min(60rem, 100vw)' }}
       footer={<Bar design="Footer" endContent={<Ui5Button design="Transparent" onClick={onClose}>{tx('close')}</Ui5Button>} />}>
@@ -177,12 +189,15 @@ export function CardsDialog({ group, h, baseUrl, onClose }: { group: MenuItem; h
             <li key={i}>
               <Card header={(
                 <CardHeader slot="header" titleText={c.title} subtitleText={c.description ?? undefined} interactive={!!c.target || undefined}
-                  onClick={() => { if (c.target) pick(c.target as MenuItem) }}
+                  onClick={(e: Event) => { if (c.target) choose(e, c.target as MenuItem) }}
                   avatar={img ? <img slot="avatar" src={img} alt="" className="mateu-card-menu-image" /> : c.glyph ? <span slot="avatar" aria-hidden="true">{c.glyph}</span> : undefined} />
               )}>
                 {c.actions.length > 0 && (
                   <ul className="mateu-card-menu-actions">
-                    {c.actions.map((a, j) => <li key={j}><Ui5Link onClick={() => pick(a as MenuItem)}>{(a as MenuItem).label}</Ui5Link></li>)}
+                    {c.actions.map((a, j) => (
+                      <li key={j}><Ui5Link href={h.hrefOf?.(a as MenuItem)}
+                        onClick={(e: CustomEvent) => choose(Object.assign(e, { mateuAnchor: !!h.hrefOf?.(a as MenuItem) }), a as MenuItem)}>{(a as MenuItem).label}</Ui5Link></li>
+                    ))}
                   </ul>
                 )}
               </Card>

@@ -1,8 +1,9 @@
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { evaluateTemplate } from './interpolation.ts'
-import { safeNavigate } from './safeNavigate.ts'
+import { safeHref, safeNavigate } from './safeNavigate.ts'
 import { routeTargetUrl } from './navigationUrl.ts'
-import { underPublicBase } from '@infra/http/publicBase.ts'
+import { navigationWantsNewTab, openInNewTab } from './newTab.ts'
+import { publicBase, underPublicBase } from '@infra/http/publicBase.ts'
 
 /**
  * A listing's `rowRoute`: where a row click goes.
@@ -161,6 +162,9 @@ export function navigateToRoute(from: HTMLElement, route: string): void {
  * menu click or a breadcrumb. A whole URL opens in another tab and loses nothing.
  */
 export function leaveToRoute(from: HTMLElement, route: string): boolean {
+    // Ctrl/⌘-click or a middle click on what navigates (a routed button, a row, a card): the place
+    // opens in a new tab and this screen — with whatever is typed in it — stays (newTab.ts)
+    if (navigationWantsNewTab() && openInNewTab(routeHref(from, route))) return true
     if (!isExternalRoute(route) && !dirtyGuard.confirmLeave()) return false
     navigateToRoute(from, route)
     return true
@@ -182,6 +186,41 @@ export function appRouteHref(from: Element, route: string): string {
     } catch {
         return fallback
     }
+}
+
+/**
+ * The `href` of a route the top-level `mateu-ui` is told about (`route-changed`), resolved exactly as
+ * it resolves it before pushing it to the address bar (routeTargetUrl, with the public base): the
+ * place a menu entry's plain click goes to, so a Ctrl/⌘-click or "Open link in new tab" on its anchor
+ * opens the same place (newTab.ts). Without a `mateu-ui` around, `/<route>` (as appRouteHref);
+ * undefined when it cannot resolve.
+ */
+export function topRouteHref(from: Element, route: string): string | undefined {
+    const ui = closestAcrossShadows(from, 'mateu-ui') as (Element & { baseUrl?: string, pathPrefix?: string }) | undefined
+    if (typeof window === 'undefined') return undefined
+    if (!ui) return '/' + route.replace(/^\/+/, '')
+    try {
+        const url = routeTargetUrl(route, ui.baseUrl, ui.pathPrefix, window.location.origin, publicBase())
+        if (url.origin !== window.location.origin) return url.href
+        return url.pathname + url.search + url.hash
+    } catch {
+        return undefined
+    }
+}
+
+/**
+ * The `href` of the place {@link navigateToRoute} takes `route` to — for the `<a>` of a navigation
+ * drawn in the content (a page's menu entry, a breadcrumb, a link to a record), so Ctrl/⌘-click, a
+ * middle click and "Open link in new tab" open that same place (newTab.ts). A whole URL is its own
+ * href (refused schemes give none); a route of another mount this page embeds is under that mount;
+ * any other is resolved by the top-level `mateu-ui`.
+ */
+export function routeHref(from: Element, route: string | undefined | null): string | undefined {
+    if (!route) return undefined
+    if (isExternalRoute(route)) return safeHref(route)
+    const mount = embeddingMountOf(from)
+    if (mount !== undefined) return underPublicBase(trimSlashesAtEnd(mount) + '/' + route.replace(/^\/+/, ''))
+    return topRouteHref(from, route)
 }
 
 /** Trailing '/'s off, in linear time (a /\/+$/ regex backtracks on a long run of slashes). */

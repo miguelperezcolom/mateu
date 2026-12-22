@@ -122,7 +122,11 @@ export const Link = React.forwardRef<HTMLElement, AnyProps & { href?: string; ta
     return (
       <Ui5Link ref={ref as never} href={href} target={target} className={className} style={style} wrappingType="Normal"
         accessibleName={rest['aria-label'] as string | undefined}
-        onClick={onClick as never}>
+        // data-* (a listing row's link mark) on the element
+        {...Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith('data-')))}
+        // with an href the ui5-link IS an anchor (its shadow <a>): a modified or middle click is the
+        // browser's — the view's click rule reads that mark (react-renderer/shell/newTab.ts)
+        onClick={onClick ? ((e: Event) => (onClick as (e: unknown) => void)(href ? Object.assign(e, { mateuAnchor: true }) : e)) as never : undefined}>
         {children}
       </Ui5Link>
     )
@@ -139,6 +143,8 @@ type ButtonProps = AnyProps & {
   variant?: string; size?: string; leadingVisual?: unknown; trailingVisual?: unknown; trailingAction?: unknown; block?: boolean
   disabled?: boolean; loading?: boolean; inactive?: boolean; onClick?: (e: React.MouseEvent) => void; type?: string
   count?: number; alignContent?: string; autoFocus?: boolean; href?: string
+  /** a route button's middle click (react-renderer/shell/newTab.ts routeButtonAuxClick) */
+  onAuxClick?: (e: React.MouseEvent) => void
 }
 
 // what a popup a button opens can be (ARIA's aria-haspopup tokens); anything else (`true`) reads as a menu
@@ -151,7 +157,8 @@ export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button
   const own = useRef<HTMLElement | null>(null)
   useEffect(() => { if (autoFocus) setTimeout(() => own.current?.focus(), 0) }, [autoFocus])
   // a button that is a link (`as="a" href`): it navigates like one
-  const press = href && as === 'a' ? () => window.location.assign(href) : onClick
+  // (a view that handles the click itself — a link of the app, shell/newTab.ts — keeps its onClick)
+  const press = href && as === 'a' && !onClick ? () => window.location.assign(href) : onClick
   const label = children ?? null
   const counted = count ? <>{label} ({count})</> : label
   return (
@@ -176,6 +183,8 @@ export const Button = React.forwardRef<HTMLElement, ButtonProps>(function Button
       {...Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith('data-')))}
       onClick={press as never}
       onKeyDown={rest.onKeyDown as never}
+      // a route button's middle click (react-renderer/shell/newTab.ts routeButtonAuxClick)
+      onAuxClick={rest.onAuxClick as never}
     >
       {counted}
     </Ui5Button>
@@ -665,7 +674,16 @@ export function ActionList({ children, selectionVariant, 'aria-label': label, sh
   )
 }
 ActionList.Item = ActionListItem
-ActionList.LinkItem = ActionListItem
+/**
+ * A link entry. ui5-li / ui5-menu-item cannot be anchors: one the view handles itself (a menu entry,
+ * with its own click rule — react-renderer/shell/newTab.ts: a Ctrl/⌘-click opens its href in a new
+ * tab) runs its `onClick`; one with only an href (sign out) is followed.
+ */
+function ActionListLinkItem({ onClick, onSelect, href, ...rest }: ItemProps & { onClick?: (e: React.SyntheticEvent | Event) => void }) {
+  if (onClick) return <ActionListItem {...rest} onSelect={(e) => { onClick(e); onSelect?.(e) }} />
+  return <ActionListItem {...rest} href={href} onSelect={onSelect} />
+}
+ActionList.LinkItem = ActionListLinkItem
 ActionList.Description = Description
 ActionList.LeadingVisual = LeadingVisual
 ActionList.TrailingVisual = TrailingVisual

@@ -27,6 +27,7 @@ vi.hoisted(() => {
 })
 
 import './mateu-table'
+import { resetNewTabIntent } from '@infra/ui/newTab.ts'
 import type { MateuTable } from './mateu-table'
 
 type FakeGrid = HTMLElement & {
@@ -100,6 +101,51 @@ describe('mateu-table: a click anywhere on a navigable row opens the record', ()
         expect(grid.cellPartNameGenerator(null, { item: ROWS[1] })).toBe('')
     })
 
+    describe('open in a new tab (newTab.ts)', () => {
+        afterEach(() => { vi.restoreAllMocks(); resetNewTabIntent() })
+
+        it('Ctrl/⌘-click on a rowRoute row opens its URL in a new tab and stays here', async () => {
+            const open = vi.spyOn(window, 'open').mockReturnValue(null)
+            const { grid, events } = await mount({ rowRoute: 'people/${row.id}', columns: [column({ id: 'name' })] })
+            grid.ctx = { item: ROWS[1], section: 'body', column: { path: 'name' } }
+            click(grid, { ctrlKey: true })
+            click(grid, { metaKey: true })
+            expect(open).toHaveBeenCalledTimes(2)
+            expect(open.mock.calls[0][0]).toMatch(/\/people\/2$/)
+            expect(open.mock.calls[0][1]).toBe('_blank')
+            expect(open.mock.calls[0][2]).toBe('noopener')
+            expect(events.filter(e => e.type === 'route-changed' || e.type === 'navigate-to-requested')).toEqual([])
+        })
+
+        it('a middle click on a rowRoute row opens it in a new tab', async () => {
+            const open = vi.spyOn(window, 'open').mockReturnValue(null)
+            const { grid } = await mount({ rowRoute: 'people/${row.id}', columns: [column({ id: 'name' })] })
+            grid.ctx = { item: ROWS[0], section: 'body', column: { path: 'name' } }
+            grid.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, composed: true, cancelable: true, button: 1 }))
+            expect(open).toHaveBeenCalledTimes(1)
+            expect(open.mock.calls[0][0]).toMatch(/\/people\/1$/)
+        })
+
+        it('Ctrl-click on a `view` row whose record page is not known runs `view` (its NavigateTo opens in a new tab)', async () => {
+            const open = vi.spyOn(window, 'open').mockReturnValue(null)
+            const { grid, events } = await mount(NAVIGABLE)
+            grid.ctx = { item: ROWS[0], section: 'body', column: { path: 'status' } }
+            click(grid, { ctrlKey: true })
+            expect(open).not.toHaveBeenCalled()
+            expect(events.filter(e => e.type === 'action-requested').map(e => e.detail.actionId)).toEqual(['view'])
+        })
+
+        it('Ctrl-click on a CRUD `view` row opens the record page it lands on', async () => {
+            const open = vi.spyOn(window, 'open').mockReturnValue(null)
+            const { grid, events } = await mount(NAVIGABLE, { state: { idFieldForRow: 'id' } })
+            grid.ctx = { item: ROWS[1], section: 'body', column: { path: 'status' } }
+            click(grid, { ctrlKey: true })
+            expect(open).toHaveBeenCalledTimes(1)
+            expect(open.mock.calls[0][0]).toBe(window.location.pathname.replace(/\/+$/, '') + '/2')
+            expect(events.filter(e => e.type === 'action-requested')).toEqual([])
+        })
+    })
+
     it('a rowRoute listing navigates instead (route-changed + navigate-to-requested)', async () => {
         const { grid, events } = await mount({ rowRoute: 'people/${row.id}', columns: [column({ id: 'name' })] })
         grid.ctx = { item: ROWS[1], section: 'body', column: { path: 'name' } }
@@ -110,12 +156,11 @@ describe('mateu-table: a click anywhere on a navigable row opens the record', ()
         ])
     })
 
-    it('modified, non-primary and text-selecting clicks do not open', async () => {
+    it('Shift, non-primary and text-selecting clicks do not open', async () => {
         const { grid, events } = await mount(NAVIGABLE)
         grid.ctx = { item: ROWS[0], section: 'body', column: { path: 'status' } }
-        click(grid, { ctrlKey: true })
-        click(grid, { metaKey: true })
         click(grid, { shiftKey: true })
+        click(grid, { altKey: true })
         click(grid, { button: 1 })
         const text = document.createElement('p')
         text.textContent = 'copy me'

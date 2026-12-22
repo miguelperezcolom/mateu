@@ -1,4 +1,6 @@
 import { html, nothing } from "lit";
+import { ROW_OPEN_ACTION_ID, viewRecordHref } from '@infra/ui/rowOpen.ts'
+import { followAppLink } from '@infra/ui/newTab.ts'
 import type { GridItemModel } from "@vaadin/grid/src/vaadin-grid";
 import type { GridColumn as VaadinGridColumn } from '@vaadin/grid/vaadin-grid-column';
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
@@ -169,6 +171,15 @@ export const renderButtonCell = (item: any,
         // A label read off the row is a value like any other cell's: a date in the UI's locale, a UUID
         // abbreviated.
         const label = column.text || uuidAwareText(plainCellText(item[vaadinColumn.path!], column))
+        // The row-open column of a CRUD: a link to the record page its `view` lands on, so Ctrl/⌘-
+        // click, a middle click and "Open link in new tab" open the record elsewhere; a plain click
+        // still runs `view` (newTab.ts). Where that place cannot be named, the button as before.
+        const href = column.actionId === ROW_OPEN_ACTION_ID ? viewRecordHref(vaadinColumn, item) : undefined
+        if (href) {
+            return html`<a href="${href}" class="mateu-row-link"
+                style="color: var(--lumo-primary-text-color); text-decoration: none; font-weight: 500;"
+                @click="${(e: MouseEvent) => followAppLink(e, () => handleButtonColumnClick(vaadinColumn, column, item))}">${label}</a>`
+        }
         return html`
             <vaadin-button theme="tertiary" @click="${(_e: any) => handleButtonColumnClick(vaadinColumn, column, item)}" .row="${item}">
                 ${label}

@@ -21,13 +21,14 @@ import { interpolate, templateResolver } from './interpolation'
 import { fetchExternalPage, fetchExternalRows, pageOf, proxiedCallOf } from '@infra/http/externalOptions.ts'
 import { interceptRestSource } from '@infra/http/restInterceptor.ts'
 import { filterExternalRows, sortExternalRows } from '@infra/http/restRowFilters.ts'
-import { rowRouteFields, leaveToRoute, navigateToRoute } from '@infra/ui/rowRoute.ts'
-import { shellRouteTrail, trailOf, pathOfPage, navigateLikeMenu, type Crumb } from '@infra/ui/breadcrumbTrail.ts'
+import { rowRouteFields, leaveToRoute, navigateToRoute, routeHref } from '@infra/ui/rowRoute.ts'
+import { followAppLink, navigationWantsNewTab, openInNewTab } from '@infra/ui/newTab.ts'
+import { shellRouteTrail, trailOf, pathOfPage, navigateLikeMenu, hrefLikeMenu, type Crumb } from '@infra/ui/breadcrumbTrail.ts'
 import { switchableLevels } from '@infra/ui/levelSwitcher.ts'
 import '@infra/ui/mateu-level-switcher.ts'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { isInsideMicroFrontend } from '@infra/ui/embeddedChrome.ts'
-import { rowOpenTargetOf, rowOpens } from '@infra/ui/rowOpen.ts'
+import { rowOpenTargetOf, rowOpens, viewRecordHref } from '@infra/ui/rowOpen.ts'
 import { ancestorKeysOf, treeKeyEffect, visibleNodes, type TreeRow } from '@infra/ui/tree/datasetTree.ts'
 import { rememberOpenedRow, takeOpenedRow } from '@infra/ui/tree/openedRowFocus.ts'
 import { sameSort, sortAfterChange, sortOfGrid } from './gridSort'
@@ -1794,6 +1795,8 @@ export class MateuTableCrud extends LitElement {
             const idField = this.identifierFieldName ?? 'id'
             if (item[idField] !== undefined) rememberOpenedRow(this.treeFocusScope, String(item[idField]))
             if (openByRoute(item)) return
+            // Ctrl/⌘ or a middle click: the record page its `view` lands on, in a new tab (newTab.ts)
+            if (navigationWantsNewTab() && openInNewTab(viewRecordHref(this, item))) return
             if (item[idField] !== undefined) {
                 this.state = { ...this.state, _selectedId: String(item[idField]) }
             }
@@ -1890,6 +1893,7 @@ export class MateuTableCrud extends LitElement {
 
         const handleCardClick = (dispatcher: HTMLElement, actionId: string, item: any) => {
             if (actionId === 'view' && openByRoute(item)) return
+            if (actionId === 'view' && navigationWantsNewTab() && openInNewTab(viewRecordHref(this, item))) return
             const idField = this.identifierFieldName
             if (idField && item[idField] !== undefined) {
                 this.state = { ...this.state, _selectedId: String(item[idField]) }
@@ -2394,7 +2398,14 @@ export class MateuTableCrud extends LitElement {
             ${crumbs.map((crumb, index) => html`
                 ${index > 0 ? html`<span class="breadcrumb-sep" aria-hidden="true">›</span>` : nothing}
                 ${crumb.route
-                    ? html`<button class="breadcrumb-link" @click="${() => go(crumb.route!)}">${crumb.text}</button>`
+                    ? (() => {
+                        // a crumb is a link to where its click goes (newTab.ts: Ctrl/⌘-click opens a new tab)
+                        const href = hrefLikeMenu(crumb.route!) ?? routeHref(this, crumb.route!)
+                        return href
+                            ? html`<a class="breadcrumb-link" href="${href}" style="text-decoration: none;"
+                                      @click="${(e: MouseEvent) => followAppLink(e, () => go(crumb.route!))}">${crumb.text}</a>`
+                            : html`<button class="breadcrumb-link" @click="${() => go(crumb.route!)}">${crumb.text}</button>`
+                    })()
                     : html`<span class="breadcrumb-current" aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}${switcher(crumb)}
             `)}
         </nav>`

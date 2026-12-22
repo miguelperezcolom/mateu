@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { followAppLink } from '@infra/ui/newTab.ts'
 import NotFound from "@mateu/shared/apiClients/dtos/componentmetadata/NotFound";
 import { html, nothing, svg, TemplateResult } from "lit";
 import { componentRenderer } from "@infra/ui/renderers/ComponentRenderer.ts";
@@ -20,11 +21,9 @@ const glyph = (): TemplateResult =>
 
 /** The way back is an in-app navigation (the pair every shell honors), not a page load. */
 const goBack = (event: Event, route: string) => {
-    if ((event as MouseEvent).ctrlKey || (event as MouseEvent).metaKey || (event as MouseEvent).shiftKey) {
-        return // a new tab or window: let the link do it
-    }
-    event.preventDefault()
-    navigateToRoute(event.currentTarget as HTMLElement, route)
+    // a new tab or window (Ctrl/⌘, Shift, a middle click): the link does it (newTab.ts)
+    const el = event.currentTarget as HTMLElement
+    followAppLink(event as MouseEvent, () => navigateToRoute(el, route))
 }
 
 /**

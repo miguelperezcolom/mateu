@@ -6,6 +6,8 @@ import ContextMenu from "@mateu/shared/apiClients/dtos/componentmetadata/Context
 import { renderComponent } from "@infra/ui/renderers/renderComponent.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
 import { isMenuGroup, selectContentMenuOption } from "@infra/ui/contentMenus.ts";
+import { followAppLink } from "@infra/ui/newTab.ts";
+import { routeHref } from "@infra/ui/rowRoute.ts";
 
 /*
  * Design-system-neutral menu renderers — a plain button strip / native <details> dropdowns, no
@@ -30,6 +32,16 @@ const renderOption = (container: LitElement, option: MenuOption, baseUrl: string
                 </div>
             </details>
         `
+    }
+    // an entry that goes somewhere is a link: a plain click navigates in the app, Ctrl/⌘-click, a
+    // middle click and "Open link in new tab" open it elsewhere (newTab.ts)
+    const href = option.route && !option.disabled && !option.component ? routeHref(container, option.route) : undefined
+    if (href) {
+        return html`
+        <a class="${option.className ?? ''}" role="menuitem" href="${href}"
+           @click="${(e: MouseEvent) => followAppLink(e, () => selectContentMenuOption(e.currentTarget as HTMLElement, option))}"
+           style="cursor: pointer; color: inherit; text-decoration: none; padding: .35rem .7rem; border-radius: var(--lumo-border-radius-m, 6px);
+                  ${option.selected ? 'background: var(--lumo-primary-color-10pct, rgba(26,115,232,.12));' : ''}">${option.label}</a>`
     }
     return html`
         <span class="${option.className ?? ''}"

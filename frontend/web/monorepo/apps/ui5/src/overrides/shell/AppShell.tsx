@@ -3,7 +3,7 @@ import { Button, Dialog, ShellBar, ShellBarItem } from '@ui5/webcomponents-react
 import { type MateuSession, type NavTarget } from '@rn/core/MateuSession'
 import { type HeaderAction } from '@rn/core/embeddedAppExtras'
 import { type HeaderValue } from '@rn/core/appShellExtras'
-import { firstLeaf, visibleItems } from '@mr/shell/menu'
+import { sectionsHandlers, visibleItems } from '@mr/shell/menu'
 import { tx } from '@mr/i18n/texts'
 import { ContextPickers } from '@mr/views/shell/header/ContextPickers'
 import { HeaderActions } from '@mr/views/shell/header/HeaderActions'
@@ -81,7 +81,8 @@ export function AppShell({ session, app, current, onNavigate, children }: {
             accessibilityAttributes={{ expanded: !narrow && layout === 'side' ? paneOpen : drawer } as never} onClick={onStart} />
         ) : undefined}
         profile={account.control === 'menu' ? <ProfileAvatar account={account} /> : undefined}
-        onLogoClick={goHome}
+        // a ui5-shellbar's logo is no anchor: a Ctrl/⌘-click on it opens home in a new tab (shell/newTab.ts)
+        onLogoClick={(e: Event) => s.onHomeClick(e as never)}
         // the logo area is a link home; its accessible name carries the text it shows (the app's
         // title, and the subtitle where it is shown) — WCAG 2.5.3 label in name
         accessibilityAttributes={{ logo: { role: 'link', name: [title, narrow ? '' : subtitle].filter(Boolean).join(' ') || undefined } } as never}
@@ -129,7 +130,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {drawer && (
         <Dialog open className="mateu-nav-drawer" headerText={layout === 'sections' && !narrow ? tx('sections') : title} onClose={() => setDrawer(false)}>
           {layout === 'sections' && !narrow
-            ? <SideNav menu={menu.map((m) => ({ ...m, submenus: [] }))} h={{ ...h, activate: (m) => { const full = menu.find((x) => x.label === m.label) ?? m; activate(firstLeaf(full) ?? full) } }} label={tx('sections')} />
+            ? <SideNav menu={menu.map((m) => ({ ...m, submenus: [] }))} h={sectionsHandlers(menu, h)} label={tx('sections')} />
             : <SideNav menu={menu} h={h} searchable={menuSearch} />}
         </Dialog>
       )}

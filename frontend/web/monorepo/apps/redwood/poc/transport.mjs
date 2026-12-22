@@ -21,6 +21,7 @@ import { noteDetachedMessages } from './inbox.mjs'
 import { withSurfaceSelection, clearNestedSelection } from './core/listing.mjs'
 import { pageFlowOf, isEmbeddedMediator } from './shellFlows.mjs'
 import { actionOriginOf } from './actionOrigin.mjs'
+import { newTabIntentOfInput, noteNewTabNavigation } from './newTab.mjs'
 import { viaOffline, offlineCallOf, setOfflinePorts, setOfflineModuleLoader } from './offline.mjs'
 import { STEP_UP_HEADER, STEP_UP_VERIFY_ACTION, confirmStepUp, stepUpAsker, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice } from './stepUp.mjs'
 
@@ -161,8 +162,10 @@ export async function callAppHeaderAction(base, body, options = {}) {
   const exclusive = !isIdempotentAction(body && body.actionId, options.idempotent)
   const key = pendingActions.key('__app-header__', body && body.actionId)
   if (exclusive && !pendingActions.begin(key)) return duplicateAnswer()
+  // a Ctrl/⌘ or middle click on it: a NavigateTo it answers opens in a new tab (newTab.mjs)
+  const newTab = newTabIntentOfInput()
   try {
-    return await callMateu(base, body, options)
+    return noteNewTabNavigation(await callMateu(base, body, options), newTab)
   } finally {
     if (exclusive) pendingActions.end(key)
   }
@@ -383,6 +386,9 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
     return Promise.resolve(duplicateAnswer())
   }
   const release = () => { if (exclusive) pendingActions.end(key) }
+  // the click that set it off asked for another tab (Ctrl/⌘, a middle click): the NavigateTo of its
+  // answer opens there instead (newTab.mjs — taken NOW, when the request leaves, and kept with it)
+  const newTab = newTabIntentOfInput()
   // A REST-backed action never reaches the Mateu server as itself: the `search` of a listing with a
   // rowsSource, and any action declaring a restAction (the route's `__restdata__` load included),
   // are answered here — direct with fetch, or proxied through the reserved `__restfetch__` action
@@ -430,6 +436,7 @@ export function runMateuAction(base, ctx, route, actionId, componentState, extra
   }, { timeoutMillis: extra && extra.timeoutMillis, idempotent: extra && extra.idempotent, ...(proxiedWrite ? { local: false } : {}) })
     .then((inc) => {
       release()
+      noteNewTabNavigation(inc, newTab)
       if (inc) (isErrorAnswer(inc) ? actionFailed : actionSucceeded)(source, actionId)
       // …and whatever an older remote still sends, the window is not the island's to name
       return outbound.embeddedChrome || outbound.windowless ? withoutWindowCommands(inc) : inc
@@ -494,8 +501,11 @@ export async function runMateuActionSse(base, ctx, route, actionId, componentSta
   const exclusive = view !== null && !isIdempotentAction(actionId, bodyExtra && bodyExtra.idempotent)
   const key = pendingActions.key(initiatorId, actionId, bodyExtra && bodyExtra.parameters)
   if (exclusive && !pendingActions.begin(key)) return duplicateStream()
+  // a NavigateTo the stream sends opens in a new tab when the click asked for one (newTab.mjs)
+  const newTab = newTabIntentOfInput()
+  const seen = newTab && typeof onIncrement === 'function' ? (inc) => onIncrement(noteNewTabNavigation(inc, true)) : onIncrement
   try {
-    return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement, view, recover, bodyExtra })
+    return await streamMateuAction(base, ctx, route, actionId, componentState, { onIncrement: seen, view, recover, bodyExtra })
   } finally {
     if (exclusive) pendingActions.end(key)
   }

@@ -35,6 +35,7 @@ import { ListingTable } from './ListingTable'
 import { ListingPager, useLoadedRows } from './ListingPager'
 import { ListingFrame } from './ListingFrame'
 import { tx } from '@mr/i18n/texts'
+import { crudViewHref, identifierFieldOf, rowNewTabHandlers, rowPressHref } from '@mr/shell/newTab'
 import { pageOfRows, rowIdOf } from '@rn/core/collectionMemory'
 import { rowPressOf as pressOf } from '@rn/core/rowOpen'
 import { focusReturnedRow, restoreScrollAround, scrollOffsetAround, webCollectionKey, webCollections, RETURNED_ROW_CLASS } from './listing/collections'
@@ -152,8 +153,8 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
       labelField,
     })
   }
-  const opening = useRowOpening(m, controller, state, (data ?? {}) as Dict, remember)
-  const { openRow, opensRow } = opening
+  const opening = useRowOpening(m, controller, state, (data ?? {}) as Dict, remember, isTheView(controller, component))
+  const { openRow, opensRow, rowHref } = opening
   const selectedRow = (row: Row) => opening.selectedRow(row) || back.isReturned(row)
 
   const loaded = useLoadedRows(m.infinite, paging)
@@ -174,6 +175,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
     editorOf: (fieldId) => m.columnMetas.find((cm) => String(cm['id'] ?? '') === fieldId) ?? {},
     opensRow,
     openRow,
+    rowHref,
     dragType: m.dragType,
     selectedIds: selection.ids,
     rowLook: (row) => looks.get(String(row['__mateuRowKey'])) ?? NO_LOOK,
@@ -195,12 +197,13 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
         ) : (
           // one wrapper in the frame's table area: whatever the layout (table, cards, list…), the rows
           // keep the same distance from the toolbar above them
-          <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }}>
+          // a Ctrl/⌘- or middle click anywhere on a navigable row (off its controls) opens its record in a new tab
+          <div ref={bodyRef} className="mateu-listing-body" style={{ gridArea: 'table', minWidth: 0 }} {...rowNewTabHandlers()}>
             {summaryBand && !summaryAtBottom(metadata) && summaryBand}
             <ListingBody key={selection.epoch}
               m={m} metadata={metadata} state={state} data={data} defs={defs} rows={dataRows} live={listing.live}
               restError={listing.restError} cellOf={cellOf} linkColumn={linkColumn} titleId={titleId}
-              openRow={openRow} opensRow={opensRow} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
+              openRow={openRow} opensRow={opensRow} rowHref={rowHref} selectedRow={selectedRow} sort={listing.initialSort} onSort={listing.sortBy} selection={selection} onMore={listing.toPage}
               clearConditions={listing.clearConditions}
             />
             {summaryBand && summaryAtBottom(metadata) && summaryBand}
@@ -214,7 +217,7 @@ export function CrudRenderer({ component, metadata, state, data }: { component: 
 }
 
 /** What opening a row does: its rowRoute / link column, a selector's Select, else its first row action. */
-function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict, remember: (row: Row) => void) {
+function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict, remember: (row: Row) => void, isScreen: boolean) {
   const openRow = (row: Row) => {
     if (m.rowOpen) {
       // the template reads the listing's state and data (whose _routeParams is the `route` scope);
@@ -242,7 +245,25 @@ function useRowOpening(m: Model, controller: Controller, state: Dict, data: Dict
     scope: { state, data },
     currentRoute: controller.windowless ? String(controller.currentRoute ?? '') : window.location.pathname,
   })
-  return { openRow, opensRow, selectedRow }
+  /**
+   * The address a row opens (shell/newTab.ts — its identifier cell is an anchor with it: Ctrl/⌘-click,
+   * a middle click, "Open link in new tab"): its rowRoute's, a whole http(s) URL's, or — a `view`
+   * action on the listing that IS the screen (not one in a tab, an island or an overlay) — the record
+   * route the server answers with (CrudNavigationAdjuster: the listing's route + '/' + the row's id;
+   * none for a CRUD that edits in a drawer or an embedded listing — libs/mateu recordLink.ts).
+   */
+  const rowHref = (row: Row): string | undefined => {
+    if (!opensRow(row) || !m.rowOpen) return undefined
+    if (m.rowOpen.kind === 'route') return rowPressHref(rowPressOf(m.rowOpen, row, { state, data }, controller.currentRoute))
+    if (m.rowOpen.actionId !== 'view' || !isScreen || controller.windowless) return undefined
+    // the server-side component the listing belongs to: its triggers say whether it edits in a drawer
+    const owner = (controller.rendered.component ?? {}) as Dict
+    const ownerMeta = (owner['metadata'] ?? {}) as Dict
+    const triggers = (owner['triggers'] ?? ownerMeta['triggers']) as { eventName?: string | null }[] | undefined
+    const ownerRoute = strOf(owner['route']) || strOf(ownerMeta['route']) || null
+    return crudViewHref(controller.currentRoute, { ...controller.currentComponentState, ...state }, withoutRowKey(row), { triggers, route: ownerRoute, idField: identifierFieldOf(m.columns as never) })
+  }
+  return { openRow, opensRow, selectedRow, rowHref }
 }
 
 /**
@@ -380,7 +401,10 @@ function AppliedFilters({ m, listing }: { m: Model; listing: Listing }) {
 export interface BodyProps {
   m: Model; metadata: Dict; state: Dict; data?: unknown; defs: ColDef[]; rows: Row[]; live: unknown; restError: string | null
   cellOf: (r: Row, c: ColDef) => React.ReactNode; linkColumn?: ColDef; titleId: string
-  openRow: (r: Row) => void; opensRow: (r: Row) => boolean; selectedRow?: (r: Row) => boolean; sort: unknown; onSort: (f: string, d: 'ASC' | 'DESC') => void; selection: Selection
+  openRow: (r: Row) => void; opensRow: (r: Row) => boolean
+  /** The address the row opens, when it has one (its identifier cell's anchor; shell/newTab.ts). */
+  rowHref?: (r: Row) => string | undefined
+  selectedRow?: (r: Row) => boolean; sort: unknown; onSort: (f: string, d: 'ASC' | 'DESC') => void; selection: Selection
   /** Loads that page (a design system that grows a table asks for the next one). */
   onMore: (page: number) => void
   /** Set while a search or filters narrow the listing: no rows then means no match, and this clears them. */

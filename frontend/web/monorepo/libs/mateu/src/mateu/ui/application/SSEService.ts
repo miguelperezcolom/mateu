@@ -27,6 +27,7 @@ import { notify } from '@application/Notifier.ts'
 import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { isStreamCutByProxy } from '@infra/http/streamCut.ts'
 import { isFinished } from '@infra/progress/taskStore.ts'
+import { withNewTabIntent } from '@infra/ui/newTab.ts'
 
 export class SSEService implements Service {
 
@@ -196,7 +197,9 @@ export class SSEService implements Service {
 
                             const origin = { baseUrl, route: '/' + route, serverSideType, actionId, retry: retryFromTaskCenter, initiator }
                             if (!callbackonly) {
-                                this.handleUIIncrement(uiIncrement, initiator, callbackToken, origin, screenGone)
+                                // a NavigateTo in the answer follows the click that asked (newTab.ts)
+                                withNewTabIntent(options.newTab, () =>
+                                    this.handleUIIncrement(uiIncrement, initiator, callbackToken, origin, screenGone))
                             } else if (reportsTask) {
                                 // the caller handles the answer; the task center still sees its task
                                 (uiIncrement as UIIncrement | undefined)?.commands?.forEach((command: UICommand) => applyGlobalCommand(command, origin))

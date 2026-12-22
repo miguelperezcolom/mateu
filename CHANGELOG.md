@@ -8,6 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Open in a new tab: every navigation is a real link.** Menu entries (side nav, top menu bar and its
+  dropdowns, tabs, rail, hamburger menu, tiles, card menus, menus inside a page), listing rows that
+  open a record, breadcrumbs, the back link and the previous/next record arrows are now `<a href>` with
+  the URL a plain click goes to. Ctrl/⌘-click, a middle click and "Open link in new tab" open them in a
+  new browser tab; a plain click still navigates inside the app. A row keeps its click, selection and
+  keyboard behaviour; its identifier cell is the link. When a server action answers with a
+  `NavigateTo`, a Ctrl/⌘-click on the button that ran it opens the destination in a new tab (a middle
+  click does that only on buttons with a route, never on plain actions). Vaadin, Aura, Redwood,
+  Primer, SLDS and UI5, held to one rule by the client corpus `conformance/client/new-tab-gestures.json`.
+  The desktop renderer has the shared rule and a design note (`design/open-in-new-tab-desktop.md`);
+  React Native has no tabs. See [Open in a New Tab](https://mateu.io/ux-patterns/open-in-new-tab/).
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

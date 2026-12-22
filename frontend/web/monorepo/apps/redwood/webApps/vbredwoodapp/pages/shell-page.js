@@ -115,6 +115,9 @@ define(['resources/js/mateu-bridge'], (bridge) => {
 
     subheaderItemClass(node, tree, selectedRoute) { return bridge.subheaderItemClass(node, tree, selectedRoute); }
 
+    /** The href of a menu entry (its id is its route; '' = no navigation: a rule leaf) — newTab.mjs. */
+    menuHrefOf(id, home) { return bridge.menuHrefOf(id, home); }
+
     /**
      * The `messages` of a conversation entry's Spectra block (oj-sp-chat-message-block): the
      * person's text as is (Spectra paints a user's message as text), the assistant's markdown as

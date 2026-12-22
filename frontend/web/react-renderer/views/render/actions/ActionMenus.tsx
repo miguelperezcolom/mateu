@@ -4,6 +4,7 @@ import { KebabHorizontalIcon, TriangleDownIcon } from '@kit/icons'
 import { interpolate } from '@rn/core/expressions'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { buttonPressOf } from '@rn/core/buttonRoute'
+import { routeButtonAuxClick } from '@mr/shell/newTab'
 import {
   actionMenuWords, actionScopeOf, itemConfirmation, menuBlocks, menuEntries, runConfirmed, toolbarCapacity, toolbarLayout, triggerState,
   type ActionNode, type ActionScope, type MenuEntry,
@@ -136,7 +137,8 @@ function LeafButton({ button, ctx, scope, onRun, claimed }: { button: Dict; ctx:
   const st = triggerState(node, scope)
   if (!st.visible) return null
   const label = interpolate(String(button['label'] ?? ''), ctx as never)
-  const unresolved = buttonPressOf(button, ctx).kind === 'unresolvedRoute'
+  const pressKind = buttonPressOf(button, ctx).kind
+  const unresolved = pressKind === 'unresolvedRoute'
   const shortcut = button['shortcut'] ? String(button['shortcut']) : undefined
   return (
     <>
@@ -146,6 +148,9 @@ function LeafButton({ button, ctx, scope, onRun, claimed }: { button: Dict; ctx:
         variant={buttonVariantOf(button)}
         disabled={!st.enabled || unresolved}
         onClick={() => onRun(node, st.confirm)}
+        // a button that navigates (a resolved route): a middle click opens its destination in a new
+        // tab; a plain action's middle click still does nothing
+        onAuxClick={pressKind === 'route' ? routeButtonAuxClick : undefined}
         autoFocus={button['autofocus'] === true || undefined}
         size={SIZE[String(button['size'] ?? '').toLowerCase()]}
         title={st.reason ?? shortcut}

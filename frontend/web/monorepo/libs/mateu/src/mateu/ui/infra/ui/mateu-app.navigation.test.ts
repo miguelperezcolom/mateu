@@ -258,7 +258,10 @@ describe('menu navigation', () => {
         expect(el.tilesMenuOption?.label).toBe('Admin')
         const tile = byText(el, '.nav-tile', 'Roles')
         expect(tile.querySelector('.nav-tile-desc')!.textContent).toBe('Who may do what')
-        tile.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+        // a tile that goes somewhere is a link (Enter activates it natively): a plain click navigates
+        expect(tile.tagName).toBe('A')
+        expect(tile.getAttribute('href')).toBe('/admin/roles')
+        tile.click()
         await el.updateComplete
         expect(routes).toEqual(['/admin/roles'])
         expect(el.tilesMenuOption).toBeNull()

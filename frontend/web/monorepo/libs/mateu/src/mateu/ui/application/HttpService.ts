@@ -12,6 +12,7 @@ import {nanoid} from "nanoid";
 import {ComponentState} from "@infra/ui/renderers/types.ts";
 import {RunActionOptions} from "@domain/MateuApiClient";
 import {isStaleResponse} from "@infra/ui/staleViewGuard.ts";
+import {withNewTabIntent} from "@infra/ui/newTab.ts";
 
 export class HttpService implements Service {
 
@@ -123,7 +124,8 @@ export class HttpService implements Service {
             }
 
             if (!callbackonly) {
-                this.handleUIIncrement(uiIncrement, initiator, callbackToken)
+                // a NavigateTo in the answer follows the click that asked (newTab.ts)
+                withNewTabIntent(options.newTab, () => this.handleUIIncrement(uiIncrement, initiator, callbackToken))
             }
 
             // The server answers an exception with an error message (the error boundary), not an

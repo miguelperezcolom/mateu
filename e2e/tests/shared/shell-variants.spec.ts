@@ -41,7 +41,7 @@ test.describe('Shell variants', () => {
     const problems = watchConsole(page);
     await page.goto('/shell-tiles');
     await page.getByRole('navigation').getByRole('button', { name: 'Reports' }).click();
-    await page.getByRole('button', { name: 'Monthly' }).click();
+    await page.getByRole('link', { name: 'Monthly' }).click();
     await expect(page).toHaveURL(/\/shell-tiles\/reports\/monthly$/);
     await monthlyIsOnScreen(page);
 
@@ -49,7 +49,7 @@ test.describe('Shell variants', () => {
     await page.getByRole('navigation').getByRole('button', { name: 'Reports' }).click();
     await page.getByRole('button', { name: 'Archive' }).focus();
     await page.keyboard.press('Enter');
-    await page.getByRole('button', { name: 'Yearly' }).focus();
+    await page.getByRole('link', { name: 'Yearly' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/shell-tiles\/reports\/archive\/yearly$/);
     await expect(page.getByRole('button', { name: 'Where am i' })).toBeVisible();
@@ -59,7 +59,7 @@ test.describe('Shell variants', () => {
   test('HAMBURGER_MENU: the drawer lists the whole menu and navigates', async ({ page }) => {
     const problems = watchConsole(page);
     await page.goto('/shell-wide');
-    await page.getByRole('navigation').getByRole('button', { name: 'Monthly' }).click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Monthly' }).click();
     await expect(page).toHaveURL(/\/shell-wide\/group\/monthly$/);
     await monthlyIsOnScreen(page);
     await page.reload();
@@ -79,16 +79,16 @@ test.describe('Shell variants', () => {
     expect(problems).toEqual([]);
   });
 
-  test('RAIL: a navigation of buttons; a group opens its panel; works from the keyboard', async ({ page }) => {
+  test('RAIL: a navigation of links and group buttons; a group opens its panel; works from the keyboard', async ({ page }) => {
     const problems = watchConsole(page);
     await page.goto('/shell-rail');
     const rail = page.getByRole('navigation', { name: 'Shell rail' });
     await rail.getByRole('button', { name: 'Reports' }).click();
-    await page.getByRole('button', { name: 'Monthly' }).click();
+    await page.getByRole('link', { name: 'Monthly' }).click();
     await expect(page).toHaveURL(/\/shell-rail\/reports\/monthly$/);
     await monthlyIsOnScreen(page);
 
-    await rail.getByRole('button', { name: 'Page' }).focus();
+    await rail.getByRole('link', { name: 'Page' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/shell-rail\/page$/);
     await expect(page.getByRole('button', { name: 'Submit' })).toBeVisible();
@@ -98,7 +98,7 @@ test.describe('Shell variants', () => {
   test('MENU_ON_LEFT: the sidebar shows the whole tree and navigates to a nested page', async ({ page }) => {
     const problems = watchConsole(page);
     await page.goto('/shell-left');
-    await page.getByRole('button', { name: 'Yearly' }).click();
+    await page.getByRole('link', { name: 'Yearly' }).click();
     await expect(page).toHaveURL(/\/shell-left\/reports\/archive\/yearly$/);
     await expect(page.getByRole('button', { name: 'Where am i' })).toBeVisible();
     await page.goBack();

@@ -1,4 +1,5 @@
 import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideComponent";
+import { middleClickAsClick } from '@infra/ui/newTab.ts'
 import { domIdOf } from "@infra/ui/renderers/domId.ts";
 import Button from "@mateu/shared/apiClients/dtos/componentmetadata/Button";
 import { html, nothing } from "lit";
@@ -150,6 +151,7 @@ export const renderButton = (component: ClientSideComponent, state?: ComponentSt
                 const el = e.currentTarget as HTMLElement
                 runActionItem(metadata, scope, confirmed => pressButton(el, metadata, confirmed))
             }}"
+            @auxclick="${resolvedRoute(metadata, state, data) ? middleClickAsClick : nothing}"
             style="${component.style}"
             class="${component.cssClasses}"
             theme="${theme}"

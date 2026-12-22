@@ -1,5 +1,5 @@
 
-import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";import{Ct as s,Pt as c,jt as l,kt as u}from"./mateu-vaadin.js";import{i as d,r as f}from"./chromeTexts.js";var p,m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),_=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},v=class extends e{static{p=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[l,n`
+import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";import{dt as s,gt as c,pt as l,st as u}from"./mateu-vaadin.js";import{i as d,r as f}from"./chromeTexts.js";var p,m=(e,t,n,r)=>{if(t.length){let n=Math.max(e.startIdx,Math.min(r-1,e.endIdx+t.length));return{...e,mode:`resize`,resourceId:e.originResourceId,endIdx:n}}let i=e.endIdx-e.startIdx,a=Math.max(0,Math.min(r-1-i,e.startIdx+(t.days??0))),o=n.indexOf(e.resourceId),s=Math.max(0,Math.min(n.length-1,o+(t.rows??0)));return{...e,mode:`move`,startIdx:a,endIdx:a+i,resourceId:n[s]??e.resourceId}},h=e=>!!e&&(e.resourceId!==e.originResourceId||e.startIdx!==e.originStartIdx||e.endIdx!==e.originEndIdx),g=(e,t)=>({startIdx:Math.min(e,t),endIdx:Math.max(e,t)}),_=(e,t,n,r)=>e===`start`?{startIdx:Math.min(r,n),endIdx:n}:{startIdx:t,endIdx:Math.max(r,t)},v=class extends e{static{p=this}constructor(...e){super(...e),this.resources=[],this.blocks=[],this.attributeColumns=[],this.resize=null,this.range=null,this.drag=null,this.pending=null,this.activeBlockId=null,this.dragStartX=0,this.dragStartY=0,this.laneRects=[],this.onDragKeydown=e=>{e.key===`Escape`&&(this.drag||this.resize||this.range)&&(e.stopPropagation(),this.endDrag())}}static{this.styles=[l,n`
         :host {
             display: block;
             width: 100%;
@@ -218,7 +218,7 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
             </div>
         `}isWeekend(e){return e.getDay()===0||e.getDay()===6}renderRow(e,n,r,i){let a=100/n.days,c=this.blocks.filter(t=>t.resourceId===e.id&&t.start&&t.end),l=this.drag?.moved&&this.drag.targetResourceId===e.id?this.drag:null,d=this.pending&&h(this.pending)&&this.pending.resourceId===e.id?this.pending:null;return t`
             <div class="label" title="${e.label??``}">
-                <span class="res-name">${e.icon?u(e.icon):o}${e.label}</span>
+                <span class="res-name">${e.icon?s(e.icon):o}${e.label}</span>
                 ${this.attributeColumns.map((n,r)=>t`<span class="attr">${(e.attributes??[])[r]??``}</span>`)}
             </div>
             <div class="lane" data-resource-id="${e.id}">
@@ -238,7 +238,7 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                              aria-describedby="${this.moveActionId||this.resizeActionId?`planning-keys`:o}"
                              @keydown="${t=>this.onBlockKeydown(t,e)}"
                              @focus="${()=>{this.activeBlockId=e.id}}"
-                             style="left: ${m*a}%; width: ${(h-m+1)*a}%; ${e.color?`--mateu-planning-block: ${e.color}; ${s(e.color)?`--mateu-planning-block-ink: ${s(e.color)};`:``}`:``}"
+                             style="left: ${m*a}%; width: ${(h-m+1)*a}%; ${e.color?`--mateu-planning-block: ${e.color}; ${u(e.color)?`--mateu-planning-block-ink: ${u(e.color)};`:``}`:``}"
                              @dblclick="${this.openActionId?()=>this.emit(this.openActionId,{_blockId:e.id}):o}"
                              @pointerdown="${t=>this.onBlockPointerDown(t,e,r)}"
                              @pointermove="${e=>this.onBlockPointerMove(e)}"
@@ -247,7 +247,7 @@ import{C as e,D as t,M as n,a as r,o as i,s as a,w as o}from"./vendor-lit.js";im
                         >${this.resizeActionId?t`<span class="handle start"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`start`,r,i)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
-                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?u(e.icon):o}${e.label}${this.resizeActionId?t`<span class="handle end"
+                                @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}${e.icon?s(e.icon):o}${e.label}${this.resizeActionId?t`<span class="handle end"
                                 @pointerdown="${t=>this.onHandlePointerDown(t,e,`end`,r,i)}"
                                 @pointermove="${e=>this.onHandlePointerMove(e)}"
                                 @pointerup="${e=>this.onHandlePointerUp(e)}"></span>`:o}</div>

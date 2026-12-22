@@ -1,7 +1,8 @@
 import { customElement, property, query, state } from "lit/decorators.js";
 import { gridThemeOf } from "./gridTheme.ts";
-import { leaveToRoute } from '@infra/ui/rowRoute.ts'
-import { rowClickTarget, rowOpenOf, RowOpen, RowOpenTarget } from '@infra/ui/rowOpen.ts'
+import { leaveToRoute, routeHref } from '@infra/ui/rowRoute.ts'
+import { MIDDLE_BUTTON, openInNewTab, wantsNewTab } from '@infra/ui/newTab.ts'
+import { ROW_OPEN_ACTION_ID, rowClickTarget, rowOpenOf, RowOpen, RowOpenTarget, viewRecordHref } from '@infra/ui/rowOpen.ts'
 import { emptyStateTemplate, noMatchesTemplate } from "@infra/ui/renderers/emptyStateRenderer.ts";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { css, html, LitElement, nothing, PropertyValues, TemplateResult } from "lit";
@@ -464,12 +465,43 @@ export class MateuTable extends LitElement {
     }
 
     private onGridClick = (event: MouseEvent) => {
-        // a modified or non-primary click is the user asking for something else (new tab, multi
-        // sort); a click that ends a text selection is the user copying, not opening
+        // Ctrl/⌘-click on a navigable row: the row opens in a new tab (newTab.ts)
+        if (!event.defaultPrevented && event.button === 0 && wantsNewTab(event)) {
+            this.openRowInNewTab(event)
+            return
+        }
+        // any other modified or non-primary click is the user asking for something else (multi
+        // sort, a selection); a click that ends a text selection is the user copying, not opening
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         if ((window.getSelection?.()?.toString() ?? '') !== '') return
         const target = this.rowOpenTargetOfEvent(event)
         if (target) this.openRow(target)
+    }
+
+    /** A middle click on a navigable row opens it in a new tab, like the browser does for a link. */
+    private onGridAuxClick = (event: MouseEvent) => {
+        if (event.defaultPrevented || event.button !== MIDDLE_BUTTON) return
+        this.openRowInNewTab(event)
+    }
+
+    /**
+     * Opens the clicked row in a new tab: its route's URL, or the record page its `view` lands on
+     * (viewRecordHref). A row whose place cannot be named runs its action with the new-tab intent:
+     * an answer that navigates (NavigateTo) opens in a new tab, anything else applies here.
+     */
+    private openRowInNewTab(event: MouseEvent) {
+        const target = this.rowOpenTargetOfEvent(event)
+        if (!target) return
+        if (target.kind === 'route') {
+            if (openInNewTab(routeHref(this, target.route))) event.preventDefault()
+            return
+        }
+        const href = target.actionId === ROW_OPEN_ACTION_ID ? viewRecordHref(this, target.parameters) : undefined
+        if (href && openInNewTab(href)) {
+            event.preventDefault()
+            return
+        }
+        this.openRow(target)
     }
 
     /** Enter on a focused row (or a focused plain cell) opens it, like a click. A cell holding a
@@ -597,6 +629,7 @@ export class MateuTable extends LitElement {
                     }:undefined)}"
                     ?data-opens-rows="${!!this.rowOpen}"
                     @click="${this.onGridClick}"
+                    @auxclick="${this.onGridAuxClick}"
                     @keydown="${this.onGridKeyDown}"
                     .detailsOpenedItems="${gridDetailsOpened}"
                     ${ifDefined(detailsRenderer)}

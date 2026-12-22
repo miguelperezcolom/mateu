@@ -27,15 +27,16 @@ import { interpolate, literalText, possiblyHtml } from './interpolation'
 import { notePageTitle } from './windowTitle'
 import { plainText } from './navTree'
 import { isBackButton, isNavButton } from './toolbarButtonKinds'
-import { currentRoute, leaveToRoute, navigateToRoute } from './rowRoute'
+import { currentRoute, leaveToRoute, navigateToRoute, routeHref } from './rowRoute'
 import { peerRouteLeavesApp } from './peerNavigation'
 import '@infra/presence/mateu-presence-chip.ts'
 import { presenceEnabled } from '@infra/presence/presence.ts'
-import { shellTrail, shellRouteTrail, trailOf, pathOfPage, Crumb, navigateLikeMenu, onShellMenuChange } from './breadcrumbTrail'
+import { shellTrail, shellRouteTrail, trailOf, pathOfPage, Crumb, navigateLikeMenu, hrefLikeMenu, onShellMenuChange } from './breadcrumbTrail'
+import { followAppLink } from './newTab'
 import { dirtyGuard } from '@infra/ui/dirtyGuard.ts'
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType.ts";
 import { linkStyles } from "@infra/ui/linkStyles.ts";
-import { safeNavigate } from '@infra/ui/safeNavigate.ts'
+import { safeHref, safeNavigate } from '@infra/ui/safeNavigate.ts'
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import '@infra/ui/mateu-record-switcher.ts'
 import { factActionStyles, renderFactAction } from '@infra/ui/factAction.ts'
@@ -439,18 +440,27 @@ export class MateuContentHeader extends LitElement {
         if (custom) return custom
         return html`
             <div style="display: flex; gap: var(--lumo-space-xs, .25rem); align-items: center;" class="peer-nav">
-                <button class="mtb tertiary peer-nav-prev"
-                        title="${peerNav.prevLabel ?? chromeText('previous')}"
-                        aria-label="${peerNav.prevLabel ?? chromeText('previous')}"
-                        ?disabled="${!peerNav.prevRoute}"
-                        @click="${() => { if (peerNav.prevRoute) this.goToPeer(peerNav.prevRoute) }}">‹</button>
-                <button class="mtb tertiary peer-nav-next"
-                        title="${peerNav.nextLabel ?? chromeText('next')}"
-                        aria-label="${peerNav.nextLabel ?? chromeText('next')}"
-                        ?disabled="${!peerNav.nextRoute}"
-                        @click="${() => { if (peerNav.nextRoute) this.goToPeer(peerNav.nextRoute) }}">›</button>
+                ${this.renderPeerArrow('prev', peerNav.prevRoute, peerNav.prevLabel ?? chromeText('previous'), '‹')}
+                ${this.renderPeerArrow('next', peerNav.nextRoute, peerNav.nextLabel ?? chromeText('next'), '›')}
             </div>
         `
+    }
+
+    /**
+     * A previous/next arrow. A declared route is a link to the record it names (newTab.ts: Ctrl/⌘-
+     * click opens it in a new tab); the automatic ones (sideways tokens, resolved on the way) and a
+     * missing route stay buttons.
+     */
+    private renderPeerArrow(side: 'prev' | 'next', route: string | undefined | null, label: string, glyph: string) {
+        const href = route && !route.startsWith(SIDEWAYS) ? this.crumbHref(route) : undefined
+        if (href) return html`<a class="mtb tertiary peer-nav-${side}" href="${href}" title="${label}" aria-label="${label}"
+                style="text-decoration: none;"
+                @click="${(e: MouseEvent) => followAppLink(e, () => this.goToPeer(route!))}">${glyph}</a>`
+        return html`<button class="mtb tertiary peer-nav-${side}"
+                        title="${label}"
+                        aria-label="${label}"
+                        ?disabled="${!route}"
+                        @click="${() => { if (route) this.goToPeer(route) }}">${glyph}</button>`
     }
 
     /** A peer route may be a template (a YAML page's `peerNav: {nextRoute: customers/${state.nextId}}`). */
@@ -510,6 +520,24 @@ export class MateuContentHeader extends LitElement {
         if (!trail || !switchableLevels(trail).includes(crumb.level)) return nothing
         return html`<mateu-level-switcher .trail="${trail}" .level="${crumb.level}" .label="${crumb.text}"
             .navigate="${(route: string) => this.goToCrumb(route)}"></mateu-level-switcher>`
+    }
+
+    /**
+     * A crumb that goes somewhere is a link to where its click goes: a plain click navigates in the
+     * app (goToCrumb), Ctrl/⌘-click, a middle click and "Open link in new tab" open it elsewhere
+     * (newTab.ts). A route no URL can be named for stays a button.
+     */
+    private renderCrumbLink(route: string, text: unknown) {
+        const href = this.crumbHref(route)
+        if (!href) return html`<button class="breadcrumb-link" @click="${() => this.goToCrumb(route)}">${text}</button>`
+        return html`<a class="breadcrumb-link" href="${href}"
+            @click="${(e: MouseEvent) => followAppLink(e, () => this.goToCrumb(route))}">${text}</a>`
+    }
+
+    /** The URL a crumb's click goes to: the menu's own navigation when an entry holds the route. */
+    private crumbHref(route: string): string | undefined {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(route)) return safeHref(route)
+        return hrefLikeMenu(route) ?? routeHref(this, route)
     }
 
     /** Inside the app for a path (the menu's own navigation), a full load for anything else. */
@@ -635,7 +663,7 @@ export class MateuContentHeader extends LitElement {
                     ${crumbs.map((crumb, index: number) => html`
                         ${index > 0 ? html`<span class="breadcrumb-sep" aria-hidden="true">›</span>` : nothing}
                         ${crumb.route
-                            ? html`<button class="breadcrumb-link" @click="${() => this.goToCrumb(crumb.route!)}">${crumb.text}</button>`
+                            ? this.renderCrumbLink(crumb.route!, crumb.text)
                             : html`<span class="${index === crumbs.length - 1 ? 'breadcrumb-current' : 'breadcrumb-group'}"
                                         aria-current="${index === crumbs.length - 1 ? 'page' : nothing}">${crumb.text}</span>`}
                         ${this.renderLevelSwitcher(crumb)}
@@ -792,6 +820,8 @@ export class MateuContentHeader extends LitElement {
             color: var(--lumo-primary-text-color, #1676f3);
             padding: 0;
         }
+        a.breadcrumb-link { text-decoration: none; }
+        a.breadcrumb-link:hover { text-decoration: underline; }
 
         /* Facts row UNDER the title (hoisted EntityHeader anatomy): label+value pairs,
            label in small caps secondary, value emphasized — mirrors the VB/Redwood header. */

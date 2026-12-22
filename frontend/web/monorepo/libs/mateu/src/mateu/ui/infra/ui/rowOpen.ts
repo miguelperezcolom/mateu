@@ -1,4 +1,5 @@
 import { rowRouteOf } from './rowRoute.ts'
+import { viewRecordPath as viewRecordPathOf } from './recordLink.ts'
 
 /**
  * Whole-row click: which listing rows open the record, and which cells keep their own click.
@@ -147,4 +148,43 @@ export function rowClickTarget(args: {
     if (isDisplayColumn(args.column)) return undefined
     if (!clickBelongsToRow(args.path, args.stopAt)) return undefined
     return rowOpenTargetOf(args.open, args.row, args.state, args.data)
+}
+
+// ── where a CRUD row's `view` goes, for its link (newTab.ts) ─────────────────────────────────────────
+// The rule itself is alias-free in recordLink.ts (the React renderers import it as it is).
+export { SAVED_IN_DRAWER_EVENT, EMBEDDED_MARKER, viewRecordPath } from './recordLink.ts'
+
+/**
+ * {@link viewRecordPath} for a row drawn inside `from` (a grid cell, a card): the listing's state is
+ * the enclosing `mateu-table-crud`'s, the triggers its `mateu-component`'s, the path the address bar's.
+ * Only for the listing that IS the screen (not one inside a micro frontend).
+ */
+export function viewRecordHref(from: Element | null | undefined, row: unknown): string | undefined {
+    if (!from || typeof window === 'undefined' || !window.location) return undefined
+    const crud = closest(from, 'mateu-table-crud') as (Element & { state?: Record<string, unknown> }) | undefined
+    const owner = closest(from, 'mateu-component') as (Element & { component?: { triggers?: { eventName?: string }[], route?: string } }) | undefined
+    if (closest(from, 'mateu-ux[micro-frontend]')) return undefined
+    const host = closest(from, 'mateu-table') as (Element & { state?: Record<string, unknown> }) | undefined
+    return viewRecordPathOf({
+        path: window.location.pathname,
+        row,
+        state: crud?.state ?? host?.state,
+        // what the listing reads a row's id from (its identifier column, else its `id` column)
+        idField: (crud as unknown as { identifierFieldName?: string } | undefined)?.identifierFieldName,
+        triggers: owner?.component?.triggers,
+        route: owner?.component?.route,
+    })
+}
+
+const closest = (from: Element, selector: string): Element | undefined => {
+    let node: Node | null = from
+    while (node) {
+        if (node instanceof Element) {
+            const hit = node.closest(selector)
+            if (hit) return hit
+        }
+        const root: Node = (node as Element).getRootNode?.() ?? node
+        node = root instanceof ShadowRoot ? root.host : null
+    }
+    return undefined
 }

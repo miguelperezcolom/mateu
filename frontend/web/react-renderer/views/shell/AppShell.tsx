@@ -12,7 +12,7 @@ import { HeaderValues } from './header/LiveHeader'
 import { UserMenu } from './header/UserMenu'
 import { ConnectAi } from './header/AgentPush'
 import { CardsDialog, SideNav, TabsNav, TilesHub, TopNav } from './header/MenuNav'
-import { firstLeaf, isGroup, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { firstLeaf, isGroup, menuLinkProps, sectionsHandlers, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
 import { isCardsGroup } from '@rn/renderer/menuCards'
 import { ShellBand, useAppShell } from './appShellState'
 import './header/header.css'
@@ -37,7 +37,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
   children: React.ReactNode
 }) {
   const s = useAppShell({ session, app, current, onNavigate })
-  const { narrow, color, density, layout, target, agentMeta, themeToggle, menu, paneOpen, drawer, setDrawer, setQr, cards, setCards, hub, setHub, menuSearch, navigate, activate, h, goHome, title, subtitle, logo, section, onStart } = s
+  const { narrow, color, density, layout, target, agentMeta, themeToggle, menu, paneOpen, drawer, setDrawer, setQr, cards, setCards, hub, setHub, menuSearch, navigate, h, homeHref, onHomeClick, title, subtitle, logo, section, onStart } = s
 
   if (layout === 'bare') {
     return <main id="mateu-main" tabIndex={-1} className="mateu-app-main mateu-app-main--bare">{children}</main>
@@ -53,11 +53,11 @@ export function AppShell({ session, app, current, onNavigate, children }: {
           <IconButton icon={ThreeBarsIcon} variant="invisible" aria-label={layout === 'sections' ? tx('sections') : tx('menu')}
             aria-expanded={!narrow && layout === 'side' ? paneOpen : drawer} onClick={onStart} />
         )}
-        <button type="button" className="mateu-app-brand" onClick={goHome} aria-label={`${title}, ${tx('home')}`}>
+        <a className="mateu-app-brand" href={homeHref} onClick={onHomeClick} aria-label={`${title}, ${tx('home')}`}>
           {logo && <img src={logo} alt="" className="mateu-app-logo" />}
           <span className="mateu-app-title">{title}</span>
           {subtitle && !narrow && layout !== 'top' && layout !== 'tiles' && <Text size="small" className="mateu-header-muted mateu-app-subtitle">{subtitle}</Text>}
-        </button>
+        </a>
         {!narrow && (layout === 'top' || layout === 'tiles') && (
           <TopNav menu={menu} h={h} hub={layout === 'tiles' ? hub : undefined}
             onHub={layout === 'tiles' ? (g) => setHub(g) : undefined} />
@@ -88,7 +88,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {layout === 'tabs' && menu.length > 1 && !narrow && <TabsNav items={menu} h={h} />}
       {layout === 'sections' && section && (
         <div className="mateu-section-band">
-          <button type="button" className="mateu-section-name" onClick={() => { const l = firstLeaf(section); if (l) activate(l) }}>{section.label}</button>
+          <SectionName section={section} h={h} />
           <SectionNav items={visibleItems(section.submenus)} h={h} label={section.label ?? tx('sections')} />
         </div>
       )}
@@ -105,13 +105,20 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {drawer && (
         <Dialog title={layout === 'sections' && !narrow ? tx('sections') : title} onClose={() => setDrawer(false)} position="left" width="medium">
           {layout === 'sections' && !narrow
-            ? <SideNav menu={menu.map((m) => ({ ...m, submenus: [] }))} h={{ ...h, activate: (m) => { const full = menu.find((x) => x.label === m.label) ?? m; const leaf = firstLeaf(full) ?? full; activate(leaf) } }} label={tx('sections')} />
+            ? <SideNav menu={menu.map((m) => ({ ...m, submenus: [] }))} h={sectionsHandlers(menu, h)} label={tx('sections')} />
             : <SideNav menu={menu} h={h} searchable={menuSearch} />}
         </Dialog>
       )}
       {cards && <CardsDialog group={cards} h={h} baseUrl={session.api.baseUrl} onClose={() => setCards(null)} />}
     </div>
   )
+}
+
+/** The current section's name on the band: a link to its first entry. */
+function SectionName({ section, h }: { section: MenuItem; h: MenuHandlers }) {
+  const leaf = firstLeaf(section)
+  if (!leaf) return <span className="mateu-section-name">{section.label}</span>
+  return <a className="mateu-section-name" {...menuLinkProps(leaf, h)}>{section.label}</a>
 }
 
 /**

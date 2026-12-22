@@ -15,7 +15,8 @@ import { HeaderValues } from '@mr/views/shell/header/LiveHeader'
 import { UserMenu } from '@mr/views/shell/header/UserMenu'
 import { ConnectAi } from '@mr/views/shell/header/AgentPush'
 import { CardsDialog, MenuListItems, SideNav, TilesHub } from '@mr/views/shell/header/MenuNav'
-import { firstLeaf, holdsCurrent, isGroup, subsOf, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { firstLeaf, holdsCurrent, isGroup, sectionsHandlers, subsOf, visibleItems, type MenuHandlers, type MenuItem } from '@mr/shell/menu'
+import { followNavigation, type NavigationEvent } from '@mr/shell/newTab'
 import { tx } from '@mr/i18n/texts'
 import { st } from '@app/i18n/st'
 import { ShellBand, useAppShell } from '@mr/views/shell/appShellState'
@@ -43,7 +44,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
   children: React.ReactNode
 }) {
   const s = useAppShell({ session, app, current, onNavigate })
-  const { narrow, layout, target, agentMeta, menu, currentRoute, paneOpen, drawer: launcher, setDrawer: setLauncher, setQr, cards, setCards, hub, setHub, menuSearch, navigate, activate, h, goHome, title, subtitle, logo, section, onStart: onWaffle } = s
+  const { narrow, layout, target, agentMeta, menu, currentRoute, paneOpen, drawer: launcher, setDrawer: setLauncher, setQr, cards, setCards, hub, setHub, menuSearch, navigate, h, homeHref, onHomeClick, title, subtitle, logo, section, onStart: onWaffle } = s
 
   // the Global Header is fixed (its blueprint): the content starts under it, whatever its height
   const headerRef = useRef<HTMLElement>(null)
@@ -76,10 +77,11 @@ export function AppShell({ session, app, current, onNavigate, children }: {
         <div className="slds-global-header slds-grid slds-grid_align-spread">
           {/* the APP's logo (never SLDS's logo class: its default image is Salesforce's own mark) */}
           <div className="slds-global-header__item">
-            <button type="button" className="mateu-slds-brand" onClick={goHome} aria-label={`${title}, ${tx('home')}`}
+            {/* a link home: open in a new tab like any other navigation */}
+            <a className="mateu-slds-brand" href={homeHref} onClick={onHomeClick} aria-label={`${title}, ${tx('home')}`}
               style={logo ? { backgroundImage: `url("${logo}")` } : undefined}>
               {!logo && <span className="mateu-app-wordmark">{title}</span>}
-            </button>
+            </a>
           </div>
           {searchOn && !narrow && (
             <div className="slds-global-header__item slds-global-header__item_search">
@@ -168,7 +170,7 @@ export function AppShell({ session, app, current, onNavigate, children }: {
       {launcher && (
         <Dialog title={layout === 'sections' && !narrow ? tx('sections') : st('appLauncher')} onClose={() => setLauncher(false)} position="left" width="medium">
           {layout === 'sections' && !narrow
-            ? <SideNav menu={menu.map((m) => ({ ...m, submenus: [] }))} h={{ ...h, activate: (m) => { const full = menu.find((x) => x.label === m.label) ?? m; const leaf = firstLeaf(full) ?? full; activate(leaf) } }} label={tx('sections')} />
+            ? <SideNav menu={menu.map((m) => ({ ...m, submenus: [] }))} h={sectionsHandlers(menu, h)} label={tx('sections')} />
             : <SideNav menu={menu} h={h} searchable={menuSearch} />}
         </Dialog>
       )}
@@ -192,12 +194,13 @@ function openPalette() {
 function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: MenuHandlers; flat: boolean; hub?: MenuItem | null; onHub?: (g: MenuItem) => void }) {
   const current = hub ? hub === item : holdsCurrent(item, h.currentRoute)
   const cls = `slds-context-bar__item${current ? ' slds-is-active' : ''}`
+  // where the item goes, for its anchor (a group of TABS: its first entry; a card menu or a hub: nowhere)
+  const leaf = isGroup(item) ? firstLeaf(item) ?? item : item
+  const href = isCardsGroup(item) || (isGroup(item) && onHub) ? undefined : h.hrefOf?.(leaf)
   const press = (e: React.MouseEvent) => {
-    e.preventDefault()
-    if (isCardsGroup(item)) h.openCards(item)
-    else if (isGroup(item) && onHub) onHub(item)
-    else if (isGroup(item)) h.activate(firstLeaf(item) ?? item)
-    else h.activate(item)
+    if (isCardsGroup(item)) { e.preventDefault(); h.openCards(item) }
+    else if (isGroup(item) && onHub) { e.preventDefault(); onHub(item) }
+    else followNavigation(e as unknown as NavigationEvent, href, () => h.activate(leaf))
   }
   if (isGroup(item) && !isCardsGroup(item) && !flat && !onHub) {
     return (
@@ -219,7 +222,7 @@ function ContextBarItem({ item, h, flat, hub, onHub }: { item: MenuItem; h: Menu
   const here = !isGroup(item) && isCurrentDestination(item, h.currentRoute)
   return (
     <li className={cls}>
-      <a href="#" className="slds-context-bar__label-action" aria-current={here || current ? 'page' : undefined} onClick={press}
+      <a href={href ?? '#'} className="slds-context-bar__label-action" aria-current={here || current ? 'page' : undefined} onClick={press}
         aria-haspopup={isCardsGroup(item) ? 'dialog' : undefined} aria-disabled={item.disabled || undefined}>
         <span className="slds-truncate" title={item.label}>{item.label}</span>
         {isCardsGroup(item) && <ChevronDownIcon size={12} className="slds-icon slds-icon_x-small slds-icon-text-default slds-m-left_xx-small" />}

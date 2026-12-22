@@ -1456,6 +1456,49 @@ td .mateu-row-menu { margin-block: -0.5rem; }
   --oj-button-borderless-chrome-text-color: var(--oj-core-text-color-primary, #161513);
   --oj-button-font-weight: 500;
 }
+/* OPEN IN A NEW TAB (poc/newTab.mjs): a menu entry that navigates is a real <a href> — Ctrl/⌘-click,
+   a middle click and the context menu's "Open link in new tab" are the browser's — drawn like the
+   borderless oj-button it replaces (same height, padding, weight and colour tokens) */
+.mateu-nav-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--oj-button-height, 2.25rem);
+  padding: 0 var(--oj-button-text-only-padding, 0.75rem);
+  border-radius: var(--oj-button-border-radius, var(--oj-core-border-radius-md, 6px));
+  color: var(--oj-button-borderless-chrome-text-color, var(--oj-core-text-color-primary, #161513));
+  font-family: inherit;
+  font-size: var(--oj-button-font-size, var(--oj-typography-body-md-font-size, 1rem));
+  font-weight: var(--oj-button-font-weight, 600);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mateu-nav-link:hover {
+  background-color: var(--oj-button-borderless-chrome-bg-color-hover, rgba(22, 21, 19, 0.06));
+  color: var(--oj-button-borderless-chrome-text-color-hover, var(--oj-button-borderless-chrome-text-color, inherit));
+  text-decoration: none;
+}
+.mateu-nav-link:active {
+  background-color: var(--oj-button-borderless-chrome-bg-color-active, rgba(22, 21, 19, 0.1));
+}
+.mateu-nav-link:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
+}
+/* the header bar's entries (TABS with groups) sit on the dark global header, like its oj-buttons */
+.mateu-topbar-link {
+  color: inherit;
+}
+/* a listing row's link (its primary cell): the record it opens — a link's colour, the row's click */
+.mateu-row-link {
+  color: var(--oj-core-link-text-color, inherit);
+  text-decoration: none;
+}
+.mateu-row-link:hover {
+  text-decoration: underline;
+}
 .mateu-subheader-item.mateu-subheader-overflowed {
   display: none;
 }

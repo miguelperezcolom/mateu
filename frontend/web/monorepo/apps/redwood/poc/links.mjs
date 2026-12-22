@@ -8,6 +8,8 @@
 // internal routes (/_inbox, /_xxx), the API, login/logout and files (something.pdf) still
 // belong to the browser, and an anchor to the same page (#expand=…, the foldout) too.
 
+import { isPlainClick } from './newTab.mjs'
+
 /** Prefixes of routes that are not app screens: the browser loads them as always. */
 const NOT_A_SCREEN = /^\/(_|api(\/|$)|oauth2(\/|$)|login(\/|$)|logout(\/|$)|sso(\/|$)|actuator(\/|$)|webjars(\/|$)|assets(\/|$)|static(\/|$)|resources(\/|$)|version_)/i
 
@@ -22,8 +24,9 @@ const LOOKS_LIKE_FILE = /\.(pdf|csv|tsv|xlsx?|docx?|pptx?|odt|ods|zip|gz|tar|jso
  */
 export function inAppRouteOfLink(anchor, event, location, hashMode = false, mount = '') {
   if (!anchor || !anchor.getAttribute || !location) return null
-  if (event && (event.defaultPrevented || event.button > 0
-    || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return null
+  // a click that is not plain (Ctrl/⌘, Shift, Alt, a middle click) opens the link the browser's
+  // way — a new tab / window — (newTab.mjs isPlainClick, the shared rule)
+  if (event && !isPlainClick(event)) return null
   const href = anchor.getAttribute('href')
   if (href == null || href.trim() === '') return null
   const target = (anchor.getAttribute('target') || '').trim().toLowerCase()

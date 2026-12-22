@@ -15,6 +15,7 @@ import { TONE_FG } from './tones'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 import { rowIdOf } from '@rn/core/collectionMemory'
+import { followNavigation, ROW_LINK_ATTRIBUTE, type NavigationEvent } from '@mr/shell/newTab'
 
 export interface CellContext {
   /** The column that names the row: the row header, the link that opens it, the drag handle. */
@@ -22,6 +23,8 @@ export interface CellContext {
   editorOf: (fieldId: string) => Dict
   opensRow: (row: Row) => boolean
   openRow: (row: Row) => void
+  /** The address the row opens, when it has one: the row's link is then a real anchor (open in a new tab). */
+  rowHref?: (row: Row) => string | undefined
   /** @DragRows: the type rows travel as, and the selection a drag carries. */
   dragType: string
   selectedIds: string[]
@@ -70,10 +73,20 @@ export function useCellRenderer(ctx: CellContext) {
     return text
   }
   // the row's opening control carries the row's id: Back focuses and highlights it (listing/collections)
-  const link = (row: Row, text: string): React.ReactNode =>
-    ctx.opensRow(row)
-      ? <span data-mateu-row-id={rowIdOf(withoutRowKey(row)) || undefined}><Link as="button" type="button" onClick={() => ctx.openRow(row)} className="mateu-cell-link" style={{ textAlign: 'start' }}>{text || tx('open')}</Link></span>
-      : text
+  // with an address it is a real anchor (Ctrl/⌘-click, a middle click, "Open link in new tab"; a plain
+  // click opens the row here, as before) marked as the row's link: a Ctrl/⌘- or middle click elsewhere
+  // on the row opens that href (CrudRenderer's rowNewTabHandlers)
+  const link = (row: Row, text: string): React.ReactNode => {
+    if (!ctx.opensRow(row)) return text
+    const href = ctx.rowHref?.(row)
+    return (
+      <span data-mateu-row-id={rowIdOf(withoutRowKey(row)) || undefined}>
+        {href
+          ? <Link href={href} {...{ [ROW_LINK_ATTRIBUTE]: href }} onClick={(e: NavigationEvent) => { followNavigation(e, href, () => ctx.openRow(row)) }} className="mateu-cell-link" style={{ textAlign: 'start' }}>{text || tx('open')}</Link>
+          : <Link as="button" type="button" onClick={() => ctx.openRow(row)} className="mateu-cell-link" style={{ textAlign: 'start' }}>{text || tx('open')}</Link>}
+      </span>
+    )
+  }
   const handle = (row: Row, content: React.ReactNode): React.ReactNode => {
     if (!ctx.dragType) return content
     const rowId = String(row['id'] ?? '')
