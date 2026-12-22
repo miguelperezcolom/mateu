@@ -45,3 +45,18 @@ runs:
         gh_home="$HOME/.gradle-$RUNNER_NAME"; mkdir -p "$gh_home"
         echo "systemProp.maven.repo.local=$HOME/.m2/repository-$RUNNER_NAME" > "$gh_home/gradle.properties"
         echo "GRADLE_USER_HOME=$gh_home" >> "$GITHUB_ENV"
+        # About 4 CPUs' worth per job. Several runners share a 16-vCPU VM with no CPU quota, and every tool
+        # sizes itself for all 16: vitest started 15 workers per job, each JVM 16 GC and ForkJoin threads.
+        echo "VITEST_MAX_WORKERS=3" >> "$GITHUB_ENV"
+        echo "JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:-} -XX:ActiveProcessorCount=4" >> "$GITHUB_ENV"
+        echo "org.gradle.workers.max=4" >> "$gh_home/gradle.properties"
+        # No searchable-options index here: building it starts a headless IDE next to the Gradle daemon, which
+        # took the intellij-plugin job past its runner's 6 GB memory limit (the daemon was OOM-killed). Neither
+        # the tests nor the plugin verifier read it; hosted runners still build it.
+        mkdir -p "$gh_home/init.d"
+        cat > "$gh_home/init.d/self-hosted.gradle" <<'GRADLE'
+        allprojects {
+            tasks.matching { it.name in ['buildSearchableOptions', 'prepareJarSearchableOptions', 'jarSearchableOptions'] }
+                .configureEach { enabled = false }
+        }
+        GRADLE
