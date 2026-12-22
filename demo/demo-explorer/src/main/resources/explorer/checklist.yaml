@@ -310,6 +310,7 @@ groups:
   - {id: "behaviour:crud-labels", title: "CRUD button labels and @Not* subtraction", doc: "https://mateu.io/java-user-manual/build/customizing-crud-and-listings/"}
   - {id: "behaviour:audit-history", title: "Audit history / version diff", doc: "https://mateu.io/ux-patterns/audit-diff/"}
   - {id: "behaviour:column-widths", title: "@ColumnWidth (fixed / auto)"}
+  - {id: "behaviour:frozen-columns", title: "@Frozen (start / end) columns"}
   - {id: "behaviour:rest-listing", title: "A listing over a REST source (rowsSource, server paging)", doc: "https://mateu.io/concepts/data-sources/"}
   behaviour/overlays:
   - {id: "behaviour:dialogs", title: "Dialogs and confirm dialogs", doc: "https://mateu.io/java-ui-definition/components/dialog/"}

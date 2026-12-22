@@ -8,6 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Frozen columns in declarative listings: `@Frozen` on a row field** keeps its column in view while
+  a wide table scrolls sideways — the customer of an order, the room of a booking; `@Frozen(FrozenEdge.END)`
+  keeps a total or a status at the end edge. A frozen column is moved to its edge (start-frozen first,
+  then the rest, then end-frozen, each in declaration order; a row's trailing action columns stay
+  last), so the first start-frozen column is also the row's link. Wire `GridColumn.frozen` /
+  `frozenToEnd`. Vaadin and Aura (`vaadin-grid` frozen columns; the selection and detail columns before
+  them freeze too), Redwood (`oj-table` frozen edges), Primer and SLDS (sticky cells), Fiori (the
+  responsive table pops columns in instead of scrolling: a frozen column is the last to go); not
+  applicable on React Native (no horizontal-scroll table on a phone). .NET `[Frozen]` /
+  `[Frozen(FrozenEdge.End)]`, Python `Frozen()` / `Frozen(FrozenEdge.END)`, TypeScript `@frozen()` /
+  `@frozen("end")`; conformance case `listing-frozen-columns`; explorer entry *Frozen columns*.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

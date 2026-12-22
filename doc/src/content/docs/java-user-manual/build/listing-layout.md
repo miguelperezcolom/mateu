@@ -111,6 +111,47 @@ A declared `width` (`@ColumnWidth`) or `flexGrow` replaces this rule for that co
 `flexGrow: "0"` makes a text column fit its content. `flexGrow: "2"` makes a compact column grow,
 with weight 2.
 
+### Frozen columns (`@Frozen`)
+
+On a wide table, what tells the user whose row it is — the customer of an order, the room of a
+booking — scrolls away with the rest. Mark that field `@Frozen` and its column stays in view while
+the table scrolls sideways; `@Frozen(FrozenEdge.END)` keeps a column at the end edge instead (a
+total, a status). Since 3.4.
+
+```java
+public record Order(
+    String number,
+    @Frozen String customer,              // stays at the start edge
+    LocalDate ordered,
+    String city,
+    String carrier,
+    String status,
+    @Frozen(FrozenEdge.END) double total) {} // stays at the end edge
+```
+
+**Frozen columns are moved to their edge.** Every grid freezes from its edges, so a frozen column
+left in the middle of the row would slide over its neighbours. Mateu builds the columns as: the
+start-frozen ones first, then the others, then the end-frozen ones — each group in declaration
+order — and a row's trailing action columns (already frozen to the end) stay last. Above, the table
+reads *Customer, Number, Ordered, City, Carrier, Status, Total*. In a listing whose rows open by
+click, the first start-frozen column is the row's link.
+
+On the wire it is `GridColumn.frozen` / `frozenToEnd` (a hand-built `GridColumn` sets them
+directly). The other backends spell it: .NET `[Frozen]` / `[Frozen(FrozenEdge.End)]`, Python
+`Annotated[str, Frozen()]` / `Frozen(FrozenEdge.END)`, TypeScript `@frozen()` / `@frozen("end")`.
+
+| Renderer | What a frozen column does |
+|---|---|
+| Vaadin, Aura | `vaadin-grid` `frozen` / `frozen-to-end`; the selection and detail columns before a start-frozen column freeze with it |
+| Redwood | `oj-table` `frozenEdge` `start` / `end` |
+| Primer, SLDS | sticky cells (`position: sticky`) for the leading run of frozen columns and the trailing run of end-frozen ones; the selection box sticks with the start run and the row-actions column with the end run |
+| Fiori (UI5) | the responsive table never scrolls sideways — what does not fit pops in under the row — so a frozen column gets a higher importance: it is the last to leave the row |
+| React Native | not applicable: the phone's listing is a list of items, and the wide-screen table scrolls as a whole |
+
+A field on a line greater than 1 (`@Line`) is not a column and ignores `@Frozen`; so do the cards,
+list and master-detail layouts, which have no horizontal scroll. A column the user moves away from
+its edge with the column chooser simply scrolls.
+
 ---
 
 ## Telling the compact layouts what matters

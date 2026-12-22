@@ -14,9 +14,10 @@ import { columnBodyRenderer } from "@vaadin/grid/lit";
  * @param isOpen whether the row's detail is open, when the grid's own detailsOpened does not say
  *               it (multi-line rows keep every row's details area open for the extra lines)
  */
-export function detailIndicatorColumn(skip?: (row: any) => boolean, isOpen?: (row: any) => boolean): TemplateResult {
+export function detailIndicatorColumn(skip?: (row: any) => boolean, isOpen?: (row: any) => boolean, frozen = false): TemplateResult {
     return html`
         <vaadin-grid-column
+                ?frozen="${frozen}"
                 width="2.25rem"
                 flex-grow="0"
                 ${columnBodyRenderer<any>((row, { detailsOpened }) => skip?.(row) ? nothing : html`

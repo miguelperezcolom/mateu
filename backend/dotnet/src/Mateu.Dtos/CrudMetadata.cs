@@ -203,6 +203,11 @@ public record GridColumnMetaDto(string Id, string Label)
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Frozen { get; init; }
 
+    /// <summary>The column stays in view at the END edge while scrolling sideways ([Frozen(FrozenEdge.End)]
+    /// on the row property, since 3.4); omitted when false (mirrors GridColumnDto.frozenToEnd).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FrozenToEnd { get; init; }
+
 
     /// <summary>A fixed CSS width (e.g. the "3rem" of a grid field's Edit column).</summary>
     public string? Width { get; init; }

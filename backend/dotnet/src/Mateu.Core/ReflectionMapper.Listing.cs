@@ -157,8 +157,8 @@ internal sealed partial class ReflectionMapper
         var smartSearch = instance as ISmartSearchPage;
         // A self-referential children list makes rows hierarchical (GridLayout "tree"); it rides
         // inside the row dicts, never as a column.
-        var columns = EditableProperties(row)
-            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p))
+        var columns = FrozenAtTheirEdges(EditableProperties(row)
+            .Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)))
             .Select(p => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
                 p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
@@ -312,6 +312,21 @@ internal sealed partial class ReflectionMapper
     /// DECLARED one (<c>[Id]</c>, else <c>Id</c>), whatever its type; a <c>[Label]</c> on it keeps it
     /// (a business code the developer named), and the only column always stays. The row data keeps
     /// the id. Same rule as Java's <c>TechnicalIdColumn</c> and Python's <c>without_technical_id</c>.</summary>
+    /// <summary>Each [Frozen] column moved to its edge (Java's ListingColumnBuilder.frozenAtTheirEdges):
+    /// the start-frozen columns first, then the rest, then the end-frozen ones — each group in
+    /// declaration order. A grid only freezes from its edges: a frozen column left in the middle of
+    /// the row would overlap its neighbours.</summary>
+    internal static List<PropertyInfo> FrozenAtTheirEdges(IEnumerable<PropertyInfo> properties)
+    {
+        var all = properties.ToList();
+        if (all.All(p => p.Find<FrozenAttribute>() is null)) return all;
+        FrozenEdge? EdgeOf(PropertyInfo p) => p.Find<FrozenAttribute>()?.Edge;
+        return all.Where(p => EdgeOf(p) == FrozenEdge.Start)
+            .Concat(all.Where(p => EdgeOf(p) is null))
+            .Concat(all.Where(p => EdgeOf(p) == FrozenEdge.End))
+            .ToList();
+    }
+
     internal static List<PropertyInfo> WithoutTechnicalId(
         IEnumerable<PropertyInfo> properties, Type rowType, bool rowsClickable)
     {
@@ -349,7 +364,7 @@ internal sealed partial class ReflectionMapper
         // edit never takes from the client (EditableInARow); each committed cell dispatches the
         // crud's update-row action (Java parity).
         var inlineEditing = viewType.Find<InlineEditingAttribute>() != null;
-        var columns = WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenInList(p)), element, rowsClickable)
+        var columns = FrozenAtTheirEdges(WithoutTechnicalId(EditableProperties(element).Where(p => Visible(p) && !HiddenInList(p)), element, rowsClickable))
             .Select((p, index) =>
             {
                 var editable = inlineEditing && EditableInARow(p, element);
@@ -483,9 +498,9 @@ internal sealed partial class ReflectionMapper
         // declaring none stays a plain listing page: the title is the PAGE's, the filters lay out
         // inline and it is not routed through a crud (route "_empty").
         var bridged = profile.CanView || profile.CanEdit || profile.CanCreate || profile.CanDelete;
-        var columns = WithoutTechnicalId(
+        var columns = FrozenAtTheirEdges(WithoutTechnicalId(
                 EditableProperties(profile.RowType).Where(p => GridRowType(p) is null && Visible(p) && !HiddenInList(p)),
-                profile.RowType, rowsClickable)
+                profile.RowType, rowsClickable))
             .Select((p, index) => new GridColumnDto(new GridColumnMetaDto(
                 Naming.CamelCase(p.Name),
                 p.Find<LabelAttribute>()?.Value ?? Naming.Humanize(p.Name))
@@ -1103,10 +1118,12 @@ internal sealed partial class ReflectionMapper
         }
         // the reflected column options (Java's ListingColumnBuilder.getColumn): [Priority],
         // [ColumnWidth] (a fixed width that does not grow, its own text read on hover, its weight
-        // parsed from a px width), [Line], [Style]
+        // parsed from a px width), [Line], [Style], [Frozen]
         var priority = p?.Find<PriorityAttribute>();
         var columnWidth = p?.Find<ColumnWidthAttribute>()?.Value;
         var style = p?.Find<Mateu.Uidl.StyleAttribute>()?.Value;
+        // [Frozen]: the column stays in view at its edge while the table scrolls sideways (3.4)
+        var frozen = p?.Find<FrozenAttribute>()?.Edge;
         return column with
         {
             Style = style ?? column.Style,
@@ -1126,6 +1143,8 @@ internal sealed partial class ReflectionMapper
                 Line = p?.Find<LineAttribute>()?.Value ?? m.Line,
                 Style = style ?? m.Style,
                 Align = align,
+                Frozen = m.Frozen || frozen == FrozenEdge.Start,
+                FrozenToEnd = m.FrozenToEnd || frozen == FrozenEdge.End,
                 Weight = m.Weight ?? (columnWidth is not null ? ParsePx(columnWidth)
                     : p is null ? 3.0 : WeightOf(p, stereotype)),
             },

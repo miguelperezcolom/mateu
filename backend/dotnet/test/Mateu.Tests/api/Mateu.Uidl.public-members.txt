@@ -1140,6 +1140,10 @@ Mateu.Uidl.FragmentVary const field System.String Key
 Mateu.Uidl.FragmentVary const field System.String None
 Mateu.Uidl.FragmentVary const field System.String Shared
 Mateu.Uidl.FragmentVary const field System.String User
+Mateu.Uidl.FrozenAttribute ctor(Mateu.Uidl.FrozenEdge = Start)
+Mateu.Uidl.FrozenAttribute property Mateu.Uidl.FrozenEdge Edge { get; }
+Mateu.Uidl.FrozenEdge enum End
+Mateu.Uidl.FrozenEdge enum Start
 Mateu.Uidl.FullWidth ctor()
 Mateu.Uidl.FullWidth property Mateu.Uidl.IComponent Content { get;init; }
 Mateu.Uidl.Funnel ctor()

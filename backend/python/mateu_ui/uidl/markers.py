@@ -661,6 +661,25 @@ class ColumnWidth:
     value: str
 
 
+class FrozenEdge(str, Enum):
+    """The edge a ``Frozen()`` listing column is kept at while the table scrolls sideways (Java's
+    ``FrozenEdge``, since 3.4): ``START`` (the default) or ``END``."""
+
+    START = "START"
+    END = "END"
+
+
+@dataclass(frozen=True)
+class Frozen:
+    """On a listing row's field: its column stays in view while a wide table scrolls sideways —
+    ``Frozen()`` at the start edge, ``Frozen(FrozenEdge.END)`` at the end edge (Java's ``@Frozen``,
+    since 3.4; on the wire ``GridColumn.frozen`` / ``frozenToEnd``). The column is MOVED to its
+    edge: start-frozen columns first, then the rest, then the end-frozen ones, each group in
+    declaration order."""
+
+    value: FrozenEdge = FrozenEdge.START
+
+
 @dataclass(frozen=True)
 class Priority:
     """On a listing row's field: the column's priority (lower = more important; renderers drop
