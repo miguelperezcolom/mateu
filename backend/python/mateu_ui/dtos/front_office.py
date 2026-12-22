@@ -134,6 +134,9 @@ class ActionPanelMetadata(Wire):
     categories: list[ActionPanelCategoryRecord] = Field(default_factory=list)
     max_per_category: int = 10
     hide_unpopulated_toggle: bool = False
+    #: An action answered with it (a listing row's "Actions…"): it opens at once, without its
+    #: trigger, and closing it removes it.
+    overlay: bool = False
 
 
 class MergeRecordRecord(Wire):

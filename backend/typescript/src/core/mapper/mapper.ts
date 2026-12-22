@@ -1561,6 +1561,29 @@ export class Mapper {
     switch (wireType) {
       case "Button":
         return { metadata: this.buttonMetadata(props, true), children };
+      case "ActionPanel":
+        // the defaults filled on the server, so every renderer gets the same panel (Java's ActionPanelMapper)
+        return {
+          metadata: meta("ActionPanel", {
+            // a blank label is left out: every renderer then draws its own default trigger text
+            label: typeof props["label"] === "string" && (props["label"] as string).trim() ? props["label"] : undefined,
+            shortcut: props["shortcut"],
+            categories: ((props["categories"] as Json[]) ?? []).map((c) => ({
+              title: c["title"],
+              actions: ((c["actions"] as Json[]) ?? []).map((i) => ({
+                label: i["label"],
+                actionId: i["actionId"],
+                parameters: i["parameters"],
+                count: i["count"],
+                populated: i["populated"] === true || (typeof i["count"] === "number" && (i["count"] as number) > 0),
+                disabled: i["disabled"] === true,
+              })),
+            })),
+            maxPerCategory: (props["maxPerCategory"] as number) > 0 ? props["maxPerCategory"] : 10,
+            hideUnpopulatedToggle: props["hideUnpopulatedToggle"] === true,
+          }),
+          children,
+        };
       case "Form": {
         for (const key of ["toolbar", "buttons"]) {
           const list = props[key] as ComponentDto[] | undefined;

@@ -1,0 +1,7 @@
+{
+  "route": "/conformance/action-panel-overlay",
+  "actionId": "actions",
+  "componentState": {
+    "code": "O-1001"
+  }
+}

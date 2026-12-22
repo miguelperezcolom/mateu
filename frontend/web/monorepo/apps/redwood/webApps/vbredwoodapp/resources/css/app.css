@@ -1680,6 +1680,8 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-ap-column oj-button { --oj-button-height: 2rem; }
 .mateu-action-panel { display: flex; justify-content: flex-end; }
 .mateu-ap-populated, .mateu-ap-populated .oj-button-text { font-weight: 700; }
+/* a row action with records behind it («Notes (3)»): a cell button or a ⋮ menu item, in bold */
+.mateu-action-populated, .mateu-action-populated .oj-button-text { font-weight: 700; }
 .mateu-ap-column:not(.mateu-ap-showall) .mateu-ap-extra { display: none; }
 .mateu-ap-column.mateu-ap-showall .mateu-ap-more { display: none; }
 .mateu-ap-hide-unpopulated .mateu-ap-unpopulated,

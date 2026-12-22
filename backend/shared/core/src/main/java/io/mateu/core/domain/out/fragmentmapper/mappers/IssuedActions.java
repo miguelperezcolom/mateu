@@ -74,6 +74,13 @@ public final class IssuedActions {
     }
     TreeActionHarvester.collectReferenced(increment.messages(), ids, visited);
     TreeActionHarvester.collectReferenced(increment.commands(), ids, visited);
+    // an overlay's row-bound action (an ActionPanel a row action answered with) is sent back as
+    // action-on-row-<name>, and the row runner asks for <name>
+    for (var id : java.util.List.copyOf(ids)) {
+      if (id != null && id.startsWith("action-on-row-")) {
+        ids.add(id.substring("action-on-row-".length()));
+      }
+    }
     ids.removeIf(id -> id == null || id.isBlank() || id.contains("*"));
     if (ids.isEmpty()) {
       return;

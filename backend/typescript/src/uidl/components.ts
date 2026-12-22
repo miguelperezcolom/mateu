@@ -108,6 +108,35 @@ export const HeroSection = fluent<ComponentProps & { title?: string; subtitle?: 
 export const EmptyState = fluent<ComponentProps & { icon?: string; title?: string; description?: string; actionId?: string; actionLabel?: string }>("EmptyState");
 export const Notice = fluent<ComponentProps & { text?: string; theme?: string; icon?: string; slim?: boolean; fullWidth?: boolean; actionLabel?: string; actionId?: string; content?: Component[] }>("Notice");
 export const BulletedList = fluent<ComponentProps & { items?: string[] }>("BulletedList");
+/** An action of an {@link ActionPanel}: `populated` marks one with data behind it (listed first, in
+ *  bold); a `count` greater than zero implies it and is shown next to the label ("Notes (3)"). */
+export interface ActionPanelItem {
+  label: string;
+  actionId: string;
+  parameters?: Record<string, unknown>;
+  count?: number;
+  populated?: boolean;
+  disabled?: boolean;
+}
+/** A column of an {@link ActionPanel}: a title and its actions. */
+export interface ActionPanelCategory {
+  title: string;
+  actions?: ActionPanelItem[];
+}
+export interface ActionPanelProps extends ComponentProps {
+  label?: string;
+  shortcut?: string;
+  categories?: ActionPanelCategory[];
+  maxPerCategory?: number;
+  hideUnpopulatedToggle?: boolean;
+}
+/**
+ * A categorised ACTION PANEL: a trigger opening a layer with the record's actions in
+ * columns, one per category (Modify, Create, View, Go to), populated ones first, "Show more" past
+ * `maxPerCategory` (0 = 10), an optional "hide empty" toggle. Returned by an ACTION it opens at once
+ * as an overlay (a listing row's "Actions…"), built only when asked for (mirrors Java's ActionPanel).
+ */
+export const ActionPanel = fluent<ActionPanelProps>("ActionPanel");
 export interface StatusItem {
   id?: string;
   icon?: string;
