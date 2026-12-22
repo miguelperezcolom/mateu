@@ -27,7 +27,8 @@ export function effectiveDensity(appDensity: unknown, densityToggle: unknown, st
         const choice = densityOf(stored)
         if (choice) return choice
     }
-    return appDensity === 'compact' ? 'compact' : 'default'
+    // dense (experimental, Redwood only for now) is drawn compact here
+    return appDensity === 'compact' || appDensity === 'dense' ? 'compact' : 'default'
 }
 
 /** What flipping the switch stores: the opposite of what is applied. */

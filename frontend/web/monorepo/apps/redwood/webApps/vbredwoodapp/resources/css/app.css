@@ -2210,8 +2210,26 @@ html[data-mateu-density="dense"] oj-c-button > button { height: 1.625rem; font-s
 /* a section title drawn alone above its form leaves an empty body between them */
 html[data-mateu-density="dense"] .mateu-sp-section-header + oj-form-layout { margin-top: -1.25rem; }
 html[data-mateu-density="dense"] .oj-table-data-cell { font-size: 0.8125rem; vertical-align: middle; }
-/* a dense form keeps no help line under its last row: less to take back before the next section */
-html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.75rem; }
+
+/* step 2: the rest of the page. Menu entries and tab bars by JET's own min-height tokens (set on the
+   component, so they are set there too); the page and section templates by their paddings */
+html[data-mateu-density="dense"] :is(oj-navigation-list, oj-tab-bar) { --oj-navigation-list-item-min-height: 1.75rem; --oj-tab-bar-item-min-height: 1.75rem; }
+html[data-mateu-density="dense"] .oj-navigationlist-item-element { min-height: 1.75rem; }
+/* a record's section menu beside its form */
+html[data-mateu-density="dense"] .oj-sp-navigator-list-item { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+/* the page header: less air above and below the title, and the title one step down */
+html[data-mateu-density="dense"] oj-sp-header-general-overview .oj-sp-header-general-overview-outer-padding-vertical { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+html[data-mateu-density="dense"] oj-sp-header-general-overview :is(h1, .oj-sp-header-general-overview-title) { font-size: var(--oj-typography-heading-sm-font-size); line-height: var(--oj-typography-heading-sm-line-height); }
+/* a form's sections: their title band, the empty footer under each and the gap between them */
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-header { padding-top: 0.25rem; padding-bottom: 0.375rem; }
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-title-wrapper { margin-top: 0; }
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-footer-empty { padding-bottom: 0.5rem; }
+html[data-mateu-density="dense"] .mateu-form-section + .mateu-form-section { margin-top: 0.5rem; }
+/* the filter bar's chips, as tall as a field */
+html[data-mateu-density="dense"] .oj-sp-filter-chip-chrome { height: 1.625rem; }
+/* a to-do list's cards */
+html[data-mateu-density="dense"] oj-action-card.oj-sm-margin-2x-bottom { margin-bottom: 0.25rem !important; }
+html[data-mateu-density="dense"] oj-action-card > .oj-sm-padding-3x { padding: 0.375rem 0.75rem !important; }
 
 /* @Fab: stacked above the shell FAB (72px at 24px from the edge), same column */
 .mateu-fabs { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
@@ -2764,6 +2782,10 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.5rem; }
 /* …and after a form, whose last row keeps 28px of its own under the field's help line */
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -3.25rem; }
+/* dense already closes a section with 8px and keeps no help line under a form's last row: pulling the next
+   section up would draw it over the one before */
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]),
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: 0; }
 /* the working context in the header (shellNav.mjs contextSummaryOf) */
 .mateu-context-text { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 @media (max-width: 1023px) { .mateu-context-text { max-width: 14rem; } }
@@ -2957,6 +2979,9 @@ mateu-sync-indicator, mateu-sync-panel {
   gap: var(--oj-core-spacing-1x, 4px);
   margin-block-start: calc(-1 * var(--oj-core-spacing-2x, 8px));
 }
+/* dense keeps no help line under a field, so there is nothing to pull up into: the row would cover the
+   field's bottom edge and its buttons would be under 24px (WCAG 2.5.8) */
+html[data-mateu-density="dense"] .mateu-field-actions { margin-block-start: 0; }
 
 /* @Multilingual (poc/multilingual.mjs): a text per language — Redwood tokens only */
 .mateu-multilingual-field { display: block; }

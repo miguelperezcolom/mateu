@@ -64,7 +64,9 @@ For staff who work all day on one screen, `@App(density = Density.DENSE)` (exper
 `density: dense`) puts the labels above short fields, uses smaller text and rows of about 26px, and fits a
 month of days of a `MatrixGrid` or a `PlanningBoard` on a laptop. It is never inferred. With
 `densityToggle` the switch goes between dense and the ordinary density. A phone, a touch screen or a
-window narrower than 768px draws it as `COMPACT`, and follows the window when it is resized. Redwood draws it; the other renderers draw the ordinary density for now.
+window narrower than 768px draws it as `COMPACT`, and follows the window when it is resized. Redwood
+draws it; the other renderers draw it as `COMPACT` for now. .NET `[App(Density = Density.Dense)]`, Python
+`@app(density=Density.DENSE)`, TypeScript `@app({ density: "dense" })`; on the wire `"density": "dense"`.
 
 Every screen of the app — the shell's menu and header, forms and listings — then uses the compact
 preset of the design system it is drawn with (Lumo/Aura size tokens, UI5's compact content density,

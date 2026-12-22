@@ -24,7 +24,7 @@ import {
 } from './reduceContexts.mjs'
 import { chromeText, setChromeLanguage, moneyText } from './i18n.mjs'
 import * as prefs from './prefs.mjs'
-import { planningAtomOf, hostContentOf as hostContentOfForDense, matrixSpecOf as matrixSpecOfForDense, denseMatrixWidths } from './reduceContexts.mjs'
+import { formSectionsOf as formSectionsOfForDense, planningAtomOf, hostContentOf as hostContentOfForDense, matrixSpecOf as matrixSpecOfForDense, denseMatrixWidths } from './reduceContexts.mjs'
 import { setDenseListener, readerTextSpacing, effectiveDensity, syncDensity, toggleDensity, appDensity, applyDensity, densityOf, afterDensityToggle, DENSITY_STORAGE_KEY } from './density.mjs'
 import { readFileSync as readPageFile } from 'node:fs'
 const webApp = (rel) => readPageFile(new URL('../webApps/vbredwoodapp/' + rel, import.meta.url), 'utf8')
@@ -1288,6 +1288,43 @@ test('app density: text spacing the reader sets is measured, and a change projec
     assert.equal(projected, 1)
     assert.deepEqual(readerTextSpacing(doc), { letter: 1.2, word: 1.6, line: 1.5 })
   } finally { setDenseListener(null); syncDensity(null, doc) }
+})
+
+test('app density: in dense a section form puts its labels on top and lets help reflow; otherwise the form decides', () => {
+  const tree = { type: 'ClientSide', metadata: { type: 'Form' }, children: [
+    { type: 'ClientSide', metadata: { type: 'FormSection', title: 'Stay' }, children: [
+      { type: 'ClientSide', metadata: { type: 'FormField', fieldId: 'arrival', dataType: 'date', label: 'Arrival' } },
+    ] },
+  ] }
+  const doc = { documentElement: { setAttribute() {}, removeAttribute() {} }, getElementById: () => null, addEventListener() {}, querySelectorAll: () => [], defaultView: { addEventListener() {} } }
+  try {
+    const plain = formSectionsOfForDense(tree, {}, {})
+    assert.ok(plain.length > 0, 'the section is projected')
+    assert.deepEqual(plain.map((sec) => [sec.labelEdge, sec.assistance]), plain.map(() => [undefined, undefined]))
+    syncDensity({ density: 'dense' }, doc)
+    const dense = formSectionsOfForDense(tree, {}, {})
+    assert.deepEqual(dense.map((sec) => [sec.labelEdge, sec.assistance]), dense.map(() => ['top', 'reflow']))
+    syncDensity({ density: 'compact' }, doc)
+    assert.equal(formSectionsOfForDense(tree, {}, {})[0].labelEdge, undefined, 'compact keeps the form\'s own labels')
+  } finally { syncDensity(null, doc) }
+  // every hand-written section form binds them, falling back to the page's own
+  const page = webApp('flows/main/pages/main-start-page.html')
+  const sectionForms = page.match(/<oj-form-layout[^>]*\$current\.data\.wideColumns[^>]*>/g) || []
+  assert.ok(sectionForms.length >= 3, 'the section forms are found: ' + sectionForms.length)
+  for (const f of sectionForms) {
+    assert.match(f, /label-edge="\[\[ \$current\.data\.labelEdge \|\| 'inside' \]\]"/)
+    assert.match(f, /user-assistance-density="\[\[ \$current\.data\.assistance \|\| 'efficient' \]\]"/)
+  }
+  // a date range's two ends are not the layout's own children: with labels on top they would get no name
+  const rangeEnds = page.match(/<div[^>]*mateu-date-range">\s*(?:<!--[\s\S]*?-->\s*)?<oj-bind-for-each[^>]*>\s*<template>\s*<oj-input-date [^>]*>/g) || []
+  assert.ok(rangeEnds.length >= 3, 'the date ranges are found: ' + rangeEnds.length)
+  for (const r of rangeEnds) assert.match(r, /label-edge="inside"/)
+  // a field's own buttons are not pulled up into a help line dense does not keep
+  assert.match(webApp('resources/css/app.css'), /html\[data-mateu-density="dense"\] \.mateu-field-actions \{ margin-block-start: 0; \}/)
+  // a to-do card's spacing comes from JET utility classes, which are !important: dense must be too
+  assert.match(webApp('resources/css/app.css'), /density="dense"\] oj-action-card > \.oj-sm-padding-3x \{ padding: [^;]+ !important; \}/)
+  // stacked sections are not pulled up in dense: there is no closing gap or help line to pull into
+  assert.match(webApp('resources/css/app.css'), /html\[data-mateu-density="dense"\] \.mateu-sp-section[^{]*:has\(\.oj-lg-padding-0-top > oj-form-layout:last-child\)[^{]*\{ margin-top: 0; \}/)
 })
 
 test('app density: a resized window decides dense again, and the content on screen is projected for it', () => {

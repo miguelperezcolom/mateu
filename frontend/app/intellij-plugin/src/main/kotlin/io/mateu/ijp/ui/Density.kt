@@ -21,7 +21,8 @@ object Density {
 
     fun choose(appDensity: String?, densityToggle: Boolean, stored: String?): String {
         if (densityToggle) known(stored)?.let { return it }
-        return if (appDensity?.trim() == COMPACT) COMPACT else DEFAULT
+        // dense (experimental) is the IDE's compact: the IDE's own compact mode decides the rest
+        return if (appDensity?.trim() == COMPACT || appDensity?.trim() == "dense") COMPACT else DEFAULT
     }
 
     /** The density applied with the user's stored choice read from the IDE's settings. */

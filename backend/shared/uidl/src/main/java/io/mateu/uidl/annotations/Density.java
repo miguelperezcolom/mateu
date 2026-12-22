@@ -16,8 +16,8 @@ public enum Density {
   /**
    * Denser than {@link #COMPACT}, for staff who work all day on one screen: field labels above
    * short fields, smaller text, and rows of about 24px. Never inferred. A narrow window or a touch
-   * screen draws it as {@link #COMPACT}. Redwood for now: the other renderers draw the ordinary
-   * density.
+   * screen draws it as {@link #COMPACT}. Redwood for now: the other renderers draw it as {@link
+   * #COMPACT}.
    */
   @Experimental("dense mode (3.4)")
   DENSE

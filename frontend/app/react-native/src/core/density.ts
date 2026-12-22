@@ -16,7 +16,8 @@ const isDensity = (v: unknown): v is Density => v === 'compact' || v === 'defaul
 /** The density that applies. */
 export function effectiveDensity(appDensity: unknown, densityToggle: unknown, stored: unknown): Density {
   if (densityToggle === true && isDensity(stored)) return stored;
-  return appDensity === 'compact' ? 'compact' : 'default';
+  // dense is for a desk and a mouse: a touch screen draws it compact
+  return appDensity === 'compact' || appDensity === 'dense' ? 'compact' : 'default';
 }
 
 /** The app's two density members, read off its metadata (AppDto). */
@@ -24,5 +25,5 @@ export function appDensityOf(meta: { density?: unknown; densityToggle?: unknown 
   density: Density;
   toggle: boolean;
 } {
-  return { density: meta?.density === 'compact' ? 'compact' : 'default', toggle: meta?.densityToggle === true };
+  return { density: meta?.density === 'compact' || meta?.density === 'dense' ? 'compact' : 'default', toggle: meta?.densityToggle === true };
 }

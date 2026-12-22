@@ -873,13 +873,13 @@ def _app_presentation(cls) -> dict:
 
 
 def density_wire_name(value) -> str | None:
-    """A density given as the enum, its name or its wire name: ``"compact"`` when it says compact
-    (any case), else None = the ordinary density — what a YAML shell's ``density:`` reads too
+    """A density given as the enum, its name or its wire name: ``"compact"`` or ``"dense"`` when it
+    says so (any case), else None = the ordinary density — what a YAML shell's ``density:`` reads too
     (Java's YamlAppLoader.densityOf)."""
     if value is None:
         return None
-    raw = str(getattr(value, "value", value)).strip()
-    return "compact" if raw.lower() == "compact" else None
+    raw = str(getattr(value, "value", value)).strip().lower()
+    return raw if raw in ("compact", "dense") else None
 
 
 def page_width_wire_name(value) -> str | None:

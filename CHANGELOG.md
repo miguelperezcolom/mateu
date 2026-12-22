@@ -47,9 +47,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 - **A dense mode, opt-in** (experimental): `@App(density = Density.DENSE)`, YAML `density: dense`. For staff who
   work all day on one screen: labels above short fields, smaller text, rows of about 26px, and a month of
-  days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Redwood and the Java backend
-  for now; the other renderers draw the ordinary density. A phone, a touch screen or a narrow window draws it
-  as `COMPACT`.
+  days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Every backend: Java, Python
+  `@app(density=Density.DENSE)`, .NET `[App(Density = Density.Dense)]`, TypeScript `@app({ density: "dense" })`.
+  Redwood draws it; the other renderers, a phone, a touch screen and a narrow window draw it as `COMPACT`.
 
 ### Changed
 

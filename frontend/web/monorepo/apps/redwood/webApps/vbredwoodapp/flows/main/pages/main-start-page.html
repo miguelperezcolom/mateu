@@ -659,9 +659,11 @@
                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                   <div
                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                         (dense) the layout would draw no label for them and they would have no name -->
                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                       <template>
-                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             value="[[ $current.data.value ]]"
@@ -2824,9 +2826,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -3990,9 +3994,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           <oj-bind-if test="[[ $current.data.isDateRange ]]">
             <div
                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+              <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                   (dense) the layout would draw no label for them and they would have no name -->
               <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                 <template>
-                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
@@ -6317,9 +6323,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -9099,9 +9107,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -11914,9 +11924,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -14696,9 +14708,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -17539,9 +17553,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -20375,9 +20391,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -23163,9 +23181,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -25962,9 +25982,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -28783,9 +28805,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -31576,9 +31600,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                 <div
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                  <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                       (dense) the layout would draw no label for them and they would have no name -->
                                   <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                     <template>
-                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           value="[[ $current.data.value ]]"
@@ -34387,9 +34413,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                 <div
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                  <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                       (dense) the layout would draw no label for them and they would have no name -->
                                   <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                     <template>
-                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           value="[[ $current.data.value ]]"
@@ -37185,9 +37213,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                     <div
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                           (dense) the layout would draw no label for them and they would have no name -->
                                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                         <template>
-                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                               label-hint="[[ $current.data.label ]]"
                                               help.instruction="[[ $current.data.help ]]"
                                               value="[[ $current.data.value ]]"
@@ -40423,9 +40453,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                       <div
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                             (dense) the layout would draw no label for them and they would have no name -->
                                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                           <template>
-                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                                 label-hint="[[ $current.data.label ]]"
                                                 help.instruction="[[ $current.data.help ]]"
                                                 value="[[ $current.data.value ]]"
@@ -43221,9 +43253,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                       <div
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                             (dense) the layout would draw no label for them and they would have no name -->
                                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                           <template>
-                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                                 label-hint="[[ $current.data.label ]]"
                                                 help.instruction="[[ $current.data.help ]]"
                                                 value="[[ $current.data.value ]]"
@@ -46029,9 +46063,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -48832,9 +48868,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                       <div
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                             (dense) the layout would draw no label for them and they would have no name -->
                                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                           <template>
-                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                                 label-hint="[[ $current.data.label ]]"
                                                 help.instruction="[[ $current.data.help ]]"
                                                 value="[[ $current.data.value ]]"
@@ -52065,9 +52103,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                 <div
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                  <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                       (dense) the layout would draw no label for them and they would have no name -->
                                   <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                     <template>
-                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           value="[[ $current.data.value ]]"
@@ -54852,9 +54892,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -57662,9 +57704,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isDateRange ]]">
                         <div
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                          <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                               (dense) the layout would draw no label for them and they would have no name -->
                           <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                             <template>
-                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   value="[[ $current.data.value ]]"
@@ -60460,9 +60504,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isDateRange ]]">
                         <div
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                          <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                               (dense) the layout would draw no label for them and they would have no name -->
                           <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                             <template>
-                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   value="[[ $current.data.value ]]"
@@ -63272,9 +63318,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -66601,9 +66649,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                   <div
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                         (dense) the layout would draw no label for them and they would have no name -->
                                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                       <template>
-                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                             label-hint="[[ $current.data.label ]]"
                                             help.instruction="[[ $current.data.help ]]"
                                             value="[[ $current.data.value ]]"
@@ -67582,9 +67632,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                       <div
                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                             (dense) the layout would draw no label for them and they would have no name -->
                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                           <template>
-                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 value="[[ $current.data.value ]]"
@@ -69848,9 +69900,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                   <div
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                         (dense) the layout would draw no label for them and they would have no name -->
                                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                       <template>
-                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                             label-hint="[[ $current.data.label ]]"
                                             help.instruction="[[ $current.data.help ]]"
                                             value="[[ $current.data.value ]]"
@@ -70829,9 +70883,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                       <div
                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                             (dense) the layout would draw no label for them and they would have no name -->
                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                           <template>
-                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 value="[[ $current.data.value ]]"
@@ -73081,9 +73137,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                   <div
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                         (dense) the layout would draw no label for them and they would have no name -->
                                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                       <template>
-                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                             label-hint="[[ $current.data.label ]]"
                                             help.instruction="[[ $current.data.help ]]"
                                             value="[[ $current.data.value ]]"
@@ -74062,9 +74120,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                       <div
                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                             (dense) the layout would draw no label for them and they would have no name -->
                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                           <template>
-                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 value="[[ $current.data.value ]]"
@@ -76293,9 +76353,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -79073,9 +79135,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -79736,7 +79800,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row">
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+              label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
                   <oj-bind-if test="[[ $current.data.isText ]]">
@@ -80091,9 +80156,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                     <div
                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                           (dense) the layout would draw no label for them and they would have no name -->
                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                         <template>
-                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                               label-hint="[[ $current.data.label ]]"
                               help.instruction="[[ $current.data.help ]]"
                               value="[[ $current.data.value ]]"
@@ -80172,7 +80239,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row">
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+              label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
                   <oj-bind-if test="[[ $current.data.isText ]]">
@@ -80527,9 +80595,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                     <div
                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                           (dense) the layout would draw no label for them and they would have no name -->
                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                         <template>
-                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                               label-hint="[[ $current.data.label ]]"
                               help.instruction="[[ $current.data.help ]]"
                               value="[[ $current.data.value ]]"
@@ -82767,9 +82837,11 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -85547,9 +85619,11 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -88406,9 +88480,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -91188,9 +91264,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -93984,9 +94062,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -96766,9 +96846,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -99620,9 +99702,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                     <div
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                           (dense) the layout would draw no label for them and they would have no name -->
                                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                         <template>
-                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                               label-hint="[[ $current.data.label ]]"
                                               help.instruction="[[ $current.data.help ]]"
                                               value="[[ $current.data.value ]]"
@@ -102867,9 +102951,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isDateRange ]]">
                             <div
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                              <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                   (dense) the layout would draw no label for them and they would have no name -->
                               <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                 <template>
-                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       value="[[ $current.data.value ]]"
@@ -105667,9 +105753,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isDateRange ]]">
                             <div
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                              <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                   (dense) the layout would draw no label for them and they would have no name -->
                               <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                 <template>
-                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       value="[[ $current.data.value ]]"
@@ -108449,9 +108537,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -111231,9 +111321,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -114026,9 +114118,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -114703,7 +114797,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-for-each>
             </div>
           </oj-bind-if>
-          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row">
+          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+              label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
             <oj-bind-for-each data="[[ $current.data.fields ]]">
               <template>
                 <oj-bind-if test="[[ $current.data.isText ]]">
@@ -115058,9 +115153,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                   <div
                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                         (dense) the layout would draw no label for them and they would have no name -->
                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                       <template>
-                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             value="[[ $current.data.value ]]"
@@ -115440,9 +115537,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                     <div
                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                           (dense) the layout would draw no label for them and they would have no name -->
                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                         <template>
-                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                               label-hint="[[ $current.data.label ]]"
                               help.instruction="[[ $current.data.help ]]"
                               value="[[ $current.data.value ]]"
