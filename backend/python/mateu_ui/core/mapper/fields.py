@@ -878,7 +878,8 @@ class FieldMapperMixin(MixinBase):
         # are checked against it
         seal = scope_seals.issue(self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial))
         marked += f"&{scope_seals.SEAL_MARKER}={seal}"
-        app.metadata.home_route = marked
+        if isinstance(app.metadata, AppMetadata):  # it is: built just above
+            app.metadata.home_route = marked
         initial[scope_seals.SEAL_MARKER] = seal
         wrapper = ServerSideComponent(
             id=component_id,
