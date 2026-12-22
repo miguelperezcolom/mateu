@@ -1,6 +1,10 @@
 // Handles one POST …/mateu/v3/sync/{route} → a UIIncrement. The TypeScript port of the ports'
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
+import { nestedStateOf } from "./nestedState.js";
+import { Page, PAGE_SEAL, pageSealOf } from "./pageScope.js";
+import { mountOf } from "./routedTabs.js";
+import { fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
@@ -279,7 +283,11 @@ export class SyncHandler {
     const special = await this.ext.forType(type, rq);
     if (special) return special;
     const instance = this.newInstance(type);
-    this.bindState(instance, rq.componentState ?? {});
+    // what the page says a list it embeds is about: its address and the server, not the request
+    const page = new Page(this.mapper.uploads, type, rq.componentState, this.addressOf(rq), rq.route, currentRequest().query ?? {});
+    rq = { ...rq, componentState: page.state };
+    this.bindState(instance, page.state);
+    page.check(instance);
     // an archetype whose data depends on the inbound request (Python's `http_request`)
     const bind = (instance as { mateuBindRequest?: (rq: RunActionRq) => void }).mateuBindRequest;
     if (typeof bind === "function") bind.call(instance, rq);
@@ -326,6 +334,9 @@ export class SyncHandler {
     for (const f of viewFields(cls)) {
       if (!this.mayWrite(f, cls)) continue;
       if (f.type.kind === "component") continue;
+      // a list (or an editable view) the page embeds is an island: the page says what it is about, and
+      // the island posts its own requests — nothing of it comes from the page's
+      if (isSubresource(f) || isOrchestrator(fieldClass(f))) continue;
       if (f.type.kind === "class") {
         const incoming = nestedStateOf(state, f.name);
         if (incoming) {
@@ -385,8 +396,18 @@ export class SyncHandler {
     return out;
   }
 
+  /** The path parameters of the request's route, where the type it names is mounted. */
+  addressOf(rq: RunActionRq | undefined): Json {
+    const match = this.routes?.match(mountOf(this.routes, rq?.route, rq?.serverSideType) ?? rq?.route);
+    return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : {};
+  }
+
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true, flatten = true): Increment {
     const t = this.target(rq);
+    // a page with the seal of what the server says its lists are about (`pageScope`)
+    const cls = component["type"] === "ServerSide" && component["initialData"] ? this.registry.byTypeName(component["serverSideType"] as string) : undefined;
+    const seal = cls ? pageSealOf(this.mapper.uploads, cls, component["initialData"] as Json, this.addressOf(rq), rq?.route) : undefined;
+    if (seal) component = { ...component, initialData: { ...(component["initialData"] as Json), [PAGE_SEAL]: seal } };
     const initial = component["initialData"] as Json | undefined;
     const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? (flatten ? flattenState({ ...initial }) : { ...initial }) : undefined;
     return increment({
@@ -877,20 +898,6 @@ export function flattenState(state: Json): Json {
     } else out[key] = value;
   }
   return out;
-}
-
-function nestedStateOf(state: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const nested = state[key];
-  const out: Record<string, unknown> = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...(nested as Json) } : {};
-  let any = Object.keys(out).length > 0 || nested !== undefined;
-  const prefix = key + "-";
-  for (const [k, v] of Object.entries(state)) {
-    if (k.startsWith(prefix)) {
-      out[k.slice(prefix.length)] = v;
-      any = true;
-    }
-  }
-  return any ? out : undefined;
 }
 
 function safeNew(cls: Function): object | null {

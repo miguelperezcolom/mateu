@@ -24,6 +24,15 @@ class OfParent extends Crud(Row) {
     store.push(this.parentId);
     return [new Row()];
   }
+  get(): Row {
+    return new Row();
+  }
+  save(): void {
+    store.push(this.parentId);
+  }
+  delete(): void {
+    store.push(this.parentId);
+  }
 }
 @ui("/shapes/of-record")
 class OfRecord extends OfParent {}
@@ -47,6 +56,8 @@ class Parents extends Crud(Parent) {
   get(): Parent {
     return new Parent();
   }
+  save(): void {}
+  delete(): void {}
 }
 class Section {
   parentId = "7";
@@ -182,6 +193,12 @@ describe("what a page fixes for a list it embeds", () => {
       expect(new Set(store)).toEqual(new Set([c["parent"]]));
     });
   }
+
+  test.each(SPEC["pageStates"]["states"] as J[])("the page's own request does not say what the list is about: %j", async (state) => {
+    const answer = await send(handler(), { route: "/shapes/held-page", consumedRoute: "/shapes/held-page", serverSideType: typeName(HeldPage), componentState: state });
+    const drawn = all(answer, "serverSideType", typeName(Held)).filter((n) => n["initialData"]?.["_seal"]);
+    expect(drawn.map((n) => n["initialData"]["parentId"])).toEqual(["7"]);
+  });
 
   test("a crud under its parent's route keeps it", async () => {
     const route = "/shapes/by-route/9/rows";

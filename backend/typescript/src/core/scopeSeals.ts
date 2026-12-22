@@ -41,10 +41,12 @@ import { Uploads } from "./uploads.js";
 /** The route marker (and state key) the seal travels under. */
 export const SEAL_MARKER = "_seal";
 const SUBRESOURCE_PREFIX = "_subresource/";
+/** The origin of a PAGE's own seal (`pageScope`): it opens no list. */
+export const PAGE_ORIGIN = "_page:";
 
 // one per process when the host gives no uploads: the MATEU_UPLOADS_SECRET, else a random one
 let fallback: Uploads | undefined;
-const sealer = (uploads: Uploads | undefined): Uploads => uploads ?? (fallback ??= new Uploads());
+export const sealerOf = (uploads: Uploads | undefined): Uploads => uploads ?? (fallback ??= new Uploads());
 
 const namesCache = new WeakMap<object, Map<Function, Set<string>>>();
 const NO_REGISTRY = {};
@@ -54,7 +56,7 @@ const drawn = new WeakMap<Function, Set<string>>();
 
 /** The own fields a page can seed (`seedState`'s rule, read from the declarations: a field that holds
  *  an object is no context). */
-function simpleOwnFields(cls: Function): Set<string> {
+export function simpleOwnFields(cls: Function): Set<string> {
   if (!isOrchestrator(cls)) return new Set();
   return new Set(viewFields(cls).filter((f) => !f.name.startsWith("_") && !fieldClass(f)).map((f) => f.name));
 }
@@ -75,7 +77,7 @@ export function issue(uploads: Uploads | undefined, island: Function, origin: st
   const known = drawn.get(island) ?? new Set<string>();
   drawn.set(island, known);
   for (const n of subresource ? [...simpleOwnFields(island)].filter((n) => n in scope) : seedable(island)) known.add(n);
-  return sealer(uploads).issueSeal(typeName(island), origin, scope, currentRequest().identity);
+  return sealerOf(uploads).issueSeal(typeName(island), origin, scope, currentRequest().identity);
 }
 
 /** What an island's page fixes: the state it starts with, but its own markers. */
@@ -203,8 +205,8 @@ export function fixedScope(uploads: Uploads | undefined, cls: Function, rq: RunA
   if (!names.size && !(own.size && (tokens.length || embedded))) return undefined;
   const origin = subresourceOrigin(rq);
   for (const token of tokens) {
-    const seal = sealer(uploads).openSeal(token, currentRequest().identity);
-    if (!seal || seal.islandType !== typeName(cls) || (origin !== undefined && seal.origin !== origin)) continue;
+    const seal = sealerOf(uploads).openSeal(token, currentRequest().identity);
+    if (!seal || seal.islandType !== typeName(cls) || (origin !== undefined && seal.origin !== origin) || seal.origin.startsWith(PAGE_ORIGIN)) continue;
     // whatever is known of the pages that embed it: what the seal says is fixed, is
     const fixed = new Set([...names, ...Object.keys(seal.scope).filter((n) => own.has(n))]);
     return Object.fromEntries([...fixed].map((n) => [n, seal.scope[n] ?? null]));
