@@ -22,8 +22,12 @@ import reactor.core.publisher.Flux;
  */
 public final class TestMateu implements AutoCloseable {
 
-  private final AnnotationConfigApplicationContext ctx;
-  private final MateuService service;
+  // Not final: close() drops both. Most suites keep their TestMateu in a static field, and a test
+  // class stays loaded for the whole surefire JVM, so a closed context still referenced from there
+  // keeps its bean definitions and classpath-scan metadata alive. Hundreds of such suites filled a
+  // 4.8 GB heap with dead contexts (OutOfMemoryError in mateu-core on smaller runners).
+  private AnnotationConfigApplicationContext ctx;
+  private MateuService service;
 
   /**
    * The service the generated controllers call — for tests that drive it directly (the exporter).
@@ -238,7 +242,11 @@ public final class TestMateu implements AutoCloseable {
 
   @Override
   public void close() {
-    ctx.close();
+    if (ctx != null) {
+      ctx.close();
+    }
+    ctx = null;
+    service = null;
   }
 
   /**
