@@ -5,7 +5,7 @@
 // The projection tags what it makes from a wire node with that node's type and id (core/content.mjs,
 // setWireTypeTags: mateuType / mateuId). The VB templates bind those objects to elements, so the
 // element whose bound data ($current.data, read by `dataOf`) is a tagged object that its parent's is
-// not is that component's root: the OUTERMOST element of an atom carries the attribute, the elements
+// not is that component's root (the first such element per object): the OUTERMOST element of an atom carries the attribute, the elements
 // of the same atom under it do not, and an atom nested in another (a text in a card) gets its own.
 // What Redwood folds together (consecutive MetricCards into one scoreboard band, buttons into a
 // toolbar) is drawn as one element: it carries the type of the node that element was made from.
@@ -26,11 +26,15 @@ const setOrDrop = (el, name, value) => {
  */
 export function stampMateuTypes(root, dataOf) {
   let count = 0
+  // one element per tagged object: a template drawing one object as several sibling elements (a
+  // label and its bar) is still ONE component — the first of them, in document order, carries it
+  const seen = new Set()
   const walk = (el, parentData) => {
     let data
     try { data = dataOf(el) } catch (e) { data = undefined }
-    const own = data && typeof data === 'object' && data !== parentData && data.mateuType ? data : null
+    const own = data && typeof data === 'object' && data !== parentData && data.mateuType && !seen.has(data) ? data : null
     if (own) {
+      seen.add(own)
       setOrDrop(el, ATTR_TYPE, String(own.mateuType))
       setOrDrop(el, ATTR_ID, own.mateuId ? String(own.mateuId) : '')
       count++

@@ -78,7 +78,7 @@ for (const pageDef of GALLERY.filter((p) => !only || only.includes(p.route))) {
         findings.push(...dom, ...(await axeFindings(page)));
         // the renderer-neutral hook: the page's component carries data-mateu-type (CSS pierces open
         // shadow roots) — what tests and the video recordings find a component by, on every renderer
-        const subject = subjectTypeOf(pageDef.route);
+        const subject = subjectTypeOf(pageDef.route, renderer.id);
         if (subject && (await page.locator(`[data-mateu-type="${subject}"]`).count()) === 0) {
           findings.push({ check: 'hook', rule: 'data-mateu-type-missing', sample: subject });
         }

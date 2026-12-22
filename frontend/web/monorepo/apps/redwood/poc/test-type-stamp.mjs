@@ -131,6 +131,17 @@ test('stampMateuTypes: the outermost element of a tagged object gets the attribu
   assert.equal(textEl.hasAttribute('data-mateu-type'), false)
 })
 
+test('stampMateuTypes: an object drawn as several sibling elements is stamped once, on the first', () => {
+  const { doc, el } = makeDom()
+  const meter = { mateuType: 'Meter' }
+  const label = el('span'), bar = el('oj-meter-bar')
+  doc.body.appendChild(label); doc.body.appendChild(bar)
+  const bound = new Map([[label, meter], [bar, meter]])
+  assert.equal(stampMateuTypes(doc.body, (e) => bound.get(e)), 1)
+  assert.equal(label.getAttribute('data-mateu-type'), 'Meter')
+  assert.equal(bar.hasAttribute('data-mateu-type'), false)
+})
+
 test('installTypeStamping: needs a resolver, installs once', () => {
   assert.equal(installTypeStamping({ document: {} }, null), null)
   const frames = []
