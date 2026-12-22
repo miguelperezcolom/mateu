@@ -14176,8 +14176,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       moreLabel: chromeText('moreActions'),
       actions: asMenu ? [] : nodes.map((n) => {
         const st = actionState(n, scope)
-        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '',
-          labelClass: n.populated ? 'mateu-action-populated' : '' }
+        const a = { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+        // populated (a row action with related records) draws bold; absent otherwise, so the row's shape is unchanged
+        if (n.populated) a.labelClass = 'mateu-action-populated'
+        return a
       }),
       menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
     }
