@@ -157,7 +157,7 @@ def bind(
         hooks(instance)
         return
     page = Page(current, type(instance), state, record=record, fixed=fixed)
-    before = {key: _canonical(_at(instance, key)) for key in page.guarded}
+    before = {key: _at(instance, key) for key in page.guarded}
     values(instance, page.state)
     if not record:
         # as bound: what the page's code does with it from here on is its own
@@ -178,8 +178,11 @@ class Bound:
         # switching it off, counts — unless it says just what the server or the address does
         self._loose: dict[str, tuple[Any, Any]] = {}
         for key in rule.guarded:
-            held = _canonical(_at(page, key))
-            if held != before[key] and not rule.confirmed(key, held):
+            value = _at(page, key)
+            held = _canonical(value)
+            # an empty text where there was nothing is a change too
+            changed = held != _canonical(before[key]) or (value is None) != (before[key] is None)
+            if (changed or rule.addressed(key)) and not rule.confirmed(key, held):
                 self._loose[key] = held, rule.address.get(key)
         self._values, self._hooks = values, hooks
         self._doubt: str | None | bool = False
@@ -445,6 +448,10 @@ class Page:
             self.guarded = [k for k, locked in said.items() if (locked or k in address) and k not in (fixed or {})]
             self.address, self._query, self._here = address, current.query, here
 
+    def addressed(self, key: str) -> bool:
+        """Whether the address names ``key`` and the request says something of it too, even nothing."""
+        return key in self.address and key in self.state
+
     def confirmed(self, key: str, held: Any) -> bool:
         """Whether what the request says of ``key`` (``held``, once bound) is what the page's seal, or its
         address, says."""
@@ -551,10 +558,12 @@ def seal_of(mapper, cls: type, initial: dict[str, Any], address: dict[str, Any],
 
 
 def _from(state: dict[str, Any], key: str) -> Any:
-    value: Any = state
-    for step in key.split("-"):
-        value = value.get(step) if isinstance(value, dict) else None
-    return value if value is not None else state.get(key)
+    """What a state says of ``key``, nested or flattened — read as the binder reads it."""
+    *path, wire = key.split("-")
+    level: dict[str, Any] | None = state
+    for step in path:
+        level = nested_forms.nested_state_of(level, step) if level is not None else None
+    return level.get(wire) if level is not None else None
 
 
 def stored(cls: type, record, original) -> None:

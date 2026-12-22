@@ -307,7 +307,7 @@ class Routes(RouteEntrySupplier):
             if getattr(cls, "__mateu_ui__", None) is None
         ] + [
             RouteEntry(route="states/changing/:parentId" if cls is Changing else f"states/{cls.__name__}", view_model=type_name(cls))
-            for cls in (*STATES.values(), Opened)
+            for cls in (*STATES.values(), Opened) if cls is not Opening
         ]
 
 
@@ -426,8 +426,29 @@ class Opened:
         return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.ref)))
 
 
+class Told:
+    ref: Said = None
+    note: str = ""
+
+
+class Flattened:
+    section: Told = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.section = Told()
+
+    @button
+    def fill(self):
+        self.section.ref = "A"
+        return self
+
+    @button
+    def open(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.section.ref)))
+
+
 CLOCK = itertools.count(1)
-STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "derived": Derived, "changing": Changing, "opened": Opener}
+STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, "flattened": Flattened, "derived": Derived, "changing": Changing, "opened": Opener}
 
 
 def _page(handler, cls, action="", state=None):
@@ -463,6 +484,17 @@ def test_a_field_the_user_cannot_edit_is_not_emptied(handler, empty):
         assert STORE == []
 
 
+@pytest.mark.parametrize("empty", ["", None, 0, False])
+def test_a_field_the_address_names_is_not_emptied(handler, empty):
+    rq = dict(route="/kinds/dialog/A", consumed_route="/kinds/dialog/A", server_side_type=type_name(Opening), action_id="dialog")
+    answer = _send(handler, **rq, component_state={"parentId": empty})
+    STORE.clear()
+    try:
+        assert _asked(handler, answer, Rows) == "A"
+    except MateuForbiddenException:
+        assert STORE == []
+
+
 def test_a_field_the_user_cannot_edit_is_not_switched_off(handler):
     assert _asked(handler, _page(handler, SwitchedOff), BuiltRows) == "A"
     _refused(handler, _page(handler, SwitchedOff, state={"locked": False}), BuiltRows)
@@ -473,6 +505,12 @@ def test_what_a_doubtful_page_derives_is_not_sealed(handler):
     assert state["other"] == "B"
     state.pop("ref")
     _refused(handler, _page(handler, Derived, "open", state), Rows)
+
+
+def test_a_flattened_key_is_checked_as_the_binder_reads_it(handler):
+    state = _sent_back(_page(handler, Flattened, "fill"), Flattened)
+    assert _asked(handler, _page(handler, Flattened, "open", state), Rows) == "A"
+    _refused(handler, _page(handler, Flattened, "open", {**state, "section": {"ref": "A"}, "section-ref": "B"}), Rows)
 
 
 def test_a_field_that_changes_on_every_request_keeps_the_list(handler):

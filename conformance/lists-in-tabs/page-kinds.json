@@ -27,6 +27,8 @@
   "statesAbout": "What the state may do to a read-only field of a page whose own code opens the list.",
   "states": {
     "emptied": { "about": "`renamed` with A as the field's default: the state empties it (\"\", null, 0, false, or leaves it out)", "forbidden": "or A" },
+    "emptied-path": { "about": "an action opens a dialog about a plain field the address names (A): the state empties it", "forbidden": "or A" },
+    "flattened": { "about": "a section's read-only `ref`, sealed for A: the state sent back keeps the section and adds `section-ref` naming B, which the binder prefers", "forbidden": true },
     "switched-off": { "about": "the page's own code answers for A while its read-only `locked` is true (its default); the state says false", "forbidden": true },
     "derived": { "about": "an action derives a second read-only field from `ref`; the state it answered with, sent back without `ref`, opens a dialog about the second", "forbidden": true },
     "changing": { "about": "a page that declares no list, whose read-only field changes on every request, opens a dialog with one: the honest state must keep it", "answers": "A" },
