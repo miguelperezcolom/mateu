@@ -1,0 +1,176 @@
+{
+  "chapter": "F165",
+  "family": "security",
+  "slug": "how-mateu-is-built-securely",
+  "prompt": "~/mateu $",
+  "source": "Mateu 3.3.0; master at ef5bbc19; no app (terminal and cards only)",
+  "title": {
+    "en": "How Mateu is built securely"
+  },
+  "youtube": {
+    "title": "Mateu security · How Mateu is built securely",
+    "playlist": "Mateu · security",
+    "description": "How security is handled while Mateu is developed: the four requirements every change keeps (the browser is untrusted, closed by default, wire parity across the Java, .NET and Python backends, inert renderers), the STRIDE threat model, the review checklist, the checks CI runs, and an honest map against the NIST Secure Software Development Framework — done, and still planned.\n\nGuide: https://mateu.io/reference/secure-development-lifecycle/\nMateu: https://mateu.io",
+    "notes": "- No app. Terminal scenes: the threat model rows printed from the real SDL page, and the names of the security workflows from .github/workflows.",
+    "footer": "Every terminal line is a real command run on the recorded commit and its real output. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "title",
+      "en": "Start"
+    },
+    {
+      "at": "rules",
+      "en": "Four rules"
+    },
+    {
+      "at": "threats",
+      "en": "The threat model"
+    },
+    {
+      "at": "ci",
+      "en": "What CI runs"
+    },
+    {
+      "at": "ssdf",
+      "en": "Done and planned"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "title",
+      "view": "title",
+      "spec": {
+        "eyebrow": "eyebrow",
+        "title": "title",
+        "sub": "sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Mateu draws screens from your view models, on Java, .NET and Python backends, in many design systems.",
+          "Every one of those screens talks to a server through a browser you don't control. So that is where security starts."
+        ]
+      }
+    },
+    {
+      "id": "rules",
+      "view": "cards",
+      "spec": {
+        "head": "rules.head",
+        "items": "rules.items",
+        "cols": 2,
+        "cardH": 250,
+        "nameSize": 40
+      },
+      "narration": {
+        "en": [
+          "First: the browser is untrusted. It chooses every type, action and field it sends, so the server decides what each request may reach.",
+          "Second: closed by default. Only declared actions run, CORS is off until you list origins, and detailed errors need a switch.",
+          "Third: wire parity. A security rule enforced by the Java backend is enforced by .NET and Python too, with a test on each.",
+          "And fourth: renderers keep values inert. No eval, and the web renderer works under a strict content security policy."
+        ]
+      }
+    },
+    {
+      "id": "threats",
+      "view": "terminal",
+      "spec": {
+        "geom": {
+          "x": 90,
+          "y": 110,
+          "w": 1740,
+          "h": 860
+        },
+        "title": "mateu",
+        "items": [
+          {
+            "id": "threats",
+            "at": 0.3,
+            "prompt": "$"
+          }
+        ],
+        "opts": {
+          "cps": 120,
+          "lineGap": 0.1
+        }
+      },
+      "extra": 1,
+      "narration": {
+        "en": [
+          "The threat model is STRIDE: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege.",
+          "Each row is a threat, with the mitigation that exists today and what is left to the application, kept on the same page. A pull request that changes a threat updates it."
+        ]
+      }
+    },
+    {
+      "id": "ci",
+      "view": "terminal",
+      "spec": {
+        "geom": {
+          "x": 90,
+          "y": 110,
+          "w": 1740,
+          "h": 860
+        },
+        "title": "mateu",
+        "items": [
+          {
+            "id": "ci",
+            "at": 0.3,
+            "prompt": "$"
+          }
+        ],
+        "opts": {
+          "cps": 120,
+          "lineGap": 0.08
+        }
+      },
+      "extra": 1,
+      "narration": {
+        "en": [
+          "And these run on their own. CodeQL and a dependency review on every pull request, the review refusing a high-severity advisory or a licence off the list.",
+          "OpenSSF Scorecard and an OWASP ZAP scan of a running demo every week. And the release workflow, which signs, attaches SBOMs and records provenance: that is chapter three."
+        ]
+      }
+    },
+    {
+      "id": "ssdf",
+      "view": "cards",
+      "spec": {
+        "head": "ssdf.head",
+        "items": "ssdf.items",
+        "cols": 2,
+        "cardH": 270,
+        "nameSize": 36
+      },
+      "narration": {
+        "en": [
+          "How does that compare with a standard? We map it against NIST's Secure Software Development Framework, and say what is missing.",
+          "Prepare and protect are in place: the policy, the threat model, and releases that are signed, with provenance and SBOMs. Next: security notes for the coding agents that help write Mateu.",
+          "Producing secure code: CodeQL and adversarial test campaigns today. Next: more static analysis, fuzzing the wire protocol, and an active DAST scan.",
+          "Responding: private reports, advisories, and fixes backported to supported versions. Next: a written runbook for incidents."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.docs",
+          "close.guide",
+          "close.license"
+        ]
+      },
+      "extra": 1.5,
+      "narration": {
+        "en": [
+          "That is how Mateu is built. The whole lifecycle is in the guide linked below. Next: how to report a vulnerability."
+        ]
+      }
+    }
+  ]
+}

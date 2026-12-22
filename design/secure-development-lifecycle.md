@@ -85,11 +85,11 @@ item is present and works, "~" partial, and "✗" absent.
 | SonarCloud | ✗ | ✗ | ✗ |
 | SpotBugs/FindSecBugs, Error Prone, PMD | ✗ (SpotBugs and OWASP dependency-check are commented out in `backend/pom.xml`) | ✗ | ✗ |
 | Semgrep | ✗ | ✗ | ✗ |
-| CycloneDX SBOM attached to releases | ✓ Maven, npm, pip, .NET (`buid-and-publish.yml`) | ✓ Maven aggregate + per image (syft) | ✓ generator + Maven plugin (`release.yml`) |
-| `SHA256SUMS` on releases | ✓ | ✗ | ✗ |
-| GPG signatures (Maven Central) | ✓ | ✓ | ✓ |
+| CycloneDX SBOM attached to releases | ✓ Maven, npm, pip, .NET (`buid-and-publish.yml`) | ✓ Maven aggregate + per image (syft) | ~ generator + Maven plugin wired in `release.yml`, not yet on a published release (v0.6.8 carries only the plugin zip) |
+| `SHA256SUMS` on releases | ✓ | ~ a `.sha256` per runner jar (hash only, no file name) | ✗ |
+| GPG signatures (Maven Central) | ✓ (the public key is not yet retrievable by user ID from the keyservers, so `gpg --verify` needs the key id) | ✓ | ~ wired in the POM; Modux is not published on Central yet |
 | Sigstore / cosign | ~ keyless via GitHub attestations; no container signing | ✓ images signed with cosign (keyless) | ~ via attestations only |
-| SLSA build provenance (`actions/attest-build-provenance`) | ✓ every distributed file | ✓ jars and images | ✓ jars and IntelliJ plugin zip |
+| SLSA build provenance (`actions/attest-build-provenance`) | ✓ every distributed file | ✓ jars and images | ~ wired for jars and the plugin zip; not yet on a published release |
 | Platform code signing | ✓ Windows installer via SignPath ([Code signing policy](https://mateu.io/reference/code-signing-policy/)) | n/a | ✗ (`signPlugin` certificate not held) |
 | Actions pinned by SHA | ✓ all | ✓ all | ✓ all |
 | Top-level `permissions:` in every workflow | ✓ all | ~ 4 workflows without a top-level block (`codeql.yml` sets it per job; `publish-intellij-plugin.yml`, `publish-vscode-plugin.yml`, `publish-benchmark-image.yml` rely on the repository default, which is read) | ✓ all (release grants `contents: write` at workflow level) |
@@ -143,8 +143,8 @@ item is present and works, "~" partial, and "✗" absent.
 | PO.4 Check criteria | 2 | 3 | 1 | Mateu: CodeQL is not a required check; Modux: no required checks at all |
 | PO.5 Secure environments | 2 | 2 | 2 | Mateu repository default token is write; EC publish workflows without `permissions:` |
 | PS.1 Protect code | 2 | 2 | 1 | Modux `main` unprotected; no reviews; secret-scanning extras off |
-| PS.2 Release integrity | 3 | 3 | 2 | Modux: no checksums, unsigned IDE plugin; no image signing outside EC |
-| PS.3 Archive / SBOM | 3 | 3 | 2 | Modux: no SBOM for the IDE plugin and the editor |
+| PS.2 Release integrity | 3 | 3 | 1 | Modux: signing and provenance wired but not yet on a release, no checksums, unsigned IDE plugin; no image signing outside EC |
+| PS.3 Archive / SBOM | 3 | 3 | 1 | Modux: SBOM wired but not yet on a release; none for the IDE plugin and the editor |
 | PW.1 Design / threat model | 2 | 3 | 1 | No per-feature threat model; Modux has no generated-app threat model |
 | PW.2 Design review | 2 | 2 | 1 | The checklist exists, but its use is not recorded |
 | PW.4 Dependencies | 3 | 2 | 2 | EC and Modux have no written triage of advisories they cannot fix |
@@ -156,7 +156,7 @@ item is present and works, "~" partial, and "✗" absent.
 | RV.1 Identify | 2 | 2 | 2 | Dependabot highs open; no monitoring of released versions beyond Dependabot |
 | RV.2 Remediate | 2 | 2 | 1 | Embargo procedure not written; CVE IDs pending; Modux process never exercised |
 | RV.3 Root cause | 2 | 2 | 1 | A regression test per fix, but no written variant analysis |
-| **Mean** | **2.1** | **2.2** | **1.4** | |
+| **Mean** | **2.1** | **2.2** | **1.3** | |
 
 ### 3.2 SAMM view
 
@@ -167,7 +167,7 @@ Implementation (PO.3, PO.5, PS.1–3, PW.4–6), Verification (PO.4, PW.2, PW.7,
 |---|---|---|---|
 | Governance | 1.5 | 1.5 | 1.0 |
 | Design | 2.5 | 3.0 | 1.0 |
-| Implementation | 2.3 | 2.3 | 1.6 |
+| Implementation | 2.3 | 2.3 | 1.4 |
 | Verification | 2.0 | 2.3 | 1.3 |
 | Operations | 2.0 | 2.0 | 1.3 |
 
@@ -177,7 +177,7 @@ Implementation (PO.3, PO.5, PS.1–3, PW.4–6), Verification (PO.4, PW.2, PW.7,
   defaults and on adversarial testing. What they lack is a **second analysis layer** (a second SAST engine,
   bug-pattern checks, fuzzing, active DAST), **written procedures** for the things we already do (embargo,
   incident response, variant analysis) and the **hygiene of open findings** (the code-scanning backlog).
-- **Modux** has a good supply-chain baseline for the tool itself, but its repository is unprotected. It has
+- **Modux** has a supply-chain baseline wired for the tool itself (not yet exercised by a release), but its repository is unprotected. It has
   no threat model or security requirements for the code it generates, and the work after its first security
   review is still open. This is where most of the risk is: whatever Modux generates is copied into every
   application built with it.
@@ -221,7 +221,9 @@ owner can make). Priority: **P0** now (days), **P1** next (weeks), **P2** next q
 
 | Item | P | Owner | Acceptance |
 |---|---|---|---|
-| `SHA256SUMS` on EC and Modux releases (as Mateu) | P1 | us | Release assets include it; verification page shows `sha256sum -c` |
+| `SHA256SUMS` on EC and Modux releases (as Mateu; EC's per-jar `.sha256` files hold only the hash) | P1 | us | Release assets include it; verification page shows `sha256sum -c` |
+| Mateu GPG release key published with a verified user ID on keys.openpgp.org (and keyserver.ubuntu.com) | P0 | owner | `gpg --locate-keys`/`--recv-keys` by e-mail works; the verify page's `gpg --verify` step passes |
+| Modux: cut a release with the current `release.yml` so signatures, SBOM and provenance exist on a published version; publish to Central | P1 | us + owner (Central secrets) | `gh attestation verify` passes on the release's assets |
 | SBOM for every distributed artefact (IDE plugins, editor bundle, images) | P1 | us | Release attaches one SBOM per artefact family |
 | IntelliJ plugin author signature (Modux, EC) | P2 | owner (certificate) | `verifyPluginSignature` passes in release |
 | Tag protection / rulesets for `v*` and `plugins-v*` tags | P1 | owner | Only the maintainer can create release tags |
@@ -242,6 +244,7 @@ owner can make). Priority: **P0** now (days), **P1** next (weeks), **P2** next q
 | `SECURITY-DEPENDENCIES.md` in EC and Modux (as Mateu) | P1 | us | File exists; Dependabot dismissals cite it |
 | Supported versions for EC and Modux beyond "latest" once they have users on older minors | P2 | owner (decision) | `SECURITY.md` table updated |
 | Monthly security review: open alerts, Scorecard, advisories' CVE state, dependency triage | P1 | us | A dated entry per month in each `SECURITY-DEPENDENCIES.md` |
+| Scan each release's own SBOM with Trivy/OSV after publishing (a scan of the Mateu 3.3.0 Maven SBOM on 2026-12-22 reported runtime dependencies with fixed versions available) and bump them in the next patch | P0 | us | Post-release SBOM scan in the release workflow; no HIGH/CRITICAL with a fix available in a released SBOM older than 30 days |
 
 ### 4.3 Release security gates (target state)
 

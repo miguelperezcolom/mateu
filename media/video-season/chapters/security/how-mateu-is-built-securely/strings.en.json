@@ -1,0 +1,67 @@
+{
+  "brand": "Mateu",
+  "eyebrow": "Mateu · security 1",
+  "title": "How Mateu is **built securely**",
+  "sub": "requirements · threat model · checks · response",
+  "close.line": "Secure by default, **on every backend**",
+  "close.docs": "mateu.io",
+  "close.guide": "Guide · Secure development lifecycle",
+  "close.license": "Open source · Apache-2.0",
+  "close.next": "Next · Reporting a vulnerability",
+  "thumb.title": "**Built securely**",
+  "thumb.sub": "the lifecycle, honestly",
+  "rules.head": "Four rules every change keeps",
+  "rules.items": [
+    [
+      "The browser is untrusted",
+      "always",
+      "the server decides what a request may reach",
+      "c0"
+    ],
+    [
+      "Closed by default",
+      "opt-in",
+      "strict actions · CORS off · no detailed errors",
+      "c1"
+    ],
+    [
+      "Wire parity",
+      "3 backends",
+      "a rule on Java is a rule on **.NET and Python**",
+      "c2"
+    ],
+    [
+      "Inert renderers",
+      "no eval",
+      "data stays data · works under a **strict CSP**",
+      "c3"
+    ]
+  ],
+  "ssdf.head": "NIST SSDF · done, and next",
+  "ssdf.items": [
+    [
+      "Prepare",
+      "PO",
+      "policy, threat model, checklist ✓ · next: **security notes for coding agents**",
+      "c1"
+    ],
+    [
+      "Protect",
+      "PS",
+      "signatures, provenance, SBOMs, pinned actions ✓",
+      "c1"
+    ],
+    [
+      "Produce",
+      "PW",
+      "CodeQL, adversarial test campaigns ✓ · next: **more static analysis, fuzzing the wire, active DAST**",
+      "c2"
+    ],
+    [
+      "Respond",
+      "RV",
+      "private reports, advisories, backports ✓ · next: **a written incident runbook**",
+      "c3"
+    ]
+  ]
+}
