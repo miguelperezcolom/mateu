@@ -436,6 +436,15 @@ test('YAML Form: a tree WITH a Page keeps reading the Page (the Form inside it i
   const tree = page({ kpis: [{ title: 'Nights', text: '3' }] }, [node({ type: 'Form', kpis: [{ title: 'Wrong', text: 'x' }] })])
   assert.equal(pageHeaderNodeOf(tree).metadata.type, 'Page')
   assert.deepEqual(pageKpisOf(host(tree)), [{ label: 'Nights', value: '3' }])
+  // a date and an amount of money say what they are: written like a listing's cells, not as "2027-05-03"
+  const typed = { type: 'ClientSide', metadata: { type: 'Page', title: 'T', kpis: [
+    { title: 'Departure', text: '${state.d}', dataType: 'date' },
+    { title: 'Total', text: '1552.0 EUR', dataType: 'money', locale: 'en-GB' },
+  ] }, children: [] }
+  const shown = pageKpisOf({ tree: typed, state: { d: '2027-05-03' }, data: {} })
+  assert.notEqual(shown[0].value, '2027-05-03')
+  assert.match(shown[0].value, /2027/)
+  assert.equal(shown[1].value, '€1,552.00')
 })
 
 test('YAML Form: the record switcher (options, ${state} value) and a route pick navigates', () => {

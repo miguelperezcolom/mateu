@@ -53,9 +53,7 @@ import {
 } from "@infra/ui/layout/weightEngine.ts";
 import { badge } from "@infra/ui/badgeStyles.ts";
 import { getThemeForBadgetType, toStatus } from "@infra/ui/renderers/columnRenderers/statusColumnRenderer.ts";
-import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
-import { formatTemporalCell } from "@infra/ui/dateFormat.ts";
-import { uiLocale } from "@infra/ui/uiLocale.ts";
+import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 import { onActivate } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 import { isBackButton, isNavButton } from '@infra/ui/toolbarButtonKinds.ts';
@@ -77,6 +75,7 @@ import { collectionKeyOf, hasRestore, PageLoader, registerPageLoader, rememberOp
 import { fetchedPageOf, focusOpenedRow, ListingSnapshot, rememberedPageOf, rowOfRoute, scrollerOf } from '@infra/ui/collectionOpening.ts'
 import { listingSearchOf, pageSearchKey, searchPage } from '@infra/ui/listingSearches.ts'
 import { currentRoute } from '@infra/ui/rowRoute.ts'
+import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
 import { pressedControl } from '@infra/ui/pendingIndicator.ts'
 
 /**
@@ -371,6 +370,10 @@ export class MateuTableCrud extends LitElement {
         if (!box) return
         // A listing inside an overlay is bounded by the overlay, not by the window.
         if (this.closest?.('mateu-dialog, mateu-drawer')) { this.pendingMeasure = false; return }
+        // A list embedded in a record is as tall as its rows: it shares the page with the header above
+        // it and the other lists of its tab, and filling the window pushed its pager, and the next
+        // list, off the screen.
+        if (this.growsWithRows()) { this.pendingMeasure = false; this.fillHeightPx = undefined; return }
         // Measure the NATURAL layout without ever showing it.
         //
         // The rule this component is built on stands: a filled box must not be measured, or its
@@ -546,6 +549,14 @@ export class MateuTableCrud extends LitElement {
 
     private static readonly MIN_FILL_PX = 320
 
+    /** Whether this listing takes the height of its rows (at most the window's) instead of filling it. */
+    growsWithRows(): boolean {
+        this._growsWithRows ??= isInsideEmbeddedIsland(this)
+        return this._growsWithRows
+    }
+
+    private _growsWithRows?: boolean
+
     private boxStyle(): string {
         const base = 'border: var(--mateu-section-border, none); background: var(--mateu-section-bg, transparent);'
             + ' overflow: hidden; padding: var(--mateu-section-padding, 0); display: flex; flex-direction: column;'
@@ -556,6 +567,7 @@ export class MateuTableCrud extends LitElement {
 
     connectedCallback() {
         super.connectedCallback()
+        this._growsWithRows = undefined
         window.addEventListener('resize', this.windowResizeListener)
         this.resizeObserver = new ResizeObserver(entries => {
             const w = entries[0]?.contentRect.width
@@ -823,6 +835,9 @@ export class MateuTableCrud extends LitElement {
 
     /** Back/forward between two states of THIS listing (same path, other query): re-read the URL. */
     private _onPopState = () => this.requestUpdate()
+
+    /** Whether this listing was opened by a URL that names a page (`initialPage` then repeats it). */
+    private _openedAtLinkedPage = false
 
     /** The URL (path + query) whose filters this listing last applied or wrote. */
     private _appliedUrl: string | undefined = undefined
@@ -1407,7 +1422,11 @@ export class MateuTableCrud extends LitElement {
             if (initKey !== this._initializedForKey || urlChanged) {
                 this._initializedForKey = initKey
                 this._appliedUrl = urlNow
-                const defaultPage = (metadata.initialPage && metadata.initialPage > 0) ? metadata.initialPage : 0
+                // The server reads `initialPage` off the link too: a listing (re)opened at ?page=2 says
+                // 2, which is the LINK's page, not the listing's own. Taken as the default, Back from
+                // there to the listing without ?page put page 2 again, over the first page's entry.
+                if (!urlChanged) this._openedAtLinkedPage = this._urlParams().has('page')
+                const defaultPage = !this._openedAtLinkedPage && metadata.initialPage > 0 ? metadata.initialPage : 0
                 this.state = this._initStateFromUrl(metadata, {
                     ...this.state,
                     size: metadata.pageSize,
@@ -1731,7 +1750,7 @@ export class MateuTableCrud extends LitElement {
             // an Amount in its own locale/currency, a number declared money in the UI's
             if (col.dataType === 'money' || col.stereotype === 'money') return html`${val === '' ? '' : formatMoneyValue(val)}`
             if (typeof val === 'object') return html`${val.label ?? val.name ?? val.message ?? ''}`
-            return html`${formatTemporalCell(valueLabel(val, col.valueLabels), col.dataType, uiLocale())}`
+            return html`${plainCellText(val, col)}`
         }
 
         // A listing that declares a rowRoute opens a row by its route in EVERY layout (the table
@@ -1857,7 +1876,7 @@ export class MateuTableCrud extends LitElement {
                             @click="${() => openRow(item)}" @keydown="${onActivate(() => openRow(item))}"
                             style="cursor: pointer;"
                         >
-                            <div style="font-weight: 600;">${idCol ? valueLabel(item[idCol.id], idCol.valueLabels) ?? '' : ''}</div>
+                            <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
                             <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                 ${secCols.map(c => c.label
                                     ? html`<span>${c.label}: ${formatListValue(c, item)}</span>`
@@ -1967,7 +1986,7 @@ export class MateuTableCrud extends LitElement {
                                 : handleCardClick(e.target as HTMLElement, 'view', item))}"
                         >
                             ${imageCols.length ? cardImage(item[imageCols[0].id], titleCol ? String(item[titleCol.id] ?? '') : '') : nothing}
-                            ${titleCol ? html`<div class="crud-card-title">${item[titleCol.id] ?? ''}</div>` : nothing}
+                            ${titleCol ? html`<div class="crud-card-title">${plainCellText(item[titleCol.id], titleCol) ?? ''}</div>` : nothing}
                             <div style="display: flex; flex-direction: column; gap: var(--lumo-space-xs); padding: var(--lumo-space-s) 0;">
                                 ${dataCols.map(col => html`
                                     <div style="display: flex; gap: var(--lumo-space-s); font-size: var(--lumo-font-size-s);">
@@ -2005,7 +2024,7 @@ export class MateuTableCrud extends LitElement {
                                     @click="${() => { this.selectedItem = item }}" @keydown="${onActivate(() => { this.selectedItem = item })}"
                                     style="cursor: pointer;"
                                 >
-                                    <div style="font-weight: 600;">${idCol ? valueLabel(item[idCol.id], idCol.valueLabels) ?? '' : ''}</div>
+                                    <div style="font-weight: 600;">${idCol ? plainCellText(item[idCol.id], idCol) ?? '' : ''}</div>
                                     <div style="font-size: var(--lumo-font-size-s); color: var(--lumo-secondary-text-color); display: flex; flex-wrap: wrap; gap: var(--lumo-space-xs); align-items: center;">
                                         ${secCols.map(c => html`${formatListValue(c, item)} `)}
                                     </div>
@@ -2096,10 +2115,10 @@ export class MateuTableCrud extends LitElement {
                         ${node.hasChildren ? html`<button class="crud-tree-toggle" tabindex="-1" aria-hidden="true"
                             @click="${(e: Event) => { e.stopPropagation(); toggle(node.key, !node.expanded) }}">${node.expanded ? '▾' : '▸'}</button>`
                             : html`<span class="crud-tree-toggle" aria-hidden="true"></span>`}
-                        ${item[treeCol.id] ?? ''}</td>` : nothing}
+                        ${plainCellText(item[treeCol.id], treeCol) ?? ''}</td>` : nothing}
                     ${restCols.map((c: any) => c.id === 'select'
                         ? html`<td role="gridcell"><button class="crud-btn small" @click="${(e: Event) => { e.stopPropagation(); this.dispatchEvent(new CustomEvent('action-requested', { detail: { actionId: 'action-on-row-select', parameters: { _clickedRow: item } }, bubbles: true, composed: true })) }}">${chromeText('select')}</button></td>`
-                        : html`<td role="gridcell">${item[c.id] ?? ''}</td>`)}
+                        : html`<td role="gridcell">${plainCellText(item[c.id], c) ?? ''}</td>`)}
                     ${viewCell ? html`<td role="gridcell" style="text-align: end;">${rowOpens(item) ? html`<button class="crud-btn small" tabindex="-1" @click="${(e: Event) => { e.stopPropagation(); openRow(item) }}">${chromeText('view')}</button>` : nothing}</td>` : nothing}
                 </tr>`
             }
@@ -2183,9 +2202,9 @@ export class MateuTableCrud extends LitElement {
         const summaryAtBottom = metadata.summaryPosition === 'bottom'
 
         // No pager when there is nothing to page: a listing that shows ALL its rows (allRowsVisible)
-        // and holds them all on this one page — a dataset navigated whole, like a collection-detail
+        // and holds them all on this one page — a list embedded in a record, a dataset navigated whole, like a collection-detail
         // page's collection.
-        const onePage = metadata.allRowsVisible && (listing?.page?.pageNumber ?? 0) === 0
+        const onePage = (metadata.allRowsVisible || this.growsWithRows()) && (listing?.page?.pageNumber ?? 0) === 0
             && (listing?.page?.totalElements ?? 0) <= rows.length
         const paginationHtml = metadata.infiniteScrolling || onePage ? nothing : componentRenderer.get()?.renderPagination(this, this.component)
         const importDialog = this.showImportDialog ? html`
@@ -2345,7 +2364,7 @@ export class MateuTableCrud extends LitElement {
      */
     private pageTrail(metadata: Crud | undefined): Crumb[] {
         const trail = trailOf(this.data)
-        if (!trail || !metadata || isInsideMicroFrontend(this)) return []
+        if (!trail || !metadata || isInsideMicroFrontend(this) || isInsideEmbeddedIsland(this)) return []
         let node: Node | null = this
         while (node) {
             const tag = (node as HTMLElement).tagName

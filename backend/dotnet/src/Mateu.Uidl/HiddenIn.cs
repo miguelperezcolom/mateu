@@ -25,4 +25,9 @@ public sealed class HiddenInCreateAttribute : Attribute;
 /// <summary>A listing filter shown OUTSIDE the "Filter by" panel, always visible next to the search
 /// box. (C# analogue of Java's @MainFilter; the wire's FormFieldDto.mainFilter.)</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
-public sealed class MainFilterAttribute : Attribute;
+public sealed class MainFilterAttribute : Attribute
+{
+    /// <summary>The field is there before a search and becomes a chip once a search applied it;
+    /// clearing the chips brings it back (Java's foldsToChip). Drawn by the Redwood renderer.</summary>
+    public bool FoldsToChip { get; init; }
+}

@@ -93,8 +93,29 @@ export function contentActionIsClaimed(reg, actionId) {
     // content button of a form in a drawer or dialog inert (GA review 2, N-1)
     if (ctx && ctx.surface && declaredActionOf({ tree: ctx.surface }, actionId)) return true
     if (((ctx && ctx.declaredActions) || []).some((a) => a && a.id === actionId)) return true
+    // a list embedded in the page: its own New, its record's Edit and Back are its server's, which
+    // declares none of them on the wire
+    if (isEmbeddedMediator(ctx) && actionIdsDrawnBy(ctx.tree).has(actionId)) return true
   }
   return !!catalogueActionOf(reg && reg.shell, actionId)
+}
+
+/** Was this context loaded as a mediator INSIDE a page (a crud in a tab)? */
+export function isEmbeddedMediator(ctx) {
+  return /[?&]_embeddedMediator=1(&|$)/.test(String((ctx && ctx.outbound && ctx.outbound.route) || ''))
+}
+
+/** Every action id a tree's buttons and columns name. */
+function actionIdsDrawnBy(tree) {
+  const out = new Set()
+  const walk = (n) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) { n.forEach(walk); return }
+    if (typeof n.actionId === 'string' && n.actionId) out.add(n.actionId)
+    Object.values(n).forEach(walk)
+  }
+  walk(tree)
+  return out
 }
 
 export function pageFlowOf(reg, actionId, scope, contextId = HOST_ID) {

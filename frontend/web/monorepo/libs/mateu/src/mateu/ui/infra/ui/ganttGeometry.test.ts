@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY, dayMs, ganttGeometry, ganttScale, ganttTicks } from './ganttGeometry'
+import { DAY, dayMs, ganttGeometry, ganttScale, ganttTicks, tickLabelFits } from './ganttGeometry'
 
 describe('gantt geometry (as Redwood and React Native)', () => {
     it('positions bars as percentages of the padded range', () => {
@@ -68,5 +68,15 @@ describe('gantt axis scale (by span)', () => {
         }
         expect(ganttTicks(...range('2023-02-10', '2026-08-20'))[0].label).toBe("Q1 '23")
         expect(ganttTicks(5, 5)).toEqual([])
+    })
+})
+
+describe('tickLabelFits', () => {
+    it('a month the span only grazes shows no label (it read "S")', () => {
+        const min = new Date(2026, 8, 28).getTime(), max = new Date(2027, 0, 20).getTime()
+        const ticks = ganttTicks(min, max)
+        expect(ticks[0].label).toBeTruthy()
+        expect(tickLabelFits(ticks[0], min, max)).toBe(false) // 3 days of September
+        expect(tickLabelFits(ticks[1], min, max)).toBe(true)  // the whole of October
     })
 })

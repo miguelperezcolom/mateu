@@ -296,14 +296,22 @@ final class PageMetadataExtractor {
             field -> {
               field.setAccessible(true);
               String text;
+              String locale = null;
               try {
                 Object value = field.get(instance);
+                locale = KeyFigures.localeOf(value);
                 // the value is data, shown as is (never evaluated as a template)
-                text = value != null ? io.mateu.uidl.Templates.literal(value.toString()) : "";
+                text = io.mateu.uidl.Templates.literal(KeyFigures.textOf(value));
               } catch (Exception e) {
                 text = "${state." + field.getName() + "}";
               }
-              return KPI.builder().title(FieldMetadataExtractor.getLabel(field)).text(text).build();
+              return KPI.builder()
+                  .title(FieldMetadataExtractor.getLabel(field))
+                  .text(text)
+                  .tone(Tones.of(instance, field.getName()))
+                  .dataType(KeyFigures.typeOf(field))
+                  .locale(locale)
+                  .build();
             })
         .toList();
   }

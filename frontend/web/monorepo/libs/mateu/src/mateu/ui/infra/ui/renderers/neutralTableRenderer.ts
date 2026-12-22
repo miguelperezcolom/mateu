@@ -3,9 +3,8 @@ import ClientSideComponent from "@mateu/shared/apiClients/dtos/ClientSideCompone
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn";
 import { html, nothing } from "lit";
 import { uuidAwareText } from "@infra/ui/uuidCell.ts";
-import { isFreeMap, mapCellText } from "@infra/ui/renderers/columnRenderers/mapCellText.ts";
+import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 import { chromeText } from '@infra/ui/chromeTexts.ts'
-import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
 
 /*
  * Design-system-neutral table renderer — a plain HTML <table>, no `@vaadin`. Shared by the core
@@ -14,7 +13,7 @@ import { formatMoneyValue } from '@infra/ui/moneyFormat.ts'
  * sorting, editing, virtual scrolling, etc. Cells are plain text.
  */
 
-interface Col { id: string; label: string; autoWidth?: boolean; width?: string; money?: boolean }
+interface Col { id: string; label: string; autoWidth?: boolean; width?: string; look?: Pick<GridColumn, 'dataType' | 'stereotype' | 'valueLabels'> }
 
 const extractColumns = (component: ClientSideComponent): Col[] => {
     const md = component.metadata as any
@@ -24,19 +23,16 @@ const extractColumns = (component: ClientSideComponent): Col[] => {
         .map(c => {
             const gc = c.metadata as GridColumn
             return { id: c.id ?? '', label: (gc?.label ?? c.id ?? '') as string, autoWidth: (gc as any)?.autoWidth, width: (gc as any)?.width,
-                money: gc?.dataType === 'money' || gc?.stereotype === 'money' }
+                look: gc }
         })
 }
 
-export const cellText = (row: any, colId: string, money = false): string => {
+export const cellText = (row: any, colId: string, look?: Col['look']): string => {
     const v = row?.[colId]
     if (v == null) return ''
-    // an amount of money (an Amount in its own locale/currency, a number declared money)
-    if (money && v !== '') return formatMoneyValue(v)
-    // a free-form map (a row record's Map<String, String>) reads as its entries
-    if (isFreeMap(v)) return mapCellText(v)
-    if (typeof v === 'object') return v.text ?? v.label ?? v.value ?? ''
-    return String(v)
+    const text = plainCellText(v, look)
+    if (typeof text === 'object' && text !== null) return v.text ?? v.label ?? v.value ?? ''
+    return String(text)
 }
 
 export const renderNeutralTable = (component: ClientSideComponent, rows: any[], emptyMessage?: string, clearConditions?: () => void) => {
@@ -50,7 +46,7 @@ export const renderNeutralTable = (component: ClientSideComponent, rows: any[], 
                 <tbody>
                     ${(rows ?? []).length === 0
                         ? html`<tr><td colspan="${Math.max(1, columns.length)}" style="padding:1.5rem; text-align:center; color: var(--lumo-secondary-text-color,#888);">${clearConditions ? noMatchesTemplate(emptyMessage, clearConditions) : emptyMessage ?? chromeText('noData')}</td></tr>`
-                        : rows.map(row => html`<tr>${columns.map(c => html`<td style="${td}" title="${cellText(row, c.id, c.money)}">${uuidAwareText(cellText(row, c.id, c.money))}</td>`)}</tr>`)}
+                        : rows.map(row => html`<tr>${columns.map(c => html`<td style="${td}" title="${cellText(row, c.id, c.look)}">${uuidAwareText(cellText(row, c.id, c.look))}</td>`)}</tr>`)}
                 </tbody>
             </table>
         </div>

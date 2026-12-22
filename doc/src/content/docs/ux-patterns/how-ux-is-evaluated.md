@@ -18,7 +18,8 @@ docs should be traceable to one of the methods below.
 
 The methods below say *how* to look. The [UX rules](/ux-patterns/ux-rules/) say *what* to look for:
 a numbered list that a finding can cite, starting with whether the whole screen looks good and makes
-sense.
+sense. [Designing a screen](/ux-patterns/designing-a-screen/) uses the same three layers — information
+architecture, UX and graphic design — to make a screen.
 
 ## Without user testing — on purpose, and what that costs
 

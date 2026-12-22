@@ -123,6 +123,15 @@ describe('ConfirmDialog', () => {
         expect((out.querySelector('vaadin-confirm-dialog') as any).opened).toBe(false)
     })
 
+    it('a question about cancelling is not turned down with Cancel; the declared answer wins', () => {
+        const cancelText = (over: Record<string, unknown>) =>
+            paint(dialog({ canReject: false, rejectText: undefined, ...over })).out.querySelector('vaadin-confirm-dialog')!.getAttribute('cancel-text')
+        expect(cancelText({})).toBe('Cancel')
+        expect(cancelText({ header: 'Cancel booking?' })).toBe('Go back')
+        expect(cancelText({ confirmText: 'Cancel booking' })).toBe('Go back')
+        expect(cancelText({ confirmText: 'Cancel booking', rejectText: 'Keep it' })).toBe('Keep it')
+    })
+
     it('reject and cancel dispatch their own ids; an opened condition decides whether it shows', () => {
         const a = paint(dialog())
         ;(a.out.querySelector('vaadin-confirm-dialog') as any).dispatchEvent(new CustomEvent('reject'))
@@ -240,6 +249,9 @@ describe('Messages, notifications, popovers, virtual lists, menus', () => {
         expect(p.getAttribute('for')).toBe('mateu-popover-rate')
         expect(p.trigger).toEqual(['hover', 'focus'])
         expect(p.hasAttribute('modal')).toBe(false)
+        // the panel keeps its inner padding, whatever opens it: without it a list touched the edges
+        expect(p.getAttribute('theme')).toBe('arrow')
+        expect(a.out.querySelector('vaadin-popover')!.getAttribute('theme')).toBe('arrow')
         expect(named.out.querySelector('#mateu-popover-rate')!.getAttribute('tabindex')).toBe('0')
     })
 

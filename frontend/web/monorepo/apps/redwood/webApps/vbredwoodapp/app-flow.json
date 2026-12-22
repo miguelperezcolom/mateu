@@ -311,8 +311,13 @@
     },
     "mateuAskFab": {
       "type": "string",
-      "defaultValue": "on",
-      "description": "Spectra's Ask FAB (oj-sp-simple-ui-shell chat.display): off in a framed app with no command center / global search"
+      "defaultValue": "off",
+      "description": "Spectra's Ask FAB (oj-sp-simple-ui-shell chat.display): on only in a chromeless app, which has no header to hold the button"
+    },
+    "mateuAskButton": {
+      "type": "any",
+      "defaultValue": {},
+      "description": "the header's button of the Search-or-go palette: { shown, label, isGlyph, glyph, isInitial, text, isImage, src } (bridge.askButtonOf)"
     },
     "mateuPageHeaderTranslations": {
       "type": "any",
@@ -385,6 +390,11 @@
       "defaultValue": [],
       "description": "selectores @AppContext ({fieldName, label, value, options}) para el header"
     },
+    "mateuContextSummary": {
+      "type": "any",
+      "defaultValue": [],
+      "description": "el contexto elegido, como lo dice la cabecera (bridge.contextSummaryOf)"
+    },
     "mateuHeaderWidgets": {
       "type": "any",
       "defaultValue": [],
@@ -437,8 +447,8 @@
     },
     "mateuAskLabel": {
       "type": "string",
-      "defaultValue": "Ask Oracle",
-      "description": "r\u00f3tulo del FAB de ask del shell y t\u00edtulo de su paleta (@App(askLabel); por defecto Ask Oracle)"
+      "defaultValue": "Search",
+      "description": "r\u00f3tulo del FAB de ask del shell y t\u00edtulo de su paleta (@App(askLabel); por defecto Search)"
     },
     "mateuShellLogo": {
       "type": "string",
@@ -911,6 +921,11 @@
       "type": "boolean",
       "defaultValue": false,
       "description": "se esta cargando OTRA pantalla (onMateuNavigate): la vieja se oculta tras el retardo y la sustituye el esqueleto; una accion dentro de la misma pantalla no lo pone"
+    },
+    "mateuTableWidth": {
+      "type": "number",
+      "defaultValue": 0,
+      "description": "the width of the listing's table in px (tableWidth.mjs): its columns are fitted to it"
     },
     "mateuNarrow": {
       "type": "boolean",

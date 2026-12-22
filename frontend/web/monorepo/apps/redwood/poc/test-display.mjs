@@ -702,6 +702,19 @@ test('re-projection after client state: host content and the island, not a wizar
   assert.equal(next.hostContent[0].items[0].text, 'hello')
   assert.equal(next.island.content[0].items[0].text, 'island')
   assert.equal(reprojectedContentOf({ ...vars, mateuHostContent: [] }).hostContent, null, 'nothing shown → left alone')
+  // what was typed and not sent yet is painted again, in the page's form and in the island's
+  const form = (id) => node({ type: 'FormLayout' }, [node({ type: 'FormField', id, fieldId: id, label: id, dataType: 'string' })])
+  const typed = { ...vars, mateuRegistry: { contexts: {
+    [HOST_ID]: { ...host, state: { name: 'saved' }, tree: node({ type: 'VerticalLayout' }, [form('name')]) },
+    isl: { ...island, state: { note: 'saved' }, tree: node({ type: 'VerticalLayout' }, [form('note')]) } } } }
+  assert.match(JSON.stringify(reprojectedContentOf(typed, {}, {}).hostContent), /"saved"/)
+  const kept = reprojectedContentOf(typed, { note: 'typed note' }, { name: 'typed name' })
+  assert.match(JSON.stringify(kept.hostContent), /"typed name"/)
+  assert.match(JSON.stringify(kept.island.content), /"typed note"/)
+  assert.equal(typed.mateuRegistry.contexts[HOST_ID].state.name, 'saved', 'the server\'s state is not touched')
+  assert.match(webApp('flows/main/pages/main-start-page-chains/contentTabSelected.js'), /bridge\.withDraft\([^\n]*mateuDraft\)/)
+  for (const chain of ['tilesReordered.js', 'panelToggled.js'])
+    assert.match(webApp('flows/main/pages/main-start-page-chains/' + chain), /mateuIslandDraft, \$page\.variables\.mateuDraft\)/, chain)
 })
 
 test('MicroFrontend: a surface of its own, from its baseUrl; its actions tagged with it', () => {

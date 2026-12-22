@@ -42,6 +42,9 @@ public class Sale implements Identifiable {
   changes — group value, row count, and each aggregated column's per-group value.
 - Filtering and searching recompute everything over the filtered set only.
 
+- In a **list field of a record**, `@Aggregate` totals the rows of the field. The browser adds them
+  up, because the record already holds every row; there are no groups.
+
 ## Pushing the aggregation to the database
 
 The default computation runs in memory over `findAll()` — the same cost class as the default

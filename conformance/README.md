@@ -26,6 +26,11 @@ Beside it, `conformance/bundle/` pins the static-bundle EXPORTERS (Java's `mateu
 `python -m mateu_ui.bundle`, `dotnet mateu-bundle`): one normalised `manifest.json` per case — see
 its README.
 
+`conformance/lists-in-tabs/journey.json` pins BEHAVIOUR rather than one answer: the steps a user takes
+in a list embedded in a page's tab (New, open, Edit, Cancel, Back, Save), walked by the four servers'
+own tests with a small client. A server may answer with the next page or with the inner route to load;
+what the user sees, whose rows, and whose record is saved must be the same.
+
 A case with a `request.json` (`route`, `consumedRoute`, `actionId`, `componentState`, each
 optional; a YAML case may also carry `parameters`) is rendered by sending that request to the case's fixture type — how an interaction step
 (the shell's content load, an action) is pinned, not only the first render. The second-request
@@ -147,6 +152,9 @@ Some cases cannot be mirrored member for member, and that is information, not an
   content component's `actions` (Java lets New/View/Delete bubble to the mediator, the ports answer
   them in place) and its private routing state (`initialData`/`state`). Everything the renderer
   draws is pinned; the action list itself is pinned by the non-mediated listing cases.
+
+  A crud embedded in a record (`subresource-page`, `subresource-only`) is the same mediator, inside
+  the page: the Java runner leaves out the actions its wrapper claims.
 
 - **The CRUD's record forms answer on different routes.** Java's mediator answers `/new`,
   `/{id}/edit` and `/{id}` on the crud's own route (where every later action goes back to); the

@@ -48,17 +48,7 @@ define([
       const listing = $application.variables.mateuListing || {};
       const full = bridge.listingUrlOf($application.variables.mateuSelectedRoute || '',
         state.values, state.searchText, { size: bridge.listingSearchSizeOf(listing), defaultSize: listing.declaredPageSize });
-      window.__mateuLoadedFull = full;
-      if (window.__mateuUrlPathMode) {
-        // only if the URL is this listing's (a context prefix, a master with tabs:
-        // better not to touch it than to write a route that is not it)
-        if (bridge.currentRoutePathOf(window.location) === full.split('?')[0]
-            && bridge.currentRouteOf(window.location) !== full) {
-          window.history.pushState(window.history.state, '', bridge.urlOfRoute(full));
-        }
-      } else if (window.location.hash !== '#' + full) {
-        window.history.pushState(window.history.state, '', '#' + full);
-      }
+      bridge.pushListingUrl(full);
       await Actions.callChain(context, {
         chain: 'runMateuSearch',
         params: { searchText: state.searchText },

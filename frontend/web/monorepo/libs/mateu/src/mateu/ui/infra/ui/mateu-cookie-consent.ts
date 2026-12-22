@@ -96,7 +96,13 @@ export class MateuCookieConsent extends LitElement {
     __updatePopup() {
         this.__closePopup();
 
-        (window as any).cookieconsent.initialise({
+        // a text the page does not declare arrives as undefined, over the property's default
+        const message = this.message ?? chromeText('cookiesMessage')
+        const dismiss = this.dismiss ?? chromeText('cookiesDismiss')
+        const learnMore = this.learnMore ?? 'Learn more'
+        const learnMoreLink = this.learnMoreLink ?? 'https://cookiesandyou.com/'
+
+        ;(window as any).cookieconsent.initialise({
             palette: {
                 popup: {
                     background: '#000',
@@ -111,19 +117,19 @@ export class MateuCookieConsent extends LitElement {
             },
             showLink: this.showLearnMore,
             content: {
-                message: this.message,
-                dismiss: this.dismiss,
-                link: this.learnMore,
-                href: this.learnMoreLink,
+                message,
+                dismiss,
+                link: learnMore,
+                href: learnMoreLink,
             },
             cookie: {
-                name: this.cookieName,
+                name: this.cookieName ?? 'mateu-cookieconsent',
             },
             position: this.position,
             elements: {
                 // the library injects these strings as HTML: the texts are data, so escape them
-                messagelink: `<span id="cookieconsent:desc" class="cc-message">${escapeHtml(this.message)} <a tabindex="0" class="cc-link" href="${escapeHtml(safeHref(this.learnMoreLink) ?? '#')}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(this.learnMore)}</a></span>`,
-                dismiss: `<a tabindex="0" class="cc-btn cc-dismiss">${escapeHtml(this.dismiss)}</a>`,
+                messagelink: `<span id="cookieconsent:desc" class="cc-message">${escapeHtml(message)} <a tabindex="0" class="cc-link" href="${escapeHtml(safeHref(learnMoreLink) ?? '#')}" target="_blank" rel="noopener noreferrer nofollow">${escapeHtml(learnMore)}</a></span>`,
+                dismiss: `<a tabindex="0" class="cc-btn cc-dismiss">${escapeHtml(dismiss)}</a>`,
             },
         });
 

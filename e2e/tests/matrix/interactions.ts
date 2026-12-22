@@ -55,7 +55,8 @@ export async function genericInteractions(page: Page): Promise<Finding[]> {
   for (const box of await visibleAll(page.getByRole('textbox'), 6)) {
     if (!(await box.isEditable().catch(() => false))) continue;
     const name = await nameOf(box);
-    const text = 'Mateu 42';
+    // an amount is a textbox for numbers (inputmode=decimal): it rightly takes no letters
+    const text = (await box.getAttribute('inputmode').catch(() => null)) === 'decimal' ? '42' : 'Mateu 42';
     try {
       await box.click({ timeout: 3000 });
       await page.keyboard.press('ControlOrMeta+a');

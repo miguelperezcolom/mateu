@@ -322,6 +322,8 @@ define([
           $application.variables.mateuNavDrawerOpen = bridge.navigatorOpensAt(narrow, $application.variables.mateuMenuDrawerMode);
         }
       });
+      // the listing's columns follow the width its table really has (columnFit.mjs)
+      bridge.watchTableWidth((px) => { $application.variables.mateuTableWidth = px; });
       // The page declares sign-in providers (<meta name="mateu-auth">): complete a callback / sign
       // in BEFORE the first load (bridge signIn.mjs). False while the user is sent to a provider
       // or picks one in the chooser — nothing loads behind it. Without the meta: true at once.
@@ -381,6 +383,7 @@ define([
       $application.variables.mateuContextSelectors = nav.selectors.map((selector) => Object.assign({}, selector, {
         value: appState[selector.fieldName] != null ? appState[selector.fieldName] : null,
       }));
+      $application.variables.mateuContextSummary = bridge.contextSummaryOf($application.variables.mateuContextSelectors);
       // The App's header widgets (WidgetSupplier): the user one to the profile area, the rest to
       // the actions zone. The bridge puts the HTML into the hole the template stamps; a
       // MicroFrontend loads from ITS pod and stays alive with its triggers (the badge: every 10 s).
@@ -470,7 +473,8 @@ define([
       // the "ask" FAB: Ask Oracle with its glyph, or the @App(askLabel, askIcon) label/icon
       const askFab = bridge.askFabOf(reg.shell, assetBase);
       $application.variables.mateuAskLabel = askFab.label;
-      brandAskFabSoon(askFab);
+      $application.variables.mateuAskButton = bridge.askButtonOf(askFab, chrome.ask);
+      if (chrome.ask === 'fab') brandAskFabSoon(askFab);
       if (reg.shell && reg.shell.title) {
         document.title = reg.shell.title;
       }
@@ -695,7 +699,8 @@ define([
           // the echo of our own history.go (the user stayed): nothing to load
           if (pathMode && !bridge.notePopState(event.state, window)) return;
           // in path mode, going back to '/' is going back to the home
-          const route = urlRoute() || (pathMode ? ($application.variables.mateuHomeRoute || '') : '');
+          // (a listing that IS the mount, on another page: '?page=1' → '/?page=1')
+          const route = urlRoute().replace(/^\?/, '/?') || (pathMode ? ($application.variables.mateuHomeRoute || '') : '');
           if (route) {
             Actions.callChain(liveContext(), {
               chain: 'onMateuNavigate',

@@ -201,23 +201,43 @@ public class InvoiceNumberGenerator implements ValueGenerator {
 
 ## @Subresource
 
-No attributes. Marks a field as a sub-resource reference. Mateu renders it as a navigable link to a separate resource page rather than embedding it inline.
+**Target:** `FIELD`
 
-```java
-public @interface Subresource {}
-```
+Embeds a list that belongs to the record: the messages of a booking, the services of an order. The
+list loads its own rows, pages and filters on its own, and sits in one of the record's tabs with the
+record as its context. Its attributes (`tab`, `order`, `help`, `load`, `show`, `showTitle`,
+`context`) are described in
+[Sub-resources: listings in tabs](../layout/#sub-resources-listings-in-tabs-subresource).
+
+The field's type can be:
+
+- **a `Listing`**, when the user only reads the rows or runs actions on them;
+- **an `AutoCrud` or another crud**, when the user also opens, creates or edits them.
+
+Any other type has no rows to load, so the page fails with a message that names the field.
 
 ### Example
 
 ```java
-public class CustomerForm {
-    String customerId;
-    String name;
+public class BookingPage {
+    String locator;
 
-    @Subresource
-    InvoiceListPage invoices;
+    @Subresource(tab = "Messages", context = "bookingLocator=locator")
+    Messages messages;
+}
+
+public class Messages implements Listing<MessageRow> {
+    String bookingLocator;                       // filled in from the booking
+
+    @Override
+    public ListingData<MessageRow> search(SearchRequest request, HttpRequest httpRequest) {
+        return messageRepository.of(bookingLocator, request);
+    }
 }
 ```
+
+For a few rows that travel with the record, a plain `List<Row>` field is enough: it reads like a
+listing (see [Icons, tones and totals](/ux-patterns/listing-cells/)) and needs no search.
 
 ---
 

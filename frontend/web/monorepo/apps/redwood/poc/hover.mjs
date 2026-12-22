@@ -5,8 +5,22 @@ import { sanitizeHtml } from './richtext.mjs'
 // on hover or focus and closes it on leave; one with data-mateu-pop-click, on click. The cells
 // of a listing with @Tooltip(another field) and Popovers (hover/click trigger) go through here.
 
+/** An id as a selector: oj-table's cells are `table:row_column`. */
+const cssId = (id) => String(id).replace(/[^\w-]/g, '\\$&')
+
 /** The content's lines (pure). */
 export const hoverLinesOf = (text) => String(text || '').split('\n').map((l) => l.trim()).filter(Boolean)
+
+/** The whole text of a listing cell drawn with an ellipsis; '' when it fits or has its own title. */
+export function cutTextOf(cell) {
+  if (!cell || cell.querySelector('[title], button, input')) return ''
+  const cut = [cell, ...cell.querySelectorAll('*')].some((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
+  return cut ? String(cell.textContent || '').trim() : ''
+}
+
+const inListing = (node) => (node && node.closest ? node.closest('#mateuTable') : null)
+/** The cells of a row that are drawn with an ellipsis. */
+export const cutCellsOf = (row) => (row ? [...row.querySelectorAll('td.oj-table-data-cell')].filter(cutTextOf) : [])
 
 export function installHover(doc = typeof document !== 'undefined' ? document : null) {
   if (!doc || doc.__mateuHover) return
@@ -58,8 +72,13 @@ export function installHover(doc = typeof document !== 'undefined' ? document : 
     const tryOpen = (left) => {
       if (anchor !== el) return
       try {
-        if (p.isOpen()) p.close()
-        p.open('#' + el.id)
+        // it closes with an animation, and an open() meanwhile is lost: it opens once closed
+        if (p.isOpen()) {
+          p.addEventListener('ojClose', () => tryOpen(30), { once: true })
+          p.close()
+          return
+        }
+        p.open('#' + cssId(el.id))
       } catch (err) {
         if (left > 0) requestAnimationFrame(() => tryOpen(left - 1))
       }
@@ -78,13 +97,15 @@ export function installHover(doc = typeof document !== 'undefined' ? document : 
   }
   const hoverTarget = (node) => {
     const el = node && node.closest ? node.closest('[data-mateu-hover]') : null
-    return el && el.getAttribute('data-mateu-hover') ? el : null
+    if (el && el.getAttribute('data-mateu-hover')) return el
+    const cell = node && node.closest ? node.closest('#mateuTable td.oj-table-data-cell') : null
+    return cutTextOf(cell) ? cell : null
   }
-  const show = (el) => {
+  const show = (el, text) => {
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = null }
     if (anchor === el) return
     if (openTimer) clearTimeout(openTimer)
-    openTimer = setTimeout(() => { openTimer = null; open(el, el.getAttribute('data-mateu-hover')) }, 300)
+    openTimer = setTimeout(() => { openTimer = null; open(el, text || el.getAttribute('data-mateu-hover') || cutTextOf(el)) }, 300)
   }
   // it is created right away: when the first hover arrives JET will have had time to upgrade it
   if (doc.body) ensure()
@@ -97,7 +118,16 @@ export function installHover(doc = typeof document !== 'undefined' ? document : 
     }
   }, true)
   doc.addEventListener('focusin', (e) => { const el = hoverTarget(e.target); if (el) show(el) }, true)
-  doc.addEventListener('focusout', (e) => { if (hoverTarget(e.target)) scheduleClose() }, true)
+  doc.addEventListener('focusout', (e) => { if (hoverTarget(e.target) || inListing(e.target)) scheduleClose() }, true)
+  // the listing by keyboard: the focus stays on the table and the arrows move its current ROW, so what
+  // that row has cut is said at its first cut cell
+  doc.addEventListener('keyup', (e) => {
+    const table = String(e.key).startsWith('Arrow') && inListing(e.target)
+    if (!table) return
+    const cut = cutCellsOf(table.querySelector('tr.oj-table-body-current-row'))
+    if (cut.length) show(cut[0], cut.map(cutTextOf).join('\n'))
+    else if (anchor) scheduleClose()
+  }, true)
   doc.addEventListener('click', (e) => {
     const el = e.target && e.target.closest ? e.target.closest('[data-mateu-pop-click]') : null
     if (!el || !el.getAttribute('data-mateu-pop-click')) return

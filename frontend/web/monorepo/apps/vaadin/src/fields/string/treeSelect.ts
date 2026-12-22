@@ -20,6 +20,7 @@ export function renderTreeSelectField(host: MateuField, value: FieldValue, label
             <mateu-vaadin-tree-select
                     style="width: 100%;"
                     .fieldId="${host.field.fieldId}"
+                    .label="${typeof label === 'string' ? label : (host.field.label ?? '')}"
                     .value="${value}"
                     .options="${(host.field.optionsSource ? sourcedOptions(host) : host.field.options) ?? []}"
                     .leavesOnly="${host.field.treeLeavesOnly ?? false}"

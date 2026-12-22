@@ -131,7 +131,7 @@ public class ReflectionFormFieldMapper {
     // A field whose type is a routed orchestrator (a MultiView subclass) is embedded as a mediator
     // sub-app. This must run before the generic Component branch below, since orchestrators are
     // themselves Components (via DtoSupplier) and their field value is typically null.
-    if (EmbeddedOrchestratorFieldBuilder.isOrchestrator(fieldType)) {
+    if (EmbeddedOrchestratorFieldBuilder.isIsland(field, fieldType)) {
       // a Callable is embedded as the orchestrator it produced (its class and its scope)
       return EmbeddedOrchestratorFieldBuilder.build(
           prefix,

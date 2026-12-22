@@ -127,11 +127,17 @@ internal sealed partial class ReflectionMapper
             };
         }).ToList();
 
-    /// <summary>Their actions, advertised with the attribute's confirmation (Java's CrudActionsBuilder).</summary>
+    /// <summary>Their actions, advertised with the attribute's confirmation and
+    /// behaving as an [ActionOptions] on the method declares (Java's CrudActionsBuilder).</summary>
     internal List<ActionDto> ViewToolbarActions(Type crudType) =>
-        ViewToolbarMethods(crudType).Select(m => new ActionDto(ActionOnViewPrefix + Naming.CamelCase(m.Name),
-            ValidationRequired: false,
-            ConfirmationRequired: m.Find<ViewToolbarButtonAttribute>()!.ConfirmationRequired)).ToList();
+        ViewToolbarMethods(crudType).Select(m =>
+        {
+            var action = new ActionDto(ActionOnViewPrefix + Naming.CamelCase(m.Name),
+                ValidationRequired: false,
+                ConfirmationRequired: m.Find<ViewToolbarButtonAttribute>()!.ConfirmationRequired);
+            return AsksWhatItWrites(m.Find<ActionOptionsAttribute>() is { } options
+                ? ActionOptionsOf(action, options) : action);
+        }).ToList();
 
     // ── Master-detail views ────────────────────────────────────────────────────
 

@@ -29,6 +29,10 @@ export class MateuVaadinTreeSelect extends LitElement {
     @property({ type: Boolean })
     leavesOnly = false
 
+    /** The field's label: the control and the tree are named with it (the label is drawn outside). */
+    @property()
+    label = ''
+
     @state()
     private opened = false
 
@@ -147,12 +151,16 @@ export class MateuVaadinTreeSelect extends LitElement {
         const currentLabel = this.value != null && this.value !== ''
             ? (this.labelOf(String(this.value), this.normalized) ?? String(this.value))
             : ''
+        // the column's header is null, not absent: without one the grid titles it after its path ("Label")
         return html`
             <div class="root">
                 <vaadin-button class="control" theme="tertiary"
+                               aria-label="${this.label ? [this.label, currentLabel].filter(Boolean).join(': ') : nothing}"
+                               aria-haspopup="tree"
+                               aria-expanded="${this.opened ? 'true' : 'false'}"
                                @click="${() => this.opened ? this.close() : this.open()}">
                     <span class="${currentLabel ? '' : 'placeholder'}">${currentLabel || '—'}</span>
-                    <span class="chevron" slot="suffix" aria-hidden="true">▾</span>
+                    <span class="chevron" slot="suffix" aria-hidden="true"></span>
                 </vaadin-button>
                 ${this.opened ? html`
                     <div class="panel">
@@ -162,13 +170,14 @@ export class MateuVaadinTreeSelect extends LitElement {
                             </div>` : nothing}
                         <vaadin-grid
                                 theme="compact no-border no-row-borders"
+                                .accessibleName="${this.label || undefined}"
                                 all-rows-visible
                                 .dataProvider="${this.dataProvider}"
                                 .itemHasChildrenPath="${'children'}"
                                 .expandedItems="${this.expandedItems}"
                                 @expanded-items-changed="${(e: CustomEvent) => { this.expandedItems = e.detail.value }}"
                                 @active-item-changed="${this.onActiveItemChanged}">
-                            <vaadin-grid-tree-column path="label"></vaadin-grid-tree-column>
+                            <vaadin-grid-tree-column path="label" .header="${null}"></vaadin-grid-tree-column>
                         </vaadin-grid>
                     </div>` : nothing}
             </div>`
@@ -196,9 +205,17 @@ export class MateuVaadinTreeSelect extends LitElement {
         .placeholder {
             color: var(--lumo-secondary-text-color, rgba(0, 0, 0, 0.5));
         }
+        /* drawn, not a glyph: the "▾" of the theme fonts is little more than a dot */
         .chevron {
-            opacity: 0.6;
-            font-size: 0.75em;
+            display: inline-block;
+            width: 0.45em;
+            height: 0.45em;
+            margin-inline-end: 0.3em;
+            box-sizing: border-box;
+            border: solid currentColor;
+            border-width: 0 0.11em 0.11em 0;
+            opacity: 0.7;
+            transform: translateY(-0.1em) rotate(45deg);
         }
         .panel {
             position: absolute;

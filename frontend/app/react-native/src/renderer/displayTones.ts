@@ -16,9 +16,10 @@ export const PALETTE: Record<string, string> = themed(() => ({
 export const paletteColor = (c?: string): string => PALETTE[c ?? 'normal'] ?? theme.muted;
 
 /** A Stat's trend: its color and the glyph before the delta. Absent trend reads as "up". */
-export function statTrend(trend?: string): { color: string; glyph: string } {
+export function statTrend(trend?: string, lowerIsBetter = false): { color: string; glyph: string } {
   const t = trend ?? 'up';
-  const color = t === 'down' ? theme.danger : t === 'flat' ? theme.faint : theme.success;
+  const bad = lowerIsBetter ? 'up' : 'down';
+  const color = t === bad ? theme.danger : t === 'flat' ? theme.faint : theme.success;
   const glyph = t === 'up' ? '▲' : t === 'down' ? '▼' : '→';
   return { color, glyph };
 }

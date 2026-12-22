@@ -118,7 +118,8 @@ test.describe('deep nesting reference screen', () => {
     await expect(page.getByRole('button', { name: 'Reload' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0);
     await name.fill('Double deluxe');
-    await page.getByRole('button', { name: 'Save' }).first().click();
+    // the save has to reach the server before the page is left
+    await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/sync')), page.getByRole('button', { name: 'Save' }).first().click()]);
     await page.goto('/backoffice/rooms/R-01');
     await expect(page.getByRole('textbox', { name: /Name/ }).first()).toHaveValue('Double deluxe', { timeout: 15000 });
     // put it back for the next run against the same server

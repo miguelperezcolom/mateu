@@ -23,11 +23,10 @@ test('the page prints no style-module warning and section cards stay frameless',
 
   const chrome = await card.evaluate((el) => {
     const cs = getComputedStyle(el);
-    return {
-      padding: cs.getPropertyValue('--vaadin-card-padding').trim(),
-      border: cs.getPropertyValue('--vaadin-card-border-width').trim(),
-    };
+    // what is drawn, not the card's custom properties: those are inherited, and zeroing them on the
+    // section took the padding away from the cards inside it
+    return { padding: cs.padding, border: cs.borderWidth, shadow: cs.boxShadow };
   });
-  expect(chrome).toEqual({ padding: '0', border: '0' });
+  expect(chrome).toEqual({ padding: '0px', border: '0px', shadow: 'none' });
   expect(warnings.filter((w) => w.includes('finalized before a style module was registered'))).toEqual([]);
 });

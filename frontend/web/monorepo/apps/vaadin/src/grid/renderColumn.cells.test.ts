@@ -298,3 +298,22 @@ describe('header sort and column groups', () => {
         expect(header.textContent).toBe('Name')
     })
 })
+
+describe('the cell that opens the row reads like the others', () => {
+    afterEach(() => { document.documentElement.lang = '' })
+
+    for (const [lang, date, money] of [['en-US', '1/3/2027', '€1,140.00'], ['es-ES', '3/1/2027', '1140,00 €']] as const) {
+        it(`${lang}: a date and an amount of money in the UI's locale, whatever draws the cell`, () => {
+            document.documentElement.lang = lang
+            const amount = { currency: 'EUR', value: 1140, locale: null }
+            for (const over of [{}, { actionId: 'view' }, { stereotype: 'primary' }]) {
+                const temporal = cell({ d: '2027-01-03' }, { id: 'd', dataType: 'date', ...over })
+                expect(temporal.el.textContent!.trim()).toBe(date)
+            }
+            for (const over of [{}, { actionId: 'view' }, { stereotype: 'primary' }]) {
+                const priced = cell({ d: amount }, { id: 'd', dataType: 'money', ...over })
+                expect(priced.el.textContent!.replace(/\s/g, ' ').trim()).toBe(money)
+            }
+        })
+    }
+})

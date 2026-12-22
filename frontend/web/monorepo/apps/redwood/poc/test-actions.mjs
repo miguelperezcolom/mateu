@@ -111,16 +111,16 @@ const rowGroup = (disabledApprove) => ({ actions: [
   { methodNameInCrud: 'delete', label: 'Delete', separatorBefore: true, confirm: 'Delete ${state.code}?' },
 ] })
 
-test('a row\'s flat actions stay buttons, each with its enablement, reason and question', () => {
-  const cell = rowActionsCellOf({ actions: [
-    { methodNameInCrud: 'approve', label: 'Approve', disabled: true, disabledReason: 'Already approved' },
-    { methodNameInCrud: 'delete', label: 'Delete', confirm: 'Delete ${state.code}?' },
-  ] }, { code: 'O-3' })
-  assert.equal(cell.asMenu, false)
-  assert.deepEqual(cell.actions, [
-    { methodNameInCrud: 'approve', label: 'Approve', disabled: true, reason: 'Already approved', confirm: '' },
-    { methodNameInCrud: 'delete', label: 'Delete', disabled: false, reason: '', confirm: 'Delete O-3?' },
-  ])
+test('a row with ONE action keeps its button; two or more are one ⋮ menu, each with its enablement, reason and question', () => {
+  const approve = { methodNameInCrud: 'approve', label: 'Approve', disabled: true, disabledReason: 'Already approved' }
+  const remove = { methodNameInCrud: 'delete', label: 'Delete', confirm: 'Delete ${state.code}?' }
+  const one = rowActionsCellOf({ actions: [approve] }, { code: 'O-3' })
+  assert.equal(one.asMenu, false)
+  assert.deepEqual(one.actions, [{ methodNameInCrud: 'approve', label: 'Approve', disabled: true, reason: 'Already approved', confirm: '' }])
+  const two = rowActionsCellOf({ actions: [approve, remove] }, { code: 'O-3' })
+  assert.equal(two.asMenu, true)
+  assert.deepEqual(two.actions, [])
+  assert.deepEqual(two.menuItems.map((i) => [i.label, i.disabled, i.reason, i.confirm]), [['Approve', true, 'Already approved', ''], ['Delete', false, '', 'Delete O-3?']])
 })
 
 test('a row\'s action TREE is one ⋮ menu; a pick resolves to its method and question by row and column', () => {

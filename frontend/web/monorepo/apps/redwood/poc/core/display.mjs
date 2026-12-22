@@ -1,4 +1,5 @@
 import { chromeText } from '../i18n.mjs'
+import { declineTextOf } from '../confirmation.mjs'
 import { elementModuleUrl } from '../elements.mjs'
 import { sanitizeHtml, markdownToHtml, styleObjectOf } from '../richtext.mjs'
 import { collectTexts } from './tree.mjs'
@@ -770,7 +771,7 @@ export function confirmOpenOf(condition, state) {
 }
 export function confirmDialogAtomOf(m, id, state, interp = (x) => x, lines = []) {
   const buttons = []
-  if (m.canCancel) buttons.push({ key: 'cancel', label: m.rejectText && !m.canReject ? interp(m.rejectText) : chromeText('cancel'), chroming: 'outlined', actionId: m.cancelActionId || '', parameters: {} })
+  if (m.canCancel) buttons.push({ key: 'cancel', label: m.rejectText && !m.canReject ? interp(m.rejectText) : declineTextOf([interp(str(m.header)), interp(str(m.confirmText))]), chroming: 'outlined', actionId: m.cancelActionId || '', parameters: {} })
   if (m.canReject) buttons.push({ key: 'reject', label: interp(str(m.rejectText)) || chromeText('confirmNo'), chroming: 'outlined', actionId: m.rejectActionId || '', parameters: {} })
   buttons.push({ key: 'confirm', label: interp(str(m.confirmText)) || chromeText('ok'), chroming: 'callToAction', actionId: m.confirmActionId || '', parameters: {} })
   const opened = confirmOpenOf(m.openedCondition, state)
@@ -803,7 +804,7 @@ export function returnedConfirmDialogsOf(increment) {
         title: str(m.header),
         message: collect(fr.component).join(' '),
         confirmText: str(m.confirmText) || chromeText('ok'),
-        denyText: str(m.rejectText) || (m.canReject ? chromeText('confirmNo') : chromeText('cancel')),
+        denyText: str(m.rejectText) || (m.canReject ? chromeText('confirmNo') : declineTextOf([m.header, m.confirmText])),
         confirmActionId: m.confirmActionId || '',
         denyActionId: m.rejectActionId || m.cancelActionId || '',
       }
@@ -1262,6 +1263,8 @@ const STAT_TREND = {
  *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
 export function statAtomOf(m, interp = (x) => x) {
   const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
+  // better when it falls: the arrow stays, the colours swap
+  const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
   const points = sparkPointsOf(m.spark)
   const delta = interp(str(m.delta))
   return {
@@ -1270,10 +1273,10 @@ export function statAtomOf(m, interp = (x) => x) {
     value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
     hasDelta: !!delta,
     deltaText: delta ? trend.glyph + ' ' + delta : '',
-    deltaClass: 'oj-typography-body-sm ' + trend.cls,
+    deltaClass: 'oj-typography-body-sm ' + tone.cls,
     hasSpark: !!points,
     sparkPoints: points,
-    sparkStroke: trend.stroke,
+    sparkStroke: tone.stroke,
   }
 }
 
@@ -1419,4 +1422,13 @@ export const VISITOR_PASS_THROUGH = {
   CarouselLayout: 1, DashboardLayout: 1, CustomField: 1,
   App: 1, Page: 1, Form: 1, Crud: 1, HeroSection: 1, EmptyState: 1, NotFound: 1, ProgressBar: 1,
   Dialog: 1, Drawer: 1,
+}
+
+/**
+ * What a tab's badge says (`Tab.badge`, `Tab.tone`): in warning and danger a warning sign goes before
+ * the count, or stands alone (conformance/client/tab-badge.json).
+ */
+export function tabBadgeOf(m, interp = (x) => x) {
+  const count = m.badge === null || m.badge === undefined ? '' : interp(String(m.badge))
+  return [m.tone === 'warning' || m.tone === 'danger' ? '⚠' : '', count].filter(Boolean).join(' ')
 }

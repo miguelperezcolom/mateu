@@ -469,9 +469,9 @@ function gridTracksOf(template) {
 
 /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
  *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-export function gridColClasses(template, colSpans, count, gap) {
+export function gridColClasses(template, colSpans, count, gap, templated = false) {
   const weights = gridTrackWeights(template)
-  const gutter = gutterClassOf(gap)
+  const gutter = gutterClassOf(gap, templated)
   if (weights.length < 2) return null
   const total = weights.reduce((a, b) => a + b, 0)
   // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -492,11 +492,13 @@ export function gridColClasses(template, colSpans, count, gap) {
 /**
  * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
  * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
- * the next one's label), 2x when the grid names none.
+ * the next one's label), 2x when the grid names none. A slot TEMPLATE (`templated`: @Aside, a
+ * CollectionDetail…) that names none sets its regions 24px apart — at 8px a cost summary touched the
+ * field beside it —, and only while they are side by side.
  */
-export function gutterClassOf(gap) {
+export function gutterClassOf(gap, templated = false) {
   const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
-  if (!m) return 'oj-sm-padding-2x-end'
+  if (!m) return templated ? 'oj-md-padding-6x-end' : 'oj-sm-padding-2x-end'
   const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
   const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
   return 'oj-sm-padding-' + steps + 'x-end'
@@ -538,6 +540,14 @@ export function metricAriaLabel({ title, value, unit, timeframe, trendLabel, des
 /** A MetricCard (KPI) ready for the template: big value, colored trend, and if it carries
  *  an actionId, a button that launches the action (e.g. the filtered search that explains it). */
 
+/** A trend's colour: up is the good news, or down for a metric that is better low. */
+export const TREND_COLOR = { up: 'success', down: 'danger', neutral: 'neutral' }
+export function trendColorOf(trend, lowerIsBetter) {
+  const color = TREND_COLOR[trend] || 'neutral'
+  if (!lowerIsBetter) return color
+  return { success: 'danger', danger: 'success' }[color] || color
+}
+
 export function metricOf(m, interp = (x) => x) {
   const trend = m.trend || ''
   const title = interp(m.title || '')
@@ -557,11 +567,12 @@ export function metricOf(m, interp = (x) => x) {
     unit,
     timeframe,
     trendText: trend ? (TREND_TEXT[trend] || '') + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
-    trendClass: 'oj-typography-body-sm ' + (trend === 'up' ? 'mateu-trend-up' : trend === 'down' ? 'mateu-trend-down' : 'oj-text-color-secondary'),
+    trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[trendColorOf(trend, m.lowerIsBetter)] || 'oj-text-color-secondary'),
     description,
     // the raw trend, for the scoreboard item (scoreboardTrendOf)
     trend,
     trendLabel,
+    lowerIsBetter: !!m.lowerIsBetter,
     ariaLabel: metricAriaLabel({ title, value, unit, timeframe, trendLabel, description }),
     actionId: m.actionId || '',
     parameters: {},
@@ -577,15 +588,14 @@ export function metricOf(m, interp = (x) => x) {
 // any other trend ("+112", "stable") → a subtle badge with the arrow, coloured by the trend; the
 // drill-in (actionId) is added by installScoreboards (poc/displayDom.mjs), keyed by the item id, on
 // the card's own item action. MetricCard.icon is not shown: the card is Spectra's, as Spectra draws it.
-export const TREND_COLOR = { up: 'success', down: 'danger', neutral: 'neutral' }
 const PERCENT_TREND = /^\s*([+\-−]?)\s*(\d+(?:[.,]\d+)?)\s*%\s*(.*)$/
 
 /** A metric's trend as the scoreboard draws it: {periodChangeIndicator} for a percentage,
  *  {badge} for anything else, {} without a trend. */
-export function scoreboardTrendOf(trend, trendLabel) {
+export function scoreboardTrendOf(trend, trendLabel, lowerIsBetter) {
   const label = String(trendLabel || '').trim()
   if (!trend && !label) return {}
-  const color = TREND_COLOR[trend] || 'neutral'
+  const color = trendColorOf(trend, lowerIsBetter)
   const pct = label.match(PERCENT_TREND)
   if (pct) {
     const magnitude = Number(pct[2].replace(',', '.'))
@@ -605,7 +615,7 @@ export function scoreboardItemOf(metric, index) {
     title: metric.title,
     metric: [metric.value, metric.unit].filter((s) => s != null && String(s).trim() !== '').join(' '),
     meta: [metric.timeframe, metric.description].filter((s) => s && String(s).trim()).join(' · '),
-    ...scoreboardTrendOf(metric.trend, metric.trendLabel),
+    ...scoreboardTrendOf(metric.trend, metric.trendLabel, metric.lowerIsBetter),
   }
 }
 

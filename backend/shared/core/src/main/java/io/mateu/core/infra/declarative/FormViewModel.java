@@ -41,7 +41,7 @@ public class FormViewModel
     return PageView.builder()
         .title(title())
         // .header(List.of(new Text("This in header")))
-        .badges(createBadges(this))
+        .badges(createBadges(this, httpRequest))
         .kpis(createKpis(this))
         // .subtitle("This is a subtitle")
         .style(style())
@@ -68,8 +68,17 @@ public class FormViewModel
     return FormViewBadgesBuilder.createKpis(instance);
   }
 
+  /** The chips of an object nested in a form: its {@code Status} fields. */
   public static List<Badge> createBadges(Object instance) {
     return FormViewBadgesBuilder.createBadges(instance);
+  }
+
+  /**
+   * The header chips of a record's page, as any other page has them: {@code HeaderBadgesSupplier},
+   * else {@code @BadgeInHeader} fields and {@code Status} fields.
+   */
+  public static List<Badge> createBadges(Object instance, HttpRequest httpRequest) {
+    return FormViewBadgesBuilder.createBadges(instance, httpRequest);
   }
 
   @Override

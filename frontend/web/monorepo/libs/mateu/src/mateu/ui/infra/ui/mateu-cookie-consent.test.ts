@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest'
+import { render } from 'lit'
 import './mateu-cookie-consent'
+import { renderCookieConsent } from './renderers/cookieConsentRenderer'
 import type { MateuCookieConsent } from './mateu-cookie-consent'
 
 const banner = () => document.querySelector('.cc-window[aria-label="cookieconsent"]') as HTMLElement | null
@@ -29,6 +31,21 @@ describe('cookie consent', () => {
         expect(link.getAttribute('href')).toBe('https://cookiesandyou.com/')
         expect(link.getAttribute('rel')).toContain('noopener')
         expect(popup.querySelector('a.cc-btn')!.textContent).toBe('Ok. Thanks :).')
+    })
+
+    it('drawn from its metadata, it answers in the declared cookie and keeps its texts when none is declared', async () => {
+        const host = document.createElement('div')
+        document.body.appendChild(host)
+        render(renderCookieConsent({ metadata: { cookieName: 'shop-cookies' } } as any), host)
+        const popup = banner()!
+        expect(popup.textContent).toContain('This website uses cookies.')
+        expect(popup.querySelector('a.cc-link')!.textContent).toBe('Learn more')
+        const dismiss = popup.querySelector('a.cc-btn') as HTMLElement
+        expect(dismiss.textContent).toBe('Ok. Thanks :).')
+        dismiss.click()
+        expect(document.cookie).toContain('shop-cookies=dismiss')
+        expect(document.cookie).not.toContain('mateu-cookieconsent=')
+        document.cookie = 'shop-cookies=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/'
     })
 
     it('escapes texts (they are data, not markup) and refuses an unsafe learn-more link', async () => {

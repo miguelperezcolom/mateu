@@ -31,6 +31,28 @@ export class MateuDialog extends ComponentElement {
      *  the stack — a second CloseModal of the same answer closes the overlay under it. */
     closing = false
 
+    /** How far a `draggable` dialog has been moved by its header, kept while it is open. */
+    @state()
+    dragOffset: { x: number, y: number } | null = null
+
+    /** A `draggable` dialog moves with its header: a press on a control in it is not a drag. */
+    private onHeaderPointerDown = (e: PointerEvent) => {
+        const metadata = (this.component as ClientSideComponent | undefined)?.metadata as Dialog | undefined
+        if (!metadata?.draggable || e.button !== 0) return
+        const target = e.composedPath()[0] as Element | undefined
+        if (target?.closest?.('button, a, input, select, textarea, [role="button"]')) return
+        const start = { x: e.clientX, y: e.clientY }
+        const from = this.dragOffset ?? { x: 0, y: 0 }
+        const move = (ev: PointerEvent) => { this.dragOffset = { x: from.x + ev.clientX - start.x, y: from.y + ev.clientY - start.y } }
+        const up = () => {
+            window.removeEventListener('pointermove', move)
+            window.removeEventListener('pointerup', up)
+        }
+        window.addEventListener('pointermove', move)
+        window.addEventListener('pointerup', up)
+        e.preventDefault()
+    }
+
     /** Owns the focus while the dialog is open; see infra/a11y/focusTrap. */
     private focusTrap: FocusTrap | undefined
 
@@ -164,10 +186,15 @@ export class MateuDialog extends ComponentElement {
         const title = interpolateNested(metadata.headerTitle, this.state, this.data, this.appState, this.appData)
         const hasHeader = !!(title || metadata.header || metadata.closeButtonOnHeader)
 
+        // `top` / `left` place it (CSS lengths) instead of centring it; `resizable` gives it a
+        // corner to pull; `draggable` moves it by its header (they were declared and did nothing)
+        const placed = !!(metadata.top || metadata.left)
         const sizeStyle = [
             metadata.width ? `width:${metadata.width};` : 'min-width:min(90vw,28rem);',
             metadata.height ? `height:${metadata.height};` : '',
-            metadata.top ? `margin-top:${metadata.top};` : '',
+            placed ? `position:fixed;margin:0;top:${metadata.top || 'auto'};left:${metadata.left || 'auto'};` : '',
+            metadata.resizable ? 'resize:both;min-width:16rem;min-height:8rem;' : '',
+            this.dragOffset ? `translate:${this.dragOffset.x}px ${this.dragOffset.y}px;` : '',
         ].join('')
 
         return html`
@@ -179,7 +206,7 @@ export class MateuDialog extends ComponentElement {
                      aria-label="${title || 'Dialog'}"
                      style="${sizeStyle} ${this.component?.style ?? ''}">
                     ${hasHeader ? html`
-                        <div class="dialog-header">
+                        <div class="dialog-header ${metadata.draggable ? 'draggable' : ''}" @pointerdown="${this.onHeaderPointerDown}">
                             <mateu-event-interceptor .target="${this}" style="flex:1; min-width:0;">
                                 ${title ? html`<span class="dialog-title">${title}</span>` : nothing}
                                 ${metadata.header ? renderComponent(this, metadata.header, this.baseUrl, this.state, this.data, this.appState, this.appData) : nothing}
@@ -219,6 +246,7 @@ export class MateuDialog extends ComponentElement {
             display: flex; flex-direction: column;
         }
         .dialog-header { display: flex; align-items: center; gap: .5rem; padding: 1rem 1.2rem .5rem; }
+        .dialog-header.draggable { cursor: move; user-select: none; touch-action: none; }
         .dialog-title { font-size: var(--lumo-font-size-l, 1.25rem); font-weight: 600; }
         .dialog-close {
             flex: 0 0 auto; border: none; background: transparent; cursor: pointer;

@@ -150,6 +150,13 @@ class CollectionDetail:
     __mateu_refresh_action__ = "filterCollection"
     __mateu_refresh_debounce__ = 400
 
+    def __init_subclass__(cls, **kwargs):
+        # its actions' ``selection`` is the open item, not checked rows (core.action_enablement)
+        super().__init_subclass__(**kwargs)
+        for member in vars(cls).values():
+            if callable(member) and hasattr(member, "__mateu_action_look__"):
+                member.__mateu_picks_item__ = True
+
     def rows(self, search):
         """The (already filtered) rows to list, in display order — for a tree, the top-level rows."""
         raise NotImplementedError

@@ -706,6 +706,14 @@ oj-sp-smart-filter-search .oj-sp-filter-chip-non-applied .oj-sp-filter-chip-non-
   padding-inline-end: var(--oj-core-spacing-2x, 0.5rem);
 }
 
+/* ── The header's Search-or-go button (mateuAskButton) ───────────────────────────────────
+   The magnifier, or the @App(askIcon) brand: an initial, or an image in a white circle. */
+.mateu-ask-mark { display: inline-flex; align-items: center; justify-content: center; }
+.mateu-ask-mark-initial { font-weight: 700; line-height: 1; }
+.mateu-ask-mark-image { box-sizing: border-box; width: 24px; height: 24px; padding: 3px; border-radius: 50%; background: #fff; object-fit: contain; }
+/* a chromeless app has no header: its FAB floats, so the end of the page keeps room for it */
+.mateu-chromeless .oj-sp-simple-ui-shell-content-container { padding-block-end: 96px; }
+
 /* ── The shell's "ask" FAB with the App's brand (@App(askIcon)) ──────────────────────────
    By default it carries the Ask Oracle glyph (oj-ux-ico-oracle-o) and needs nothing from here. With
    an initial or an image, bridge.brandAskFab removes the glyph and puts the brand inside the same
@@ -983,8 +991,8 @@ oj-sp-global-header oj-button.mateu-chat-toggle.mateu-chat-open .oj-button-butto
    from 1024px, MD (52px) from 600 to 1023 and SM (44px) on a phone. Only position and
    size are touched; colour, glyph and states are the shell's.
      fixed      the fixed column's edge: max(24px, (100vw - 1536px)/2 + 64px)
-     fullWidth  the content margin, the RDS page one: 24px, 48px from 1440px
-     edgeToEdge the same page margin (not centred at 1536px, not stuck to the corner)
+     fullWidth  the page's outer margin (--mateu-page-outer): 24px, 96px from 1584px
+     edgeToEdge 24px, 48px from 1440px (not centred at 1536px, not stuck to the corner)
    On a phone all three stick to the corner, as in the shell. With the bottom TABS bar
    (oj-sp-in-app-navigation) it stays where the shell puts it, in the corner. The `a.` raises the
    specificity: app.css loads BEFORE the shell's CSS and on a tie its own would win. */
@@ -994,13 +1002,12 @@ oj-sp-simple-ui-shell a.oj-sp-rw-chat-icon-cont {
   right: var(--mateu-ao-inset, max(24px, calc((100vw - 1536px) / 2 + 64px)));
 }
 oj-sp-simple-ui-shell .oj-sp-rw-simple-uishell-full-width-page a.oj-sp-rw-chat-icon-cont {
-  --mateu-ao-inset: 24px;
+  --mateu-ao-inset: var(--mateu-page-outer, 24px);
 }
 oj-sp-simple-ui-shell .oj-sp-rw-ask-simple-uishell-to-edge-page a.oj-sp-rw-chat-icon-cont {
   --mateu-ao-inset: 24px;
 }
 @media (min-width: 1440px) {
-  oj-sp-simple-ui-shell .oj-sp-rw-simple-uishell-full-width-page a.oj-sp-rw-chat-icon-cont,
   oj-sp-simple-ui-shell .oj-sp-rw-ask-simple-uishell-to-edge-page a.oj-sp-rw-chat-icon-cont {
     --mateu-ao-inset: 48px;
   }
@@ -1177,10 +1184,24 @@ oj-sp-guided-process .oj-sp-guided-process-step-details-footer {
   gap: 1rem;
   padding: 0.25rem 0 0.5rem;
 }
+/* the card and, around it, its own controls (selection, ⋮, actions): siblings, never inside the
+   button; the frame is then the item's, so card and controls still read as one */
 .mateu-card-grid-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
   min-width: 0;
 }
+.mateu-card-grid-item > oj-action-card.mateu-listing-card { grid-area: 1 / 2; }
+.mateu-card-grid-item > .mateu-listing-card-select { grid-area: 1 / 1; width: auto; min-width: 0; margin: 0.625rem 0 0 1rem; }
+.mateu-card-grid-item > .mateu-listing-card-menu { grid-area: 1 / 3; align-self: start; margin: 0.5rem 0.25rem 0 0; }
+.mateu-card-grid-item > .mateu-listing-card-actions { grid-area: 2 / 1 / 3 / -1; margin: 0 1rem; padding-bottom: 0.5rem; }
+.mateu-card-grid-item:has(> :is(.mateu-listing-card-select, .mateu-listing-card-menu, .mateu-listing-card-actions)) {
+  border: 1px solid var(--oj-core-divider-color, rgba(0, 0, 0, 0.1));
+  border-radius: var(--oj-core-border-radius-lg, 6px);
+  background: var(--oj-core-bg-color-content, #fff);
+}
+.mateu-card-grid-item:has(> :is(.mateu-listing-card-select, .mateu-listing-card-menu, .mateu-listing-card-actions)) > oj-action-card.mateu-listing-card { background: none; border: 0; box-shadow: none; }
 oj-action-card.mateu-listing-card {
   display: block;
   width: 100%;
@@ -1240,6 +1261,24 @@ oj-action-card.mateu-listing-card {
   padding-top: 0.5rem;
   border-top: 1px solid var(--oj-core-divider-color, rgba(0, 0, 0, 0.1));
 }
+
+/* a row's ⋮: no arrow beside it, and no taller than the row's own text */
+.mateu-row-menu .oj-button-menu-dropdown-icon { display: none !important; }
+.mateu-row-menu .oj-button-icon.oj-start { margin: 0 0.5rem; }
+td .mateu-row-menu { margin-block: -0.5rem; }
+.mateu-list-items .mateu-listing-card-title { margin: 0; }
+/* a table's rows as LIST ITEMS on a phone (listing.mjs listItemsOnPhone): no cards, a line between
+   items; the title and its status first, the rest as «label value» pairs that wrap */
+.mateu-list-items { display: block; padding: 0; }
+.mateu-list-items .mateu-card-grid-item, .mateu-list-items .mateu-card-grid-item:has(> :is(.mateu-listing-card-select, .mateu-listing-card-menu, .mateu-listing-card-actions)) { border: 0; border-radius: 0; background: none; border-bottom: 1px solid var(--oj-core-divider-color, rgba(0, 0, 0, 0.1)); }
+.mateu-list-items oj-action-card.mateu-listing-card { background: none; border: 0; box-shadow: none; border-radius: 0; }
+.mateu-list-items .mateu-listing-card-body { padding: 0.75rem 0; gap: 0.25rem; }
+.mateu-list-items .mateu-listing-card-head { flex-wrap: nowrap; }
+.mateu-list-items .mateu-listing-card-pairs { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.mateu-list-items .mateu-listing-card-pair { display: flex; gap: 0.25rem; }
+.mateu-list-items .mateu-card-grid-item > .mateu-listing-card-actions { border: 0; padding: 0 0 0.5rem; margin: 0; }
+.mateu-list-items .mateu-card-grid-item > .mateu-listing-card-select { margin: 0.375rem 0.5rem 0 0; }
+.mateu-list-items .mateu-card-grid-item > .mateu-listing-card-menu { margin: 0.25rem 0 0; }
 
 /* Listing main column (@PrimaryColumn): round image in front (the guest's flag)
    + title and caption stacked. */
@@ -1583,6 +1622,7 @@ mateu-capture-field { display: block; }
    the viewport to 1x1 to measure it, a squeezed flex row, a very narrow window. The floor keeps
    it drawable (it overflows a narrower container instead); display:none is harmless. */
 oj-gantt.mateu-planning { width: 100%; min-width: 12rem; height: 34rem; }
+@media (max-width: 599px) { oj-gantt.mateu-planning .oj-gantt-row-label { font-size: var(--oj-typography-body-xs-font-size, .75rem); } }
 /* the atom sets the height from its rows (ganttStyle); this is the fallback */
 .mateu-planning-range {
   position: absolute; display: none; pointer-events: none; z-index: 10; box-sizing: border-box;
@@ -1646,12 +1686,14 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-ap-hide-unpopulated .mateu-ap-column-unpopulated { display: none; }
 
 /* ── MatrixGrid (oj-data-grid): cell/column tones, highlighted rows, cells that link ── */
+/* JET shades every read-only cell: a weekday looked marked and a toned one (a weekend) lighter than it */
+.mateu-matrix .mateu-matrix-cell { background-color: transparent; }
 .mateu-matrix .mateu-matrix-info { background-color: rgba(0, 110, 200, 0.08); }
 .mateu-matrix .mateu-matrix-success { background-color: rgba(30, 140, 60, 0.10); }
 .mateu-matrix .mateu-matrix-warning { background-color: rgba(220, 140, 0, 0.16); }
 .mateu-matrix .mateu-matrix-danger { background-color: rgba(200, 40, 30, 0.10); color: #b3261e; }
 /* (Redwood's --oj-core-neutral-N variables are mid greys: an explicit, soft tint) */
-.mateu-matrix .mateu-matrix-neutral { background-color: rgba(0, 0, 0, 0.035); }
+.mateu-matrix .mateu-matrix-neutral { background-color: rgba(22, 21, 19, 0.07); }
 .mateu-matrix .mateu-matrix-emphasis { font-weight: 700; }
 .mateu-matrix .mateu-matrix-section-cell { background-color: rgba(0, 0, 0, 0.02); }
 /* a link value reads as a link by its underline; the ink stays the body ink so it keeps 4.5:1 on the tone tints (link blue on the warning tint failed WCAG 1.4.3 — UX review W-R5) */
@@ -1682,7 +1724,7 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-success { background-color: rgba(30, 140, 60, 0.10); }
 .mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-warning { background-color: rgba(220, 140, 0, 0.16); }
 .mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-danger { background-color: rgba(200, 40, 30, 0.10); }
-.mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-neutral { background-color: rgba(0, 0, 0, 0.035); }
+.mateu-matrix-box .mateu-matrix-swatch.mateu-matrix-neutral { background-color: rgba(22, 21, 19, 0.07); }
 .mateu-matrix-box .mateu-matrix-ring { background: transparent; border: 0; }
 .mateu-matrix-box .mateu-matrix-ring.mateu-matrix-mark-info { box-shadow: inset 0 0 0 2px rgb(0, 110, 200); }
 .mateu-matrix-box .mateu-matrix-ring.mateu-matrix-mark-success { box-shadow: inset 0 0 0 2px rgb(30, 140, 60); }
@@ -1867,6 +1909,8 @@ button.mateu-pop-trigger { background: none; border-top: 0; border-left: 0; bord
 
 /* Rich text (P2 #23): the sanitised HTML of a richText/html/markdown with Redwood's
    typography — contained margins, indented lists, code and quotes with the theme tokens. */
+/* a long path or URL breaks instead of running past a phone's edge */
+.mateu-atom-richtext { overflow-wrap: break-word; }
 .mateu-atom-richtext > :first-child { margin-top: 0; }
 .mateu-atom-richtext > :last-child { margin-bottom: 0; }
 .mateu-atom-richtext p, .mateu-atom-richtext ul, .mateu-atom-richtext ol, .mateu-atom-richtext pre,
@@ -2087,7 +2131,8 @@ oj-sp-guided-process.mateu-wizard-completed .oj-sp-guided-process-step-count {
 .mateu-color-swatch { width: 2.5rem; height: 2rem; padding: 0; border: 1px solid var(--oj-core-border-color, #ccc); border-radius: 4px; background: none; }
 @media (prefers-reduced-motion: reduce) { .mateu-timeline-dot { transition: none; } }
 .mateu-checklist oj-checkboxset { display: block; }
-.mateu-atom-richtext table { border-collapse: collapse; margin-block: 8px; }
+/* wider than its place, a table scrolls inside its own box; its card cut it off */
+.mateu-atom-richtext table { border-collapse: collapse; margin-block: 8px; display: block; width: fit-content; max-width: 100%; overflow-x: auto; }
 .mateu-atom-richtext th, .mateu-atom-richtext td { border: 1px solid var(--oj-core-divider-color, #ddd); padding: 4px 10px; text-align: start; }
 .mateu-atom-richtext th { background: var(--oj-core-neutral-contrast, rgba(0,0,0,.04)); }
 .mateu-atom-richtext th[align="center"], .mateu-atom-richtext td[align="center"] { text-align: center; }
@@ -2112,9 +2157,12 @@ html[data-mateu-density="compact"] {
 }
 
 /* @Fab: stacked above the shell FAB (72px at 24px from the edge), same column */
-.mateu-fabs { position: fixed; right: 24px; bottom: 108px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
+.mateu-fabs { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
 .mateu-fab { --oj-button-height: 56px; --oj-button-border-radius: 50%; box-shadow: var(--oj-core-box-shadow-md, 0 4px 12px rgba(0,0,0,.2)); border-radius: 50%; }
-@media (max-width: 1023px) { .mateu-fabs { right: 0; bottom: 64px; } }
+@media (max-width: 1023px) { .mateu-fabs { right: 8px; bottom: 16px; } }
+/* over the shell's Ask FAB, which only a chromeless app has */
+body:has(.mateu-chromeless) .mateu-fabs { bottom: 108px; }
+@media (max-width: 1023px) { body:has(.mateu-chromeless) .mateu-fabs { right: 0; bottom: 64px; } }
 
 
 /* ── E2: compare & merge (RecordMerge) — native radios in a table, Redwood tokens ── */
@@ -2158,6 +2206,11 @@ html[data-mateu-density="compact"] {
 .mateu-header-value { display: inline-flex; gap: var(--oj-core-spacing-1x); align-items: baseline; font-size: var(--oj-typography-body-sm-font-size);
   padding: 0 var(--oj-core-spacing-1x); border-radius: var(--oj-core-border-radius-sm); }
 .mateu-header-value-label { opacity: 0.8; }
+/* a phone's header has room for the value alone (its label stays for screen readers and as a tooltip) */
+@media (max-width: 599px) {
+  .mateu-header-value { position: relative; }
+  .mateu-header-value-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .mateu-header-value-changed { animation: mateu-hv-flash 1.5s ease-out; }
 @keyframes mateu-hv-flash { from { background: rgba(255, 255, 255, 0.3); } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .mateu-header-value-changed { animation: none; } }
@@ -2439,6 +2492,14 @@ oj-c-progress-bar[class*="mateu-tone-"] [role="progressbar"] > div { background-
 .mateu-cd-page .mateu-cd-detail .mateu-sp-section-header {
   margin-inline: calc(-1 * var(--oj-sp-template-padding-horizontal, 1.5rem));
 }
+/* its rows are LIST ITEMS: the title wraps in the narrow pane, with the row's badge beside it, and the
+   text of a row starts on the page title's line; its search field needs no card around it */
+.mateu-cd-page .mateu-cd-collection .mateu-primary-cell { display: flex; justify-content: space-between; }
+.mateu-cd-page .mateu-cd-collection .mateu-primary-cell > .oj-badge { flex: none; }
+.mateu-cd-page .mateu-cd-collection .oj-panel { border: 0; padding: 0; background: none; box-shadow: none; margin-bottom: 0; }
+.mateu-cd-page .mateu-cd-collection .mateu-primary-cell-text > span { white-space: normal; }
+@media (min-width: 1024px) { .mateu-cd-page .mateu-cd-collection { padding-left: 2rem; } }
+
 /* ITEM OVERVIEW (oj-sp-item-overview-page): the template's own surfaces are left alone (Spectra paints
    the overview panel as its card); only OUR content in the main slot gets its gutters. The page's
    content container (the shell's card) steps aside: the template owns the page, on the page itself */
@@ -2449,6 +2510,19 @@ oj-c-progress-bar[class*="mateu-tone-"] [role="progressbar"] > div { background-
 .mateu-iop .mateu-iop-main {
   padding: 0 1.5rem 1.5rem;
 }
+/* its body: the item's actions as buttons under the title, and the entity's facts in columns (they
+   wrapped as they fitted, each row on its own grid); the title and subtitle are the component's */
+.mateu-iop-body .mateu-iop-actions { flex-wrap: wrap; gap: .5rem; margin: 0 0 1.5rem; }
+.mateu-iop-body .mateu-iop-actions > * { margin: 0; }
+.mateu-iop-body .mateu-iop-actions oj-button, .mateu-iop-body .mateu-iop-actions oj-menu-button { margin: 0; }
+.mateu-iop-body .mateu-entity-header { gap: 1.5rem; }
+.mateu-iop-body .mateu-entity-header-main { flex-basis: 100%; }
+.mateu-iop-body .mateu-entity-header-main > :empty { display: none; }
+.mateu-iop-body .mateu-entity-header-main > .oj-flex {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 0;
+}
+.mateu-iop-body .mateu-entity-header-main > .oj-flex > .oj-flex-item { margin: 0; }
+.mateu-iop-body .mateu-entity-header-metric { text-align: start; }
 
 /* A Listing nested in a templated page's content (nestedListingAtomOf): picture cards with the
    picture on top, cropped to one height so the row of cards lines up. */
@@ -2610,8 +2684,40 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 .mateu-presence-avatar.mateu-presence-more { background: rgb(var(--oj-palette-neutral-rgb-40, 207, 201, 194)); color: inherit; }
 .mateu-presence-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* full-width / edge-to-edge pages (pageLayoutOf): the inner containers lose their own 48px gutters */
-.mateu-page-edge .oj-sm-padding-12x-horizontal, .mateu-page-full .oj-sm-padding-12x-horizontal { padding-left: 0 !important; padding-right: 0 !important; }
+/* an empty state among other blocks takes its own height: Spectra's 100% was that of the whole area, and
+   it stuck out of the page's card by as much as what precedes it */
+.mateu-content .oj-flex-item > oj-sp-empty-state { height: auto; }
+/* the outer margin of a page (overviews.mjs pageStyleOf), as Redwood's page guide has it: none on a
+   phone, where the content is 16px from the edge like the page's header */
+:root { --mateu-page-gutter: 24px; --mateu-page-outer: 24px; }
+@media (min-width: 1584px) { :root { --mateu-page-outer: 96px; } }
+@media (max-width: 599px) {
+  :root { --mateu-page-gutter: 0px; --mateu-page-outer: 0px; }
+  .oj-sp-public-primary-content-container:not(.mateu-page-edge) .oj-sm-padding-12x-horizontal {
+    padding-left: 1rem !important; padding-right: 1rem !important;
+  }
+}
+/* a page's title is regular, not bold, in every header Spectra draws in sans — and so its subtitle, or
+   it would weigh more than the title; the templates with a serif title (welcome, guided process)
+   already are */
+.mateu-content h1[class*="oj-sp-header-"] { font-weight: 400; }
+.mateu-content [id$="_pageSubtitle"] { font-weight: 400 !important; }
+/* sections one under another: Spectra closes each with 32px and opens the next with 22px, on top of the
+   last field's own 28px — over 80px from a field to the next title */
+.mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.5rem; }
+/* …and after a form, whose last row keeps 28px of its own under the field's help line */
+.mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -3.25rem; }
+/* the working context in the header (shellNav.mjs contextSummaryOf) */
+.mateu-context-text { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+@media (max-width: 1023px) { .mateu-context-text { max-width: 14rem; } }
+/* on a phone it gives way to the hamburger and to the app's live values */
+@media (max-width: 599px) {
+  .mateu-context-button { margin-inline: 0 !important; }
+  .mateu-context-text { max-width: 7rem; }
+  .mateu-context-button:has(~ .mateu-header-values:not(:empty)) .mateu-context-text { max-width: 4.5rem; }
+}
+/* edge-to-edge pages (pageLayoutOf): the inner containers lose their own 48px gutters */
+.mateu-page-edge .oj-sm-padding-12x-horizontal { padding-left: 0 !important; padding-right: 0 !important; }
 /* @PlainText inside an EDITABLE form: text, not a read-only box */
 oj-input-text.mateu-plain-ellipsis .oj-text-field-container, oj-input-text.mateu-plain-multiline .oj-text-field-container { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
 
@@ -3050,9 +3156,13 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
   display: table-cell; vertical-align: top; padding: 0.25rem 0.5rem 0.25rem 0;
 }
 .mateu-rows-in-place-th { padding-bottom: 0.5rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
-.mateu-rows-in-place-head::before { content: ''; display: table-cell; }
+.mateu-rows-in-place-head::before { content: ''; display: table-cell; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
 .mateu-rows-in-place-row > .mateu-rows-in-place-cell { border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
-.mateu-rows-in-place-number { width: 1.5rem; padding-top: 0.6rem; border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-number { width: 1.5rem; line-height: var(--oj-text-field-height, 2.75rem); border-bottom: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); }
+.mateu-rows-in-place-th.mateu-num, .mateu-rows-in-place-cell.mateu-num { text-align: end; }
+/* a value that is not edited reads on the editors' line */
+.mateu-rows-in-place-row > .mateu-rows-in-place-cell:has(.mateu-rows-in-place-value) { vertical-align: middle; }
+.mateu-rows-stacked .mateu-rows-in-place-cell.mateu-num { text-align: start; }
 .mateu-rows-in-place-label { display: none; }
 .mateu-rows-in-place-actions { width: 1%; white-space: nowrap; }
 .mateu-rows-in-place-empty { display: table-caption; caption-side: bottom; padding: 0.5rem 0; }
@@ -3062,7 +3172,32 @@ oj-input-text.mateu-property-cell .oj-text-field-container { border-color: trans
   position: relative; margin-bottom: 0.5rem; padding: 0.5rem 0.75rem;
   border: 1px solid var(--oj-core-divider-color, rgb(0 0 0 / 0.12)); border-radius: 0.5rem;
 }
-.mateu-rows-stacked .mateu-rows-in-place-number { display: block; border: 0; padding: 0 0 0.25rem; }
+.mateu-rows-stacked .mateu-rows-in-place-number { display: block; border: 0; line-height: inherit; padding: 0 0 0.25rem; }
 .mateu-rows-stacked .mateu-rows-in-place-cell { display: block; border: 0; padding: 0.25rem 0; }
 .mateu-rows-stacked .mateu-rows-in-place-label { display: block; margin-bottom: 0.125rem; }
 .mateu-rows-stacked .mateu-rows-in-place-actions { position: absolute; top: 0.25rem; right: 0.25rem; width: auto; padding: 0; }
+
+/* ── the listing's columns fitted to the table's width (core/columnFit.mjs) ── */
+/* the sort icon's room: JET's 36px on every header was more than the figures under it */
+#mateuTable .oj-table-sort-icon-container { width: 1.5rem; min-width: 1.5rem; }
+#mateuTable .oj-table-sort-icon-container .oj-component-icon { width: 1.5rem; min-width: 0; }
+#mateuTable .oj-table-sort-icon-container > * { margin-inline: auto; }
+/* the row actions take their button and no more */
+#mateuTable td.mateu-actions-cell { padding-inline: 5px; }
+#mateuTable td.mateu-actions-cell oj-button, #mateuTable td.mateu-actions-cell oj-menu-button { margin-inline: 0; }
+/* sideways, the table stops only where a view of whole columns starts */
+#mateuTable .oj-table-scroller:has(.mateu-col-snap) { scroll-snap-type: x mandatory; }
+#mateuTable.oj-table-multiple-row-selection .oj-table-scroller { scroll-padding-inline-start: 36px; }
+#mateuTable .mateu-col-snap { scroll-snap-align: start; }
+/* quick filters (@MainFilter): every field the same width — a multi-select sized by its (empty) content
+   was a sliver —, two to a row on a phone, where one each
+   would push the rows off the screen (a date, whose label says from or to, keeps the whole row) */
+/* an empty multi-select keeps a chip's room (62px): as tall as the fields beside it (52px) */
+.mateu-quick-filter .oj-select-multi .oj-select-choices { padding-top: 7px; padding-bottom: 1px; }
+.mateu-quick-filters > .mateu-quick-filter.oj-flex-item { width: 13rem; min-width: 0; }
+.mateu-quick-filter > * { width: 100%; max-width: 100%; min-width: 0; }
+@media (max-width: 599px) {
+  .mateu-quick-filters { gap: 0 var(--oj-core-spacing-2x, 0.5rem); }
+  .mateu-quick-filters > .mateu-quick-filter.oj-flex-item { width: calc(50% - 0.25rem); margin-inline-end: 0 !important; }
+  .mateu-quick-filters > .mateu-quick-filter.oj-flex-item:has(oj-input-date, oj-input-date-time) { width: 100%; }
+}

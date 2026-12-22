@@ -59,7 +59,7 @@ public @interface Action {
 | `confirmationTitle` | `String` | `""` | Title shown in the confirmation dialog. |
 | `confirmationMessage` | `String` | `""` | Body text of the confirmation dialog. |
 | `confirmationText` | `String` | `""` | Label for the confirm button. |
-| `confirmationDenialText` | `String` | `""` | Label for the cancel button. |
+| `confirmationDenialText` | `String` | `""` | Label for the button that declines. Blank: "Cancel", or "Go back" when the question itself speaks of cancelling. |
 | `modalStyle` | `String` | `""` | Inline CSS applied to the confirmation modal. |
 | `modalTitle` | `String` | `""` | Title of the modal wrapper. |
 | `customEventName` | `String` | `""` | Browser custom event to fire on completion. |
@@ -218,7 +218,7 @@ Unlike `@Toolbar`, `@Button` places the button at the bottom of the form rather 
 
 ## @ListToolbarButton
 
-Marks a method as a toolbar button in a listing view. The method receives the list of currently selected rows. `rowsSelectedRequired` defaults to `true`, so the button stays disabled until the user selects at least one row; set `confirmationRequired = true` to ask for confirmation before destructive operations.
+Marks a method as a toolbar button in a listing view. The method receives the list of currently selected rows. `rowsSelectedRequired` defaults to `true`, so the button stays disabled until the user selects at least one row; set `confirmationRequired = true` to ask for confirmation before destructive operations. A confirmation text in its `@Action` makes it ask too.
 
 ```java
 @Target({ElementType.METHOD})
@@ -255,10 +255,10 @@ public class Products extends AutoCrud<Product> {
 }
 ```
 
-To skip confirmation or allow execution without row selection, set the corresponding attribute to `false`:
+To let the button run without a selection, set `rowsSelectedRequired` to `false`:
 
 ```java
-@ListToolbarButton(confirmationRequired = false)
+@ListToolbarButton(rowsSelectedRequired = false)
 public Object refresh(List<Grupo> selection) {
     return Message.builder().text("Refreshed " + selection.size() + " items").build();
 }
@@ -269,7 +269,7 @@ public Object refresh(List<Grupo> selection) {
 `@ListToolbarButton` only says WHICH toolbar the button belongs to — a crud has two, this one and the detail view's. How it looks and how it behaves are declared by [`@Toolbar`](#toolbar) and [`@Action`](#action) on the same method, exactly as on a detail-view method:
 
 ```java
-@ListToolbarButton(confirmationRequired = true)
+@ListToolbarButton
 @Toolbar(buttonStyle = ButtonStyle.secondary, buttonColor = ButtonColor.error, order = 10)
 @Action(confirmationTitle = "Cancel processes",
         confirmationMessage = "Cancelling stops every selected process. This cannot be undone.",
@@ -279,7 +279,9 @@ public Object refresh(List<Grupo> selection) {
 public Message cancel(List<Process> selection) { ... }
 ```
 
-The two flags are merged by OR, so adding an `@Action` for its texts never turns off the selection guard; `@Action.id()` is ignored (the dispatch id is `action-on-row-<method>`). See [Bulk actions](/ux-patterns/bulk-actions/#making-it-look-and-read-dangerous).
+The button asks because its question is written. `confirmationRequired = true` alone asks with a standard question. The flags of both annotations are merged by OR, so adding an `@Action` for its texts never turns off the selection guard; `@Action.id()` is ignored (the dispatch id is `action-on-row-<method>`). See [Bulk actions](/ux-patterns/bulk-actions/#making-it-look-and-read-dangerous).
+
+A busy label goes there too: `@Toolbar(busyLabel = "Confirming…")` on the same method.
 
 ---
 
@@ -291,11 +293,11 @@ Marks a method as a toolbar button on a detail or editor screen.
 @Target({ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 public @interface ViewToolbarButton {
-    boolean confirmationRequired() default true;
+    boolean confirmationRequired() default false;
 }
 ```
 
-Like `@ListToolbarButton`, it takes its look from an `@Toolbar` and its behaviour (confirmation texts included) from an `@Action` on the same method.
+Like `@ListToolbarButton`, it takes its look from an `@Toolbar` and its behaviour (confirmation texts included) from an `@Action` on the same method. The button runs at once. It asks first when you write `confirmationRequired = true`, or a confirmation text in its `@Action`: keep that for what destroys something or cannot be undone.
 
 On a CRUD record's view, the method may take the record shown (and the CRUD, and the `HttpRequest`). When it answers only with a `Message` (or a list of them), the view shows the record again, reloaded from the store, so a button that changes the record ("Return loan") needs no `UICommand.navigateTo(...)` to refresh it. Any other answer (a navigation, an overlay…) is used as it is.
 
@@ -303,7 +305,7 @@ On a CRUD record's view, the method may take the record shown (and the CRUD, and
 
 | Attribute | Type | Default | Description |
 |---|---|---|---|
-| `confirmationRequired` | `boolean` | `true` | Show a confirmation dialog before executing. |
+| `confirmationRequired` | `boolean` | `false` | Show a confirmation dialog before executing. |
 
 ### Example
 
@@ -311,9 +313,14 @@ On a CRUD record's view, the method may take the record shown (and the CRUD, and
 public class OrderDetailPage {
     String orderId;
 
-    @ViewToolbarButton(confirmationRequired = false)
+    @ViewToolbarButton
     void printOrder() {
         pdfService.print(orderId);
+    }
+
+    @ViewToolbarButton(confirmationRequired = true)
+    void cancelOrder() {
+        orderService.cancel(orderId);
     }
 }
 ```

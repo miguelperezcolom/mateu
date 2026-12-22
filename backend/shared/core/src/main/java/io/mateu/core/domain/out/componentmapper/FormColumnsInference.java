@@ -93,6 +93,7 @@ public final class FormColumnsInference {
       }
       if (MetaAnnotations.isPresent(field, Inline.class)
           && !EmbeddedOrchestratorFieldBuilder.isOrchestrator(field.getType())
+          && !Subresources.isSubresource(field)
           && FormDetector.isForm(field.getType())) {
         count += visibleFieldCount(field.getType(), visiting);
       } else {

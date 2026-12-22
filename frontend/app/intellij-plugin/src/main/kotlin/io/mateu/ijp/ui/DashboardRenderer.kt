@@ -125,9 +125,11 @@ fun renderMetricCard(r: ComponentRenderer, metadata: JsonNode): JComponent {
     val trendLabel = metadata.text("trendLabel")
     if (trendLabel.isNotBlank()) {
         val trend = JBLabel(plain(trendLabel))
+        // up is good news, or down for a metric that is better low (overdue, incidents)
+        val lowerIsBetter = metadata.path("lowerIsBetter").asBoolean(false)
         trend.foreground = when (metadata.text("trend").lowercase()) {
-            "up" -> JBColor(0x3E8635, 0x4CAF50)
-            "down" -> JBColor(0xC9190B, 0xE57373)
+            if (lowerIsBetter) "down" else "up" -> JBColor(0x3E8635, 0x4CAF50)
+            "up", "down" -> JBColor(0xC9190B, 0xE57373)
             else -> ToneColors.secondaryText()
         }
         trend.alignmentX = Component.LEFT_ALIGNMENT

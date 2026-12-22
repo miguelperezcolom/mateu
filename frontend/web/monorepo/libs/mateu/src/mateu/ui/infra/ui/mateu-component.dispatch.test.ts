@@ -326,6 +326,16 @@ describe('a leave action on a screen with unsaved changes (dirtyGuard)', () => {
 })
 
 describe('a listing search is latest-wins', () => {
+    it('a search it runs by itself asks for the page size its listing declares, or ten', async () => {
+        const listing = { id: 'lines', type: 'ClientSide', metadata: { type: 'Crud', pageSize: 100 }, children: [] }
+        const el = await mount(serverSide({ actions: [{ id: 'search' }], children: [listing] }))
+        request(el, 'search')
+        expect(el.state.size).toBe(100)
+        const plain = await mount(serverSide({ actions: [{ id: 'search' }] }))
+        request(plain, 'search')
+        expect(plain.state.size).toBe(10)
+    })
+
     it('a newer search of the same listing supersedes the one still in flight; another listing is not touched', async () => {
         const el = await mount(serverSide({ actions: [{ id: 'search' }] }))
         request(el, 'search', { parameters: { crudId: 'orders', _searchState: { searchText: 'ma' } } })
@@ -516,6 +526,26 @@ describe('an action this component does not own', () => {
         request(el, 'back')
         expect(sent).toHaveLength(0)
         expect(bubbled[0].detail).toMatchObject({ actionId: 'back', parameters: { initiatorState: { id: 7 } } })
+    })
+
+    it('a bubbled action keeps its busy label: the owner that runs it knows it only as a wildcard', async () => {
+        const outer = await mount(serverSide({ id: 'outer', actions: [{ id: 'action-on-row-*' }] }))
+        const holder = document.createElement('div')
+        document.body.appendChild(holder)
+        const inner = await mount(serverSide({
+            id: 'inner', serverSideType: 'x.Inner',
+            actions: [{ id: 'action-on-row-cancel', bubble: true, busyLabel: 'Cancelling…' }],
+        }), {}, holder)
+        holder.addEventListener('action-requested', (e) => {
+            if (e.composedPath()[0] === inner) outer.manageActionRequestedEvent(e as CustomEvent)
+        })
+        const button = document.createElement('button')
+        button.textContent = 'Cancel bookings'
+        inner.renderRoot.appendChild(button)
+        request(inner, 'action-on-row-cancel', { _originElement: button })
+        expect(sent).toHaveLength(1)
+        expect(button.querySelector('.mateu-busy-label')?.textContent).toBe('Cancelling…')
+        expect(document.querySelector('[data-mateu-live-region="polite"]')?.textContent).toBe('Cancelling…')
     })
 
     it('runs from the action catalogue when no component on the way up declares it', async () => {

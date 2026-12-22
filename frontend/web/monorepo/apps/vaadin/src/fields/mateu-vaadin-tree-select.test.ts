@@ -48,6 +48,18 @@ describe('mateu-vaadin-tree-select', () => {
         expect(empty.$('.control').textContent).toContain('—')
     })
 
+    it('the control is named by the field label and its value; the tree by the label, with no column header', async () => {
+        const { $, open } = await mount({ value: 'es', label: 'Zone' })
+        expect($('.control').getAttribute('aria-label')).toBe('Zone: Spain')
+        expect($('.control').getAttribute('aria-expanded')).toBe('false')
+        const grid = await open()
+        expect($('.control').getAttribute('aria-expanded')).toBe('true')
+        expect((grid as any).accessibleName).toBe('Zone')
+        // null hides the header row; absent, the grid wrote the column's path there: "Label"
+        expect(($('vaadin-grid-tree-column') as any).header).toBeNull()
+        expect((await mount({ label: 'Zone' })).$('.control').getAttribute('aria-label')).toBe('Zone')
+    })
+
     it('opening expands the path to the current value and serves the tree level by level', async () => {
         const { open } = await mount({ value: 'es' })
         const grid = await open()

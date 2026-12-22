@@ -40,6 +40,16 @@ export const saneNode = <T>(component: T): T => {
     if (isNode(component) && !saneChildren(component)) {
         (component as { children?: unknown }).children = childrenOf(component)
     }
+    // A client-side node that lost its `type` on the way: the rows of a VirtualList travel in a
+    // data page (a list of anything), where the Java server writes them without the discriminator.
+    // Read as server-side, a row's HorizontalLayout was drawn as a bare stack of its children
+    // (texts one under the other, the badge stretched across the row).
+    if (isNode(component)) {
+        const node = component as { type?: unknown, metadata?: unknown }
+        if (node.type === undefined && isNode(node.metadata) && typeof (node.metadata as { type?: unknown }).type === 'string') {
+            node.type = 'ClientSide'
+        }
+    }
     return component
 }
 

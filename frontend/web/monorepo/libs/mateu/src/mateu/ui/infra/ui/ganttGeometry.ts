@@ -86,6 +86,14 @@ export function ganttTicks(min: number, max: number, scale: GanttScale = ganttSc
     return ticks
 }
 
+/**
+ * Whether a header cell is wide enough for its label: a month the span only grazes (a few days at
+ * either end) is a sliver, and its label, cut to its first letter, read "S". Such a cell keeps its
+ * border and shows no label (the cell's title still names it).
+ */
+export const tickLabelFits = (tick: GanttTick, min: number, max: number): boolean =>
+    max > min && (tick.to - tick.from) / (max - min) >= 0.04
+
 function tickLabel(d: Date, scale: GanttScale): string {
     switch (scale) {
         case 'month': return d.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })

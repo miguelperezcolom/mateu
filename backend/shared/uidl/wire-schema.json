@@ -2788,6 +2788,9 @@
         "fieldId" : {
           "type" : "string"
         },
+        "foldsToChip" : {
+          "type" : "boolean"
+        },
         "formColumns" : {
           "type" : "integer"
         },
@@ -3469,6 +3472,12 @@
         "cssClasses" : {
           "type" : "string"
         },
+        "dataType" : {
+          "type" : "string"
+        },
+        "locale" : {
+          "type" : "string"
+        },
         "style" : {
           "type" : "string"
         },
@@ -3476,6 +3485,9 @@
           "type" : "string"
         },
         "title" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       }
@@ -4301,6 +4313,9 @@
         },
         "icon" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "timeframe" : {
           "type" : "string"
@@ -5772,6 +5787,9 @@
         "label" : {
           "type" : "string"
         },
+        "lowerIsBetter" : {
+          "type" : "boolean"
+        },
         "spark" : {
           "type" : "array",
           "items" : {
@@ -5940,6 +5958,9 @@
           "type" : "string"
         },
         "shortcut" : {
+          "type" : "string"
+        },
+        "tone" : {
           "type" : "string"
         }
       },

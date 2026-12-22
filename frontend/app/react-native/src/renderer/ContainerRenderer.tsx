@@ -5,8 +5,10 @@ import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patte
 import { Text } from '../ui/Text';
 import { ComponentRenderer } from './ComponentRenderer';
 import { interpolate } from '../core/expressions';
+import { declineLabelOf } from '../core/actionConfirmation';
 import { progressFraction } from '../core/uxRules';
 import { tabHoldingField, tabPathIndex } from '../core/tabRoutes';
+import { tabBadgeOf } from '../core/headerTones';
 import { tabPanelDrawn } from '../core/recordEditing';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
@@ -188,7 +190,8 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
   // window width made segments look like they fit and then cut the labels ("Cont…", "Prefe…")
   const [width, setWidth] = useState(windowWidth - 64);
   const labels = tabs.map((t) => interpolate((meta(t)['label'] as string) ?? '', { state }));
-  const badges = tabs.map((t) => meta(t)['badge']).map((b) => (b == null || b === '' ? '' : String(b)));
+  const tones = tabs.map((t) => tabBadgeOf(meta(t)));
+  const badges = tones.map((b) => b.text);
   const look = tabLayoutLook(m['variant']);
   // @Tab(shortcut): the key selects its tab, in place (the web's data-shortcut on vaadin-tab)
   const keyShortcuts = controller.session.keyShortcuts;
@@ -235,7 +238,7 @@ export function TabsRenderer({ component, state }: { component: unknown; state: 
             >
               <View style={styles.tabInner}>
                 <Text style={[styles.tabText, look.small ? styles.tabTextSmall : null, i === selected && styles.tabTextActive]}>{labels[i]}</Text>
-                {!!badges[i] && <StatusChip label={badges[i]} tone={i === selected ? 'primary' : ''} style={styles.tabBadge} />}
+                {!!badges[i] && <StatusChip label={badges[i]} tone={tones[i].tone ?? (i === selected ? 'primary' : '')} style={styles.tabBadge} />}
               </View>
             </TouchableOpacity>
           ))}
@@ -426,7 +429,7 @@ export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; sta
       {!!m['content'] && typeof m['content'] === 'object' && <ComponentRenderer component={m['content']} state={state} />}
       <View style={styles.dialogFooter}>
         {!!m['canCancel'] && (
-          <MateuButton label={(m['cancelText'] as string) ?? 'Cancel'} buttonStyle="tertiary" onPress={() => runAction((m['cancelActionId'] as string) ?? '')} />
+          <MateuButton label={declineLabelOf(m)} buttonStyle="tertiary" onPress={() => runAction((m['cancelActionId'] as string) ?? '')} />
         )}
         {!!m['canReject'] && (
           <MateuButton label={(m['rejectText'] as string) ?? 'No'} onPress={() => runAction((m['rejectActionId'] as string) ?? '')} />

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from mateu_ui.uidl.markers import Multilingual
 from .. import multilingual
+from .decorations import tone_of
 
 import re
 
@@ -496,6 +497,7 @@ class LayoutMapperMixin(MixinBase):
                         badge=subresources.badge(g["fields"], instance),
                         shortcut=g.get("shortcut") or None,
                         lazy=lazy,
+                        tone=(tone_of(instance, g["key"]) if g["key"] else None) or tone_of(instance, label),
                     ),
                     None,
                     tab_children,

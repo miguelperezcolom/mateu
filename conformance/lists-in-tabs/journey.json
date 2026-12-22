@@ -1,0 +1,32 @@
+{
+  "about": "A list in a tab moves INSIDE its tab. The four servers build the page below and walk these steps with a small client that sends what a browser sends and accepts either way of answering: the next page of the crud, or the inner route the tab loads next (`_route`, state only). What must be the same is what the user gets.",
+  "page": "/conformance/lists-in-tabs/bookings/7",
+  "lists": {
+    "guests": "a crud with a route of its own (a menu entry of its own, with no page scope)",
+    "notes": "a crud with no route, known only by the page",
+    "calls": "a listing that declares what it can do (navigable, editable, creatable), with no route"
+  },
+  "scope": { "bookingId": "7" },
+  "rows": [
+    { "id": "g1", "bookingId": "7", "name": "Ana" },
+    { "id": "g2", "bookingId": "7", "name": "Luis" },
+    { "id": "g3", "bookingId": "8", "name": "Not of this booking" }
+  ],
+  "neverSent": ["NavigateTo", "PushStateToHistory", "SetWindowTitle"],
+  "steps": [
+    { "action": "", "shows": "list", "rows": ["Ana", "Luis"] },
+    { "action": "new", "shows": "new" },
+    { "action": "cancel-new", "shows": "list", "rows": ["Ana", "Luis"] },
+    { "action": "view", "row": "g1", "shows": "view", "name": "Ana" },
+    { "action": "edit", "shows": "edit", "name": "Ana" },
+    { "action": "cancel-edit", "shows": "view", "name": "Ana" },
+    { "action": "cancel-view", "shows": "list", "rows": ["Ana", "Luis"] },
+    { "action": "view", "row": "g2", "shows": "view", "name": "Luis" },
+    { "action": "edit", "shows": "edit", "name": "Luis" },
+    { "action": "save", "type": { "name": "Luis Vega" }, "saved": { "bookingId": "7", "name": "Luis Vega" } },
+    { "action": "back", "shows": "list", "rows": ["Ana", "Luis Vega"] },
+    { "action": "new", "shows": "new" },
+    { "action": "create", "type": { "name": "Zoe" }, "saved": { "bookingId": "7", "name": "Zoe" } },
+    { "action": "back", "shows": "list", "rows": ["Ana", "Luis Vega", "Zoe"] }
+  ]
+}

@@ -1,6 +1,7 @@
 import { html } from "lit";
 import type { GridItemModel, GridColumnElement as VaadinGridColumn } from "@infra/ui/renderers/columnRenderers/gridColumnTypes.ts";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
+import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 import { safeHref } from '@infra/ui/safeNavigate.ts'
 import { ifDefined } from 'lit/directives/if-defined.js'
 
@@ -41,7 +42,7 @@ export const renderLinkCell = (item: any,
     }
     if (type == 'string') {
         if (column.actionId) {
-            const text = item[vaadinColumn.path!]
+            const text = plainCellText(item[vaadinColumn.path!], column)
             return html`<button type="button" class="mateu-link-button" style="${LINK_BUTTON_STYLE}" @click="${(_e: any) => handleClick(vaadinColumn, column, item)}">${text}</button>`;
         }
         const href = item[vaadinColumn.path!]

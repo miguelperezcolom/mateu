@@ -131,6 +131,26 @@ object ActionConfirmation {
     fun isDeleteAction(actionId: String?): Boolean =
         actionId == "delete" || actionId == "action-on-row-delete" || actionId == "deleteSelected"
 
+    private val NOT_LETTERS = Regex("[^\\p{L}]+")
+
+    /**
+     * Whether a text of the question already says "cancel" ("Cancel booking"): by the start of its
+     * words, in the UI's language and in English (an app's own texts may be in another language).
+     */
+    private fun saysCancel(text: String?, cancel: String): Boolean {
+        val stems = listOf(cancel.lowercase().take(5), "cance")
+        return text.orEmpty().lowercase().split(NOT_LETTERS).any { word -> stems.any { word.startsWith(it) } }
+    }
+
+    /**
+     * The button that turns the question down: Cancel, or Go back when the question itself talks
+     * about cancelling ("Cancel" beside "Cancel booking" reads as two ways of doing the same thing).
+     */
+    fun declineText(said: List<String?>, locale: Locale? = null): String {
+        val words = ChromeLanguage.pick(locale, WORDS)
+        return if (said.any { saysCancel(it, words.cancel) }) words.goBack else words.cancel
+    }
+
     /** The dialog texts when the action asks for confirmation, null when it runs straight away. */
     fun of(action: JsonNode?, asked: ConfirmationAsked = ConfirmationAsked(), locale: Locale? = null): ConfirmationTexts? =
         if (action == null || !action.path("confirmationRequired").asBoolean(false)) null else textsOf(action, asked, locale)
@@ -152,12 +172,12 @@ object ActionConfirmation {
         }
         val verb = asked.label?.trim()?.ifEmpty { null } ?: if (isDelete) words.delete else idInWords(id).ifEmpty { words.ok }
         val confirm = declared("confirmationText", verb)
+        val header = declared("title", verb)
         return ConfirmationTexts(
-            header = declared("title", verb),
+            header = header,
             message = declared("message", message),
             confirmationText = confirm,
-            // an action called Cancel cannot be turned down with another Cancel
-            denialText = declared("denialText", if (confirm.trim().equals(words.cancel, ignoreCase = true)) words.goBack else words.cancel),
+            denialText = declared("denialText", declineText(listOf(header, confirm, texts.path("message").textValue()), locale)),
             destructive = isDelete || asked.color == "error",
         )
     }

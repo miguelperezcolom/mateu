@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { busyLabelOf, withRequest } from "../src/core/request.js";
-import { action, actionOptions, button, createSyncHandler, MateuRegistry, Message, title, ui } from "../src/index.js";
+import { action, actionOptions, button, createSyncHandler, Crud, listToolbarButton, MateuRegistry, Message, title, ui, viewToolbarButton } from "../src/index.js";
 
 type Json = Record<string, any>;
 
@@ -38,6 +38,30 @@ class BusyLabelPage {
 
 const spanish = (t: string) => ({ "busy.sending": "Enviando…", "Saving…": "Guardando…" })[t] ?? t;
 
+class BusyBooking {
+  id = "";
+  guest = "";
+}
+
+@ui("/busy-toolbar")
+@title("Bookings")
+class BusyBookings extends Crud(BusyBooking) {
+  fetch(): BusyBooking[] {
+    return [];
+  }
+  get(id: string): BusyBooking {
+    return Object.assign(new BusyBooking(), { id });
+  }
+  save(): void {}
+  delete(): void {}
+
+  @listToolbarButton("Confirm") @actionOptions({ busyLabel: "Confirming…" })
+  confirm(): void {}
+
+  @viewToolbarButton("Resend") @actionOptions({ busyLabel: "Sending…" })
+  resend(): void {}
+}
+
 function* walk(n: unknown): Generator<Json> {
   if (Array.isArray(n)) for (const c of n) yield* walk(c);
   else if (n && typeof n === "object") {
@@ -57,6 +81,12 @@ const classActions = (translator?: (t: string) => string) =>
   actions(createSyncHandler(new MateuRegistry([BusyLabelPage]), translator ? { translator } : {}), "/busy-label");
 
 describe("busy label", () => {
+  test("a crud's own toolbar buttons carry theirs", async () => {
+    const handler = createSyncHandler(new MateuRegistry([BusyBookings]));
+    expect((await actions(handler, "/busy-toolbar"))["action-on-row-confirm"]!["busyLabel"]).toBe("Confirming…");
+    expect((await actions(handler, "/busy-toolbar/B-1"))["action-on-view-resend"]!["busyLabel"]).toBe("Sending…");
+  });
+
   test("travels trimmed on the action", async () => {
     const a = await classActions();
     expect(a["save"]!["busyLabel"]).toBe("Saving…");

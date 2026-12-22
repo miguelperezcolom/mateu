@@ -41,6 +41,9 @@ public final class ToolbarButtons {
    * letting the {@code @Action} default win would silently disarm the selection guard of every bulk
    * button that adds an {@code @Action} for its confirmation text.
    *
+   * <p>The button asks before running if either flag is set or {@code @Action} writes its question
+   * (a confirmation title, message or button label): a question nobody would see is a mistake.
+   *
    * <p>{@code @Action.id()} is ignored: the dispatch id belongs to the placement (a bulk method is
    * reached as {@code action-on-row-<method>}), not to the developer.
    */
@@ -51,7 +54,8 @@ public final class ToolbarButtons {
       boolean rowsSelectedRequired) {
     var base = behaviour != null ? Action.of(behaviour) : Action.builder().build();
     return base.withId(actionId)
-        .withConfirmationRequired(base.confirmationRequired() || confirmationRequired)
+        .withConfirmationRequired(
+            base.confirmationRequired() || confirmationRequired || base.confirmationTexts() != null)
         .withRowsSelectedRequired(base.rowsSelectedRequired() || rowsSelectedRequired);
   }
 

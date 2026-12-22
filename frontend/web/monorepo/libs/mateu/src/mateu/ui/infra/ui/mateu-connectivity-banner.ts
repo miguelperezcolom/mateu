@@ -107,14 +107,15 @@ export class MateuConnectivityBanner extends LitElement {
             font: inherit;
             font-size: var(--lumo-font-size-s, .875rem);
             font-weight: 500;
-            /* Always-light pastels with dark ink, matching the page-banner convention: the strip
-               must stay legible in either theme without a second palette. */
-            color: #1a1a1a;
+            /* the theme's own text and tints, so the strip follows dark mode like the page banners;
+               the tint lies on the page's colour because the strip covers the page */
+            color: var(--lumo-body-text-color, #1a1a1a);
+            background-color: var(--lumo-base-color, #fff);
             box-shadow: var(--lumo-box-shadow-xs, 0 1px 4px rgba(0, 0, 0, .18));
             animation: slide-in .2s ease;
         }
-        .bar.offline { background: #ffe0b2; }
-        .bar.back { background: #c8e6c9; }
+        .bar.offline { background-image: linear-gradient(var(--lumo-warning-color-10pct, #ffe0b2), var(--lumo-warning-color-10pct, #ffe0b2)); }
+        .bar.back { background-image: linear-gradient(var(--lumo-success-color-10pct, #c8e6c9), var(--lumo-success-color-10pct, #c8e6c9)); }
         .dot {
             width: .5rem;
             height: .5rem;

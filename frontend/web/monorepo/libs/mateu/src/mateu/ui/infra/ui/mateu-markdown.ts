@@ -58,9 +58,142 @@ export class MateuMarkdown extends Base {
         // which must survive sanitization; custom elements only from the allow-list (a
         // `<mateu-ux baseurl=…>` in an answer must not boot a client against another origin).
         installDataHtmlHooks(DOMPurify as never)
-        const html = DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string
+        const html = codeLines(DOMPurify.sanitize(await marked.parse(content), dataHtmlPolicy()) as unknown as string)
         this.innerHTML = this.hasAttribute('no-remote-images') ? withoutRemoteImages(html) : html
+        scrollableCodeBlocks(this)
+        installStyles(this.getRootNode())
+        this.#watchTables()
     }
+
+    #tables: ResizeObserver | undefined
+
+    #watchTables() {
+        this.#tables?.disconnect()
+        const wrappers = scrollableTables(this)
+        if (!wrappers.length) return
+        if (typeof ResizeObserver === 'undefined') return
+        this.#tables = new ResizeObserver(() => wrappers.forEach(reachableWhenItScrolls))
+        for (const wrapper of wrappers) {
+            this.#tables.observe(wrapper)
+            this.#tables.observe(wrapper.firstElementChild!)
+        }
+    }
+
+    disconnectedCallback() {
+        this.#tables?.disconnect()
+    }
+}
+
+/**
+ * The reading width is for text: past ~75 characters a line is hard to follow. A code block or a table
+ * is not read that way, and capped with the text it scrolled inside a card with room to spare, so both
+ * take the whole width; so does a line that is only code (a file's path), which would break mid-name. The renderer that wants a measure sets it (markdownRenderer.ts); a chat bubble
+ * sets none.
+ */
+export const READING_STYLES = `
+mateu-markdown { overflow-wrap: break-word; }
+mateu-markdown > :not(pre, .mateu-md-table, .mateu-md-code-line) { max-width: var(--mateu-markdown-measure, none); }
+`
+
+/**
+ * The look of a Markdown table: an outline, a header that reads as one, a line between rows, and room
+ * in the cells. Without it the browser centres the header over cells that start at the left and draws
+ * no line at all. The colours are the theme's, or a tint of the text colour, so they follow light and
+ * dark. `th` keeps the alignment a `:--:` row gives it (marked writes `align`).
+ */
+export const TABLE_STYLES = `
+mateu-markdown .mateu-md-table {
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: 1em;
+    border: 1px solid var(--lumo-contrast-20pct, color-mix(in srgb, currentColor 20%, transparent));
+    border-radius: var(--lumo-border-radius-m, 4px);
+}
+mateu-markdown .mateu-md-table:focus-visible {
+    outline: 2px solid var(--lumo-primary-color, currentColor);
+    outline-offset: 2px;
+}
+mateu-markdown .mateu-md-table > table { border-collapse: collapse; font-size: inherit; }
+mateu-markdown .mateu-md-table :is(th, td) { padding: .5em .75em; vertical-align: top; }
+mateu-markdown .mateu-md-table :is(th, td):not([align]) { text-align: start; }
+mateu-markdown .mateu-md-table th {
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--lumo-contrast-5pct, color-mix(in srgb, currentColor 5%, transparent));
+}
+mateu-markdown .mateu-md-table tr + tr > *,
+mateu-markdown .mateu-md-table thead + tbody > tr:first-child > * {
+    border-top: 1px solid var(--lumo-contrast-10pct, color-mix(in srgb, currentColor 12%, transparent));
+}
+`
+
+const styledRoots = new WeakSet<Node>()
+
+/**
+ * The styles, once per root: the markdown is light DOM of a host that usually sits in a shadow
+ * root, out of reach of the document's style sheets.
+ */
+const installStyles = (root: Node): void => {
+    if (styledRoots.has(root)) return
+    styledRoots.add(root)
+    const target = root as Document | ShadowRoot
+    if ('adoptedStyleSheets' in target && typeof CSSStyleSheet !== 'undefined') {
+        const sheet = new CSSStyleSheet()
+        sheet.replaceSync(READING_STYLES + TABLE_STYLES)
+        target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet]
+        return
+    }
+    const style = document.createElement('style')
+    style.textContent = READING_STYLES + TABLE_STYLES
+    ;((target as Document).head ?? target).appendChild(style)
+}
+
+/** Marks the paragraphs that are nothing but one piece of code (sanitised HTML in and out). */
+export const codeLines = (html: string): string =>
+    html.replace(/<p>(<code>[^<]*<\/code>)<\/p>/g, '<p class="mateu-md-code-line">$1</p>')
+
+/** Puts every table in a box of its own that scrolls sideways; returns the boxes. */
+export const scrollableTables = (root: ParentNode): HTMLElement[] =>
+    Array.from(root.querySelectorAll('table'))
+        .filter((table) => !table.parentElement?.closest('table'))
+        .map((table) => {
+            const wrapper = document.createElement('div')
+            wrapper.className = 'mateu-md-table'
+            table.replaceWith(wrapper)
+            wrapper.appendChild(table)
+            return wrapper
+        })
+
+/**
+ * A table wider than its place takes the focus, so the arrow keys can scroll it, and names itself with
+ * its column headers. One that fits stays out of the tab order.
+ */
+export const reachableWhenItScrolls = (wrapper: HTMLElement): void => {
+    if (wrapper.scrollWidth <= wrapper.clientWidth) {
+        for (const name of ['tabindex', 'role', 'aria-label']) wrapper.removeAttribute(name)
+        return
+    }
+    wrapper.tabIndex = 0
+    const headers = Array.from(wrapper.querySelectorAll('th')).map((th) => th.textContent?.trim()).filter(Boolean)
+    if (!headers.length) return
+    wrapper.setAttribute('role', 'region')
+    wrapper.setAttribute('aria-label', headers.join(', '))
+}
+
+/**
+ * A code block scrolls sideways instead of running past the element: a long line used to be cut at
+ * the edge of whatever held the markdown (the Explorer's Code tab, a card) with no way to read the
+ * rest. Inline, because the markdown lives in the light DOM of hosts that may sit in a shadow root,
+ * out of reach of a document style sheet. It takes the focus, so the arrow keys can scroll it
+ * (axe scrollable-region-focusable).
+ */
+export const scrollableCodeBlocks = (root: ParentNode): void => {
+    root.querySelectorAll('pre').forEach((pre) => {
+        pre.style.overflowX = 'auto'
+        pre.style.maxWidth = '100%'
+        pre.tabIndex = 0
+    })
 }
 
 /**

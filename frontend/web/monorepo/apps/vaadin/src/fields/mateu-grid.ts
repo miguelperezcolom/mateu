@@ -16,6 +16,7 @@ import MetadataDrivenElement from "@infra/ui/MetadataDrivenElement";
 import FormField from "@mateu/shared/apiClients/dtos/componentmetadata/FormField.ts";
 import GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
 import { renderColumnOrGroup, renderEditableCell } from "../grid/renderColumn.ts";
+import { type AggregatableColumn, buildAggregateFooters, totalsOfRows } from "@infra/ui/listingGroups.ts";
 import { isBlankRow, rowColumnsOf, rowKey, rowsStacked } from "@infra/ui/gridRows.ts";
 import { formatNumberCell } from "@infra/ui/columnAlign.ts";
 import { valueLabel } from "@infra/ui/renderers/columnRenderers/valueLabel.ts";
@@ -43,6 +44,14 @@ import type Button from '@mateu/shared/apiClients/dtos/componentmetadata/Button.
 /** A grid field with a bulk bar (`bulkActions`) selects rows — read-only too (§4). */
 export const gridHasBulkBar = (field: { bulkActions?: unknown[] } | undefined): boolean =>
     Array.isArray(field?.bulkActions) && field!.bulkActions!.length > 0
+
+/** The columns of a grid as one flat list, the ones under a group heading included. */
+const leafColumns = (columns: unknown[] | undefined): AggregatableColumn[] =>
+    (columns ?? []).flatMap((c: any) => {
+        const m = c?.metadata ?? c
+        if (m?.type === 'GridGroupColumn') return leafColumns(m.columns)
+        return m?.id ? [m as AggregatableColumn] : []
+    })
 
 /**
  * The grid's name for assistive technology: its label, or — when the label is hidden (a grid opening
@@ -459,6 +468,10 @@ export class MateuGrid extends MetadataDrivenElement {
         // read-only (a record's view page): a plain table — all rows, columns fit, cells wrap
         const layout = readOnlyGridLayout(this.field?.readOnly, items?.length ?? 0)
         const columns = this.field?.readOnly ? (this.field?.columns ?? []).map(column => fitColumnToWidth(column, items ?? [])) : this.field?.columns?.map(freezeRowEditorButton)
+        // the rows are all here (they travel in the form's state), so the totals follow an edited cell
+        const metas = leafColumns(this.field?.columns)
+        const totals = totalsOfRows(metas, items)
+        const footers = totals ? buildAggregateFooters(metas, { aggregates: totals }, undefined) : undefined
 
         return html`<vaadin-vertical-layout style="width: 100%;">
             <!-- The field label is rendered by the surrounding mateu-field wrapper; rendering it
@@ -530,7 +543,7 @@ export class MateuGrid extends MetadataDrivenElement {
                 `}
                 ${this.field?.detailPath && !this.field?.useButtonForDetail ? detailIndicatorColumn() : nothing}
                 ${columns?.map((column: any) =>
-            renderColumnOrGroup(column, this, this.baseUrl, this.state, this.data, this.appState, this.appData))}
+            renderColumnOrGroup(column, this, this.baseUrl, this.state, this.data, this.appState, this.appData, footers))}
 
                 ${(this.field?.inlineEditing && !this.field?.readOnly)?html`
                     <vaadin-grid-column width="3.5rem" flex-grow="0" frozen-to-end

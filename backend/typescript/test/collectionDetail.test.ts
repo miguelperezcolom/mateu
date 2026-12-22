@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { createSyncHandler } from "../src/core/handler.js";
 import { MateuRegistry, typeName } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
-import { CollectionDetail, Text, title, ui } from "../src/index.js";
+import { app, CollectionDetail, menuItem, Text, title, toolbar, ui } from "../src/index.js";
 
 type Node = [id: string, title: string, children: Node[]];
 
@@ -29,6 +29,20 @@ class Catalogue extends CollectionDetail<Node> {
   detail(row: Node) {
     return new Text({ text: row[1] });
   }
+  @toolbar({ selection: "one" })
+  approve() {
+    return "Approved";
+  }
+  @toolbar()
+  refresh() {
+    return "Refreshed";
+  }
+}
+
+@ui("/tests/chain-office")
+@app("Chain office")
+class ChainOffice {
+  @menuItem({ label: "Catalogue", view: Catalogue }) catalogue(): void {}
 }
 
 type J = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -39,10 +53,31 @@ async function sync(rq: J): Promise<J> {
 }
 
 describe("CollectionDetail", () => {
+  test("opened from an app's menu it also carries its rows", async () => {
+    const run = async (rq: J) =>
+      JSON.parse(JSON.stringify(await withRequest({}, () => createSyncHandler(new MateuRegistry([Catalogue, ChainOffice])).handle(rq)))) as J;
+    const [entry] = (await run({ serverSideType: typeName(ChainOffice) }))["fragments"][0]["component"]["metadata"]["menu"] as J[];
+    for (const serverSideType of [entry!["serverSideType"], typeName(ChainOffice)]) {
+      const inc = await run({ serverSideType, route: entry!["route"] });
+      const rows = inc["fragments"][0]["data"]["collection"]["page"]["content"] as J[];
+      expect(rows.map((r) => r["id"])).toEqual(["rooms", "spa"]);
+    }
+  });
+
   test("advertises its four built-in actions", async () => {
     const inc = await sync({});
     const ids = (inc["fragments"][0]["component"]["actions"] as J[]).map((a) => a["id"]);
-    expect(new Set(ids)).toEqual(new Set(["search", "view", "selectCollectionItem", "filterCollection"]));
+    expect(new Set(ids)).toEqual(new Set(["search", "view", "selectCollectionItem", "filterCollection", "approve", "refresh"]));
+  });
+
+  test("an action that needs a selection needs an OPEN ITEM, on the wire and on the server", async () => {
+    const json = JSON.stringify(await sync({}));
+    expect(json).toContain('"enabledWhen":"!!state._selectedId"');
+    expect(json).toContain('"disabledReason":"Select an item"');
+    const refused = JSON.stringify(await sync({ actionId: "approve", componentState: {} }).catch((e: Error) => ({ message: e.message })));
+    expect(refused).toContain("Select an item");
+    const done = JSON.stringify(await sync({ actionId: "approve", componentState: { _selectedId: "royal" } }));
+    expect(done).toContain("Approved");
   });
 
   test("a group node that is not selectable is not viewable; a leaf is", async () => {

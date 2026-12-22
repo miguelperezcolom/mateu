@@ -5,6 +5,7 @@
 // is read here as `undefined`.
 
 import assert from 'node:assert/strict'
+import { tabBadgeOf } from './core/display.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { evaluateExpression } from './rules.mjs'
@@ -16,6 +17,7 @@ import { landingOf, sidewaysOf } from './core/sideways.mjs'
 import { kanbanCardsFromRows, kanbanMovedColumns, kanbanMoveParametersOf } from './core/kanban.mjs'
 import { foldoutOpenStates } from './foldouts.mjs'
 import { signInConfigOf, signInPlanOf, signInRequiredAtBoot } from './signIn.mjs'
+import { keyFigureText } from './i18n.mjs'
 import { confirmationAskedOf, confirmationTextsOf } from './confirmation.mjs'
 import { isBlankRow, rowErrors, rowsStacked } from './core/gridRows.mjs'
 import { actionState, menuEntries, overflowSplit, selectionOf } from './actionTree.mjs'
@@ -270,6 +272,13 @@ for (const [group, c, run] of actionCases) {
   try { run(); passed++ } catch (e) { failures.push(`action enablement (${group}): ${c.name}: ${e.message}`) }
 }
 
+// ── a page's key figures: dates and money in the UI's locale (key-figures.json) ──────────────────
+const keyFigureCorpus = JSON.parse(readFileSync(corpusFile('key-figures.json'), 'utf8'))
+for (const c of keyFigureCorpus.cases) {
+  try { assert.equal(keyFigureText(c.figure, c.locale), c.expected); passed++ }
+  catch (e) { failures.push(`key figure: ${c.name}: ${e.message}`) }
+}
+
 // ── the question before an action that demands a confirmation (confirmation-texts.json) ──────────
 const confirmationCorpus = JSON.parse(readFileSync(corpusFile('confirmation-texts.json'), 'utf8'))
 const confirmationCount = confirmationCorpus.asked.length + confirmationCorpus.texts.length
@@ -472,4 +481,11 @@ console.log(`${passed} client conformance cases OK (expressions, route params, s
   const busyCorpus = JSON.parse(readFileSync(corpusFile('busy-button.json'), 'utf8'))
   for (const c of busyCorpus.cases) assert.deepEqual(busyPresentation(c.asked), c.expected, `busy button — ${c.name}`)
   console.log(`busy button: ${busyCorpus.cases.length} corpus cases`)
+}
+
+// ── the badge of a tab: its count and its warning sign (tab-badge.json) ─────────────────────────
+{
+  const badgeCorpus = JSON.parse(readFileSync(corpusFile('tab-badge.json'), 'utf8'))
+  for (const c of badgeCorpus.tabBadge) assert.equal(tabBadgeOf(c), c.text, `tab badge — ${c.badge} in ${c.tone}`)
+  console.log(`tab badge: ${badgeCorpus.tabBadge.length} corpus cases`)
 }

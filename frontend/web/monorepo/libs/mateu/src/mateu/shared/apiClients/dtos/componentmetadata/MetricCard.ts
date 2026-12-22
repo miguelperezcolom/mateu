@@ -9,6 +9,8 @@ export default interface MetricCard extends ComponentMetadata {
     trendLabel?: string
     /** The period the value covers ("Last 7 days", "Q3 2026"), shown under the value. Experimental. */
     timeframe?: string
+    /** a falling value is the good news: the trend swaps its colour (the arrow stays) */
+    lowerIsBetter?: boolean
     icon?: string
     description?: string
     actionId?: string

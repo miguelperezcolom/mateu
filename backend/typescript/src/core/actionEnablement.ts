@@ -11,6 +11,7 @@
 // client-only root (`data`, `appData`) or that cannot be parsed is not checked (the client decides
 // it alone). The TypeScript twin of Java's ActionEnablement, .NET's and Python's action_enablement.
 import type { Json } from "../dtos/build.js";
+import { CollectionDetail } from "../uidl/archetypes.js";
 import { Component } from "../uidl/components.js";
 import { UserFacingException } from "../uidl/messages.js";
 import { evaluate, parse } from "./expression.js";
@@ -37,29 +38,42 @@ const SELECTION_RULES: Record<string, [string, string]> = {
   many: ["selectionCount >= 1", "Select at least one row"],
 };
 
+/** On a collection-detail page the selection is the OPEN ITEM: it has no checked rows, so
+ *  `selectionCount` would always be 0. */
+const OPEN_ITEM_RULES: Record<string, [string, string]> = {
+  none: ["!state._selectedId", "Clear the selection first"],
+  one: ["!!state._selectedId", "Select an item"],
+  many: ["!!state._selectedId", "Select an item"],
+};
+
+/** Whether the view class is a list with the picked item beside it (CollectionDetail). */
+export function picksAnItem(cls: Function | undefined): boolean {
+  return !!cls && cls.prototype instanceof CollectionDetail;
+}
+
 function blank(s: unknown): string | undefined {
   return typeof s === "string" && s.trim() ? s : undefined;
 }
 
 /** `selection` compiled into `enabledWhen`: ANDed before a declared one, the default reason only
  *  when neither a reason nor an expression is declared; `many` also requires selected rows. */
-export function compileSelection(selection: Selection | undefined, enabledWhen: string | undefined, disabledReason: string | undefined): { enabledWhen?: string; disabledReason?: string; rowsSelectedRequired: boolean } {
+export function compileSelection(selection: Selection | undefined, enabledWhen: string | undefined, disabledReason: string | undefined, openItem = false): { enabledWhen?: string; disabledReason?: string; rowsSelectedRequired: boolean } {
   enabledWhen = blank(enabledWhen);
   disabledReason = blank(disabledReason);
-  const rule = selection ? SELECTION_RULES[String(selection).toLowerCase()] : undefined;
+  const rule = selection ? (openItem ? OPEN_ITEM_RULES : SELECTION_RULES)[String(selection).toLowerCase()] : undefined;
   if (!rule) return { enabledWhen, disabledReason, rowsSelectedRequired: false };
   const [condition, reason] = rule;
   return {
     enabledWhen: enabledWhen ? `(${condition}) && (${enabledWhen})` : condition,
     disabledReason: disabledReason ?? (enabledWhen ? undefined : reason),
-    rowsSelectedRequired: String(selection).toLowerCase() === "many",
+    rowsSelectedRequired: !openItem && String(selection).toLowerCase() === "many",
   };
 }
 
 /** The ButtonDto members a declarative button's look adds (selection compiled). */
-export function lookMembers(look: ActionLook | undefined): Json {
+export function lookMembers(look: ActionLook | undefined, owner?: Function): Json {
   if (!look) return {};
-  const compiled = compileSelection(look.selection, look.enabledWhen, look.disabledReason);
+  const compiled = compileSelection(look.selection, look.enabledWhen, look.disabledReason, picksAnItem(owner));
   return {
     section: blank(look.section),
     enabledWhen: compiled.enabledWhen,
@@ -150,7 +164,7 @@ interface Enablement {
 function findEnablement(instance: object, markers: Record<string, unknown> | undefined, actionId: string): Enablement | undefined {
   const look = lookOf(markers);
   if (look) {
-    const compiled = compileSelection(look.selection, look.enabledWhen, look.disabledReason);
+    const compiled = compileSelection(look.selection, look.enabledWhen, look.disabledReason, instance instanceof CollectionDetail);
     if (compiled.enabledWhen) return compiled;
   }
   const supplier = instance as { component?: () => unknown };

@@ -434,18 +434,44 @@ internal sealed partial class ReflectionMapper
         var fromFields = EditableProperties(type)
             .Where(p => ReadableValues.MayRead(p))
             .SelectMany(p => p.FindAll<KpiAttribute>()
-                .Select(k => new KpiDto(k.Title, p.GetValue(instance)?.ToString() ?? "")));
+                .Select(k => KeyFigure(k.Title, p.GetValue(instance), p.Find<MoneyAttribute>() is not null, ToneOf(instance, p.Name))));
         var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.GetParameters().Length == 0)
             .SelectMany(m =>
             {
                 var kpis = m.FindAll<KpiAttribute>();
                 if (kpis.Count == 0) return [];
-                var value = m.Invoke(instance, [])?.ToString() ?? "";
-                return kpis.Select(k => new KpiDto(k.Title, value));
+                var value = m.Invoke(instance, []);
+                return kpis.Select(k => KeyFigure(k.Title, value, false, ToneOf(instance, m.Name)));
             });
         return fromFields.Concat(fromMethods).ToList();
     }
+
+    /// <summary>A key figure on the wire: a date, a time and an amount of money travel as plain text
+    /// (ISO, invariant) with their type, so the client writes them in the UI's locale; anything else
+    /// as its text (Java's KeyFigures).</summary>
+    private static KpiDto KeyFigure(string title, object? value, bool money, string? tone)
+    {
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        var (text, type) = value switch
+        {
+            null => ("", (string?)null),
+            DateOnly date => (date.ToString("yyyy-MM-dd", invariant), "date"),
+            DateTime at => (at.ToString("yyyy-MM-ddTHH:mm:ss", invariant), "dateTime"),
+            DateTimeOffset at => (at.ToString("yyyy-MM-ddTHH:mm:sszzz", invariant), "dateTime"),
+            TimeOnly time => (time.ToString("HH:mm:ss", invariant), "time"),
+            IFormattable number when money => (number.ToString(null, invariant), "money"),
+            _ => (value.ToString() ?? "", null),
+        };
+        return new KpiDto(title, text) { Tone = tone, DataType = type };
+    }
+
+    /// <summary>The tone the page gives to a key figure or a tab (IToneSupplier), as the wire says it;
+    /// null for none.</summary>
+    private static string? ToneOf(object? page, string name) =>
+        page is IToneSupplier supplier && supplier.ToneOf(name) is { } tone && tone != StatusType.None
+            ? tone.ToString().ToLowerInvariant()
+            : null;
 
     /// <summary>Floating action buttons from [Fab] methods (the method name is the action id).</summary>
     private List<FabDto> Fabs(Type type) =>

@@ -78,8 +78,9 @@ public abstract class AutoEditableView<T> : EditableView<T, T> where T : class
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public sealed class ViewToolbarButtonAttribute : Attribute
 {
-    /// <summary>Whether the user confirms before it runs (Java's default: true).</summary>
-    public bool ConfirmationRequired { get; set; } = true;
+    /// <summary>Whether the user confirms before it runs. Off by default: only a destructive or
+    /// irreversible action should ask. An [ActionOptions] with a confirmation text asks too.</summary>
+    public bool ConfirmationRequired { get; set; }
 }
 
 /// <summary>What a <see cref="MasterDetailView"/> shows in the detail pane before a part is picked.

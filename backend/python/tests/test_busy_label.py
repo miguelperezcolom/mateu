@@ -14,7 +14,17 @@ from mateu_ui.core.mapper._common import busy_label_of  # noqa: E402
 from mateu_ui.core.rest_source_registry import RestSourceRegistry  # noqa: E402
 from mateu_ui.core.route_registry import RouteRegistry  # noqa: E402
 from mateu_ui.core.yaml_spec_loader import YamlSpecLoader, declared_actions_of  # noqa: E402
-from mateu_ui.uidl import Message, Translator, action_options, button, title, ui  # noqa: E402
+from mateu_ui.uidl import (  # noqa: E402
+    Crud,
+    Message,
+    Translator,
+    action_options,
+    button,
+    list_toolbar_button,
+    title,
+    ui,
+    view_toolbar_button,
+)
 
 
 @ui("busy-label")
@@ -40,6 +50,52 @@ class BusyLabelPage:
     @button()
     def plain(self):
         return Message("Plain")
+
+
+class BusyBooking:
+    id: str = ""
+    guest: str = ""
+
+
+@ui("busy-toolbar")
+@title("Bookings")
+class BusyBookings(Crud[BusyBooking]):
+    def fetch(self, search=None):
+        return []
+
+    def get(self, id):
+        booking = BusyBooking()
+        booking.id = id
+        return booking
+
+    def save(self, entity):
+        pass
+
+    def delete(self, id):
+        pass
+
+    @list_toolbar_button
+    @action_options(busy_label="Confirming…")
+    def confirm(self, selection: list[BusyBooking]):
+        pass
+
+    @view_toolbar_button
+    @action_options(busy_label="Sending…")
+    def resend(self, booking: BusyBooking):
+        pass
+
+
+def test_a_cruds_own_toolbar_buttons_carry_theirs():
+    handler = SyncHandler(MateuRegistry(BusyBookings))
+    for route, id_, expected in (
+        ("busy-toolbar", "action-on-row-confirm", "Confirming…"),
+        ("busy-toolbar/B-1", "action-on-view-resend", "Sending…"),
+    ):
+        rq = RunActionRq.model_validate(
+            {"route": route, "consumedRoute": "_empty", "actionId": "", "componentState": {}}
+        )
+        actions = {a.id: a for a in handler.handle(rq, "").fragments[0].component.actions}
+        assert actions[id_].busy_label == expected
 
 
 class Spanish(Translator):

@@ -40,6 +40,7 @@ define([
           selector.fieldName === fieldName
             ? Object.assign({}, selector, { value: appState[fieldName] })
             : selector);
+      $application.variables.mateuContextSummary = bridge.contextSummaryOf($application.variables.mateuContextSelectors);
 
       // the selectors array was just replaced: the drawer re-renders its pickers and the focus
       // fell to <body> — Escape no longer closed the drawer and a keyboard user was lost behind its

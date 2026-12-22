@@ -246,13 +246,13 @@
         "column" : 1
       }, {
         "code" : "unknown_property",
-        "message" : "Unknown key \"fooBar\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, note, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
+        "message" : "Unknown key \"fooBar\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, note, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
         "path" : "$.fooBar",
         "line" : 4,
         "column" : 1
       }, {
         "code" : "unknown_property",
-        "message" : "Unknown key \"my-key\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, note, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
+        "message" : "Unknown key \"my-key\" (ignored). Known keys here: type, id, label, dataType, stereotype, readOnly, required, autofocus, placeholder, description, options, remoteCoordinates, optionsSource, initialValue, style, cssClasses, columns, inlineEditing, onItemSelectionActionId, rowSelectionShortcut, colspan, formPosition, formStyle, formTheme, formColumns, sliderMin, sliderMax, stepButtonsVisible, step, min, max, itemIdPath, attributes, detailPath, useButtonForDetail, minHeightWhenDetailVisible, optionsColumns, mainFilter, treeLeavesOnly, multiline, propertyRow, link, autocomplete, fieldActions, propertyCell, bulkActions, foldsToChip, note, eyesOnly, readOnlyUnless, disabledUnless, fieldType, viewModel, actions, triggers, pageType.",
         "path" : "$['my-key']",
         "line" : 5,
         "column" : 1
@@ -539,15 +539,15 @@
         "attributes" : [ "id", "tasks", "onTaskSelectionActionId" ]
       }, {
         "type" : "OrgChart",
-        "description" : "A read-only hierarchy chart (org chart, category tree) of a single root OrgNode.",
+        "description" : "A read-only hierarchy chart (org chart, category tree) of a single `root` OrgNode.",
         "attributes" : [ "id", "root", "display", "focus" ]
       }, {
         "type" : "PlanningBoard",
-        "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between from and to, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
+        "description" : "A planning board / tape chart: one row per PlanningResource, one column per day between `from` and `to`, and colored PlanningBlocks spanning their date ranges on their resource's row — the rooms × days grid every hotel/rental/staffing back-office needs.",
         "attributes" : [ "id", "resources", "blocks", "from", "to", "moveActionId", "selectActionId", "attributeColumns", "resizeActionId", "openActionId", "rangeSelectActionId" ]
       }, {
         "type" : "TrendChart",
-        "description" : "A read-only lightweight line/area chart: a single series of values plotted as an SVG line (optionally area-filled), with optional x-axis labels, min/max markers and a hover tooltip.",
+        "description" : "A read-only lightweight line/area chart: a single series of `values` plotted as an SVG line (optionally area-filled), with optional x-axis `labels`, min/max markers and a hover tooltip.",
         "attributes" : [ "id", "title", "values", "labels", "color", "area" ]
       } ],
       "count" : 5

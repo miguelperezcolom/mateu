@@ -37,16 +37,20 @@ jump. Beside the spinner it says the action's **busy label** if it declares one,
 not:
 
 ```java
-@Button
-@Action(busyLabel = "Saving…")
+@Button(busyLabel = "Saving…")
 public Message save() { … }
 ```
 
 | | Idle | While the action runs |
 |---|---|---|
-| `@Action(busyLabel = "Saving…")` | **Save** | ◌ **Saving…** |
+| `@Button(busyLabel = "Saving…")` | **Save** | ◌ **Saving…** |
 | no busy label | **Publish** | ◌ **Publish** |
 | icon-only button | ⟳ | ◌ (the spinner alone, so it keeps its width) |
+
+`@Toolbar(busyLabel = …)` works the same, also on a `@ListToolbarButton` or a `@ViewToolbarButton`, and so does `@Action(busyLabel = …)`. The difference is the
+check of the form: a `@Button` checks it before it runs, but one that also carries an `@Action` does
+what the `@Action` says, and its `validationRequired` is `false` unless you write it. So when a busy
+label is all you want to add, put it on the button.
 
 A busy label longer than the button is cut short with an ellipsis rather than widening it; a
 button too tight for its own label beside the spinner shows the spinner alone. The other

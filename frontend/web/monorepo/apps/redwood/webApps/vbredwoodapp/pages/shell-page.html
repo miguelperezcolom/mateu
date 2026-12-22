@@ -2,8 +2,8 @@
      by the component). The starter's content (banner, toast, router) goes in the
      stretchingContents slot. Zero HTML/CSS of our own: only composition of oj-sp components. -->
 
-<!-- chat.display: Spectra's Ask FAB (the Search-or-go palette), off in a framed app that has no
-     command center (shellChromeOf); mateu-chromeless: @App(chromeless) hides the global header -->
+<!-- chat.display: Spectra's Ask FAB, only in a chromeless app: elsewhere the Search-or-go palette
+     opens from the header (mateuAskButton), where it covers nothing (shellChromeOf); mateu-chromeless: @App(chromeless) hides the global header -->
 <oj-sp-simple-ui-shell id="shell" page-layout="[[ $application.variables.mateuShellPageLayout ]]"
   chat="[[ { display: $application.variables.mateuAskFab } ]]"
   :class="[[ $application.variables.mateuChromeless ? 'mateu-chromeless' : '' ]]"
@@ -79,18 +79,20 @@
         </oj-bind-for-each>
       </oj-bind-if>
     </div>
-    <!-- @AppContext: an ICON opens the side drawer with the selectors (direct
-         dropdowns did not fit the dark header) + the App's header actions -->
+    <!-- @AppContext: the current values, in sight, on the button that opens the side drawer with the
+         selectors (direct dropdowns did not fit the dark header) + the App's header actions -->
     <div slot="end" class="oj-flex oj-sm-flex-wrap-nowrap oj-sm-align-items-center">
-      <oj-bind-if test="[[ $application.variables.mateuContextSelectors.length > 0 ]]">
-        <!-- oj-color-invert: light iconography on the dark header (JET utility),
-             the same white as the global-header's own home icon -->
-        <oj-button chroming="borderless" display="icons" class="oj-color-invert oj-sm-margin-3x-end"
-          on-oj-action="[[ $listeners.contextDrawerToggle ]]">
-          <span slot="startIcon" class="oj-ux-ico-settings"></span>
-          <oj-bind-text value="[[ $application.translations.appBundle.context ]]"></oj-bind-text>
-        </oj-button>
-      </oj-bind-if>
+      <oj-bind-for-each data="[[ $application.variables.mateuContextSummary ]]">
+        <template>
+          <!-- oj-color-invert: light text on the dark header (JET utility) -->
+          <oj-button chroming="borderless" class="mateu-context-button oj-color-invert oj-sm-margin-3x-end"
+            :title="[[ $application.translations.appBundle.context + ' — ' + $current.data.text ]]"
+            on-oj-action="[[ $listeners.contextDrawerToggle ]]">
+            <span class="mateu-context-text"><oj-bind-text value="[[ $application.variables.mateuNarrow ? $current.data.short : $current.data.text ]]"></oj-bind-text></span>
+            <span slot="endIcon" class="oj-ux-ico-chevron-down"></span>
+          </oj-button>
+        </template>
+      </oj-bind-for-each>
       <oj-bind-for-each data="[[ $application.variables.mateuHeaderActions ]]">
         <template>
           <!-- an action: disabled with its reason (tooltip + accessible description), its `confirm`
@@ -119,6 +121,19 @@
           </oj-bind-if>
         </template>
       </oj-bind-for-each>
+      <!-- SEARCH OR GO: opens the palette (askOracleOpen), as Ctrl/Cmd+K does. In the header, not
+           floating over the page's last row; the @App(askLabel, askIcon) brand goes on it -->
+      <oj-bind-if test="[[ !!$application.variables.mateuAskButton.shown ]]">
+        <oj-button id="mateuAskButton" chroming="borderless" display="icons" class="oj-color-invert oj-sm-margin-1x-start"
+          aria-haspopup="dialog" on-oj-action="[[ $listeners.askOracleOpen ]]">
+          <span slot="startIcon" class="mateu-ask-mark">
+            <oj-bind-if test="[[ $application.variables.mateuAskButton.isGlyph ]]"><span :class="[[ $application.variables.mateuAskButton.glyph ]]"></span></oj-bind-if>
+            <oj-bind-if test="[[ $application.variables.mateuAskButton.isInitial ]]"><span class="mateu-ask-mark-initial"><oj-bind-text value="[[ $application.variables.mateuAskButton.text ]]"></oj-bind-text></span></oj-bind-if>
+            <oj-bind-if test="[[ $application.variables.mateuAskButton.isImage ]]"><img class="mateu-ask-mark-image" alt="" :src="[[ $application.variables.mateuAskButton.src ]]"></oj-bind-if>
+          </span>
+          <oj-bind-text value="[[ $application.variables.mateuAskButton.label ]]"></oj-bind-text>
+        </oj-button>
+      </oj-bind-if>
       <!-- AGENT CHAT: a header button (not a FAB), right before the App's widgets
            (the inbox bell…), that opens and closes the chat's left drawer (below).
            Only if the app declares the chat. display=icons → the label ("Chat", fixed: oj-button does
@@ -479,8 +494,8 @@
       </div>
     </oj-bind-if>
 
-    <!-- ASK ORACLE: the shell's own FAB (with the Ask Oracle glyph, oj-ux-ico-oracle-o, or the
-         brand of @App(askLabel, askIcon): bridge.brandAskFab) opens this palette —
+    <!-- SEARCH OR GO: the header's button (or, in a chromeless app, the shell's own FAB:
+         bridge.brandAskFab), with the brand of @App(askLabel, askIcon), opens this palette —
          a search box that filters the navigation and the listing's quick views; each row navigates and
          closes. The agent chat does NOT live here: it has its button in the header and its drawer (below). -->
     <!-- «Keyboard shortcuts» (the ? key, @AppShortcut): the app's shortcuts (picking one runs it), the

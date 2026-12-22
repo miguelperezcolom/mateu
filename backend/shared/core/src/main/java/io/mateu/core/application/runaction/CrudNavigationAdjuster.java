@@ -2,6 +2,8 @@ package io.mateu.core.application.runaction;
 
 import static io.mateu.core.infra.reflection.ClassLoaders.forName;
 
+import io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder;
+import io.mateu.core.infra.declarative.orchestrators.RoutedPage;
 import io.mateu.core.infra.declarative.orchestrators.crud.Crud;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
@@ -27,6 +29,14 @@ public class CrudNavigationAdjuster {
     var type = forName(command.serverSideType());
     if (!Crud.class.isAssignableFrom(type)) {
       return new AdjustedCommand(command, false);
+    }
+
+    // A crud embedded in a page (a list in a tab) moves inside its tab, and the route it sends is
+    // the HOST's: moved to a sub-route of it (/bookings/7/new), the page bound to /bookings/:id
+    // claimed it and was drawn again inside its own tab.
+    if (EmbeddedOrchestratorFieldBuilder.isEmbeddedRequest(command.httpRequest())) {
+      return new AdjustedCommand(
+          command.withComponentState(RoutedPage.withScope(command.componentState())), false);
     }
 
     if ("view".equals(command.actionId())) {

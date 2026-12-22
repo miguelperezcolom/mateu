@@ -3,10 +3,10 @@ package io.mateu.uidl.data;
 import io.mateu.uidl.annotations.SizeMode;
 
 /**
- * A track (column or row) of a {@link ResponsiveGrid} (coherence-plan #9). Its size IS the sizing
- * intent of #8: {@code hug} = {@code auto} (size to content), {@code fill} = {@code 1fr} (share the
- * free space), {@code fixed} = a concrete length. One model seen two ways — a component's sizing
- * and a grid track's size are the same vocabulary.
+ * A track (column or row) of a {@link ResponsiveGrid}. Its size IS the sizing intent of #8: {@code
+ * hug} = {@code auto} (size to content), {@code fill} = {@code 1fr} (share the free space), {@code
+ * fixed} = a concrete length. One model seen two ways — a component's sizing and a grid track's
+ * size are the same vocabulary.
  */
 public record GridTrack(SizeMode size, String length) {
 

@@ -69,6 +69,10 @@ An entity's id is one of two kinds, and the creation form follows it:
   naming an id that is already stored is refused ("A record with this id already exists"), never
   run as an edit.
 
+The rows of a grid inside a record are different: no store saves them one by one, so nothing would
+assign their id. The form of a new row therefore asks for it. An id marked `@GeneratedValue` is not
+asked for, there either.
+
 A store for a technical id assigns it when the record arrives without one:
 
 ```java

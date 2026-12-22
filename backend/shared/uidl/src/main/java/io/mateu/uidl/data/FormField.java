@@ -68,7 +68,10 @@ public record FormField(
     // a grid field's BULK BAR: the actions on its selected rows (@Button(forGrid=…)), drawn above
     // the grid while rows are selected; Button or ButtonGroup items
     @io.mateu.uidl.annotations.Experimental("bulk bar (since 3.0.23)")
-        List<UserTrigger> bulkActions)
+        List<UserTrigger> bulkActions,
+    // a quick filter (mainFilter) that turns into a chip once a search applied it
+    @io.mateu.uidl.annotations.Experimental("quick filters as chips (since 3.3)")
+        boolean foldsToChip)
     implements Component {
 
   public FormField {
@@ -356,6 +359,104 @@ public record FormField(
         fieldActions,
         false,
         null);
+  }
+
+  /**
+   * The canonical constructor before {@code foldsToChip} was added (kept for binary compatibility).
+   */
+  public FormField(
+      String id,
+      String label,
+      FieldDataType dataType,
+      FieldStereotype stereotype,
+      boolean readOnly,
+      boolean required,
+      boolean autofocus,
+      String placeholder,
+      String description,
+      List<Option> options,
+      RemoteCoordinates remoteCoordinates,
+      RestDataSource optionsSource,
+      Object initialValue,
+      String style,
+      String cssClasses,
+      List<GridContent> columns,
+      boolean inlineEditing,
+      String onItemSelectionActionId,
+      String rowSelectionShortcut,
+      int colspan,
+      FormPosition formPosition,
+      String formStyle,
+      String formTheme,
+      int formColumns,
+      int sliderMin,
+      int sliderMax,
+      boolean stepButtonsVisible,
+      double step,
+      Double min,
+      Double max,
+      String itemIdPath,
+      Map<String, String> attributes,
+      String detailPath,
+      boolean useButtonForDetail,
+      String minHeightWhenDetailVisible,
+      int optionsColumns,
+      boolean mainFilter,
+      boolean treeLeavesOnly,
+      boolean multiline,
+      boolean propertyRow,
+      NavLink link,
+      String autocomplete,
+      List<FormFieldAction> fieldActions,
+      boolean propertyCell,
+      List<UserTrigger> bulkActions) {
+    this(
+        id,
+        label,
+        dataType,
+        stereotype,
+        readOnly,
+        required,
+        autofocus,
+        placeholder,
+        description,
+        options,
+        remoteCoordinates,
+        optionsSource,
+        initialValue,
+        style,
+        cssClasses,
+        columns,
+        inlineEditing,
+        onItemSelectionActionId,
+        rowSelectionShortcut,
+        colspan,
+        formPosition,
+        formStyle,
+        formTheme,
+        formColumns,
+        sliderMin,
+        sliderMax,
+        stepButtonsVisible,
+        step,
+        min,
+        max,
+        itemIdPath,
+        attributes,
+        detailPath,
+        useButtonForDetail,
+        minHeightWhenDetailVisible,
+        optionsColumns,
+        mainFilter,
+        treeLeavesOnly,
+        multiline,
+        propertyRow,
+        link,
+        autocomplete,
+        fieldActions,
+        propertyCell,
+        bulkActions,
+        false);
   }
 
   @Override

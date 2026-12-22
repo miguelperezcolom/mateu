@@ -233,7 +233,8 @@ test.describe('AutoCrud — create on its page, delete from the listing', () => 
         const title = `Task ${Date.now()}-${Math.floor(Math.random() * 1000)}`
         await page.goto('/full-crud/new')
         await page.locator('vaadin-text-field', { hasText: 'Title' }).locator('input').fill(title)
-        await page.getByRole('button', { name: /^(Save|Create)$/ }).first().click()
+        // the save has to reach the server before the page is left
+        await Promise.all([page.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/sync')), page.getByRole('button', { name: /^(Save|Create)$/ }).first().click()])
         await expect(page).toHaveURL(/\/full-crud\/[^/]+$/)
         await page.goto('/full-crud')
         const row = page.locator('vaadin-grid-cell-content', { hasText: title })

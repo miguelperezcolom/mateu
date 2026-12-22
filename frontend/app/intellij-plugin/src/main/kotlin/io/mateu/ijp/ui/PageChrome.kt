@@ -239,8 +239,10 @@ object PageChrome {
                 val cell = verticalPanel(0)
                 // a bare number reads as a figure ("7.900.000"), like the listing's own numbers
                 val text = Expressions.interpolate(k.text("text"), exprCtx)
-                val value = JBLabel(plain(MoneyValues.figureText(text) ?: text))
+                val shown = KeyFigures.text(text, k.text("dataType"), Expressions.interpolate(k.text("locale"), exprCtx))
+                val value = JBLabel(plain(shown ?: MoneyValues.figureText(text) ?: text))
                 value.font = sized(value.font, 18f, Font.BOLD)
+                headerTone(k.text("tone"))?.let { value.foreground = ToneColors.text(it) }
                 cell.addStacked(value, 0)
                 cell.addStacked(JBLabel(plain(Expressions.interpolate(k.text("title"), exprCtx))).apply {
                     foreground = ToneColors.secondaryText()

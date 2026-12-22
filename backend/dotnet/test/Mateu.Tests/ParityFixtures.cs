@@ -47,6 +47,40 @@ public class TabShortcuts
     [Tab("Details", Shortcut = "alt+2")] public string? City { get; set; } = "London";
 }
 
+// ── tones ───────────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>IToneSupplier: a key figure and a tab that need attention, beside others that do not.</summary>
+[UI("conformance/tones"), Title("Order")]
+public class Tones : IToneSupplier
+{
+    [Kpi("Total")] public string? Total { get; set; } = "1,240 €";
+    [Kpi("Pending")] public string? Pending { get; set; } = "992 €";
+    [Tab("Lines", Key = "lines")] public string? Product { get; set; } = "Desk";
+    [Tab("Notes", Key = "remarks")] public string? Note { get; set; } = "None";
+    [Tab("History")] public string? Last { get; set; } = "Created";
+
+    public StatusType? ToneOf(string name) => name switch
+    {
+        "Pending" => StatusType.Danger,
+        "lines" => StatusType.Warning,
+        "Notes" => StatusType.Info,
+        "Total" => StatusType.None,
+        _ => null,
+    };
+}
+
+// ── key-figures ─────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>[Kpi]: a date and an amount of money say what they are; a number does not.</summary>
+[UI("conformance/key-figures"), Title("Stay")]
+public class KeyFiguresPage
+{
+    [Kpi("Arrival")] public DateOnly Arrival { get; set; } = new(2027, 5, 3);
+    [Kpi("Balance"), Money] public decimal Balance { get; set; } = 1552.75m;
+    [Kpi("Nights")] public int Nights { get; set; } = 7;
+    public string? Guest { get; set; } = "Ada";
+}
+
 // ── tabs-in-sections ────────────────────────────────────────────────────────────────────────────
 
 /// <summary>A [Tab] inside a [Section]: the tabs group the fields of THEIR section only.</summary>

@@ -38,6 +38,9 @@ describe('collection memory (navigation in depth §5–§6)', () => {
         expect(hasRestore('k')).toBe(true)
         expect(takeRestore('k')).toEqual({ scrollTop: 420, openedId: '1002' })
         expect(takeRestore('k')).toBeUndefined()
+        // Forward shows the record again: the next Back restores as the first did
+        expect(collectionOfRecord('/c/acme/orders/1002')?.key).toBe('k')
+        expect(takeRestore('k')).toEqual({ scrollTop: 420, openedId: '1002' })
     })
 
     it('a record opened by route is linked to its collection; a cold deep link is not', () => {

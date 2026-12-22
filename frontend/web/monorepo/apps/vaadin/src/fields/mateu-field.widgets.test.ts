@@ -34,6 +34,19 @@ const mount = async (f: Record<string, unknown>, state: Record<string, unknown> 
 }
 
 // the control's own event: it does not bubble out of the field (the field re-announces it)
+/** Types into a money field's input: focus, the text, its input event. */
+const typeAmount = async (money: any, text: string) => {
+    const input = money.shadowRoot.querySelector('vaadin-text-field')
+    const real = document.createElement('input')
+    input.appendChild(real)
+    real.dispatchEvent(new Event('focusin', { bubbles: true }))
+    real.value = text
+    real.dispatchEvent(new Event('input', { bubbles: true }))
+    await money.updateComplete
+    return async () => { real.dispatchEvent(new Event('focusout', { bubbles: true })); await money.updateComplete }
+}
+const shownAmount = (money: any) => money.shadowRoot.querySelector('vaadin-text-field').value
+
 const fire = (target: Element, type: string, detail?: unknown) =>
     target.dispatchEvent(new CustomEvent(type, { detail }))
 
@@ -267,8 +280,8 @@ describe('mateu-field: text-like widgets', () => {
         await money.updateComplete
         expect(money.defaultCurrency).toBe('USD')
         expect((money.shadowRoot.querySelector('vaadin-select') as any).value).toBe('USD')
-        money.valueChanged(new CustomEvent('value-changed', { detail: { value: '12' } }))
-        expect(declared.changes.at(-1)).toEqual({ value: { value: 12, currency: 'USD', locale: 'es-ES' }, fieldId: 'f' })
+        await typeAmount(money, '12')
+        expect(declared.changes.at(-1)).toEqual({ value: { value: 12, currency: 'USD' }, fieldId: 'f' })
         document.body.innerHTML = ''
         const plain = await mount({ dataType: 'money' }, {})
         const euro = plain.root.querySelector('mateu-money-field') as any
@@ -281,15 +294,71 @@ describe('mateu-field: text-like widgets', () => {
         const money = yaml.root.querySelector('mateu-money-field') as any
         await money.updateComplete
         // it used to read value.value off the number: undefined, so the field showed nothing
-        expect((money.shadowRoot.querySelector('vaadin-number-field') as any).value).toBe('250')
-        money.valueChanged(new CustomEvent('value-changed', { detail: { value: '300' } }))
+        expect(shownAmount(money)).toBe('250.00')
+        await typeAmount(money, '300')
         // a number came in, a number goes back (a BigDecimal on the server cannot take an Amount)
         expect(yaml.changes.at(-1)).toEqual({ value: 300, fieldId: 'f' })
         document.body.innerHTML = ''
         const state = await mount({ dataType: 'money' }, { f: '125.50' })
         const fromState = state.root.querySelector('mateu-money-field') as any
         await fromState.updateComplete
-        expect((fromState.shadowRoot.querySelector('vaadin-number-field') as any).value).toBe('125.5')
+        expect(shownAmount(fromState)).toBe('125.50')
+    })
+
+    it('a number declared money (@Stereotype(money)) is an editable, formatted amount', async () => {
+        // it used to be a plain number input: "12450.5", whatever the stereotype said
+        const { root, changes } = await mount({ dataType: 'number', stereotype: 'money', label: 'Subtotal' }, { f: 12450.5 })
+        expect(root.querySelector('vaadin-number-field')).toBeNull()
+        const money = root.querySelector('mateu-money-field') as any
+        await money.updateComplete
+        expect(shownAmount(money)).toBe('12,450.50')
+        // a bare number has no currency to pick
+        expect(money.shadowRoot.querySelector('vaadin-select')).toBeNull()
+        const leave = await typeAmount(money, '98765.4')
+        expect(shownAmount(money)).toBe('98765.4')
+        expect(changes.at(-1)).toEqual({ value: 98765.4, fieldId: 'f' })
+        await leave()
+        expect(shownAmount(money)).toBe('98,765.40')
+    })
+
+    it('tabbing into an amount keeps all of it selected, so typing replaces it', async () => {
+        const { root } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 1250.5 })
+        const money = root.querySelector('mateu-money-field') as any
+        await money.updateComplete
+        const input = document.createElement('input')
+        money.shadowRoot.querySelector('vaadin-text-field').appendChild(input)
+        input.value = '1,250.50'
+        input.dispatchEvent(new Event('focusin', { bubbles: true }))
+        expect([input.value, input.selectionStart, input.selectionEnd]).toEqual(['1250.5', 0, 6])
+        // a click leaves the caret to the browser
+        input.dispatchEvent(new Event('focusout', { bubbles: true }))
+        input.value = '1,250.50'
+        input.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+        input.dispatchEvent(new Event('focusin', { bubbles: true }))
+        expect(input.value).toBe('1250.5')
+        expect(input.selectionStart).toBe(input.selectionEnd)
+    })
+
+    it('emptying a number declared money unsets it, and a mark on the way to a number commits nothing', async () => {
+        const { root, changes } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 12 })
+        const money = root.querySelector('mateu-money-field') as any
+        await money.updateComplete
+        await typeAmount(money, '-')
+        expect(changes).toEqual([])
+        expect(shownAmount(money)).toBe('-')
+        await typeAmount(money, '')
+        expect(changes).toEqual([{ value: null, fieldId: 'f' }])
+        // still a number afterwards: the next amount is not turned into an Amount object
+        await typeAmount(money, '5')
+        expect(changes.at(-1)).toEqual({ value: 5, fieldId: 'f' })
+    })
+
+    it('a money field shows the validation error the server sent for it', async () => {
+        const { root } = await mount({ dataType: 'number', stereotype: 'money' }, { f: 12 }, { errors: { f: ['Too much'] } })
+        const money = root.querySelector('mateu-money-field') as any
+        await money.updateComplete
+        const input = money.shadowRoot.querySelector('vaadin-text-field') as any
+        expect([input.invalid, input.errorMessage]).toEqual([true, 'Too much'])
     })
 
     it('a generic file upload takes its accept from the field attributes', async () => {

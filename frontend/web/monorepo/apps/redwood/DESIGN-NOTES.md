@@ -527,13 +527,16 @@ fórmula (`margin: 0 max(24px, calc((100vw - 1536px)/2 + 64px)) 0 auto`, tope 14
 nace exactamente donde acaba el contenido, como en FA); (2) fuera la clase
 `oj-web-applayout-max-width` del wrapper del starter — capaba el área a 1440 y rompía
 cualquier fórmula viewport-relativa. Verificado a 1440/1920/2400; en edgeToEdge el FAB queda
-en el borde derecho de la página. **Regla drawer ⇒ edge-to-edge (2026-07-25)**: con navigator
-persistente a la izquierda (HAMBURGER_MENU) el formato pasa a edge-to-edge AUTOMÁTICAMENTE
-(ambos chains ignoran el pageWidth del wire y fuerzan edgeToEdge en pageStyle y en el
-page-layout del shell): centrar un fixed en el área restante quedaba raro — el drawer ya
-consume el lateral. Los gutters del contenido los siguen poniendo las ramas (12x/6x). El
-anclaje del borde derecho a la caja del shell (párrafo anterior) queda para las variantes
-SIN drawer (tabs/topbar).
+en el borde derecho de la página. **Regla drawer ⇒ edge-to-edge (2026-07-25)**:
+RETIRADA el 2026-12-21. Con el navegador acoplado (HAMBURGER_MENU, RAIL) todas las páginas perdían
+sus márgenes y el `@PageWidth` declarado se ignoraba; la guía de Redwood solo quita los márgenes a
+los lienzos. Ahora la página conserva su ancho (`pageWidthOf` = `resolvedPageWidthOf`, sin mirar el
+drawer) y `pageStyleOf(ctx, { drawerNav })` la centra en el área restante con 24px a cada lado. El
+`page-layout` que se da al shell sigue siendo edgeToEdge con drawer: es lo que coloca el FAB, cuyo
+cálculo ignora el navigator. Quien quiera el aspecto anterior lo declara: `@App(pageWidth =
+EDGE_TO_EDGE)`. Los márgenes exteriores son tokens de app.css (`--mateu-page-gutter`,
+`--mateu-page-outer`: 24px, 96px desde 1584px, ninguno en móvil) y los 48px interiores de cada
+sección ya no se anulan en full width (contenido a 72px del borde a 1440).
 
 **Densidad de tabla (2026-07-25, regla RECTIFICADA por el usuario)**: `oj-table` trae los
 dos formatos Redwood — `display="list"` (aireado) y `display="grid"` (compacto, con rejilla).
@@ -1974,3 +1977,21 @@ lista del servidor ∪ las entradas de la sesión; el cuerpo del popup de la cam
 (`_notifications-act`), descartar (`_notifications-dismiss`), detalle (`_notifications-open`, lo pinta la
 página de contenido por `application:mateuChatPreview`) o ruta; `NotificationsChanged` del stream
 `_live-updates` inserta / quita / vuelve a pedir la lista. Tests: `test-progress.mjs` (27).
+
+**Densidad y jerarquía (2026-12-21)**: (1) acciones de fila: dos o más = UN menú ⋮ (`rowActionsCellOf`);
+una sola = botón sin borde; la que deba verse siempre va en su propia columna. (2) En móvil una tabla
+se pinta como items de lista (`listItemsOnPhone`, `.mateu-list-items`): son las tarjetas de siempre sin
+tarjeta; la plantilla elige por `mateuNarrow`, así que cruzar el breakpoint no reproyecta nada. (3) El
+contexto (`@AppContext`) se lee en la cabecera (`contextSummaryOf`). (4) Títulos de página: la guía
+pública enseña Georgia en sus propias páginas de contenido, pero las cabeceras de plantilla de Spectra
+son sans; en pantallas de trabajo seguimos la sans, en peso regular, y el serif queda donde la
+plantilla ya lo trae (welcome, proceso guiado). (5) Títulos de sección: se quedan en 20px — subirlos a
+los 24px de la guía aleja aún más los campos en pantallas densas; se recorta el hueco entre secciones.
+(6) La densidad compacta (`@App(density)`) no baja la altura de los campos: con la etiqueta dentro no
+caben en menos; un modo más denso pediría etiqueta encima y no se ha hecho.
+(7) Anchos de columna (`core/columnFit.mjs`): `oj-table` fijo reparte lo que sobra y corta lo que falta,
+y una fecha cortada bajo el ⋮ («12/13/2(») se lee como otra fecha. Cifras, fechas y badges van enteros;
+la columna que identifica la fila recibe su contenido primero; los demás textos ceden con elipsis
+(`hover.mjs` enseña el valor entero). Si aun así no caben, cada vista lateral se llena con columnas
+enteras y el scroll sólo para donde empieza una (`mateu-col-snap`). Hace falta el ancho REAL de la tabla
+(márgenes, menú acoplado): lo mide `tableWidth.mjs` → `mateuTableWidth`. Los textos se miden con la fuente ya cargada (`textWidth.mjs`).

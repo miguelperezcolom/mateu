@@ -38,4 +38,4 @@ content:
         content: {type: Stat, label: Average, value: "4.6", unit: "/ 5", delta: "+0.1", trend: up}
       - type: DashboardPanel
         title: Complaints
-        content: {type: Stat, label: Open, value: "2", delta: "-3", trend: down}
+        content: {type: Stat, label: Open, value: "2", delta: "-3", trend: down, lowerIsBetter: true}
