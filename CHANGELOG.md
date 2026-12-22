@@ -8,6 +8,22 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Field rules by scope** (experimental): make a field required or optional, hidden or shown,
+  read-only or editable per scope — the whole company, a region, a store, a user — as data, the most
+  specific scope winning per attribute. A `FieldOverrideStore` bean answers the overrides
+  (`FieldOverride(scope, fieldId, required, visible, readOnly)`) of a view for the request's scope
+  chain, which the app supplies with a `FieldRuleScopes` bean (`FieldRuleScopes.fromAppContext(rq,
+  "site")` builds `global → site:<picked> → user:<name>` from the `@AppContext` values);
+  `InMemoryFieldOverrideStore` for tests and samples. An override wins over the annotations and the
+  per-view suppliers (never over access rules or technical locks) and is applied on render, in the
+  client validations and rules, in the server's own check before a validating action or save, and to
+  what the client may write. Nothing new on the wire. .NET (`IFieldOverrideStore`,
+  `IFieldRuleScopes`), Python and TypeScript (`FieldOverrideStore`, `FieldRuleScopes`); conformance
+  case `field-rules-by-scope`; docs [Field rules by scope](https://mateu.io/ux-patterns/field-rules-by-scope/);
+  design note `design/field-rules-by-scope.md`.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

@@ -286,6 +286,7 @@ export default defineConfig({
 										{ slug: 'ux-patterns/multilingual-fields', label: 'Multilingual Fields' },
 										{ slug: 'ux-patterns/audit-diff', label: 'Audit Version Diff' },
 										{ slug: 'ux-patterns/audience-projection', label: 'Audience Projection' },
+										{ slug: 'ux-patterns/field-rules-by-scope', label: 'Field Rules by Scope' },
 										{ slug: 'ux-patterns/addon-picker', label: 'Add-On Picker' },
 										{ slug: 'ux-patterns/payment-picker' },
 										{ slug: 'ux-patterns/documents-and-printing', label: 'Documents and Printing' },

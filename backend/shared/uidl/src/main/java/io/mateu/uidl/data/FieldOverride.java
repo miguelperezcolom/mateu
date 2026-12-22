@@ -1,6 +1,7 @@
 package io.mateu.uidl.data;
 
 import io.mateu.uidl.annotations.Experimental;
+import lombok.Builder;
 
 /**
  * What ONE scope says about one field of a view: make it required (or optional), shown (or hidden),
@@ -16,5 +17,6 @@ import io.mateu.uidl.annotations.Experimental;
  * @param readOnly {@code true} read-only, {@code false} editable, {@code null} as declared
  */
 @Experimental("field rules by scope (since 3.4)")
+@Builder
 public record FieldOverride(
     String scope, String fieldId, Boolean required, Boolean visible, Boolean readOnly) {}
