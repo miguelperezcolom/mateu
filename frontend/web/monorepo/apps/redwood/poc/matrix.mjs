@@ -15,10 +15,14 @@
 //     `<id>_edits` (batch: dirty when the owner tracks it, the cell shown changed); Ctrl/⌘+V pastes
 //     TSV in batch mode; tone rules follow the value while it is typed;
 //   - the row filter re-feeds the grid with the rows it keeps; add column, selection actions and a
-//     linking cell run their action. All actions with the owning surface (surfaces.mjs).
+//     linking cell run their action. All actions with the owning surface (surfaces.mjs);
+//   - LAYERS (3.4): a toggle per layer re-feeds the grid drawn for the layers shown (remembered per
+//     grid in localStorage, no round trip); a layer's batch edits go to `<id>_edits_<layerId>`, an
+//     immediate edit / cell action carries `_layer`, a selection travels with the real row ids; « / »
+//     run windowActionId with `_direction` / `_windowStart` (matrixLayers.mjs).
 import {
   HOST_ID, setPanelExpanded, matrixSectionKey, matrixDisplayRows, matrixShapeOf, matrixRangesOf, matrixFilteredData,
-  matrixCellLookOf, matrixProviderFactory, withContextState,
+  matrixCellLookOf, matrixProviderFactory, withContextState, matrixSpecOf,
 } from './reduceContexts.mjs'
 import { withOverlayDirty, fieldEditLeavesUnsavedChanges } from './shellFlows.mjs'
 import { surfaceAtomOf, surfaceOfNode } from './surfaces.mjs'
@@ -27,6 +31,10 @@ import {
   matrixCellKey, matrixRefOf, matrixEmptySelection, matrixCellsBetween, matrixSelectionEntries, matrixSelectedCount,
   matrixAcceptValue, matrixEditorOf, matrixWithEdit, matrixPasteEdits,
 } from './matrixModel.mjs'
+import {
+  matrixToggleLayer, matrixEditsByLayer, matrixCellActionParameters, matrixSelectionOfRows, matrixWindowParameters,
+  matrixWriteLayerChoice, matrixBrowserStorage, matrixLayerEditsKey,
+} from './matrixLayers.mjs'
 
 let matrixSink = null
 /** Who runs the action (the shell reuses the Elements' sink). */
@@ -137,7 +145,8 @@ function matrixRuntimeOf(grid) {
     const walk = (list) => (list || []).forEach((n) => { nodes.set(n.id, n); walk(n.children) })
     walk(spec.data)
     st.rt = { spec, nodes, expanded: new Set(spec.expanded), data: spec.data, edits: spec.edits || {},
-      selection: spec.initialSelection || matrixEmptySelection(), drawn: null }
+      selection: spec.initialSelection || matrixEmptySelection(), drawn: null,
+      layerState: { ...(spec.layerState || {}) } }
   }
   return st.rt
 }
@@ -158,8 +167,15 @@ const matrixSurfaceOfGrid = (grid) => surfaceOfNode(grid)
 const sameMatrixRanges = (a, b) => JSON.stringify((a || []).map((r) => [r.startKey, r.endKey]))
   === JSON.stringify((b || []).map((r) => [r.startKey, r.endKey]))
 
-function matrixEntriesOf(rt) {
+/** The selection over the rows drawn (a layered grid's sub-rows have ids of their own). */
+function matrixDrawnEntriesOf(rt) {
   return matrixSelectionEntries(matrixShapeOf(rt.spec, matrixDisplayRowsOf(rt)), rt.selection)
+}
+
+/** The selection as it travels: the real row ids (sub-rows of a layered grid merge into their row). */
+function matrixEntriesOf(rt) {
+  const drawn = matrixDrawnEntriesOf(rt)
+  return rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawn) : drawn
 }
 
 /** The "Selection" bar follows the selection: shown while something is selected, with its count. */
@@ -180,7 +196,8 @@ function paintMatrixSelection(grid, rt, { announce = true } = {}) {
     rt.drawn = desired
     grid.selection = desired
   }
-  const entries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+  const drawnEntries = matrixSelectionEntries(matrixShapeOf(rt.spec, displayRows), rt.selection)
+  const entries = rt.spec.layered ? matrixSelectionOfRows(rt.spec.refs, drawnEntries) : drawnEntries
   paintMatrixSelectionBar(grid, matrixSelectedCount(entries))
   if (!announce) return
   if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.selectionKey, entries, false)
@@ -250,7 +267,55 @@ function matrixEditsChanged(grid, rt, next) {
     refreshMatrixCell(rt, cell)
     if (was !== cell.v || cell.changed !== !!(before[ref.rowId] && ref.columnId in before[ref.rowId])) repaintMatrixCell(grid, cell)
   }
-  if (matrixStateSink) matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true)
+  if (!matrixStateSink) return
+  if (!rt.spec.layered) { matrixStateSink(matrixSurfaceOfGrid(grid), rt.spec.editsKey, next, true); return }
+  for (const [key, value] of matrixLayerEditWrites(rt.spec.stateId, rt.spec.refs, before, next, rt.layerState)) {
+    rt.layerState[key] = value
+    matrixStateSink(matrixSurfaceOfGrid(grid), key, value, true)
+  }
+}
+
+/**
+ * The state writes of a layered grid's edit (pure): drawn edits back by layer, each layer that
+ * changed merged into what its `<id>_edits_<layerId>` held (rows not drawn now keep their edits).
+ * → [[key, value]]
+ */
+export function matrixLayerEditWrites(stateId, refs, before, next, stored = {}) {
+  const was = matrixEditsByLayer(refs, before)
+  const out = []
+  for (const [layerId, edits] of Object.entries(matrixEditsByLayer(refs, next))) {
+    if (JSON.stringify(edits) === JSON.stringify(was[layerId])) continue
+    const key = matrixLayerEditsKey(stateId, layerId)
+    const merged = { ...(stored[key] && typeof stored[key] === 'object' ? stored[key] : {}) }
+    for (const rowId of Object.keys(was[layerId] || {})) delete merged[rowId]
+    Object.assign(merged, edits)
+    out.push([key, merged])
+  }
+  return out
+}
+
+/**
+ * Draws the grid again for other layers: the spec is rebuilt from the wire with the edits and the
+ * selection the grid holds now, and fed to the grid (like the row filter). → the new spec
+ */
+function matrixShowLayers(grid, rt, visible) {
+  const state = { ...rt.spec.state, ...rt.layerState }
+  if (rt.spec.batch && !rt.spec.layered) state[rt.spec.editsKey] = rt.edits
+  state[rt.spec.selectionKey] = matrixEntriesOf(rt)
+  const spec = matrixSpecOf(rt.spec.wire, rt.spec.stateId, state, { visible })
+  if (!matrixProviderFactory) return spec
+  const provider = matrixProviderFactory(spec)
+  grid.data = provider
+  const box = matrixBoxOf(grid)
+  for (const btn of box ? box.querySelectorAll('[data-mx-layer]') : []) {
+    const on = visible.includes(btn.getAttribute('data-mx-layer'))
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+    if (on && visible.length === 1) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled')
+    btn.classList.toggle('mateu-matrix-layer-on', on)
+  }
+  const fresh = matrixRuntimeOf(grid)
+  if (fresh) paintMatrixSelection(grid, fresh, { announce: false })
+  return spec
 }
 
 /** What the editor holds, as text: a numeric editor JET already refused → null (refused). */
@@ -271,7 +336,7 @@ function matrixEditableRowsOf(rt) {
 
 /** The paste's top-left: the selection's first cell, else the focused one. */
 function matrixPasteAnchorOf(grid, rt) {
-  const entries = matrixEntriesOf(rt)
+  const entries = matrixDrawnEntriesOf(rt)
   if (entries.length) return { rowId: entries[0].rowId, columnId: entries[0].columnIds[0] }
   const current = grid.currentCell
   const keys = current && current.keys
@@ -346,7 +411,7 @@ export function installMatrixGrids(doc = typeof document !== 'undefined' ? docum
       return
     }
     if (!matrixSink || !grid.dataset.editAction) return
-    matrixSink(grid.dataset.editAction, matrixCellParams(rowId, columnId, accepted.value), surfaceAtomOf(grid))
+    matrixSink(grid.dataset.editAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, rowId, columnId, accepted.value), surfaceAtomOf(grid))
   }, true)
 
   // the tone rules follow the value while it is typed; the row filter follows its box
@@ -426,8 +491,27 @@ export function installMatrixGrids(doc = typeof document !== 'undefined' ? docum
     if (!link || !grid || !matrixSink || !grid.dataset.cellAction) return
     const rt = matrixRuntimeOf(grid)
     const cell = rt && matrixLiveCellOf(rt, link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'))
-    matrixSink(grid.dataset.cellAction, matrixCellParams(link.getAttribute('data-mx-row'), link.getAttribute('data-mx-col'),
-      cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+    matrixSink(grid.dataset.cellAction, matrixCellActionParameters(rt ? rt.spec.refs : {}, link.getAttribute('data-mx-row'),
+      link.getAttribute('data-mx-col'), cell ? cell.v : link.textContent), surfaceAtomOf(grid))
+  }, true)
+
+  // the layer toggles (the last one shown stays) and the « / » of the date window
+  doc.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-mx-layer], [data-mx-window]') : null
+    if (!btn) return
+    const grid = matrixGridInBox(btn)
+    if (btn.hasAttribute('data-mx-window')) {
+      const bar = btn.closest('[data-mx-window-start]')
+      const windowStart = bar ? bar.getAttribute('data-mx-window-start') : ''
+      if (matrixSink) matrixSink(btn.getAttribute('data-mx-window-action'), matrixWindowParameters({ windowStart }, btn.getAttribute('data-mx-window')), surfaceAtomOf(grid || btn))
+      return
+    }
+    const rt = matrixRuntimeOf(grid)
+    if (!rt) return
+    const next = matrixToggleLayer(rt.spec.layers, rt.spec.visibleLayers, btn.getAttribute('data-mx-layer'))
+    if (next === rt.spec.visibleLayers) return
+    matrixWriteLayerChoice(matrixBrowserStorage(), rt.spec.stateId, next)
+    matrixShowLayers(grid, rt, next)
   }, true)
 
   // what JET renders by itself (the row headers' disclosure icons) is named after each render of a
