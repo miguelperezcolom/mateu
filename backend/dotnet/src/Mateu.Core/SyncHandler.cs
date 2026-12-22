@@ -210,6 +210,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // the lazy levels a host's Save posted join its state (HostSaveIslands)
         rq = MergeLevels(rq);
         rq = GuardYamlAccess(rq);
+        using var bound = PageScope.Begin(_routes, rq, RequestQuery?.Invoke());
         // step-up authentication's confirmation: answers for the action that asked for it, no view
         if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
@@ -659,6 +660,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // 2b. A declarative Listing — a read-only searchable listing with typed filters.
         if (ReflectionMapper.ListingTypes(type) is { } listing)
         {
+            if (OfNoRecordYet(type, "/" + MateuRegistry.Normalize(rq.Route), rq) is { } nothing) return nothing;
             var view = Activator.CreateInstance(type)!;
             ApplyScope(view, rq, IslandFlags(rq).Embedded);
             if (ExportKind(view, rq.ActionId) is { } listingExport)
@@ -689,11 +691,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
         // 4. A plain view.
         var instance = Activator.CreateInstance(type)!;
-        // what the page says a list it embeds is about: its address and the server, not the request
-        var page = new PageScope(type, rq.ComponentState, PageScope.Address(_routes, rq), rq.Route, RequestQuery?.Invoke());
-        rq = rq with { ComponentState = page.State };
-        BindState(instance, page.State);
-        page.Check(instance);
+        BindState(instance, rq.ComponentState);
         // a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
         // renderers mark the open row from); "selectedId", bound above, is still read
         if (instance is ICollectionDetail selecting
@@ -745,7 +743,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             var switched = switcher.SwitchTo(
                 StateString(GetState(rq.Parameters, IRecordSwitcherSupplier.ValueParameter)));
             return switched is null ? Render(type, instance, rq, layoutOverride)
-                : IsRoutedViewResult(switched) ? Render(switched.GetType(), switched, rq)
+                : IsRoutedViewResult(switched) ? Render(switched.GetType(), PageScope.Built(switched), rq)
                 : MapResult(switched, rq);
         }
         // 4a''. A CollectionDetail's built-in actions (Java's @Action methods on the archetype):
@@ -1294,13 +1292,13 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         result = Awaited(result);
         // An action returning a routed view (itself, or the model of the view's next state)
         // re-renders it in place — how a multi-state island switches between its states.
-        if (IsRoutedViewResult(result)) return Render(result!.GetType(), result, rq);
+        if (IsRoutedViewResult(result)) return Render(result!.GetType(), PageScope.Built(result), rq);
         // The new state AND something else in one answer — `[this, PageBanners.Append(...)]`,
         // `[this, Message]` (Java's FragmentListMapper over a returned Collection): the view
         // re-renders and the rest maps as usual, merged in order.
         if (result is IEnumerable<object> many && many.FirstOrDefault(IsRoutedViewResult) is { } view)
             return Merge([
-                Render(view.GetType(), view, rq),
+                Render(view.GetType(), PageScope.Built(view), rq),
                 MapResult(many.Where(r => !ReferenceEquals(r, view)).ToList(), rq),
             ]);
         return MapResult(result, rq);
@@ -1340,7 +1338,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             if (clickedRow is { } row && p.ParameterType is { IsClass: true } t && t != typeof(string))
             {
                 var entity = Activator.CreateInstance(t)!;
-                BindState(entity, row.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value));
+                BindState(entity, row.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
                 return (object?)entity;
             }
             if (clickedRow is null && !rq.Parameters.ContainsKey("_clickedRow")
@@ -1348,7 +1346,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 && LooseRow(rq.Parameters, looseType) is { Count: > 0 } loose)
             {
                 var entity = Activator.CreateInstance(looseType)!;
-                BindState(entity, loose);
+                BindState(entity, loose, record: true);
                 return (object?)entity;
             }
             return null;
@@ -1402,7 +1400,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         return answer is null || answer.PropertyType.Name == "VoidTaskResult" ? null : answer.GetValue(task);
     }
 
-    private static UIIncrementDto MapResult(object? result, RunActionRqDto? rq = null) => result switch
+    private static UIIncrementDto MapResult(object? result, RunActionRqDto? rq = null) => PageScope.Built(result) switch
     {
         null => UIIncrementDto.Of(),
         Task or ValueTask => MapResult(Awaited(result), rq),
@@ -1426,7 +1424,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // the page instead of replacing it (mirrors Java's FragmentDataSerializer.isOverlay).
         Drawer or Dialog => UIIncrementDto.Of(fragments:
             [new UIFragmentDto(rq?.InitiatorComponentId ?? "",
-                ComponentMapper.Map((IComponent)result), null, null, "Add", null)]),
+                ComponentMapper.Map((IComponent)result!), null, null, "Add", null)]),
         // A route string → navigate; a UICommand → pass through (dispatchEvent / closeModal),
         // retargeting the "ux_main" placeholder at the initiator (the frontend drops commands
         // whose target matches no component id).

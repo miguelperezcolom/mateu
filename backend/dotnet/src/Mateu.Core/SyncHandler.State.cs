@@ -60,9 +60,24 @@ internal sealed partial class SyncHandler
         _ => value,
     };
 
-    private static void BindState(object instance, IDictionary<string, object?> state)
+    /// <summary>Binds the request's state to <paramref name="instance"/>: through <see cref="PageScope.Bind"/>,
+    /// where what a page says its lists are about is decided. <paramref name="record"/>,
+    /// <paramref name="fixedScope"/>: see there.</summary>
+    private static void BindState(object instance, IDictionary<string, object?> state, bool record = false,
+        IReadOnlyDictionary<string, object?>? fixedScope = null) =>
+        PageScope.Bind(StateWriter, instance, state, record, fixedScope);
+
+    private static readonly PageScope.Writer StateWriter = new(BindStateValues, Hydrated);
+
+    /// <summary>The values and the hooks of an object NESTED in the one <see cref="BindState"/> binds.</summary>
+    private static void BindInner(object instance, IDictionary<string, object?> state)
     {
         BindStateValues(instance, state);
+        Hydrated(instance);
+    }
+
+    private static void Hydrated(object instance)
+    {
         // the view's own hooks, once its state is bound: Hydrate() first (derive/load more data),
         // then OnHydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
         if (instance is IHydratable hydratable) hydratable.Hydrate();
@@ -174,7 +189,7 @@ internal sealed partial class SyncHandler
             else if (position < current.Count) held = current[position];
             var row = held is not null && rowType.IsInstanceOfType(held) ? Copy(held) : Activator.CreateInstance(rowType);
             if (row is null) continue;
-            BindState(row, map);
+            BindInner(row, map);
             bound.Add(row);
         }
         var target = p.PropertyType;
@@ -208,8 +223,8 @@ internal sealed partial class SyncHandler
         // default, the stored row a grid row was laid over) — binding into it wrote one caller's
         // values for every other (GA review 2, D8 / Python Y6). Each level copies its own.
         var target = p.GetValue(instance) is { } held ? Copy(held) : Activator.CreateInstance(p.PropertyType)!;
-        if (nested is not null) BindState(target, nested);
-        if (flattened.Count > 0) BindState(target, flattened);
+        if (nested is not null) BindInner(target, nested);
+        if (flattened.Count > 0) BindInner(target, flattened);
         p.SetValue(instance, target);
     }
 
@@ -261,6 +276,8 @@ internal sealed partial class SyncHandler
     internal static object? ConvertValue(object raw, Type target)
     {
         target = Nullable.GetUnderlyingType(target) ?? target;
+        // a path parameter is text, whatever the property it fills
+        if (raw is string text && target != typeof(string)) raw = JsonSerializer.SerializeToElement(text);
         if (raw is not JsonElement el) return raw;
         // A cleared non-text field (null / "") is not a conversion failure: nothing to bind.
         if (target != typeof(string)

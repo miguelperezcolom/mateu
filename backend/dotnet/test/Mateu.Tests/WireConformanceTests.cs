@@ -48,6 +48,8 @@ public class WireConformanceTests
                 foreach (var name in obj.Select(p => p.Key).OrderBy(n => n, StringComparer.Ordinal))
                 {
                     if (Volatile_.Contains(name) && !(name == "id" && inActions)) continue;
+                    // a token of this server's own: its tests say when a page carries one
+                    if (name == "_pageSeal") continue;
                     // a page's seal (ScopeSeals): a per-run secret and an expiry, so its value is masked
                     if (name == "_seal" && obj[name] is JsonValue { } sealValue && sealValue.GetValueKind() == JsonValueKind.String)
                     {
@@ -106,7 +108,7 @@ public class WireConformanceTests
         var query = route.Split('?', 2)[1].Split('&').Select(p => p.Split('=', 2)).ToDictionary(p => p[0], p => p.Length > 1 ? p[1] : "");
         var scope = (query.GetValueOrDefault("_scope") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)
             .ToDictionary(n => n, n => state.GetValueOrDefault(n));
-        return route.Replace(SealPlaceholder, Uri.EscapeDataString(ScopeSeals.Issue(view, path[1] + "." + path[2], scope)));
+        return route.Replace(SealPlaceholder, Uri.EscapeDataString(ScopeSeals.Issue(view, path[1] + "." + path[2], scope, true, new object())!));
     }
 
     private static bool IsZero(JsonNode? value) =>

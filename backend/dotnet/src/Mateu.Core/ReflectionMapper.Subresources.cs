@@ -116,6 +116,8 @@ internal sealed partial class ReflectionMapper
     {
         try
         {
+            // its parent is not stored yet: there is nothing to count
+            if (host is not null && PageScope.Unborn(host, SubresourceContext(p, host).Values)) return null;
             var listing = Activator.CreateInstance(p.PropertyType)!;
             var props = WireProperties(p.PropertyType);
             foreach (var (wire, value) in SubresourceContext(p, host))
@@ -206,9 +208,12 @@ internal sealed partial class ReflectionMapper
         // what the page fixes (its context and the values it seeded), sealed: the island's requests
         // are checked against it
         var seal = ScopeSeals.Issue(type, ScopeSeals.OriginOf(instance.GetType(), p.Name), ScopeSeals.ScopeOfInitial(initialData),
-            subresource: marker is not null);
-        marked += "&" + ScopeSeals.SealMarker + "=" + seal;
-        initialData[ScopeSeals.SealMarker] = seal;
+            subresource: marker is not null, host: instance);
+        if (seal is not null)
+        {
+            marked += "&" + ScopeSeals.SealMarker + "=" + seal;
+            initialData[ScopeSeals.SealMarker] = seal;
+        }
         var id = "_" + Naming.CamelCase(p.Name);
         var app = Client(new AppMetadataDto("", "MEDIATOR", [])
         {

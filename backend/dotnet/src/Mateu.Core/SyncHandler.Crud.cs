@@ -100,7 +100,7 @@ internal sealed partial class SyncHandler
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
         {
             var entity = id is null ? New(element) : CopyOf(GetOrNew(crud, crudType, element, id), element);
-            BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null));
+            BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
             return RunNestedFormAction(element, entity, rq, null);
         }
 
@@ -161,7 +161,7 @@ internal sealed partial class SyncHandler
             // open the crud form in a Drawer over the listing instead of navigating; cancels just
             // close it. Route-based /new — /{id}/edit deep links keep working unchanged.
             "new" when EditInDrawer(crud) =>
-                CrudDrawer(crudType, element, New(element), "new", $"{baseRoute}/new", rq, crud),
+                CrudDrawer(crudType, element, PageScope.Blank(New(element)), "new", $"{baseRoute}/new", rq, crud),
             "view" or "edit" when EditInDrawer(crud) && RowId(rq, element) is { } rowId =>
                 CrudDrawer(crudType, element, GetOrNew(crud, crudType, element, rowId), "edit",
                     $"{baseRoute}/{rowId}/edit", rq, crud),
@@ -183,7 +183,7 @@ internal sealed partial class SyncHandler
             "cancel-edit" => Navigate(id is null ? baseRoute : $"{baseRoute.TrimEnd('/')}/{id}", null, rq),
             null or "" => mode switch
             {
-                "new" => RenderEntity(crudType, element, New(element), "new", $"{baseRoute}/new", rq),
+                "new" => RenderEntity(crudType, element, PageScope.Blank(New(element)), "new", $"{baseRoute}/new", rq),
                 // edit in place (Crud.EditInPlace, design A1): the record's page IS its edit form —
                 // Save / Reload, the unsaved-changes guard on, no /edit hop
                 "view" when RecordPageEdits(crud, crudType) =>
@@ -331,7 +331,7 @@ internal sealed partial class SyncHandler
         {
             if (rowEl.ValueKind != JsonValueKind.Object) continue;
             var row = Activator.CreateInstance(rowType)!;
-            BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value));
+            BindState(row, rowEl.EnumerateObject().ToDictionary(x => x.Name, x => (object?)x.Value), record: true);
             rows.Add(row);
         }
         return rows;
@@ -512,7 +512,7 @@ internal sealed partial class SyncHandler
         // persist NOTHING.
         var entity = stored is null ? New(element) : CopyOf(stored, element);
         // a field the form did not render ([HiddenInEditor] / [HiddenInCreate]) keeps its value
-        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null));
+        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
         if (id is not null) EntityIds.SetId(entity, id);
         // the id is the user's to choose on a creation form: one that names a STORED record would
         // overwrite it, which is an edit — gated as one (Java's FilteredAutoCrud.create →
@@ -679,7 +679,7 @@ internal sealed partial class SyncHandler
             .Where(ReflectionMapper.HiddenInList).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         BindState(entity, ReflectionMapper.WritableOnSave(element, row, creating: false)
             .Where(e => !hiddenInGrid.Contains(e.Key.Split('-', 2)[0]))
-            .ToDictionary(e => e.Key, e => e.Value));
+            .ToDictionary(e => e.Key, e => e.Value), record: true);
         EntityIds.SetId(entity, id!);
         // the row is the EDIT form's record: a [HiddenInEditor] field is not the user's to fill, and
         // the constraints the editor checks are checked here too (Java's FilteredAutoCrud.updateRow
@@ -860,11 +860,11 @@ internal sealed partial class SyncHandler
         }
     }
 
-    private static object GetOrNew(object crud, Type crudType, Type element, string? id) =>
+    private static object GetOrNew(object crud, Type crudType, Type element, string? id) => PageScope.FromServer(
         // an offline pack's template sub-request asks for the template record: an empty one under
         // the template id, never a stored record (no value of a real record reaches a template)
         OfflineTemplateOf(element, id)
-        ?? (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element);
+        ?? (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element));
 
     private static string? Delete(object crud, string id)
     {

@@ -49,9 +49,15 @@ internal sealed partial class SyncHandler
         var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
         if (fixedScope is not null) SetScope(orchestrator, fixedScope, clear: false);
         if (!hydrate) return;
+        // the properties that are no page's context: the address names them, else the request state
+        var address = PageScope.Current?.Address;
         foreach (var p in OwnProperties(type))
-            if (fixedScope?.ContainsKey(Naming.CamelCase(p.Name)) != true && p.CanRead && p.GetValue(orchestrator) is null && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw)
+        {
+            var name = Naming.CamelCase(p.Name);
+            if (fixedScope?.ContainsKey(name) == true || !p.CanRead || p.GetValue(orchestrator) is not null) continue;
+            if ((address?.TryGetValue(name, out var named) == true ? named : GetState(rq.ComponentState, name)) is { } raw)
                 SetSimple(p, orchestrator, raw);
+        }
     }
 
     /// <summary>The context properties set to what the seal fixed; an unsealed one is cleared when
@@ -98,6 +104,7 @@ internal sealed partial class SyncHandler
     private UIIncrementDto InsideIsland(Type type, string baseRoute, RunActionRqDto rq,
         Func<RunActionRqDto, UIIncrementDto> inner, params Type?[] recordTypes)
     {
+        if (OfNoRecordYet(type, baseRoute, rq) is { } nothing) return nothing;
         if (!IslandFlags(rq).Embedded) return inner(rq);
         var root = baseRoute.TrimEnd('/');
         var scope = ScopeOf(type, rq);
@@ -159,6 +166,25 @@ internal sealed partial class SyncHandler
         }
         carried[InnerRouteKey] = where;
         return KeptInside(type, answer, carried, scope);
+    }
+
+    /// <summary>The answer of a list whose parent is a record still being created (its seal says so, whatever
+    /// else the request carries): no rows, and nothing to do in it until there is a record. Its store is not
+    /// asked. Null for any other list, and for the list's own drawing.</summary>
+    private UIIncrementDto? OfNoRecordYet(Type type, string baseRoute, RunActionRqDto rq)
+    {
+        var route = "/" + MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
+        var inside = route.StartsWith(baseRoute.TrimEnd('/') + "/", StringComparison.Ordinal)
+                     && !(route + "/").Contains("/_subresource/", StringComparison.Ordinal);
+        if ((string.IsNullOrEmpty(rq.ActionId) && !inside) || !ScopeSeals.IsUnborn(type, rq)) return null;
+        if (rq.ActionId != "search")
+            return MapResult(new Message(_mapper.Translate("Save the record first"), MessageVariant.Info), rq);
+        var page = new Dictionary<string, object?>
+        {
+            ["content"] = Array.Empty<object>(), ["pageSize"] = PageableOf(rq).Size, ["pageNumber"] = 0, ["totalElements"] = 0,
+        };
+        return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, null,
+            new Dictionary<string, object?> { ["crud"] = new Dictionary<string, object?> { ["page"] = page } }, "Replace", null)]);
     }
 
     /// <summary>The crud's own page with what the next request needs, and without the commands that

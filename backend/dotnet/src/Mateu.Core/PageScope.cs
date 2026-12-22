@@ -24,9 +24,336 @@ namespace Mateu.Core;
 /// <item>a property the user cannot edit ([ReadOnly], [Hidden]): what the page itself says. When it says
 /// nothing and the request claims a value, the request is refused: a list with no parent may list
 /// all.</item>
+/// </list>
+/// No kind of page can forget it, for it is not theirs to remember:
+/// <list type="bullet">
+/// <item>the rule is applied by the binder itself (<see cref="Bind"/>, behind
+/// <c>SyncHandler.BindState</c>), whoever calls it: a plain view, a wizard, a master-detail, an editable
+/// view, a crud's record;</item>
+/// <item>a list is sealed only for a page object that came through here (<see cref="Vouched"/>): bound by
+/// <see cref="Bind"/>, loaded by the application's store (<see cref="FromServer{T}"/>), or built by the
+/// page (<see cref="Built{T}"/>). A page made any other way draws its lists without a seal, and they answer
+/// 403;</item>
+/// <item>and only while the page AGREES (<see cref="Bound"/>): the page's own code may make a list about any
+/// of its properties, whatever its name, so nothing the user cannot edit and nothing the address names may
+/// hold a value of the request that neither the address, nor the page's seal, nor the page itself says.
+/// </item>
 /// </list></summary>
 internal sealed class PageScope
 {
+    // ── The request in flight, and the page objects it vouches for ───────────────
+
+    internal sealed class Request
+    {
+        public required string? Route { get; init; }
+        public required bool Loading { get; init; }
+        public required IReadOnlyDictionary<string, object?> Address { get; init; }
+        public required IReadOnlyDictionary<string, string>? Query { get; init; }
+        /// <summary>Page objects bound here, loaded by the store, or built by a page.</summary>
+        public List<object> Known { get; } = [];
+        /// <summary>The records creation forms start from: not stored yet.</summary>
+        public List<object> Blank { get; } = [];
+        /// <summary>The pages bound from this request's state (not records).</summary>
+        public List<Bound> Pages { get; } = [];
+    }
+
+    private static readonly AsyncLocal<Request?> InFlight = new();
+
+    private sealed class Scope(Request? before) : IDisposable
+    {
+        public void Dispose() => InFlight.Value = before;
+    }
+
+    /// <summary>The request whose state is bound from here on, until disposed.</summary>
+    public static IDisposable Begin(RouteRegistry? routes, RunActionRqDto rq, IReadOnlyDictionary<string, string>? query) =>
+        Resume(new Request
+        {
+            Route = rq.Route, Loading = string.IsNullOrEmpty(rq.ActionId), Address = Address(routes, rq), Query = query,
+        });
+
+    /// <summary>The request in flight, for what is drawn of it later (<see cref="Resume"/>).</summary>
+    public static Request? Current => InFlight.Value;
+
+    /// <summary>What is drawn from here on is still of <paramref name="request"/>: an item its task streams.</summary>
+    public static IDisposable Resume(Request? request)
+    {
+        var scope = new Scope(InFlight.Value);
+        InFlight.Value = request;
+        return scope;
+    }
+
+    /// <summary>What <paramref name="draw"/> answers, drawn as part of <paramref name="request"/>.</summary>
+    public static T During<T>(Request? request, Func<T> draw)
+    {
+        using var resumed = Resume(request);
+        return draw();
+    }
+
+    /// <summary><paramref name="made"/>, which the application's store loaded: the lists it embeds may be
+    /// sealed for what it says. Never for an object filled from the request.</summary>
+    public static T FromServer<T>(T made)
+    {
+        if (made is not null) InFlight.Value?.Known.Add(made);
+        return made;
+    }
+
+    /// <summary><paramref name="made"/>, the record a creation form starts from: the server's own, and not
+    /// stored yet — a list it embeds has no parent, so it is empty and its store is never asked
+    /// (<see cref="Unborn"/>).</summary>
+    public static object Blank(object made)
+    {
+        InFlight.Value?.Blank.Add(made);
+        return FromServer(made);
+    }
+
+    /// <summary>Whether the list <paramref name="host"/> embeds is about a record that is not stored yet: a
+    /// creation form's, when nothing says whose list it is, or only the id the form was just given
+    /// does.</summary>
+    public static bool Unborn(object host, IEnumerable<object?> scope)
+    {
+        if (InFlight.Value?.Blank.FirstOrDefault(made =>
+                Holds(made, host, new HashSet<object>(ReferenceEqualityComparer.Instance))) is not { } record) return false;
+        var given = Readable(record.GetType())
+            .Where(p => Naming.CamelCase(p.Name) == "id" || p == EntityIds.PropertyOf(record.GetType()) || p.Find<GeneratedValueAttribute>() is not null)
+            .Select(p => ValueOf(p, record)).Where(Says).Select(Canonical).ToHashSet();
+        var said = scope.Where(Says).Select(Canonical).ToList();
+        return said.Count == 0 || said.Any(given.Contains);
+    }
+
+    /// <summary><paramref name="view"/>, which a page built in its own code (an EmbeddedView, what an action
+    /// returned): vouched for as its page is. A component is no page: what it embeds is checked where it is
+    /// drawn.</summary>
+    public static T Built<T>(T view) => view is null or IComponent or string || view.GetType().IsValueType ? view : FromServer(view);
+
+    /// <summary>Whether what <paramref name="host"/> says may be sealed: it, or the page object that holds
+    /// it, came through here, and the pages of this request agree. Outside a request there is nobody to
+    /// distrust.</summary>
+    public static bool Vouched(object host)
+    {
+        if (InFlight.Value is not { } current) return true;
+        return current.Known.Any(root => Holds(root, host, new HashSet<object>(ReferenceEqualityComparer.Instance)))
+               && current.Pages.All(p => !p.Disagrees(current));
+    }
+
+    private static bool Holds(object? root, object wanted, HashSet<object> seen)
+    {
+        if (ReferenceEquals(root, wanted)) return true;
+        if (root is null or string or System.Collections.IEnumerable or Type or Delegate || root.GetType().IsValueType
+            || root.GetType().Namespace?.StartsWith("System", StringComparison.Ordinal) == true || !seen.Add(root)) return false;
+        return ReflectionMapper.EditableProperties(root.GetType()).Any(p => Holds(ValueOf(p, root), wanted, seen));
+    }
+
+    private static object? ValueOf(PropertyInfo p, object of)
+    {
+        try { return p.CanRead && p.GetIndexParameters().Length == 0 ? p.GetValue(of) : null; }
+        catch (TargetInvocationException) { return null; }
+    }
+
+    /// <summary>How the binder writes an object's values, and runs its hooks.</summary>
+    internal sealed record Writer(Action<object, IDictionary<string, object?>> Values, Action<object> Hooks);
+
+    /// <summary>Binds the request's state to <paramref name="instance"/>: the ONE way in.
+    /// <paramref name="record"/>: a crud's record, a row, a form's object — not the page at the address,
+    /// whose parameters are not its own; what the user cannot edit keeps what the object holds.
+    /// <paramref name="fixedScope"/>: what the seal of the page it is embedded in says.</summary>
+    public static void Bind(Writer writer, object instance, IDictionary<string, object?> state, bool record,
+        IReadOnlyDictionary<string, object?>? fixedScope)
+    {
+        if (InFlight.Value is not { } current)
+        {
+            writer.Values(instance, state);
+            writer.Hooks(instance);
+            return;
+        }
+        var page = new PageScope(current, instance.GetType(), state, record, fixedScope);
+        var before = page.Guarded.ToDictionary(key => key, key => At(instance, key));
+        writer.Values(instance, page.State);
+        // as bound: what the page's code does with it from here on is its own
+        if (!record) current.Pages.Add(new Bound(instance, page, before, writer));
+        current.Known.Add(instance);
+        writer.Hooks(instance);
+        if (!record) page.Check(instance);
+    }
+
+    /// <summary>A page bound from the request, and what of it only the request says.</summary>
+    internal sealed class Bound
+    {
+        /// <summary>What the request changed of what the user cannot edit or the address names — emptying it,
+        /// or switching it off, counts — unless it says just what the server or the address does.</summary>
+        private readonly List<(string Key, string Held, bool Addressed)> _loose = [];
+        private readonly PageScope _rule;
+        private readonly Writer _writer;
+        private bool? _doubt;
+
+        public object Page { get; }
+        public IReadOnlyDictionary<string, object?> Sealed => _rule._sealed;
+
+        public Bound(object page, PageScope rule, Dictionary<string, object?> before, Writer writer)
+        {
+            (Page, _rule, _writer) = (page, rule, writer);
+            foreach (var key in rule.Guarded)
+            {
+                var value = At(page, key);
+                var held = Canonical(value);
+                // an empty text where there was nothing is a change too; what the address names is always
+                // checked
+                var changed = held != Canonical(before[key]) || value is null != before[key] is null;
+                var addressed = rule._address.ContainsKey(key);
+                if ((changed || (addressed && rule.State.ContainsKey(key))) && !rule.Confirmed(key, held))
+                    _loose.Add((key, held, addressed));
+            }
+        }
+
+        /// <summary>Whether some property of it holds what only the request says.</summary>
+        public bool Disagrees(Request current) => _doubt ??= Find(current);
+
+        private bool Find(Request current)
+        {
+            if (_loose.Count == 0) return false;
+            if (_loose.Any(l => l.Addressed)) return true; // the address says another
+            var fresh = Fresh(current);
+            return fresh is null || _loose.Any(l => l.Held != Canonical(At(fresh, l.Key)));
+        }
+
+        /// <summary>The page as it is at this address when the request says nothing.</summary>
+        private object? Fresh(Request current)
+        {
+            using var alone = Resume(new Request
+            {
+                Route = current.Route, Loading = true, Address = current.Address, Query = current.Query,
+            });
+            try
+            {
+                var page = Activator.CreateInstance(Page.GetType())!;
+                Bind(_writer, page, ScopeSeals.Sealed(_rule._fixed?.ToDictionary(e => e.Key, e => e.Value)), record: false, _rule._fixed);
+                return page;
+            }
+            catch (Exception) { return null; } // a page that cannot say vouches for nothing
+        }
+    }
+
+    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+        ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles,
+    };
+
+    /// <summary>A value as one text whichever side wrote it: typed by the page, or read from the wire.</summary>
+    internal static string Canonical(object? value)
+    {
+        switch (value)
+        {
+            case null: return "";
+            case string text: return text;
+            case bool flag: return flag ? "true" : "false";
+            case Enum e: return e.ToString();
+            case JsonElement json: return Canonical(json);
+        }
+        try { return Canonical(JsonSerializer.SerializeToElement(value, value.GetType(), Wire)); }
+        catch (Exception) { return "?" + value.GetType().FullName; } // no wire value: the request cannot say it
+    }
+
+    private static string Canonical(JsonElement json) => json.ValueKind switch
+    {
+        JsonValueKind.Null or JsonValueKind.Undefined => "",
+        JsonValueKind.String => json.GetString()!,
+        JsonValueKind.True => "true",
+        JsonValueKind.False => "false",
+        JsonValueKind.Number => json.TryGetDecimal(out var number)
+            ? (number / 1.0000000000000000000000000000m).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : json.GetDouble().ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+        JsonValueKind.Array => JsonSerializer.Serialize(json.EnumerateArray().Select(Canonical)),
+        _ => JsonSerializer.Serialize(new SortedDictionary<string, string>(json.EnumerateObject()
+            .Where(p => !p.Name.StartsWith('_')).Select(p => (p.Name, Value: Canonical(p.Value))).Where(p => p.Value.Length > 0)
+            .GroupBy(p => p.Name).ToDictionary(g => g.Key, g => g.Last().Value), StringComparer.Ordinal)),
+    };
+
+    /// <summary>A value as a seal says it: one too long, by its digest.</summary>
+    private static object? SealedForm(object? value)
+    {
+        var text = value switch
+        {
+            string s => s,
+            JsonElement { ValueKind: JsonValueKind.String } el => el.GetString(),
+            _ => null,
+        };
+        var plain = text is not null ? text.Length <= 100
+            : value is null or Enum or JsonElement { ValueKind: not (JsonValueKind.Array or JsonValueKind.Object) } || value.GetType().IsValueType;
+        if (plain) return value is Enum e ? e.ToString() : value;
+        return "#sha256:" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(Canonical(value))));
+    }
+
+    /// <summary>The value of the property a dash path names (<c>section-parentId</c>).</summary>
+    private static object? At(object? page, string key)
+    {
+        foreach (var step in key.Split('-'))
+            page = page?.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(p => Naming.CamelCase(p.Name) == step) is { } property ? ValueOf(property, page) : null;
+        return page;
+    }
+
+    /// <summary>What a state says of <paramref name="key"/>, nested or flattened — read as the binder reads it.</summary>
+    private static object? StateAt(IReadOnlyDictionary<string, object?> state, string key)
+    {
+        var path = key.Split('-');
+        foreach (var step in path[..^1]) state = NestedState(state, step);
+        return state.GetValueOrDefault(path[^1]);
+    }
+
+    // ── What a page says ─────────────────────────────────────────────────────────
+
+    private static readonly ConcurrentDictionary<Type, bool> Embedding = new();
+
+    /// <summary>Whether a page's code builds what it shows: the list it embeds may be about any property.</summary>
+    private static bool BuildsItsTree(Type type) =>
+        typeof(IComponentTreeSupplier).IsAssignableFrom(type) || typeof(ICollectionDetail).IsAssignableFrom(type);
+
+    /// <summary>Whether a page's own properties are what it is about, whatever it shows.</summary>
+    private static bool IsAboutItself(Type type) =>
+        typeof(IMasterDetailView).IsAssignableFrom(type)
+        || (typeof(IEditableView).IsAssignableFrom(type) && ScopeSeals.IsScoped(type));
+
+    /// <summary>Whether a page draws a list: one it (or a section of it) declares or holds, or any its code
+    /// builds.</summary>
+    public static bool Embeds(Type type) => Embedding.GetOrAdd(type, t => BuildsItsTree(t) || IsAboutItself(t) || DeclaresList(t, []));
+
+    private static bool DeclaresList(Type type, Type[] within) => Readable(type).Any(p =>
+        IsList(p) || (ReflectionMapper.IsNestedFormPropertyType(p) && p.PropertyType != type && !within.Contains(p.PropertyType)
+                      && DeclaresList(p.PropertyType, [.. within, type])));
+
+    private static PropertyInfo[] Readable(Type type)
+    {
+        try { return type.GetProperties(BindingFlags.Public | BindingFlags.Instance); }
+        catch (Exception) { return []; }
+    }
+
+    /// <summary>Whether a page may show a list at all: it embeds one, or has code of its own (an action may
+    /// open one).</summary>
+    private static bool Opens(Type type) => Embeds(type)
+        || type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).Any(m =>
+            !m.IsSpecialName && m.DeclaringType is { } by && by != typeof(object) && by.Assembly != typeof(IComponent).Assembly
+            && m.GetCustomAttribute<System.Runtime.CompilerServices.CompilerGeneratedAttribute>() is null);
+
+    /// <summary>Every property of <paramref name="type"/> the request may write, and of the sections it nests:
+    /// its key, and whether the user cannot edit it.</summary>
+    private static IEnumerable<(string Key, bool Locked)> Said(Type type, string prefix, Type[] within)
+    {
+        var readOnly = type.GetCustomAttribute<ReadOnlyAttribute>() is not null;
+        foreach (var p in ReflectionMapper.EditableProperties(type))
+        {
+            if (IsList(p) || ReflectionMapper.IsEmbeddedView(p.PropertyType) || typeof(IComponent).IsAssignableFrom(p.PropertyType)) continue;
+            var key = prefix + Naming.CamelCase(p.Name);
+            if (!ReflectionMapper.IsNestedFormPropertyType(p)) yield return (key, Locked(p, readOnly));
+            else if (p.PropertyType != type && !within.Contains(p.PropertyType))
+                foreach (var inner in Said(p.PropertyType, key + "-", [.. within, type])) yield return inner;
+        }
+    }
+
+    private static bool Locked(PropertyInfo p, bool readOnly) =>
+        readOnly || p.Find<ReadOnlyAttribute>() is not null || p.Find<PlainTextAttribute>() is not null
+        || p.Find<HiddenAttribute>() is { Value: "" };
+
     /// <summary>The state key a page's seal travels under.</summary>
     public const string PageSeal = "_pageSeal";
 
@@ -34,6 +361,15 @@ internal sealed class PageScope
 
     private readonly Type _type;
     private readonly List<string[]> _claims = [];
+    private readonly IReadOnlyDictionary<string, object?> _sealed = new Dictionary<string, object?>();
+    private readonly IReadOnlyDictionary<string, object?> _address = new Dictionary<string, object?>();
+    private readonly IReadOnlyDictionary<string, object?>? _fixed;
+    private readonly IReadOnlyDictionary<string, string>? _query;
+    private readonly bool _here;
+
+    /// <summary>The properties a request may not decide: those the user cannot edit, and those the address
+    /// names.</summary>
+    private List<string> Guarded { get; } = [];
 
     /// <summary>The state the page may be bound from.</summary>
     public Dictionary<string, object?> State { get; }
@@ -52,12 +388,19 @@ internal sealed class PageScope
             foreach (var binding in p.GetCustomAttribute<SubresourceAttribute>(true)?.Context ?? [])
                 named.Add(binding.Split('=', 2)[^1].Trim());
         }
+        if (IsAboutItself(t))
+            foreach (var p in properties.Where(IsSimple)) named.Add(Naming.CamelCase(p.Name));
         var readOnly = t.GetCustomAttribute<ReadOnlyAttribute>() is not null;
         return properties.Where(p => !IsList(p) && named.Contains(Naming.CamelCase(p.Name)))
             .GroupBy(p => Naming.CamelCase(p.Name))
-            .ToDictionary(g => g.Key, g => readOnly || g.First().Find<ReadOnlyAttribute>() is not null
-                                                    || g.First().Find<HiddenAttribute>() is { Value: "" });
+            .ToDictionary(g => g.Key, g => Locked(g.First(), readOnly));
     });
+
+    private static bool IsSimple(PropertyInfo p)
+    {
+        var type = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
+        return p.CanWrite && (type == typeof(string) || type.IsPrimitive || type == typeof(decimal) || type.IsEnum);
+    }
 
     private static bool IsList(PropertyInfo p) =>
         p.GetCustomAttribute<SubresourceAttribute>(true) is not null || ReflectionMapper.IsOrchestratorType(p.PropertyType);
@@ -95,32 +438,60 @@ internal sealed class PageScope
 
     private static bool Says(object? value) => Text(value) is { Length: > 0 } and not "0";
 
-    public PageScope(Type type, IReadOnlyDictionary<string, object?> state, IReadOnlyDictionary<string, object?> address,
-        string? route, IReadOnlyDictionary<string, string>? query = null)
+    private PageScope(Request current, Type type, IDictionary<string, object?> state, bool record,
+        IReadOnlyDictionary<string, object?>? fixedScope)
     {
-        _type = type;
+        (_type, _fixed, _query) = (type, fixedScope, current.Query);
         State = state.ToDictionary(e => e.Key, e => e.Value);
-        var levels = Levels(type, state, [], []).ToList();
-        if (levels.Count == 0) return;
-        var sealer = ScopeSeals.Sealer;
-        var seal = Text(state.GetValueOrDefault(PageSeal)) is { } token ? sealer.OpenSeal(token, sealer.Caller()) : null;
-        if (seal is not null && (seal.IslandType != type.FullName
-                                 || !seal.Origin.StartsWith(ScopeSeals.PageOrigin, StringComparison.Ordinal))) seal = null;
-        var here = seal?.Origin == ScopeSeals.PageOrigin + PathOf(route);
+        var levels = Levels(type, State, [], []).ToList();
+        if (record && levels.Count == 0) return;
+        if (!record) _address = current.Address;
+        var address = _address;
+        if (!record && Text(State.GetValueOrDefault(PageSeal)) is { } token)
+        {
+            var sealer = ScopeSeals.Sealer;
+            if (sealer.OpenSeal(token, sealer.Caller()) is { } seal && seal.IslandType == type.FullName
+                && seal.Origin.StartsWith(ScopeSeals.PageOrigin, StringComparison.Ordinal))
+            {
+                _sealed = seal.Scope.ToDictionary(e => e.Key, e => (object?)e.Value);
+                _here = seal.Origin == ScopeSeals.PageOrigin + PathOf(current.Route);
+            }
+        }
+        var said = record ? [] : Said(type, "", []).ToList();
+        if (!record && current.Loading && Embeds(type))
+            // its code may make the list about any of its properties: on a load the address says the ones it
+            // names. An action keeps what the user typed, and Bound checks it before any seal
+            foreach (var (name, _) in said)
+                if (address.ContainsKey(name) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
         foreach (var level in levels)
             foreach (var (name, locked) in Feeding(level.Type))
             {
+                var root = level.Path.Length == 0;
+                if (root && fixedScope?.ContainsKey(name) == true) continue;
                 var key = string.Join("-", level.Path.Append(name));
                 var addressed = level.Path.Length == 0 && address.ContainsKey(name);
-                if (seal is not null && seal.Scope.TryGetValue(key, out var own) && (here || !addressed)) Put(level.Path, name, own);
+                if (_sealed.TryGetValue(key, out var own) && (_here || !addressed)) Put(level.Path, name, own);
                 else if (addressed) Put(level.Path, name, address[name]);
-                else if (locked && level.Path.Length == 0 && query?.GetValueOrDefault(name) is { Length: > 0 } asked) Put(level.Path, name, asked);
+                else if (locked && root && !record && current.Query?.GetValueOrDefault(name) is { Length: > 0 } asked) Put(level.Path, name, asked);
                 else if (locked)
                 {
                     if (Says(level.State.GetValueOrDefault(name))) _claims.Add([.. level.Path, name]);
                     Put(level.Path, name, null);
                 }
             }
+        Guarded = said.Where(f => (f.Locked || address.ContainsKey(f.Key)) && fixedScope?.ContainsKey(f.Key) != true)
+            .Select(f => f.Key).Distinct().ToList();
+    }
+
+    /// <summary>Whether what the request says of <paramref name="key"/> (<paramref name="held"/>, once bound)
+    /// is what the page's seal, or its address, says.</summary>
+    private bool Confirmed(string key, string held)
+    {
+        var raw = StateAt(State, key);
+        var addressed = _address.TryGetValue(key, out var named);
+        if (_sealed.TryGetValue(key, out var own) && (_here || !addressed) && Canonical(SealedForm(raw)) == Canonical(own)) return true;
+        var said = addressed ? named : _query?.GetValueOrDefault(key);
+        return said is not null && (Canonical(said) == held || Canonical(said) == Canonical(raw));
     }
 
     private static string PathOf(string? route) => MateuRegistry.Normalize((route ?? "").Split('?')[0]);
@@ -137,7 +508,8 @@ internal sealed class PageScope
             level = nested;
         }
         level.Remove(name);
-        if (value is not null) level[name] = value;
+        // as the wire says it: the binder converts it to the property's type
+        if (value is not null) level[name] = value is JsonElement ? value : JsonSerializer.SerializeToElement(value, value.GetType(), Wire);
     }
 
     /// <summary>Refuses the request when it claims a value the page itself does not say.</summary>
@@ -157,33 +529,54 @@ internal sealed class PageScope
 
     /// <summary>A page with the seal of its own values, from the state it is answered with: those its
     /// address does not say.</summary>
-    public static ComponentDto Sealed(ComponentDto component, RunActionRqDto rq)
+    public static ComponentDto Sealed(ComponentDto component, RunActionRqDto rq) =>
+        component is ServerSideComponentDto page ? Sealed(page, Address(RoutedTabs.Tables.Routes, rq), rq.Route) : component;
+
+    /// <summary>A page drawn inside another, with its seal: it answers on <paramref name="route"/>, or on the
+    /// page's own when it has none.</summary>
+    public static ServerSideComponentDto SealedInside(ServerSideComponentDto page, string? route)
     {
-        if (component is not ServerSideComponentDto { InitialData: IReadOnlyDictionary<string, object?> { Count: > 0 } initial } page)
-            return component;
-        var (routes, registry) = RoutedTabs.Tables;
-        if (registry?.TypeByName(page.ServerSideType) is not { } type) return component;
+        if (InFlight.Value is not { } current) return page;
+        var at = string.IsNullOrEmpty(route) || route == "_empty" ? current.Route : route;
+        return Sealed(page, AddressAt(RoutedTabs.Tables.Routes, at, page.ServerSideType), at);
+    }
+
+    private static ServerSideComponentDto Sealed(ServerSideComponentDto page, IReadOnlyDictionary<string, object?> address, string? route)
+    {
+        if (page.InitialData is not IReadOnlyDictionary<string, object?> { Count: > 0 } initial
+            || RoutedTabs.Tables.Registry?.TypeByName(page.ServerSideType) is not { } type || !Opens(type)) return page;
+        var current = InFlight.Value;
+        // a page that did not come through here may say whatever the request did
+        if (current is not null && !current.Known.Any(root => root.GetType() == type)) return page;
+        var doubtful = current is not null && current.Pages.Any(p => p.Disagrees(current));
+        var before = current?.Pages.FirstOrDefault(p => p.Page.GetType() == type)?.Sealed;
+        var feeds = Levels(type, initial, [], []).SelectMany(l => Feeding(l.Type).Keys.Select(n => string.Join("-", l.Path.Append(n)))).ToHashSet();
         var scope = new Dictionary<string, object?>();
-        var address = Address(routes, rq);
-        foreach (var level in Levels(type, initial, [], []))
-            foreach (var (name, locked) in Feeding(level.Type))
-            {
-                var value = level.State.GetValueOrDefault(name);
-                if (!Says(value)) continue;
-                if (level.Path.Length == 0 && address.TryGetValue(name, out var named) ? Text(named) == Text(value) : !locked) continue;
-                scope[string.Join("-", level.Path.Append(name))] = value;
-            }
-        if (scope.Count == 0) return component;
+        foreach (var (key, locked) in Said(type, "", []))
+        {
+            var value = StateAt(initial, key);
+            if (address.TryGetValue(key, out var named) ? Canonical(named) == Canonical(value) : !locked) continue;
+            // nothing to say: the list has no parent, and a request that claims one is refused
+            if (feeds.Contains(key) && !Says(value)) continue;
+            if (!feeds.Contains(key)) value = SealedForm(value);
+            // in doubt, what the page says may have been made of what only the request said: nothing new
+            if (!doubtful || (before is not null && before.TryGetValue(key, out var own) && Canonical(own) == Canonical(value)))
+                scope[key] = value;
+        }
+        if (scope.Values.All(v => Canonical(v).Length == 0)) return page;
         var sealer = ScopeSeals.Sealer;
-        var seal = sealer.IssueSeal(type.FullName!, ScopeSeals.PageOrigin + PathOf(rq.Route), scope, sealer.Caller());
+        var seal = sealer.IssueSeal(type.FullName!, ScopeSeals.PageOrigin + PathOf(route), scope, sealer.Caller());
         return page with { InitialData = new Dictionary<string, object?>(initial) { [PageSeal] = seal } };
     }
 
     /// <summary>The path parameters of the request's route, where the type it names is mounted.</summary>
-    public static IReadOnlyDictionary<string, object?> Address(RouteRegistry? routes, RunActionRqDto rq)
+    private static IReadOnlyDictionary<string, object?> Address(RouteRegistry? routes, RunActionRqDto rq) =>
+        AddressAt(routes, rq.Route, rq.ServerSideType);
+
+    private static Dictionary<string, object?> AddressAt(RouteRegistry? routes, string? route, string? type)
     {
         var address = new Dictionary<string, object?>();
-        if (routes?.Match(RoutedTabs.MountOf(routes, rq.Route, rq.ServerSideType) ?? rq.Route) is not { } match) return address;
+        if (routes?.Match(RoutedTabs.MountOf(routes, route, type) ?? route) is not { } match) return address;
         foreach (var (k, v) in match.PathParams) address[k] = v;
         foreach (var (k, v) in match.Entry.FixedParams) address[k] = v;
         return address;

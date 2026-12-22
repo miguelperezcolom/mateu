@@ -233,7 +233,7 @@ internal sealed partial class SyncHandler
         if (rowType == typeof(string) || rowType.IsPrimitive) return new Dictionary<string, object?>(values);
         var instance = Activator.CreateInstance(rowType)!;
         var state = values.ToDictionary(kv => kv.Key, kv => (object?)JsonSerializer.SerializeToElement(kv.Value));
-        BindState(instance, state);
+        BindState(instance, state, record: true);
         var row = MapOf(JsonSerializer.SerializeToNode(instance, RowJson));
         if (values.TryGetValue("_rowNumber", out var rowNumber)) row["_rowNumber"] = rowNumber;
         return row;

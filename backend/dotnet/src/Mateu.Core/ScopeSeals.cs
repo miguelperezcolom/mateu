@@ -59,11 +59,16 @@ internal static class ScopeSeals
 
     /// <summary><paramref name="subresource"/>: the page gives the list its context; else the page
     /// holds it, and may have seeded any of its properties.</summary>
-    public static string Issue(Type island, string origin, IReadOnlyDictionary<string, object?> scope, bool subresource = true)
+    public static string? Issue(Type island, string origin, IReadOnlyDictionary<string, object?> scope, bool subresource, object host)
     {
         var drawn = Drawn.GetOrAdd(island, _ => new ConcurrentDictionary<string, bool>());
         foreach (var name in subresource ? SimpleOwnNames(island).Where(scope.ContainsKey) : Seedable(island))
             drawn[name] = true;
+        // whatever filled a page that did not come through PageScope may have been the request: no seal, and
+        // the list answers 403
+        if (!PageScope.Vouched(host)) return null;
+        if (ContextNames(island, SyncHandler.OwnProperties(island)).Count > 0 && PageScope.Unborn(host, scope.Values))
+            scope = new Dictionary<string, object?>(scope) { [UnbornMark] = true };
         return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
     }
 
@@ -208,6 +213,15 @@ internal static class ScopeSeals
             .Where(t => !string.IsNullOrEmpty(t)).Select(t => t!).ToList();
     }
 
+    /// <summary>What a seal says of a list whose parent is not stored yet (a creation form's).</summary>
+    private const string UnbornMark = "_unborn";
+
+    /// <summary>Whether the page that embeds the list sealed that its parent is not stored yet.</summary>
+    public static bool IsUnborn(Type type, RunActionRqDto rq) =>
+        TokensOf(rq).Select(t => Sealer.OpenSeal(t, Sealer.Caller()))
+            .FirstOrDefault(s => s is not null && s.IslandType == type.FullName && !s.Origin.StartsWith(PageOrigin, StringComparison.Ordinal))
+            is { } seal && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)) == "true";
+
     private static string? SubresourceOrigin(RunActionRqDto rq)
     {
         foreach (var route in new[] { rq.Route, RoutedTabs.RequestRoute })
@@ -245,6 +259,9 @@ internal static class ScopeSeals
             var seal = Sealer.OpenSeal(token, Sealer.Caller());
             if (seal is null || seal.IslandType != type.FullName || (origin is not null && seal.Origin != origin)
                 || seal.Origin.StartsWith(PageOrigin, StringComparison.Ordinal)) continue;
+            // its parent is not stored yet: whoever answers must have answered before asking the store
+            if (!string.IsNullOrEmpty(rq.ActionId) && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)) == "true")
+                throw new MateuForbiddenException($"Forbidden: {type.FullName}: its parent is not stored yet");
             // whatever is known of the pages that embed it: what the seal says is fixed, is
             return names.Union(simple.Where(seal.Scope.ContainsKey)).ToDictionary(n => n, n => seal.Scope.GetValueOrDefault(n));
         }

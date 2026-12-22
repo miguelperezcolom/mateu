@@ -16,6 +16,8 @@ internal sealed partial class SyncHandler
     {
         internal IAsyncEnumerable<object>? Run { get; set; }
         internal RunActionRqDto? Request { get; set; }
+        /// <summary>The pages of the request, for what the stream draws once it is over.</summary>
+        internal PageScope.Request? Pages { get; set; }
 
         /// <summary>Whether the handled action answered a stream to continue.</summary>
         public bool HasStream => Run is not null;
@@ -43,6 +45,7 @@ internal sealed partial class SyncHandler
         }
         slot.Run = run;
         slot.Request = rq;
+        slot.Pages = PageScope.Current;
         return UIIncrementDto.Of();
     }
 
@@ -50,7 +53,7 @@ internal sealed partial class SyncHandler
     /// <see cref="Message"/> — the answer of <paramref name="then"/>, built only then (it sees what
     /// the work set). A failing run ends the stream before (ProgressTasks.Track stops on it).</summary>
     private static async IAsyncEnumerable<object> Then(
-        IAsyncEnumerable<object> run, Func<UIIncrementDto> then,
+        IAsyncEnumerable<object> run, Func<UIIncrementDto> then, PageScope.Request? pages,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var failed = false;
@@ -61,7 +64,7 @@ internal sealed partial class SyncHandler
                 failed = true;
             yield return item;
         }
-        if (!failed && !cancellationToken.IsCancellationRequested) yield return then();
+        if (!failed && !cancellationToken.IsCancellationRequested) yield return PageScope.During(pages, then);
     }
 
     /// <summary>The caller of this request, hashed (what owns a task).</summary>
@@ -79,7 +82,7 @@ internal sealed partial class SyncHandler
     {
         if (slot.Run is null) return Empty();
         if (!hot)
-            return ProgressTasks.Track(slot.Run, item => MapResult(item, slot.Request), error, Owner(),
+            return ProgressTasks.Track(slot.Run, item => PageScope.During(slot.Pages, () => MapResult(item, slot.Request)), error, Owner(),
                 text => _i18n.Translate(text), cancellationToken, retain: grace);
         // read now, on the request: the work may outlive it
         var owner = Owner();
@@ -91,7 +94,7 @@ internal sealed partial class SyncHandler
             try { return error(e); }
             catch (Exception) { return MateuErrors.Increment(MateuErrors.Unwrap(e), Guid.NewGuid().ToString("N"), false); }
         }
-        return run.Primary(token => ProgressTasks.Track(slot.Run, item => MapResult(item, slot.Request), Safe, owner,
+        return run.Primary(token => ProgressTasks.Track(slot.Run, item => PageScope.During(slot.Pages, () => MapResult(item, slot.Request)), Safe, owner,
             text => _i18n.Translate(text), token, run, grace, increment => StoreInbox(increment, principal)),
             cancellationToken);
     }

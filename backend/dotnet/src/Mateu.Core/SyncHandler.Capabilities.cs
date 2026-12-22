@@ -141,13 +141,13 @@ internal sealed partial class SyncHandler
     }
 
     private static object CapabilityView(CapabilityProfile profile, object listing, string id) =>
-        profile.NavigableInterface!.GetMethod("View")!.Invoke(listing, [ToId(id, profile.IdType)])!;
+        PageScope.FromServer(profile.NavigableInterface!.GetMethod("View")!.Invoke(listing, [ToId(id, profile.IdType)])!);
 
     private static object CapabilityEdit(CapabilityProfile profile, object listing, string id) =>
-        profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)])!;
+        PageScope.FromServer(profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)])!);
 
     private static object CapabilityCreationForm(CapabilityProfile profile, object listing) =>
-        profile.CreatableInterface!.GetMethod("CreationForm")!.Invoke(listing, [])!;
+        PageScope.FromServer(profile.CreatableInterface!.GetMethod("CreationForm")!.Invoke(listing, [])!);
 
     private UIIncrementDto CapabilityEntity(
         CapabilityProfile profile, Type formType, object entity, string mode, string route, RunActionRqDto rq) =>
@@ -212,7 +212,7 @@ internal sealed partial class SyncHandler
         var editor = recordId is null ? null : CapabilityEditOrNull(profile, listing, recordId);
         if (editor is null)
             throw new UserFacingException(RecordNoLongerExists);
-        BindState(editor, ReflectionMapper.WritableOnSave(profile.EditorType, rq.ComponentState, creating: false));
+        BindState(editor, ReflectionMapper.WritableOnSave(profile.EditorType, rq.ComponentState, creating: false), record: true);
         // the record saved is the one edited: a posted id never redirects the save to another
         // record carrying this one's protected values (GA round 2, D6)
         if (EntityIds.PropertyOf(editor.GetType()) is not null) EntityIds.SetId(editor, recordId!);
@@ -225,7 +225,7 @@ internal sealed partial class SyncHandler
     {
         // laid over the creation form the user was shown, binding only what it let them write
         var form = CapabilityCreationForm(profile, listing);
-        BindState(form, ReflectionMapper.WritableOnSave(profile.FormType, rq.ComponentState, creating: true));
+        BindState(form, ReflectionMapper.WritableOnSave(profile.FormType, rq.ComponentState, creating: true), record: true);
         var id = profile.CreatableInterface!.GetMethod("Create")!.Invoke(listing, [form]);
         // a create's confirmation offers "Add another" (the drawer closes onto the listing's New)
         if (!profile.EditInDrawer)
@@ -316,7 +316,7 @@ internal sealed partial class SyncHandler
     {
         try
         {
-            return profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)]);
+            return PageScope.FromServer(profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)]));
         }
         catch (TargetInvocationException e)
             when (e.InnerException is KeyNotFoundException or InvalidOperationException)

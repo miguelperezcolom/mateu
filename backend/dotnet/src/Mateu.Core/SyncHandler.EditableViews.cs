@@ -38,7 +38,7 @@ internal sealed partial class SyncHandler
         var instance = Activator.CreateInstance(type)!;
         // what the page it is embedded in fixes: from the page's seal, never from the request
         var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
-        BindState(instance, ScopeSeals.TrustedState(rq.ComponentState, fixedScope));
+        BindState(instance, ScopeSeals.TrustedState(rq.ComponentState, fixedScope), fixedScope: fixedScope);
         if (fixedScope is not null) SetScope(instance, fixedScope, clear: false);
         return instance is IEditableView editable
             ? HandleEditableView(type, editable, baseRoute, rq)
@@ -82,7 +82,7 @@ internal sealed partial class SyncHandler
                 var editor = view.LoadEditor();
                 // only what the editor form let the user write: a [ReadOnly] (or hidden-in-editor,
                 // create-only, generated) property keeps the loaded value — the crud editor's rule
-                BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), rq.ComponentState, creating: false));
+                BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), rq.ComponentState, creating: false), record: true);
                 // save is advertised validationRequired: re-check on the server what the client was
                 // told to check (Java's AutoEditableView.save → ServerConstraintCheck)
                 if (_mapper.Violations(editor.GetType(), editor) is { Count: > 0 } broken)
@@ -97,8 +97,8 @@ internal sealed partial class SyncHandler
             default:
             {
                 // any other action is the shown model's own ([Button]/[Toolbar] of the view or the editor)
-                var model = editing ? view.LoadEditor() : view.LoadView();
-                BindState(model, rq.ComponentState);
+                var model = PageScope.FromServer(editing ? view.LoadEditor() : view.LoadView());
+                BindState(model, rq.ComponentState, record: true);
                 // a [Lookup] field searches its options through the view (or the model) that supplies them
                 if (rq.ActionId.StartsWith("search-", StringComparison.Ordinal))
                     return FieldSearch(LookupHost(view, model), rq);
@@ -124,7 +124,7 @@ internal sealed partial class SyncHandler
     private UIIncrementDto EditableViewPage(Type type, IEditableView view, string mode, RunActionRqDto rq, bool embedded,
         bool inline, string? hostSave = null)
     {
-        var model = mode == "edit" ? view.LoadEditor() : view.LoadView();
+        var model = PageScope.FromServer(mode == "edit" ? view.LoadEditor() : view.LoadView());
         var route = string.IsNullOrEmpty(rq.ConsumedRoute) ? "_empty" : rq.ConsumedRoute!;
         var component = _mapper.MapEditableViewPage(type, view, model, mode, route, embedded, inline, hostSave);
         // the seal of what its page fixes travels with each of its pages, as a list's does
@@ -160,7 +160,7 @@ internal sealed partial class SyncHandler
         var record = CopyOf(GetOrNew(crud, crudType, element, id), element);
         // whose lists the record page embeds: the stored record's to say, not the request's
         var said = PageScope.Said(record);
-        BindState(record, rq.ComponentState);
+        BindState(record, rq.ComponentState, record: true);
         PageScope.KeepStored(record, said);
         if (id is not null) EntityIds.SetId(record, id);
         var args = method.GetParameters()
