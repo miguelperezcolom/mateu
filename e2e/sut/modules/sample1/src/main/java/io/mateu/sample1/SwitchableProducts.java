@@ -1,7 +1,8 @@
-package io.mateu.explorer.examples.behaviour.gridlayouts;
+package io.mateu.sample1;
 
 import io.mateu.uidl.annotations.Priority;
 import io.mateu.uidl.annotations.Title;
+import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.SearchRequest;
 import io.mateu.uidl.fluent.GridLayout;
@@ -13,8 +14,9 @@ import java.util.List;
  * {@code gridLayouts()}: the USER switches the results between a table, a list and cards — the
  * first one is the default, the choice is remembered for this listing (and kept in a saved view).
  */
+@UI("/result-views")
 @Title("Products")
-public class Products implements Listing<Products.Product> {
+public class SwitchableProducts implements Listing<SwitchableProducts.Product> {
 
   public record Product(
       @Priority(value = 1, identifier = true) String name,
