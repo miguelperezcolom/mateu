@@ -30,6 +30,7 @@ import io.mateu.mdd.redwoodshowcase.ui.drawer.BottomDrawerDemo;
 import io.mateu.mdd.redwoodshowcase.ui.drawer.GeneralDrawerDemo;
 import io.mateu.mdd.redwoodshowcase.ui.datamanagement.DataManagementDemo;
 import io.mateu.mdd.redwoodshowcase.ui.ganttpage.GanttPageDemo;
+import io.mateu.mdd.redwoodshowcase.ui.multiunit.MultiUnitSearch;
 import io.mateu.mdd.redwoodshowcase.ui.planningboard.FleetPlanning;
 import io.mateu.uidl.annotations.App;
 import io.mateu.uidl.annotations.Menu;
@@ -112,4 +113,6 @@ public class ShowcaseApp {
   @Menu TaskInbox worklist;
 
   @Menu ReportCatalogue reportCatalogue;
+
+  @Menu MultiUnitSearch multiUnitSearch;
 }
