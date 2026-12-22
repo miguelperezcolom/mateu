@@ -172,6 +172,8 @@ Mateu.Uidl.FieldActionAttribute
 Mateu.Uidl.FieldActionEvent
 Mateu.Uidl.FieldButton
 Mateu.Uidl.FieldLink
+Mateu.Uidl.FieldOverride
+Mateu.Uidl.FieldRuleScopes
 Mateu.Uidl.FieldTypeAttribute
 Mateu.Uidl.FieldTypeCatalog
 Mateu.Uidl.FieldTypeEntry
@@ -271,6 +273,8 @@ Mateu.Uidl.IDraftable
 Mateu.Uidl.IEditableView
 Mateu.Uidl.IEditable`2
 Mateu.Uidl.IFeatureFlags
+Mateu.Uidl.IFieldOverrideStore
+Mateu.Uidl.IFieldRuleScopes
 Mateu.Uidl.IFieldTypeCatalogSupplier
 Mateu.Uidl.IFileStorage
 Mateu.Uidl.IFilterable`1
@@ -355,6 +359,7 @@ Mateu.Uidl.Identity
 Mateu.Uidl.IdentityGatedAttribute
 Mateu.Uidl.Image
 Mateu.Uidl.ImportWizard`1
+Mateu.Uidl.InMemoryFieldOverrideStore
 Mateu.Uidl.IncomingFile
 Mateu.Uidl.IncomingRequest
 Mateu.Uidl.InlineAttribute

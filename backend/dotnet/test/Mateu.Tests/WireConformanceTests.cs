@@ -301,6 +301,7 @@ public class WireConformanceTests
         { "page-suppliers", typeof(PageSuppliersPage) },
         { "page-title", typeof(PageTitlePage) },
         { "field-suppliers", typeof(FieldSuppliersForm) },
+        { "field-rules-by-scope", typeof(FieldRulesByScopeForm) },
         { "access-annotations", typeof(AccessAnnotations) },
         { "crud", typeof(ProductsCrud) },
         { "listing-filters", typeof(FilteredBooks) },

@@ -83,6 +83,9 @@ internal sealed partial class SyncHandler
             // Mass-assignment guard: a field hidden ([EyesOnly]) or locked ([ReadOnlyUnless]) for
             // this caller is never written from the wire — it keeps its server-side value.
             if (!ActionGuard.MayWrite(p)) continue;
+            // ...nor one a field rule by scope hides or makes read-only (IFieldOverrideStore): it
+            // keeps its own value, like an [ReadOnlyUnless] the caller does not satisfy
+            if (FieldRuleOverrides.Of(instance.GetType(), p.Name).NotClientWritable) continue;
             var key = Naming.CamelCase(p.Name);
             // A nested data object: rebuilt from its nested map overlaid with the flattened
             // <field>-<key> entries (the flattened ones win), recursively, on the instance the
