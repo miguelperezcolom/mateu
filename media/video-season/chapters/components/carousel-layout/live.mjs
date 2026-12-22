@@ -12,7 +12,7 @@ export async function run(c) {
     const next = page.getByRole('button', { name: 'Next' }).first();
     const prev = page.getByRole('button', { name: 'Previous' }).first();
     const dot = (i) => page.getByRole('button', { name: `${i} / 3` }).first();
-    await scrollNow(page, page.locator('vaadin-accordion-heading').filter({ hasText: 'Spa' }).first(), 200);
+    await scrollNow(page, page.locator('vaadin-accordion-panel, oj-collapsible, details, ui5-panel, .slds-accordion__section').filter({ hasText: 'Spa' }).first(), 200);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.camera([prev, next, dot(3)], { dur: 1.0, pad: 60, zmax: 1.5 });

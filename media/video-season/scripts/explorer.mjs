@@ -1,6 +1,23 @@
 // Helpers shared by the season's live.mjs files: the Mateu Explorer (demo/demo-explorer) filmed with the
 // Shot API of record-live.mjs. Nothing here draws anything: it scrolls the real page and waits for it.
 
+/**
+ * A component by its WIRE TYPE, as a CSS selector: `[data-mateu-type="Stat"]`, the renderer-neutral hook
+ * every renderer stamps on a component's root (Mateu 3.4: Lumo, Aura, Redwood, Primer, UI5, SLDS), or —
+ * on Lumo/Aura before 3.4 — the Lit/Vaadin tag it is drawn as (`legacy`, e.g. 'mateu-stat'). So one
+ * script films every renderer from 3.4 on and still films Lumo on 3.3.x.
+ *   page.locator(mt('Stat', 'mateu-stat')).nth(1)
+ */
+export const mt = (type, legacy) => (legacy
+  // the legacy tag only where nothing is stamped: not a stamped element, not inside one (a 3.4 renderer
+  // stamps a wrapper around the Vaadin element, which must not count twice in nth())
+  ? `[data-mateu-type="${type}"], ${legacy}:not([data-mateu-type]):not([data-mateu-type] ${legacy})`
+  : `[data-mateu-type="${type}"]`);
+
+/** Whether the renderer stamps data-mateu-type (3.4+): where a legacy tag also matches the shell's own
+ * elements (its icons, its menu bar), an nth() over the legacy tag counts those first. */
+export const stampedPage = async (page) => (await page.locator('[data-mateu-type]').count()) > 0;
+
 /** The viewport every season video films (16:9, fits the series' console window; scale 2 for the camera). */
 export const VIEW = { viewport: { w: 1600, h: 900 }, scale: 2 };
 

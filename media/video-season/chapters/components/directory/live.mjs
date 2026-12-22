@@ -1,6 +1,6 @@
 // C90 Directory — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → MenuBar, ContextMenu & Directory:
 // the two sections of its YAML panel, then going to the Gantt entry from it.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/menus';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(page.getByText('Gantt', { exact: true }).nth(0));
-    await page.locator('mateu-gantt').first().waitFor({ timeout: 15000 });
+    await page.locator(mt('Gantt', 'mateu-gantt')).first().waitFor({ timeout: 15000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

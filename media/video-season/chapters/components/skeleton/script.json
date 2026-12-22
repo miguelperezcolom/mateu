@@ -23,10 +23,6 @@
       "en": "Text and cards"
     },
     {
-      "at": "second",
-      "en": "Grid and form"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }

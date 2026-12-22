@@ -14,11 +14,11 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera(await near(page.getByText('Visitor counter', { exact: true }).first(), page.locator('vaadin-button').filter({ hasText: /^\s*Arrive\s*$/ }).first(), 520), { dur: 1.0, pad: 80, zmax: 1.6 });
+    await s.camera(await near(page.getByText('Visitor counter', { exact: true }).first(), page.getByRole('button', { name: 'Arrive', exact: true }).first(), 520), { dur: 1.0, pad: 80, zmax: 1.6 });
     await s.moveTo(page.getByText('Visitor counter', { exact: true }).first(), 0.9);
     await s.hold(0.6);
     await s.untilCue(1, -0.3);
-    await s.click(page.locator('vaadin-button').filter({ hasText: /^\s*Arrive\s*$/ }).first());
+    await s.click(page.getByRole('button', { name: 'Arrive', exact: true }).first());
     await page.getByText('113', { exact: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.0);
     await s.park(0.6);
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.click(page.locator('vaadin-button').filter({ hasText: /^\s*Sell one\s*$/ }).nth(0));
+    await s.click(page.getByRole('button', { name: 'Sell one', exact: true }).nth(0));
     await page.locator('div').filter({ hasText: /^Gift shop — postcards sold: 41$/ }).first().waitFor({ timeout: 5000 });
     await s.hold(1.0);
     await s.untilCue(1, -0.4);

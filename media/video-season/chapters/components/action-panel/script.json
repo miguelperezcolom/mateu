@@ -19,12 +19,8 @@
       "en": "Action panel: in Java"
     },
     {
-      "at": "open",
+      "at": "press",
       "en": "On the page"
-    },
-    {
-      "at": "run",
-      "en": "An action that runs"
     },
     {
       "at": "where",
@@ -159,13 +155,13 @@
       }
     },
     {
-      "id": "open",
+      "id": "press",
       "view": "live",
       "spec": {
         "app": "Mateu Explorer · %RENDERER%",
         "pills": [
           {
-            "key": "open.pill",
+            "key": "press.pill",
             "from": "c0+0.3",
             "right": 140,
             "y": 930

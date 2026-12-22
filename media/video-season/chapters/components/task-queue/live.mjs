@@ -1,6 +1,6 @@
 // C100 Task queue — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Listings & data → TaskQueue: the visits of its YAML panel, then the Java queue,
 // picking a card (it only returns a message; the card in use is state of this view).
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/listings-and-data/task-queue';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -9,29 +9,29 @@ const near = async (a, b, width) => { const p = await a.boundingBox(), q = await
 
 export async function run(c) {
   await c.shot('queue', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-task-queue').nth(0), 300);
+    await scrollNow(page, page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0), 300);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera(await near(page.locator('mateu-task-queue').nth(0), page.locator('mateu-task-queue').nth(0), 700), { dur: 1.0, pad: 60, zmax: 1.6 });
-    await s.moveTo(page.locator('mateu-task-queue').nth(0).getByText('School group · 28 pupils', { exact: true }).first(), 0.9);
+    await s.camera(await near(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0), page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0), 700), { dur: 1.0, pad: 60, zmax: 1.6 });
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).getByText('School group · 28 pupils', { exact: true }).first(), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.locator('mateu-task-queue').nth(0).getByText('guided', { exact: true }).first(), 0.7);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).getByText('guided', { exact: true }).first(), 0.7);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator('mateu-task-queue').nth(0).getByText('Press visit', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(0).getByText('Press visit', { exact: true }).first(), 0.9);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
   await setOrigin(c, 'queue', c.base + ROUTE);
 
   await c.shot('pick', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-task-queue').nth(1), 420);
+    await scrollNow(page, page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1), 420);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator('mateu-task-queue').nth(1).getByText('Condition report', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).getByText('Condition report', { exact: true }).first(), 0.9);
     await s.untilCue(1, -0.1);
-    await s.click(page.locator('mateu-task-queue').nth(1).getByText('Reframe', { exact: true }).first());
+    await s.click(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).getByText('Reframe', { exact: true }).first());
     await page.getByText(/Loaded task w3/).first().waitFor({ timeout: 5000 });
     await s.hold(2.6);
     await s.park(0.6);

@@ -1,17 +1,17 @@
 // C40 Notice — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Notices, callouts & empty
 // states, its YAML panel, then the Java one, pressing Review (it only returns a message).
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
 
 export async function run(c) {
   await c.shot('themes', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-notice').nth(0), 220);
+    await scrollNow(page, page.locator(mt('Notice', 'mateu-notice')).nth(0), 220);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([page.locator('mateu-notice').nth(0), page.locator('mateu-notice').nth(3)], { dur: 1.0, pad: 60, zmax: 1.4 });
+    await s.camera([page.locator(mt('Notice', 'mateu-notice')).nth(0), page.locator(mt('Notice', 'mateu-notice')).nth(3)], { dur: 1.0, pad: 60, zmax: 1.4 });
     await s.moveTo(t(page, 'Pre-check-in is open for tomorrow\'s arrivals.'), 0.9);
     await s.hold(0.3);
     await s.moveTo(t(page, 'Payment of € 1,284.00 received.'), 0.8);
@@ -25,11 +25,11 @@ export async function run(c) {
   await setOrigin(c, 'themes', c.base + ROUTE);
 
   await c.shot('extras', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-notice').nth(4), 220);
+    await scrollNow(page, page.locator(mt('Notice', 'mateu-notice')).nth(4), 220);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([page.locator('mateu-notice').nth(4), page.locator('mateu-notice').nth(6)], { dur: 1.0, pad: 60, zmax: 1.4 });
+    await s.camera([page.locator(mt('Notice', 'mateu-notice')).nth(4), page.locator(mt('Notice', 'mateu-notice')).nth(6)], { dur: 1.0, pad: 60, zmax: 1.4 });
     await s.moveTo(t(page, 'Guests registered: 2 of 3'), 0.9);
     await s.untilCue(1, -0.4);
     await s.moveTo(t(page, 'A notice can hold components:'), 0.8);

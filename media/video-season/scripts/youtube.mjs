@@ -1,5 +1,6 @@
 // The YouTube texts, for the owner to review — nothing is uploaded. Title and description come from
-// script.json `youtube` (%RENDERER% → the renderer's name); chapter marks from the timeline.
+// script.json `youtube` (%RENDERER% → the renderer's name); chapter marks from the timeline; a renderer's
+// `disclaimer` (scenes/renderers.json: Redwood's trademark line) closes every description of its videos.
 //   node scripts/youtube.mjs <NN> <out dir>   → <out>/chNN-youtube.md
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -14,9 +15,12 @@ const script = json(resolve(here, `chapters/${chapter}/script.json`));
 const tl = json(resolve(here, `build/${key}/en/timeline.json`));
 const RS = JSON.parse(readFileSync(resolve(here, 'scenes/renderers.json'), 'utf8'));
 const R = RS[process.env.RENDERER || 'lumo'];
-const otherNames = Object.entries(RS).filter(([k]) => k !== (process.env.RENDERER || 'lumo')).map(([, v]) => v.spoken);
+const otherNames = Object.entries(RS).filter(([k]) => k !== (process.env.RENDERER || 'lumo') && !(k in (script.notOn || {}))).map(([, v]) => v.spoken);
 const OTHERS = otherNames.slice(0, -1).join(', ') + ' or ' + otherNames.at(-1);
-const sub = (v) => (typeof v === 'string' ? v.replaceAll('%OTHER_RENDERERS%', OTHERS).replaceAll('%RENDERER%', R.name).replaceAll('%RENDERER_SHORT%', R.short) : v);
+// MATEU_VERSION (the farm's job.sh sets it): the release the video was filmed on, for the description's
+// "running Mateu X.Y.Z" (the scripts say 3.3.0, where the Lumo videos were filmed)
+const VERSIONED = (v) => (process.env.MATEU_VERSION ? v.replace(/running Mateu \d+\.\d+\.\d+/g, `running Mateu ${process.env.MATEU_VERSION}`) : v);
+const sub = (v) => (typeof v === 'string' ? VERSIONED(v).replaceAll('%OTHER_RENDERERS%', OTHERS).replaceAll('%RENDERER%', R.name).replaceAll('%RENDERER_SHORT%', R.short) : v);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const byId = Object.fromEntries(tl.scenes.map((s) => [s.id, s]));
 const marks = script.youtubeChapters.map((c) => ({ t: byId[c.at].start, label: sub(c.en) }));
@@ -43,7 +47,7 @@ ${y.description}
 Chapters:
 ${marks.map((m) => `${mmss(m.t)} ${m.label}`).join('\n')}
 
-${y.footer ?? 'Every screen is real: the deployed demo, the real source files, real commands and their real output. Voice: synthetic (Kokoro, local).'}
+${y.footer ?? 'Every screen is real: the deployed demo, the real source files, real commands and their real output. Voice: synthetic (Kokoro, local).'}${R.disclaimer ? `\n\n${R.disclaimer}` : ''}
 \`\`\`
 `;
 writeFileSync(resolve(out, `${key}-youtube.md`), md);

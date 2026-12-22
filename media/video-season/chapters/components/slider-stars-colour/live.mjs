@@ -8,7 +8,7 @@ const ROUTE = '/behaviour/forms/field-types-basic';
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Every basic field type'), async (s, page) => {
     const rating = page.getByRole('group', { name: 'Rating' }).first();
-    const stars = rating.locator('vaadin-icon');
+    const stars = rating.locator('vaadin-icon, [role=radio]');
     const volume = page.getByRole('slider', { name: 'Volume' }).first();
     const colour = page.getByLabel('Colour', { exact: true }).last();
     await scrollNow(page, rating, 260);

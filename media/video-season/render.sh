@@ -30,6 +30,7 @@ echo "== 1 tts"
 "$PYV" -I scripts/tts.py "chapters/$ch/script.json" "$lang" "$b/audio" 2>&1 | grep -vE 'Warning|warn|^\s*$|WeightNorm|dropout' || true
 echo "== 2 timeline"
 node scripts/timeline.mjs "chapters/$ch/script.json" "$b/audio/timing.json" "$b/timeline.json"
+node scripts/check-script.mjs "chapters/$ch/script.json" "$b/timeline.json"   # duplicate scenes, chapters < 10 s, contradictions
 echo "== 3 record"
 if [ -z "${SKIP_RECORD:-}" ]; then
   curl -sf -o /dev/null "http://localhost:${PORT:-8640}/" || { echo "the Explorer is not answering on :${PORT:-8640} (demo/demo-explorer)"; exit 1; }

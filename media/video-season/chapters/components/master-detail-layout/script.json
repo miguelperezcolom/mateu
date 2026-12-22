@@ -19,10 +19,6 @@
       "en": "Master-detail layout: in YAML"
     },
     {
-      "at": "panes",
-      "en": "On the page"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }

@@ -27,10 +27,6 @@
       "en": "On hover"
     },
     {
-      "at": "javacode",
-      "en": "In Java"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }

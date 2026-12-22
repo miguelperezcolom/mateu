@@ -1,22 +1,22 @@
 // C106 Chat — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Interactive widgets → Chat, MessageList & MessageInput: asking the small agent of its
 // YAML panel (it knows three paintings, there is no model behind it), then signing the visitor book of the Java one.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/interactive-widgets/chat';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
 
 export async function run(c) {
   await c.shot('ask', c.open(ROUTE, 'mateu-chat'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-chat').nth(0), 280);
+    await scrollNow(page, page.locator(mt('Chat', 'mateu-chat')).nth(0), 280);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera(page.locator('mateu-chat').nth(0), { dur: 1.0, pad: 40, zmax: 1.35 });
-    await s.click(page.locator('mateu-chat').locator('.msg-input'));
+    await s.camera(page.locator(mt('Chat', 'mateu-chat')).nth(0), { dur: 1.0, pad: 40, zmax: 1.35 });
+    await s.click(page.locator(mt('Chat', 'mateu-chat')).locator('.msg-input'));
     await s.type('Tell me about the starry night');
     await s.untilCue(1, -0.5);
-    await s.click(page.locator('mateu-chat').getByText('Send', { exact: true }));
-    await page.locator('mateu-chat').getByText(/Saint-Rémy/).first().waitFor({ timeout: 8000 });
+    await s.click(page.locator(mt('Chat', 'mateu-chat')).getByText('Send', { exact: true }));
+    await page.locator(mt('Chat', 'mateu-chat')).getByText(/Saint-Rémy/).first().waitFor({ timeout: 8000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);
@@ -27,7 +27,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.click(page.locator('vaadin-message-input textarea').first());
+    await s.click(page.locator(mt('Chat', 'mateu-chat')).getByRole('textbox').first());
     await s.type('We loved it. Thank you!');
     await s.untilCue(1, -0.4);
     await s.press('Enter');

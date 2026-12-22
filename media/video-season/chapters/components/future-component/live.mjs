@@ -25,7 +25,7 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.click(page.locator('vaadin-button').filter({ hasText: /^\s*Sell one\s*$/ }).nth(1));
+    await s.click(page.getByRole('button', { name: 'Sell one', exact: true }).nth(1));
     await page.locator('div').filter({ hasText: /^Gift shop — postcards sold: 41$/ }).first().waitFor({ timeout: 5000 });
     await s.hold(1.0);
     await s.untilCue(1, -0.4);

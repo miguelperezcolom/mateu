@@ -14,7 +14,7 @@
 // hovers and clicks are real); the click ring is drawn per frame, so it is deterministic too.
 //
 // Output per live scene: build/chNN/<lang>/live/<scene>/NNNNN.jpg + index.json
-//   { fps, viewport, scale, frames: [{ f: "00012.jpg", cam: { cx, cy, z } }] }  (cam in CSS px)
+//   { fps, viewport, scale, frames: [{ f: "00012.jpg", cam: { cx, cy, z }, m: { x, y } }] }  (cam and pointer m in CSS px)
 // Terminal output: build/chNN/<lang>/term/<id>.json { cmd, cwd, lines }.
 import { chromium, _electron as electron } from 'playwright';
 import { spawnSync } from 'node:child_process';
@@ -101,7 +101,7 @@ class Shot {
     if (ringP >= 1) this.ring = null;
     const name = String(this.f).padStart(5, '0') + '.jpg';
     await p.screenshot({ path: `${this.dir}/${name}`, type: 'jpeg', quality: 90, animations: 'allow', caret: 'initial', timeout: 180000 });
-    this.frames.push({ f: name, cam: { ...this.cam } });
+    this.frames.push({ f: name, cam: { ...this.cam }, m: { x: +this.mouse.x.toFixed(1), y: +this.mouse.y.toFixed(1) } });   // m: the pointer, for the caption-overlap warning
     this.f++;
   }
   /** Hold until scene time t (seconds), filming. */

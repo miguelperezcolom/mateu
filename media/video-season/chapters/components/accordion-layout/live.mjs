@@ -4,10 +4,14 @@ import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mj
 
 const ROUTE = '/components/layout/tabs-and-accordions';
 
+// an accordion's panel as each renderer draws it (the panels are drawn by their AccordionLayout, so they
+// carry no data-mateu-type of their own): Vaadin, Redwood, Primer, UI5, SLDS
+const PANELS = 'vaadin-accordion-panel, oj-collapsible, details, ui5-panel, .slds-accordion__section';
+
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Tabs, accordions & carousel'), async (s, page) => {
-    const panel = (t) => page.locator('vaadin-accordion-panel').filter({ hasText: t }).first();
-    const heading = (t) => page.locator('vaadin-accordion-heading').filter({ hasText: t }).first();
+    const panel = (t) => page.locator(PANELS).filter({ hasText: t }).first();
+    const heading = (t) => panel(t).getByText(t).first();
     await scrollNow(page, page.getByText('In YAML', { exact: true }).first(), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);

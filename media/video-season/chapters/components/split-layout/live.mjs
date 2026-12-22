@@ -15,7 +15,7 @@ export async function run(c) {
     await s.hold(0.5);
     await s.moveTo(t(page, 'Room 102 — Deluxe'), 0.9);
     await s.untilCue(1, -0.3);
-    const box = await page.locator('vaadin-split-layout [part="handle"]').first().boundingBox();
+    const box = await page.locator('vaadin-split-layout [part="handle"], [role=separator]').first().boundingBox();
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     await s.moveTo({ x, y }, 0.7);
     await s.drag({ x: x - 260, y }, { dur: 1.4 });

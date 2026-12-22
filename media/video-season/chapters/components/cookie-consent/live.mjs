@@ -1,6 +1,6 @@
 // C54 Cookie consent — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → FAQ, features,
 // testimonials & cookies: its notice on a first visit, pressing Got it, and the same page on the next visit (its cookie set).
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 // the next visit: the cookie that Got it writes is already there
 const OPTS = { ...VIEW, cookies: [{ name: 'explorer-cookie-demo', value: 'dismiss' }] };
@@ -9,7 +9,7 @@ const t = (page, text) => page.getByText(text, { exact: true }).first();
 
 export async function run(c) {
   await c.shot('notice', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-feature-grid').nth(0), 330);
+    await scrollNow(page, page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0), 330);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
@@ -23,7 +23,7 @@ export async function run(c) {
   await setOrigin(c, 'notice', c.base + ROUTE);
 
   await c.shot('press', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-feature-grid').nth(0), 330);
+    await scrollNow(page, page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0), 330);
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 420 }, 0.01);
     await s.untilCue(0, 0.4);
@@ -37,7 +37,7 @@ export async function run(c) {
   await setOrigin(c, 'press', c.base + ROUTE);
 
   await c.shot('later', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-feature-grid').nth(0), 330);
+    await scrollNow(page, page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(0), 330);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);

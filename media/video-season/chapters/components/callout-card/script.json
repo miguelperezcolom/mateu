@@ -23,14 +23,6 @@
       "en": "On the page"
     },
     {
-      "at": "actioncode",
-      "en": "Its button"
-    },
-    {
-      "at": "action",
-      "en": "Pressing it"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }

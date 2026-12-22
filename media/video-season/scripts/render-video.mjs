@@ -31,7 +31,9 @@ const renderers = json(resolve(here, 'scenes/renderers.json'));
 const R = renderers[process.env.RENDERER || 'lumo'];
 if (!R) throw new Error(`unknown RENDERER ${process.env.RENDERER} (scenes/renderers.json)`);
 // %OTHER_RENDERERS%: every other renderer, spoken form ("A, B, C or D"), as in the narration and subtitles.
-const otherNames = Object.entries(renderers).filter(([k]) => k !== (process.env.RENDERER || 'lumo')).map(([, v]) => v.spoken);
+// A script's `notOn` ({ renderer: reason }) leaves out the renderers that cannot do what it shows.
+const notOn = json(resolve(chDir, 'script.json')).notOn || {};
+const otherNames = Object.entries(renderers).filter(([k]) => k !== (process.env.RENDERER || 'lumo') && !(k in notOn)).map(([, v]) => v.spoken);
 const OTHERS = otherNames.slice(0, -1).join(', ') + ' or ' + otherNames.at(-1);
 const forRenderer = (text) => text.replaceAll('%OTHER_RENDERERS%', OTHERS).replaceAll('%RENDERER_SHORT%', R.short).replaceAll('%RENDERER%', R.name);
 const script = JSON.parse(forRenderer(read(`${chDir}/script.json`)));
@@ -140,12 +142,25 @@ const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-fr
   '-c:v', 'libx264', '-preset', 'medium', '-crf', '8', '-pix_fmt', 'yuv444p', '-r', String(FPS), out], { stdio: ['pipe', 'inherit', 'inherit'] });
 const first = Math.round(from * FPS), last = Math.round(to * FPS);
 const started = Date.now();
+// A caption (pill) over the pointer hides what is being clicked or pointed at: warned once per scene and pill.
+const covered = new Map();
+const checkCaptions = () => page.evaluate(() => {
+  const p = window.__pointer; if (!p) return null;
+  for (const e of document.querySelectorAll('.pill')) {
+    if (Number(getComputedStyle(e).opacity) < 0.5) continue;
+    const r = e.getBoundingClientRect(), m = 12;
+    if (p.x > r.left - m && p.x < r.right + m && p.y > r.top - m && p.y < r.bottom + m) return { scene: p.scene, text: e.textContent.trim().slice(0, 40) };
+  }
+  return null;
+});
 for (let f = first; f < last; f++) {
   const png = await frameAt(f / FPS);
+  if (f % 6 === 0) { const hit = await checkCaptions(); if (hit) { const k = `${hit.scene}|${hit.text}`; if (!covered.has(k)) covered.set(k, f / FPS); } }
   if (!ff.stdin.write(png)) await new Promise((r) => ff.stdin.once('drain', r));
   if ((f - first) % (FPS * 10) === 0) console.log(`  t=${(f / FPS).toFixed(0)}s  ${(((f - first) / (last - first)) * 100).toFixed(0)}%  ${((Date.now() - started) / 1000).toFixed(0)}s`);
 }
 ff.stdin.end();
 await new Promise((r) => ff.on('close', r));
 await browser.close();
+for (const [k, t] of covered) { const [scene, text] = k.split('|'); console.warn(`! caption "${text}" covers the pointer in scene "${scene}" at ${t.toFixed(1)} s: move the pill`); }
 console.log('video', out, `${((Date.now() - started) / 1000).toFixed(0)}s`);

@@ -1,6 +1,6 @@
 // C92 Dialog — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Overlays → Dialog & ConfirmDialog: the dialog of the first button, asking for the loan
 // (it only returns a message), then the modeless one, dragged by its header and closed from it.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/overlays/dialog';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -18,7 +18,7 @@ export async function run(c) {
     await page.getByText(/Vincent van Gogh, June 1889/).first().waitFor({ timeout: 5000 });
     await s.hold(1.0);
     await s.untilCue(1, -0.2);
-    await s.click(page.locator('vaadin-button').getByText('Request a loan', { exact: true }).last());
+    await s.click(page.getByRole('button', { name: 'Request a loan', exact: true }).last());
     await page.getByText(/Loan request sent/).first().waitFor({ timeout: 5000 });
     await s.hold(2.6);
     await s.park(0.6);
@@ -38,7 +38,7 @@ export async function run(c) {
     await s.drag(await at(page.getByText('Notes', { exact: true }).last(), 520, 90), { dur: 1.4 });
     await s.hold(0.4);
     await s.untilCue(2, -0.4);
-    await s.click(page.locator('mateu-dialog').locator('button.dialog-close').last());
+    await s.click(page.locator(mt('Dialog', 'mateu-dialog')).locator('button.dialog-close').last());
     await s.hold(2.0);
     await s.park(0.6);
   }, VIEW);

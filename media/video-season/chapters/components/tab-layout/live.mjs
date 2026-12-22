@@ -10,7 +10,7 @@ export async function run(c) {
     await scrollNow(page, t(page, 'In YAML'), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
-    const tab = (name) => page.locator('vaadin-tab').filter({ hasText: name }).first();
+    const tab = (name) => page.getByRole('tab', { name }).first();
     await s.untilCue(0, 0.4);
     await s.moveTo(tab('Amenities'), 0.9);
     await s.untilCue(1, -0.3);

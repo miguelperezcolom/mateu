@@ -23,10 +23,6 @@
       "en": "On the page"
     },
     {
-      "at": "choose",
-      "en": "Choose"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }
@@ -179,8 +175,8 @@
           {
             "key": "compare.pill",
             "from": "c0+0.3",
-            "right": 140,
-            "y": 930
+            "y": 990,
+            "x": 140
           }
         ]
       },

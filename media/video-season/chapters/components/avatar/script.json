@@ -23,14 +23,6 @@
       "en": "Photo or initials"
     },
     {
-      "at": "groupcode",
-      "en": "A group"
-    },
-    {
-      "at": "group",
-      "en": "The ones that do not fit"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }

@@ -20,6 +20,11 @@ export async function run(c) {
     await s.moveTo(page.getByText('I dream of painting').first(), 0.8);
     await s.untilCue(2, -0.4);
     await s.click(page.getByText('A native <details> element', { exact: true }).first());
+    await s.hold(0.8);
+    // the YAML panel's unregistered CustomComponent: every renderer draws its "not supported" notice
+    await s.untilCue(3, -0.4);
+    await s.camera(await near(page.getByText('A plain <div>, styled by its attributes.', { exact: true }).first(), page.getByText(/not supported/).first(), 1300), { dur: 0.8, pad: 60, zmax: 1.3 });
+    await s.moveTo(page.getByText(/not supported/).first(), 0.9);
     await s.hold(1.8);
     await s.park(0.6);
   }, VIEW);
