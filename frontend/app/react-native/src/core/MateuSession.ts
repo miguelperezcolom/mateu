@@ -9,6 +9,7 @@ import { ActionCatalogue, sharedActionCatalogue } from './shellFlows.ts';
 import { headerValues as sharedHeaderValues, HeaderValuesStore } from './appShellExtras.ts';
 import { ColumnPrefsStore, sharedColumnPrefs } from '../renderer/columnPrefs.ts';
 import { SavedViewsStore, sharedSavedViews } from '../renderer/savedViews.ts';
+import { GridLayoutStore, sharedGridLayouts } from '../renderer/gridLayouts.ts';
 import { listingPrefsStorage } from '../renderer/persistedScopes.ts';
 import { DropZoneRegistry, sharedDropZones } from '../renderer/dragDrop.ts';
 import { KeyShortcutRegistry, sharedKeyShortcuts } from './keyShortcuts.ts';
@@ -108,6 +109,8 @@ export class MateuSession {
   /** Listing personalisation: hidden columns and saved views (session-scoped). */
   readonly columnPrefs: ColumnPrefsStore;
   readonly savedViews: SavedViewsStore;
+  /** The result view the user picked per listing (gridLayouts). */
+  readonly gridLayouts: GridLayoutStore;
   /** The drop zones mounted on this app's screens. */
   readonly dropZones: DropZoneRegistry;
   /** The hardware-keyboard shortcuts on this app's screens (core/keyShortcuts.ts). */
@@ -344,11 +347,13 @@ export class MateuSession {
     this.headerValues = storesFrom?.headerValues ?? (own ? new HeaderValuesStore() : sharedHeaderValues);
     this.columnPrefs = storesFrom?.columnPrefs ?? (own ? new ColumnPrefsStore() : sharedColumnPrefs);
     this.savedViews = storesFrom?.savedViews ?? (own ? new SavedViewsStore() : sharedSavedViews);
+    this.gridLayouts = storesFrom?.gridLayouts ?? (own ? new GridLayoutStore() : sharedGridLayouts);
     // the listing choices outlive the app: persisted per UI (its backend) on the device
     const prefsKv = listingPrefsStorage();
     if (prefsKv && !storesFrom) {
       void this.columnPrefs.attach(prefsKv, baseUrl);
       void this.savedViews.attach(prefsKv, baseUrl);
+      void this.gridLayouts.attach(prefsKv, baseUrl);
     }
     this.dropZones = storesFrom?.dropZones ?? (own ? new DropZoneRegistry() : sharedDropZones);
     this.keyShortcuts = storesFrom?.keyShortcuts ?? (own ? new KeyShortcutRegistry() : sharedKeyShortcuts);

@@ -57,8 +57,8 @@ public class Products implements Listing<Product> {
 - **Renderers:** Vaadin and Aura, Redwood, Primer, Fiori (UI5) and SLDS offer every choice. In
   Redwood, `list` draws the rows as list items and `masterDetail` opens the clicked row's fields in
   a side panel only when the row has no other destination (no `rowRoute`, not navigable). The
-  phone app (React Native) offers only the layouts it draws — `list` and `cards` — and shows no
-  switcher when fewer than two of the declared ones remain.
+  phone app (React Native) offers them too — `masterDetail` there is a list whose tapped row opens
+  its detail under it — and keeps the choice per app on the device.
 
 ### Why the default is not inferred
 

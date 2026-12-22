@@ -17,8 +17,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   is the default. The renderers draw a compact, accessible view switcher in the listing's toolbar;
   switching re-draws the rows already fetched, with no request, and the choice is remembered per
   listing (route + listing id) and kept in a saved view (`_gridLayout`). Vaadin, Aura, Redwood (where
-  `list` now draws list items), Primer, SLDS and UI5; the phone app offers the `list` and `cards` it
-  draws. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
+  `list` now draws list items), Primer, SLDS, UI5 and the phone app. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
 
 ### Fixed
 

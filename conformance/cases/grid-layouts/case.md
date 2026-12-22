@@ -8,5 +8,4 @@ remember the choice per listing (and in a saved view, under the reserved `_gridL
 
 Only `table`, `list`, `cards` and `masterDetail` are choices (`auto` is no layout, `tree` is a shape
 of the data); a declared `gridLayout` the list leaves out is offered first; fewer than two choices
-leave `gridLayouts` off the wire. React Native offers the choices it draws (`list`, `cards`; `table`
-and `masterDetail` fall back to the list there).
+leave `gridLayouts` off the wire.
