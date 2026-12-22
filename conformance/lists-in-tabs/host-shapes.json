@@ -2,6 +2,10 @@
   "about": "forged-scope.json asks about a page bound in the route table. The rule holds for EVERY page that embeds a list, however the server comes to draw it. Each backend declares the shapes below (each with a list of its own, which also has a page of its own), draws the page, takes the island's route and initial data, and sends its search as a browser could forge it. `parent` is the parent the list was built with when its store was asked for rows (null: none); `refused` is forbidden, with the store never called. A hook the list runs once its state is bound never sees the parent the request forged.",
   "fixed": "7",
   "forged": "8",
+  "pageStates": {
+    "about": "the state of the PAGE's own request cannot say what the list it holds (`held`, its field `list`) is about: the page that answers still seals the parent the page sets",
+    "states": [{ "list": { "parentId": "8" } }, { "list-parentId": "8" }]
+  },
   "shapes": {
     "record": "the record of a crud declares the sub-resource (the page is the crud's record page)",
     "section": "a nested section of the page declares the sub-resource",

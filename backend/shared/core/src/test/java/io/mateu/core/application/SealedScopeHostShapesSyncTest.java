@@ -488,6 +488,29 @@ class SealedScopeHostShapesSyncTest {
   }
 
   @Test
+  void thePagesOwnRequestDoesNotSayWhatTheListIsAbout() {
+    for (var page : Map.of("held", HeldPage.class, "produced", ProducedPage.class).entrySet()) {
+      for (var state : spec.path("pageStates").path("states")) {
+        var shape = SHAPES.get(page.getKey());
+        var answer =
+            send(
+                shape.page(),
+                shape.page(),
+                page.getValue().getName(),
+                "",
+                (ObjectNode) state.deepCopy());
+        assertThat(
+                island(answer, shape.list().getName())
+                    .path("initialData")
+                    .path("parentId")
+                    .asText())
+            .as(page.getKey() + " " + state)
+            .isEqualTo("7");
+      }
+    }
+  }
+
+  @Test
   void aCallTheServerMakesForTheListNamesThePagesParent() {
     var type = Proxied.class.getName();
     var island =

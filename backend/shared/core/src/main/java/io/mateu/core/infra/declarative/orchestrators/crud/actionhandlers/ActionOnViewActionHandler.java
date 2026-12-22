@@ -35,6 +35,10 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       throw new RuntimeException(e);
     }
 
+    // whose lists the record page embeds: the stored record's to say, not the request's
+    io.mateu.core.infra.security.PageScope.keepStored(
+        item, () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest));
+
     var result = CrudViewMethodInvoker.invoke(methodName, item, orchestrator, httpRequest);
     var pageId = RoutedPage.id(httpRequest);
     if (pageId != null) {

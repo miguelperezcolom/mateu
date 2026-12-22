@@ -659,6 +659,10 @@ public class RunActionUseCase {
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
         .map(
             increment ->
+                io.mateu.core.domain.out.componentmapper.ScopeSeals.sealPage(
+                    increment, command.httpRequest()))
+        .map(
+            increment ->
                 io.mateu.core.domain.out.componentmapper.ScopeSeals.reseal(
                     increment, command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
@@ -722,6 +726,8 @@ public class RunActionUseCase {
     if (type.getName().contains("$$") && type.getSuperclass() != null) {
       type = type.getSuperclass();
     }
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.checkPage(
+        instance, type, command.httpRequest());
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
     return guard == null ? instance : guard.enforce(instance, type);
   }

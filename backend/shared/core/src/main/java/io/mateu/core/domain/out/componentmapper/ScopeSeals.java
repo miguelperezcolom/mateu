@@ -63,6 +63,12 @@ public final class ScopeSeals {
   /** The route marker (and state key) the seal travels under. */
   public static final String SEAL_MARKER = "_seal";
 
+  /**
+   * The origin of a PAGE's own seal ({@link io.mateu.core.infra.security.PageScope}): it opens no
+   * list.
+   */
+  public static final String PAGE_ORIGIN = "_page:";
+
   private static final String SUBRESOURCE_PREFIX = "_subresource/";
   private static final String EMBEDDED_PREFIX = "_embedded/";
 
@@ -88,6 +94,7 @@ public final class ScopeSeals {
 
   /** Forgets what was read from the declarations (dev reload). */
   public static void invalidate() {
+    io.mateu.core.infra.security.PageScope.invalidate();
     DECLARED.clear();
     DRAWN.clear();
   }
@@ -185,6 +192,61 @@ public final class ScopeSeals {
             .isAssignableFrom(type)
         ? Set.of()
         : simpleOwnFields(type);
+  }
+
+  /** The list (or the editable view) a page's field embeds as an island, or null. */
+  public static Class<?> listOf(Field field) {
+    if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
+        field, io.mateu.uidl.annotations.Menu.class)) {
+      return null;
+    }
+    var held = heldBy(field);
+    if (held == null || held == Object.class) {
+      return null;
+    }
+    return Subresources.isSubresource(field)
+            || io.mateu.core.infra.declarative.orchestrators.MultiView.class.isAssignableFrom(held)
+        ? held
+        : null;
+  }
+
+  /**
+   * The names of a page's fields that say what {@code list}, embedded by {@code field}, is about.
+   */
+  public static Set<String> sourcesOf(Field field, Class<?> list) {
+    var names = new HashSet<>(simpleOwnFields(list));
+    if (Subresources.isSubresource(field)) {
+      for (var binding : Subresources.of(field).context()) {
+        var parts = binding.split("=", 2);
+        names.add(parts[parts.length - 1].trim());
+      }
+    }
+    return names;
+  }
+
+  /** Whether some form draws the field (one none draws is not the user's to edit). */
+  public static boolean isDrawn(Field field) {
+    return FormFieldFilter.rendersInAnyForm(field);
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#stateFor}. */
+  public static Map<String, Object> pageState(
+      String className,
+      Map<String, Object> state,
+      Map<String, Object> address,
+      HttpRequest httpRequest) {
+    return io.mateu.core.infra.security.PageScope.stateFor(className, state, address, httpRequest);
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#check}. */
+  public static void checkPage(Object instance, Class<?> type, HttpRequest httpRequest) {
+    io.mateu.core.infra.security.PageScope.check(instance, type, httpRequest);
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#seal}. */
+  public static io.mateu.dtos.UIIncrementDto sealPage(
+      io.mateu.dtos.UIIncrementDto increment, HttpRequest httpRequest) {
+    return io.mateu.core.infra.security.PageScope.seal(increment, httpRequest);
   }
 
   /** The class a page's field holds or produces ({@code Callable<Notes>}), or null. */
@@ -480,6 +542,7 @@ public final class ScopeSeals {
         if (seal == null
             || !type.getName().equals(seal.islandType())
             || (origin != null && !origin.equals(seal.origin()))
+            || seal.origin().startsWith(PAGE_ORIGIN)
             || (embedded && seal.origin().startsWith(OWN_ORIGIN))) {
           continue;
         }

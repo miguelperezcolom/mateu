@@ -46,21 +46,45 @@ final class RouteSegmentUtils {
       String route,
       ResolvedRoute matchingRoute,
       HttpRequest httpRequest) {
+    // of a page that embeds a list, what says whose list it is comes from the address (PageScope)
+    var folded =
+        io.mateu.core.domain.out.componentmapper.ScopeSeals.pageState(
+            className,
+            addParameterValues(data, route, matchingRoute, httpRequest),
+            addressOf(route, matchingRoute),
+            httpRequest);
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
     if (guard == null) {
-      return addParameterValues(data, route, matchingRoute, httpRequest);
+      return folded;
     }
     return guard.routed(
-        className,
-        addParameterValues(data, route, matchingRoute, httpRequest),
-        addParameterValues(Map.of(), route, matchingRoute, null));
+        className, folded, addParameterValues(Map.of(), route, matchingRoute, null));
   }
 
   /** The state an instance of {@code className} is hydrated from, with no route of its own. */
   static Map<String, Object> hydrationState(
       String className, Map<String, Object> data, HttpRequest httpRequest) {
+    var page =
+        io.mateu.core.domain.out.componentmapper.ScopeSeals.pageState(
+            className, data, null, httpRequest);
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
-    return guard == null ? data : guard.stateFor(className, data);
+    return guard == null ? page : guard.stateFor(className, page);
+  }
+
+  /** What the address itself says: the path's parameters, and what the route table fixes. */
+  private static Map<String, Object> addressOf(String route, ResolvedRoute matchingRoute) {
+    var address = new HashMap<String, Object>();
+    var tokens = stripLeadingSlash(matchingRoute.pattern()).split("/");
+    var slugs = stripLeadingSlash(route).split("[?#]", 2)[0].split("/");
+    for (int i = 0; i < tokens.length && i < slugs.length; i++) {
+      if (tokens[i].startsWith(":")) {
+        address.put(tokens[i].substring(1), slugs[i]);
+      }
+    }
+    if (matchingRoute.entry() != null) {
+      address.putAll(matchingRoute.entry().fixedParams());
+    }
+    return address;
   }
 
   static Map<String, Object> addParameterValues(
