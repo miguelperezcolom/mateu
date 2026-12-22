@@ -1,0 +1,26 @@
+# The caller's notifications — mark the checked ones as read.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Notifications
+rowsSelectionEnabled: true
+toolbar:
+  - {type: Button, label: Mark as read, actionId: mark-read}
+rowsSource: {ref: notifications}
+columns:
+  # the key must be a column: a checked row carries only the displayed columns (README, gaps)
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: createdAt, label: When, dataType: dateTime}
+  - {type: GridColumn, id: title, label: Title, identifier: true}
+  - {type: GridColumn, id: category, label: Category}
+  - {type: GridColumn, id: severity, label: Severity, dataType: status, tones: {info: info, success: success, warning: warning, error: danger}}
+  - {type: GridColumn, id: unread, label: Unread, dataType: bool}
+actions:
+  - id: mark-read
+    rowsSelectedRequired: true
+
+    restAction:
+      forEachSelectedRow: true
+      source:
+        ref: notification-read
+      successMessage: Done
+      successRoute: notifications

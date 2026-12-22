@@ -1,0 +1,33 @@
+# One user, read-only, with its item actions in the header.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Form
+title: ${state.name}
+subtitle: User
+toolbar:
+  - type: Button
+    actionId: backToList
+    label: Back to Users
+    actionable: {type: RouteLink, route: users}
+  - {type: Button, label: Send password reset, actionId: send-password-reset}
+  - {type: Button, label: Suspend, actionId: suspend, color: error}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: email, label: Email, readOnly: true}
+      - {type: FormField, id: status, label: Status, readOnly: true}
+      - {type: FormField, id: team, label: Team, readOnly: true}
+      - {type: FormField, id: lastSignInAt, label: Last sign-in, readOnly: true}
+      - {type: FormField, id: createdAt, label: Created, readOnly: true}
+actions:
+  - id: send-password-reset
+    restAction:
+      source: {ref: user-send-password-reset}
+      successMessage: A password reset link is on its way
+  - id: suspend
+    confirmationRequired: true
+    confirmationTexts:
+      message: Suspend this user? They are signed out at once.
+    restAction:
+      source: {ref: user-suspend}
+      successMessage: Suspended
+      successRoute: users

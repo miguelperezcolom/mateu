@@ -187,6 +187,10 @@ public class DataMapper {
     if (isBasic(item)) {
       return item;
     }
+    if (item instanceof Enum<?> constant) {
+      // a List<SomeEnum> cell (e.g. a key's scopes): its constants, not their reflective innards
+      return constant.name();
+    }
     var map = mapPojo(item, httpRequest);
     map.put("_rowNumber", position);
     return map;

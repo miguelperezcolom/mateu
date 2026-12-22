@@ -1,0 +1,21 @@
+# The audit log — newest first, searchable, filtered by outcome.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Audit log
+subtitle: Every change and every refused attempt, newest first
+searchable: true
+filters:
+  - type: FormField
+    id: outcome
+    label: Outcome
+    options:
+      - {value: SUCCESS, label: Success}
+      - {value: DENIED, label: Denied}
+      - {value: FAILED, label: Failed}
+rowsSource: {ref: audit}
+columns:
+  - {type: GridColumn, id: at, label: When, dataType: dateTime}
+  - {type: GridColumn, id: actor, label: Actor}
+  - {type: GridColumn, id: action, label: Action}
+  - {type: GridColumn, id: summary, label: Summary}
+  - {type: GridColumn, id: outcome, label: Outcome, dataType: status, tones: {SUCCESS: success, DENIED: warning, FAILED: danger}, valueLabels: {SUCCESS: Success, DENIED: Denied, FAILED: Failed}}

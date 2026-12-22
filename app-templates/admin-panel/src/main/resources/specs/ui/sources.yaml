@@ -1,0 +1,102 @@
+# The backend, once: binding v1 of app-template.yaml (design/app-templates.md §4.3). The urls are
+# relative — the browser reads the backend the page came from (the template's own /api). On a real
+# backend, re-point them with an Environment file (specs/ui/environments/), not here. The actions
+# are proxied (the Mateu server makes the call, resolving the relative url against its own origin).
+#
+# Lists answer {items, total}; sort is field,desc; q is the free text; a filter is its field name.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/sources-schema.json
+sources:
+  - name: users
+    source:
+      url: >-
+        /api/users?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}&status=${encodeURIComponent(state.status ?? '')}
+      itemsPath: items
+    totalPath: total
+  - name: user
+    source:
+      url: /api/users/${state.id}
+  - name: user-suspend
+    source:
+      url: /api/users/${state.id}/actions/suspend
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'
+  - name: user-reactivate
+    source:
+      url: /api/users/${state.id}/actions/reactivate
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'
+  - name: user-send-password-reset
+    source:
+      url: /api/users/${state.id}/actions/send-password-reset
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'
+  - name: roles
+    source:
+      url: >-
+        /api/roles?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}
+      itemsPath: items
+    totalPath: total
+  - name: teams
+    source:
+      url: >-
+        /api/teams?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}
+      itemsPath: items
+    totalPath: total
+  - name: keys
+    source:
+      url: >-
+        /api/api-keys?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}&status=${encodeURIComponent(state.status ?? '')}
+      itemsPath: items
+    totalPath: total
+  - name: key-revoke
+    source:
+      url: /api/api-keys/${state.id}/actions/revoke
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'
+  - name: flags
+    source:
+      url: >-
+        /api/feature-flags?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}&enabled=${state.enabled ?? ''}
+      itemsPath: items
+    totalPath: total
+  - name: flag-enable
+    source:
+      url: /api/feature-flags/${state.id}/actions/enable
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'
+  - name: flag-disable
+    source:
+      url: /api/feature-flags/${state.id}/actions/disable
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'
+  - name: audit
+    source:
+      url: >-
+        /api/audit-events?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? 'at'}${(state.sort?.[0]?.direction ?? 'descending') === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}&outcome=${encodeURIComponent(state.outcome ?? '')}
+      itemsPath: items
+    totalPath: total
+  - name: notifications
+    source:
+      url: >-
+        /api/notifications?page=${state.page ?? 0}&size=${state.size ?? 20}&sort=${state.sort?.[0]?.fieldId ?? ''}${state.sort?.[0]?.direction === 'descending' ? ',desc' : ''}&q=${encodeURIComponent(state.searchText ?? '')}
+      itemsPath: items
+    totalPath: total
+  - name: notification-read
+    source:
+      url: /api/notifications/${state.id}/actions/mark-read
+      method: POST
+      proxy: true
+      headers: {Content-Type: application/json}
+      body: '{"input":{}}'

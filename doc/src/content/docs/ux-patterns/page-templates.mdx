@@ -42,6 +42,11 @@ your call per screen (Mateu only composes it for you in two fully-derivable case
 | **Gantt page** | `GanttPage` archetype — edge-to-edge Gantt canvas + docked detail; clicking a bar opens the task in a drawer | `/gantt-page-demo` | [Gantt](/ux-patterns/gantt/#gantt-page-template-ganttpage-archetype) | ✅ `oj-gantt`; a bar click opens the task drawer |
 | **Calendar** | `CalendarPage` archetype — the full page: calendar toolbar (‹/Today/›, optional *+ Create*) over the calendar, per-month event fetching, event click actions, month/week/day/list views, per-date labels and clickable dates | `/calendar-demo` | [Calendar](/ux-patterns/calendar/) | ✅ |
 
+**One level up: app templates.** A whole application — the shell, users and roles, layered
+settings, audit, notifications, a home dashboard and the typical screens of its kind — assembled
+from these page templates, with the backend contract it needs. See
+[App templates](/ux-patterns/app-templates/): the admin panel first, the operations console next.
+
 Three notes on how to read the table:
 
 - **Templates are backend-side.** An archetype composes existing wire components, so it renders

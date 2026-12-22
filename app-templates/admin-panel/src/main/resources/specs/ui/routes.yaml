@@ -1,0 +1,22 @@
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/routes-schema.json
+type: Routes
+routes:
+  - route: ""
+    layout: app.yaml
+  - route: users
+    layout: users.yaml
+  - route: users/:id
+    layout: user.yaml
+    data: user
+  - route: roles
+    layout: roles.yaml
+  - route: teams
+    layout: teams.yaml
+  - route: keys
+    layout: keys.yaml
+  - route: flags
+    layout: flags.yaml
+  - route: audit
+    layout: audit.yaml
+  - route: notifications
+    layout: notifications.yaml

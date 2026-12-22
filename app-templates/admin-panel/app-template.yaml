@@ -1,0 +1,132 @@
+# App template #1 — the admin panel. The backend contract: what the screens need from a backend.
+# Format and HTTP binding: design/app-templates.md §4 · app-templates/README.md.
+$schema: ../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplate
+id: admin-panel
+title: Admin panel
+version: 0.1.0
+summary: >-
+  Administration of a SaaS or back-office: users, roles and teams, layered settings, the audit log,
+  notifications, API keys, feature flags and the organization's admin area with its danger zone.
+
+include:
+  - ../common/modules/identity.yaml
+  - ../common/modules/settings.yaml
+  - ../common/modules/audit.yaml
+  - ../common/modules/notifications.yaml
+  - ../common/modules/home.yaml
+
+pageTemplates:
+  - dashboard
+  - smart-filter-and-search
+  - create-and-edit
+  - create-and-edit-drawer
+  - smart-search-page
+  - inherited-settings
+  - admin-area
+  - notification-inbox
+
+shell:
+  variant: MENU_ON_LEFT
+  header: [notifications, globalSearch, userMenu, themeToggle]
+  home: home
+  menu:
+    - {label: Home, route: home, view: home, pageTemplate: dashboard}
+    - label: Access
+      items:
+        - {label: Users, route: access/users, resource: users, pageTemplate: smart-filter-and-search}
+        - {label: Roles, route: access/roles, resource: roles, pageTemplate: create-and-edit-drawer}
+        - {label: Teams, route: access/teams, resource: teams, pageTemplate: create-and-edit-drawer}
+    - {label: API keys, route: keys, resource: api-keys, pageTemplate: smart-filter-and-search}
+    - {label: Feature flags, route: flags, resource: feature-flags, pageTemplate: smart-filter-and-search}
+    - {label: Settings, route: settings, resource: settings, pageTemplate: inherited-settings}
+    - {label: Audit log, route: audit, resource: audit-events, pageTemplate: smart-search-page, access: {roles: [admin, auditor]}}
+    - {label: Notifications, route: notifications, resource: notifications, pageTemplate: notification-inbox}
+    - {label: Organization, route: organization, resource: organizations, pageTemplate: admin-area, access: {roles: [admin]}}
+
+backend:
+  basePath: /api
+  binding: v1
+  roles: [admin, operator, auditor, member]
+
+  resources:
+    - name: api-keys
+      entity: ApiKey
+      title: API keys
+      description: >-
+        Keys for machine access. The secret is shown once, in the answer to the create; afterwards
+        only its prefix is.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        name: {type: string, required: true, search: true, sort: true}
+        owner: {type: ref, ref: users, filter: true}
+        scopes: {type: array, items: {type: enum, values: [read, write, admin]}}
+        prefix: {type: string, readOnly: true, search: true, description: "the first characters of the key, to recognise it"}
+        status: {type: enum, values: [ACTIVE, REVOKED], readOnly: true, filter: true, sort: true}
+        expiresOn: {type: date, sort: true}
+        createdAt: {type: datetime, readOnly: true, sort: true}
+        lastUsedAt: {type: datetime, readOnly: true, sort: true}
+      operations: [list, get, create, delete]
+      access: {roles: [admin]}
+      actions:
+        - name: revoke
+          targets: [item, selection]
+          label: Revoke
+          confirm: true
+          audited: true
+
+    - name: feature-flags
+      entity: FeatureFlag
+      title: Feature flags
+      key: id
+      fields:
+        id: {type: string, required: true, search: true, description: "the key the code asks for, e.g. new-billing-page"}
+        name: {type: string, required: true, search: true, sort: true}
+        description: {type: text}
+        enabled: {type: boolean, filter: true}
+        rolloutPercent: {type: integer, description: "0–100: the share of users who get it while enabled"}
+        updatedAt: {type: datetime, readOnly: true, sort: true}
+      operations: [list, get, create, update, delete]
+      operationAccess:
+        create: {roles: [admin]}
+        update: {roles: [admin]}
+        delete: {roles: [admin]}
+      actions:
+        - {name: enable, targets: [item, selection], label: Enable, audited: true, access: {roles: [admin]}}
+        - {name: disable, targets: [item, selection], label: Disable, audited: true, access: {roles: [admin]}}
+
+    - name: organizations
+      entity: Organization
+      title: Organization
+      description: The organization this admin panel administers; the key `current` names it.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        name: {type: string, required: true}
+        plan: {type: enum, values: [FREE, TEAM, ENTERPRISE], readOnly: true}
+        region: {type: enum, values: [EU, US, APAC]}
+        owner: {type: ref, ref: users, readOnly: true}
+        billingEmail: {type: email}
+        members: {type: integer, readOnly: true}
+        createdAt: {type: datetime, readOnly: true}
+      operations: [get, update]
+      access: {roles: [admin]}
+      actions:
+        - name: export-data
+          targets: [item]
+          label: Export all data
+          audited: true
+        - name: transfer-ownership
+          targets: [item]
+          label: Transfer ownership
+          confirm: true
+          audited: true
+          input:
+            newOwner: {type: ref, ref: users, required: true}
+        - name: close
+          targets: [item]
+          label: Close the organization
+          confirm: true
+          audited: true

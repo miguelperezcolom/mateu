@@ -1,0 +1,50 @@
+# Users — «Smart filter and search» over the users resource: free text, a status filter, sortable
+# columns, and Suspend / Reactivate on the checked rows (the item action, once per row).
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Users
+pageSize: 20
+rowRoute: users/${row.id}
+rowsSelectionEnabled: true
+searchable: true
+toolbar:
+  - {type: Button, label: Suspend, actionId: suspend-selected}
+  - {type: Button, label: Reactivate, actionId: reactivate-selected}
+filters:
+  - type: FormField
+    id: status
+    label: Status
+    options:
+      - {value: ACTIVE, label: Active}
+      - {value: INVITED, label: Invited}
+      - {value: SUSPENDED, label: Suspended}
+rowsSource:
+  ref: users
+columns:
+  # the key must be a column: a checked row carries only the displayed columns (README, gaps)
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: name, label: Name, identifier: true}
+  - {type: GridColumn, id: email, label: Email}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {ACTIVE: success, INVITED: info, SUSPENDED: warning}, valueLabels: {ACTIVE: Active, INVITED: Invited, SUSPENDED: Suspended}}
+  - {type: GridColumn, id: lastSignInAt, label: Last sign-in, dataType: dateTime}
+actions:
+  - id: suspend-selected
+    rowsSelectedRequired: true
+    confirmationRequired: true
+    confirmationTexts:
+      message: Suspend the checked users? They are signed out at once.
+    restAction:
+      forEachSelectedRow: true
+      source:
+        ref: user-suspend
+      successMessage: Done
+      successRoute: users
+  - id: reactivate-selected
+    rowsSelectedRequired: true
+
+    restAction:
+      forEachSelectedRow: true
+      source:
+        ref: user-reactivate
+      successMessage: Done
+      successRoute: users
