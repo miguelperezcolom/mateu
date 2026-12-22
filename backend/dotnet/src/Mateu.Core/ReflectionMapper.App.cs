@@ -68,7 +68,7 @@ internal sealed partial class ReflectionMapper
                     look?.Display, look?.Description, look?.Icon, look?.Image));
                 return submenus;
             }
-            foreach (var m in appType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            foreach (var m in appType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
                          .Where(m => m.Find<MenuItemAttribute>() != null && ForCurrentAudience(m)
                                      // an entry leading to a view the caller may not open (its
                                      // class-level [EyesOnly]) is hidden,
@@ -456,7 +456,7 @@ internal sealed partial class ReflectionMapper
     /// <summary>The rules of every rule leaf ([MenuItem] method typed Rule / a list of Rule) an app
     /// type declares — what its menu RUNS (see ActionGuard.AdvertisedIds).</summary>
     internal static IReadOnlyList<RuleDto> MenuRuleLeaves(Type appType) =>
-        appType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        appType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder()
             .Where(m => m.Find<MenuItemAttribute>() != null)
             .SelectMany(m => MenuRules(m) ?? [])
             .ToList();

@@ -38,10 +38,23 @@ public final class AllMethodsProvider {
 
     if (c.getSuperclass() != null) l.addAll(getAllMethods(c.getSuperclass()));
 
-    for (Method f : c.getDeclaredMethods()) {
+    // in declaration order (getDeclaredMethods has none, and it changes between starts); an
+    // override takes the place of the method it overrides
+    for (Method f : MethodDeclarationOrder.declaredMethods(c)) {
       if (!f.getDeclaringClass().equals(Object.class)) {
-        l.removeIf(m -> getSignature(m).equals(getSignature(f)));
-        l.add(f);
+        var signature = getSignature(f);
+        int at = -1;
+        for (int i = 0; i < l.size(); i++) {
+          if (getSignature(l.get(i)).equals(signature)) {
+            at = i;
+            break;
+          }
+        }
+        if (at >= 0) {
+          l.set(at, f);
+        } else {
+          l.add(f);
+        }
       }
     }
 

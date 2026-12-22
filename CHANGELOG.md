@@ -8,6 +8,30 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
+  list moves inside its tab and the address stays the same, so Back used to leave the page. Opening a
+  record now writes one history entry (same address) and Back loads the page again with the tab on its
+  list; going back with the page's own Back to list takes that entry away, so the next Back leaves the
+  page as before. Vaadin, Aura, Redwood, Primer, SLDS and UI5; the conformance journey of lists in a tab
+  has a `browser-back` step, walked by the Java, .NET, Python and TypeScript backends.
+- **Redwood: a click on any cell of a row of a list inside a tab opens it**, as on Vaadin; only its link
+  did. The link, the buttons and the selection box keep their own click.
+- **Date-times in lists keep everything the value says.** Since 3.3.0 a date-time cell (also the
+  first column, and lists inside a record) is written in the UI's locale; it dropped the seconds and
+  the zone. Now the seconds are shown when the value has any (`03:56:12`, and a fraction as it came),
+  and a zoned value says its zone (`UTC`, `+02:00`, `Europe/Madrid`); a value on the minute still
+  reads `03:56`. The same in every renderer.
+- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
+- **`@Toolbar` buttons without `order` keep their declaration order.** Java listed a class's methods
+  in the order the JVM gave, which could change from one start to the next; it now reads the order
+  from the class file (a method that overrides another keeps its place). .NET sorts by declaration
+  too; Python and TypeScript already kept it.
+- **Primer, SLDS and UI5: the address of a list in a `@UI` with a path of its own** no longer repeats the
+  path (`/sideways/sideways/s12`), and opening such an address (a reload, a copied link) shows the record
+  instead of the list.
+
 ## [3.3.0] - 2026-12-22
 
 ### Added

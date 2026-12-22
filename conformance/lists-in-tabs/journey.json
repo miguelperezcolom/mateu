@@ -1,5 +1,5 @@
 {
-  "about": "A list in a tab moves INSIDE its tab. The four servers build the page below and walk these steps with a small client that sends what a browser sends and accepts either way of answering: the next page of the crud, or the inner route the tab loads next (`_route`, state only). What must be the same is what the user gets.",
+  "about": "A list in a tab moves INSIDE its tab. The four servers build the page below and walk these steps with a small client that sends what a browser sends and accepts either way of answering: the next page of the crud, or the inner route the tab loads next (`_route`, state only). What must be the same is what the user gets. `browser-back` is the browser's Back after a record was opened in the tab: the renderer wrote a history entry for it (the address stays the same), and leaving that entry loads the page again, so the tab starts again at its list (a fresh load of the tab, nothing carried from the record).",
   "page": "/conformance/lists-in-tabs/bookings/7",
   "lists": {
     "guests": "a crud with a route of its own (a menu entry of its own, with no page scope)",
@@ -27,6 +27,8 @@
     { "action": "back", "shows": "list", "rows": ["Ana", "Luis Vega"] },
     { "action": "new", "shows": "new" },
     { "action": "create", "type": { "name": "Zoe" }, "saved": { "bookingId": "7", "name": "Zoe" } },
-    { "action": "back", "shows": "list", "rows": ["Ana", "Luis Vega", "Zoe"] }
+    { "action": "back", "shows": "list", "rows": ["Ana", "Luis Vega", "Zoe"] },
+    { "action": "view", "row": "g1", "shows": "view", "name": "Ana" },
+    { "action": "browser-back", "shows": "list", "rows": ["Ana", "Luis Vega", "Zoe"] }
   ]
 }

@@ -383,7 +383,7 @@ internal sealed partial class ReflectionMapper
         // PageMetadataExtractor.getBanners)
         instance is IBannerSupplier supplier
             ? (supplier.Banners() ?? []).Select(SyncHandler.BannerOf).ToList()
-            : type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            : type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
             .Where(m => m.Find<BannerAttribute>() != null)
             .Select(m =>
             {
@@ -435,7 +435,7 @@ internal sealed partial class ReflectionMapper
             .Where(p => ReadableValues.MayRead(p))
             .SelectMany(p => p.FindAll<KpiAttribute>()
                 .Select(k => KeyFigure(k.Title, p.GetValue(instance), p.Find<MoneyAttribute>() is not null, ToneOf(instance, p.Name))));
-        var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        var fromMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
             .Where(m => m.GetParameters().Length == 0)
             .SelectMany(m =>
             {
@@ -475,7 +475,7 @@ internal sealed partial class ReflectionMapper
 
     /// <summary>Floating action buttons from [Fab] methods (the method name is the action id).</summary>
     private List<FabDto> Fabs(Type type) =>
-        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
             .Where(m => m.Find<FabAttribute>() != null && Authorized(m.Find<EyesOnlyAttribute>()))
             // sorted by order, which does not travel (Java's FabDto has no order member)
             .OrderBy(m => m.Find<FabAttribute>()!.Order)

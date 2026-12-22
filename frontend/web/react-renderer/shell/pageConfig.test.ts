@@ -49,3 +49,10 @@ test('an unsafe meta value is ignored (same rule as Vaadin)', () => {
     console.warn = warn
   }
 })
+
+test('a route the server spells with the mount is not put under it again (an @UI("/sideways") page)', () => {
+  assert.equal(locationOfRoute('/sideways/s03', '/sideways'), '/sideways/s03')
+  assert.equal(locationOfRoute('/sideways', '/sideways'), '/sideways')
+  assert.equal(locationOfRoute('s03', '/sideways'), '/sideways/s03')
+  assert.equal(locationOfRoute('/sidewaysmore', '/sideways'), '/sideways/sidewaysmore')
+})

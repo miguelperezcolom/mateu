@@ -112,17 +112,23 @@ export const RENDERERS: Record<RendererId, Renderer> = {
   primer: {
     id: 'primer',
     ...common,
-    gaps: {},
+    gaps: {
+      'a click on any cell of a row of a list in a tab opens it': 'the React renderers open a row of a list in a tab by its link only',
+    },
   },
   ui5: {
     id: 'ui5',
     ...common,
-    gaps: {},
+    gaps: {
+      'a click on any cell of a row of a list in a tab opens it': 'the React renderers open a row of a list in a tab by its link only',
+    },
   },
   slds: {
     id: 'slds',
     ...common,
-    gaps: {},
+    gaps: {
+      'a click on any cell of a row of a list in a tab opens it': 'the React renderers open a row of a list in a tab by its link only',
+    },
   },
   // React Native through its web build (react-native-web), in direct mode: `?route=` picks the screen
   // (App.tsx). Used by the conformance matrix (conformance/matrix/README.md), not by the ux-* projects.

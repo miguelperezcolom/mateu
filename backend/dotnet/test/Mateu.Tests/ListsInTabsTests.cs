@@ -117,7 +117,8 @@ public sealed class ListsInTabsTests
         {
             var at = step!.ToJsonString();
             var action = $"{step["action"]}";
-            if (action.Length == 0) tab.Open($"{Spec["page"]}");
+            // the browser's Back off the entry the renderer wrote for the record: the page again
+            if (action.Length == 0 || action == "browser-back") tab.Open($"{Spec["page"]}");
             else if (action == "back") tab.Back();
             else
             {

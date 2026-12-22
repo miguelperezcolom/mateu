@@ -2468,7 +2468,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const padTo = (n, width) => String(n).padStart(width, '0')
   const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/
-  const ISO_TIME = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?/
+  const ISO_TIME = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?/
 
   function dateWritten(year, month, day, locale) {
     const spec = dateFormatSpecOf(locale)
@@ -2477,13 +2477,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         : padTo(day, spec.padDay ? 2 : 1))).join(spec.separator)
   }
 
-  function timeWritten(hour, minute, locale) {
+  // seconds when there are any, and their fraction as it came: a read-only cell drops nothing
+  function timeWritten(hour, minute, locale, second = 0, fraction = '') {
+    const digits = String(fraction || '').replace(/0+$/, '')
+    const withSeconds = second > 0 || digits.length > 0
     try {
-      return new Intl.DateTimeFormat(locale || undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
-        .format(new Date(Date.UTC(2027, 0, 5, hour, minute)))
+      const options = { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }
+      if (withSeconds) options.second = '2-digit'
+      return new Intl.DateTimeFormat(locale || undefined, options)
+        .formatToParts(new Date(Date.UTC(2027, 0, 5, hour, minute, second)))
+        .map((p) => (p.type === 'second' && digits ? p.value + '.' + digits : p.value)).join('')
     } catch (e) {
-      return padTo(hour, 2) + ':' + padTo(minute, 2)
+      return padTo(hour, 2) + ':' + padTo(minute, 2) + (withSeconds ? ':' + padTo(second, 2) + (digits ? '.' + digits : '') : '')
     }
+  }
+
+  /** The zone a date-time names, as a suffix: " UTC" for Z, the offset ("+02:00"), the region. */
+  function zoneSuffix(zone) {
+    const region = /\[([^\]]*)\]$/.exec(zone || '')
+    if (region) return ' ' + region[1]
+    if (zone === 'Z') return ' UTC'
+    const m = /^([+-])(\d{2}):?(\d{2})?$/.exec(zone || '')
+    return m ? ' ' + m[1] + m[2] + ':' + (m[3] || '00') : ''
   }
 
   /** A temporal value as `dataType` (date | dateTime | time) reads in `locale` (default: the date
@@ -2494,7 +2509,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const text = value.trim()
     if (dataType === 'time') {
       const t = ISO_TIME.exec(text)
-      return t && Number(t[1]) < 24 && Number(t[2]) < 60 ? timeWritten(Number(t[1]), Number(t[2]), loc) : value
+      return t && Number(t[1]) < 24 && Number(t[2]) < 60 ? timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') : value
     }
     if (dataType !== 'date' && dataType !== 'dateTime') return value
     const d = ISO_DATE.exec(text)
@@ -2504,7 +2519,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const rest = text.slice(d[0].length)
     if (!rest) return date
     const t = /^[T ]/.test(rest) ? ISO_TIME.exec(rest.slice(1)) : null
-    return t && Number(t[1]) < 24 && Number(t[2]) < 60 ? date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc) : value
+    if (!t || Number(t[1]) >= 24 || Number(t[2]) >= 60) return value
+    return date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') + zoneSuffix(rest.slice(1 + t[0].length))
   }
 
   function intl(locale, options) {
@@ -14031,6 +14047,25 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!box || typeof box.querySelectorAll !== 'function') return
     const on = hasNestedSelection(key)
     for (const b of box.querySelectorAll('.mateu-nested-toolbar [data-needs-rows]')) b.disabled = !on
+  }
+
+  const ROW_INTERACTIVE = 'a, button, input, select, textarea, oj-button, oj-menu-button, oj-selector, .oj-selector, [role="checkbox"], [role="button"], [role="link"]'
+  const ROW_LINK = '.mateu-grid-action-link, a[href]'
+
+  /** A row of a list in the page's content opened by a click (or Enter) on any of its cells, as on
+   *  Vaadin: the row's own link is followed. A click on a link, a button or the selection box is
+   *  left to them (true when the row was opened here). */
+  function openRowByItsLink(event) {
+    const detail = (event && event.detail) || {}
+    const original = detail.originalEvent || null
+    const target = (original && original.target) || null
+    if (!target || typeof target.closest !== 'function') return false
+    if (target.closest(ROW_INTERACTIVE)) return false
+    const row = target.closest('tr')
+    const link = row && typeof row.querySelector === 'function' ? row.querySelector(ROW_LINK) : null
+    if (!link || typeof link.click !== 'function') return false
+    link.click()
+    return true
   }
 
   /** Forgets what was marked on a nested listing (its rows were reloaded). */
@@ -29047,6 +29082,97 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     historyCurrent = { idx: 0, href: '' }
     historySwallow = 0
     historyLastMove = null
+  }
+
+
+  // Part of the Redwood bridge: the browser history of a list inside a tab (1:1 with libs/mateu
+  // inTabHistory.ts). The list moves inside its tab and the address stays the same; opening a record
+  // writes one history entry with that address, so the browser's Back leaves the record for the tab's
+  // list (the page is loaded again) instead of leaving the page. Back to list with the page's own
+  // button takes the entry away again. Only what the tab shows is watched: its list, or anything else.
+
+  /** The mark of the entry written when a tab left its list: the tab it belongs to. */
+  const TAB_ENTRY = '__mateuTab'
+
+  const tabHistoryOpen = new Set()
+  const tabHistoryArmed = new Set()
+  let tabHistorySwallow = 0
+  let tabHistoryLeft = []
+
+  const tabHistoryStateOf = (win) => {
+    const s = win && win.history ? win.history.state : null
+    return s && typeof s === 'object' ? { ...s } : {}
+  }
+
+  /** What the tab `key` shows now: its list, or something else. Writes or takes away its entry. */
+  function noteTabShows(key, showsList, win = globalThis.window) {
+    if (!key || !win || !win.history) return
+    if (showsList) tabHistoryArmed.add(key)
+    else if (!tabHistoryArmed.has(key)) return
+    if (!showsList && !tabHistoryOpen.has(key)) {
+      tabHistoryOpen.add(key)
+      const state = tabHistoryStateOf(win)
+      delete state.__mateuListing
+      delete state.__mateuIdx
+      win.history.pushState({ ...state, [TAB_ENTRY]: key }, '', win.location.href)
+      return
+    }
+    if (showsList && tabHistoryOpen.has(key)) {
+      tabHistoryOpen.delete(key)
+      if (tabHistoryStateOf(win)[TAB_ENTRY] === key) {
+        tabHistorySwallow++
+        win.history.back()
+      }
+    }
+  }
+
+  /** A popstate: 'ours' (our own history.back(): nothing to load), 'left' (the user left a tab's
+   *  entry: the page is loaded again, its list with it) or 'none'. */
+  function noteTabPop(state) {
+    if (tabHistorySwallow > 0) {
+      tabHistorySwallow--
+      return 'ours'
+    }
+    const key = state && typeof state === 'object' ? state[TAB_ENTRY] : undefined
+    tabHistoryLeft = [...tabHistoryOpen].filter((k) => k !== key)
+    for (const k of tabHistoryLeft) tabHistoryOpen.delete(k)
+    return tabHistoryLeft.length ? 'left' : 'none'
+  }
+
+  /** The registry without the tabs the user just left by Back: the page loaded again draws them
+   *  afresh, at their list (their island is registered again from the page's answer). */
+  function withoutLeftTabs(reg) {
+    if (!reg || !reg.contexts || !tabHistoryLeft.length) return reg
+    const contexts = { ...reg.contexts }
+    for (const k of tabHistoryLeft) { delete contexts[k]; tabHistoryArmed.delete(k) }
+    tabHistoryLeft = []
+    return { ...reg, contexts }
+  }
+
+  /** The tab is no longer drawn (the page loaded again): its next list is where it starts. */
+  function forgetTab(key) {
+    tabHistoryArmed.delete(key)
+  }
+
+  /** For tests. */
+  function resetInTabHistoryForTests() {
+    tabHistoryOpen.clear()
+    tabHistoryArmed.clear()
+    tabHistorySwallow = 0
+    tabHistoryLeft = []
+  }
+
+  /** Whether a surface is a list in a tab: an island the server marks as an embedded crud. */
+  function isTabList(ctx) {
+    const route = String((ctx && ctx.outbound && ctx.outbound.route) || '')
+    return /[?&]_embeddedMediator=1(&|$)/.test(route) || !!(ctx && ctx.state && ctx.state._embeddedMediator === true)
+  }
+
+  /** After a surface's answer: what its tab shows now (its crud's list, or a record / a form). */
+  function noteSurfaceMove(reg, surfaceId, win = globalThis.window) {
+    const ctx = reg && reg.contexts ? reg.contexts[surfaceId] : null
+    if (!ctx || !ctx.tree || !isTabList(ctx)) return
+    noteTabShows(surfaceId, !!findByType(ctx.tree, 'Crud'), win)
   }
 
 
@@ -49706,6 +49832,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
     gateNestedToolbar,
+    openRowByItsLink,
     surfaceNeedsRows,
     toggleSelectionKey,
     selectedRowsOf,
@@ -49817,6 +49944,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a refused back/forward is undone, not papered over with a push (historyIndex.mjs)
     installHistoryIndex,
     notePopState,
+    // a list in a tab: opening a record writes a history entry, Back returns to its list (inTabHistory.mjs)
+    noteTabShows,
+    noteTabPop,
+    noteSurfaceMove,
+    withoutLeftTabs,
     restoreUrlAfterStaying,
     hasOpenOverlays,
     withoutOverlays,

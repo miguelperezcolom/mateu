@@ -698,13 +698,25 @@ define([
         window.addEventListener(pathMode ? 'popstate' : 'hashchange', (event) => {
           // the echo of our own history.go (the user stayed): nothing to load
           if (pathMode && !bridge.notePopState(event.state, window)) return;
+          // our own step back off a tab's entry (inTabHistory.mjs): the screen is already right;
+          // Back from a record opened in a tab loads the same route again, its list with it
+          const tabMove = pathMode ? bridge.noteTabPop(event.state) : 'none';
+          if (tabMove === 'ours') return;
+          if (tabMove === 'left' && !bridge.confirmNavigationAway(liveContext().$application.variables)) {
+            bridge.restoreUrlAfterStaying(window.__mateuLoadedFull, true);
+            return;
+          }
+          if (tabMove === 'left') {
+            const vars = liveContext().$application.variables;
+            vars.mateuRegistry = bridge.withoutLeftTabs(vars.mateuRegistry);
+          }
           // in path mode, going back to '/' is going back to the home
           // (a listing that IS the mount, on another page: '?page=1' → '/?page=1')
           const route = urlRoute().replace(/^\?/, '/?') || (pathMode ? ($application.variables.mateuHomeRoute || '') : '');
           if (route) {
             Actions.callChain(liveContext(), {
               chain: 'onMateuNavigate',
-              params: { event: { detail: { currentId: route } }, fromUrl: true },
+              params: { event: { detail: { currentId: route } }, fromUrl: true, force: tabMove === 'left' },
             });
           }
         });
