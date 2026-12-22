@@ -444,11 +444,16 @@ public record BulletedListMetadataDto(IReadOnlyList<string> Items) : ComponentMe
 
 /// <summary>Categorised action panel ("I want to…"): categories in order, each with its actions.</summary>
 public record ActionPanelMetadataDto(
-    string Label,
+    string? Label,
     string? Shortcut,
     IReadOnlyList<ActionPanelCategoryDto> Categories,
     int MaxPerCategory,
-    bool HideUnpopulatedToggle) : ComponentMetadataDto;
+    bool HideUnpopulatedToggle,
+    // drawn in the page as a link cloud (omitted when false) and its columns (omitted when 0)
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool Inline = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    int Columns = 0) : ComponentMetadataDto;
 
 /// <summary>Compare and merge: records side by side, a pick per field, a merge action. (Mirrors
 /// io.mateu.dtos.RecordMergeDto.)</summary>

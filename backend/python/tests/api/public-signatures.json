@@ -8759,6 +8759,16 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "inline",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },

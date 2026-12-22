@@ -8,6 +8,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **A link cloud on record pages: `ActionPanel` drawn inline.** `ActionPanel.builder().inline(true)`
+  draws the panel's categories IN the page instead of behind a trigger — a record's related records
+  ("Notes 3 · Payments 12 · Documents…") in up to `columns` columns (default 3, fewer on narrow
+  screens down to one), populated links first and in bold with their count, empty ones dimmed, and
+  with `hideUnpopulatedToggle` a **Hide empty** toggle. It is a navigation landmark with a heading per
+  category; each link dispatches its action like the overlay's items, so it can open a `Dialog` or a
+  `Drawer`. Experimental. Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET
+  (`Inline`/`Columns`), Python (`inline`/`columns`) and TypeScript (the `ActionPanel` fluent component,
+  new in that port); conformance case `action-panel-inline`.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

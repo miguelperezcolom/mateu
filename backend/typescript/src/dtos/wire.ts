@@ -58,7 +58,9 @@ export interface ActionPanelCategoryDto {
 export interface ActionPanelDto {
   type: "ActionPanel";
   categories?: Array<ActionPanelCategoryDto>;
+  columns?: number;
   hideUnpopulatedToggle?: boolean;
+  inline?: boolean;
   label?: string;
   maxPerCategory?: number;
   shortcut?: string;

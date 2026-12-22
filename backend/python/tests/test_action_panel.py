@@ -45,6 +45,28 @@ class ReservationPage(ComponentTreeSupplier):
         )
 
 
+@ui("link-cloud")
+@title("Customer")
+class LinkCloudPage(ComponentTreeSupplier):
+    """A record page's related records drawn IN the page — mirrors Java's ``CustomerPage``."""
+
+    def component(self):
+        return fluent.ActionPanel(
+            inline=True,
+            shortcut="ctrl+i",
+            hide_unpopulated_toggle=True,
+            categories=(
+                fluent.ActionPanelCategory(
+                    title="Activity",
+                    actions=(
+                        fluent.ActionPanelItem(label="Notes", action_id="notes", count=3),
+                        fluent.ActionPanelItem(label="Changes", action_id="changes"),
+                    ),
+                ),
+            ),
+        )
+
+
 MODULE = sys.modules[__name__]
 
 
@@ -76,3 +98,28 @@ def test_panel_travels_with_its_categories_and_defaults():
     go_to = panel["categories"][1]["actions"]
     assert go_to[0]["parameters"] == {"target": "billing"}
     assert go_to[1]["disabled"] is True
+
+
+def _panel_of(page):
+    handler = SyncHandler(MateuRegistry(MODULE))
+    inc = handler.handle(RunActionRq(server_side_type=type_name(page)))
+    root = inc.model_dump(by_alias=True, mode="json")["fragments"][0]["component"]
+    panels = [n for n in walk(root) if n.get("type") == "ActionPanel"]
+    assert len(panels) == 1
+    return panels[0]
+
+
+def test_inline_panel_is_a_link_cloud_with_three_columns_by_default_and_no_trigger_label():
+    panel = _panel_of(LinkCloudPage)
+    assert panel["inline"] is True
+    assert panel["columns"] == 3
+    assert panel["label"] is None
+    assert panel["shortcut"] is None
+    actions = panel["categories"][0]["actions"]
+    assert [(a["actionId"], a["populated"]) for a in actions] == [("notes", True), ("changes", False)]
+
+
+def test_overlay_panel_sends_no_inline_members():
+    panel = _panel_of(ReservationPage)
+    assert "inline" not in panel
+    assert "columns" not in panel

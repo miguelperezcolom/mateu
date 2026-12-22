@@ -76,6 +76,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 event',
       calendarEvents: '{count} events',
       hideUnpopulated: 'Hide unpopulated',
+      // an inline ActionPanel (link cloud): its toggle and its default accessible name
+      hideEmpty: 'Hide empty',
+      relatedLinks: 'Related',
+      showMore: 'Show more',
       mapUnavailable: 'The map could not be loaded.',
       surfaceUnavailable: 'This part of the page could not be loaded.',
       // ── shell ──
@@ -472,6 +476,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vacías',
+      hideEmpty: 'Ocultar vacíos',
+      relatedLinks: 'Relacionado',
+      showMore: 'Ver más',
       mapUnavailable: 'No se ha podido cargar el mapa.',
       surfaceUnavailable: 'No se ha podido cargar esta parte de la página.',
       menu: 'Menú',
@@ -851,6 +858,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 événement',
       calendarEvents: '{count} événements',
       hideUnpopulated: 'Masquer les vides',
+      hideEmpty: 'Masquer les vides',
+      relatedLinks: 'Éléments liés',
+      showMore: 'Afficher plus',
       mapUnavailable: "La carte n'a pas pu être chargée.",
       surfaceUnavailable: "Cette partie de la page n'a pas pu être chargée.",
       menu: 'Menu',
@@ -1238,6 +1248,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 Termin',
       calendarEvents: '{count} Termine',
       hideUnpopulated: 'Leere ausblenden',
+      hideEmpty: 'Leere ausblenden',
+      relatedLinks: 'Verknüpft',
+      showMore: 'Mehr anzeigen',
       mapUnavailable: 'Die Karte konnte nicht geladen werden.',
       surfaceUnavailable: 'Dieser Teil der Seite konnte nicht geladen werden.',
       menu: 'Menü',
@@ -1625,6 +1638,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vazios',
+      hideEmpty: 'Ocultar vazios',
+      relatedLinks: 'Relacionado',
+      showMore: 'Mostrar mais',
       mapUnavailable: 'Não foi possível carregar o mapa.',
       surfaceUnavailable: 'Não foi possível carregar esta parte da página.',
       menu: 'Menu',
@@ -2012,6 +2028,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventi',
       hideUnpopulated: 'Nascondi i vuoti',
+      hideEmpty: 'Nascondi i vuoti',
+      relatedLinks: 'Correlati',
+      showMore: 'Mostra altro',
       mapUnavailable: 'Impossibile caricare la mappa.',
       surfaceUnavailable: 'Impossibile caricare questa parte della pagina.',
       menu: 'Menu',
@@ -7006,6 +7025,53 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  /** INLINE action panel (ActionPanel with inline: true): a LINK CLOUD drawn in the page — a
+   *  <nav> with one block per category (heading + list), in up to `columns` columns (fewer on narrow
+   *  screens: app.css), populated links first in bold with their count, empty ones dimmed. «Show
+   *  more» and «Hide empty» (an oj-switch) are DOM state (installLinkClouds): no round trip. Each
+   *  link is a borderless oj-button whose action goes out through blockAction, like the overlay's. */
+  function linkCloudAtomOf(m, id, interp = (x) => x) {
+    const max = m.maxPerCategory > 0 ? m.maxPerCategory : 10
+    const columns = m.columns > 0 ? Math.floor(m.columns) : 3
+    const cloudId = 'mateuLinkCloud-' + String(id || m.label || 'related').replace(/[^A-Za-z0-9_-]/g, '_')
+    const heading = interp(String(m.label || '').trim())
+    const categories = (m.categories || []).map((c, ci) => {
+      const links = (c.actions || [])
+        .map((a, i) => ({ a, i, populated: !!a.populated || a.count > 0 }))
+        .sort((x, y) => (Number(y.populated) - Number(x.populated)) || (x.i - y.i))
+        .map(({ a, populated }, i) => ({
+          label: interp(a.label || ''),
+          hasCount: a.count > 0,
+          countText: a.count > 0 ? String(a.count) : '',
+          actionId: a.actionId || '',
+          parameters: a.parameters || {},
+          disabled: !!a.disabled,
+          itemClass: 'mateu-lc-link' + (populated ? ' mateu-lc-populated' : ' mateu-lc-empty') + (i >= max ? ' mateu-lc-extra' : ''),
+        }))
+      const extra = Math.max(0, links.length - max)
+      const populated = links.filter((l) => l.itemClass.includes('mateu-lc-populated')).length
+      return {
+        key: cloudId + ':' + ci, headingId: cloudId + '-h' + ci, title: interp(c.title || ''), links, hasMore: extra > 0,
+        moreLabel: chromeText('showMore') + ' (' + extra + ')',
+        blockClass: 'mateu-lc-block' + (populated ? '' : ' mateu-lc-block-empty'),
+        // hiding the empty ones, «show more» only matters if populated links are past the cut
+        moreClass: 'mateu-lc-more' + (populated > max ? '' : ' mateu-lc-empty'),
+      }
+    }).filter((c) => c.links.length)
+    return {
+      isLinkCloud: true,
+      cloudId,
+      heading,
+      hasHeading: !!heading,
+      ariaLabel: heading || chromeText('relatedLinks'),
+      hideToggle: !!m.hideUnpopulatedToggle,
+      hideLabel: chromeText('hideEmpty'),
+      hasHead: !!heading || !!m.hideUnpopulatedToggle,
+      columnsStyle: '--mateu-link-cloud-columns: ' + columns,
+      categories,
+    }
+  }
+
   /** The width the fixed tracks of a grid are measured against (px): a page's content box at a
    *  desktop width. Only the PROPORTION matters — JET's flex shares out twelfths, not pixels. */
   const GRID_REFERENCE_WIDTH = 1200
@@ -7326,7 +7392,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     'isResourceGrid', 'isAddOns', 'isStat', 'isNotice', 'isPropertyRow',
     // PMS challenge: any NEW atom has to be here — otherwise, on a page that also
     // carries fields the generic form wins (it only paints fields) and the atom disappears
-    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
+    'isAnchor', 'isQueue', 'isPlanning', 'isCollapsible', 'isActionPanel', 'isLinkCloud', 'isRecordMerge', 'isMatrix', 'isChart', 'isScoreboard', 'isCalendar', 'isPopover', 'isDropZone', 'isGantt', 'isImage', 'isAvatar', 'isGallery', 'isRichText', 'isMap',
     // the display components of core/display.mjs
     'isKanban', 'isTimeline', 'isPricing', 'isOrgChart', 'isHeatmap', 'isFunnel', 'isFeatureGrid', 'isTestimonials',
     'isCallout', 'isComments', 'isFileList', 'isChecklist', 'isComparison', 'isProcessMonitor', 'isSkeleton', 'isIcon',
@@ -11123,7 +11189,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         return
       }
       if (t === 'ActionPanel') {
-        atom(actionPanelAtomOf(m, node.id, interp), container)
+        atom(m.inline ? linkCloudAtomOf(m, node.id, interp) : actionPanelAtomOf(m, node.id, interp), container)
         return
       }
       if (t === 'RecordMerge') {
@@ -30262,6 +30328,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function installActionPanels(doc = typeof document !== 'undefined' ? document : null) {
     if (!doc || doc.__mateuActionPanels) return
     doc.__mateuActionPanels = true
+    installLinkClouds(doc)
     const dialogOf = (id) => (id ? doc.getElementById(id) : null)
     const open = (id) => {
       const d = dialogOf(id)
@@ -30303,6 +30370,26 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           return
         }
       }
+    }, true)
+  }
+
+  /** Installs (once) the behaviour of the document's INLINE action panels (link clouds): a block's
+   *  «Show more» and the «Hide empty» switch are classes on the block and on the cloud — DOM state,
+   *  like the overlay's. The links themselves go out through blockAction (no listener here). */
+  function installLinkClouds(doc = typeof document !== 'undefined' ? document : null) {
+    if (!doc || doc.__mateuLinkClouds) return
+    doc.__mateuLinkClouds = true
+    doc.addEventListener('click', (e) => {
+      const more = e.target && e.target.closest ? e.target.closest('[data-lc-more]') : null
+      const block = more && more.closest('.mateu-lc-block')
+      if (block) block.classList.add('mateu-lc-showall')
+    }, true)
+    // the oj-switch does NOT bubble valueChanged, but the capture phase does see it
+    doc.addEventListener('valueChanged', (e) => {
+      const sw = e.target
+      if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-lc-hide')) return
+      const cloud = sw.closest('.mateu-link-cloud')
+      if (cloud) cloud.classList.toggle('mateu-lc-hide-empty', !!(e.detail && e.detail.value))
     }, true)
   }
 
@@ -49741,6 +49828,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     matrixStateWriteOf,
     setMapActionSink,
     actionPanelAtomOf,
+    linkCloudAtomOf,
     shortcutMatches,
     setPlanningRangeSink,
     rulesDebug,

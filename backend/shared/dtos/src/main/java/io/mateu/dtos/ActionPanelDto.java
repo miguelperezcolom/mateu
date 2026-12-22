@@ -9,7 +9,15 @@ public record ActionPanelDto(
     String shortcut,
     List<ActionPanelCategoryDto> categories,
     int maxPerCategory,
-    boolean hideUnpopulatedToggle)
+    boolean hideUnpopulatedToggle,
+    // drawn in the page as a link cloud instead of behind a trigger; omitted when false
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        boolean inline,
+    // the link cloud's columns (inline only: defaulted to 3 by the mapper); omitted when 0
+    @com.fasterxml.jackson.annotation.JsonInclude(
+            com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
+        int columns)
     implements ComponentMetadataDto {
 
   public ActionPanelDto {

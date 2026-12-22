@@ -160,7 +160,13 @@
             "$ref" : "#/$defs/ActionPanelCategoryDto"
           }
         },
+        "columns" : {
+          "type" : "integer"
+        },
         "hideUnpopulatedToggle" : {
+          "type" : "boolean"
+        },
+        "inline" : {
           "type" : "boolean"
         },
         "label" : {
