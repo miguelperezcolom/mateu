@@ -1,0 +1,32 @@
+# Alerts — metric rules that fired: acknowledge while you look, resolve when it is over.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Alerts
+rowsSelectionEnabled: true
+searchable: true
+toolbar:
+  - {type: Button, label: Acknowledge, actionId: acknowledge-selected}
+  - {type: Button, label: Resolve, actionId: resolve-selected}
+rowsSource: {ref: alerts}
+columns:
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: rule, label: Rule}
+  - {type: GridColumn, id: resource, label: Resource}
+  - {type: GridColumn, id: severity, label: Severity, dataType: status, tones: {CRITICAL: danger, HIGH: danger, MEDIUM: warning, LOW: info}, valueLabels: {CRITICAL: Critical, HIGH: High, MEDIUM: Medium, LOW: Low}}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {FIRING: danger, ACKNOWLEDGED: warning, RESOLVED: success}, valueLabels: {FIRING: Firing, ACKNOWLEDGED: Acknowledged, RESOLVED: Resolved}}
+  - {type: GridColumn, id: firedAt, label: Fired, dataType: dateTime}
+actions:
+  - id: acknowledge-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: alert-acknowledge}
+      successMessage: Acknowledged
+      successRoute: alerts
+  - id: resolve-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: alert-resolve}
+      successMessage: Resolved
+      successRoute: alerts

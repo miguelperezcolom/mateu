@@ -27,7 +27,7 @@ yourself; the template is the assembly, the sample data and the contract.
 | Template | What it is | Port | Status |
 |---|---|---|---|
 | **Admin panel** (`app-templates/admin-panel`) | Administration of a SaaS or back-office: users, roles, teams, layered settings, the audit log, notifications, API keys, feature flags and the organization's admin area with its danger zone | 8660 | 🧪 3.5 |
-| **Operations console** (`app-templates/operations-console`) | A control plane for anything that runs: resource catalogue, runs with timeline, logs and traces, incidents and alerts with retry and batch actions, a human-task inbox, metrics | 8661 | planned (3.5) |
+| **Operations console** (`app-templates/operations-console`) | A control plane for anything that runs: resource catalogue, runs with timeline, logs and traces, incidents and alerts with retry and batch actions, a human-task inbox, metrics | 8661 | 🧪 3.5 |
 | Developer portal, ERP back-office | later | | |
 
 ### Admin panel
@@ -49,6 +49,37 @@ yourself; the template is the assembly, the sample data and the contract.
 | `organization` | General, plan, and the danger zone (export, transfer, close) | Admin area |
 
 ![Layered settings on Redwood: the level picker in the header, each row says where its value comes from](/images/docs/app-templates/admin-panel/redwood/settings.png)
+
+### Operations console
+
+A control plane for **anything that runs** — workflows, jobs, services, agents, connectors. Nothing
+in it says *process* or *agent*: a console built on it renames the menu and the `kind` values.
+EventConductor's and ai-baton's consoles are the two it was cut from.
+
+![The operations console's home on the Vaadin renderer: what is running, waiting on people, open incidents and firing alerts, runs per hour and the latest incidents](/images/docs/app-templates/operations-console/vaadin/home.png)
+
+| Route | Screen | Page template |
+|---|---|---|
+| `home` | Running now, waiting on people, open incidents, alerts firing; runs per hour; latest incidents | [Dashboard](/ux-patterns/dashboard/) |
+| `runtime/runs` | Every run: status, resource, business key; retry or cancel the checked ones; *Retry all failed* as one bulk operation | [Smart search page](/ux-patterns/smart-search/) |
+| `runtime/run/:id` | One run: its facts, then the contract's child resources as tabs — steps (timeline), logs, trace (spans as a waterfall), variables; Retry / Cancel | Item overview |
+| `runtime/incidents` | Runs that need a decision: acknowledge, retry (and resolve), resolve with a note — one or many | Smart search page |
+| `runtime/alerts`, `runtime/bulk` | Metric rules that fired; every action over many runs and how it went | Smart search page |
+| `tasks` | The human-task inbox: assigned to me, the queue, done; claim, approve / reject, release — completing a task lets its run go on | Worklist |
+| `catalogue/resources` | What can run, with its 24 h figures; pause and resume one or many | [Smart filter and search](/ux-patterns/filters-and-listing/) |
+| `catalogue/schedules` | When each resource runs by itself; *Run now*, enable / disable | [Create and edit](/ux-patterns/create-and-edit/) (drawer) |
+| `metrics` | The `metrics` view over a time window: runs, success rate, p95, by hour, by status, by resource | Dashboard |
+| `admin/…`, `notifications` | The common modules: users, roles, teams, settings, audit log; notifications | as in the admin panel |
+
+![A failed run on Redwood: its facts and the trace tab, spans indented under their parent with a bar on the run's time axis](/images/docs/app-templates/operations-console/redwood/run-detail.png)
+
+![The task inbox on Vaadin: the queue on the left, the selected approval beside it with Approve, Reject and Release](/images/docs/app-templates/operations-console/vaadin/tasks.png)
+
+A run's detail page lives at a route of its own, registered in code (`RouteEntrySupplier`) at
+`runtime/run/:id` — not under the *Runs* entry's `runtime/runs`, which would claim it by prefix on a
+renderer that loads content through the shell (Redwood). To add a console-specific tab (a process
+diagram, the input document), subclass `RunDetail`, add a `@Tab` field and register the subclass at
+that route.
 
 ## The backend contract
 
@@ -156,7 +187,7 @@ is listed in the template's README.
 ## Twins: Modux
 
 The contract is machine-readable so a generator can produce the backend side. Modux's twin
-(`modux init --template admin-panel`, not part of Mateu) reads `app-template.yaml` and generates a
+(`modux init --template admin-panel`, `--template operations-console`; not part of Mateu) reads `app-template.yaml` and generates a
 service that implements binding v1 — and runs `ContractVerifier` in its CI to prove it.
 
 ## See also

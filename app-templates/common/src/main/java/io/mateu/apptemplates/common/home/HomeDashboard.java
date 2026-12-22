@@ -37,9 +37,19 @@ public class HomeDashboard extends Dashboard implements ActionHandler {
 
   @Autowired Backend backend;
 
+  /** The backend view this dashboard draws; another dashboard of the same shape overrides it. */
+  protected String viewName() {
+    return "home";
+  }
+
+  /** The view's parameters (none for the home). */
+  protected Map<String, String> viewParams() {
+    return Map.of();
+  }
+
   @Override
   public Component component(HttpRequest httpRequest) {
-    var view = backend.view("home", Map.of(), HomeView.class);
+    var view = backend.view(viewName(), viewParams(), HomeView.class);
     var items = new ArrayList<Component>();
     if (!view.kpis().isEmpty()) {
       items.add(Scoreboard.builder().id("home-kpis").metrics(view.kpis().stream().map(HomeDashboard::metric).toList()).build());
@@ -111,7 +121,7 @@ public class HomeDashboard extends Dashboard implements ActionHandler {
   @Override
   public Object handleAction(String actionId, HttpRequest httpRequest) {
     var id = actionId.substring("kpi-".length());
-    return backend.view("home", Map.of(), HomeView.class).kpis().stream()
+    return backend.view(viewName(), viewParams(), HomeView.class).kpis().stream()
         .filter(k -> k.id().equals(id) && k.route() != null)
         .findFirst()
         .map(k -> (Object) URI.create(k.route()))

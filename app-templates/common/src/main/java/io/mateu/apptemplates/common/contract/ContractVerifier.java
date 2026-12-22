@@ -150,6 +150,17 @@ public final class ContractVerifier {
       return;
     }
     var sample = sample(resource.fields());
+    // a required reference points at an existing record: the first one the referenced resource lists
+    for (var e : resource.fields().entrySet()) {
+      var f = e.getValue();
+      if ("ref".equals(f.type()) && f.required() && !f.readOnly() && f.ref() != null) {
+        var first = call("GET", "/" + f.ref() + "?page=0&size=1", null);
+        var target = contract.resource(f.ref());
+        if (first.status() == 200 && first.body() != null && first.body().path("items").size() > 0 && target.isPresent()) {
+          sample.put(e.getKey(), first.body().path("items").get(0).path(target.get().key()).asText());
+        }
+      }
+    }
     var created = call("POST", "/" + resource.name(), sample);
     if (!created.ok(201, "create " + resource.name())) {
       return;

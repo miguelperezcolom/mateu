@@ -394,4 +394,5 @@ and carries no binary-compatibility promise.
 - **Live updates.** The runs and incidents screens poll on a trigger today. The live component (3.3,
   server-pushed) would make them push-based. That is a follow-up once it is GA.
 - **Diagrams with a runtime overlay** (EventConductor's process graph) are console-specific. The
-  template leaves a tab slot (`RunDetail.extraTabs()`), not a generic diagram.
+  template leaves no generic diagram: a console subclasses `RunDetail`, adds a `@Tab` field and
+  registers the subclass at the run's route (`runtime/run/:id`).

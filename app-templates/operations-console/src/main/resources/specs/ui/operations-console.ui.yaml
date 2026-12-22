@@ -1,0 +1,9 @@
+# The operations console's YAML twin: the shell and the list-and-act screens of the Java reference,
+# authored as data, mounted at /yaml and reading the SAME backend over binding v1 (/api, see
+# sources.yaml). What YAML cannot express yet is listed in app-templates/operations-console/README.md
+# («The YAML twin»).
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/mount-schema.json
+type: UI
+basePath: /yaml
+routes:
+  - routes.yaml

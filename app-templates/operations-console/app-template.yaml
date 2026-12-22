@@ -1,0 +1,335 @@
+# App template #2 — the operations console (control plane). The backend contract: what the screens
+# need from whatever runs things — workflows, jobs, services, agents, connectors. Generic on purpose:
+# a workflow engine, an agent platform or a job scheduler maps its own nouns onto these resources.
+# Format and HTTP binding: design/app-templates.md §4 · app-templates/README.md.
+$schema: ../app-template.schema.json
+apiVersion: mateu.io/app-template/v1alpha1
+kind: AppTemplate
+id: operations-console
+title: Operations console
+version: 0.1.0
+summary: >-
+  The control plane of anything that runs: a catalogue of what can run, the runs with their steps,
+  logs, traces and variables, incidents and alerts with retry and batch actions, a human-task inbox,
+  schedules and metrics — plus the common modules.
+
+include:
+  - ../common/modules/identity.yaml
+  - ../common/modules/settings.yaml
+  - ../common/modules/audit.yaml
+  - ../common/modules/notifications.yaml
+  - ../common/modules/home.yaml
+
+pageTemplates:
+  - dashboard
+  - smart-search-page
+  - smart-filter-and-search
+  - item-overview
+  - worklist
+  - create-and-edit
+  - inherited-settings
+  - notification-inbox
+
+shell:
+  variant: MENU_ON_LEFT
+  header: [notifications, globalSearch, userMenu, themeToggle]
+  home: home
+  menu:
+    - {label: Home, route: home, view: home, pageTemplate: dashboard}
+    - label: Runtime
+      items:
+        - {label: Runs, route: runtime/runs, resource: runs, pageTemplate: smart-search-page}
+        - {label: Incidents, route: runtime/incidents, resource: incidents, pageTemplate: smart-search-page}
+        - {label: Alerts, route: runtime/alerts, resource: alerts, pageTemplate: smart-search-page}
+        - {label: Bulk operations, route: runtime/bulk, resource: bulk-operations, pageTemplate: smart-search-page}
+    - {label: Tasks, route: tasks, resource: tasks, pageTemplate: worklist}
+    - label: Catalogue
+      items:
+        - {label: Resources, route: catalogue/resources, resource: resources, pageTemplate: smart-filter-and-search}
+        - {label: Schedules, route: catalogue/schedules, resource: schedules, pageTemplate: create-and-edit}
+    - {label: Metrics, route: metrics, view: metrics, pageTemplate: dashboard}
+    - label: Administration
+      access: {roles: [admin, auditor]}
+      items:
+        - {label: Users, route: admin/users, resource: users, pageTemplate: smart-filter-and-search}
+        - {label: Roles, route: admin/roles, resource: roles, pageTemplate: create-and-edit}
+        - {label: Teams, route: admin/teams, resource: teams, pageTemplate: create-and-edit}
+        - {label: Settings, route: admin/settings, resource: settings, pageTemplate: inherited-settings}
+        - {label: Audit log, route: admin/audit, resource: audit-events, pageTemplate: smart-search-page}
+    - {label: Notifications, route: notifications, resource: notifications, pageTemplate: notification-inbox}
+
+backend:
+  basePath: /api
+  binding: v1
+  roles: [admin, operator, auditor, member]
+
+  resources:
+    - name: resources
+      entity: Resource
+      title: Resources
+      description: >-
+        What can run: a workflow definition, a job, a service, an agent, a connector. Runs,
+        incidents, alerts, tasks and schedules point at one.
+      key: id
+      fields:
+        id: {type: string, required: true, search: true}
+        name: {type: string, required: true, search: true, sort: true}
+        kind: {type: enum, values: [workflow, job, service, agent, connector], filter: true, sort: true}
+        version: {type: string}
+        owner: {type: ref, ref: teams, filter: true}
+        status: {type: enum, values: [ACTIVE, PAUSED, DEPRECATED], readOnly: true, filter: true, sort: true}
+        description: {type: text}
+        tags: {type: array, items: {type: string}}
+        runs24h: {type: integer, readOnly: true, sort: true, label: Runs (24 h)}
+        failureRate: {type: number, readOnly: true, sort: true, description: "failed / finished runs in the last 24 h, 0–1"}
+        updatedAt: {type: datetime, readOnly: true, sort: true}
+      operations: [list, get, create, update, delete]
+      operationAccess:
+        create: {roles: [admin, operator]}
+        update: {roles: [admin, operator]}
+        delete: {roles: [admin]}
+      actions:
+        - {name: pause, targets: [item, selection], label: Pause, audited: true, access: {roles: [admin, operator]}}
+        - {name: resume, targets: [item, selection], label: Resume, audited: true, access: {roles: [admin, operator]}}
+
+    - name: runs
+      entity: Run
+      title: Runs
+      description: One execution of a resource, with its steps, logs, trace spans and variables.
+      key: id
+      fields:
+        id: {type: string, readOnly: true, search: true}
+        resource: {type: ref, ref: resources, filter: true}
+        resourceName: {type: string, readOnly: true, search: true, sort: true}
+        status: {type: enum, values: [QUEUED, RUNNING, WAITING, SUCCEEDED, FAILED, CANCELLED], filter: true, sort: true}
+        trigger: {type: enum, values: [manual, schedule, event, api], filter: true}
+        startedAt: {type: datetime, filter: true, sort: true}
+        endedAt: {type: datetime, sort: true}
+        durationMs: {type: integer, sort: true}
+        attempt: {type: integer}
+        correlationId: {type: string, search: true, description: "the business key the run belongs to, e.g. an order number"}
+        error: {type: text}
+        waitingFor: {type: string, description: "what a WAITING run waits for: a task, a message, a timer"}
+      operations: [list, get]
+      actions:
+        - {name: retry, targets: [item, selection], label: Retry, audited: true, access: {roles: [admin, operator]}}
+        - {name: cancel, targets: [item, selection], label: Cancel, confirm: true, audited: true, access: {roles: [admin, operator]}}
+        - name: retry-failed
+          targets: [collection]
+          label: Retry all failed
+          description: Retries every FAILED run (of one resource, or all) as one bulk operation.
+          confirm: true
+          audited: true
+          access: {roles: [admin, operator]}
+          input:
+            resource: {type: ref, ref: resources}
+      children:
+        - name: steps
+          entity: RunStep
+          title: Steps
+          fields:
+            name: {type: string}
+            status: {type: enum, values: [PENDING, RUNNING, WAITING, SUCCEEDED, FAILED, SKIPPED, COMPENSATED]}
+            startedAt: {type: datetime}
+            endedAt: {type: datetime}
+            durationMs: {type: integer}
+            attempt: {type: integer}
+            error: {type: text}
+        - name: logs
+          entity: RunLog
+          title: Logs
+          fields:
+            at: {type: datetime}
+            level: {type: enum, values: [DEBUG, INFO, WARN, ERROR]}
+            step: {type: string}
+            message: {type: text}
+        - name: spans
+          entity: RunSpan
+          title: Trace
+          fields:
+            id: {type: string}
+            parentId: {type: string}
+            name: {type: string}
+            service: {type: string}
+            startOffsetMs: {type: integer, description: "from the start of the run"}
+            durationMs: {type: integer}
+            status: {type: enum, values: [OK, ERROR]}
+        - name: variables
+          entity: RunVariable
+          title: Variables
+          fields:
+            name: {type: string}
+            value: {type: string}
+            type: {type: string}
+
+    - name: incidents
+      entity: Incident
+      title: Incidents
+      description: A run that cannot go on by itself. Retrying runs it again; resolving closes it with a note.
+      key: id
+      fields:
+        id: {type: string, readOnly: true, search: true}
+        title: {type: string, search: true}
+        resource: {type: ref, ref: resources, filter: true}
+        run: {type: ref, ref: runs}
+        step: {type: string}
+        error: {type: text, search: true}
+        severity: {type: enum, values: [LOW, MEDIUM, HIGH, CRITICAL], filter: true, sort: true}
+        status: {type: enum, values: [OPEN, ACKNOWLEDGED, RESOLVED], filter: true, sort: true}
+        openedAt: {type: datetime, sort: true, filter: true}
+        occurrences: {type: integer, sort: true}
+        assignee: {type: ref, ref: users, filter: true}
+        resolution: {type: text}
+      operations: [list, get]
+      actions:
+        - {name: acknowledge, targets: [item, selection], label: Acknowledge, audited: true, access: {roles: [admin, operator]}}
+        - {name: retry, targets: [item, selection], label: Retry, audited: true, access: {roles: [admin, operator]}}
+        - name: resolve
+          targets: [item, selection]
+          label: Resolve
+          confirm: true
+          audited: true
+          access: {roles: [admin, operator]}
+          input:
+            note: {type: text}
+
+    - name: alerts
+      entity: Alert
+      title: Alerts
+      description: A rule over the metrics that fired.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        rule: {type: string, search: true}
+        resource: {type: ref, ref: resources, filter: true}
+        severity: {type: enum, values: [LOW, MEDIUM, HIGH, CRITICAL], filter: true, sort: true}
+        status: {type: enum, values: [FIRING, ACKNOWLEDGED, RESOLVED], filter: true, sort: true}
+        firedAt: {type: datetime, sort: true}
+        value: {type: number}
+        threshold: {type: number}
+        summary: {type: text, search: true}
+      operations: [list, get]
+      actions:
+        - {name: acknowledge, targets: [item, selection], label: Acknowledge, audited: true, access: {roles: [admin, operator]}}
+        - {name: resolve, targets: [item, selection], label: Resolve, audited: true, access: {roles: [admin, operator]}}
+
+    - name: bulk-operations
+      entity: BulkOperation
+      title: Bulk operations
+      description: An action over many runs at once (retry all failed, cancel a selection), and how it went.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        action: {type: string, filter: true}
+        target: {type: string, search: true}
+        total: {type: integer}
+        succeeded: {type: integer}
+        failed: {type: integer}
+        status: {type: enum, values: [RUNNING, COMPLETED, PARTIAL, FAILED], filter: true, sort: true}
+        createdBy: {type: string}
+        createdAt: {type: datetime, sort: true}
+        finishedAt: {type: datetime}
+      operations: [list, get]
+
+    - name: tasks
+      entity: HumanTask
+      title: Tasks
+      description: >-
+        Work a person must do for a run to go on — an approval, a review, a decision. Unassigned
+        tasks wait in the queue of a role; claiming one assigns it to the caller.
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        title: {type: string, search: true}
+        kind: {type: string, filter: true}
+        resource: {type: ref, ref: resources, filter: true}
+        run: {type: ref, ref: runs}
+        assignee: {type: ref, ref: users, filter: true}
+        candidateRole: {type: string}
+        status: {type: enum, values: [OPEN, CLAIMED, COMPLETED], filter: true}
+        priority: {type: enum, values: [LOW, NORMAL, HIGH], filter: true, sort: true}
+        dueAt: {type: datetime, sort: true}
+        createdAt: {type: datetime, sort: true}
+        outcome: {type: string, readOnly: true}
+        detail: {type: text}
+      params:
+        scope: {type: enum, values: [mine, queue, done, all], description: "mine = assigned to the caller, queue = unclaimed, done = completed"}
+      operations: [list, get]
+      actions:
+        - {name: claim, targets: [item], label: Claim, audited: true}
+        - {name: release, targets: [item], label: Release to the queue, audited: true}
+        - name: complete
+          targets: [item]
+          label: Complete
+          audited: true
+          input:
+            outcome: {type: enum, values: [approved, rejected, done], required: true}
+            comment: {type: text}
+
+    - name: schedules
+      entity: Schedule
+      title: Schedules
+      key: id
+      fields:
+        id: {type: string, readOnly: true}
+        resource: {type: ref, ref: resources, required: true, filter: true}
+        cron: {type: string, required: true, description: "a cron expression, e.g. 0 2 * * *"}
+        timeZone: {type: string}
+        enabled: {type: boolean, filter: true}
+        nextRunAt: {type: datetime, readOnly: true, sort: true}
+        lastRunAt: {type: datetime, readOnly: true}
+        lastStatus: {type: enum, values: [SUCCEEDED, FAILED, CANCELLED], readOnly: true}
+      operations: [list, get, create, update, delete]
+      operationAccess:
+        create: {roles: [admin, operator]}
+        update: {roles: [admin, operator]}
+        delete: {roles: [admin, operator]}
+      actions:
+        - {name: run-now, targets: [item], label: Run now, audited: true, access: {roles: [admin, operator]}}
+        - {name: enable, targets: [item, selection], label: Enable, audited: true, access: {roles: [admin, operator]}}
+        - {name: disable, targets: [item, selection], label: Disable, audited: true, access: {roles: [admin, operator]}}
+
+  views:
+    - name: metrics
+      title: Metrics
+      description: The home view's shape (kpis, charts, recent) over a time window.
+      params:
+        window: {type: enum, values: [24h, 7d, 30d]}
+      shape:
+        kpis:
+          type: array
+          items:
+            type: object
+            fields:
+              id: {type: string}
+              label: {type: string}
+              value: {type: string}
+              unit: {type: string}
+              trend: {type: enum, values: [up, down, neutral]}
+              trendLabel: {type: string}
+              route: {type: string}
+        charts:
+          type: array
+          items:
+            type: object
+            fields:
+              id: {type: string}
+              title: {type: string}
+              kind: {type: enum, values: [bar, line, pie, doughnut]}
+              labels: {type: array, items: {type: string}}
+              series:
+                type: array
+                items:
+                  type: object
+                  fields:
+                    label: {type: string}
+                    data: {type: array, items: {type: number}}
+        recent:
+          type: array
+          items:
+            type: object
+            fields:
+              at: {type: datetime}
+              title: {type: string}
+              text: {type: string}
+              route: {type: string}

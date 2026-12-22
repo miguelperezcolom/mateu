@@ -1,0 +1,21 @@
+# The shell: the left menu of the Java reference. Home, metrics, the task inbox's split view, the
+# layered settings and the run's trace stay in Java for now (README.md, «The YAML twin»).
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/uidl-schema.json
+type: AppShell
+title: Ops YAML
+variant: MENU_ON_LEFT
+themeToggle: true
+homeRoute: runs
+menu:
+  - type: Menu
+    label: Runtime
+    submenu:
+      - {type: RouteLink, label: Runs, route: runs}
+      - {type: RouteLink, label: Incidents, route: incidents}
+      - {type: RouteLink, label: Alerts, route: alerts}
+  - {type: RouteLink, label: Tasks, route: tasks}
+  - type: Menu
+    label: Catalogue
+    submenu:
+      - {type: RouteLink, label: Resources, route: resources}
+      - {type: RouteLink, label: Schedules, route: schedules}

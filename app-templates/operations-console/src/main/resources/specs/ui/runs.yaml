@@ -1,0 +1,58 @@
+# Runs — every run, newest first; a row opens the run; the checked rows are retried or cancelled;
+# «Retry all failed» retries every failed run as one bulk operation.
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Listing
+title: Runs
+rowsSelectionEnabled: true
+searchable: true
+rowRoute: runs/${row.id}
+toolbar:
+  - {type: Button, label: Retry, actionId: retry-selected}
+  - {type: Button, label: Cancel, color: error, actionId: cancel-selected}
+  - {type: Button, label: Retry all failed, actionId: retry-all-failed}
+filters:
+  - type: FormField
+    id: status
+    label: Status
+    options:
+      - {value: QUEUED, label: Queued}
+      - {value: RUNNING, label: Running}
+      - {value: WAITING, label: Waiting}
+      - {value: SUCCEEDED, label: Succeeded}
+      - {value: FAILED, label: Failed}
+      - {value: CANCELLED, label: Cancelled}
+rowsSource: {ref: runs}
+columns:
+  # the key must be a column: a checked row carries only the displayed columns (README, gaps)
+  - {type: GridColumn, id: id, label: Id}
+  - {type: GridColumn, id: resourceName, label: Resource}
+  - {type: GridColumn, id: status, label: Status, dataType: status, tones: {QUEUED: info, RUNNING: info, WAITING: warning, SUCCEEDED: success, FAILED: danger, CANCELLED: neutral}, valueLabels: {QUEUED: Queued, RUNNING: Running, WAITING: Waiting, SUCCEEDED: Succeeded, FAILED: Failed, CANCELLED: Cancelled}}
+  - {type: GridColumn, id: correlationId, label: Business key}
+  - {type: GridColumn, id: startedAt, label: Started, dataType: dateTime}
+  - {type: GridColumn, id: attempt, label: Attempt}
+actions:
+  - id: retry-selected
+    rowsSelectedRequired: true
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: run-retry}
+      successMessage: Queued again
+      successRoute: runs
+  - id: cancel-selected
+    rowsSelectedRequired: true
+    confirmationRequired: true
+    confirmationTexts:
+      message: Cancel the checked runs? Their open tasks are closed too.
+    restAction:
+      forEachSelectedRow: true
+      source: {ref: run-cancel}
+      successMessage: Cancelled
+      successRoute: runs
+  - id: retry-all-failed
+    confirmationRequired: true
+    confirmationTexts:
+      message: Retry every failed run, of every resource, as one bulk operation?
+    restAction:
+      source: {ref: runs-retry-failed}
+      successMessage: The failed runs are queued again
+      successRoute: runs

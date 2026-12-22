@@ -1,0 +1,47 @@
+# One run: its facts, its steps (the run's «steps» child resource), Retry and Cancel in the header.
+# The logs, the trace and the variables tabs stay in Java (README.md, «The YAML twin»).
+$schema: https://raw.githubusercontent.com/miguelperezcolom/mateu/master/backend/shared/uidl/specs-schema.json
+type: Form
+title: Run ${state.id}
+subtitle: ${state.resourceName}
+toolbar:
+  - type: Button
+    actionId: backToList
+    label: Back to Runs
+    actionable: {type: RouteLink, route: runs}
+  - {type: Button, label: Cancel run, actionId: cancel, color: error}
+  - {type: Button, label: Retry, actionId: retry}
+content:
+  - type: FormLayout
+    content:
+      - {type: FormField, id: status, label: Status, readOnly: true}
+      - {type: FormField, id: correlationId, label: Business key, readOnly: true}
+      - {type: FormField, id: trigger, label: Trigger, readOnly: true}
+      - {type: FormField, id: attempt, label: Attempt, readOnly: true}
+      - {type: FormField, id: startedAt, label: Started, readOnly: true}
+      - {type: FormField, id: endedAt, label: Ended, readOnly: true}
+      - {type: FormField, id: error, label: Error, readOnly: true}
+      - {type: FormField, id: waitingFor, label: Waiting for, readOnly: true}
+  - type: Listing
+    title: Steps
+    rowsSource: {ref: run-steps}
+    columns:
+      - {type: GridColumn, id: name, label: Step}
+      - {type: GridColumn, id: status, label: Status, dataType: status, tones: {SUCCEEDED: success, FAILED: danger, RUNNING: info, WAITING: warning, PENDING: neutral, SKIPPED: neutral}}
+      - {type: GridColumn, id: startedAt, label: Started, dataType: dateTime}
+      - {type: GridColumn, id: durationMs, label: Duration (ms)}
+      - {type: GridColumn, id: error, label: Error}
+actions:
+  - id: retry
+    restAction:
+      source: {ref: run-retry}
+      successMessage: Queued again
+      successRoute: runs
+  - id: cancel
+    confirmationRequired: true
+    confirmationTexts:
+      message: Cancel this run? Its open tasks are closed too.
+    restAction:
+      source: {ref: run-cancel}
+      successMessage: Cancelled
+      successRoute: runs
