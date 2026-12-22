@@ -87,7 +87,7 @@ jobs:
   build:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
-    timeout-minutes: 50
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 75 || 50 }}
     runs-on: ${{ vars.SELF_HOSTED == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'push') && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -142,7 +142,7 @@ jobs:
   snippets:
     needs: changes
     if: needs.changes.outputs.snippets == 'true' && github.event_name != 'schedule'
-    timeout-minutes: 20
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 30 || 20 }}
     # A Hetzner runner (self-hosted) for this repository's own pull requests and every non-PR run; a
     # fork's pull request never reaches it. Long Maven work, no fixed ports, no privileged secrets.
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}

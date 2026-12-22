@@ -35,6 +35,8 @@ env:
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
     -Dmaven.wagon.http.retryHandler.count=8
 
+# On the self-hosted runners (vars.SELF_HOSTED) the longer jobs get half as much again: a new runner
+# starts with an empty Maven repository of its own, and several runners share a host.
 # Each job below sets timeout-minutes: without a cap a job inherits GitHub's 6-hour default, and
 # the Playwright download once hung a PR and a release run for ~50 minutes each. The caps
 # are ~2.5x the slowest green run of each job.
@@ -125,8 +127,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -407,8 +408,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.intellij == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 45
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 70 || 45 }}
     steps:
       # the verifier's five IDEs need ~25 GB unpacked, more than a runner has free by default
       - name: Free disk space
@@ -473,7 +473,7 @@ jobs:
     if: needs.changes.outputs.e2e == 'true'
     name: e2e (${{ matrix.leg }})
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 45 || 30 }}
     strategy:
       fail-fast: false
       matrix:
@@ -614,7 +614,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.python == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -671,7 +671,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.typescript == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -706,7 +706,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.python == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 20 || 15 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -738,8 +738,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.vb == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 45
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 70 || 45 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -867,8 +866,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.aura == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 40
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -965,8 +963,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.primer == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 40
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1063,8 +1060,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ui5 == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 40
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1170,8 +1166,7 @@ jobs:
     # "Self-hosted runners"); with SELF_HOSTED_TMP 'true' too it asks for the 14 GB hetzner-tmp runners, else the
     # 6 GB hetzner ones. mateu-core's surefire fork takes -XX:MaxRAMPercentage=60 of that memory.
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON(vars.SELF_HOSTED_TMP == 'true' && '["self-hosted","hetzner-tmp"]' || '["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 35
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 50 || 35 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1305,8 +1300,7 @@ jobs:
     # A Hetzner runner (self-hosted) for this repository's own pull requests and every non-PR run; a
     # fork's pull request never reaches it. Long Maven work, no fixed ports, no privileged secrets.
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 25
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 40 || 25 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1381,8 +1375,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.slds == 'true'
     runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: 40
-
+    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 60 || 40 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

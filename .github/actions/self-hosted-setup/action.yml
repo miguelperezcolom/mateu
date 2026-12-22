@@ -31,6 +31,8 @@ runs:
         echo "$home/bin" >> "$GITHUB_PATH"
         # MAVEN_OPTS, not MAVEN_ARGS: some workflows set MAVEN_ARGS in their own env, which would win
         echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$HOME/.m2/repository-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # for scripts that look jars up in the local repository themselves (mateu's conformance/matrix/run.sh)
+        echo "MAVEN_REPO=$HOME/.m2/repository-$RUNNER_NAME" >> "$GITHUB_ENV"
         echo "DOTNET_INSTALL_DIR=$HOME/.dotnet-$RUNNER_NAME" >> "$GITHUB_ENV"
         # All runners on the VM share one user: give each its own npm/pip caches and Playwright browsers,
         # so parallel jobs never extract into the same directory.
