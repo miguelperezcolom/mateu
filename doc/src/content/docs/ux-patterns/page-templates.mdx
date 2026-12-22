@@ -42,6 +42,19 @@ your call per screen (Mateu only composes it for you in two fully-derivable case
 | **Gantt page** | `GanttPage` archetype — edge-to-edge Gantt canvas + docked detail; clicking a bar opens the task in a drawer | `/gantt-page-demo` | [Gantt](/ux-patterns/gantt/#gantt-page-template-ganttpage-archetype) | ✅ `oj-gantt`; a bar click opens the task drawer |
 | **Calendar** | `CalendarPage` archetype — the full page: calendar toolbar (‹/Today/›, optional *+ Create*) over the calendar, per-month event fetching, event click actions, month/week/day/list views, per-date labels and clickable dates | `/calendar-demo` | [Calendar](/ux-patterns/calendar/) | ✅ |
 
+### Composed templates
+
+Screens every back office has that are not a design-system archetype. Each one is composed from
+the pieces in this catalogue — no archetype of its own — and ships three ways: a Java demo
+(`demo-redwood-showcase`), the same page in YAML in the conformance gallery (`/gallery/<page>`,
+served by every backend and checked by the [conformance matrix](/quality/conformance-matrix/)),
+and a guide.
+
+| Template | Built from | Demo route | Gallery page | Guide | Redwood |
+|---|---|---|---|---|---|
+| **Record page** | `@Overline` + `@BadgeInHeader` + `@KPI` header, `@Toolbar` actions, `@Tab` lists with `@Aggregate` totals | `/record-page-demo` | `tpl-record-page` | [Record page](/ux-patterns/record-page/) | ✅ (no totals footer yet) |
+| **Search → results → row actions** | `SmartSearchPage` + a per-row `ColumnActionGroup` | `/search-results-demo` | `tpl-search-results` | [Search → results → row actions](/ux-patterns/search-results-row-actions/) | ✅ |
+
 Three notes on how to read the table:
 
 - **Templates are backend-side.** An archetype composes existing wire components, so it renders

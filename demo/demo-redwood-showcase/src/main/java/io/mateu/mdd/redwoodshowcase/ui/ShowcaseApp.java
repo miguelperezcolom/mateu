@@ -14,6 +14,8 @@ import io.mateu.mdd.redwoodshowcase.ui.forms.GuestProfile;
 import io.mateu.mdd.redwoodshowcase.ui.generaloverview.RequisitionOverview;
 import io.mateu.mdd.redwoodshowcase.ui.herosearch.HotelSearch;
 import io.mateu.mdd.redwoodshowcase.ui.itemoverview.ProductOverview;
+import io.mateu.mdd.redwoodshowcase.ui.recordpage.SalesOrderRecord;
+import io.mateu.mdd.redwoodshowcase.ui.searchresults.ShipmentSearch;
 import io.mateu.mdd.redwoodshowcase.ui.smartsearch.AssetSearch;
 import io.mateu.mdd.redwoodshowcase.ui.todolist.FrontDeskTasks;
 import io.mateu.mdd.redwoodshowcase.ui.welcome.WelcomeDemo;
@@ -87,4 +89,9 @@ public class ShowcaseApp {
   @Menu GuestProfile zonesForm;
 
   @Menu ContactAndMoneyFields typedInputs;
+
+  // the catalogue's composed templates (ux-patterns/page-templates.md, «Composed templates»)
+  @Menu SalesOrderRecord recordPage;
+
+  @Menu ShipmentSearch searchResults;
 }

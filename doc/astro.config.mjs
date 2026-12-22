@@ -237,6 +237,8 @@ export default defineConfig({
 										{ slug: 'ux-patterns/general-overview' },
 										{ slug: 'ux-patterns/foldout' },
 										{ slug: 'ux-patterns/waterfall-detail' },
+										{ slug: 'ux-patterns/record-page' },
+										{ slug: 'ux-patterns/search-results-row-actions', label: 'Search → Results → Row Actions' },
 										{ slug: 'ux-patterns/gantt' },
 										{ slug: 'ux-patterns/data-management' },
 										{ slug: 'ux-patterns/wizard' },

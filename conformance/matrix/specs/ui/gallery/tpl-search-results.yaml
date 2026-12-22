@@ -1,0 +1,40 @@
+# matrix-group: Page templates
+# Search → results → row actions (ux-patterns/search-results-row-actions.md): find records with the
+# search box and typed filters (each applied filter folds into a removable chip), read the results
+# with their status, and act on ONE row from its own menu — what a row offers depends on its state
+# (a delivered shipment cannot be rescheduled or cancelled). Java: ShipmentSearch
+# (demo-redwood-showcase, /search-results-demo).
+type: Form
+title: Search and row actions
+subtitle: Shipments — find one by customer, state or arrival date, then act on it from its row
+content:
+  - type: Listing
+    id: shipments
+    searchable: true
+    pageSize: 10
+    emptyStateMessage: No shipment matches — remove a filter chip or search for another customer.
+    filters:
+      - type: FormField
+        id: state
+        label: State
+        stereotype: multiSelect
+        options:
+          - {value: BOOKED, label: Booked}
+          - {value: IN_TRANSIT, label: In transit}
+          - {value: DELAYED, label: Delayed}
+          - {value: DELIVERED, label: Delivered}
+      - {type: FormField, id: eta, label: Arrives, dataType: dateRange, stereotype: dateRange}
+    rowsSource:
+      url: 'data:application/json,[{"id":"SH-5531","customer":"Lindqvist Interiors","destination":"Gothenburg","state":"DELIVERED","eta":"2027-01-19","parcels":31,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":true},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":true,"separatorBefore":true,"disabledReason":"Already delivered"}]}},{"id":"SH-5602","customer":"Lindqvist Interiors","destination":"Gothenburg","state":"IN_TRANSIT","eta":"2027-02-02","parcels":12,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":false},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":false,"separatorBefore":true}]}},{"id":"SH-5610","customer":"Casa Albero","destination":"Valencia","state":"DELAYED","eta":"2027-01-31","parcels":7,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":false},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":false,"separatorBefore":true}]}},{"id":"SH-5617","customer":"Nordhaus Living","destination":"Hamburg","state":"BOOKED","eta":"2027-02-09","parcels":22,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":false},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":false,"separatorBefore":true}]}},{"id":"SH-5623","customer":"Atelier Brume","destination":"Lyon","state":"IN_TRANSIT","eta":"2027-02-04","parcels":5,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":false},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":false,"separatorBefore":true}]}},{"id":"SH-5629","customer":"Casa Albero","destination":"Valencia","state":"BOOKED","eta":"2027-02-15","parcels":16,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":false},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":false,"separatorBefore":true}]}},{"id":"SH-5634","customer":"Oakridge Homes","destination":"Leeds","state":"DELIVERED","eta":"2027-01-27","parcels":9,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":true},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":true,"separatorBefore":true,"disabledReason":"Already delivered"}]}},{"id":"SH-5640","customer":"Nordhaus Living","destination":"Hamburg","state":"DELAYED","eta":"2027-02-01","parcels":14,"actions":{"actions":[{"methodNameInCrud":"track","label":"Track"},{"methodNameInCrud":"reschedule","label":"Reschedule","disabled":false},{"methodNameInCrud":"cancelShipment","label":"Cancel shipment","disabled":false,"separatorBefore":true}]}}]'
+    columns:
+      - {type: GridColumn, id: id, label: Shipment, identifier: true, sortable: true}
+      - {type: GridColumn, id: customer, label: Customer, sortable: true}
+      - {type: GridColumn, id: destination, label: Destination}
+      - {type: GridColumn, id: state, label: State, dataType: status, valueLabels: {BOOKED: Booked, IN_TRANSIT: In transit, DELAYED: Delayed, DELIVERED: Delivered}, tones: {IN_TRANSIT: info, DELAYED: warning, DELIVERED: success}}
+      - {type: GridColumn, id: eta, label: Arrives, dataType: date, sortable: true}
+      - {type: GridColumn, id: parcels, label: Parcels, dataType: integer, align: end}
+      - {type: GridColumn, id: actions, label: Actions, dataType: actionGroup}
+actions:
+  - {id: track, steps: [{type: Emit, event: gallery-row-track}]}
+  - {id: reschedule, steps: [{type: Emit, event: gallery-row-reschedule}]}
+  - {id: cancelShipment, steps: [{type: Emit, event: gallery-row-cancel}]}
