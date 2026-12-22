@@ -1,0 +1,18 @@
+{
+  "about": "forged-scope.json asks about a page bound in the route table. The rule holds for EVERY page that embeds a list, however the server comes to draw it. Each backend declares the shapes below (each with a list of its own, which also has a page of its own), draws the page, takes the island's route and initial data, and sends its search as a browser could forge it. `parent` is the parent the list was built with when its store was asked for rows (null: none); `refused` is forbidden, with the store never called. A hook the list runs once its state is bound never sees the parent the request forged.",
+  "fixed": "7",
+  "forged": "8",
+  "shapes": {
+    "record": "the record of a crud declares the sub-resource (the page is the crud's record page)",
+    "section": "a nested section of the page declares the sub-resource",
+    "held": "the page holds the list in a field and seeds its parent"
+  },
+  "cases": [
+    { "name": "the page's own seal", "parent": "7" },
+    { "name": "another parent in the state", "state": { "parentId": "8" }, "parent": "7" },
+    { "name": "another parent as the page's scope", "state": { "_pageScope": { "parentId": "8" } }, "parent": "7" },
+    { "name": "no seal", "seal": "stripped", "state": { "parentId": "8" }, "refused": true },
+    { "name": "the seal changed", "seal": "tampered", "state": { "parentId": "8" }, "refused": true },
+    { "name": "the list's own page", "own": true, "state": { "parentId": "8" }, "parent": null }
+  ]
+}

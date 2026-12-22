@@ -36,7 +36,10 @@ final class AbsoluteRouteDispatcher {
         log.debug("absolute {} resolved to {}", route, instance);
         return instanceFactoryProvider
             .get(instanceTypeName)
-            .createInstance(instanceTypeName, data, httpRequest);
+            .createInstance(
+                instanceTypeName,
+                RouteSegmentUtils.hydrationState(instanceTypeName, data, httpRequest),
+                httpRequest);
       }
     }
     return null;

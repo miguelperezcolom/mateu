@@ -650,8 +650,12 @@ public class ActionInstanceCreator {
       command.httpRequest().setAttribute(KNOWN_TYPE_MOUNT, mount.route());
       command =
           command.withComponentState(
-              RouteSegmentUtils.addParameterValues(
-                  command.componentState(), mount.route(), mount, command.httpRequest()));
+              RouteSegmentUtils.hydrationState(
+                  command.serverSideType(),
+                  command.componentState(),
+                  mount.route(),
+                  mount,
+                  command.httpRequest()));
       if (command.httpRequest().getAttribute("resolvedPath") == null) {
         setResolvedPath(command.httpRequest(), mount.route());
       }
@@ -1014,6 +1018,9 @@ public class ActionInstanceCreator {
   private Mono<?> createInstance(String className, RunActionCommand command) {
     var instanceFactory = instanceFactoryProvider.get(className);
     return instanceFactory.createInstance(
-        className, command.componentState(), command.httpRequest());
+        className,
+        RouteSegmentUtils.hydrationState(
+            className, command.componentState(), command.httpRequest()),
+        command.httpRequest());
   }
 }

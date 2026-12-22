@@ -107,8 +107,14 @@ final class RestProxyCalls {
     // A route's fixedParams win over the client's state and the action's parameters on this leg
     // too (fixed > client state > path > query > defaults, as on the hydrating path): a pin
     // enforced only when hydrating the view model would be a suggestion to a proxied url.
-    var fixed = actionInstanceCreator.fixedParamsFor(command.route());
     var state = callState(command.componentState(), params);
+    var fixed = new LinkedHashMap<String, Object>();
+    // and what the page a list is embedded in fixes (its parent) is the page's, as in its search
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
+    if (guard != null) {
+      fixed.putAll(guard.pin(state));
+    }
+    fixed.putAll(actionInstanceCreator.fixedParamsFor(command.route()));
     state.putAll(fixed);
     // SAMPLE mode (opt-in only, see SampleSources): a source carrying sample data answers with it
     // instead of being called — the proxied twin of the browser's short-circuit in

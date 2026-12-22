@@ -403,6 +403,7 @@ public class RunActionUseCase {
    */
   private Mono<?> resolveInstance(RunActionCommand command) {
     return Mono.just(command)
+        .doOnNext(this::guardScope)
         .flatMap(ignored -> actionInstanceCreator.createInstance(command))
         .map(instance -> enforceClassLevelAccess(instance, command))
         .map(instance -> enforceSealedScope(instance, command))
@@ -656,6 +657,10 @@ public class RunActionUseCase {
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
         // the `route` scope: every level's path parameters, in the data of each drawn view
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.domain.out.componentmapper.ScopeSeals.reseal(
+                    increment, command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }
@@ -706,8 +711,8 @@ public class RunActionUseCase {
   /**
    * What the page a list is embedded in fixes (its booking: whose rows it lists) comes from the
    * page's seal, never from the request: the instance's context fields, hydrated from the state,
-   * are overwritten with the sealed values, and a request the seal does not cover is refused before
-   * the instance is used ({@link io.mateu.core.domain.out.componentmapper.ScopeSeals}).
+   * take the sealed values, and a request the seal does not cover is refused before the instance is
+   * built ({@link io.mateu.core.domain.out.componentmapper.ScopeSeals.Guard}).
    */
   private Object enforceSealedScope(Object instance, RunActionCommand command) {
     if (instance == null || instance instanceof Mono<?>) {
@@ -717,19 +722,16 @@ public class RunActionUseCase {
     if (type.getName().contains("$$") && type.getSuperclass() != null) {
       type = type.getSuperclass();
     }
-    var name = type.getName();
-    var registry = RouteChains.registryOrNull();
-    var hasOwnRoute =
-        type.isAnnotationPresent(io.mateu.uidl.annotations.UI.class)
-            || (registry != null
-                && registry.table().routes().stream().anyMatch(e -> name.equals(e.viewModel())));
-    return io.mateu.core.domain.out.componentmapper.ScopeSeals.enforce(
-        instance,
-        type,
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
+    return guard == null ? instance : guard.enforce(instance, type);
+  }
+
+  /** What every instance created for this request is checked against (its page's seal). */
+  private void guardScope(RunActionCommand command) {
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.guard(
         command.route(),
         command.serverSideComponentRoute(),
         command.componentState(),
-        hasOwnRoute,
         () ->
             wireTypePolicy == null
                 ? java.util.List.<String>of()

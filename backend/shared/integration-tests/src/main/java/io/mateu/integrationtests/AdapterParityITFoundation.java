@@ -147,6 +147,59 @@ public class AdapterParityITFoundation {
   }
 
   /**
+   * What {@code @UI("/embeddingowner")} fixes for the list it embeds (its owner) is the page's: a
+   * request of the list naming another owner lists the page's, and one without the page's seal is a
+   * refused request (403).
+   */
+  public void bindsAnEmbeddedListToThePageThatDrewIt() {
+    var page =
+        given()
+            .contentType(ContentType.JSON)
+            .body(action(""))
+            .when()
+            .post("/embeddingowner/mateu/v3/sync/_no_route")
+            .then()
+            .statusCode(200)
+            .extract()
+            .body()
+            .asString();
+    var seal = java.util.regex.Pattern.compile("\"_seal\":\"([^\"]+)\"").matcher(page);
+    var type =
+        java.util.regex.Pattern.compile("\"serverSideType\":\"([^\"]+EmbeddedOrders)\"")
+            .matcher(page);
+    if (!seal.find() || !type.find()) {
+      throw new AssertionError("the page draws no sealed list: " + page);
+    }
+    given()
+        .contentType(ContentType.JSON)
+        .body(ordersOfAnotherOwner(type.group(1), "\"_seal\": \"" + seal.group(1) + "\","))
+        .when()
+        .post("/embeddingowner/mateu/v3/sync/embeddedorders")
+        .then()
+        .statusCode(200)
+        .body(containsString("orders of 7"))
+        .body(not(containsString("orders of 8")));
+    given()
+        .contentType(ContentType.JSON)
+        .body(ordersOfAnotherOwner(type.group(1), ""))
+        .when()
+        .post("/embeddingowner/mateu/v3/sync/embeddedorders")
+        .then()
+        .statusCode(403)
+        .body(not(containsString("orders of")));
+  }
+
+  private static String ordersOfAnotherOwner(String type, String seal) {
+    return """
+        {"route": "/embeddedorders?_embeddedMediator=1", "consumedRoute": "/embeddedorders",
+         "serverSideType": "%s", "actionId": "search", "initiatorComponentId": "orders",
+         "componentState": {%s "_embeddedMediator": true, "ownerId": "8", "page": 0, "size": 10},
+         "appState": {}, "parameters": {}}
+        """
+        .formatted(type, seal);
+  }
+
+  /**
    * An {@code actionId} that names nothing on {@code @UI("/restricted")} — no method, no field, no
    * handler, not advertised — is a refused request (403), never a 200 that re-renders the page as
    * if something had run.

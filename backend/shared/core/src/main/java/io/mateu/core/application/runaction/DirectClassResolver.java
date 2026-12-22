@@ -1,6 +1,5 @@
 package io.mateu.core.application.runaction;
 
-import static io.mateu.core.application.runaction.RouteSegmentUtils.addParameterValues;
 import static io.mateu.core.application.runaction.RunActionUseCase.setResolvedPath;
 import static io.mateu.core.application.runaction.RunActionUseCase.setResolvedRoute;
 import static io.mateu.core.domain.out.componentmapper.ViewTypeClassifier.isApp;
@@ -165,8 +164,12 @@ final class DirectClassResolver {
             .get(instanceTypeName)
             .createInstance(
                 instanceTypeName,
-                addParameterValues(
-                    command.componentState(), route, routedClass.get(), command.httpRequest()),
+                RouteSegmentUtils.hydrationState(
+                    instanceTypeName,
+                    command.componentState(),
+                    route,
+                    routedClass.get(),
+                    command.httpRequest()),
                 command.httpRequest());
   }
 

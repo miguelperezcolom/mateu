@@ -132,9 +132,20 @@ public final class HostSaveIslands {
           RequestOverride.copy(
               httpRequest.runActionRq(), islandState, Map.of("initiatorState", islandState));
       var islandRequest = RequestOverride.withRunActionRq(httpRequest, rq);
+      // what the host fixed for the island comes from its seal, as in the island's own requests
+      var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
+      guard = guard == null ? null : guard.forState(islandState);
       var island =
           (EditableView<?, ?>)
-              MateuInstanceFactory.newInstance(field.getType(), islandState, islandRequest);
+              MateuInstanceFactory.newInstance(
+                  field.getType(),
+                  guard == null
+                      ? islandState
+                      : guard.stateFor(field.getType().getName(), islandState),
+                  islandRequest);
+      if (guard != null) {
+        guard.enforce(island, field.getType());
+      }
       island.handleAction("save", islandRequest);
     }
   }

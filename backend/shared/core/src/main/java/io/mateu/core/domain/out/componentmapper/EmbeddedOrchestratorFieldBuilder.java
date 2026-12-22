@@ -374,7 +374,9 @@ public final class EmbeddedOrchestratorFieldBuilder {
     }
     // what the page fixes (its context and the values it seeded), sealed: the island's requests
     // are checked against it (ScopeSeals)
-    var seal = ScopeSeals.issue(type, ScopeSeals.originOf(field), initialData, httpRequest);
+    var seal =
+        ScopeSeals.issue(
+            type, ScopeSeals.originOf(field), subresource != null, initialData, httpRequest);
     markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
     initialData.put(ScopeSeals.SEAL_MARKER, seal);
     var app =
@@ -445,7 +447,8 @@ public final class EmbeddedOrchestratorFieldBuilder {
     initialData.put(EMBEDDED_MARKER, true);
     seedValueState(orchestrator, initialData);
     var seal =
-        ScopeSeals.issue(type, "_embedded." + type.getSimpleName(), initialData, httpRequest);
+        ScopeSeals.issue(
+            type, "_embedded." + type.getSimpleName(), false, initialData, httpRequest);
     markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
     initialData.put(ScopeSeals.SEAL_MARKER, seal);
     return mediator(type, route, markedRoute, componentId, initialData, httpRequest);

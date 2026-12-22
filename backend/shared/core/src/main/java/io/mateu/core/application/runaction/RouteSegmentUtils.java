@@ -36,6 +36,33 @@ final class RouteSegmentUtils {
     return value.startsWith("/") ? value.substring(1) : value;
   }
 
+  /**
+   * {@link #addParameterValues} for an instance of {@code className}: the fields a page fixes for a
+   * list it embeds are never taken from the client's state nor from the query string (ScopeSeals).
+   */
+  static Map<String, Object> hydrationState(
+      String className,
+      Map<String, Object> data,
+      String route,
+      ResolvedRoute matchingRoute,
+      HttpRequest httpRequest) {
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
+    if (guard == null) {
+      return addParameterValues(data, route, matchingRoute, httpRequest);
+    }
+    return guard.routed(
+        className,
+        addParameterValues(data, route, matchingRoute, httpRequest),
+        addParameterValues(Map.of(), route, matchingRoute, null));
+  }
+
+  /** The state an instance of {@code className} is hydrated from, with no route of its own. */
+  static Map<String, Object> hydrationState(
+      String className, Map<String, Object> data, HttpRequest httpRequest) {
+    var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
+    return guard == null ? data : guard.stateFor(className, data);
+  }
+
   static Map<String, Object> addParameterValues(
       Map<String, Object> data,
       String route,
