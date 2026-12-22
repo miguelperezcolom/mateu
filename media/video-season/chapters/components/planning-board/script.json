@@ -1,0 +1,308 @@
+{
+  "chapter": "C83",
+  "family": "components",
+  "slug": "planning-board",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/planning-board",
+  "title": {
+    "en": "Planning board"
+  },
+  "youtube": {
+    "title": "Mateu components · Planning board (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "PlanningBoard in Mateu shows what is taken and when: rooms, vans or people as rows, days as columns and bookings as blocks. Name a method and the blocks can be dragged to another row or another day.\n\nFilmed on the Mateu Explorer (entry \"PlanningBoard\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPlanning board: https://mateu.io/ux-patterns/planning-board/\nTry it: the Mateu Explorer, Components → Charts & visualisation → PlanningBoard (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/planning-board, light colour scheme. The board is state of this view: nothing is kept after the visit.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Planning board: in YAML"
+    },
+    {
+      "at": "vans",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "Blocks that move"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Planning board.",
+          "What you have, and which days it's taken."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/planning-board/rooms.yaml",
+        "from": 4,
+        "to": 14
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                6
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                8,
+                10
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                12,
+                14
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 756
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 876
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two weeks of transport, in the Explorer's YAML.",
+          "First, the days it covers.",
+          "Resources are the rows, in groups if you want.",
+          "And blocks are what's booked: which row, from when, until when."
+        ]
+      }
+    },
+    {
+      "id": "vans",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "vans.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, one row for each van.",
+          "And each block goes from its first day to its last."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/planningboard/GalleryPlanning.java",
+        "from": 79,
+        "to": 82
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                79,
+                79
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                80,
+                80
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the bookings of a gallery, and these can move.",
+          "One method runs when you drop a block.",
+          "And another one, when you press it."
+        ]
+      }
+    },
+    {
+      "id": "movecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/planningboard/GalleryPlanning.java",
+        "from": 84,
+        "to": 91
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                87,
+                89
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 436
+        },
+        "pills": [
+          {
+            "key": "movecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 556
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This is the first one.",
+          "It gets the new row and the new dates, and saves them."
+        ]
+      }
+    },
+    {
+      "id": "move",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "move.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A private event, in the main hall.",
+          "Drag it to another gallery, and the server moves the booking."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same boards are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Planning board: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Planning board: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "chapter": "C95",
+  "family": "components",
+  "slug": "notification",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/overlays/notification",
+  "title": {
+    "en": "Notification"
+  },
+  "youtube": {
+    "title": "Mateu components · Notification (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Notification in Mateu is a toast your method returns: a title and a line of text, over the page, gone in a few seconds. For a severity, return a Message instead.\n\nFilmed on the Mateu Explorer (entry \"Notification\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nNotification: https://mateu.io/java-ui-definition/components/notification/\nTry it: the Mateu Explorer, Components → Overlays → Notification (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/notification, light colour scheme.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Notification: in Java"
+    },
+    {
+      "at": "toast",
+      "en": "On the page"
+    },
+    {
+      "at": "msgcode",
+      "en": "With a severity"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Notification.",
+          "A toast, for what just happened."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/notification/NotificationExamples.java",
+        "from": 29,
+        "to": 31
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                30,
+                30
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 243
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 363
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "A button runs this method, and the method returns a notification.",
+          "A title, and a line of text."
+        ]
+      }
+    },
+    {
+      "id": "toast",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "toast.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, a toast, over the page.",
+          "And the page stays as it was, buttons and all."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "msgcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/notification/NotificationExamples.java",
+        "from": 33,
+        "to": 35
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                34,
+                34
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 257
+        },
+        "pills": [
+          {
+            "key": "msgcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 377
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Does it need to say how it went? Return a message instead.",
+          "It has a severity: success, warning or error."
+        ]
+      }
+    },
+    {
+      "id": "message",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "message.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same kind of toast, with what it means."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same notifications are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Notification: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Notification: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

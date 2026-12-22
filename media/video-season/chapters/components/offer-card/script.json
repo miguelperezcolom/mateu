@@ -1,0 +1,296 @@
+{
+  "chapter": "C64",
+  "family": "components",
+  "slug": "offer-card",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/offers-and-pricing",
+  "title": {
+    "en": "Offer card"
+  },
+  "youtube": {
+    "title": "Mateu components · Offer card (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "OfferCard in Mateu sells one thing: a tag, a title, its features and the price inside the button. It also marks what the customer has now and what they already added.\n\nFilmed on the Mateu Explorer (entry \"Offers & pricing\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nOffer card: https://mateu.io/ux-patterns/offer-card/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Offers & pricing (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/offers-and-pricing, light colour scheme. Upgrade only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Offer card: in YAML"
+    },
+    {
+      "at": "cards",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "The button that acts"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Offer card.",
+          "What the guest has, and what they could have."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/offers-and-pricing/offers.yaml",
+        "from": 20,
+        "to": 28
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                21,
+                23
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                25,
+                25
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                26,
+                27
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 549
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 669
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "An offer, in the Explorer's YAML.",
+          "A tag, a title and a subtitle.",
+          "Its features, as a list.",
+          "And the price, with the words of the button."
+        ]
+      }
+    },
+    {
+      "id": "statecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/offers-and-pricing/offers.yaml",
+        "from": 29,
+        "to": 36
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                33,
+                35
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 500
+        },
+        "pills": [
+          {
+            "key": "statecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 620
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Another card, with something the guest already took.",
+          "Added turns its button into a confirmation. And current marks the room they have now."
+        ]
+      }
+    },
+    {
+      "id": "cards",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "cards.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the suite has its price inside the button.",
+          "The current room has no button, and the breakfast is already added, in green."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/offers/UpgradeOffers.java",
+        "from": 40,
+        "to": 49
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                46,
+                47
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 598
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 718
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the button does something.",
+          "Action I D is the name of the method to run."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press upgrade,",
+          "and the server confirms it, with the price of the stay."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same offers are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Offer card: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Offer card: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

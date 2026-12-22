@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Embedded view**",
+  "open.sub": "a page inside another · with a life of its own",
+  "code.pill": "`new EmbeddedView(…)`",
+  "viewcode.pill": "Visitors.java",
+  "counter.pill": "`new EmbeddedView(new Visitors())`",
+  "shop.pill": "each view keeps its own state",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Embedded view · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/component-catalogue",
+  "close.explorer": "Explorer · EmbeddedView & FutureComponent (islands)",
+  "thumb.title": "**Embedded view**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

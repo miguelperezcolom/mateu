@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Callout card**",
+  "open.sub": "a highlighted block with one thing to do",
+  "code.pill": "`type: CalloutCard`",
+  "cards.pill": "`theme: info` · `theme: success`",
+  "actioncode.pill": "`ctaLabel` + `actionId`",
+  "action.pill": "`actionId(\"offerUpgrade\")`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Callout card · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/callout-card",
+  "close.explorer": "Explorer · Notices, callouts & empty states",
+  "thumb.title": "**Callout card**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

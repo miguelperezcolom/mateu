@@ -1,0 +1,348 @@
+{
+  "chapter": "C78",
+  "family": "components",
+  "slug": "calendar",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/calendar",
+  "title": {
+    "en": "Calendar"
+  },
+  "youtube": {
+    "title": "Mateu components · Calendar (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "Calendar in Mateu shows events on their days, in a month, a week, a day or a list. Dates can have a label and a tone, events can take several days, and both can run a method when they're pressed.\n\nFilmed on the Mateu Explorer (entry \"Calendar\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nCalendar: https://mateu.io/ux-patterns/calendar/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Calendar (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/calendar, light colour scheme. Pressing an event or a date only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Calendar: in YAML"
+    },
+    {
+      "at": "month",
+      "en": "On the page"
+    },
+    {
+      "at": "views",
+      "en": "Week and list"
+    },
+    {
+      "at": "javacode",
+      "en": "Dates and events that act"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Calendar.",
+          "What happens each day."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/calendar/month.yaml",
+        "from": 6,
+        "to": 9
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                7,
+                7
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                9,
+                9
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The calendar of a museum, in the Explorer's YAML.",
+          "Month is any date of the month you want.",
+          "And views says which ways of looking at it you offer."
+        ]
+      }
+    },
+    {
+      "id": "eventcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/calendar/month.yaml",
+        "from": 10,
+        "to": 19
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                15,
+                19
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                16,
+                16
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                11,
+                13
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 756
+        },
+        "pills": [
+          {
+            "key": "eventcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 876
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Then, what's in it.",
+          "Events have a title, a date, and hours if you know them.",
+          "With an end date, they take several days.",
+          "And days puts a label and a tone on a date."
+        ]
+      }
+    },
+    {
+      "id": "month",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "month.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, each event is on its day, with its colour.",
+          "One day is sold out, and on another the museum is closed."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "views",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "views.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Change to the week,",
+          "or to the list. It happens in the browser, without asking the server."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/calendar/EventsCalendar.java",
+        "from": 25,
+        "to": 39
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                28,
+                28
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                39,
+                39
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 768
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 888
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the calendar can be pressed.",
+          "Day action I D is for the dates.",
+          "And an event has its own action."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Press an event, and the server knows which one.",
+          "Press a date, and it gets the date."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same calendars are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Calendar: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Calendar: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+// C89 Action panel — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → ActionPanel: its Java panel,
+// opening the layer, hiding what is empty, then pressing an action (it only returns a message).
+import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+
+const ROUTE = '/components/actions-and-navigation/action-panel';
+const t = (page, text) => page.getByText(text, { exact: true }).first();
+
+export async function run(c) {
+  await c.shot('open', c.open(ROUTE, 'text=In Java'), async (s, page) => {
+    await scrollNow(page, page.locator('mateu-action-panel').nth(0), 420);
+    await s.cameraNow('full');
+    await s.moveTo({ x: 1300, y: 700 }, 0.01);
+    await s.untilCue(0, 0.4);
+    await s.click(page.locator('mateu-action-panel').nth(0).getByText('I want to…').first());
+    await s.hold(0.5);
+    await s.moveTo(page.locator('mateu-action-panel').nth(0).getByText('Review open requests').first(), 0.9);
+    await s.untilCue(1, -0.3);
+    await s.moveTo(page.locator('mateu-action-panel').nth(0).getByText('Extend a loan').first(), 0.6);
+    await s.untilCue(2, -0.3);
+    await s.click(page.locator('mateu-action-panel').nth(0).getByText('Hide unpopulated').first());
+    await s.hold(2.0);
+    await s.park(0.6);
+  }, VIEW);
+  await setOrigin(c, 'open', c.base + ROUTE);
+
+  await c.shot('run', c.open(ROUTE, 'text=In Java'), async (s, page) => {
+    await scrollNow(page, page.locator('mateu-action-panel').nth(0), 420);
+    await s.cameraNow('full');
+    await s.moveTo({ x: 1300, y: 700 }, 0.01);
+    await s.untilCue(0, 0.4);
+    await s.click(page.locator('mateu-action-panel').nth(0).getByText('I want to…').first());
+    await s.hold(0.4);
+    await s.untilCue(1, -0.4);
+    await s.click(page.locator('mateu-action-panel').nth(0).getByText('Review open requests').first());
+    await page.getByText(/Loans filtered by open/).first().waitFor({ timeout: 5000 });
+    await s.hold(2.6);
+    await s.park(0.6);
+  }, VIEW);
+  await setOrigin(c, 'run', c.base + ROUTE);
+}

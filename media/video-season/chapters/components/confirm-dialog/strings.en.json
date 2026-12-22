@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Confirm dialog**",
+  "open.sub": "one question · before something you can't undo",
+  "code.pill": "`public ConfirmDialog askToDelete()`",
+  "ask.pill": "`confirmText` · `rejectText` · `canCancel`",
+  "methodcode.pill": "`rejectActionId(\"doArchive\")`",
+  "answer.pill": "`doArchive()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Confirm dialog · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/confirm-dialog",
+  "close.explorer": "Explorer · Dialog & ConfirmDialog",
+  "thumb.title": "**Confirm dialog**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

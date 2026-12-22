@@ -64,8 +64,10 @@ public class DialogMapper {
             .closeButtonOnHeader(dialog.closeButtonOnHeader())
             .build(),
         // the declared id is the overlay's identity on the client: a renderer re-sent an open
-        // overlay with the same id refreshes it in place instead of stacking a second one
-        dialog.id() != null && !dialog.id().isBlank() ? dialog.id() : "fieldId",
+        // overlay with the same id refreshes it in place instead of stacking a second one. An
+        // undeclared one had the shared "fieldId": a second dialog (a modal over a modeless one)
+        // REPLACED the first, and its Close then closed nothing. Now its own, from its definition.
+        WireIds.idOf(dialog, dialog.id()),
         List.of(),
         dialog.style(),
         dialog.cssClasses(),

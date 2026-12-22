@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Funnel**",
+  "open.sub": "how many start · how many get to the end",
+  "code.pill": "`type: Funnel` · `stages`",
+  "sales.pill": "`stages` · `% of previous`",
+  "javacode.pill": "`new FunnelStage(…)`",
+  "java.pill": "`Funnel.builder()`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Funnel · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/funnel",
+  "close.explorer": "Explorer · Charts, trends, funnels & heatmaps",
+  "thumb.title": "**Funnel**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

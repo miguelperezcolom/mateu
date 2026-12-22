@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**KPI**",
+  "open.sub": "a title and a figure · nothing else",
+  "code.pill": "`type: KPI` · `title` · `text`",
+  "row.pill": "`title: Occupancy` · `text: \"87%\"`",
+  "javacode.pill": "`new KPI(\"Revenue\", \"€ 42,000\")`",
+  "beside.pill": "`KPI` · and `Stat` below",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "KPI · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/kpi",
+  "close.explorer": "Explorer · KPIs, stats & meters",
+  "thumb.title": "**KPI**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,256 @@
+{
+  "chapter": "C105",
+  "family": "components",
+  "slug": "payment-picker",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/pickers",
+  "title": {
+    "en": "Payment picker"
+  },
+  "youtube": {
+    "title": "Mateu components · Payment picker (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "PaymentPicker in Mateu puts a payment in one line: the ways to pay, the amount and a button. Your method runs only when they confirm, with the way they chose.\n\nFilmed on the Mateu Explorer (entry \"AddOnPicker & PaymentPicker\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPayment picker: https://mateu.io/ux-patterns/payment-picker/\nTry it: the Mateu Explorer, Components → Interactive widgets → AddOnPicker & PaymentPicker (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/pickers, light colour scheme. Charge only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Payment picker: in Java"
+    },
+    {
+      "at": "methods",
+      "en": "On the page"
+    },
+    {
+      "at": "methodcode",
+      "en": "Charge"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Payment picker.",
+          "How they pay, how much, and one button."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/pickers/TicketExtras.java",
+        "from": 40,
+        "to": 51
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                44,
+                47
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                48,
+                49
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                41,
+                41
+              ],
+              [
+                50,
+                50
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 695
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 815
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The payment at a front desk, in Java.",
+          "The ways to pay, and the one that's chosen at first.",
+          "How much there is to pay.",
+          "And the button, with the method it runs."
+        ]
+      }
+    },
+    {
+      "id": "methods",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "methods.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, all of it in one line.",
+          "The amount is next to the ways to pay it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "methodcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/pickers/TicketExtras.java",
+        "from": 75,
+        "to": 77
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                76,
+                76
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 243
+        },
+        "pills": [
+          {
+            "key": "methodcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 363
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Only the button talks to the server.",
+          "And this method gets the way they chose."
+        ]
+      }
+    },
+    {
+      "id": "charge",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "charge.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Cash, this time.",
+          "Press charge, and the server gets it."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same pickers are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Payment picker: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Payment picker: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

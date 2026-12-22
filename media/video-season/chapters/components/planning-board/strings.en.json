@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Planning board**",
+  "open.sub": "what you have · which days it is taken",
+  "code.pill": "`type: PlanningBoard`",
+  "vans.pill": "`resources` · `blocks`",
+  "javacode.pill": "`moveActionId` · `selectActionId`",
+  "movecode.pill": "`_resourceId` · `_start` · `_end`",
+  "move.pill": "`moveBooking()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Planning board · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/planning-board",
+  "close.explorer": "Explorer · Charts & visualisation → PlanningBoard",
+  "thumb.title": "**Planning board**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

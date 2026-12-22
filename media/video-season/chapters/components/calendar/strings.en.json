@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Calendar**",
+  "open.sub": "what happens each day · month, week, day or list",
+  "code.pill": "`type: Calendar` · `month` · `views`",
+  "eventcode.pill": "`events` · `days`",
+  "month.pill": "`view: month`",
+  "views.pill": "`views: [month, week, list]`",
+  "javacode.pill": "`dayActionId` · `actionId`",
+  "action.pill": "`eventClicked()` · `dayClicked()`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Calendar · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/calendar",
+  "close.explorer": "Explorer · Charts & visualisation → Calendar",
+  "thumb.title": "**Calendar**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Matrix grid**",
+  "open.sub": "a number for each row and each day",
+  "code.pill": "`type: MatrixGrid` · `columns`",
+  "rowcode.pill": "`sections` · `rows` · `cells`",
+  "tours.pill": "`group` · `tone` · `collapsed`",
+  "javacode.pill": "`editable` · `editActionId`",
+  "edit.pill": "`quotaEdited()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Matrix grid · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/matrix-grid",
+  "close.explorer": "Explorer · Charts & visualisation → MatrixGrid",
+  "thumb.title": "**Matrix grid**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

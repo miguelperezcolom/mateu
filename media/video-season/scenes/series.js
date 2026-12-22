@@ -115,6 +115,8 @@
       if (spec.fontSize) css(code, { fontSize: spec.fontSize });
       const LH = 38;
       const lineEls = c.lines.map((l, i) => el('span', 'l', `<span class="n">${c.first + i}</span>${hl(c.file, l)}`, code));
+      // spec.wrap: a line longer than the window goes on below, indented past its own start, as an editor's soft wrap
+      if (spec.wrap) c.lines.forEach((l, i) => { lineEls[i].classList.add('wrap'); lineEls[i].style.setProperty('--hang', `${l.match(/^ */)[0].length + 4}ch`); });
       const marks = (spec.emphasis || []).map((e) => ({ t: at(sc, e.at), set: new Set(c.lines.map((l, i) => (e.match.some((m) => new RegExp(m).test(l)) || (e.lines || []).some(([a, b]) => c.first + i >= a && c.first + i <= b) ? i : -1)).filter((i) => i >= 0)) }));
       for (const m of marks) if (!m.set.size) throw new Error(`${sc.id}: emphasis matches nothing`);
       const maxScroll = Math.max(0, c.lines.length * LH + 40 - bh);
@@ -136,7 +138,7 @@
         pills(t);
         let cur = null; for (const m of marks) if (t >= m.t) cur = m;
         const reveal = spec.reveal ? Math.floor(lerp(0, c.lines.length, seg(t, at(sc, spec.reveal.from), at(sc, spec.reveal.to)))) : c.lines.length;
-        lineEls.forEach((e, i) => { e.className = 'l' + (cur ? (cur.set.has(i) ? ' em' : ' dim') : ''); e.style.visibility = i < reveal ? 'visible' : 'hidden'; });
+        lineEls.forEach((e, i) => { e.className = (spec.wrap ? 'l wrap' : 'l') + (cur ? (cur.set.has(i) ? ' em' : ' dim') : ''); e.style.visibility = i < reveal ? 'visible' : 'hidden'; });
         let s = keys[0].s;
         for (let i = 1; i < keys.length; i++) if (t >= keys[i].t) s = lerp(keys[i - 1].s === undefined ? 0 : s, keys[i].s, eio(seg(t, keys[i].t, keys[i].t + 0.9)));
         if (spec.reveal) s = clamp(Math.max(s, (reveal + 2) * LH - bh), 0, maxScroll);

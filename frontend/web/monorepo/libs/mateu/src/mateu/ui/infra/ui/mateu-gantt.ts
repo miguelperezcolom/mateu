@@ -5,7 +5,7 @@ import GanttTask from "@mateu/shared/apiClients/dtos/componentmetadata/GanttTask
 import { onActivate, tabStop } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 import { chromeText } from '@infra/ui/chromeTexts.ts'
-import { ganttGeometry, ganttTicks } from '@infra/ui/ganttGeometry.ts'
+import { ganttGeometry, ganttTicks, tickLabelFits } from '@infra/ui/ganttGeometry.ts'
 
 
 /**
@@ -125,7 +125,7 @@ export class MateuGantt extends LitElement {
                 <div class="head">${chromeText('task')}</div>
                 <div class="head months">
                     ${ganttTicks(range.min, range.max).map(month => html`
-                        <div class="month" style="width: ${(month.to - month.from) / span * 100}%;">${month.label}</div>
+                        <div class="month" title="${month.label}" style="width: ${(month.to - month.from) / span * 100}%;">${tickLabelFits(month, range.min, range.max) ? month.label : nothing}</div>
                     `)}
                 </div>
                 ${range.bars.map(({ task, leftPct, widthPct }) => {
@@ -138,7 +138,7 @@ export class MateuGantt extends LitElement {
                                  class="bar ${this.onTaskSelectionActionId ? 'clickable' : ''}"
                                  title="${task.title} · ${task.start} → ${task.end}${task.progress ? ` · ${task.progress}%` : ''}"
                                  @click="${() => this.selectTask(task)}" @keydown="${onActivate(() => this.selectTask(task))}"
-                                 style="left: ${leftPct}%; width: ${widthPct}%; ${task.color ? `--mateu-gantt-fill: ${task.color};` : ''}">
+                                 style="left: ${leftPct}%; width: ${widthPct}%; ${task.color ? `--mateu-gantt-fill: ${task.color}; --mateu-gantt-bar: color-mix(in srgb, ${task.color} 28%, var(--lumo-base-color, #fff));` : ''}">
                                 <div class="fill" style="width: ${task.progress ?? 0}%;"></div>
                             </div>
                         </div>

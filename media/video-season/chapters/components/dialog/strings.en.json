@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Dialog**",
+  "open.sub": "what your method returns · over the page",
+  "code.pill": "`public Dialog openDialog()`",
+  "footcode.pill": "`UICommand.closeModal()`",
+  "modal.pill": "`Dialog` → over the page",
+  "freecode.pill": "`modeless(true)` · `draggable(true)`",
+  "modeless.pill": "`modeless(true)` · `draggable(true)`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Dialog · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/dialog",
+  "close.explorer": "Explorer · Dialog & ConfirmDialog",
+  "thumb.title": "**Dialog**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

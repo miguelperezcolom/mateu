@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Task progress**",
+  "open.sub": "the same task, several times · and how many are left",
+  "code.pill": "`done` · `total`",
+  "both.pill": "`done: 1` · `total: 3`",
+  "javacode.pill": "`actionLabel` · `actionId`",
+  "action.pill": "`registerNext()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Task progress · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/task-progress",
+  "close.explorer": "Explorer · Progress & checklists",
+  "thumb.title": "**Task progress**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

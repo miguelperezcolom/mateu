@@ -217,6 +217,29 @@ describe('mateu-table: selection', () => {
         expect(events[1].detail).toEqual({ actionId: 'selected' })
     })
 
+    it('the same rows handed back in a new array are not news (the loop that froze the DropZone page)', async () => {
+        // the real grid notifies selected-items-changed whenever it is handed a new array; the listing
+        // re-renders on mateu-selection-changed and hands it the stored selection again
+        const { t, grid, events } = await mount({ ...NAVIGABLE, rowsSelectionEnabled: true, dragType: 'person' })
+        let notified = 0
+        let current: unknown[] = []
+        Object.defineProperty(grid, 'selectedItems', {
+            get: () => current,
+            set: (v: unknown[]) => {
+                if (v === current) return
+                current = v
+                if (++notified > 20) return // without the fix this never ends
+                grid.dispatchEvent(new CustomEvent('selected-items-changed', { detail: { value: v } }))
+            },
+        })
+        t.addEventListener('mateu-selection-changed', () => { t.state = { ...t.state } })
+        grid.dispatchEvent(new CustomEvent('selected-items-changed', { detail: { value: [ROWS[1]] } }))
+        for (let i = 0; i < 25; i++) await t.updateComplete
+        expect(notified).toBeLessThan(3)
+        expect(events.filter(e => e.type === 'mateu-selection-changed')).toHaveLength(1)
+        expect(t.state.people_selected_items).toEqual([ROWS[1]])
+    })
+
     it('an empty selection replacing an empty one is not news', async () => {
         const { grid, events } = await mount({ ...NAVIGABLE, rowsSelectionEnabled: true })
         grid.dispatchEvent(new CustomEvent('selected-items-changed', { detail: { value: [] } }))

@@ -1,0 +1,18 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**BPMN**",
+  "open.sub": "a process diagram · from the file you already have",
+  "code.pill": "`type: Bpmn` · `xml`",
+  "xmlcode.pill": "standard BPMN 2.0",
+  "diagram.pill": "`xml` → the diagram",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "BPMN · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/component-catalogue",
+  "close.explorer": "Explorer · Bpmn",
+  "thumb.title": "**BPMN**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

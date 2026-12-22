@@ -1,0 +1,17 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Markdown**",
+  "open.sub": "a text with its format · written as you know it",
+  "code.pill": "`type: Markdown`",
+  "rules.pill": "`markdown` → the text with its format",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Markdown · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/markdown",
+  "close.explorer": "Explorer · Text, Markdown, links & lists",
+  "thumb.title": "**Markdown**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

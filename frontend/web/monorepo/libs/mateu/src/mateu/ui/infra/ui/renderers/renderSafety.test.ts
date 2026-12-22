@@ -37,6 +37,18 @@ describe('child iteration', () => {
         expect(saneNode(node({ 0: 'x' })).children).toEqual([])
     })
 
+    it('saneNode gives a node with metadata but no type back its ClientSide type (VirtualList rows)', () => {
+        const row = { metadata: { type: 'HorizontalLayout' }, children: [] } as any
+        saneNode(row)
+        expect(row.type).toBe('ClientSide')
+        const server = { type: 'ServerSide', serverSideType: 'x', children: [] } as any
+        saneNode(server)
+        expect(server.type).toBe('ServerSide')
+        const bare = { children: [] } as any
+        saneNode(bare)
+        expect(bare.type).toBeUndefined()
+    })
+
     it('saneTree reaches every level, 120 deep included', () => {
         let leaf = node([null])
         const deepest = leaf

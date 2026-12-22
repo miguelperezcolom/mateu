@@ -116,4 +116,44 @@ describe('mateu-dialog', () => {
         expect(d.state).toEqual({ name: 'Ada' })
         expect(panelOf(d).getAttribute('aria-label')).toBe('Ada')
     })
+
+    it('top and left place it instead of centring it, and resizable gives it a corner to pull', async () => {
+        const d = await open({ headerTitle: 'Notes', top: '8rem', left: '4rem', resizable: true })
+        const style = panelOf(d).getAttribute('style')!
+        expect(style).toContain('position:fixed')
+        expect(style).toContain('top:8rem')
+        expect(style).toContain('left:4rem')
+        expect(style).toContain('resize:both')
+    })
+
+    it('a draggable dialog moves with its header, and a press on its close button is not a drag', async () => {
+        const d = await open({ headerTitle: 'Notes', draggable: true, closeButtonOnHeader: true, modeless: true })
+        const header = d.shadowRoot!.querySelector('.dialog-header') as HTMLElement
+        const press = (target: Element, x: number, y: number) =>
+            target.dispatchEvent(Object.assign(new MouseEvent('pointerdown', { bubbles: true, composed: true, clientX: x, clientY: y, button: 0 })))
+        press(d.shadowRoot!.querySelector('.dialog-close')!, 10, 10)
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 200, clientY: 200 }))
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        await d.updateComplete
+        expect(panelOf(d).getAttribute('style')).not.toContain('translate')
+        press(header.querySelector('.dialog-title')!, 100, 100)
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 160, clientY: 130 }))
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        await d.updateComplete
+        expect(panelOf(d).getAttribute('style')).toContain('translate:60px 30px')
+        // released: moving on does nothing
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 400, clientY: 400 }))
+        await d.updateComplete
+        expect(panelOf(d).getAttribute('style')).toContain('translate:60px 30px')
+    })
+
+    it('a dialog that is not draggable stays where it is', async () => {
+        const d = await open({ headerTitle: 'Notes' })
+        const header = d.shadowRoot!.querySelector('.dialog-header') as HTMLElement
+        header.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true, clientX: 0, clientY: 0, button: 0 }))
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 50, clientY: 50 }))
+        window.dispatchEvent(new MouseEvent('pointerup'))
+        await d.updateComplete
+        expect(panelOf(d).getAttribute('style')).not.toContain('translate')
+    })
 })

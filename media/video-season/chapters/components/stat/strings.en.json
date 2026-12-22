@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Stat**",
+  "open.sub": "a figure · its change · its recent history",
+  "code.pill": "`type: Stat` · `trend` · `spark`",
+  "row.pill": "`trend: up` · `down` · `flat`",
+  "javacode.pill": "`actionId(\"openRevenue\")`",
+  "action.pill": "`openRevenue()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Stat · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/stat",
+  "close.explorer": "Explorer · Status, KPIs & cards → KPIs, stats & meters",
+  "thumb.title": "**Stat**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

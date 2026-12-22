@@ -1,0 +1,293 @@
+{
+  "chapter": "C114",
+  "family": "components",
+  "slug": "micro-frontend",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/micro-frontend",
+  "title": {
+    "en": "Micro frontend"
+  },
+  "youtube": {
+    "title": "Mateu components · Micro frontend (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "MicroFrontend in Mateu puts a page inside another, by its route. It can be a page of another Mateu app, with its own team and its own releases. You choose how much of its header to keep.\n\nFilmed on the Mateu Explorer (entry \"MicroFrontend\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMicroFrontend: https://mateu.io/java-ui-definition/components/micro-frontend/\nTry it: the Mateu Explorer, Components → Composition & plumbing → MicroFrontend (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/micro-frontend, light colour scheme. The embedded page is another route of the same app.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Micro frontend: in YAML"
+    },
+    {
+      "at": "compact",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "With or without its header"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Micro frontend.",
+          "A page from another app, inside yours."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/micro-frontend/embed.yaml",
+        "from": 4,
+        "to": 8
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                6,
+                6
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                7,
+                7
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 346
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 466
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "One more component, in the Explorer's YAML.",
+          "It takes the route of a page. Of this app, or of another one, if you give its address.",
+          "And how much of the header to keep."
+        ]
+      }
+    },
+    {
+      "id": "pagecode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/micro-frontend/exhibition-page.yaml",
+        "from": 4,
+        "to": 15
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                5,
+                6
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                10,
+                15
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 695
+        },
+        "pills": [
+          {
+            "key": "pagecode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 815
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This is that page. An ordinary one.",
+          "With its title.",
+          "And its content. It doesn't know that it's inside another."
+        ]
+      }
+    },
+    {
+      "id": "compact",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "compact.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, it's inside the frame, with its button and without its title."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/microfrontend/EmbeddedChromeExamples.java",
+        "from": 35,
+        "to": 39
+      },
+      "spec": {
+        "fontSize": 27,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                37,
+                37
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 330
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 450
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, the same route.",
+          "And chrome is what changes."
+        ]
+      }
+    },
+    {
+      "id": "chromes",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "chromes.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This one keeps its header.",
+          "And this one has only the content, so it looks like a part of your page."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same pages are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Micro frontend: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Micro frontend: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

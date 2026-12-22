@@ -1,0 +1,257 @@
+{
+  "chapter": "C100",
+  "family": "components",
+  "slug": "task-queue",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/task-queue",
+  "title": {
+    "en": "Task queue"
+  },
+  "youtube": {
+    "title": "Mateu components · Task queue (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "TaskQueue in Mateu shows what there is to do, in groups of cards with a title, a caption and badges. The card you're on is marked, and picking another runs a method.\n\nFilmed on the Mateu Explorer (entry \"TaskQueue\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nTask queue: https://mateu.io/ux-patterns/task-queue/\nTry it: the Mateu Explorer, Components → Listings & data → TaskQueue (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/task-queue, light colour scheme. Picking a card only marks it and returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Task queue: in YAML"
+    },
+    {
+      "at": "queue",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "Pick a card"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Task queue.",
+          "What's next, and the one you're on."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/task-queue/queue.yaml",
+        "from": 4,
+        "to": 12
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                6,
+                6
+              ],
+              [
+                10,
+                10
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                8,
+                9
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 664
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 784
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The visits of a museum, in the Explorer's YAML.",
+          "They go in groups, each with its label.",
+          "And each card has a title, a caption and its badges. One of them is selected."
+        ]
+      }
+    },
+    {
+      "id": "queue",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "queue.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, today first, and the card you're on is marked.",
+          "And then, tomorrow."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/taskqueue/ConservationQueue.java",
+        "from": 53,
+        "to": 56
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                54,
+                54
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                55,
+                55
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 306
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 426
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, a card can be picked, and this method runs.",
+          "It gets the I D of the card, and keeps it.",
+          "Then it answers with the queue again."
+        ]
+      }
+    },
+    {
+      "id": "pick",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "pick.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "You're on the condition report.",
+          "Press another one, and now that's the one."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same queues are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Task queue: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Task queue: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Resource grid**",
+  "open.sub": "which one is free · pick it",
+  "code.pill": "`ResourceGrid.builder()`",
+  "rooms.pill": "`statusLabel` · `recommended` · `disabled`",
+  "methodcode.pill": "`_item`",
+  "pick.pill": "`pickRoom()` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Resource grid · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/resource-grid",
+  "close.explorer": "Explorer · Listings & data → ResourceGrid",
+  "thumb.title": "**Resource grid**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

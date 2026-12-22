@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Button group**",
+  "open.sub": "several buttons in the place of one",
+  "code.pill": "`type: ButtonGroup`",
+  "splitcode.pill": "`primary` + `buttons`",
+  "groups.pill": "`primary` · `buttons`",
+  "javacode.pill": "`ButtonGroup.split(…)`",
+  "press.pill": "`callable` → runs on the server",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Button group · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/button-group",
+  "close.explorer": "Explorer · Button, ButtonGroup & split buttons",
+  "thumb.title": "**Button group**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

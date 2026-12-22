@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Comparison card**",
+  "open.sub": "two values · and the difference",
+  "code.pill": "`type: ComparisonCard`",
+  "two.pill": "`leftValue` · `rightValue` · `delta`",
+  "javacode.pill": "`ComparisonCard.builder()`",
+  "java.pill": "`.delta(\"+8.4%\")`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Comparison card · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/comparison-card",
+  "close.explorer": "Explorer · KPIs, stats & meters",
+  "thumb.title": "**Comparison card**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

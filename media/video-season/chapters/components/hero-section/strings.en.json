@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Hero section**",
+  "open.sub": "a big title · over a colour or a picture",
+  "code.pill": "`type: HeroSection`",
+  "tone.pill": "`tone: ocean` · `centered: true`",
+  "photocode.pill": "`image` · `height`",
+  "photo.pill": "`HeroSection` · with an image",
+  "javacode.pill": "`HeroSection.builder()`",
+  "action.pill": "`tone(HeroTone.pine)`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Hero section · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/hero-search",
+  "close.explorer": "Explorer · Display → Entity header & hero",
+  "thumb.title": "**Hero section**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

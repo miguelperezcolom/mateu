@@ -1,0 +1,18 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Not found**",
+  "open.sub": "the page of a record that is not there",
+  "code.pill": "`type: NotFound`",
+  "page.pill": "`NotFound` · title, message, way back",
+  "back.pill": "`backRoute: home`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Not found · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/not-found",
+  "close.explorer": "Explorer · Display → Notices, callouts & empty states",
+  "thumb.title": "**Not found**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

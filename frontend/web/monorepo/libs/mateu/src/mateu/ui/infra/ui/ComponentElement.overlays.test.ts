@@ -57,6 +57,20 @@ describe('Add fragments', () => {
 })
 
 describe('Replace fragments', () => {
+    it('an island re-rendered in place stays without the automatic breadcrumb trail', () => {
+        const page = (noBreadcrumbs: boolean | null) =>
+            ({ type: ComponentType.ClientSide, metadata: { type: 'Page', title: 'Visitor counter', noBreadcrumbs, breadcrumbs: null }, children: [] }) as any
+        const el = make()
+        el.component = serverSide('x.Visitors', { children: [page(true)] })
+        el.applyFragment({ targetComponentId: 'host', action: UIFragmentAction.Replace, component: serverSide('x.Visitors', { children: [page(null)] }) } as any)
+        expect((el.component!.children![0] as any).metadata.noBreadcrumbs).toBe(true)
+        // a view that is not an island keeps its trail
+        const other = make('other')
+        other.component = serverSide('x.Visitors', { children: [page(null)] })
+        other.applyFragment({ targetComponentId: 'other', action: UIFragmentAction.Replace, component: serverSide('x.Visitors', { children: [page(null)] }) } as any)
+        expect((other.component!.children![0] as any).metadata.noBreadcrumbs).toBeNull()
+    })
+
     it('re-rendering the same view in place keeps its open overlays', () => {
         const el = make()
         el.component = serverSide('x.Page', { children: [text('old'), drawer('d')] })

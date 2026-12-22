@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Add-on picker**",
+  "open.sub": "what else would you like · and what it adds up to",
+  "code.pill": "`AddOnPicker.builder()`",
+  "extras.pill": "`price` · `includedLabel` · `added`",
+  "add.pill": "`totalLabel` · `currency`",
+  "methodcode.pill": "`_item` · `_added` · `_total`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Add-on picker · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/addon-picker",
+  "close.explorer": "Explorer · AddOnPicker & PaymentPicker",
+  "thumb.title": "**Add-on picker**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

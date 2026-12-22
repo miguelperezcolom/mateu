@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Meter**",
+  "open.sub": "how much is used · of how much",
+  "code.pill": "`value` · `max` · `warnAt` · `dangerAt`",
+  "two.pill": "`warnAt` · `dangerAt` · `caption`",
+  "javacode.pill": "`Meter.builder()`",
+  "java.pill": "`warnAt(1050.0)` · passed",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Meter · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/meter",
+  "close.explorer": "Explorer · Status, KPIs & cards → KPIs, stats & meters",
+  "thumb.title": "**Meter**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

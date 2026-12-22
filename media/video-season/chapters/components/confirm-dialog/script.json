@@ -1,0 +1,260 @@
+{
+  "chapter": "C93",
+  "family": "components",
+  "slug": "confirm-dialog",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/overlays/dialog",
+  "title": {
+    "en": "Confirm dialog"
+  },
+  "youtube": {
+    "title": "Mateu components · Confirm dialog (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ConfirmDialog in Mateu asks before something you can't undo: what will happen, one answer that does it, another way out if you want, and cancel. Each answer runs its own method.\n\nFilmed on the Mateu Explorer (entry \"Dialog & ConfirmDialog\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nConfirmDialog: https://mateu.io/java-ui-definition/components/confirm-dialog/\nTry it: the Mateu Explorer, Components → Overlays → Dialog & ConfirmDialog (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/dialog, light colour scheme. The answers only return a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Confirm dialog: in Java"
+    },
+    {
+      "at": "ask",
+      "en": "On the page"
+    },
+    {
+      "at": "methodcode",
+      "en": "The answers"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Confirm dialog.",
+          "One question, before something you can't undo."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/dialog/DialogExamples.java",
+        "from": 91,
+        "to": 102
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                93,
+                94
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                95,
+                96
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                97,
+                99
+              ]
+            ]
+          },
+          {
+            "at": "c4",
+            "match": [],
+            "lines": [
+              [
+                100,
+                100
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 695
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 815
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The delete button runs this method. It doesn't delete anything yet.",
+          "It returns a question, with what will happen.",
+          "If you confirm, this method runs.",
+          "There can be another way out, with its own method.",
+          "And you can always cancel."
+        ]
+      }
+    },
+    {
+      "id": "ask",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "ask.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, the question is over the page.",
+          "Three answers: delete, archive instead, or cancel."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "methodcode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/dialog/DialogExamples.java",
+        "from": 104,
+        "to": 110
+      },
+      "spec": {
+        "fontSize": 30,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                108,
+                110
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 452
+        },
+        "pills": [
+          {
+            "key": "methodcode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 572
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And here are the methods behind the answers.",
+          "This one archives the record."
+        ]
+      }
+    },
+    {
+      "id": "answer",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "answer.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Archive it instead, and that's what the server does."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same questions are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Confirm dialog: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Confirm dialog: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Progress bar**",
+  "open.sub": "how much is done · or only that it is going on",
+  "code.pill": "`type: ProgressBar`",
+  "bars.pill": "`value` · `min` · `max` · `theme`",
+  "javacode.pill": "`value(done)`",
+  "java.pill": "`value(done)` → the server draws it again",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Progress bar · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/progress-bar",
+  "close.explorer": "Explorer · Progress & checklists",
+  "thumb.title": "**Progress bar**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

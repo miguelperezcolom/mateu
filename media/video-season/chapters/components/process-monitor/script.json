@@ -1,0 +1,254 @@
+{
+  "chapter": "C72",
+  "family": "components",
+  "slug": "process-monitor",
+  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/status-lists",
+  "title": {
+    "en": "Process monitor"
+  },
+  "youtube": {
+    "title": "Mateu components · Process monitor (%RENDERER%)",
+    "playlist": "Mateu components · %RENDERER%",
+    "description": "ProcessMonitor in Mateu shows the automations that run on their own: the systems they connect, what went well, the warnings, the errors and a status dot, with a button to fix it on the row.\n\nFilmed on the Mateu Explorer (entry \"Status lists, ledger & process monitor\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nProcess monitor: https://mateu.io/ux-patterns/process-monitor/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Status lists, ledger & process monitor (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/status-lists, light colour scheme. Retry only returns a message.",
+    "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Process monitor: in YAML"
+    },
+    {
+      "at": "rows",
+      "en": "On the page"
+    },
+    {
+      "at": "javacode",
+      "en": "The way out"
+    },
+    {
+      "at": "where",
+      "en": "Every renderer"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Process monitor.",
+          "What runs on its own, and whether it went well."
+        ]
+      }
+    },
+    {
+      "id": "code",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/resources/specs/ui/explorer/components/status-lists/status.yaml",
+        "from": 29,
+        "to": 33
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                31,
+                31
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                31,
+                33
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                33,
+                33
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 480
+        },
+        "pills": [
+          {
+            "key": "code.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 600
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Three processes, in the Explorer's YAML.",
+          "Each says which systems it connects.",
+          "Then it counts what went well, the warnings and the errors.",
+          "And its status is what you decide it means."
+        ]
+      }
+    },
+    {
+      "id": "rows",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "rows.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On %RENDERER%, a green dot when all is fine.",
+          "And a red one on the invoices, with four that failed."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "javacode",
+      "view": "code",
+      "code": {
+        "file": "demo/demo-explorer/src/main/java/io/mateu/explorer/examples/components/statuslists/Incidents.java",
+        "from": 50,
+        "to": 51
+      },
+      "spec": {
+        "fontSize": 29,
+        "emphasis": [
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                51,
+                51
+              ]
+            ]
+          }
+        ],
+        "wrap": true,
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 296
+        },
+        "pills": [
+          {
+            "key": "javacode.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 416
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In Java, you can put the way out next to the problem.",
+          "A button on the row, and the method it runs."
+        ]
+      }
+    },
+    {
+      "id": "action",
+      "view": "live",
+      "spec": {
+        "app": "Mateu Explorer · %RENDERER%",
+        "pills": [
+          {
+            "key": "action.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930,
+            "to": "c1"
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Four invoices didn't go out.",
+          "Press retry, and the server puts them in the queue again."
+        ]
+      },
+      "extra": 2.0,
+      "gaps": [
+        0,
+        0.4
+      ]
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "Nothing in the declaration names a design system.",
+          "Change the renderer dependency, and the same monitors are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.explorer"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Process monitor: declared once, drawn everywhere. The guide is on mateu.io.",
+            "say": "Process monitor: declared once, drawn everywhere. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

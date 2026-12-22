@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**FAQ**",
+  "open.sub": "questions that unfold · no trip to the server",
+  "code.pill": "`type: Faq` · `items`",
+  "fold.pill": "`question` · `answer` · `open`",
+  "javacode.pill": "`Faq.builder()`",
+  "java.pill": "`new FaqItem(…, true)`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "FAQ · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/faq",
+  "close.explorer": "Explorer · Display → FAQ, features, testimonials & cookies",
+  "thumb.title": "**FAQ**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}

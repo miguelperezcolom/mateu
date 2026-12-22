@@ -1,0 +1,19 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Mateu components · %RENDERER%",
+  "open.title": "**Record merge**",
+  "open.sub": "two records · one that is right",
+  "code.pill": "`records` · `fields`",
+  "morecode.pill": "`withChosen` · `withEditable`",
+  "compare.pill": "`differs` → highlighted",
+  "choose.pill": "`_merged` · `_choices`",
+  "where.eyebrow": "No design system in the declaration",
+  "where.title": "Six web renderers",
+  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "close.line": "Record merge · declared once",
+  "close.next": "Links in the description",
+  "close.guide": "Guide · mateu.io/ux-patterns/record-merge",
+  "close.explorer": "Explorer · RecordMerge (compare & merge)",
+  "thumb.title": "**Record merge**",
+  "thumb.sub": "Mateu components · %RENDERER%"
+}
