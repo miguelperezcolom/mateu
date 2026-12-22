@@ -9,6 +9,9 @@ type Pending = { challenge: StepUpChallenge; error?: string; resolve: (value: st
 /** Password managers: the supervisor's fields are ANOTHER user's, never the signed-in clerk's. */
 const IGNORED_BY_PASSWORD_MANAGERS = { 'data-1p-ignore': true, 'data-lpignore': 'true' } as Record<string, unknown>
 
+/** A user id is typed as is: no capital letter, no spelling correction (not every kit types these). */
+const PLAIN_TEXT = { autoCapitalize: 'none', spellCheck: false } as Record<string, unknown>
+
 /**
  * "Confirm it's you" (step-up authentication) as the kit's dialog: ONE field — a one-time code, a
  * password or a text, as the server's provider asks. A supervisor override (input `credentials`)
@@ -71,10 +74,9 @@ export function StepUpDialog() {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUser(e.target.value)}
                 type="text"
                 autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
                 maxLength={256}
                 validationStatus={error ? 'error' : undefined}
+                {...PLAIN_TEXT}
                 {...IGNORED_BY_PASSWORD_MANAGERS}
               />
             </FormControl>
