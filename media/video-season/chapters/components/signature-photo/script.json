@@ -2,15 +2,15 @@
   "chapter": "C11",
   "family": "components",
   "slug": "signature-photo",
-  "source": "Mateu 3.1.2; demo/demo-explorer /behaviour/forms/capture-and-images",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/capture-and-images",
   "title": {
     "en": "Signature and photo capture"
   },
   "youtube": {
     "title": "Mateu components · Signature and photo capture (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Capture fields in Mateu: @Signature is a drawing pad and @PhotoCapture uses the camera (the native one on a phone). Both store a data URI in a String field, so the capture round-trips like any other value, with no upload endpoint.\n\nFilmed on the Mateu Explorer (entry \"Signatures, photos, images & files\"), running Mateu 3.1.2 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nFile uploads: https://mateu.io/java-ui-definition/file-uploads/\nTry it: the Mateu Explorer, Behaviour → Forms → Signatures, photos, images & files (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/capture-and-images, light colour scheme. Confirm is not pressed. Take photo is not pressed: the recording browser has no camera.",
+    "description": "Capture fields in Mateu: @Signature is a drawing pad and @PhotoCapture uses the camera (the native one on a phone). Both store a data URI in a String field, so the capture round-trips like any other value, with no upload endpoint.\n\nFilmed on the Mateu Explorer (entry \"Signatures, photos, images & files\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nFile uploads: https://mateu.io/java-ui-definition/file-uploads/\nTry it: the Mateu Explorer, Behaviour → Forms → Signatures, photos, images & files (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/capture-and-images, light colour scheme. Confirm is not pressed. Take photo is not pressed: the recording browser has no camera.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

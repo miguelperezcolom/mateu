@@ -2,15 +2,15 @@
   "chapter": "C50",
   "family": "components",
   "slug": "popover",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/card",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/display/card",
   "title": {
     "en": "Popover"
   },
   "youtube": {
     "title": "Mateu components · Popover (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Popover in Mateu opens a small panel next to what it wraps, on a click or when the mouse is over it. Its content is any component, not only text.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPopover: https://mateu.io/java-ui-definition/components/popover/\nTooltip: https://mateu.io/java-ui-definition/components/tooltip/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/card, light colour scheme.",
+    "description": "Popover in Mateu opens a small panel next to what it wraps, on a click or when the mouse is over it. Its content is any component, not only text.\n\nFilmed on the Mateu Explorer (entry \"Card, Details, Tooltip & Popover\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nPopover: https://mateu.io/java-ui-definition/components/popover/\nTooltip: https://mateu.io/java-ui-definition/components/tooltip/\nTry it: the Mateu Explorer, Components → Display → Card, Details, Tooltip & Popover (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/card, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

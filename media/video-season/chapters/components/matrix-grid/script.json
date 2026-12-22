@@ -2,15 +2,15 @@
   "chapter": "C84",
   "family": "components",
   "slug": "matrix-grid",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/matrix-grid",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/matrix-grid",
   "title": {
     "en": "Matrix grid"
   },
   "youtube": {
     "title": "Mateu components · Matrix grid (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "MatrixGrid in Mateu shows a value for each row and each column, usually days: sections that open and close, months above the days, tones on a column or a cell, and rows you can edit in place.\n\nFilmed on the Mateu Explorer (entry \"MatrixGrid\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMatrix grid: https://mateu.io/ux-patterns/matrix-grid/\nTry it: the Mateu Explorer, Components → Charts & visualisation → MatrixGrid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/matrix-grid, light colour scheme. The quotas are state of this view: nothing is kept after the visit.",
+    "description": "MatrixGrid in Mateu shows a value for each row and each column, usually days: sections that open and close, months above the days, tones on a column or a cell, and rows you can edit in place.\n\nFilmed on the Mateu Explorer (entry \"MatrixGrid\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nMatrix grid: https://mateu.io/ux-patterns/matrix-grid/\nTry it: the Mateu Explorer, Components → Charts & visualisation → MatrixGrid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/matrix-grid, light colour scheme. The quotas are state of this view: nothing is kept after the visit.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

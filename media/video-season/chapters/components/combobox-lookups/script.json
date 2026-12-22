@@ -2,15 +2,15 @@
   "chapter": "C6",
   "family": "components",
   "slug": "combobox-lookups",
-  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/stereotype-lookup",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/stereotype-lookup",
   "title": {
     "en": "Combo box and lookups"
   },
   "youtube": {
     "title": "Mateu components · Combo box and lookups (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Lookups in Mateu: @Lookup(search = …, label = …) on a String id is a combo box over a foreign key. The LookupOptionsSupplier searches on the server as the user types and pages through the candidates; the LookupLabelSupplier turns a stored id back into readable text.\n\nFilmed on the Mateu Explorer (entry \"Lookups (foreign keys)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nForeign keys and options: https://mateu.io/java-user-manual/build/foreign-keys-and-options/\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Lookups (foreign keys) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/stereotype-lookup, light colour scheme. Book is not pressed.",
+    "description": "Lookups in Mateu: @Lookup(search = …, label = …) on a String id is a combo box over a foreign key. The LookupOptionsSupplier searches on the server as the user types and pages through the candidates; the LookupLabelSupplier turns a stored id back into readable text.\n\nFilmed on the Mateu Explorer (entry \"Lookups (foreign keys)\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nForeign keys and options: https://mateu.io/java-user-manual/build/foreign-keys-and-options/\nField types: https://mateu.io/java-ui-definition/field-types/\nTry it: the Mateu Explorer, Behaviour → Forms → Lookups (foreign keys) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/stereotype-lookup, light colour scheme. Book is not pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

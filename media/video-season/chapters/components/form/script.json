@@ -2,15 +2,15 @@
   "chapter": "C15",
   "family": "components",
   "slug": "form",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/fields/form",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/fields/form",
   "title": {
     "en": "Form"
   },
   "youtube": {
     "title": "Mateu components · Form (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Form in Mateu is a page: a header with overline, title, subtitle, timestamp, badges and KPIs, a toolbar with the page's buttons, and any content under them. Write it in YAML as type: Form, or in Java with Form.builder(), where a toolbar button can carry its own handler.\n\nFilmed on the Mateu Explorer (entry \"Form (a page)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nForm: https://mateu.io/java-ui-definition/components/form/\nFormLayout: https://mateu.io/java-ui-definition/components/form-layout/\nTry it: the Mateu Explorer, Components → Fields & forms → Form (a page) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/fields/form, light colour scheme. Send confirmation is a demo handler: it only returns a message, no email is sent.",
+    "description": "Form in Mateu is a page: a header with overline, title, subtitle, timestamp, badges and KPIs, a toolbar with the page's buttons, and any content under them. Write it in YAML as type: Form, or in Java with Form.builder(), where a toolbar button can carry its own handler.\n\nFilmed on the Mateu Explorer (entry \"Form (a page)\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nForm: https://mateu.io/java-ui-definition/components/form/\nFormLayout: https://mateu.io/java-ui-definition/components/form-layout/\nTry it: the Mateu Explorer, Components → Fields & forms → Form (a page) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/fields/form, light colour scheme. Send confirmation is a demo handler: it only returns a message, no email is sent.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

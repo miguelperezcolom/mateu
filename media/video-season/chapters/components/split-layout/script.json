@@ -2,15 +2,15 @@
   "chapter": "C27",
   "family": "components",
   "slug": "split-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/split-and-master-detail",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/split-and-master-detail",
   "title": {
     "en": "Split layout"
   },
   "youtube": {
     "title": "Mateu components · Split layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "SplitLayout in Mateu places two panes, master and detail, separated by a splitter the user can drag to resize them. Each pane holds any component.\n\nFilmed on the Mateu Explorer (entry \"Split & master-detail\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nSplitLayout: https://mateu.io/java-ui-definition/components/split-layout/\nMasterDetailLayout: https://mateu.io/java-ui-definition/components/master-detail-layout/\nTry it: the Mateu Explorer, Components → Layout → Split & master-detail (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/split-and-master-detail, light colour scheme.",
+    "description": "SplitLayout in Mateu places two panes, master and detail, separated by a splitter the user can drag to resize them. Each pane holds any component.\n\nFilmed on the Mateu Explorer (entry \"Split & master-detail\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nSplitLayout: https://mateu.io/java-ui-definition/components/split-layout/\nMasterDetailLayout: https://mateu.io/java-ui-definition/components/master-detail-layout/\nTry it: the Mateu Explorer, Components → Layout → Split & master-detail (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/split-and-master-detail, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

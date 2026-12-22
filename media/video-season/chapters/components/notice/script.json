@@ -2,15 +2,15 @@
   "chapter": "C40",
   "family": "components",
   "slug": "notice",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/notices",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/display/notices",
   "title": {
     "en": "Notice"
   },
   "youtube": {
     "title": "Mateu components · Notice (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Notice in Mateu is a strip of text inside the page: four themes, an icon of its own or none, a status on the right, components inside and, if you want, one action.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nNotice: https://mateu.io/ux-patterns/notice/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/notices, light colour scheme. Review only returns a message.",
+    "description": "Notice in Mateu is a strip of text inside the page: four themes, an icon of its own or none, a status on the right, components inside and, if you want, one action.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nNotice: https://mateu.io/ux-patterns/notice/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/notices, light colour scheme. Review only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

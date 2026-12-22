@@ -2,15 +2,15 @@
   "chapter": "C106",
   "family": "components",
   "slug": "chat",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/chat",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/interactive-widgets/chat",
   "title": {
     "en": "Chat"
   },
   "youtube": {
     "title": "Mateu components · Chat (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Chat in Mateu puts your agent on a page: you give it the address, and the answers come in as they are written. MessageList and MessageInput are the same pieces for a conversation you run yourself.\n\nFilmed on the Mateu Explorer (entry \"Chat, MessageList & MessageInput\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAI: https://mateu.io/ai/\nTry it: the Mateu Explorer, Components → Interactive widgets → Chat, MessageList & MessageInput (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/chat, light colour scheme. The agent on this page is a small endpoint that knows three paintings: there's no model behind it.",
+    "description": "Chat in Mateu puts your agent on a page: you give it the address, and the answers come in as they are written. MessageList and MessageInput are the same pieces for a conversation you run yourself.\n\nFilmed on the Mateu Explorer (entry \"Chat, MessageList & MessageInput\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nAI: https://mateu.io/ai/\nTry it: the Mateu Explorer, Components → Interactive widgets → Chat, MessageList & MessageInput (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/interactive-widgets/chat, light colour scheme. The agent on this page is a small endpoint that knows three paintings: there's no model behind it.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

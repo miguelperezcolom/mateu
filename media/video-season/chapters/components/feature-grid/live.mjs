@@ -3,7 +3,7 @@
 import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
 
 // the page's cookie notice was closed before (its cookie is set): it would cover the corner of the picture
-const OPTS = { ...VIEW, cookies: [{ name: 'mateu-cookieconsent', value: 'dismiss' }] };
+const OPTS = { ...VIEW, cookies: [{ name: 'explorer-cookie-demo', value: 'dismiss' }] };
 const ROUTE = '/components/display/landing-blocks';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
 

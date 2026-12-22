@@ -2,15 +2,15 @@
   "chapter": "C4",
   "family": "components",
   "slug": "checkbox-toggle",
-  "source": "Mateu 3.1.2; demo/demo-explorer /behaviour/forms/field-types-basic",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/field-types-basic",
   "title": {
     "en": "Checkbox and toggle"
   },
   "youtube": {
     "title": "Mateu components · Checkbox and toggle (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Booleans in Mateu: a boolean field is a checkbox, labelled with the field's name; @Stereotype(toggle) draws the same boolean as an on/off switch.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.1.2 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme. No action button is pressed.",
+    "description": "Booleans in Mateu: a boolean field is a checkbox, labelled with the field's name; @Stereotype(toggle) draws the same boolean as an on/off switch.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme. No action button is pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

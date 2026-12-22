@@ -2,15 +2,15 @@
   "chapter": "C103",
   "family": "components",
   "slug": "record-merge",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/record-merge",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/listings-and-data/record-merge",
   "title": {
     "en": "Record merge"
   },
   "youtube": {
     "title": "Mateu components · Record merge (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "RecordMerge in Mateu puts two records side by side: what's different stands out, you choose a value for each field or write another, and you see the result before you merge.\n\nFilmed on the Mateu Explorer (entry \"RecordMerge (compare & merge)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nRecord merge: https://mateu.io/ux-patterns/record-merge/\nTry it: the Mateu Explorer, Components → Listings & data → RecordMerge (compare & merge) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/record-merge, light colour scheme.",
+    "description": "RecordMerge in Mateu puts two records side by side: what's different stands out, you choose a value for each field or write another, and you see the result before you merge.\n\nFilmed on the Mateu Explorer (entry \"RecordMerge (compare & merge)\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nRecord merge: https://mateu.io/ux-patterns/record-merge/\nTry it: the Mateu Explorer, Components → Listings & data → RecordMerge (compare & merge) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/listings-and-data/record-merge, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

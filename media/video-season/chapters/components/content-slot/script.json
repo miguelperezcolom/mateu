@@ -2,15 +2,15 @@
   "chapter": "C115",
   "family": "components",
   "slug": "content-slot",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/content-slot",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/composition/content-slot",
   "title": {
     "en": "Content slot"
   },
   "youtube": {
     "title": "Mateu components · Content slot (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ContentSlot in Mateu leaves a place on a page for a text that another team writes, in a content service. If the service doesn't answer in time, the page shows the fallback, or nothing.\n\nFilmed on the Mateu Explorer (entry \"ContentSlot\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nContentSlot: https://mateu.io/java-ui-definition/components/content-slot/\nTry it: the Mateu Explorer, Components → Composition & plumbing → ContentSlot (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/content-slot, light colour scheme. The Explorer has no content service: what you see is the fallback.",
+    "description": "ContentSlot in Mateu leaves a place on a page for a text that another team writes, in a content service. If the service doesn't answer in time, the page shows the fallback, or nothing.\n\nFilmed on the Mateu Explorer (entry \"ContentSlot\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nContentSlot: https://mateu.io/java-ui-definition/components/content-slot/\nTry it: the Mateu Explorer, Components → Composition & plumbing → ContentSlot (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/composition/content-slot, light colour scheme. The Explorer has no content service: what you see is the fallback.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

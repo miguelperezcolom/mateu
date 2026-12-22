@@ -2,15 +2,15 @@
   "chapter": "C2",
   "family": "components",
   "slug": "number-fields",
-  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/field-types-basic, /behaviour/forms/stereotype-money",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/field-types-basic, /behaviour/forms/stereotype-money",
   "title": {
     "en": "Number fields"
   },
   "youtube": {
     "title": "Mateu components · Number fields (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Number fields in Mateu: an int or a double is a number input, with its label taken from the field's name. Money is a stereotype: @Stereotype(money) on a number, drawn read-only (@PlainText) as an amount with thousands separator and two decimals; the Amount type carries its own currency and locale.\n\nFilmed on the Mateu Explorer (entries \"Every basic field type\" and \"Money fields\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Money fields (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, http://localhost:8640/behaviour/forms/stereotype-money, light colour scheme. No action button is pressed. Known gap (Vaadin, 3.2.0): an EDITABLE @Stereotype(money) number is a plain number input, not formatted; the video shows it as such.",
+    "description": "Number fields in Mateu: an int or a double is a number input, with its label taken from the field's name. Money is a stereotype: @Stereotype(money) on a number, drawn read-only (@PlainText) as an amount with thousands separator and two decimals; the Amount type carries its own currency and locale.\n\nFilmed on the Mateu Explorer (entries \"Every basic field type\" and \"Money fields\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Money fields (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, http://localhost:8640/behaviour/forms/stereotype-money, light colour scheme. No action button is pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -203,7 +203,7 @@
         "pills": [
           {
             "key": "money.pill",
-            "from": "c1",
+            "from": "c0",
             "right": 140,
             "y": 930
           }
@@ -211,8 +211,8 @@
       },
       "narration": {
         "en": [
-          "On the page, the subtotal is an editable number input.",
-          "The credit limit is read-only: thousands separator and two decimals.",
+          "On the page, the subtotal is an editable amount: thousands separator and two decimals.",
+          "The credit limit is read-only, and drawn the same way.",
           "And the deposit is an Amount in euros, formatted the British way."
         ]
       },

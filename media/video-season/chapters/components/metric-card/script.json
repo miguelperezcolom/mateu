@@ -2,15 +2,15 @@
   "chapter": "C61",
   "family": "components",
   "slug": "metric-card",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/kpis",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/kpis",
   "title": {
     "en": "Metric card"
   },
   "youtube": {
     "title": "Mateu components · Metric card (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "MetricCard in Mateu is the figure of a dashboard: title, value and unit, a trend with its words, the moment it speaks of, a description, and an action to open the detail.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDashboard: https://mateu.io/ux-patterns/dashboard/\nStat, with a small curve: https://mateu.io/ux-patterns/stat/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme. Pressing the card only returns a message.",
+    "description": "MetricCard in Mateu is the figure of a dashboard: title, value and unit, a trend with its words, the moment it speaks of, a description, and an action to open the detail.\n\nFilmed on the Mateu Explorer (entry \"KPIs, stats & meters\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nDashboard: https://mateu.io/ux-patterns/dashboard/\nStat, with a small curve: https://mateu.io/ux-patterns/stat/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → KPIs, stats & meters (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/kpis, light colour scheme. Pressing the card only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -95,14 +95,14 @@
           "x": 90,
           "y": 64,
           "w": 1740,
-          "h": 434
+          "h": 480
         },
         "pills": [
           {
             "key": "code.pill",
             "from": "c0+0.3",
             "x": 90,
-            "y": 554
+            "y": 600
           }
         ]
       },
@@ -132,7 +132,7 @@
       "narration": {
         "en": [
           "On %RENDERER%, forty two arrivals today, six more than yesterday.",
-          "And two complaints this week, with the reason."
+          "And two complaints this week, three fewer, which is good news. With the reason."
         ]
       },
       "extra": 2.0,

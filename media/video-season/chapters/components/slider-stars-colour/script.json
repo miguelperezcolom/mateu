@@ -2,15 +2,15 @@
   "chapter": "C7",
   "family": "components",
   "slug": "slider-stars-colour",
-  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/field-types-basic",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/field-types-basic",
   "title": {
     "en": "Slider, stars and colour"
   },
   "youtube": {
     "title": "Mateu components · Slider, stars and colour (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Three stereotypes in Mateu: @Stereotype(stars) on an int is a five-star rating, @Stereotype(slider) with @SliderMin/@SliderMax is a slider over that range, and @Stereotype(color) on a String is a colour picker holding a hex code.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme. No action button is pressed. The browser's own colour dialog is not opened (it is drawn by the operating system, outside the page).",
+    "description": "Three stereotypes in Mateu: @Stereotype(stars) on an int is a five-star rating, @Stereotype(slider) with @SliderMin/@SliderMax is a slider over that range, and @Stereotype(color) on a String is a colour picker holding a hex code.\n\nFilmed on the Mateu Explorer (entry \"Every basic field type\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nField types: https://mateu.io/java-ui-definition/field-types/\nField stereotypes: https://mateu.io/java-user-manual/concepts/field-stereotypes/\nTry it: the Mateu Explorer, Behaviour → Forms → Every basic field type (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/field-types-basic, light colour scheme. No action button is pressed. The browser's own colour dialog is not opened (it is drawn by the operating system, outside the page).",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

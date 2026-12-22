@@ -2,15 +2,15 @@
   "chapter": "C101",
   "family": "components",
   "slug": "resource-grid",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/resource-grid",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/listings-and-data/resource-grid",
   "title": {
     "en": "Resource grid"
   },
   "youtube": {
     "title": "Mateu components · Resource grid (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ResourceGrid in Mateu shows things you can book, one card each: a name, a state with its colour, a note, the best one marked and the ones you can't have in grey. Picking one runs a method.\n\nFilmed on the Mateu Explorer (entry \"ResourceGrid\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nResource grid: https://mateu.io/ux-patterns/resource-grid/\nTry it: the Mateu Explorer, Components → Listings & data → ResourceGrid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/resource-grid, light colour scheme. Picking a room only marks it and returns a message.",
+    "description": "ResourceGrid in Mateu shows things you can book, one card each: a name, a state with its colour, a note, the best one marked and the ones you can't have in grey. Picking one runs a method.\n\nFilmed on the Mateu Explorer (entry \"ResourceGrid\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nResource grid: https://mateu.io/ux-patterns/resource-grid/\nTry it: the Mateu Explorer, Components → Listings & data → ResourceGrid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/listings-and-data/resource-grid, light colour scheme. Picking a room only marks it and returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

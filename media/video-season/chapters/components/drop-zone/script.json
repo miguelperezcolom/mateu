@@ -2,15 +2,15 @@
   "chapter": "C102",
   "family": "components",
   "slug": "drop-zone",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/listings-and-data/drop-zone",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/listings-and-data/drop-zone",
   "title": {
     "en": "Drop zone"
   },
   "youtube": {
     "title": "Mateu components · Drop zone (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "DropZone in Mateu is a place where rows can be dropped: it accepts one kind of thing, runs a method with what was dropped, and shows what's inside. The rows come from a listing with a drag type.\n\nFilmed on the Mateu Explorer (entry \"DropZone (drag rows to a destination)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDrag to a destination: https://mateu.io/ux-patterns/drag-to-a-destination/\nTry it: the Mateu Explorer, Components → Listings & data → DropZone (drag rows to a destination) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/listings-and-data/drop-zone, light colour scheme. What each crate has is state of this view: nothing is kept after the visit.",
+    "description": "DropZone in Mateu is a place where rows can be dropped: it accepts one kind of thing, runs a method with what was dropped, and shows what's inside. The rows come from a listing with a drag type.\n\nFilmed on the Mateu Explorer (entry \"DropZone (drag rows to a destination)\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nDrag to a destination: https://mateu.io/ux-patterns/drag-to-a-destination/\nTry it: the Mateu Explorer, Components → Listings & data → DropZone (drag rows to a destination) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/listings-and-data/drop-zone, light colour scheme. What each crate has is state of this view: nothing is kept after the visit.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

@@ -2,15 +2,15 @@
   "chapter": "C67",
   "family": "components",
   "slug": "progress-steps",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/progress",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/progress",
   "title": {
     "en": "Progress steps"
   },
   "youtube": {
     "title": "Mateu components · Progress steps (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ProgressSteps in Mateu shows the steps of something: which are done, which one is current and which are left, in a row or in a column.\n\nFilmed on the Mateu Explorer (entry \"Progress & checklists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nProgress steps: https://mateu.io/ux-patterns/progress-steps/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Progress & checklists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/progress, light colour scheme.",
+    "description": "ProgressSteps in Mateu shows the steps of something: which are done, which one is current and which are left, in a row or in a column.\n\nFilmed on the Mateu Explorer (entry \"Progress & checklists\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nProgress steps: https://mateu.io/ux-patterns/progress-steps/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Progress & checklists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/progress, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

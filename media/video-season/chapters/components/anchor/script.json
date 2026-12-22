@@ -2,15 +2,15 @@
   "chapter": "C34",
   "family": "components",
   "slug": "anchor",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/text",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/display/text",
   "title": {
     "en": "Anchor"
   },
   "youtube": {
     "title": "Mateu components · Anchor (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Anchor in Mateu is a link: a text, a URL and, if you want it, a target to open it in another tab. In YAML or with a Java builder.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAnchor: https://mateu.io/java-ui-definition/components/anchor/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/text, light colour scheme. No link is followed.",
+    "description": "Anchor in Mateu is a link: a text, a URL and, if you want it, a target to open it in another tab. In YAML or with a Java builder.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nAnchor: https://mateu.io/java-ui-definition/components/anchor/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/text, light colour scheme. No link is followed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

@@ -2,15 +2,15 @@
   "chapter": "C82",
   "family": "components",
   "slug": "kanban",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/kanban",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/kanban",
   "title": {
     "en": "Kanban"
   },
   "youtube": {
     "title": "Mateu components · Kanban (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Kanban in Mateu shows work by where it is: columns of cards with a title, a description, a badge and a colour. Name a method and the cards can be dragged from one column to another.\n\nFilmed on the Mateu Explorer (entry \"Kanban\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nKanban board: https://mateu.io/ux-patterns/kanban/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Kanban (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/kanban, light colour scheme. The board is state of this view: nothing is kept after the visit.",
+    "description": "Kanban in Mateu shows work by where it is: columns of cards with a title, a description, a badge and a colour. Name a method and the cards can be dragged from one column to another.\n\nFilmed on the Mateu Explorer (entry \"Kanban\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nKanban board: https://mateu.io/ux-patterns/kanban/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Kanban (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/kanban, light colour scheme. The board is state of this view: nothing is kept after the visit.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

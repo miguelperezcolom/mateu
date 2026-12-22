@@ -2,15 +2,15 @@
   "chapter": "C21",
   "family": "components",
   "slug": "full-width",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/stacks",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/stacks",
   "title": {
     "en": "Full width"
   },
   "youtube": {
     "title": "Mateu components · Full width (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "FullWidth in Mateu wraps a component so that it stretches across the full width of its container: a button that fills its row, for example. One line in YAML, or new FullWidth(component) in Java.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nFullWidth: https://mateu.io/java-ui-definition/components/full-width/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme. No button is pressed.",
+    "description": "FullWidth in Mateu wraps a component so that it stretches across the full width of its container: a button that fills its row, for example. One line in YAML, or new FullWidth(component) in Java.\n\nFilmed on the Mateu Explorer (entry \"Stacks & boxes\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nFullWidth: https://mateu.io/java-ui-definition/components/full-width/\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Stacks & boxes (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/stacks, light colour scheme. No button is pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

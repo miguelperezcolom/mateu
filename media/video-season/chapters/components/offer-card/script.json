@@ -2,15 +2,15 @@
   "chapter": "C64",
   "family": "components",
   "slug": "offer-card",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/offers-and-pricing",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/offers-and-pricing",
   "title": {
     "en": "Offer card"
   },
   "youtube": {
     "title": "Mateu components · Offer card (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "OfferCard in Mateu sells one thing: a tag, a title, its features and the price inside the button. It also marks what the customer has now and what they already added.\n\nFilmed on the Mateu Explorer (entry \"Offers & pricing\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nOffer card: https://mateu.io/ux-patterns/offer-card/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Offers & pricing (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/offers-and-pricing, light colour scheme. Upgrade only returns a message.",
+    "description": "OfferCard in Mateu sells one thing: a tag, a title, its features and the price inside the button. It also marks what the customer has now and what they already added.\n\nFilmed on the Mateu Explorer (entry \"Offers & pricing\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nOffer card: https://mateu.io/ux-patterns/offer-card/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Offers & pricing (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/offers-and-pricing, light colour scheme. Upgrade only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

@@ -2,15 +2,15 @@
   "chapter": "C118",
   "family": "components",
   "slug": "state",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/state",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/composition/state",
   "title": {
     "en": "State"
   },
   "youtube": {
     "title": "Mateu components · State (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "In Mateu a method can return the values a page remembers: State and Data for one component, AppState and AppData for the whole app. The texts read them with ${…}.\n\nFilmed on the Mateu Explorer (entry \"State, Data, AppState & AppData\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nState and triggers: https://mateu.io/concepts/state-and-triggers/\nTry it: the Mateu Explorer, Components → Composition & plumbing → State, Data, AppState & AppData (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/state, light colour scheme.",
+    "description": "In Mateu a method can return the values a page remembers: State and Data for one component, AppState and AppData for the whole app. The texts read them with ${…}.\n\nFilmed on the Mateu Explorer (entry \"State, Data, AppState & AppData\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nState and triggers: https://mateu.io/concepts/state-and-triggers/\nTry it: the Mateu Explorer, Components → Composition & plumbing → State, Data, AppState & AppData (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/composition/state, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

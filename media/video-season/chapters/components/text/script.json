@@ -2,15 +2,15 @@
   "chapter": "C32",
   "family": "components",
   "slug": "text",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/text",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/display/text",
   "title": {
     "en": "Text"
   },
   "youtube": {
     "title": "Mateu components · Text (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Text in Mateu is one component for headings, paragraphs and captions: container says what the text is (h1 to h6, p, span), size picks one of five sizes and variants make it bold or italic.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nText: https://mateu.io/java-ui-definition/components/text/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/text, light colour scheme. Nothing is pressed.",
+    "description": "Text in Mateu is one component for headings, paragraphs and captions: container says what the text is (h1 to h6, p, span), size picks one of five sizes and variants make it bold or italic.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nText: https://mateu.io/java-ui-definition/components/text/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/text, light colour scheme. Nothing is pressed.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

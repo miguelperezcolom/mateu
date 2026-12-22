@@ -2,15 +2,15 @@
   "chapter": "C86",
   "family": "components",
   "slug": "button-group",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/button",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/actions-and-navigation/button",
   "title": {
     "en": "Button group"
   },
   "youtube": {
     "title": "Mateu components · Button group (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ButtonGroup in Mateu puts several buttons in the place of one: a menu that opens, or a main button with the rest behind its arrow.\n\nFilmed on the Mateu Explorer (entry \"Button, ButtonGroup & split buttons\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nButton group: https://mateu.io/java-ui-definition/components/button-group/\nTry it: the Mateu Explorer, Components → Actions & navigation → Button, ButtonGroup & split buttons (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/button, light colour scheme. The Java buttons only return a message.",
+    "description": "ButtonGroup in Mateu puts several buttons in the place of one: a menu that opens, or a main button with the rest behind its arrow.\n\nFilmed on the Mateu Explorer (entry \"Button, ButtonGroup & split buttons\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nButton group: https://mateu.io/java-ui-definition/components/button-group/\nTry it: the Mateu Explorer, Components → Actions & navigation → Button, ButtonGroup & split buttons (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/actions-and-navigation/button, light colour scheme. The Java buttons only return a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

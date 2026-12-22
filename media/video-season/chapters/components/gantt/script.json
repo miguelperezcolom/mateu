@@ -2,15 +2,15 @@
   "chapter": "C77",
   "family": "components",
   "slug": "gantt",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/gantt",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/gantt",
   "title": {
     "en": "Gantt"
   },
   "youtube": {
     "title": "Mateu components · Gantt (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Gantt in Mateu shows a plan on a time axis: a bar per task, filled as far as the work goes. The months come from your dates, and a bar can run a method when it's pressed.\n\nFilmed on the Mateu Explorer (entry \"Gantt\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nGantt: https://mateu.io/ux-patterns/gantt/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Gantt (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/gantt, light colour scheme. Pressing a bar only returns a message.",
+    "description": "Gantt in Mateu shows a plan on a time axis: a bar per task, filled as far as the work goes. The months come from your dates, and a bar can run a method when it's pressed.\n\nFilmed on the Mateu Explorer (entry \"Gantt\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nGantt: https://mateu.io/ux-patterns/gantt/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Gantt (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/gantt, light colour scheme. Pressing a bar only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

@@ -2,15 +2,15 @@
   "chapter": "C113",
   "family": "components",
   "slug": "embedded-view",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/composition/embedded-view",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/composition/embedded-view",
   "title": {
     "en": "Embedded view"
   },
   "youtube": {
     "title": "Mateu components · Embedded view (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "EmbeddedView in Mateu puts a whole view inside another page. It keeps its own state and runs its own actions, and the rest of the page doesn't change.\n\nFilmed on the Mateu Explorer (entry \"EmbeddedView & FutureComponent (islands)\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Composition & plumbing → EmbeddedView & FutureComponent (islands) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/composition/embedded-view, light colour scheme. The counts are state of each view: nothing is kept after the visit.",
+    "description": "EmbeddedView in Mateu puts a whole view inside another page. It keeps its own state and runs its own actions, and the rest of the page doesn't change.\n\nFilmed on the Mateu Explorer (entry \"EmbeddedView & FutureComponent (islands)\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Composition & plumbing → EmbeddedView & FutureComponent (islands) (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/composition/embedded-view, light colour scheme. The counts are state of each view: nothing is kept after the visit.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

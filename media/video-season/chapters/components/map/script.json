@@ -2,15 +2,15 @@
   "chapter": "C79",
   "family": "components",
   "slug": "map",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/map",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/map",
   "title": {
     "en": "Map"
   },
   "youtube": {
     "title": "Mateu components · Map (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Map in Mateu puts your places on a street map: markers with a label, a description and a colour. The map fits them by itself, and a marker can run a method when it's pressed. The tiles are OpenStreetMap, or the ones you choose.\n\nFilmed on the Mateu Explorer (entry \"Map\"), running Mateu 3.2.0 on the %RENDERER% renderer. Map data: © OpenStreetMap contributors.\n\nMap: https://mateu.io/java-ui-definition/components/map/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Map (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/map, light colour scheme. Pressing a marker only returns a message. Map tiles: OpenStreetMap contributors (the attribution is on the map).",
+    "description": "Map in Mateu puts your places on a street map: markers with a label, a description and a colour. The map fits them by itself, and a marker can run a method when it's pressed. The tiles are OpenStreetMap, or the ones you choose.\n\nFilmed on the Mateu Explorer (entry \"Map\"), running Mateu 3.3.0 on the %RENDERER% renderer. Map data: © OpenStreetMap contributors.\n\nMap: https://mateu.io/java-ui-definition/components/map/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Map (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/map, light colour scheme. Pressing a marker only returns a message. Map tiles: OpenStreetMap contributors (the attribution is on the map).",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

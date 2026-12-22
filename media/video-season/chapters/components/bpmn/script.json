@@ -2,15 +2,15 @@
   "chapter": "C81",
   "family": "components",
   "slug": "bpmn",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/bpmn",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/bpmn",
   "title": {
     "en": "BPMN"
   },
   "youtube": {
     "title": "Mateu components · BPMN (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Bpmn in Mateu draws a BPMN 2.0 process from its XML, the file any modeller saves. It's for reading: the diagram can't be edited here.\n\nFilmed on the Mateu Explorer (entry \"Bpmn\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Bpmn (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/bpmn, light colour scheme.",
+    "description": "Bpmn in Mateu draws a BPMN 2.0 process from its XML, the file any modeller saves. It's for reading: the diagram can't be edited here.\n\nFilmed on the Mateu Explorer (entry \"Bpmn\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nComponent catalogue: https://mateu.io/java-ui-definition/component-catalogue/\nTry it: the Mateu Explorer, Components → Charts & visualisation → Bpmn (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/bpmn, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

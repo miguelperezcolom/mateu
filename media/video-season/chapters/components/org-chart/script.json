@@ -2,15 +2,15 @@
   "chapter": "C80",
   "family": "components",
   "slug": "org-chart",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/org-chart",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/org-chart",
   "title": {
     "en": "Org chart"
   },
   "youtube": {
     "title": "Mateu components · Org chart (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "OrgChart in Mateu draws a hierarchy from the top down: one root and its children, as deep as you need. In focus, it shows one person and who is around them, and a node can run a method.\n\nFilmed on the Mateu Explorer (entry \"OrgChart\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nOrg chart: https://mateu.io/ux-patterns/org-chart/\nTry it: the Mateu Explorer, Components → Charts & visualisation → OrgChart (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/org-chart, light colour scheme. Pressing a node only returns a message.",
+    "description": "OrgChart in Mateu draws a hierarchy from the top down: one root and its children, as deep as you need. In focus, it shows one person and who is around them, and a node can run a method.\n\nFilmed on the Mateu Explorer (entry \"OrgChart\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nOrg chart: https://mateu.io/ux-patterns/org-chart/\nTry it: the Mateu Explorer, Components → Charts & visualisation → OrgChart (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/org-chart, light colour scheme. Pressing a node only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

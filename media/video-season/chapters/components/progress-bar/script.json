@@ -2,15 +2,15 @@
   "chapter": "C66",
   "family": "components",
   "slug": "progress-bar",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/status-and-kpis/progress",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/status-and-kpis/progress",
   "title": {
     "en": "Progress bar"
   },
   "youtube": {
     "title": "Mateu components · Progress bar (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ProgressBar in Mateu shows how much of something is done: a value in your own range, a text and a theme. When nobody knows how long it takes, it is indeterminate.\n\nFilmed on the Mateu Explorer (entry \"Progress & checklists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nProgressBar: https://mateu.io/java-ui-definition/components/progress-bar/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Progress & checklists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/status-and-kpis/progress, light colour scheme.",
+    "description": "ProgressBar in Mateu shows how much of something is done: a value in your own range, a text and a theme. When nobody knows how long it takes, it is indeterminate.\n\nFilmed on the Mateu Explorer (entry \"Progress & checklists\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nProgressBar: https://mateu.io/java-ui-definition/components/progress-bar/\nTry it: the Mateu Explorer, Components → Status, KPIs & cards → Progress & checklists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/status-and-kpis/progress, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
