@@ -7,7 +7,7 @@ import { rowColumnsOf, rowErrors, rowGridsOf, rowValidationsOf, type RowErrors }
 import { applyClientRules, ruleRequiredErrorsOf } from './clientRules.ts';
 import { isStaleScreenError } from './buildSkew.ts';
 import { isLeaveAction } from './leaveActions.ts';
-import { actionFlagsOf, actionTargetOf, appHomeOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, routeQueryOf, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
+import { actionFlagsOf, actionTargetOf, appHomeOf, innerRouteOf, nestedAppChromeOf, type NestedAppChrome, buttonActionClaimed, floatingIntentOf, notificationToastOf, valueChangeActionsOf, type ValueChangeTrigger, fieldErrorsOf, namedEventOf, orchestratorOf, ownsAction, seedSearchDefaults, seedSearchFromRoute, routeQueryOf, subscriptionParameters, toastOf, triggerPlanOf, onlyFields, claimOnLoad } from './componentContext.ts';
 import { evalCondition } from './legacyCondition.ts';
 import { asArray, detailLabel, errorText, getByPath, isErrorAnswer, str, trimSlashes } from './viewWire.ts';
 import { MateuSession, type NavTarget } from './MateuSession.ts';
@@ -1554,7 +1554,11 @@ export class MateuViewController {
           // sends it on its first load and on every reload of the mediator's own routes
           this.mediatorSeed = serverSideState(component, state);
           this.mediatorConsumed = homeConsumed ?? '';
-          if (homeRoute || homeSst) void this.navigate(homeRoute, homeConsumed, homeSst);
+          // a deep link to one of its records (`/sideways/s03`): the mediator answers with the inner
+          // route in its state, and its home is that route under its own (the web's chooseRoute)
+          const inner = innerRouteOf(this.mediatorSeed, homeRoute, homeConsumed);
+          if (inner) void this.navigate(inner, homeConsumed, homeSst);
+          else if (homeRoute || homeSst) void this.navigate(homeRoute, homeConsumed, homeSst);
           return;
         }
         if (id) this.currentComponentId = id;

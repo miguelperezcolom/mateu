@@ -3,9 +3,10 @@ import { MateuSession, declareMenuRemotes, navigationSession, type NavTarget } f
 import type { MateuViewController } from '@rn/core/MateuViewController'
 import { remoteHomeBaseUrl } from '@rn/core/homeTarget'
 import { expandRemoteMenus } from './remoteMenus'
-import { rootOf } from './rootOf'
+import { rootOf, rootStateOf } from './rootOf'
+import { noteTabPop } from '@infra/ui/inTabHistory.ts'
 export { rootOf }
-import { appHomeOf } from '@rn/core/componentContext'
+import { appHomeOf, innerRouteOf } from '@rn/core/componentContext'
 import { bootFailureOf } from '@rn/core/uxRules'
 import { applyAppExtras, type AccentCss, type StaticBundleLike } from './appExtras'
 import { locationOfRoute, routeOfLocation } from './pageConfig'
@@ -159,7 +160,10 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
           // accent, favicon, the app-scope data, the capability handshake
           applyAppExtras(session, meta, () => setBoot((b) => ({ ...b })), accentCss)
           const homeBase = remoteHomeBaseUrl(meta as { homeBaseUrl?: string | null }, session.api.baseUrl)
-          setContent({ label: '', ...appHomeOf(meta), ...(homeBase ? { baseUrl: homeBase } : {}) } as NavTarget)
+          const home = appHomeOf(meta)
+          // a deep link to a record of a crud page (`/sideways/s03`): its mediator names the inner route
+          const inner = innerRouteOf(rootStateOf(result), home.route, home.consumedRoute)
+          setContent({ label: '', ...home, ...(inner ? { route: inner } : {}), ...(homeBase ? { baseUrl: homeBase } : {}) } as NavTarget)
           setBoot((b) => ({ ...b, loading: false, app: meta }))
           // the remote sections' own entries, merged in as each remote answers (remoteMenus.ts)
           stopRemoteMenus = expandRemoteMenus(session, meta, window.location.pathname, (merged) => {
@@ -179,6 +183,9 @@ export function useMateuApp({ baseUrl, routeBase = baseUrl, bundle, confirm, acc
   // back / forward: the fresh load of the URL again
   useEffect(() => {
     const onPop = async () => {
+      // our own step back off a tab's entry (inTabHistory.ts): the screen is already right; Back
+      // from a record opened in a tab loads the page again, its list with it
+      if (noteTabPop(window.history.state) === 'ours') return
       const next = routeOfLocation(window.location.pathname, routeBase)
       if (session.anyUnsavedChanges() && !(await session.confirmDiscard())) {
         window.history.pushState(null, '', locationOfRoute(content?.route ?? route, routeBase) + carriedQuery())

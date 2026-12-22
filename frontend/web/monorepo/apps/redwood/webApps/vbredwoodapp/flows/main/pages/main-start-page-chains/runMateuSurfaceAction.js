@@ -50,6 +50,8 @@ define([
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) return;
       }
+      // what the tab showed before (its list arms the history entry the answer may write)
+      bridge.noteSurfaceMove(before, surfaceId, window);
       let reg;
       try {
         reg = await bridge.runSurfaceAction(before, surfaceId, actionId, parameters,
@@ -60,6 +62,8 @@ define([
       }
       bridge.applyDomEffects(reg.effects || {}, reg);
       $application.variables.mateuRegistry = reg;
+      // a list in a tab: opening a record writes a history entry, Back returns to its list
+      bridge.noteSurfaceMove(reg, surfaceId, window);
       const next = bridge.reprojectedContentOf($application.variables);
       if (next.hostContent) {
         $application.variables.mateuHostContent = next.hostContent;

@@ -4,6 +4,7 @@ import { MateuViewController, type RenderedView } from '@rn/core/MateuViewContro
 import { firstComponentFragment } from '@rn/core/chatStream'
 import { useRendererKit } from './RendererKit'
 import { setContentController } from '@mr/shell/appLevel'
+import { forgetTab, noteTabShows } from '@infra/ui/inTabHistory.ts'
 
 const ControllerContext = createContext<MateuViewController | null>(null)
 
@@ -75,7 +76,13 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
       clearTimeout(kept.release)
       kept.release = undefined
     }
-    controller.onRender = (v) => setView({ ...v })
+    // a list in a tab (an island holding an embedded crud): opening a record writes a history
+    // entry, so the browser's Back returns to the tab's list (inTabHistory.ts)
+    const tabKey = tabListKeyOf(serverSideNode)
+    controller.onRender = (v) => {
+      setView({ ...v })
+      if (tabKey && v.component && !v.loading) noteTabShows(tabKey, showsCrud(v.component))
+    }
     controller.windowless = !!embedded || !!serverSideNode
     controller.embeddedChrome = chrome ?? undefined
     controller.confirmDiscard = () => session.confirmDiscard()
@@ -117,6 +124,7 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
     return () => {
       if (isContent) setContentController(session, null)
       controller.onRender = () => {}
+      if (tabKey) forgetTab(tabKey)
       const release = () => {
         controller.hostView?.islandViews.delete(controller)
         session.unsubscribeAll(controller)
@@ -149,4 +157,19 @@ export function ViewHost({ session, target, serverSideNode, opener, embedded, pr
       </ChromeContext.Provider>
     </ControllerProvider>
   )
+}
+
+/** The key of a list in a tab (an island the server marks as an embedded crud), or ''. */
+function tabListKeyOf(node: unknown): string {
+  const n = node && typeof node === 'object' ? (node as Record<string, unknown>) : null
+  const seed = (n?.['initialData'] as Record<string, unknown> | undefined) ?? {}
+  return seed['_embeddedMediator'] === true && typeof n?.['id'] === 'string' ? String(n['id']) : ''
+}
+
+/** Whether a component tree holds a crud's listing (the tab shows its list). */
+function showsCrud(component: unknown, depth = 0): boolean {
+  if (!component || typeof component !== 'object' || depth > 40) return false
+  const c = component as { metadata?: { type?: string; content?: unknown }; children?: unknown[] }
+  if (c.metadata?.type === 'Crud') return true
+  return [...(c.children ?? []), c.metadata?.content].some((x) => showsCrud(x, depth + 1))
 }

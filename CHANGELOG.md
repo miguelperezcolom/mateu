@@ -8,6 +8,20 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Fixed
+
+- **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
+  list moves inside its tab and the address stays the same, so Back used to leave the page. Opening a
+  record now writes one history entry (same address) and Back loads the page again with the tab on its
+  list; going back with the page's own Back to list takes that entry away, so the next Back leaves the
+  page as before. Vaadin, Aura, Redwood, Primer, SLDS and UI5; the conformance journey of lists in a tab
+  has a `browser-back` step, walked by the Java, .NET, Python and TypeScript backends.
+- **Redwood: a click on any cell of a row of a list inside a tab opens it**, as on Vaadin; only its link
+  did. The link, the buttons and the selection box keep their own click.
+- **Primer, SLDS and UI5: the address of a list in a `@UI` with a path of its own** no longer repeats the
+  path (`/sideways/sideways/s12`), and opening such an address (a reload, a copied link) shows the record
+  instead of the list.
+
 ## [3.3.0] - 2026-12-22
 
 ### Added

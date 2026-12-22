@@ -205,7 +205,8 @@ def rows():
 def test_the_list_moves_inside_its_tab(crud):
     tab = Tab(crud)
     for step in SPEC["steps"]:
-        if step["action"] == "":
+        # the browser's Back off the entry the renderer wrote for the record: the page again
+        if step["action"] in ("", "browser-back"):
             tab.open(SPEC["page"])
         elif step["action"] == "back":
             tab.back()

@@ -67,6 +67,10 @@ export function routeOfLocation(pathname: string, baseUrl: string): string {
 /** The browser path of a mount-relative route. */
 export function locationOfRoute(route: string, baseUrl: string): string {
   const base = baseUrlPath(baseUrl)
+  // a route the server spells with the mount already (`/sideways/s03` on an @UI("/sideways") page)
+  // is where it says: put under the mount again it was `/sideways/sideways/s03` (the web strips it
+  // the same way, routeTargetUrl)
+  if (base && (route === base || route.startsWith(base + '/') || route.startsWith(base + '?'))) return route
   const clean = route.replace(/^\/+/, '')
   return `${base}/${clean}`.replace(/\/{2,}/g, '/') || '/'
 }
