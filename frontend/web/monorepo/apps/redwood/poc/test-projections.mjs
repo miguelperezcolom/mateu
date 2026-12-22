@@ -1319,6 +1319,9 @@ test('app density: in dense a section form puts its labels on top and lets help 
   const rangeEnds = page.match(/<div[^>]*mateu-date-range">\s*(?:<!--[\s\S]*?-->\s*)?<oj-bind-for-each[^>]*>\s*<template>\s*<oj-input-date [^>]*>/g) || []
   assert.ok(rangeEnds.length >= 3, 'the date ranges are found: ' + rangeEnds.length)
   for (const r of rangeEnds) assert.match(r, /label-edge="inside"/)
+  // a capture field (image URL, file, signature) is named by its field's label
+  const captures = page.match(/<mateu-capture-field[^>]*>/g) || []
+  assert.ok(captures.length > 0 && captures.every((c) => c.includes(':aria-label="[[ $current.data.label ]]"')), 'every capture field has its label')
   // a field's own buttons are not pulled up into a help line dense does not keep
   assert.match(webApp('resources/css/app.css'), /html\[data-mateu-density="dense"\] \.mateu-field-actions \{ margin-block-start: 0; \}/)
   // a to-do card's spacing comes from JET utility classes, which are !important: dense must be too

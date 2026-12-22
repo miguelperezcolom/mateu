@@ -15833,6 +15833,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // How wide a listing's texts paint: measured with the font the page paints them with, or estimated
   // where there is none to ask (the tests, a font still on its way).
 
+
   // Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
   const charPx = (ch) => {
     const code = ch.codePointAt(0)
@@ -15860,6 +15861,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     cell: { font: '400 16px', scale: 1 }, header: { font: '600 16px', scale: 1.06 },
     badge: { font: '600 13.75px', scale: 0.86 }, button: { font: '600 14px', scale: 0.875 },
   }
+  /** The size of the text density.mjs reads the reader's spacing on. */
+  const PROBE_PX = 10
   const FAMILY = '"Oracle Sans", -apple-system, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif'
 
   let canvas = null
@@ -15877,9 +15880,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (text == null) return 0
     const { font, scale } = FONTS[kind]
     const context = measuring()
-    if (!context) return estimateTextPx(text, scale)
+    // the reader's own letter and word spacing (WCAG 1.4.12) widen the text: a column sized without
+    // them cut a one-word header that cannot wrap. The probe reads it on 10px text and it is given in
+    // ems as a rule, so it grows with this text's size (given in px, this errs on the wide side)
+    const { letter, word } = currentTextSpacing()
+    const em = parseFloat(font.split(' ')[1]) / PROBE_PX
+    const s = String(text)
+    const spaced = (letter * s.length + word * (s.split(' ').length - 1)) * em
+    if (!context) return estimateTextPx(text, scale) + spaced
     context.font = font + ' ' + FAMILY
-    return context.measureText(String(text)).width
+    return context.measureText(s).width + spaced
   }
 
   /** A content's width as a column's: the estimate's error, or only the rounding and the cell's border. */
@@ -27570,7 +27580,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
 
     class MateuCaptureField extends win.HTMLElement {
-      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept'] }
+      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
       attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
@@ -27813,8 +27823,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.type = 'url'
         input.className = 'oj-text-field-input mateu-capture-url'
         input.value = value
-        const label = this.getAttribute('aria-label')
-        if (label) input.setAttribute('aria-label', label)
+        // the field's label (the template binds it), else what the box is for: never a nameless input
+        input.setAttribute('aria-label', this.getAttribute('aria-label') || t.imageUrl)
         const img = doc.createElement('img')
         img.alt = ''
         img.className = 'mateu-capture-preview'
@@ -30811,18 +30821,30 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   let denseListener = null
-  /** What to do when the density goes in or out of dense: project the content on screen again. */
+  /** What to do when the density goes in or out of dense, or the reader's text spacing changes: project
+   *  the content on screen again. */
   function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
 
   /**
    * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
-   * word, and its line height in ems: the dense matrix sizes its columns by its text, so it needs them.
+   * word, and its line height in ems: whatever sizes its columns by its text needs them (the dense
+   * matrix, a listing's columns).
    */
   function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
     const probe = spacingProbe(doc)
     const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
     const px = (v) => parseFloat(v) || 0
     return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+  }
+
+  let spacingNow = null
+  /** The reader's text spacing on this page, read once until it changes (textWidth.mjs asks per text). */
+  function currentTextSpacing() {
+    if (spacingNow) return spacingNow
+    const doc = typeof document !== 'undefined' ? document : null
+    const spacing = readerTextSpacing(doc)
+    if (doc && doc.getElementById && doc.getElementById('mateuTextSpacing')) spacingNow = spacing
+    return spacing
   }
 
   /** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
@@ -30842,7 +30864,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       let size = null
       new win.ResizeObserver(() => {
         const now = probe.offsetWidth + 'x' + probe.offsetHeight
-        if (size !== null && size !== now && appliedDensity === 'dense' && denseListener) denseListener()
+        if (size !== null && size !== now) {
+          spacingNow = null
+          if (denseListener) denseListener()
+        }
         size = now
       }).observe(probe)
     }
@@ -43604,7 +43629,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (content && nested) content = mergeNestedContent(content, nested)
       island = { ...vars.mateuIsland, content }
     }
-    return { hostContent, island }
+    // a page that IS a listing: its columns measured again (the reader's text spacing, dense in or out);
+    // only the widths are swapped in, so its rows, filters and selection stay as they are
+    let listing = null
+    if (host && vars.mateuListing) {
+      const fresh = listingOf(host)
+      const columnFit = fresh ? fresh.columnFit : null
+      if (JSON.stringify(columnFit) !== JSON.stringify(vars.mateuListing.columnFit || null)) listing = { ...vars.mateuListing, columnFit }
+    }
+    return { hostContent, island, listing }
   }
 
   /**

@@ -53,18 +53,30 @@ export function afterDensityToggle(appDensity, stored) {
 }
 
 let denseListener = null
-/** What to do when the density goes in or out of dense: project the content on screen again. */
+/** What to do when the density goes in or out of dense, or the reader's text spacing changes: project
+ *  the content on screen again. */
 export function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
 
 /**
  * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
- * word, and its line height in ems: the dense matrix sizes its columns by its text, so it needs them.
+ * word, and its line height in ems: whatever sizes its columns by its text needs them (the dense
+ * matrix, a listing's columns).
  */
 export function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
   const probe = spacingProbe(doc)
   const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
   const px = (v) => parseFloat(v) || 0
   return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+}
+
+let spacingNow = null
+/** The reader's text spacing on this page, read once until it changes (textWidth.mjs asks per text). */
+export function currentTextSpacing() {
+  if (spacingNow) return spacingNow
+  const doc = typeof document !== 'undefined' ? document : null
+  const spacing = readerTextSpacing(doc)
+  if (doc && doc.getElementById && doc.getElementById('mateuTextSpacing')) spacingNow = spacing
+  return spacing
 }
 
 /** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
@@ -84,7 +96,10 @@ function spacingProbe(doc) {
     let size = null
     new win.ResizeObserver(() => {
       const now = probe.offsetWidth + 'x' + probe.offsetHeight
-      if (size !== null && size !== now && appliedDensity === 'dense' && denseListener) denseListener()
+      if (size !== null && size !== now) {
+        spacingNow = null
+        if (denseListener) denseListener()
+      }
       size = now
     }).observe(probe)
   }
