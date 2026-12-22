@@ -36,10 +36,10 @@ internal sealed partial class SyncHandler
     {
         ActionGuard.EnsureViewVisible(type);
         var instance = Activator.CreateInstance(type)!;
-        BindState(instance, rq.ComponentState);
         // what the page it is embedded in fixes: from the page's seal, never from the request
-        if (ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded) is { } fixedScope)
-            SetScope(instance, fixedScope, clear: true);
+        var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
+        BindState(instance, ScopeSeals.TrustedState(rq.ComponentState, fixedScope));
+        if (fixedScope is not null) SetScope(instance, fixedScope, clear: false);
         return instance is IEditableView editable
             ? HandleEditableView(type, editable, baseRoute, rq)
             : HandleMasterDetail(type, (IMasterDetailView)instance, baseRoute, rq);
@@ -127,6 +127,12 @@ internal sealed partial class SyncHandler
         var model = mode == "edit" ? view.LoadEditor() : view.LoadView();
         var route = string.IsNullOrEmpty(rq.ConsumedRoute) ? "_empty" : rq.ConsumedRoute!;
         var component = _mapper.MapEditableViewPage(type, view, model, mode, route, embedded, inline, hostSave);
+        // the seal of what its page fixes travels with each of its pages, as a list's does
+        if (ScopeSeals.TokenOf(rq) is { } seal && component.InitialData is IDictionary<string, object?> initial)
+            component = component with
+            {
+                InitialData = new Dictionary<string, object?>(initial) { [ScopeSeals.SealMarker] = seal },
+            };
         return FragmentResponse(_mapper.TitleOf(model.GetType(), model), component, rq,
             LookupLabels(model.GetType(), model, LookupHost(view, model)), emitWindowTitle: !embedded);
     }

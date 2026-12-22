@@ -127,6 +127,15 @@ internal sealed partial class ReflectionMapper
             if (memberValue is not null)
                 initialData[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
         }
+        if (ScopeSeals.IsScoped(type))
+        {
+            // what the page seeded into the list or the editable view, sealed: the island's requests are
+            // checked against it (a plain view's properties are its form: what the user types)
+            var seal = ScopeSeals.Issue(type, ScopeSeals.OriginOf(p.ReflectedType ?? p.DeclaringType!, p.Name),
+                ScopeSeals.ScopeOfInitial(initialData), subresource: false);
+            markedRoute += "&" + ScopeSeals.SealMarker + "=" + seal;
+            initialData[ScopeSeals.SealMarker] = seal;
+        }
         // the island claims its own actions, so a toolbar click goes to the view, not the host
         var actions = value is IEditableView editable
             ? EditableViewActions(type, editable)

@@ -27,7 +27,7 @@ internal sealed partial class SyncHandler
 
     /// <summary>The properties an orchestrator declares itself (never the framework's), by wire name:
     /// the ones the page it is embedded in may fix.</summary>
-    private static IEnumerable<PropertyInfo> OwnProperties(Type type) =>
+    internal static IEnumerable<PropertyInfo> OwnProperties(Type type) =>
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Concat(OwnBaseProperties(type))
             .Where(p => p.CanWrite && p.GetIndexParameters().Length == 0);
@@ -46,14 +46,11 @@ internal sealed partial class SyncHandler
     private static void ApplyScope(object orchestrator, RunActionRqDto rq, bool hydrate)
     {
         var type = orchestrator.GetType();
-        if (ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded) is { } fixedScope)
-        {
-            SetScope(orchestrator, fixedScope, clear: false);
-            return;
-        }
+        var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
+        if (fixedScope is not null) SetScope(orchestrator, fixedScope, clear: false);
         if (!hydrate) return;
         foreach (var p in OwnProperties(type))
-            if (p.GetValue(orchestrator) is null && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw)
+            if (fixedScope?.ContainsKey(Naming.CamelCase(p.Name)) != true && p.CanRead && p.GetValue(orchestrator) is null && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw)
                 SetSimple(p, orchestrator, raw);
     }
 

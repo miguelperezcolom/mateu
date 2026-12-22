@@ -30,6 +30,17 @@ internal sealed partial class SyncHandler
             ActionGuard.EnsureViewVisible(type);
             EnsureMayFetch(type, kind, id);
         }
+        // what the page a list is embedded in fixes (its parent) is the page's, as in its search: neither
+        // the state, the parameters nor the selected rows of the request say it
+        var fixedScope = type is not null && ScopeSeals.IsScoped(type)
+            ? ScopeSeals.FixedScope(type, OwnProperties(type), FoldRouteMarkers(rq), IslandFlags(FoldRouteMarkers(rq)).Embedded)
+            : null;
+        if (fixedScope is not null)
+            rq = rq with
+            {
+                ComponentState = ScopeSeals.TrustedState(rq.ComponentState, fixedScope),
+                Parameters = (rq.Parameters ?? []).Where(e => !fixedScope.ContainsKey(e.Key)).ToDictionary(e => e.Key, e => e.Value),
+            };
         // a definition-only page (no class): the source is the one its OWN `actions:` declares for
         // that id, resolved against the server's catalogue (Java's SeededYamlPage as a
         // RestSourceSupplier) — the only channel that injects ${secret.X} for such a page. A refused
@@ -66,7 +77,9 @@ internal sealed partial class SyncHandler
             else if (source is not null)
             {
                 // the pin wins over the action's parameters too, and over each selected row below
-                var pinned = _routes.Match(rq.Route)?.Entry.FixedParams;
+                var pinned = ScopeSeals.Sealed(fixedScope);
+                foreach (var (key, value) in _routes.Match(rq.Route)?.Entry.FixedParams ?? new Dictionary<string, object?>())
+                    pinned[key] = value;
                 var state = WithPinned(CallState(rq), pinned);
                 // Bulk (forEachSelectedRow): the loop runs HERE, once per selected listing row, each
                 // row merged over the state so `.../people/${state.id}` resolves to that row's id —

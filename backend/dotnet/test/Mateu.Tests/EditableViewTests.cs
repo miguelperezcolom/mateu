@@ -201,10 +201,8 @@ public class EditableViewTests
         Assert.Equal(["edit", "save", "cancel-edit"], island["actions"]!.AsArray().Select(a => (string?)a!["id"]));
         Assert.Equal(42, (int)island["initialData"]!["profileId"]!);
 
-        var state = new Dictionary<string, object?>
-        {
-            ["_embeddedMediator"] = J(true), ["_inline"] = J(true), ["profileId"] = J(42),
-        };
+        // what the browser sends back: the state the page gave the island, its seal included
+        var state = island["initialData"]!.Deserialize<Dictionary<string, object?>>()!;
         var load = Run<EvOpenProfileView>("/ev-open?_embeddedMediator=1&_inline=1", "", state);
         Assert.Empty(load.Commands); // an island never retitles the window
         Assert.Equal(1, (int)Page(Component(load))["level"]!);

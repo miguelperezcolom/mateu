@@ -205,7 +205,8 @@ internal sealed partial class ReflectionMapper
                     initialData[member.Key] = v;
         // what the page fixes (its context and the values it seeded), sealed: the island's requests
         // are checked against it
-        var seal = ScopeSeals.Issue(type, ScopeSeals.OriginOf(instance.GetType(), p.Name), ScopeSeals.ScopeOfInitial(initialData));
+        var seal = ScopeSeals.Issue(type, ScopeSeals.OriginOf(instance.GetType(), p.Name), ScopeSeals.ScopeOfInitial(initialData),
+            subresource: marker is not null);
         marked += "&" + ScopeSeals.SealMarker + "=" + seal;
         initialData[ScopeSeals.SealMarker] = seal;
         var id = "_" + Naming.CamelCase(p.Name);

@@ -23,10 +23,15 @@ namespace Mateu.Core;
 /// <item>the list on a page of its own (its menu route): its context properties are NOT taken from the
 /// request; a list with no route of its own is reachable only through a sealed island.</item>
 /// </list>
-/// Which properties are context ("context names") is read from the declarations: the list's own
-/// properties a [Subresource] of it could fill — named like a property of the host page, like a path
-/// parameter of the route table, or bound by its Context. What the route itself names (a crud under
-/// customers/:customerId/orders) is the URL: the application checks it like any URL.</summary>
+/// Which properties are context ("context names"): for a [Subresource], the list's own properties it
+/// could fill — named like a property of the host page, like a path parameter of the route table, or
+/// bound by its Context; for a list a page HOLDS in a property, every simple property of its own, for
+/// the page may seed any. They are read from the declarations AND from what the pages of this process
+/// sealed: a page the declarations do not lead to is known from the moment it is drawn. With a seal,
+/// what it carries is enforced whatever is known.
+///
+/// What the route itself names (a crud under customers/:customerId/orders) is the URL: the application
+/// checks it like any URL.</summary>
 internal static class ScopeSeals
 {
     /// <summary>The route marker (and state key) the seal travels under.</summary>
@@ -38,6 +43,9 @@ internal static class ScopeSeals
     private static readonly FileUploads Fallback = new([]);
     private static readonly ConcurrentDictionary<(MateuRegistry?, Type), IReadOnlySet<string>> NamesCache = new();
 
+    /// <summary>The context names the pages this process drew showed, whatever the declarations say.</summary>
+    private static readonly ConcurrentDictionary<Type, ConcurrentDictionary<string, bool>> Drawn = new();
+
     /// <summary>The sealer of the request being handled (AsyncLocal: the handler is a singleton).</summary>
     public static void SetCurrent(FileUploads? sealer) => CurrentSealer.Value = sealer;
 
@@ -46,15 +54,56 @@ internal static class ScopeSeals
     /// <summary>Where a page embeds a list: <c>BookingPage.guests</c> (its _subresource route's names).</summary>
     public static string OriginOf(Type host, string propertyName) => host.Name + "." + Naming.CamelCase(propertyName);
 
-    public static string Issue(Type island, string origin, IReadOnlyDictionary<string, object?> scope) =>
-        Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
+    /// <summary><paramref name="subresource"/>: the page gives the list its context; else the page
+    /// holds it, and may have seeded any of its properties.</summary>
+    public static string Issue(Type island, string origin, IReadOnlyDictionary<string, object?> scope, bool subresource = true)
+    {
+        var drawn = Drawn.GetOrAdd(island, _ => new ConcurrentDictionary<string, bool>());
+        foreach (var name in subresource ? SimpleOwnNames(island).Where(scope.ContainsKey) : Seedable(island))
+            drawn[name] = true;
+        return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
+    }
+
+    /// <summary>What a page that HOLDS <paramref name="type"/> makes context of it: any property it can
+    /// seed. Not for an editable view: on a page of its own its properties are that page's context, which
+    /// its state carries; inside a page the seal says them all the same.</summary>
+    private static IEnumerable<string> Seedable(Type type) =>
+        typeof(IEditableView).IsAssignableFrom(type) ? [] : SimpleOwnNames(type);
+
+    /// <summary>Whether <paramref name="type"/> is an island whose own properties say what it is about:
+    /// a crud, a listing, an editable view. Not a master-detail (its properties are what it shows) nor
+    /// a view that edits ITSELF (its properties are what the user types).</summary>
+    public static bool IsScoped(Type type)
+    {
+        if (!ReflectionMapper.IsOrchestratorType(type) || typeof(IMasterDetailView).IsAssignableFrom(type)) return false;
+        for (var c = type.BaseType; c is not null && typeof(IEditableView).IsAssignableFrom(c); c = c.BaseType)
+            if (c.IsGenericType && c.GetGenericArguments().Any(model => model != typeof(object) && model.IsAssignableFrom(type)))
+                return false;
+        return true;
+    }
+
+    private static readonly ConcurrentDictionary<Type, IReadOnlySet<string>> SimpleOwn = new();
+
+    /// <summary>The wire names of the own properties a page can seed.</summary>
+    private static IReadOnlySet<string> SimpleOwnNames(Type type) => SimpleOwn.GetOrAdd(type, t =>
+        !IsScoped(t) ? new HashSet<string>() : SyncHandler.OwnProperties(t).Where(p =>
+        {
+            var value = Nullable.GetUnderlyingType(p.PropertyType) ?? p.PropertyType;
+            return value == typeof(string) || value.IsPrimitive || value == typeof(decimal) || value.IsEnum;
+        }).Select(p => Naming.CamelCase(p.Name)).ToHashSet());
 
     /// <summary>What an island's page fixes: the state it starts with, but its own markers.</summary>
     public static Dictionary<string, object?> ScopeOfInitial(IReadOnlyDictionary<string, object?> initial) =>
         initial.Where(e => !e.Key.StartsWith('_') && e.Value is not null).ToDictionary(e => e.Key, e => e.Value);
 
-    /// <summary>The wire names of <paramref name="type"/>'s properties a [Subresource] of it could fill.</summary>
+    /// <summary>The wire names of <paramref name="type"/>'s properties a page that embeds it could fix.</summary>
     public static IReadOnlySet<string> ContextNames(Type type, IEnumerable<PropertyInfo> own)
+    {
+        var declared = DeclaredNames(type, own);
+        return Drawn.TryGetValue(type, out var drawn) ? declared.Concat(drawn.Keys).ToHashSet() : declared;
+    }
+
+    private static IReadOnlySet<string> DeclaredNames(Type type, IEnumerable<PropertyInfo> own)
     {
         var (routes, registry) = RoutedTabs.Tables;
         return NamesCache.GetOrAdd((registry, type), _ =>
@@ -72,8 +121,14 @@ internal static class ScopeSeals
                 catch (Exception) { continue; }
                 foreach (var p in props)
                 {
-                    if (p.GetCustomAttribute<SubresourceAttribute>(true) is not { } marker
-                        || !p.PropertyType.IsAssignableFrom(type)) continue;
+                    if (!p.PropertyType.IsAssignableFrom(type)) continue;
+                    if (p.GetCustomAttribute<SubresourceAttribute>(true) is not { } marker)
+                    {
+                        // a page that HOLDS the list seeds its properties: any of them
+                        if (p.PropertyType.Assembly != typeof(SubresourceAttribute).Assembly && IsScoped(p.PropertyType))
+                            names.UnionWith(Seedable(type));
+                        continue;
+                    }
                     var candidates = new HashSet<string>(parameters);
                     foreach (var hp in props) if (hp != p) candidates.Add(Naming.CamelCase(hp.Name));
                     foreach (var binding in marker.Context ?? []) candidates.Add(binding.Split('=', 2)[0].Trim());
@@ -90,8 +145,36 @@ internal static class ScopeSeals
         var hosts = new HashSet<Type>(registry.ScannedTypes);
         foreach (var entry in routes?.Authored().Routes ?? [])
             if (entry.ViewModel is { } vm && registry.TypeByName(vm) is { } t) hosts.Add(t);
+        // and what they lead to, wherever it is declared: what their properties nest, the records and
+        // forms of their cruds (a library of models is no assembly the application registers)
+        var pending = new Stack<Type>(hosts);
+        while (pending.Count > 0)
+            foreach (var next in LeadsTo(pending.Pop()))
+                if (hosts.Add(next)) pending.Push(next);
         return hosts;
     }
+
+    private static IEnumerable<Type> LeadsTo(Type type)
+    {
+        PropertyInfo[] properties;
+        try { properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance); }
+        catch (Exception) { yield break; }
+        var named = properties.Select(p => p.PropertyType).ToList();
+        for (var c = type.BaseType; c is not null; c = c.BaseType) named.Add(c);
+        named.AddRange(type.GetInterfaces());
+        foreach (var t in named)
+        {
+            if (t.HasElementType && t.GetElementType() is { } element && IsModel(element)) yield return element;
+            foreach (var argument in t.GetGenericArguments())
+                if (IsModel(argument)) yield return argument;
+            if (IsModel(t)) yield return t;
+        }
+    }
+
+    private static bool IsModel(Type t) =>
+        t is { IsClass: true, IsGenericParameter: false } && t.Assembly != typeof(SubresourceAttribute).Assembly
+        && t.Namespace is not "System" && t.Namespace?.StartsWith("System.", StringComparison.Ordinal) != true
+        && t.Namespace?.StartsWith("Microsoft.", StringComparison.Ordinal) != true;
 
     private static string? QueryValue(string? route, string key)
     {
@@ -105,16 +188,22 @@ internal static class ScopeSeals
         return null;
     }
 
-    /// <summary>The seal a request carries: in its state (its route's, folded), or its host's route.</summary>
-    public static string? TokenOf(RunActionRqDto rq) =>
-        QueryValue(rq.Route, SealMarker)
-        ?? (rq.ComponentState.TryGetValue(SealMarker, out var v) ? v switch
+    /// <summary>The seal a request carries, or null.</summary>
+    public static string? TokenOf(RunActionRqDto rq) => TokensOf(rq).FirstOrDefault();
+
+    /// <summary>The seals a request carries: its state's (its route's, folded), its route's, its host's
+    /// route's.</summary>
+    private static List<string> TokensOf(RunActionRqDto rq)
+    {
+        var state = rq.ComponentState.TryGetValue(SealMarker, out var v) ? v switch
         {
-            string s when s.Length > 0 => s,
+            string s => s,
             JsonElement { ValueKind: JsonValueKind.String } el => el.GetString(),
             _ => null,
-        } : null)
-        ?? QueryValue(RoutedTabs.RequestRoute, SealMarker);
+        } : null;
+        return new[] { state, QueryValue(rq.Route, SealMarker), QueryValue(RoutedTabs.RequestRoute, SealMarker) }
+            .Where(t => !string.IsNullOrEmpty(t)).Select(t => t!).ToList();
+    }
 
     private static string? SubresourceOrigin(RunActionRqDto rq)
     {
@@ -142,20 +231,36 @@ internal static class ScopeSeals
         RunActionRqDto rq, bool embedded)
     {
         var names = ContextNames(type, own);
-        if (names.Count == 0) return null;
+        var simple = SimpleOwnNames(type);
+        var tokens = TokensOf(rq);
         var origin = SubresourceOrigin(rq);
-        if (TokenOf(rq) is { } token)
+        embedded = embedded || origin is not null
+                            || RoutedTabs.RequestRoute?.Contains(ReflectionMapper.EmbeddedMarker, StringComparison.Ordinal) == true;
+        if (names.Count == 0 && !(simple.Count > 0 && (embedded || tokens.Count > 0))) return null;
+        foreach (var token in tokens)
         {
             var seal = Sealer.OpenSeal(token, Sealer.Caller());
-            if (seal is null || seal.IslandType != type.FullName || (origin is not null && seal.Origin != origin))
-                throw new MateuForbiddenException($"Forbidden: {type.FullName} with a seal that is not its own");
-            return names.ToDictionary(n => n, n => seal.Scope.GetValueOrDefault(n));
+            if (seal is null || seal.IslandType != type.FullName || (origin is not null && seal.Origin != origin)) continue;
+            // whatever is known of the pages that embed it: what the seal says is fixed, is
+            return names.Union(simple.Where(seal.Scope.ContainsKey)).ToDictionary(n => n, n => seal.Scope.GetValueOrDefault(n));
         }
-        if (embedded || origin is not null
-                     || RoutedTabs.RequestRoute?.Contains(ReflectionMapper.EmbeddedMarker, StringComparison.Ordinal) == true
-                     || !HasOwnRoute(type))
-            throw new MateuForbiddenException($"Forbidden: {type.FullName} without the seal of its page");
-        return names.ToDictionary(n => n, _ => (object?)null);
+        if (names.Count == 0 && !embedded) return null; // nothing any page fixes: another view's seal says nothing
+        if (embedded || !HasOwnRoute(type))
+            throw new MateuForbiddenException($"Forbidden: {type.FullName} "
+                + (tokens.Count > 0 ? "with a seal that is not its own" : "without the seal of its page"));
+        // on a page of its own: what the route itself names (customers/:customerId/orders), else nothing
+        var given = RoutedTabs.ChainParams();
+        return names.ToDictionary(n => n, n => given.GetValueOrDefault(n));
+    }
+
+    /// <summary><paramref name="state"/> as the list may be hydrated from it: its context properties take
+    /// what <paramref name="fixedScope"/> says, never what the request does.</summary>
+    public static Dictionary<string, object?> TrustedState(
+        IReadOnlyDictionary<string, object?> state, Dictionary<string, object?>? fixedScope)
+    {
+        var trusted = state.Where(e => fixedScope?.ContainsKey(e.Key) != true).ToDictionary(e => e.Key, e => e.Value);
+        foreach (var (name, value) in Sealed(fixedScope)) trusted[name] = value;
+        return trusted;
     }
 
     /// <summary>The values a seal fixed, without the unset ones.</summary>
