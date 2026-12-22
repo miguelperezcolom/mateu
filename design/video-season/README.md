@@ -14,8 +14,8 @@ Three families, each one a full series **per renderer**:
 |---|---|---|
 | **C** | every component (fields first, then layout, display, status, charts, actions, overlays, listings, widgets, composition) | 119 |
 | **T** | every page template (templates, archetypes, shells) | 30 |
-| **F** | every feature (actions/rules, validation, security and sign-in incl. BFF and step-up, uploads, listings/export, wizards, federation, themes, i18n, deployment modes, backends, AI/MCP, IDE plugins, native/offline…) | 164 |
-| | **total per renderer** | **313** |
+| **F** | every feature (actions/rules, validation, security and sign-in incl. BFF and step-up, uploads, listings/export, wizards, federation, themes, i18n, deployment modes, backends, AI/MCP, IDE plugins, native/offline…, security) | 167 |
+| | **total per renderer** | **316** |
 
 Busy button: **shipped in Mateu 3.2.0** (2026-12-21, PR #1563). The **56** videos whose script presses a button
 that runs a server action are no longer waiting, but they are filmed **on 3.2.0 or later** (3.1.x shows a
@@ -418,7 +418,7 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | T29 | `message-and-not-found` | Not-found and error pages | `/ux-patterns/not-found/` | `/behaviour/navigation/not-found + /behaviour/resilience-a11y/error-boundary` | — |  |
 | T30 | `redwood-page-templates` | Redwood page templates (Redwood series only) | `/ux-patterns/redwood-page-templates/` | `demo/demo-redwood-showcase` | — | renderer-specific: only in the Redwood series |
 
-## Family F — features (164 videos)
+## Family F — features (167 videos)
 
 Explorer-backed features first (in the Explorer's menu order), then the features that live outside the Explorer (security providers, deployment, backends, AI, tooling, native). The field-type entries of the Explorer's *Forms* group are component videos (family C), not repeated here.
 
@@ -588,3 +588,24 @@ Explorer-backed features first (in the Explorer's menu order), then the features
 | F162 | Architecture | `audit` | Audit trail | `/java-user-manual/advanced/audit/` | `/behaviour/listings/audit-history` | — |  |
 | F163 | NEW | `busy-button` | The busy button (spinner + busy label, screen stays usable) | `/ux-patterns/slow-connections/` | `/behaviour/resilience-a11y/busy-button` | 3.2.0 | new feature: own video (owner 2026-12-21) |
 | F164 | NEW | `live-component` | Live (server-pushed) updates | `(new page, 3.3)` | `(new Explorer entry, 3.3)` | 3.3 | new feature: own video |
+| F165 | Security | `how-mateu-is-built-securely` | How Mateu is built securely (SDL, STRIDE, CI checks, NIST SSDF map: done / next) | `/reference/secure-development-lifecycle/` | `-` (no app) | — | new (owner 2026-12-22) |
+| F166 | Security | `reporting-a-vulnerability` | Reporting a vulnerability, and how advisories work | `/reference/secure-development-lifecycle/` | `-` (no app) | — | new (owner 2026-12-22) |
+| F167 | Security | `verifying-a-release` | Verifying what you download: checksums, provenance, SBOMs | `/reference/verify-downloads/` | `-` (no app) | — | new (owner 2026-12-22) |
+
+## Security — F165–F167 (owner, 2026-12-22)
+
+Three renderer-neutral videos from the secure-development-lifecycle work (`design/secure-development-lifecycle.md`), in
+`chapters/security/<slug>/` (family `security`; the build key still carries the default renderer, `security-<slug>-lumo`).
+No Explorer: terminal scenes run real commands on the recorded commit (the SDL page, `SECURITY.md`, the workflows, GitHub's
+published advisories with `state=published` only, and the published 3.3.0 release: SHA256SUMS, gh attestation, Maven Central,
+the SBOMs). Each folder has `FACTS.md` and `linkedin.md` (EN + ES post **drafts**; agents never post, the coordinator
+publishes after the video is public). Render without the Explorer: `node scripts/record-live.mjs security/<slug> en` after
+`tts`/`timeline`, then `SKIP_RECORD=1 KEEP=1 ./render.sh security/<slug> en`.
+
+| Video | Status (2026-12-22) |
+|---|---|
+| F165, F166, F167 | rendered EN, frame-checked, NOT uploaded (see each FACTS.md for what is deliberately not shown) |
+
+Owner actions found while recording F167 (in its FACTS.md): the release GPG key is not retrievable from public keyservers with
+a user ID, so the guide's `gpg --verify` fails; and a Trivy scan of the 3.3.0 Maven SBOM reports 1 critical and 5 high
+(tomcat-embed-core, jackson) with fixed versions available.

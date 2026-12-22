@@ -1,0 +1,40 @@
+{
+  "brand": "Mateu",
+  "eyebrow": "Mateu · security 3",
+  "title": "Verifying **what you download**",
+  "sub": "checksums · provenance · signatures · SBOMs",
+  "close.line": "Don't trust the download. **Verify it.**",
+  "close.docs": "mateu.io",
+  "close.guide": "Guide · Verify what you download",
+  "close.license": "Open source · Apache-2.0",
+  "close.next": "Back to · Security 1: the lifecycle",
+  "thumb.title": "**Verify it**",
+  "thumb.sub": "provenance · SBOMs",
+  "carries.head": "What every release carries",
+  "carries.items": [
+    [
+      "SHA256SUMS",
+      "checksums",
+      "every file on the **GitHub release**",
+      "c0"
+    ],
+    [
+      "Provenance",
+      "SLSA",
+      "which workflow, commit and tag **built it**",
+      "c1"
+    ],
+    [
+      "Signatures",
+      "per store",
+      "OpenPGP on Maven Central · PyPI and NuGet their own",
+      "c2"
+    ],
+    [
+      "SBOMs",
+      "CycloneDX",
+      "Maven, npm, Python and .NET, **on the release**",
+      "c3"
+    ]
+  ]
+}
