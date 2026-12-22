@@ -15,13 +15,13 @@
     [
       "SHA256SUMS",
       "checksums",
-      "plugin, desktop and Android apps, UI bundle · **not** NuGet or SBOMs",
+      "covers **the files named inside it**",
       "c0"
     ],
     [
       "Provenance",
       "SLSA",
-      "every file on the release: which workflow, commit and tag **built it**",
+      "every file except SHA256SUMS: which workflow, commit and tag **built it**",
       "c1"
     ],
     [

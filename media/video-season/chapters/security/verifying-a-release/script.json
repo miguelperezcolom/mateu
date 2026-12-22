@@ -10,7 +10,7 @@
   "youtube": {
     "title": "Mateu security · Verifying what you download",
     "playlist": "Mateu · security",
-    "description": "Checking that a Mateu artifact is the one the release workflow built, for real, on 3.3.0: the SHA256SUMS of the release (the plugin, desktop and Android apps and UI bundle), the SLSA build provenance of a file with gh attestation verify, the OpenPGP signature next to every jar on Maven Central, and the CycloneDX SBOMs attached to every release.\n\nGuide: https://mateu.io/reference/verify-downloads/\nMateu: https://mateu.io",
+    "description": "Checking that a Mateu artifact is the one the release workflow built, for real, on 3.3.0: the SHA256SUMS of the release (it covers the files it names), the SLSA build provenance of a file with gh attestation verify, the OpenPGP signature next to every jar on Maven Central, and the CycloneDX SBOMs attached to every release.\n\nGuide: https://mateu.io/reference/verify-downloads/\nMateu: https://mateu.io",
     "notes": "- No app. Every command runs against the published v3.3.0 release (GitHub Release + Maven Central) in its own empty directory; the command on screen is exactly the command that ran.\n- Not shown: verifying the jar's OpenPGP signature with gpg — the release key could not be fetched from the public keyservers with a user ID on 2026-12-22 (owner action: publish it and its fingerprint).",
     "footer": "Every terminal line is a real command run on the recorded commit and its real output. Voice: synthetic (Kokoro, local)."
   },
@@ -69,8 +69,8 @@
       },
       "narration": {
         "en": [
-          "SHA256SUMS on every release lists the downloads you run: the IntelliJ plugin, the desktop and Android apps, and the UI bundle. The NuGet packages and the SBOMs are not in it.",
-          "Every file on the release has a build provenance attestation: which workflow, at which tag and commit, produced it.",
+          "Every release has a SHA256SUMS file: it covers exactly the files named inside it, so check what it lists for the release you download.",
+          "Every file on the release, except SHA256SUMS itself, has a build provenance attestation: which workflow, at which tag and commit, produced it.",
           "The jars on Maven Central are signed, and PyPI and NuGet add their own signatures.",
           "And CycloneDX SBOMs for the Maven, web, Python and .NET parts are attached to the release."
         ]

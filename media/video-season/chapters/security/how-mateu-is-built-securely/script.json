@@ -129,7 +129,7 @@
       "extra": 1,
       "narration": {
         "en": [
-          "And these run on their own. CodeQL and a dependency review on every pull request, the review refusing a high-severity advisory or a licence off the list.",
+          "And these run on their own. CodeQL and a dependency review on every pull request; the review flags a high-severity advisory or a licence off the list.",
           "OpenSSF Scorecard and an OWASP ZAP scan of a running demo every week. And the release workflow, which signs, attaches SBOMs and records provenance: that is chapter three."
         ]
       }
