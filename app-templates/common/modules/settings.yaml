@@ -38,7 +38,7 @@ backend:
         source: {type: string, readOnly: true, description: "the setting-scopes id the value comes from"}
         sourceLabel: {type: string, readOnly: true}
         setHere: {type: boolean, readOnly: true}
-        overrides: {type: string, readOnly: true, description: "the value an override at this level hides"}
+        overrides: {type: string, readOnly: true, description: "what an override at this level hides, as «<level label>: <value>»"}
       operations: [list, get, update]
       operationAccess:
         update: {roles: [admin]}

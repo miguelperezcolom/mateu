@@ -76,9 +76,11 @@ app-templates/
 Every template is a runnable Spring Boot module. It follows the demo conventions: its own port
 (admin panel 8660, operations console 8661), `mateu.version` 0.0.1-MATEU because it tracks master,
 `-Dmateu.renderer=mateu-redwood` to switch renderer, a README, and `mvn spring-boot:run` to start it.
-`common` is a plain jar. Its `@UI` screens are indexed by `mateu-annotation-processor-indexer`, and
-each template puts it on its `annotationProcessorPaths`, which is the build-time federation pattern of
-`demo-starwars-5-federation`.
+`common` is a plain jar. Its screens carry no `@UI`: they are plain view-model classes the template's
+shell mounts as `@Menu` fields (`@Menu Users users`), so no annotation-processor federation is needed
+— the template's own processor sees the shell, and the shell names the screens. The contract files
+travel on the classpath (`contract/app-template.yaml` + `common/modules/*.yaml`), copied there by the
+template's build.
 
 **Why a shared `common` module rather than one self-contained module per template:** the common
 modules are about half of each template. Two copies would drift, and the contract fragments must stay
@@ -318,7 +320,7 @@ keep the template upgradeable:
 | Use a remote backend for everything | `app.backend.url=…`: every port becomes `HttpResource` |
 | Add a screen | Add a `@Menu` field to the shell, then a resource to `app-template.yaml` (the verifier and the twin test tell you what is missing) |
 | Add a field to a screen | Add it to the record and to the contract. The record-vs-contract test fails until both agree |
-| Add a setting | Add a row to the `settings` seed and, if it is new, its key to the contract's `settingKeys`. The settings screen is data-driven |
+| Add a setting | Add its definition to the backend (`InMemorySettings.Definition` in the sample). The settings screen and the contract are data-driven: a setting is a row, not a field |
 | Add an action to a resource | Declare it in the contract (`actions:`) and add a `@ViewToolbarButton`/`@ListToolbarButton` method that calls `port.act(...)` |
 | Rename things for your domain | Labels live in the UI (`@Label`, `@Title`) and the contract's `title`. Resource names are URL segments: keep them, or rename them in both places |
 | Change the shell | Edit the shell class: `@App` variant, accent colour, logo, which header widgets are on |

@@ -9,6 +9,9 @@ backend:
     - name: users
       entity: User
       title: Users
+      description: >-
+        People who sign in. Creating a user invites them: the backend answers the new user with
+        status INVITED and sends the invitation; it becomes ACTIVE on their first sign-in.
       key: id
       fields:
         id: {type: string, readOnly: true}
@@ -25,15 +28,6 @@ backend:
         update: {roles: [admin]}
         delete: {roles: [admin]}
       actions:
-        - name: invite
-          targets: [collection]
-          label: Invite user
-          audited: true
-          access: {roles: [admin]}
-          input:
-            name: {type: string, required: true}
-            email: {type: email, required: true}
-            roles: {type: array, items: {type: ref, ref: roles}}
         - name: suspend
           targets: [item, selection]
           label: Suspend
