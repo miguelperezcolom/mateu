@@ -1144,6 +1144,14 @@ export class CrudHandler {
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(cls);
     const view = new (cls as new () => ListingBase<unknown> & Record<string, (...a: unknown[]) => unknown>)();
+    // what its page fixes (a sub-resource's parent, the values a page's code set on it) hydrates its
+    // own fields from the request state, as a crud's: else its search asks the store with no parent
+    Object.assign(view, scopeValuesFor(cls));
+    const ownFields = view as unknown as Json;
+    for (const f of viewFields(cls)) {
+      const value = rq.componentState?.[f.name];
+      if (value !== undefined && value !== null && (ownFields[f.name] === null || ownFields[f.name] === undefined)) ownFields[f.name] = value;
+    }
     const lt = listingTypes(cls)!;
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";
