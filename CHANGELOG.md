@@ -16,6 +16,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   list; going back with the page's own Back to list takes that entry away, so the next Back leaves the
   page as before. Vaadin, Aura, Redwood, Primer, SLDS and UI5; the conformance journey of lists in a tab
   has a `browser-back` step, walked by the Java, .NET, Python and TypeScript backends.
+- **Vaadin and Aura: the browser's Back from a record opened in a tab no longer leaves the page now and
+  then.** The tab's list could be drawn a few frames after its answer, so it was missed and opening a
+  record wrote no history entry; the list is now looked at again shortly after each answer.
 - **Redwood: a click on any cell of a row of a list inside a tab opens it**, as on Vaadin; only its link
   did. The link, the buttons and the selection box keep their own click.
 - **Date-times in lists keep everything the value says.** Since 3.3.0 a date-time cell (also the
