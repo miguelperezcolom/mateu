@@ -35,4 +35,5 @@ socat TCP-LISTEN:9333,fork,reuseaddr TCP:127.0.0.1:9222 &
     [ -n "$w" ] && { sleep 2; xdotool windowmove "$w" 0 0 windowsize "$w" 1680 1050; break; }
     sleep 1
   done ) &
-IDEA_PROPERTIES=/work/idea.properties IDEA_VM_OPTIONS=/work/idea.vmoptions exec /idea/bin/idea.sh "$@"
+# E2E_MAX_SECONDS: end on our own, so a killed harness (a cancelled CI job) cannot leave the container running
+IDEA_PROPERTIES=/work/idea.properties IDEA_VM_OPTIONS=/work/idea.vmoptions exec ${E2E_MAX_SECONDS:+timeout -s KILL "$E2E_MAX_SECONDS"} /idea/bin/idea.sh "$@"

@@ -12,6 +12,8 @@
 #                              the host address it is published on (default 127.0.0.1; a runner in a network namespace
 #                              of its own reaches the host's published ports at another address); E2E_NAME names
 #                              the container (default mateu-ide-e2e)
+#   E2E_MAX_SECONDS=1200       the IDE (and so the container) ends by itself after that long, even if this script
+#                              is killed before it can remove it (a cancelled CI job)
 #   IDE_HOME=/path e2e/run.sh  a Linux IntelliJ of your own instead of the one this plugin is built against
 #
 # Screenshots end up in build/e2e/shots, the IDE's log in build/e2e/home/log/idea.log.
@@ -52,8 +54,8 @@ rm -rf "$W"; mkdir -p "$W"/{home,plugins,project,shots}
 cp -r e2e/project/. "$P/"; cp e2e/start.sh "$W/"
 python3 -m zipfile -e "$(ls build/distributions/*.zip | head -1)" "$W/plugins"
 [ -n "${KEEP:-}" ] || trap 'docker rm -f $NAME > /dev/null' EXIT
-docker run -d --name $NAME --user "$(id -u):$(id -g)" --memory "${E2E_MEMORY:-5g}" --shm-size 1g \
-  --security-opt seccomp=unconfined -e E2E_VM_OPTIONS="${E2E_VM_OPTIONS:-}" -v "$IDE:/idea:ro" -v "$W:/work" \
+docker run -d --name $NAME --user "$(id -u):$(id -g)" --memory "${E2E_MEMORY:-5g}" --cpus "${E2E_CPUS:-2}" --shm-size 1g \
+  --security-opt seccomp=unconfined -e E2E_VM_OPTIONS="${E2E_VM_OPTIONS:-}" -e E2E_MAX_SECONDS="${E2E_MAX_SECONDS:-}" -v "$IDE:/idea:ro" -v "$W:/work" \
   -p "$E2E_DEVTOOLS_HOST:$([ "$E2E_DEVTOOLS_PORT" = 0 ] || echo "$E2E_DEVTOOLS_PORT"):9333" \
   ide-e2e bash /work/start.sh /work/project /work/project/specs/ui/orders.yaml > /dev/null
 # E2E_DEVTOOLS_PORT=0: a free port (CI, where several runners share a host)
