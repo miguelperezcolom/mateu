@@ -52,7 +52,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read # sparse checkout of scripts/
@@ -88,13 +88,14 @@ jobs:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     timeout-minutes: 50
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || github.event_name == 'push') && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # The version plugin falls back to the newest release tag when Maven Central can't answer.
           fetch-depth: 0
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -144,7 +145,7 @@ jobs:
     timeout-minutes: 20
     # A Hetzner runner (self-hosted) for this repository's own pull requests and every non-PR run; a
     # fork's pull request never reaches it. Long Maven work, no fixed ports, no privileged secrets.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -189,7 +190,7 @@ jobs:
   docs-ok:
     if: always()
     needs: [changes, build, snippets]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Every job passed or was legitimately skipped

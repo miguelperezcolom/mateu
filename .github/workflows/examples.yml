@@ -33,7 +33,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read # sparse checkout of scripts/
@@ -57,7 +57,7 @@ jobs:
   java-starters-and-demos:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,6 +66,8 @@ jobs:
 
       # JDK 25 (the last listed, so the default): the Micronaut starter is on Micronaut 5, which needs
       # it; every other starter and demo compiles for 21 and builds and runs on 25 as well.
+
+      - uses: ./.github/actions/self-hosted-setup
       - name: Set up JDK 21 and 25
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -76,6 +78,7 @@ jobs:
 
       # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
 
       - name: Install the backend reactor (0.0.1-MATEU)
@@ -175,7 +178,7 @@ jobs:
   dotnet-starter:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,6 +187,8 @@ jobs:
       # The starter names the NuGet packages; inside the repository starters/Directory.Build.targets
       # swaps them for Mateu.NET's sources, so this checks it against this commit.
       # The starter and Mateu.NET (built from source, ProjectReference) target net10.0.
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
@@ -193,12 +198,14 @@ jobs:
   python-starter:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -218,7 +225,7 @@ jobs:
   # Save, Save posts, a listing row opens its record, the guided process moves. Only when the Figma
   # side, the schema the converter types by, or the pin changes.
   figma-changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -242,12 +249,14 @@ jobs:
   figma-e2e:
     needs: figma-changes
     if: needs.figma-changes.outputs.relevant == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/self-hosted-setup
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: 21
@@ -255,6 +264,7 @@ jobs:
 
       # restore-only: the shared ~/.m2/repository written on master by warm-caches.yml
       - name: Restore the shared Maven repository
+        if: runner.environment != 'self-hosted'
         uses: ./.github/actions/restore-maven-repo
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -263,7 +273,7 @@ jobs:
         working-directory: design/figma/e2e
         run: |
           npm ci --ignore-scripts
-          npx --no -- playwright install --with-deps chromium
+          npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
       - name: Fixtures convert with no warning
         working-directory: design/figma/e2e
         run: npm test
@@ -276,7 +286,7 @@ jobs:
   examples-ok:
     if: always()
     needs: [changes, java-starters-and-demos, dotnet-starter, python-starter, figma-changes, figma-e2e]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Every job passed or was legitimately skipped

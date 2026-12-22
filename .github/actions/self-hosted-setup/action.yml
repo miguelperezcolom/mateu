@@ -32,3 +32,8 @@ runs:
         # MAVEN_OPTS, not MAVEN_ARGS: some workflows set MAVEN_ARGS in their own env, which would win
         echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$HOME/.m2/repository-$RUNNER_NAME" >> "$GITHUB_ENV"
         echo "DOTNET_INSTALL_DIR=$HOME/.dotnet-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # All runners on the VM share one user: give each its own npm/pip caches and Playwright browsers,
+        # so parallel jobs never extract into the same directory.
+        echo "npm_config_cache=$HOME/.npm-$RUNNER_NAME" >> "$GITHUB_ENV"
+        echo "PIP_CACHE_DIR=$HOME/.cache/pip-$RUNNER_NAME" >> "$GITHUB_ENV"
+        echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright-$RUNNER_NAME" >> "$GITHUB_ENV"

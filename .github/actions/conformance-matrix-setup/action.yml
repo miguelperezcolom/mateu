@@ -20,7 +20,8 @@ runs:
       with:
         java-version: 21
         distribution: zulu
-    - uses: ./.github/actions/restore-maven-repo
+    - if: runner.environment != 'self-hosted'
+      uses: ./.github/actions/restore-maven-repo
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
@@ -48,11 +49,12 @@ runs:
     - name: e2e dependencies
       shell: bash
       run: cd e2e && npm ci --ignore-scripts
-    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+    - if: runner.environment != 'self-hosted'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/ms-playwright
         key: ${{ runner.os }}-playwright-${{ hashFiles('e2e/package-lock.json') }}
         restore-keys: ${{ runner.os }}-playwright-
     - name: Chromium
       shell: bash
-      run: cd e2e && npx --no -- playwright install --with-deps chromium
+      run: cd e2e && npx --no -- playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} chromium
