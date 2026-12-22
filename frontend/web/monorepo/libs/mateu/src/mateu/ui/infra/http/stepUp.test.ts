@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-    confirmStepUp, MAX_STEP_UP_ATTEMPTS, stepUpChallengeOf, stepUpVerdictOf, withoutStepUpNotice,
+    confirmStepUp, isSupervisorOverride, MAX_STEP_UP_ATTEMPTS, stepUpChallengeOf, stepUpVerdictOf,
+    stepUpVerifyParameters, withoutStepUpNotice,
 } from './stepUp'
 
 /** Step-up on the client: read the challenge, ask, verify, hand back only what the server issued. */
@@ -38,7 +39,7 @@ describe('step-up on the client', () => {
         const proof = await confirmStepUp(stepUpChallengeOf(held)!, async (_c, error) => {
             asked.push(error)
             return answers.shift() ?? null
-        }, async (response) => response === '222222' ? { proof: 'P' } : { error: 'Wrong' }, 'Failed')
+        }, async ({ response }) => response === '222222' ? { proof: 'P' } : { error: 'Wrong' }, 'Failed')
         expect(proof).toBe('P')
         expect(asked).toEqual([undefined, 'Wrong'])
 
@@ -52,5 +53,19 @@ describe('step-up on the client', () => {
         expect(proof).toBeNull()
         expect(errors).toHaveLength(MAX_STEP_UP_ATTEMPTS)
         expect(errors[1]).toBe('Failed')
+    })
+
+    it('a supervisor override sends the approver’s user id with the secret, and nothing else', async () => {
+        const override = { challenge: 'C', method: 'supervisor', input: 'credentials' }
+        expect(isSupervisorOverride(override)).toBe(true)
+        expect(isSupervisorOverride(stepUpChallengeOf(held))).toBe(false)
+        const sent: Record<string, string>[] = []
+        const proof = await confirmStepUp(override, async () => ({ user: 'ana', response: '4321' }),
+            async (answer) => { sent.push(stepUpVerifyParameters(override, answer)); return { proof: 'P' } }, 'Failed')
+        expect(proof).toBe('P')
+        expect(sent).toEqual([{ challenge: 'C', user: 'ana', response: '4321' }])
+        // a user id is never sent for an input that did not ask for one
+        expect(stepUpVerifyParameters(stepUpChallengeOf(held)!, { user: 'ana', response: '1' }))
+            .toEqual({ challenge: 'C', response: '1' })
     })
 })

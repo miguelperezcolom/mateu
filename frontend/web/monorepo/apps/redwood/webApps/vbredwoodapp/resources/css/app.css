@@ -2956,6 +2956,7 @@ textarea.mateu-multilingual-input { resize: vertical; }
   background: var(--oj-text-field-bg-color, transparent); color: inherit;
 }
 .mateu-step-up-dialog input[aria-invalid="true"] { border-color: var(--oj-core-danger-3, #d63b25); }
+.mateu-step-up-label { display: block; margin: 0.5rem 0 0.25rem; font-weight: 600; }
 .mateu-step-up-error { color: var(--oj-core-danger-3, #b3311e); margin-top: 0.25rem; }
 .mateu-step-up-buttons { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 .mateu-step-up-buttons button {

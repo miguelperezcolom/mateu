@@ -39,6 +39,8 @@ public enum ActionOutcome
 /// <param name="CorrelationId">the request's correlation id (<c>X-Mateu-Correlation-Id</c>, else
 /// the trace id)</param>
 /// <param name="ErrorReference">the reference the user was shown, for <see cref="ActionOutcome.Error"/></param>
+/// <param name="Approval">who confirmed the [StepUp] action (the caller, or the supervisor who
+/// approved an override); null when no confirmation was asked (3.4)</param>
 public sealed record ActionAuditEvent(
     string? Principal,
     Identity? Identity,
@@ -50,7 +52,8 @@ public sealed record ActionAuditEvent(
     long DurationMillis,
     ActionOutcome Outcome,
     string? CorrelationId,
-    string? ErrorReference)
+    string? ErrorReference,
+    StepUpApproval? Approval = null)
 {
     /// <summary>Whether the action is Mateu's own plumbing (its id starts with <c>_</c>:
     /// <c>__restfetch__</c>, <c>_keep-alive</c>…) rather than something the user did.</summary>

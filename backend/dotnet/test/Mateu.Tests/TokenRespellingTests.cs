@@ -36,9 +36,9 @@ public class TokenRespellingTests
         var binding = new StepUpTokens.Binding("caller", "view", "respelling-transfer", "payload");
         var proof = StepUpTokens.IssueProof(StepUpTokens.ReadChallenge(StepUpTokens.IssueChallenge("totp", 60, binding))!);
         Assert.All(Respellings(proof), respelled => Assert.Null(StepUpTokens.ReadProof(respelled)));
-        Assert.True(StepUpGate.Consume(proof, "totp", binding));
-        Assert.False(StepUpGate.Consume(proof, "totp", binding));
-        Assert.All(Respellings(proof), respelled => Assert.False(StepUpGate.Consume(respelled, "totp", binding)));
+        Assert.NotNull(StepUpGate.Consume(proof, "totp", binding));
+        Assert.Null(StepUpGate.Consume(proof, "totp", binding));
+        Assert.All(Respellings(proof), respelled => Assert.Null(StepUpGate.Consume(respelled, "totp", binding)));
     }
 
     [Fact]

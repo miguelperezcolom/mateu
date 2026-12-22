@@ -221,6 +221,7 @@ public final class ActionMethods {
         return true;
       }
       if (!HttpRequest.class.isAssignableFrom(parameter)
+          && parameter != io.mateu.uidl.security.StepUpApproval.class
           && !parameter.isPrimitive()
           && !parameter.isArray()
           && !WireTypes.isDeniedPackage(parameter.getName())) {

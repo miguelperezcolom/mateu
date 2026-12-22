@@ -21,6 +21,14 @@ import java.lang.annotation.Target;
  * <p>On a method: that action. On a class (a crud, an editable view): the actions named in {@link
  * #actions()} — the crud's {@code save}, {@code create}, {@code delete}, {@code update-row}…
  *
+ * <p>CONDITIONAL: {@link #roles()} / {@link #permissions()} name the authority the action needs. A
+ * caller who holds it (any of the roles, any of the permissions — the {@code @EyesOnly} rule) runs
+ * the action without being asked; anyone else is asked. With a {@link
+ * io.mateu.uidl.security.StepUpInput#credentials credentials} provider that is a SUPERVISOR
+ * OVERRIDE: another user who holds the authority types their id and secret at the caller's screen,
+ * the action runs, and it receives who approved ({@link io.mateu.uidl.security.StepUpApproval} as a
+ * parameter, also handed to every {@code ActionAuditListener}).
+ *
  * <p>Composable (a semantic annotation may carry it).
  */
 @Experimental("Step-up authentication (3.0)")
@@ -47,4 +55,18 @@ public @interface StepUp {
    * naming no action protects nothing.
    */
   String[] actions() default {};
+
+  /**
+   * Roles that make the confirmation unnecessary: a caller holding any of them runs the action
+   * without being asked. For a supervisor override, the approver must hold one too. (3.4)
+   */
+  String[] roles() default {};
+
+  /**
+   * Permissions that make the confirmation unnecessary: a caller holding any of them runs the
+   * action without being asked. For a supervisor override, the approver must hold one too. With
+   * both {@link #roles()} and permissions declared, both must be satisfied (the {@code @EyesOnly}
+   * rule). (3.4)
+   */
+  String[] permissions() default {};
 }

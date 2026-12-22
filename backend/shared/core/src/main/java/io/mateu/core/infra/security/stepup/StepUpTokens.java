@@ -56,13 +56,47 @@ public final class StepUpTokens {
     }
   }
 
-  /** A challenge as the server issued it. */
-  public record Challenge(String method, long maxAgeSeconds, Binding binding, long expires) {}
+  /**
+   * A challenge as the server issued it.
+   *
+   * @param roles the roles an approver must hold (one of), as {@code @StepUp(roles)} named them
+   * @param permissions the permissions an approver must hold (one of)
+   */
+  public record Challenge(
+      String method,
+      long maxAgeSeconds,
+      Binding binding,
+      long expires,
+      java.util.List<String> roles,
+      java.util.List<String> permissions) {
+
+    public Challenge {
+      roles = roles == null ? java.util.List.of() : java.util.List.copyOf(roles);
+      permissions = permissions == null ? java.util.List.of() : java.util.List.copyOf(permissions);
+    }
+  }
+
+  /**
+   * Who confirmed: the user id, the name their provider gave, whether it was another user than the
+   * caller. Never the secret they typed.
+   */
+  public record Approver(String userId, String name, boolean override) {}
 
   /** A proof as the server issued it. */
-  public record Proof(String method, Binding binding, long confirmedAt, long expires) {}
+  public record Proof(
+      String method, Binding binding, long confirmedAt, long expires, Approver approver) {}
 
   public static String challenge(String method, long maxAgeSeconds, Binding binding) {
+    return challenge(method, maxAgeSeconds, binding, java.util.List.of(), java.util.List.of());
+  }
+
+  /** A challenge whose approver must hold one of {@code roles} / {@code permissions}. */
+  public static String challenge(
+      String method,
+      long maxAgeSeconds,
+      Binding binding,
+      java.util.List<String> roles,
+      java.util.List<String> permissions) {
     return sign(
         String.join(
             "|",
@@ -74,12 +108,14 @@ public final class StepUpTokens {
             binding.view(),
             encode(binding.actionId()),
             binding.payload(),
-            String.valueOf(now() + CHALLENGE_TTL_SECONDS)));
+            String.valueOf(now() + CHALLENGE_TTL_SECONDS),
+            encode(String.join("\n", roles)),
+            encode(String.join("\n", permissions))));
   }
 
   /** The challenge when well formed, signed here and not expired; null otherwise. */
   public static Challenge readChallenge(String token) {
-    var parts = open(token, "c", 9);
+    var parts = open(token, "c", 11);
     if (parts == null) {
       return null;
     }
@@ -89,15 +125,22 @@ public final class StepUpTokens {
               decode(parts[2]),
               Long.parseLong(parts[3]),
               new Binding(parts[4], parts[5], decode(parts[6]), parts[7]),
-              Long.parseLong(parts[8]));
+              Long.parseLong(parts[8]),
+              lines(decode(parts[9])),
+              lines(decode(parts[10])));
       return challenge.expires() < now() ? null : challenge;
     } catch (NumberFormatException e) {
       return null;
     }
   }
 
-  /** The proof that the user confirmed just now, valid for the challenge's max age. */
+  /** The proof that the caller confirmed just now, valid for the challenge's max age. */
   public static String proof(Challenge challenge) {
+    return proof(challenge, new Approver("", "", false));
+  }
+
+  /** The proof that {@code approver} confirmed just now, valid for the challenge's max age. */
+  public static String proof(Challenge challenge, Approver approver) {
     var confirmedAt = now();
     var binding = challenge.binding();
     return sign(
@@ -111,12 +154,15 @@ public final class StepUpTokens {
             encode(binding.actionId()),
             binding.payload(),
             String.valueOf(confirmedAt),
-            String.valueOf(confirmedAt + Math.max(1, challenge.maxAgeSeconds()))));
+            String.valueOf(confirmedAt + Math.max(1, challenge.maxAgeSeconds())),
+            encode(approver.userId()),
+            encode(approver.name()),
+            approver.override() ? "o" : "s"));
   }
 
   /** The proof when well formed, signed here and not expired; null otherwise. */
   public static Proof readProof(String token) {
-    var parts = open(token, "p", 9);
+    var parts = open(token, "p", 12);
     if (parts == null) {
       return null;
     }
@@ -126,7 +172,8 @@ public final class StepUpTokens {
               decode(parts[2]),
               new Binding(parts[3], parts[4], decode(parts[5]), parts[6]),
               Long.parseLong(parts[7]),
-              Long.parseLong(parts[8]));
+              Long.parseLong(parts[8]),
+              new Approver(decode(parts[9]), decode(parts[10]), "o".equals(parts[11])));
       return proof.expires() < now() ? null : proof;
     } catch (NumberFormatException e) {
       return null;
@@ -218,6 +265,10 @@ public final class StepUpTokens {
 
   private static String encode(String value) {
     return base64((value == null ? "" : value).getBytes(StandardCharsets.UTF_8));
+  }
+
+  private static java.util.List<String> lines(String value) {
+    return value.isEmpty() ? java.util.List.of() : java.util.List.of(value.split("\n", -1));
   }
 
   private static String decode(String value) {

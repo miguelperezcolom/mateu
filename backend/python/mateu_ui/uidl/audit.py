@@ -12,6 +12,7 @@ from datetime import datetime
 from enum import Enum
 
 from .security import Identity
+from .step_up import StepUpApproval
 
 
 class ActionOutcome(str, Enum):
@@ -39,7 +40,8 @@ class ActionAuditEvent:
     view class the request resolved to (else the server-side type the client named);
     ``record_ids`` the ids of the records the action acted on when the CRUD knows them (save,
     create, delete, restore, update-row); ``error_reference`` the reference the user was shown for
-    :attr:`ActionOutcome.ERROR`."""
+    :attr:`ActionOutcome.ERROR`; ``approval`` who confirmed a ``@step_up`` action (the caller, or
+    the supervisor who approved an override — 3.4), None when nobody was asked."""
 
     caller: Identity | None
     route: str
@@ -51,6 +53,7 @@ class ActionAuditEvent:
     outcome: ActionOutcome
     correlation_id: str | None
     error_reference: str | None = None
+    approval: StepUpApproval | None = None
 
     @property
     def reserved_action(self) -> bool:

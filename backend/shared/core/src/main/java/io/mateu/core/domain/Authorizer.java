@@ -95,8 +95,23 @@ public class Authorizer {
         roles.length > 0 || groups.length > 0 || scopes.length > 0 || permissions.length > 0;
     if (!restricted) return true;
     if (httpRequest == null) return false; // restrictions present but no request → deny
+    return matches(IdentityResolver.resolve(httpRequest), roles, groups, scopes, permissions);
+  }
 
-    CallerIdentity identity = IdentityResolver.resolve(httpRequest);
+  /**
+   * The same predicate over an identity already known (a {@code @StepUp} approver, the caller):
+   * true when no dimension is declared, else each declared dimension needs one match.
+   */
+  public static boolean matches(
+      CallerIdentity identity,
+      String[] roles,
+      String[] groups,
+      String[] scopes,
+      String[] permissions) {
+    boolean restricted =
+        roles.length > 0 || groups.length > 0 || scopes.length > 0 || permissions.length > 0;
+    if (!restricted) return true;
+    if (identity == null) return false;
     if (roles.length > 0 && !anyMatch(identity.roles(), roles)) {
       return false;
     }

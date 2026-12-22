@@ -55,6 +55,16 @@ public class FakeHttpRequest implements HttpRequest {
     var roles = headers.get(TestIdentities.ROLES_HEADER);
     var name = headers.get(TestIdentities.NAME_HEADER);
     if (roles == null) return null;
+    var permissions = headers.get(TestIdentities.PERMISSIONS_HEADER);
+    if (permissions != null) {
+      return new io.mateu.core.infra.security.AuthenticatedPrincipal(
+          new io.mateu.uidl.security.CallerIdentity(
+              name != null ? name : "test-user",
+              java.util.List.of(roles.split(",")),
+              java.util.List.of(),
+              java.util.List.of(),
+              java.util.List.of(permissions.split(","))));
+    }
     return name != null
         ? TestIdentities.principalNamed(name, roles.split(","))
         : TestIdentities.principalWithRoles(roles.split(","));

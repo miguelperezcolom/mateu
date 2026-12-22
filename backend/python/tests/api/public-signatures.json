@@ -78,6 +78,11 @@
      "error_reference",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "approval",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -6106,9 +6111,39 @@
     ]
    ]
   },
+  "StepUpApproval": {
+   "class": [
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "method",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "at",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "override",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ]
+   ]
+  },
   "StepUpInput": {
    "enum": [
     "code",
+    "credentials",
     "password",
     "text"
    ]
@@ -6129,12 +6164,39 @@
      "actions",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "roles",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "permissions",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
   "StepUpProvider": {
    "class": [],
    "members": {
+    "approve": [
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "secret",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "caller",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "prompt": [
      [
       "caller",
@@ -8297,6 +8359,16 @@
     ],
     [
      "actions",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "roles",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "permissions",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

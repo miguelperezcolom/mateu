@@ -373,6 +373,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpCodePrompt: 'Enter the code from your authenticator app.',
       stepUpPasswordPrompt: 'Enter your password.',
       stepUpTextPrompt: 'Enter the confirmation.',
+      stepUpOverrideTitle: 'Supervisor approval',
+      stepUpCredentialsPrompt: 'A supervisor must approve this action. Ask them to enter their own user and PIN.',
+      stepUpUserLabel: 'Approver\'s user',
+      stepUpSecretLabel: 'PIN or password',
       stepUpConfirm: 'Confirm',
       stepUpCancel: 'Cancel',
       stepUpFailed: 'Could not check the confirmation. Try again.',
@@ -756,6 +760,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpCodePrompt: 'Escribe el código de tu aplicación de autenticación.',
       stepUpPasswordPrompt: 'Escribe tu contraseña.',
       stepUpTextPrompt: 'Escribe la confirmación.',
+      stepUpOverrideTitle: 'Aprobación de un supervisor',
+      stepUpCredentialsPrompt: 'Un supervisor debe aprobar esta acción. Pídele que escriba su propio usuario y PIN.',
+      stepUpUserLabel: 'Usuario que aprueba',
+      stepUpSecretLabel: 'PIN o contraseña',
       stepUpConfirm: 'Confirmar',
       stepUpCancel: 'Cancelar',
       stepUpFailed: 'No se ha podido comprobar la confirmación. Inténtalo de nuevo.',
@@ -1143,6 +1151,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpCodePrompt: 'Saisissez le code de votre application d’authentification.',
       stepUpPasswordPrompt: 'Saisissez votre mot de passe.',
       stepUpTextPrompt: 'Saisissez la confirmation.',
+      stepUpOverrideTitle: 'Approbation d’un superviseur',
+      stepUpCredentialsPrompt: 'Un superviseur doit approuver cette action. Demandez-lui de saisir son propre identifiant et son code PIN.',
+      stepUpUserLabel: 'Identifiant de l’approbateur',
+      stepUpSecretLabel: 'Code PIN ou mot de passe',
       stepUpConfirm: 'Confirmer',
       stepUpCancel: 'Annuler',
       stepUpFailed: 'Impossible de vérifier la confirmation. Réessayez.',
@@ -1530,6 +1542,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpCodePrompt: 'Geben Sie den Code aus Ihrer Authentifizierungs-App ein.',
       stepUpPasswordPrompt: 'Geben Sie Ihr Passwort ein.',
       stepUpTextPrompt: 'Geben Sie die Bestätigung ein.',
+      stepUpOverrideTitle: 'Genehmigung durch Vorgesetzte',
+      stepUpCredentialsPrompt: 'Ein Vorgesetzter muss diese Aktion genehmigen. Bitten Sie ihn, seinen eigenen Benutzer und seine PIN einzugeben.',
+      stepUpUserLabel: 'Benutzer des Genehmigenden',
+      stepUpSecretLabel: 'PIN oder Passwort',
       stepUpConfirm: 'Bestätigen',
       stepUpCancel: 'Abbrechen',
       stepUpFailed: 'Die Bestätigung konnte nicht geprüft werden. Versuchen Sie es erneut.',
@@ -1917,6 +1933,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpCodePrompt: 'Digite o código do seu aplicativo de autenticação.',
       stepUpPasswordPrompt: 'Digite sua senha.',
       stepUpTextPrompt: 'Digite a confirmação.',
+      stepUpOverrideTitle: 'Aprovação de um supervisor',
+      stepUpCredentialsPrompt: 'Um supervisor precisa aprovar esta ação. Peça que ele digite o próprio usuário e PIN.',
+      stepUpUserLabel: 'Usuário que aprova',
+      stepUpSecretLabel: 'PIN ou senha',
       stepUpConfirm: 'Confirmar',
       stepUpCancel: 'Cancelar',
       stepUpFailed: 'Não foi possível verificar a confirmação. Tente novamente.',
@@ -2304,6 +2324,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       stepUpCodePrompt: 'Inserisci il codice dalla tua app di autenticazione.',
       stepUpPasswordPrompt: 'Inserisci la tua password.',
       stepUpTextPrompt: 'Inserisci la conferma.',
+      stepUpOverrideTitle: 'Approvazione di un supervisore',
+      stepUpCredentialsPrompt: 'Un supervisore deve approvare questa azione. Chiedigli di inserire il proprio utente e PIN.',
+      stepUpUserLabel: 'Utente che approva',
+      stepUpSecretLabel: 'PIN o password',
       stepUpConfirm: 'Conferma',
       stepUpCancel: 'Annulla',
       stepUpFailed: 'Impossibile verificare la conferma. Riprova.',
@@ -39267,14 +39291,33 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return {}
   }
 
-  /** Asks until the server gives a proof (returned) or the user cancels (null). */
+  /** Whether the challenge asks for ANOTHER user's id and secret (a supervisor override). */
+  function isSupervisorOverride(challenge) {
+    return challenge?.input === 'credentials'
+  }
+
+  /**
+   * The parameters `_step-up-verify` is sent: the challenge, what was typed and — an override — the
+   * approver's user id. Built for the one request, never kept.
+   */
+  function stepUpVerifyParameters(challenge, answer) {
+    return answer.user != null && isSupervisorOverride(challenge)
+      ? { challenge: challenge.challenge, user: answer.user, response: answer.response }
+      : { challenge: challenge.challenge, response: answer.response }
+  }
+
+  /**
+   * Asks until the server gives a proof (returned) or the user cancels (null). The asker answers a
+   * string (the one field) or `{ user, response }` (a supervisor override); verify gets the latter.
+   */
   async function confirmStepUp(challenge, ask, verify, failedText) {
     let error
     for (let attempt = 0; attempt < MAX_STEP_UP_ATTEMPTS; attempt++) {
-      const response = await ask(challenge, error)
-      if (response == null) return null
+      const typed = await ask(challenge, error)
+      if (typed == null) return null
+      const answer = typeof typed === 'string' ? { response: typed } : typed
       let verdict
-      try { verdict = await verify(response) } catch (e) { verdict = { error: failedText } }
+      try { verdict = await verify(answer) } catch (e) { verdict = { error: failedText } }
       if (verdict.proof) return verdict.proof
       error = verdict.error || failedText
     }
@@ -39291,15 +39334,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function stepUpPromptOf(challenge) {
     if (challenge.prompt) return challenge.prompt
     return chromeText(challenge.input === 'password' ? 'stepUpPasswordPrompt'
-      : challenge.input === 'text' ? 'stepUpTextPrompt' : 'stepUpCodePrompt')
+      : challenge.input === 'text' ? 'stepUpTextPrompt'
+        : isSupervisorOverride(challenge) ? 'stepUpCredentialsPrompt' : 'stepUpCodePrompt')
   }
 
   /**
    * The dialog: a modal with ONE field and Cancel / Confirm, built from plain elements styled with
    * Redwood's tokens (no VB page owns it — a request may come from any chain). role="dialog" +
    * aria-modal, labelled and described; focus on the field, Tab kept inside, Escape cancels.
+   *
+   * A supervisor override (input `credentials`) gets two labelled fields — the approver's user id
+   * and their PIN / password — kept away from the signed-in clerk's password manager: user
+   * `autocomplete="off"`, secret `one-time-code` with the 1Password / LastPass ignore hints.
    */
   function askStepUp(challenge, error) {
+    if (isSupervisorOverride(challenge)) return askOverride(challenge, error)
     return new Promise(resolve => {
       const previous = document.activeElement
       const host = document.createElement('div')
@@ -39356,6 +39405,81 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       document.addEventListener('keydown', onKey, true)
       document.body.appendChild(host)
       input.focus()
+    })
+  }
+
+  /** The supervisor-override variant of the dialog: answers `{ user, response }` or null. */
+  function askOverride(challenge, error) {
+    return new Promise(resolve => {
+      const previous = document.activeElement
+      const host = document.createElement('div')
+      host.className = 'mateu-step-up'
+      host.innerHTML = `
+        <div class="mateu-step-up-backdrop"></div>
+        <form class="mateu-step-up-dialog" role="dialog" aria-modal="true" aria-labelledby="mateu-su-title" aria-describedby="mateu-su-prompt" autocomplete="off">
+          <h2 id="mateu-su-title" class="oj-typography-heading-sm"></h2>
+          <p id="mateu-su-prompt" class="oj-typography-body-md"></p>
+          <label for="mateu-su-user" class="mateu-step-up-label oj-typography-body-sm"></label>
+          <input id="mateu-su-user" name="mateu-approver" type="text" maxlength="256" autocomplete="off" autocapitalize="none" spellcheck="false" data-1p-ignore data-lpignore="true">
+          <label for="mateu-su-secret" class="mateu-step-up-label oj-typography-body-sm"></label>
+          <input id="mateu-su-secret" name="mateu-approver-secret" type="password" maxlength="1024" autocomplete="one-time-code" data-1p-ignore data-lpignore="true">
+          <p id="mateu-su-error" class="mateu-step-up-error oj-typography-body-sm" hidden></p>
+          <div class="mateu-step-up-buttons">
+            <button type="button" class="mateu-step-up-cancel"></button>
+            <button type="submit" class="mateu-step-up-confirm" disabled></button>
+          </div>
+        </form>`
+      const form = host.querySelector('form')
+      const user = host.querySelector('#mateu-su-user')
+      const secret = host.querySelector('#mateu-su-secret')
+      const confirm = host.querySelector('.mateu-step-up-confirm')
+      const cancel = host.querySelector('.mateu-step-up-cancel')
+      host.querySelector('h2').textContent = chromeText('stepUpOverrideTitle')
+      host.querySelector('#mateu-su-prompt').textContent = stepUpPromptOf(challenge)
+      host.querySelector('label[for="mateu-su-user"]').textContent = chromeText('stepUpUserLabel')
+      host.querySelector('label[for="mateu-su-secret"]').textContent = chromeText('stepUpSecretLabel')
+      cancel.textContent = chromeText('stepUpCancel')
+      confirm.textContent = chromeText('stepUpConfirm')
+      if (error) {
+        const shown = host.querySelector('#mateu-su-error')
+        shown.textContent = error
+        shown.hidden = false
+        for (const field of [user, secret]) {
+          field.setAttribute('aria-invalid', 'true')
+          field.setAttribute('aria-describedby', 'mateu-su-error')
+        }
+        announce(error, { politeness: 'assertive' })
+      }
+      const done = (value) => {
+        document.removeEventListener('keydown', onKey, true)
+        // what was typed does not stay in the page once handed over
+        user.value = ''
+        secret.value = ''
+        host.remove()
+        try { previous?.focus?.() } catch (e) { /* the opener may be gone */ }
+        resolve(value)
+      }
+      const onKey = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); return }
+        if (e.key !== 'Tab') return
+        const tabbables = [user, secret, cancel, confirm].filter(b => !b.disabled)
+        const at = tabbables.indexOf(document.activeElement)
+        const next = (at + (e.shiftKey ? -1 : 1) + tabbables.length) % tabbables.length
+        e.preventDefault()
+        tabbables[next].focus()
+      }
+      const ready = () => { confirm.disabled = !(user.value || '').trim() || !(secret.value || '').trim() }
+      user.addEventListener('input', ready)
+      secret.addEventListener('input', ready)
+      cancel.addEventListener('click', () => done(null))
+      form.addEventListener('submit', (e) => {
+        e.preventDefault()
+        const id = (user.value || '').trim(), typed = (secret.value || '').trim()
+        if (id && typed) done({ user: id, response: typed })
+      })
+      document.addEventListener('keydown', onKey, true)
+      document.body.appendChild(host)
+      user.focus()
     })
   }
 
@@ -39455,8 +39579,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const challenge = stepUpChallengeOf(increment)
     const ask = stepUpAsker()
     if (!challenge || !ask || options.stepUpProof) return increment
-    const proof = await confirmStepUp(challenge, ask, async (response) => stepUpVerdictOf(await callMateu(base, {
-      ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: { challenge: challenge.challenge, response },
+    const proof = await confirmStepUp(challenge, ask, async (answer) => stepUpVerdictOf(await callMateu(base, {
+      ...body, actionId: STEP_UP_VERIFY_ACTION, parameters: stepUpVerifyParameters(challenge, answer),
     }, { ...options, quiet: true })), chromeText('stepUpFailed'))
     if (!proof) return withoutStepUpNotice(increment)
     return callMateu(base, body, { ...options, stepUpProof: proof })

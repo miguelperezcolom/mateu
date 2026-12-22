@@ -8,6 +8,26 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **Supervisor override for `@StepUp`** (experimental). A clerk tries an action they may not do alone
+  — overriding a price, waiving a fee — and a supervisor types **their own** user id and PIN in the
+  prompt: the action runs and knows who approved it. A provider whose `input()` is the new
+  `StepUpInput.credentials` implements `StepUpProvider.approve(userId, secret, caller, request)` and
+  answers the approver's identity (a backward-compatible default method: `verify` is now a default,
+  TOTP and password providers keep working). Mateu refuses the caller themselves and an approver
+  without the authority, answers the same for an unknown user, a wrong PIN and a missing permission,
+  and rate-limits and logs refusals like any step-up (never the typed user id or PIN). The approval
+  reaches the action as a `StepUpApproval` parameter (`userId`, `name`, `method`, `at`, `override`)
+  and the audit trail as `ActionAuditEvent.approval()`. **Conditional step-up**: `@StepUp(roles = …,
+  permissions = …)` — a caller holding the authority runs the action without being asked, and an
+  override's approver must hold it. Every renderer that shows the step-up prompt (Vaadin, Aura,
+  Redwood, Primer, SLDS, UI5, the phone app) draws the two-field variant, labelled, with
+  password-manager-safe autocomplete (`off` / `one-time-code`). Java, .NET (`[StepUp(Roles,
+  Permissions)]`, `IStepUpProvider.Approve`, `StepUpInput.Credentials`) and Python
+  (`@step_up(roles=, permissions=)`, `StepUpProvider.approve`, `StepUpInput.credentials`); the
+  TypeScript server has no step-up yet. Sample: the demo bank's **Fee waiver** page.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
