@@ -105,13 +105,20 @@ test.describe('ux tasks (any renderer)', () => {
   test('Back and Forward change the content with the URL: list, record, edit', async ({ page }) => {
     // found on Redwood: a record opened by its row changed the URL and, on Back, only the URL came back
     test.setTimeout(90000);
+    // its own record: the shared suite runs first on the same app and changes the fixture rows
+    const title = `Back and forth ${stamp()}`;
     await open(page, '/full-crud');
-    // the shared suite runs first on the same app and deletes Task Alpha: Gamma is the row left alone
+    await button(page, /^(New|Create|Add)$/).click();
+    await field(page, 'Title').fill(title);
+    await field(page, 'Priority').fill('1');
+    await button(page, /^(Save|Create)$/).click();
+    await expect(page.getByText(title).first()).toBeVisible({ timeout: 15000 });
+    await open(page, '/full-crud');
     const listUrl = page.url();
     const row = (title: string) => page.getByText(title, { exact: true }).first();
     const edit = page.getByRole('button', { name: /^Edit$/ }).filter({ visible: true }).first();
     const save = page.getByRole('button', { name: /^Save$/ }).filter({ visible: true }).first();
-    await row('Task Beta').click();
+    await row(title).click();
     await expect.poll(() => page.url(), { timeout: 15000 }).not.toBe(listUrl);
     await expect(edit).toBeVisible({ timeout: 15000 });
     const recordUrl = page.url();
@@ -125,13 +132,13 @@ test.describe('ux tasks (any renderer)', () => {
     }
     await page.goBack();
     await expect.poll(() => page.url(), { timeout: 15000 }).toBe(listUrl);
-    await expect(row('Task Gamma')).toBeVisible({ timeout: 15000 });
+    await expect(row(title)).toBeVisible({ timeout: 15000 });
     await expect(edit).toHaveCount(0);
     await page.goForward();
     await expect(edit).toBeVisible({ timeout: 15000 });
     expect(page.url()).toBe(recordUrl);
     await page.goBack();
-    await expect(row('Task Gamma')).toBeVisible({ timeout: 15000 });
+    await expect(row(title)).toBeVisible({ timeout: 15000 });
   });
 
   test('Back and Forward walk the pages of a listing that is the whole app', async ({ page }) => {
