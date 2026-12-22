@@ -21,6 +21,7 @@
     "renamed-tree": { "about": "the same on a page that builds its tree in code", "forbidden": true },
     "renamed-action": { "about": "the same field, used by an action that opens a dialog", "forbidden": true },
     "converted": { "about": "bound at converted/:num, a number: at 1, the state says `07` and an action opens a dialog about it", "forbidden": true },
+    "streamed": { "about": "a long task that answers, once its request is over, a dialog about the page's plain field, which the request set to B: the address says A", "forbidden": true },
     "drawer": { "about": "an action that opens a drawer with a view about the page's plain field, which the request set to B: the address says A", "forbidden": true },
     "dialog": { "about": "the same with a dialog", "forbidden": true }
   },

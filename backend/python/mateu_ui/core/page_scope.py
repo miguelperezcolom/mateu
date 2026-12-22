@@ -92,6 +92,21 @@ def request(mapper, rq, address_at, query: dict[str, Any]):
         _request.reset(token)
 
 
+def later(draw):
+    """``draw``, called once this request is over (an item its task streams): what it draws is still of this
+    request's pages, and is sealed only as they allow."""
+    current = _request.get()
+
+    def drawn(*args):
+        token = _request.set(current)
+        try:
+            return draw(*args)
+        finally:
+            _request.reset(token)
+
+    return drawn
+
+
 def from_server(made: Any) -> Any:
     """``made``, which the application's store loaded: the lists it embeds may be sealed for what it says.
     Never for an object filled from the request, nor for one a page built (:func:`built`)."""
@@ -184,7 +199,7 @@ class Bound:
             changed = held != _canonical(before[key]) or (value is None) != (before[key] is None)
             if (changed or rule.addressed(key)) and not rule.confirmed(key, held):
                 self._loose[key] = held, rule.address.get(key)
-        self._values, self._hooks = values, hooks
+        self._values, self._hooks, self._fixed = values, hooks, rule.fixed
         self._doubt: str | None | bool = False
 
     def disagrees(self, current: Request) -> str | None:
@@ -212,7 +227,7 @@ class Bound:
             page = type(self.page)()
             if hasattr(self.page, "http_request"):
                 page.http_request = self.page.http_request
-            bind(self._values, self._hooks, page, {})
+            bind(self._values, self._hooks, page, {k: v for k, v in self._fixed.items() if v is not None}, fixed=self._fixed)
             return page
         except Exception:  # noqa: BLE001 - a page that cannot say vouches for nothing
             return None
@@ -413,6 +428,7 @@ class Page:
         #: the fields a request may not decide: those the user cannot edit, and those the address names
         self.guarded: list[str] = []
         self.address: dict[str, Any] = {}
+        self.fixed = dict(fixed or {})
         self._query: dict[str, Any] = {}
         self._here = False
         address = {} if record else current.address

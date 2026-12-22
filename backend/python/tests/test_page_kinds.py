@@ -14,7 +14,7 @@ from typing import Annotated
 import pytest
 
 import mateu_ui.uidl as uidl
-from mateu_ui.core import page_scope
+from mateu_ui.core import page_scope, progress
 from mateu_ui.core.action_guard import MateuForbiddenException
 from mateu_ui.core.registry import MateuRegistry, type_name
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
@@ -23,6 +23,7 @@ from mateu_ui.uidl import (
     CollectionDetail, ComponentTreeSupplier, Crud, EditableView, GeneralOverview, MasterDetailView, ReadOnly,
     Step, Subresource, Wizard, button, ui, view_toolbar_button,
 )
+from mateu_ui.uidl.progress import LongTask
 from mateu_ui.uidl.suppliers import PostHydrationHandler
 from mateu_ui.uidl.components import Dialog, Drawer, EmbeddedView, VerticalLayout
 
@@ -257,6 +258,16 @@ class Converted:
         return Dialog(header_title="d", content=EmbeddedView(_about(Plain, str(self.num))))
 
 
+class Streaming:
+    parent_id: str | None = None
+
+    @button
+    def run(self):
+        return LongTask.create("t").run(
+            lambda progress: iter([Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.parent_id)))])
+        )
+
+
 #: kind → (its page, the action to ask for, the list drawn), and the framework's base class it is
 KINDS: dict[str, tuple[type, str, type]] = {
     "plain": (Plain, "", Rows),
@@ -279,6 +290,7 @@ KINDS: dict[str, tuple[type, str, type]] = {
     "renamed-tree": (RenamedTree, "", BuiltRows),
     "renamed-action": (RenamedAction, "open", Rows),
     "converted": (Converted, "open", Rows),
+    "streamed": (Streaming, "run", Rows),
     "drawer": (Opening, "drawer", Rows),
     "dialog": (Opening, "dialog", Rows),
 }
@@ -322,6 +334,17 @@ def _send(handler, **rq):
     return json.loads(handler.handle(RunActionRq(**rq)).model_dump_json(by_alias=True))
 
 
+def _streamed(handler, **rq):
+    """What the SSE endpoint streams: the rest of the task is drawn once the request is over."""
+    streams: list = []
+    token = progress.pending_streams.set(streams)
+    try:
+        first = _send(handler, **rq)
+    finally:
+        progress.pending_streams.reset(token)
+    return [first, *(json.loads(i.model_dump_json(by_alias=True)) for stream in streams for i in stream)]
+
+
 def _all(tree, key, value):
     if isinstance(tree, dict):
         return ([tree] if tree.get(key) == value else []) + [x for c in tree.values() for x in _all(c, key, value)]
@@ -354,7 +377,7 @@ def test_the_list_of_every_kind_of_page_answers_for_the_address(handler, kind, s
         _send(handler, **rq)
         assert STORE[-1] == "A"
         return
-    answer = _send(handler, **rq)
+    answer = _streamed(handler, **rq) if kind == "streamed" else _send(handler, **rq)
     if SPEC[kind].get("forbidden") and state:
         with pytest.raises(MateuForbiddenException):
             _asked(handler, answer, rows)

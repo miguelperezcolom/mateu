@@ -342,19 +342,19 @@ class ActionHandlerMixin(MixinBase):
         once the task is over — lazily, so it sees whatever the work set while it ran — and its
         answer streams last, unless the task reported an error (an error message, or a failure),
         which leaves the screen where it was (Java's streamed wizard completion)."""
-        from .. import error_boundary, progress
+        from .. import error_boundary, page_scope, progress
 
         identity = self.mapper.identity_provider() if self.mapper.identity_provider else None
         increments = progress.stream(
             run,
             identity,
-            map_item=lambda item: self.map_result(item, rq),
+            map_item=page_scope.later(lambda item: self.map_result(item, rq)),
             describe_error=lambda error: error_boundary.describe(
                 error, rq.action_id if rq is not None else None
             ),
         )
         if then is not None:
-            increments = progress.then(increments, then)
+            increments = progress.then(increments, page_scope.later(then))
         holder = progress.pending_streams.get()
         if holder is None:
             return progress.drain(increments)
