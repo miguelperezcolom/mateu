@@ -306,6 +306,18 @@ export class CollectionMemory {
     return null;
   }
 
+  /**
+   * The browser's Forward shows again the record a return left: its collection restores on the next
+   * Back as it did on the first, and gives prev / next again. Only the record last opened from it —
+   * the host calls this for a history move, never for a link.
+   */
+  revisited(current: string): void {
+    const again = this.keys().map((k) => this.read(k)).filter((e): e is RememberedCollection => !!e && !e.active)
+      .sort((a, b) => b.openedAt - a.openedAt)
+      .find((e) => e.pages.some((page) => pageHolds(page, current) === e.openedId));
+    if (again) this.write({ ...again, returnPending: true, active: true });
+  }
+
   /** A page step answered: that page is remembered too (the latest first). */
   landed(key: string, page: RememberedPage): void {
     const e = this.read(key);

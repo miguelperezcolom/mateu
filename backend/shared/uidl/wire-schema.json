@@ -2788,6 +2788,9 @@
         "fieldId" : {
           "type" : "string"
         },
+        "foldsToChip" : {
+          "type" : "boolean"
+        },
         "formColumns" : {
           "type" : "integer"
         },
@@ -3467,6 +3470,12 @@
       "type" : "object",
       "properties" : {
         "cssClasses" : {
+          "type" : "string"
+        },
+        "dataType" : {
+          "type" : "string"
+        },
+        "locale" : {
           "type" : "string"
         },
         "style" : {
@@ -5777,6 +5786,9 @@
         },
         "label" : {
           "type" : "string"
+        },
+        "lowerIsBetter" : {
+          "type" : "boolean"
         },
         "spark" : {
           "type" : "array",

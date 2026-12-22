@@ -264,6 +264,7 @@ same concepts.
 - `io.mateu.uidl.annotations.GroupBy`: `columns`, `display`
 - `io.mateu.uidl.annotations.Inline`: `participatesInHostSave`
 - `io.mateu.uidl.annotations.ListToolbarButton`: `confirm`, `disabledReason`, `enabledWhen`, `section`, `selection`, `visibleWhen`
+- `io.mateu.uidl.annotations.MainFilter`: `foldsToChip`
 - `io.mateu.uidl.annotations.Menu`: `display`, `image`
 - `io.mateu.uidl.annotations.Section`: `addAction`, `dense`, `editAction`, `viewMoreAction`
 - `io.mateu.uidl.annotations.Tab`: `load`
@@ -283,11 +284,11 @@ same concepts.
 - `io.mateu.uidl.data.Drawer`: `bind`
 - `io.mateu.uidl.data.FieldLink`: `presentation`
 - `io.mateu.uidl.data.FoldoutPanel`: `autoOpen`, `summary`
-- `io.mateu.uidl.data.FormField`: `bulkActions`, `propertyCell`
+- `io.mateu.uidl.data.FormField`: `bulkActions`, `foldsToChip`, `propertyCell`
 - `io.mateu.uidl.data.GridColumn`: `icons`, `toneWhen`, `tones`
 - `io.mateu.uidl.data.HeroSection`: `overline`, `tone`
 - `io.mateu.uidl.data.Image`: `Image`, `alt`
-- `io.mateu.uidl.data.KPI`: `tone`
+- `io.mateu.uidl.data.KPI`: `dataType`, `locale`, `tone`
 - `io.mateu.uidl.data.Kanban`: `card`, `cardColors`, `cardRoute`, `columnField`, `moveActionId`, `orderField`, `rowsSource`
 - `io.mateu.uidl.data.ListingData`: `summary`, `withSynthesizedSummary`
 - `io.mateu.uidl.data.LongTask`: `background`, `backgroundable`, `cancellable`, `notifyWhenDone`, `onCancel`, `resultAction`, `retryable`
@@ -310,6 +311,7 @@ same concepts.
 - `io.mateu.uidl.data.RouteEntry`: `access`, `display`, `kind`, `title`
 - `io.mateu.uidl.data.RouteLink`: `presentation`
 - `io.mateu.uidl.data.RouteTable`: `params`
+- `io.mateu.uidl.data.Stat`: `lowerIsBetter`
 - `io.mateu.uidl.data.Tab`: `lazy`, `tone`
 - `io.mateu.uidl.data.UICommand`: `announce`, `announceAssertive`, `print`, `updateHeaderValue`
 - `io.mateu.uidl.fluent.Action`: `busyLabel`, `offline`

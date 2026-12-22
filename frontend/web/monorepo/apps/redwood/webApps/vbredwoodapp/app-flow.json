@@ -311,8 +311,13 @@
     },
     "mateuAskFab": {
       "type": "string",
-      "defaultValue": "on",
-      "description": "Spectra's Ask FAB (oj-sp-simple-ui-shell chat.display): off in a framed app with no command center / global search"
+      "defaultValue": "off",
+      "description": "Spectra's Ask FAB (oj-sp-simple-ui-shell chat.display): on only in a chromeless app, which has no header to hold the button"
+    },
+    "mateuAskButton": {
+      "type": "any",
+      "defaultValue": {},
+      "description": "the header's button of the Search-or-go palette: { shown, label, isGlyph, glyph, isInitial, text, isImage, src } (bridge.askButtonOf)"
     },
     "mateuPageHeaderTranslations": {
       "type": "any",
@@ -442,8 +447,8 @@
     },
     "mateuAskLabel": {
       "type": "string",
-      "defaultValue": "Ask Oracle",
-      "description": "r\u00f3tulo del FAB de ask del shell y t\u00edtulo de su paleta (@App(askLabel); por defecto Ask Oracle)"
+      "defaultValue": "Search",
+      "description": "r\u00f3tulo del FAB de ask del shell y t\u00edtulo de su paleta (@App(askLabel); por defecto Search)"
     },
     "mateuShellLogo": {
       "type": "string",

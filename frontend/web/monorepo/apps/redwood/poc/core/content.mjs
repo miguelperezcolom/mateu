@@ -9,7 +9,7 @@ import { CELL_ATOM_FLAGS, RICH_TEXT_STEREOTYPES, actionPanelAtomOf, avatarOf, ch
 import { findAllByType, tabIdOf, tabStripKeyOf } from './overviews.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { findOutsidePanes, factProjectionOf, pageHeaderExtrasOf, pageKpisOf, pageSubtitleOf } from './pageHeader.mjs'
-import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf } from './listing.mjs'
+import { nestedListingAtomOf, templateNestsListings, pageListingNodeOf, findByType, findFirst, statusBadgeRows, labelCellRows, labelColumn, isFreeMap, leafColumnsOf, LABEL_CELL_SUFFIX, alignOf, columnWidthOf, nestedListingKeyOf, valueLabelOf, listingToolbarOf, hasNestedSelection } from './listing.mjs'
 import { editedInRows, rowsInPlaceAtomOf } from './gridRows.mjs'
 import { EMPTY_VALUE, isModalRowEditor, layoutFieldOf, plainValueOf, propertyRowBoolOf, readOnlyDisplayOf } from './rowEditor.mjs'
 import { ganttAtomOf, planningAtomOf } from './boards.mjs'
@@ -1694,7 +1694,8 @@ export function islandContentOf(ctx, opts = {}) {
       const autoTemplate = m.gridTemplateColumns
         || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
       const autoFit = autoFitColClass(autoTemplate)
-      const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
+      const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap,
+        !!(m.gridTemplateAreas && String(m.gridTemplateAreas).trim()))
       // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
       // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
       const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)
@@ -1894,7 +1895,9 @@ export function islandContentOf(ctx, opts = {}) {
       }
       const toolbar = chrome === 'NONE' ? [] : (m.toolbar || []).filter((b) => b && b.actionId)
       // a surface's toolbar is ITS own (fromPageToolbar is the host's, projected to the header band)
-      if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
+      if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }),
+        // (over its first field, not touching it)
+        ...(surfacePage ? { barClass: 'oj-sm-justify-content-flex-end oj-sm-margin-4x-bottom' } : {}), buttons: toolbar.map(buttonOf) }, container)
       if (surfacePage) {
         // its banners, under its header: a closeable one gets its ✕ and a timed one goes by itself
         // (notify.mjs installBannerDismissal); one the user (or its timeout) dismissed stays dismissed
@@ -3001,8 +3004,9 @@ export function withSubresources(blocks, contexts, opts = {}) {
       // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
       const mark = (list) => {
         const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-        // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
-        return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
+        // a MicroFrontend's, an inline island's, a list's record or its New form: the actions go back
+        // to IT (dispatchHostBlockAction → surface)
+        return tagSurfaceActions(items, a.islandId)
       }
       const items = mark(inner ? inner.flatMap((b) => b.items) : [])
       if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
@@ -3021,7 +3025,24 @@ export function withSubresources(blocks, contexts, opts = {}) {
       // the per-row actions have no place in the query-only table
       .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
     const page = (((ctx.data || {}).crud || {}).page) || {}
-    const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+    const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+    // the column that opens the record (or runs an action on its row): the cell is a link
+    const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
+    const rows = !links.length ? named : named.map((r, i) => {
+      const out = { ...r }
+      for (const c of links) {
+        const shown = labelColumn(c) ? r[c.id + LABEL_CELL_SUFFIX] : r[c.id]
+        out[c.id + GRID_ACTION_CELL_SUFFIX] = { text: shown == null ? '' : String(shown), actionId: c.actionId, parameters: (page.content || [])[i] }
+      }
+      return out
+    })
+    // a button that needs marked rows (Delete: the guard on the button, or on the action this list
+    // declares) waits for them, as on Vaadin; the nestedListingSelected chain turns it on and off
+    const advertised = (ctx.tree && ctx.tree.actions) || []
+    const rowsMarked = hasNestedSelection(a.islandId)
+    const toolbar = (chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route))
+      .map((b) => (b.rowsSelectedRequired || advertised.some((x) => x && x.id === b.actionId && x.rowsSelectedRequired)
+        ? { ...b, needsRows: true, disabled: !!b.disabled || !rowsMarked } : b))
     const grid = {
       isGrid: true,
       isSubresourceGrid: true,
@@ -3031,7 +3052,9 @@ export function withSubresources(blocks, contexts, opts = {}) {
       columns: wire.map((c) => {
         const def = c.dataType === 'status'
           ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
-          : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
+          : links.includes(c)
+            ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
+            : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
         const align = alignOf(c)
         if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
         return def
@@ -3046,6 +3069,11 @@ export function withSubresources(blocks, contexts, opts = {}) {
       // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
       selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
       dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
+      // its own buttons (New, Delete, its @ListToolbarButton…) and what is marked in it: they act on
+      // this list, not on the page around it (tagSurfaceActions, runSurfaceAction)
+      toolbar,
+      hasToolbar: toolbar.length > 0,
+      nestedKey: a.islandId,
     }
     // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
     Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
@@ -3059,9 +3087,9 @@ export function withSubresources(blocks, contexts, opts = {}) {
       ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
       : []
     const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
-    if (items.length <= 1) return [grid]
+    if (items.length <= 1) return tagSurfaceActions([grid], a.islandId)
     const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-    return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
+    return tagSurfaceActions(marked, a.islandId)
   }
   const filled = blocks.map((block) => ({
     ...block,
@@ -3130,7 +3158,7 @@ export function subresourceLayoutOf(crud, ctx, page, grid, surfaceKey) {
   if (layout !== 'cards' && layout !== 'list' && layout !== 'masterDetail') return {}
   const node = { ...crud, metadata: { ...md, gridLayout: 'cards' } }
   const nested = nestedListingAtomOf(node, { ...ctx, data: { ...(ctx.data || {}), [nestedListingKeyOf(node)]: { page } } })
-  const out = { ...nested, isGrid: false, title: grid.label || nested.title }
+  const out = { ...nested, isGrid: false, title: grid.label || nested.title, toolbar: grid.toolbar, hasToolbar: grid.hasToolbar, nestedKey: grid.nestedKey }
   if (layout === 'cards') return out
   // list / master-detail: the identifier titles each line, its @Priority 1–2 columns are its caption
   const columns = leafColumnsOf(md.columns).map((c) => c.metadata || c).filter((c) => c.id && c.dataType !== 'actionGroup')

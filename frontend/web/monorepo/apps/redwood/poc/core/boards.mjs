@@ -132,7 +132,8 @@ export function planningAtomOf(m, id) {
   return {
     isPlanning: true,
     // weekends shaded under the blocks while the axis shows days; today over them
-    referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
+    referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
+      { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
     // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
     ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
     planningId: id || 'planning',

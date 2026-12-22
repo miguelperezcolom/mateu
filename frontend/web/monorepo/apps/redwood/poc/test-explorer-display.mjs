@@ -83,6 +83,9 @@ test('Stat: its delta coloured by the trend and a sparkline from spark', () => {
   assert.equal(s.hasSpark, true)
   assert.equal(s.sparkPoints.split(' ').length, 4)
   const down = one({ type: 'Stat', label: 'x', value: '1', delta: '-5', trend: 'down' }, 'isStat')
+  const good = one({ type: 'Stat', label: 'x', value: '1', delta: '-5', trend: 'down', lowerIsBetter: true, spark: [1, 2] }, 'isStat')
+  assert.deepEqual([good.deltaText, good.deltaClass, good.sparkStroke], ['▼ -5', s.deltaClass, s.sparkStroke], 'better when it falls: the arrow stays, the colour is the good one')
+  assert.equal(one({ type: 'Stat', label: 'x', value: '1', delta: '0', trend: 'flat', lowerIsBetter: true }, 'isStat').deltaClass, 'oj-typography-body-sm oj-text-color-secondary')
   assert.match(down.deltaClass, /danger/)
   assert.equal(down.hasSpark, false)
   assert.match(template(), /<polyline[^>]*:points="\[\[ \$current\.data\.sparkPoints \]\]"/)
@@ -156,7 +159,9 @@ test('PlanningBoard: a header row per resource group, today marked, as tall as i
   ], blocks: [] }, 'p')
   assert.deepEqual(p.rows.map((r) => r.label), ['Fleet', 'Van 1', 'Van 2', 'Storage', 'Crates'])
   assert.deepEqual(p.rowIds.split('\u001f'), ['', 'v1', 'v2', '', 'c1'])
-  assert.equal(p.referenceObjects.filter((r) => r.type !== 'area').length, 1)
+  // an area: a line would be drawn over the blocks, across their names
+  assert.deepEqual(p.referenceObjects.filter((r) => r.shortDesc === 'Today').map((r) => r.type), ['area'])
+  assert.ok(p.referenceObjects.every((r) => r.type === 'area'))
   assert.equal(p.ganttStyle.height, (104 + 5 * 48) + 'px')
   assert.equal(p.majorScale, undefined, 'one header row (the days)')
   // nothing moves onto a group's header row

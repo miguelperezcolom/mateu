@@ -46,6 +46,16 @@ def request_route() -> str | None:
     return _route.get()
 
 
+def set_request_route(route: str | None):
+    """The request's route as an embedded list names itself (its page's state says it, when the
+    route sent is its host's); returns the token for :func:`reset_request_route`."""
+    return _route.set(route)
+
+
+def reset_request_route(token) -> None:
+    _route.reset(token)
+
+
 def _normalize(path: str | None) -> str:
     return (path or "").split("?", 1)[0].strip("/")
 

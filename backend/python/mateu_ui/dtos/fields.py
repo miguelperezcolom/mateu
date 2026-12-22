@@ -101,6 +101,9 @@ class FormFieldMetadata(Wire):
     css_classes: str | None = None
     #: A listing filter the smart search bar shows first (MainFilter(); FormFieldDto.mainFilter).
     main_filter: bool = False
+    #: A quick filter that turns into a chip once a search applied it
+    #: (MainFilter(folds_to_chip=True); FormFieldDto.foldsToChip). Experimental.
+    folds_to_chip: bool = False
     #: The field's own buttons (``FieldAction()``; Java's FormFieldDto.fieldActions), drawn with
     #: it; None when it has none. Experimental.
     field_actions: "list[FieldActionRecord] | None" = None

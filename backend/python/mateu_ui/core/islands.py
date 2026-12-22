@@ -73,6 +73,8 @@ def markers_of_state(state: dict | None) -> frozenset[str]:
     """The island markers an island's STATE carries (its initialData travels back with it)."""
     state = state or {}
     out = set()
+    if str(state.get(EMBEDDED_MARKER)).lower() in ("true", "1"):
+        out.add(EMBEDDED_MARKER)
     if state.get(INLINE_MARKER) in (True, "true"):
         out.add(INLINE_MARKER)
     if state.get(LEVEL_MARKER) in (True, "true"):

@@ -109,7 +109,8 @@ internal static class ComponentMapper
             st.Id, st.Title, st.Description, st.Status)).ToList(), ps.Vertical) { ResultTitle = ps.ResultTitle }),
 
         Stat st => Dto(st, new StatMetadataDto(
-            st.Label, st.Value, st.Unit, st.Delta, st.Trend, st.Spark, st.ActionId)),
+            st.Label, st.Value, st.Unit, st.Delta, st.Trend, st.Spark, st.ActionId,
+            st.LowerIsBetter ? true : null)),
 
         Calendar cal => Dto(cal, new CalendarMetadataDto(Iso(cal.Month), cal.Events.Select(e =>
                 new CalendarEventDto(e.Id, e.Title, Iso(e.Date), Iso(e.EndDate), e.StartTime, e.EndTime,

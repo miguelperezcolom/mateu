@@ -5,6 +5,7 @@ import { accordionLook, drawsNothing, segmentsFit, tabLayoutLook } from './patte
 import { Text } from '../ui/Text';
 import { ComponentRenderer } from './ComponentRenderer';
 import { interpolate } from '../core/expressions';
+import { declineLabelOf } from '../core/actionConfirmation';
 import { progressFraction } from '../core/uxRules';
 import { tabHoldingField, tabPathIndex } from '../core/tabRoutes';
 import { tabBadgeOf } from '../core/headerTones';
@@ -428,7 +429,7 @@ export function ConfirmDialogRenderer({ metadata, state }: { metadata: Dict; sta
       {!!m['content'] && typeof m['content'] === 'object' && <ComponentRenderer component={m['content']} state={state} />}
       <View style={styles.dialogFooter}>
         {!!m['canCancel'] && (
-          <MateuButton label={(m['cancelText'] as string) ?? 'Cancel'} buttonStyle="tertiary" onPress={() => runAction((m['cancelActionId'] as string) ?? '')} />
+          <MateuButton label={declineLabelOf(m)} buttonStyle="tertiary" onPress={() => runAction((m['cancelActionId'] as string) ?? '')} />
         )}
         {!!m['canReject'] && (
           <MateuButton label={(m['rejectText'] as string) ?? 'No'} onPress={() => runAction((m['rejectActionId'] as string) ?? '')} />

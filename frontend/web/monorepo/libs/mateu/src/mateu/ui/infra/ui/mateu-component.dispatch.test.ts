@@ -528,6 +528,26 @@ describe('an action this component does not own', () => {
         expect(bubbled[0].detail).toMatchObject({ actionId: 'back', parameters: { initiatorState: { id: 7 } } })
     })
 
+    it('a bubbled action keeps its busy label: the owner that runs it knows it only as a wildcard', async () => {
+        const outer = await mount(serverSide({ id: 'outer', actions: [{ id: 'action-on-row-*' }] }))
+        const holder = document.createElement('div')
+        document.body.appendChild(holder)
+        const inner = await mount(serverSide({
+            id: 'inner', serverSideType: 'x.Inner',
+            actions: [{ id: 'action-on-row-cancel', bubble: true, busyLabel: 'Cancelling…' }],
+        }), {}, holder)
+        holder.addEventListener('action-requested', (e) => {
+            if (e.composedPath()[0] === inner) outer.manageActionRequestedEvent(e as CustomEvent)
+        })
+        const button = document.createElement('button')
+        button.textContent = 'Cancel bookings'
+        inner.renderRoot.appendChild(button)
+        request(inner, 'action-on-row-cancel', { _originElement: button })
+        expect(sent).toHaveLength(1)
+        expect(button.querySelector('.mateu-busy-label')?.textContent).toBe('Cancelling…')
+        expect(document.querySelector('[data-mateu-live-region="polite"]')?.textContent).toBe('Cancelling…')
+    })
+
     it('runs from the action catalogue when no component on the way up declares it', async () => {
         setActionCatalogue([{ id: 'refresh' } as any])
         const el = await mount(serverSide())

@@ -15,6 +15,7 @@ export const renderStat = (component: ClientSideComponent, state?: ComponentStat
                 delta="${metadata.delta ?? nothing}"
                 trend="${metadata.trend ?? nothing}"
                 actionId="${metadata.actionId ?? nothing}"
+                ?lowerIsBetter="${metadata.lowerIsBetter}"
                 .spark="${metadata.spark ?? []}"
                 style="${component.style??nothing}"
                 class="${component.cssClasses??nothing}"

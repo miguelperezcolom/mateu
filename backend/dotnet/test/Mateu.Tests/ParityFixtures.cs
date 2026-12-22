@@ -69,6 +69,18 @@ public class Tones : IToneSupplier
     };
 }
 
+// ── key-figures ─────────────────────────────────────────────────────────────────────────────────
+
+/// <summary>[Kpi]: a date and an amount of money say what they are; a number does not.</summary>
+[UI("conformance/key-figures"), Title("Stay")]
+public class KeyFiguresPage
+{
+    [Kpi("Arrival")] public DateOnly Arrival { get; set; } = new(2027, 5, 3);
+    [Kpi("Balance"), Money] public decimal Balance { get; set; } = 1552.75m;
+    [Kpi("Nights")] public int Nights { get; set; } = 7;
+    public string? Guest { get; set; } = "Ada";
+}
+
 // ── tabs-in-sections ────────────────────────────────────────────────────────────────────────────
 
 /// <summary>A [Tab] inside a [Section]: the tabs group the fields of THEIR section only.</summary>

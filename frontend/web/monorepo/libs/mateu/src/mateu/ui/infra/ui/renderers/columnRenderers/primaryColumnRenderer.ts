@@ -2,6 +2,7 @@ import { html, nothing } from "lit";
 import type { GridColumnElement as VaadinGridColumn } from "@infra/ui/renderers/columnRenderers/gridColumnTypes.ts";
 import type GridColumn from "@mateu/shared/apiClients/dtos/componentmetadata/GridColumn.ts";
 import { uuidAwareText } from "@infra/ui/uuidCell.ts";
+import { plainCellText } from "@infra/ui/renderers/columnRenderers/plainCellText.ts";
 
 /**
  * Rich "primary" cell (coherence-plan #6): a leading avatar/icon + the title (the column value) with
@@ -9,7 +10,7 @@ import { uuidAwareText } from "@infra/ui/uuidCell.ts";
  * without hand-building the cell. `captionPath`/`leadingPath` name the other row fields to read.
  */
 export const renderPrimaryCell = (item: any, column: GridColumn, vaadinColumn: VaadinGridColumn) => {
-    const title = item[vaadinColumn.path!] ?? ''
+    const title = plainCellText(item[vaadinColumn.path!], column) ?? ''
     const caption = column.captionPath ? item[column.captionPath] : undefined
     const leading = column.leadingPath ? item[column.leadingPath] : undefined
     return html`

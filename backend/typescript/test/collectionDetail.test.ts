@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { createSyncHandler } from "../src/core/handler.js";
 import { MateuRegistry, typeName } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
-import { app, CollectionDetail, menuItem, Text, title, ui } from "../src/index.js";
+import { app, CollectionDetail, menuItem, Text, title, toolbar, ui } from "../src/index.js";
 
 type Node = [id: string, title: string, children: Node[]];
 
@@ -28,6 +28,14 @@ class Catalogue extends CollectionDetail<Node> {
   }
   detail(row: Node) {
     return new Text({ text: row[1] });
+  }
+  @toolbar({ selection: "one" })
+  approve() {
+    return "Approved";
+  }
+  @toolbar()
+  refresh() {
+    return "Refreshed";
   }
 }
 
@@ -59,7 +67,17 @@ describe("CollectionDetail", () => {
   test("advertises its four built-in actions", async () => {
     const inc = await sync({});
     const ids = (inc["fragments"][0]["component"]["actions"] as J[]).map((a) => a["id"]);
-    expect(new Set(ids)).toEqual(new Set(["search", "view", "selectCollectionItem", "filterCollection"]));
+    expect(new Set(ids)).toEqual(new Set(["search", "view", "selectCollectionItem", "filterCollection", "approve", "refresh"]));
+  });
+
+  test("an action that needs a selection needs an OPEN ITEM, on the wire and on the server", async () => {
+    const json = JSON.stringify(await sync({}));
+    expect(json).toContain('"enabledWhen":"!!state._selectedId"');
+    expect(json).toContain('"disabledReason":"Select an item"');
+    const refused = JSON.stringify(await sync({ actionId: "approve", componentState: {} }).catch((e: Error) => ({ message: e.message })));
+    expect(refused).toContain("Select an item");
+    const done = JSON.stringify(await sync({ actionId: "approve", componentState: { _selectedId: "royal" } }));
+    expect(done).toContain("Approved");
   });
 
   test("a group node that is not selectable is not viewable; a leaf is", async () => {

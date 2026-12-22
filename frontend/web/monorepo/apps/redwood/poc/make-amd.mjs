@@ -462,6 +462,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     clearTableSelection,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    gateNestedToolbar,
+    surfaceNeedsRows,
     toggleSelectionKey,
     selectedRowsOf,
     rowAsArrived,
@@ -483,6 +485,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
     navigationPagingOf,
     pickListingPageSize,
+    noteAppliedFilters,
     listingSearchSizeOf,
     quickFilterValueOf,
     listingEmptyStateOf,
@@ -645,6 +648,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     mateuBase,
     mateuAssetBase,
     urlOfRoute,
+    pushListingUrl,
+    isSelectionPush,
     currentRouteOf,
     currentRoutePathOf,
     routeOfPath,
@@ -682,6 +687,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     // el FAB de "ask" del shell: su marca (neutra por defecto, o la del @App) y su nombre
     askFabOf,
     brandAskFab,
+    askButtonOf,
     startRemoteWidget,
     stopRemoteWidgets,
     mountHeaderHtml,
@@ -840,6 +846,7 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    withDraft,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,

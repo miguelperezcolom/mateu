@@ -45,6 +45,7 @@ public class HiddenThing
     [HiddenInList, HiddenInEditor] public string Secret { get; set; } = "s";
     [HiddenInView] public string Draft { get; set; } = "d";
     [MainFilter] public string Category { get; set; } = "";
+    [MainFilter(FoldsToChip = true)] public string Stage { get; set; } = "";
 }
 
 [UI("hidden-things"), Title("Hidden things")]
@@ -217,6 +218,8 @@ public class EnvelopeMembersTests
         Assert.DoesNotContain("\"secret\"", Json(ColumnIds(Load(typeof(HiddenThings), "/hidden-things"))));
         Assert.Contains("\"name\"", Json(ColumnIds(Load(typeof(HiddenThings), "/hidden-things"))));
         Assert.Contains("\"mainFilter\":true", all);
+        // only the filter declared to fold carries it: the other stays a field after a search
+        Assert.Equal(2, all.Split("\"foldsToChip\":true").Length);
     }
 
     [Fact]

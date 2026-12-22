@@ -19,7 +19,7 @@ import { reduceContexts } from './core/reducer.mjs'
 import { listingOf } from './core/listing.mjs'
 import { HOST_ID } from './core/tree.mjs'
 import { pagePeerNavOf } from './pageProjection.mjs'
-import { returnsToRememberedCollection, scrollToTopOnNavigate } from './mount.mjs'
+import { isSelectionPush, pushListingUrl, returnsToRememberedCollection, sameScreenRoute, setMount, scrollToTopOnNavigate } from './mount.mjs'
 import { normalizeRoute } from './core/sideways.mjs'
 import { makeDom } from './test-harness-dom.mjs'
 import { RETURNED_ROW_CLASS, collectionReturnTakesFocus, noteListingOnScreen, resetCollectionReturn } from './collectionReturn.mjs'
@@ -53,6 +53,36 @@ function productsHost() {
 }
 
 const page = (over = {}) => ({ ids: ['1', '2', '3'], routes: null, labels: ['Laptop', 'Mouse', 'Keyboard'], page: 0, size: 3, total: 9, ...over })
+
+test('the URL a listing pushes: one entry per change, the mount root included, never on another screen', () => {
+  const winAt = (pathname, search = '') => {
+    const win = { pushed: [], location: { pathname, search, hash: '' } }
+    win.history = { state: null, pushState: (_s, _t, url) => { win.pushed.push(url); const [p, q] = url.split('?'); win.location.pathname = p; win.location.search = q ? '?' + q : '' } }
+    return win
+  }
+  setMount('/sideways')
+  try {
+    // the listing IS the mount: its route is '/' in the app and '' in the URL
+    const root = winAt('/sideways')
+    assert.equal(pushListingUrl('/?page=1', root), true)
+    assert.equal(root.location.search, '?page=1')
+    assert.equal(root.__mateuLoadedFull, '/?page=1')
+    assert.equal(pushListingUrl('/?page=1', root), false, 'the same state again is no entry')
+    assert.equal(root.pushed.length, 1)
+    // a master with tabs: the URL is not the listing's own
+    const other = winAt('/sideways/hotel/42')
+    assert.equal(pushListingUrl('/rates?page=2', other), false)
+    assert.equal(other.pushed.length, 0)
+  } finally { setMount(null) }
+  assert.equal(pushListingUrl('/x', null), false)
+  assert.ok(sameScreenRoute('/', '') && sameScreenRoute('/?page=1', '?page=1') && !sameScreenRoute('/a', '/b'))
+  // a selection in place is the same screen with another query; another route is not
+  assert.equal(isSelectionPush('/approvals?item=2', '/approvals'), true)
+  assert.equal(isSelectionPush('/approvals?item=3', '/approvals?item=2'), true)
+  assert.equal(isSelectionPush('/42', '/bookings'), false)
+  assert.equal(isSelectionPush('', '/bookings'), false)
+  assert.equal(isSelectionPush(null, '/bookings'), false)
+})
 
 test('a collection is keyed by its route spelled one way plus its own query', () => {
   assert.equal(collectionKeyOf('products?page=2&sort=name:ascending'), '/products?page=2&sort=name:ascending')
@@ -91,6 +121,8 @@ test('a row opened by rowRoute: its record is linked, the return arms once the r
   assert.equal(pendingReturnOf('/people'), null, 'another query = another collection')
   assert.equal(consumeReturn('/people?searchText=lu'), true)
   assert.equal(pendingReturnOf('/people?searchText=lu'), null, 'consumed once')
+  recordShown('/people/b')
+  assert.equal(pendingReturnOf('/people?searchText=lu', 'crud').scrollY, 640, 'a Forward showed the record again: the next Back restores too')
 })
 
 test('a row opened by `view`: its record is linked when it shows and is one of the rows; anything else links nothing', () => {

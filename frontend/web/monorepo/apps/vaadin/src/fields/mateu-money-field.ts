@@ -94,7 +94,7 @@ export class MateuMoneyField extends LitElement {
     private draft = ''
 
     private get empty(): Amount {
-        return { value: 0, currency: this.defaultCurrency || 'EUR', locale: 'es-ES' } as Amount
+        return { value: 0, currency: this.defaultCurrency || 'EUR' } as Amount
     }
 
     /** The value as an Amount (a plain number is an amount in the default currency). */

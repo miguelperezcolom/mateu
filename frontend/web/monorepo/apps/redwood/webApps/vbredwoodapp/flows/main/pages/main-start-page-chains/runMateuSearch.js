@@ -61,16 +61,10 @@ define([
         $application.variables.mateuLastSearchText || '',
         { page: page || 0, sort: $application.variables.mateuListingSort || [],
           size: bridge.listingSearchSizeOf(listing), defaultSize: listing.declaredPageSize });
-      window.__mateuLoadedFull = full;
-      if (window.__mateuUrlPathMode) {
-        if (bridge.currentRoutePathOf(window.location) === full.split('?')[0]
-            && bridge.currentRouteOf(window.location) !== full) {
-          window.history.pushState(window.history.state, '', bridge.urlOfRoute(full));
-        }
-      } else if (window.location.hash !== '#' + full) {
-        window.history.pushState(window.history.state, '', '#' + full);
-      }
+      bridge.pushListingUrl(full);
 
+      // quick filters declared to fold are chips from here on (listingControls.mjs foldedFiltersOf)
+      bridge.noteAppliedFilters($application.variables.mateuFilterValues);
       const refreshed = bridge.listingOf(reg.contexts[bridge.HOST_ID]);
       $application.variables.mateuListing = refreshed;
       $application.variables.mateuListingRows = refreshed ? refreshed.rows : [];
@@ -80,7 +74,12 @@ define([
         $application.variables.mateuListingSelection = { all: false, keys: [], except: [] };
       }
       // the filter chips are NOT re-projected here: smart-filters itself carries them, being
-      // the one that launched this search (reassigning its config would close the open popup)
+      // the one that launched this search (reassigning its config would close the open popup) —
+      // unless quick filters just became chips, or fields again: its filters are others now
+      if (refreshed && (refreshed.quickFilters || []).length !== (listing.quickFilters || []).length) {
+        $application.variables.mateuSmartFilters = await bridge.smartFiltersOf(refreshed.filters || [],
+          $application.variables.mateuFilterValues || {}, $application.variables.mateuLastSearchText || '');
+      }
     }
   }
 

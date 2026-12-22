@@ -156,9 +156,11 @@ fun renderProgressSteps(metadata: JsonNode): JComponent {
 /** Stat: a KPI tile — label, big value + unit, delta colored by trend, and a sparkline. */
 fun renderStat(r: ComponentRenderer, metadata: JsonNode): JComponent {
     val trend = metadata.text("trend", "up")
+    // up is good news, or down for a metric that is better low (overdue, incidents)
+    val bad = if (metadata.path("lowerIsBetter").asBoolean(false)) "up" else "down"
     val trendColor =
         when (trend) {
-            "down" -> Color(0xE1, 0x1D, 0x48)
+            bad -> Color(0xE1, 0x1D, 0x48)
             "flat" -> ToneColors.secondaryText()
             else -> Color(0x12, 0xB7, 0x6A)
         }

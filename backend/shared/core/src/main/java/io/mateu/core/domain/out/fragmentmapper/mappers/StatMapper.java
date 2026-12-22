@@ -17,6 +17,7 @@ public class StatMapper {
             .trend(stat.trend())
             .spark(stat.spark() != null ? stat.spark() : List.of())
             .actionId(stat.actionId())
+            .lowerIsBetter(stat.lowerIsBetter() ? true : null)
             .build(),
         stat.id(),
         List.of(),

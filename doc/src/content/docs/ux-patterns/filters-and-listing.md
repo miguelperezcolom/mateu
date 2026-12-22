@@ -131,6 +131,23 @@ public record OrderFilters(
 - A range filter (`dateRange` / `numberRange`) as a quick filter is two inline inputs, the same
   `<field>_from` / `<field>_to` keys the URL carries.
 
+### Fold to a chip after the search
+
+`@MainFilter(foldsToChip = true)` (experimental) shows the field until a search applies it; then the
+field gives its place to a removable chip ("Status: Overdue"), so the results start higher. Removing
+the chip brings the empty field back. Back, Forward, a reload and a shared link show what their URL
+says: chips for the conditions in it, fields for the rest.
+
+```java
+public record InvoiceFilters(
+    @MainFilter(foldsToChip = true) InvoiceStatus status,
+    @MainFilter(foldsToChip = true) String customer) {}
+```
+
+It is opt-in: without it a quick filter stays a field, as before. Redwood folds; the other renderers
+ignore the option and keep the field. .NET `[MainFilter(FoldsToChip = true)]`, Python
+`MainFilter(folds_to_chip=True)`, TypeScript `@mainFilter({ foldsToChip: true })`.
+
 The ports declare it the same way: .NET `[MainFilter]`, Python `MainFilter()`, TypeScript
 `@mainFilter()`. Every renderer draws it — Vaadin, Aura, Primer, UI5, SLDS, Redwood, React Native
 (stacked above the list) and the IntelliJ plugin — with the rule pinned by the client corpus

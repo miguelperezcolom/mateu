@@ -80,11 +80,11 @@ export class MateuOfferCard extends LitElement {
         .title {
             font-size: var(--lumo-font-size-l, 1.125rem); font-weight: 700;
             color: var(--lumo-body-text-color, #111);
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            overflow-wrap: anywhere;
         }
         .subtitle {
             font-size: var(--lumo-font-size-s, .875rem); color: var(--lumo-secondary-text-color, #888);
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            overflow-wrap: anywhere;
         }
         .features { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
         .feature {

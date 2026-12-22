@@ -43,7 +43,8 @@ object ActionMenus {
         if (question.isNullOrBlank()) { go(); return }
         if (java.awt.GraphicsEnvironment.isHeadless()) return
         val texts = ActionConfirmation.textsOf(
-            com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode(),
+            com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode()
+                .apply { putObject("confirmationTexts").put("message", question) },
             ConfirmationAsked(label = node?.path("label")?.textValue()?.takeIf { "\${" !in it }, color = node?.path("color")?.textValue()),
             MoneyValues.uiLocale(),
         )

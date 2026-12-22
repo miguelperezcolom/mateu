@@ -42,6 +42,8 @@
 # through BuiltInTexts (Mateu's own words), like ConstraintValidationMapper — reviewed.
 # Grid field texts (2026-12-20): GridColumnBuilder words the row's built-in "Edit" button through
 # BuiltInTexts, like the bound overlays' footer — reviewed.
+# Typed key figures (2026-12-21): KeyFigures tells an amount or a legacy date from the @KPI field's
+# annotations and type (MetaAnnotations, LegacyDateTimes), as the field mappers beside it do — reviewed.
 application -> infra: io/mateu/core/application/agentpush/AgentCaller.java
 application -> infra: io/mateu/core/application/agentpush/AgentPush.java
 application -> infra: io/mateu/core/application/export/MateuBundleExporter.java
@@ -142,6 +144,7 @@ domain -> infra: io/mateu/core/domain/out/componentmapper/FieldTypeMapper.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/FormFieldFilter.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/GridColumnBuilder.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/InferenceSwitches.java
+domain -> infra: io/mateu/core/domain/out/componentmapper/KeyFigures.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/NestedFormFieldBuilder.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/PageInference.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/PageListingBuilder.java

@@ -185,6 +185,8 @@ Stay fully declarative when:
 - [Chart](/java-ui-definition/components/chart/)
 - [Markdown](/java-ui-definition/components/markdown/)
 - [Text](/java-ui-definition/components/text/)
+- [BulletedList](/java-ui-definition/components/bulleted-list/)
+- [HeroSection](/java-ui-definition/components/hero-section/)
 - [Image](/java-ui-definition/components/image/)
 - [Avatar](/java-ui-definition/components/avatar/)
 - AvatarGroup

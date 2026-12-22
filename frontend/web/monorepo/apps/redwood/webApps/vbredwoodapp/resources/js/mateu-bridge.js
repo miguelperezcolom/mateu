@@ -2524,6 +2524,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return intl(locale || uiLocale(), TWO_DECIMALS).format(n)
   }
 
+  const KEY_FIGURE_MONEY = /^(-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)(?:\s+([A-Z]{3}))?$/
+  const KEY_FIGURE_LOCALE = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]+)*$/
+
+  /** A page's key figure ({text, dataType, locale} of KPIDto, already interpolated) as the UI's locale
+   *  writes it: the text carries the plain value, an ISO date or a number with its currency
+   *  ("1552.0 EUR"). Port of libs/mateu keyFigure.ts; same cases (conformance/client/key-figures.json). */
+  function keyFigureText({ text, dataType, locale: own }, locale) {
+    const shown = text == null ? '' : String(text)
+    if (dataType !== 'money') return String(temporalText(shown, dataType, locale))
+    const amount = KEY_FIGURE_MONEY.exec(shown.trim())
+    if (!amount) return shown
+    return moneyText({ value: Number(amount[1]), currency: amount[2], locale: own && KEY_FIGURE_LOCALE.test(own) ? own : undefined }, locale)
+  }
+
   /** Any money value as text: an Amount in its own locale/currency, a number in the UI's locale. */
   function moneyText(raw, locale) {
     const amount = raw && typeof raw === 'object' && 'value' in raw ? raw : null
@@ -4526,6 +4540,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
   }
 
+  // The filter values the rows on screen were searched with: noted by a search and by a navigation
+  // (runMateuSearch, onMateuNavigate) before the listing is projected.
+  let appliedFilterValues = {}
+  function noteAppliedFilters(values) { appliedFilterValues = Object.assign({}, values || {}) }
+
+  /**
+   * The quick filters declared to fold (`foldsToChip`: @MainFilter(foldsToChip = true)) are fields
+   * BEFORE a search and chips afterwards: once a search applied any of them, all of them move to the
+   * smart search — the applied ones as chips, the rest among its suggestions — and leave their room to
+   * the rows; with none applied they are fields again. By what was SEARCHED, not by what is being
+   * typed: a field must not vanish under the user's hands. Every other filter comes back untouched.
+   */
+  function foldedFiltersOf(filters, applied = appliedFilterValues) {
+    const folds = (f) => isQuickFilter(f) && f.foldsToChip === true
+    if (!(filters || []).some((f) => folds(f) && filterAppliedIn(f, applied))) return filters || []
+    return filters.map((f) => (folds(f) ? Object.assign({}, f, { mainFilter: false }) : f))
+  }
+
   /** The filter values with every quick filter's keys cleared (the bar's clear-all). */
   function withoutQuickFilterValues(values, quickFilters) {
     const out = Object.assign({}, values || {})
@@ -6385,7 +6417,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       out.overviewActions = (header.overviewActions || []).concat(rest.map((b, i) => {
         const id = 'toolbar-' + i
         ctas[id] = { actionId: b.actionId, route: b.route || '' }
-        return { id, label: b.label, display: b.disabled ? 'disabled' : 'on',
+        return { id, label: b.label, display: b.disabled ? 'disabled' : 'on', ...(b.disabled && b.reason ? { reason: b.reason } : {}),
           ...(i === 0 && b.chroming === 'callToAction' && /^edit\b/i.test(b.label || '') ? { icon: 'oj-ux-ico-edit' } : {}) }
       }))
     }
@@ -7032,9 +7064,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** oj-flex class of each child of a grid (CSS auto-placement: in order, wrapping to a new row
    *  when the span does not fit). null if the grid has a single track (or it is unknown): it stacks. */
-  function gridColClasses(template, colSpans, count, gap) {
+  function gridColClasses(template, colSpans, count, gap, templated = false) {
     const weights = gridTrackWeights(template)
-    const gutter = gutterClassOf(gap)
+    const gutter = gutterClassOf(gap, templated)
     if (weights.length < 2) return null
     const total = weights.reduce((a, b) => a + b, 0)
     // a track's edges rounded to twelfths (not each share on its own): a full row always adds up to
@@ -7055,11 +7087,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * The gutter after a grid column, as JET's padding class: the wire's ResponsiveGrid `gap` in steps of
    * 4px (`2rem` → 8x, what a zoned row of property lists asks for: one column's value used to run into
-   * the next one's label), 2x when the grid names none.
+   * the next one's label), 2x when the grid names none. A slot TEMPLATE (`templated`: @Aside, a
+   * CollectionDetail…) that names none sets its regions 24px apart — at 8px a cost summary touched the
+   * field beside it —, and only while they are side by side.
    */
-  function gutterClassOf(gap) {
+  function gutterClassOf(gap, templated = false) {
     const m = /^\s*(\d+(?:\.\d+)?)(px|rem|em)?\s*$/.exec(String(gap == null ? '' : gap))
-    if (!m) return 'oj-sm-padding-2x-end'
+    if (!m) return templated ? 'oj-md-padding-6x-end' : 'oj-sm-padding-2x-end'
     const px = Number(m[1]) * (m[2] === 'rem' || m[2] === 'em' ? 16 : 1)
     const steps = Math.max(1, Math.min(12, Math.round(px / 4)))
     return 'oj-sm-padding-' + steps + 'x-end'
@@ -8647,19 +8681,23 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * What the shell draws around the content, from its nav mode: the navigator (HAMBURGER_MENU folds
    * it with the hamburger; MENU_ON_LEFT and RAIL keep it docked, RAIL narrow), no chrome at all
-   * (@App(chromeless)), and Spectra's Ask FAB (the Search-or-go palette) — off in a FRAMED app (an
-   * iframe preview) that enables no command center or global search: there the FAB only covered the
-   * small frame's content. Pure.
+   * (@App(chromeless)), and where the Search-or-go palette opens from (`ask`): a button of the global
+   * header, never a floating one — the FAB sat over the last row of a list and over a page's own
+   * actions —; an app without a header (chromeless) keeps the shell's FAB, over space the content
+   * reserves; none in a FRAMED app (an iframe preview) that enables no command center or global
+   * search. Pure.
    */
   function shellChromeOf(nav, shell, framed = false) {
     const mode = (nav && nav.mode) || ''
     const palette = !!(shell && (shell.commandCenterEnabled || shell.globalSearchEnabled || shell.chromeless))
+    const ask = framed && !palette ? 'none' : mode === 'none' ? 'fab' : 'header'
     return {
       drawer: mode === 'drawer' || mode === 'left' || mode === 'rail',
       docked: mode === 'left' || mode === 'rail',
       rail: mode === 'rail',
       chromeless: mode === 'none',
-      askFab: framed && !palette ? 'off' : 'on',
+      ask,
+      askFab: ask === 'fab' ? 'on' : 'off',
     }
   }
 
@@ -10503,7 +10541,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const autoTemplate = m.gridTemplateColumns
           || (m.gridTemplateAreas && String(m.gridTemplateAreas).trim() ? '' : AUTO_FIT_DEFAULT)
         const autoFit = autoFitColClass(autoTemplate)
-        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap)
+        const tracked = gridColClasses(m.gridTemplateColumns, spans, kids.length, m.gap,
+          !!(m.gridTemplateAreas && String(m.gridTemplateAreas).trim()))
         // auto-fit tiles keep each child's own width: a panel's colSpan, the KPI band the whole row (a
         // Dashboard with columns() = 0 squeezed its KPI band and every panel into one narrow cell)
         const classes = tracked || (autoFit ? kids.map((_, i) => (spans[i] > 1 ? autoFitColClass(autoTemplate, spans[i]) : autoFit)) : null)
@@ -10703,7 +10742,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
         const toolbar = chrome === 'NONE' ? [] : (m.toolbar || []).filter((b) => b && b.actionId)
         // a surface's toolbar is ITS own (fromPageToolbar is the host's, projected to the header band)
-        if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }), buttons: toolbar.map(buttonOf) }, container)
+        if (toolbar.length) atom({ isButtons: true, ...(surfacePage || nestedLevel ? {} : { fromPageToolbar: true }),
+          // (over its first field, not touching it)
+          ...(surfacePage ? { barClass: 'oj-sm-justify-content-flex-end oj-sm-margin-4x-bottom' } : {}), buttons: toolbar.map(buttonOf) }, container)
         if (surfacePage) {
           // its banners, under its header: a closeable one gets its ✕ and a timed one goes by itself
           // (notify.mjs installBannerDismissal); one the user (or its timeout) dismissed stays dismissed
@@ -11810,8 +11851,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // FILLED blocks — once the hole is gone, nothing else said the content had another surface in it)
         const mark = (list) => {
           const items = (list || []).map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-          // a MicroFrontend's / an inline island's surface: its actions go back to IT (dispatchHostBlockAction → surface)
-          return a.subresource && a.subresource.surface ? tagSurfaceActions(items, a.islandId) : items
+          // a MicroFrontend's, an inline island's, a list's record or its New form: the actions go back
+          // to IT (dispatchHostBlockAction → surface)
+          return tagSurfaceActions(items, a.islandId)
         }
         const items = mark(inner ? inner.flatMap((b) => b.items) : [])
         if (depth === 0 && inner && inner.some((b) => /oj-md-\d/.test(b.colClass || b.blockClass || ''))) {
@@ -11830,7 +11872,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // the per-row actions have no place in the query-only table
         .filter((c) => c.dataType !== 'actionGroup' && !(c.id === '_select' && c.stereotype === 'button'))
       const page = (((ctx.data || {}).crud || {}).page) || {}
-      const rows = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      const named = labelCellRows(statusBadgeRows(page.content || [], wire), wire)
+      // the column that opens the record (or runs an action on its row): the cell is a link
+      const links = wire.filter((c) => c.actionId && c.dataType !== 'status')
+      const rows = !links.length ? named : named.map((r, i) => {
+        const out = { ...r }
+        for (const c of links) {
+          const shown = labelColumn(c) ? r[c.id + LABEL_CELL_SUFFIX] : r[c.id]
+          out[c.id + GRID_ACTION_CELL_SUFFIX] = { text: shown == null ? '' : String(shown), actionId: c.actionId, parameters: (page.content || [])[i] }
+        }
+        return out
+      })
+      // a button that needs marked rows (Delete: the guard on the button, or on the action this list
+      // declares) waits for them, as on Vaadin; the nestedListingSelected chain turns it on and off
+      const advertised = (ctx.tree && ctx.tree.actions) || []
+      const rowsMarked = hasNestedSelection(a.islandId)
+      const toolbar = (chrome === 'NONE' ? [] : listingToolbarOf(md, ctx).filter((b) => b.actionId || b.route))
+        .map((b) => (b.rowsSelectedRequired || advertised.some((x) => x && x.id === b.actionId && x.rowsSelectedRequired)
+          ? { ...b, needsRows: true, disabled: !!b.disabled || !rowsMarked } : b))
       const grid = {
         isGrid: true,
         isSubresourceGrid: true,
@@ -11840,7 +11899,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         columns: wire.map((c) => {
           const def = c.dataType === 'status'
             ? { headerText: c.label || c.id, field: c.id, template: 'cellStatusBadge' }
-            : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
+            : links.includes(c)
+              ? { headerText: c.label || c.id, field: c.id + GRID_ACTION_CELL_SUFFIX, template: 'cellGridAction', sortable: 'disabled' }
+              : { headerText: c.label || c.id, field: labelColumn(c) ? c.id + LABEL_CELL_SUFFIX : c.id }
           const align = alignOf(c)
           if (align && !def.template) { def.className = 'oj-helper-text-align-' + align; def.headerClassName = 'oj-helper-text-align-' + align }
           return def
@@ -11855,6 +11916,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // rowsSelectionEnabled → the selection column; dragType (@DragRows) → its rows drag to a DropZone
         selectionMode: md.rowsSelectionEnabled || md.multipleRowSelectionEnabled ? { row: 'multiple' } : { row: 'none' },
         dragTypes: md.dragType ? [dragMimeOf(md.dragType)] : [],
+        // its own buttons (New, Delete, its @ListToolbarButton…) and what is marked in it: they act on
+        // this list, not on the page around it (tagSurfaceActions, runSurfaceAction)
+        toolbar,
+        hasToolbar: toolbar.length > 0,
+        nestedKey: a.islandId,
       }
       // its gridLayout (cards / list / masterDetail / tree): the table was the only one drawn
       Object.assign(grid, subresourceLayoutOf(crud, ctx, page, grid, a.islandId))
@@ -11868,9 +11934,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         ? islandContentOf({ ...ctx, tree: { type: 'ClientSide', id: '_listingHeader', metadata: { type: 'VerticalLayout' }, children: declared } }) || []
         : []
       const items = [...head.flatMap((b) => b.items), ...(composed ? composed.flatMap((b) => b.items) : [])]
-      if (items.length <= 1) return [grid]
+      if (items.length <= 1) return tagSurfaceActions([grid], a.islandId)
       const marked = items.map((item) => (item && typeof item === 'object' ? { ...item, fromSurface: true } : item))
-      return a.subresource && a.subresource.surface ? tagSurfaceActions(marked, a.islandId) : marked
+      return tagSurfaceActions(marked, a.islandId)
     }
     const filled = blocks.map((block) => ({
       ...block,
@@ -11939,7 +12005,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (layout !== 'cards' && layout !== 'list' && layout !== 'masterDetail') return {}
     const node = { ...crud, metadata: { ...md, gridLayout: 'cards' } }
     const nested = nestedListingAtomOf(node, { ...ctx, data: { ...(ctx.data || {}), [nestedListingKeyOf(node)]: { page } } })
-    const out = { ...nested, isGrid: false, title: grid.label || nested.title }
+    const out = { ...nested, isGrid: false, title: grid.label || nested.title, toolbar: grid.toolbar, hasToolbar: grid.hasToolbar, nestedKey: grid.nestedKey }
     if (layout === 'cards') return out
     // list / master-detail: the identifier titles each line, its @Priority 1–2 columns are its caption
     const columns = leafColumnsOf(md.columns).map((c) => c.metadata || c).filter((c) => c.id && c.dataType !== 'actionGroup')
@@ -12138,6 +12204,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the page header: entity header, KPIs, subtitle, toolbar, back/primary buttons, triggers.
 
   /** The host's EntityHeader (e.g. the guest of the Reservation 360) projected onto the screen
@@ -12284,7 +12351,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       .filter((k) => k && (k.title || k.text))
       .map((k) => ({
         label: page.fromForm ? interpolate(k.title || '', state, { data: (ctx && ctx.data) || {} }) : (k.title || ''),
-        value: interpolate(k.text == null ? '' : String(k.text), state, { data: (ctx && ctx.data) || {} }),
+        value: keyFigureText({
+          text: interpolate(k.text == null ? '' : String(k.text), state, { data: (ctx && ctx.data) || {} }),
+          dataType: k.dataType,
+          locale: interpolate(k.locale || '', state, { data: (ctx && ctx.data) || {} }),
+        }),
       }))
   }
 
@@ -13477,7 +13548,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the size the answer was served at > 10
     const pageSize = effectivePageSize({ asked: pickedListingPageSize(), declared: md.pageSize, served: page.pageSize })
     // QUICK FILTERS (mainFilter): inline fields above the table, out of the smart search's panel
-    const filterSplit = quickFiltersSplitOf(filtersOf(ctx))
+    const filterSplit = quickFiltersSplitOf(foldedFiltersOf(filtersOf(ctx)))
     // rowToneWhen (the first rule that holds) wins over @RowStatus — evaluated on the rows as they
     // arrived; span grouping draws no heading rows (groupedRows sees no groupBy) and marks each
     // group's first row (_groupStart: its stronger top rule, tables.mjs)
@@ -13927,18 +13998,67 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // selection, written by the nestedListingSelected chain). A nested listing's rows are not the
   // page's listing, so they have no place in mateuListingSelection.
   const nestedSelections = new Map()
+  // …and the table each was marked on: a list painted again (its rows reloaded) is a new table with
+  // nothing marked, and the marks go by row number — kept, they would point at other rows
+  const nestedSelectionTables = new Map()
+  const nestedSelectionOf = (key) => {
+    const table = nestedSelectionTables.get(String(key))
+    if (table && table.isConnected === false) clearNestedSelection(key)
+    return nestedSelections.get(String(key))
+  }
 
   /** What is marked on a nested listing: oj-table's KeySet (`detail.value.row`), kept as a selection. */
-  function setNestedSelection(key, keySet) {
+  function setNestedSelection(key, keySet, table) {
     if (!key) return
+    // a table leaving the page says it has nothing marked: not the one on screen now
+    if (table && table.isConnected === false) return
+    if (table) nestedSelectionTables.set(String(key), table)
     const selection = selectionOfKeySet(keySet)
     if (selection.all || selection.keys.length) nestedSelections.set(String(key), selection)
     else nestedSelections.delete(String(key))
   }
 
+  /** Whether rows are marked on a nested listing or a list in a tab (its key: the island's id). */
+  function hasNestedSelection(key) {
+    const selection = nestedSelectionOf(key)
+    return !!selection && (selection.all || selection.keys.length > 0)
+  }
+
+  /** Turns the buttons of a list that need marked rows (data-needs-rows: Delete) on with the first
+   *  marked row and off with the last, as on Vaadin: a selection does not paint the page again. */
+  function gateNestedToolbar(table, key) {
+    const box = table && table.parentElement
+    if (!box || typeof box.querySelectorAll !== 'function') return
+    const on = hasNestedSelection(key)
+    for (const b of box.querySelectorAll('.mateu-nested-toolbar [data-needs-rows]')) b.disabled = !on
+  }
+
   /** Forgets what was marked on a nested listing (its rows were reloaded). */
   function clearNestedSelection(key) {
     nestedSelections.delete(String(key))
+    nestedSelectionTables.delete(String(key))
+  }
+
+  /**
+   * The componentState of an action of a SURFACE that is a list of its own (a crud in a tab): its
+   * marked rows as crud_selected_items. A surface with no list on screen is left as it is.
+   */
+  function withSurfaceSelection(componentState, ctx, surfaceId) {
+    const crud = findByType(ctx && ctx.tree, 'Crud')
+    if (!crud) return componentState
+    const rows = ((((ctx.data || {}).crud || {}).page) || {}).content || []
+    return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(surfaceId)) })
+  }
+
+  /** Does this action of a list in a tab need rows, with none marked? (`rowsSelectedRequired`, on the
+   *  declared action or on the button itself.) */
+  function surfaceNeedsRows(ctx, surfaceId, actionId) {
+    const crud = findByType(ctx && ctx.tree, 'Crud')
+    if (!crud || !actionId) return false
+    const required = ((ctx.tree && ctx.tree.actions) || []).some((a) => a && a.id === actionId && a.rowsSelectedRequired)
+      || flatActionLeavesOf((crud.metadata && crud.metadata.toolbar) || [], { state: ctx.state || {}, data: {} })
+        .some((b) => b.actionId === actionId && b.rowsSelectedRequired)
+    return required && !withSurfaceSelection({}, ctx, surfaceId).crud_selected_items.length
   }
 
   /**
@@ -13957,7 +14077,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!owner) return componentState
     const key = nestedListingKeyOf(owner)
     const rows = (((host.data || {})[key] || {}).page || {}).content || []
-    return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelections.get(key)) })
+    return Object.assign({}, componentState, { crud_selected_items: selectedRowsOf(rows, nestedSelectionOf(key)) })
   }
 
   // rows with @Status columns: the {type, message} value gets stamped with the JET badge
@@ -14723,7 +14843,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const out = { ...row }
       for (const c of cols) {
         out[c.id + PRIMARY_CELL_SUFFIX] = {
-          title: text(row[c.id]),
+          title: text(valueLabelOf(c, row[c.id])),
           caption: c.captionPath ? text(row[c.captionPath]) : '',
           leading: c.leadingPath ? text(row[c.leadingPath]) : '',
           ...(c.badgeColumn ? { badge: badgeOf(row, c.badgeColumn) } : {}),
@@ -14866,6 +14986,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       toKey: f.fieldId + '_to',
       // FormFieldDto.mainFilter: a QUICK filter, drawn inline above the table (listingControls.mjs)
       mainFilter: f.mainFilter === true,
+      foldsToChip: f.foldsToChip === true,
     }
   }
 
@@ -14935,7 +15056,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const route = q >= 0 ? raw.slice(0, q) : raw
     const query = q >= 0 ? raw.slice(q + 1) : ''
     const full = query ? route + '?' + query : route
-    return { route, full, filters: queryFiltersOf(query), same: full === (currentFull || '') }
+    // nothing loaded yet is no screen, not the home ('/')
+    const same = currentFull ? sameScreenRoute(full, currentFull) : full === ''
+    return { route, full, filters: queryFiltersOf(query), same }
   }
 
   function queryFiltersOf(query) {
@@ -15615,12 +15738,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /**
    * The columns as the table paints them at `width` px. `sizes` = id → {kind, min, ideal, weight}
    * (listing.mjs columnFitOf); a table without them, not measured yet or with a width that is not in
-   * px is left as it is.
+   * px is left as it is. `rule` = the px the table draws beside each column, on top of its width.
    */
-  function columnsAtWidth(columns, sizes, width, selecting) {
+  function columnsAtWidth(columns, sizes, width, selecting, rule = 0) {
     const cols = columns || []
     if (!sizes || !(width > 0) || !cols.length || cols.some((c) => !sizes[c.id])) return columns
-    const of = (c) => sizes[c.id]
+    const of = (c) => (rule ? { ...sizes[c.id], min: sizes[c.id].min + rule, ideal: sizes[c.id].ideal + rule } : sizes[c.id])
     const pinned = cols.filter((c) => c.frozenEdge)
     const free = cols.filter((c) => !c.frozenEdge)
     const room = Math.floor(width) - (selecting ? SELECTOR_PX : 0) - sum(pinned.map((c) => of(c).ideal))
@@ -15631,7 +15754,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return cols.map((c) => {
       const { weight, minWidth, maxWidth, ...rest } = c
       const i = free.indexOf(c)
-      const px = (i < 0 ? of(c).ideal : widths[i]) + 'px'
+      const px = (i < 0 ? of(c).ideal : widths[i]) - rule + 'px'
       const def = { ...rest, width: px, minWidth: px }
       if (snaps.indexOf(i) >= 0) def.headerClassName = ((rest.headerClassName || '') + ' ' + SNAP_CLASS).trim()
       return def
@@ -15643,8 +15766,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function listingColumnsAt(listing, width) {
     const l = listing || {}
     const selecting = !!(l.selectionMode && l.selectionMode.row === 'multiple')
-    const key = JSON.stringify([l.columns, l.columnFit, width, selecting])
-    if (key !== last.key) last = { key, columns: columnsAtWidth(l.columns, l.columnFit, width, selecting) }
+    // display="grid" draws a 1px rule per column on top of its width: without room for them the table
+    // was some pixels wider than its box, and scrolled sideways
+    const rule = l.display === 'grid' ? 1 : 0
+    const key = JSON.stringify([l.columns, l.columnFit, width, selecting, rule])
+    if (key !== last.key) {
+      let columns = columnsAtWidth(l.columns, l.columnFit, width, selecting, rule)
+      // only the rules keep it from fitting: a second view for a few px is worse than those px of scroll
+      const paged = (cols) => (cols || []).some((c) => String(c.headerClassName || '').includes(SNAP_CLASS))
+      if (rule && paged(columns)) {
+        const loose = columnsAtWidth(l.columns, l.columnFit, width, selecting)
+        if (!paged(loose)) columns = loose
+      }
+      last = { key, columns }
+    }
     return last.columns
   }
 
@@ -18213,7 +18348,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return {
       isPlanning: true,
       // weekends shaded under the blocks while the axis shows days; today over them
-      referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [{ value: today + 'T12:00:00', svgStyle: { stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
+      referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
+        { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
       // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
       ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
       planningId: id || 'planning',
@@ -18729,6 +18865,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!increment) return true
     return (increment.messages || []).some((m) => m && (m.variant === 'error' || m.type === 'error'))
   }
+
 
 
 
@@ -19503,7 +19640,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
   function confirmDialogAtomOf(m, id, state, interp = (x) => x, lines = []) {
     const buttons = []
-    if (m.canCancel) buttons.push({ key: 'cancel', label: m.rejectText && !m.canReject ? interp(m.rejectText) : chromeText('cancel'), chroming: 'outlined', actionId: m.cancelActionId || '', parameters: {} })
+    if (m.canCancel) buttons.push({ key: 'cancel', label: m.rejectText && !m.canReject ? interp(m.rejectText) : declineTextOf([interp(str(m.header)), interp(str(m.confirmText))]), chroming: 'outlined', actionId: m.cancelActionId || '', parameters: {} })
     if (m.canReject) buttons.push({ key: 'reject', label: interp(str(m.rejectText)) || chromeText('confirmNo'), chroming: 'outlined', actionId: m.rejectActionId || '', parameters: {} })
     buttons.push({ key: 'confirm', label: interp(str(m.confirmText)) || chromeText('ok'), chroming: 'callToAction', actionId: m.confirmActionId || '', parameters: {} })
     const opened = confirmOpenOf(m.openedCondition, state)
@@ -19536,7 +19673,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           title: str(m.header),
           message: collect(fr.component).join(' '),
           confirmText: str(m.confirmText) || chromeText('ok'),
-          denyText: str(m.rejectText) || (m.canReject ? chromeText('confirmNo') : chromeText('cancel')),
+          denyText: str(m.rejectText) || (m.canReject ? chromeText('confirmNo') : declineTextOf([m.header, m.confirmText])),
           confirmActionId: m.confirmActionId || '',
           denyActionId: m.rejectActionId || m.cancelActionId || '',
         }
@@ -19995,6 +20132,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
   function statAtomOf(m, interp = (x) => x) {
     const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
+    // better when it falls: the arrow stays, the colours swap
+    const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
     const points = sparkPointsOf(m.spark)
     const delta = interp(str(m.delta))
     return {
@@ -20003,10 +20142,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
       hasDelta: !!delta,
       deltaText: delta ? trend.glyph + ' ' + delta : '',
-      deltaClass: 'oj-typography-body-sm ' + trend.cls,
+      deltaClass: 'oj-typography-body-sm ' + tone.cls,
       hasSpark: !!points,
       sparkPoints: points,
-      sparkStroke: trend.stroke,
+      sparkStroke: tone.stroke,
     }
   }
 
@@ -20371,7 +20510,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       detail: selected ? detailBlocks : [],
       noSelection: selected ? [] : detailBlocks,
       ownSearch: true,
-      actions: collectionDetailActionsOf(ctx),
+      // an item the search dropped is not open: its actions follow the pane, not the id the state keeps
+      actions: collectionDetailActionsOf(selected || !id ? ctx : { ...ctx, state: { ...state, _selectedId: '' } }),
     }
   }
 
@@ -20380,7 +20520,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function collectionDetailActionsOf(ctx) {
     const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
     return toolbar.filter((b) => b.chroming === 'callToAction').concat(toolbar.filter((b) => b.chroming !== 'callToAction'))
-      .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled' } : {}) }))
+      .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled', ...(b.reason ? { reason: b.reason } : {}) } : {}) }))
   }
 
   /** A leading <h1>–<h4> of a rich-text html: { text, rest } or null. */
@@ -21210,7 +21350,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const hadAwaiting = memory.awaiting != null
     memory.awaiting = null
     const entry = link ? memory.collections[link.key] : null
-    if (entry) entry.armed = true
+    // (also when a Forward shows it again after a return: the next Back restores as the first did)
+    if (entry) { entry.armed = true; entry.pending = true }
     if (entry || hadAwaiting) writeCollectionMemory(memory)
     return entry ? { key: link.key, entry } : null
   }
@@ -21271,7 +21412,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return entry
   }
 
-  /** The return has been made (scroll and row restored): not again until another row is opened. */
+  /** The return has been made (scroll and row restored): not again until a record of it shows. */
   function consumeReturn(url) {
     const memory = readCollectionMemory()
     const entry = memory.collections[collectionKeyOf(url)]
@@ -28663,7 +28804,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
   // The question before an action that demands a confirmation: the title says the action, the text the
-  // record (or how many), the confirm button carries the action's verb and the other says Cancel; each
+  // record (or how many), the confirm button carries the action's verb and the other says Cancel (or
+  // Go back, when the question is about cancelling); each
   // text the app declares wins on its own. Port of libs/mateu confirmationTexts.ts, held to the same
   // corpus (conformance/client/confirmation-texts.json, poc/test-conformance.mjs). Pure.
 
@@ -28783,6 +28925,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return words.charAt(0).toUpperCase() + words.slice(1)
   }
 
+  /** Whether a text of the question already says "cancel" («Cancel booking»): by the start of its words,
+   *  in the UI's language and in English (an app's own texts may be in another language). */
+  const saysCancel = (text, cancel) => {
+    const stems = [cancel.toLowerCase().slice(0, 5), 'cance']
+    return String(text == null ? '' : text).toLowerCase().split(/[^\p{L}]+/u).some((word) => stems.some((stem) => word.startsWith(stem)))
+  }
+
+  /** The button that turns the question down: Cancel, or Go back when the question itself talks about
+   *  cancelling («Cancel» beside «Cancel booking» reads as two ways of doing the same thing). */
+  function declineTextOf(said, lang) {
+    const l = chromeLanguage(lang)
+    const cancel = chromeText('cancel', null, l)
+    return said.some((text) => saysCancel(text, cancel)) ? chromeText('goBack', null, l) : cancel
+  }
+
   /** The dialog's texts: { title, message, confirmText, denyText, destructive }. */
   function confirmationTextsOf(action, asked = {}, lang) {
     const l = chromeLanguage(lang)
@@ -28798,13 +28955,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           : say(isDelete ? 'confirmDeleteMessage' : 'confirmContinue')
     const verb = pick(asked.label, isDelete ? say('delete') : id ? actionIdWords(id) : say('ok'))
     const confirmText = pick(texts.confirmationText, verb)
-    const cancel = say('cancel')
+    const title = pick(texts.title, verb)
     return {
-      title: pick(texts.title, verb),
+      title,
       message: pick(texts.message, message),
       confirmText,
-      // an action called Cancel cannot be turned down with another Cancel
-      denyText: pick(texts.denialText, confirmText.trim().toLowerCase() === cancel.toLowerCase() ? say('goBack') : cancel),
+      denyText: pick(texts.denialText, declineTextOf([title, confirmText, texts.message], l)),
       destructive: isDelete || asked.color === 'error',
     }
   }
@@ -28988,8 +29144,29 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // content button of a form in a drawer or dialog inert (GA review 2, N-1)
       if (ctx && ctx.surface && declaredActionOf({ tree: ctx.surface }, actionId)) return true
       if (((ctx && ctx.declaredActions) || []).some((a) => a && a.id === actionId)) return true
+      // a list embedded in the page: its own New, its record's Edit and Back are its server's, which
+      // declares none of them on the wire
+      if (isEmbeddedMediator(ctx) && actionIdsDrawnBy(ctx.tree).has(actionId)) return true
     }
     return !!catalogueActionOf(reg && reg.shell, actionId)
+  }
+
+  /** Was this context loaded as a mediator INSIDE a page (a crud in a tab)? */
+  function isEmbeddedMediator(ctx) {
+    return /[?&]_embeddedMediator=1(&|$)/.test(String((ctx && ctx.outbound && ctx.outbound.route) || ''))
+  }
+
+  /** Every action id a tree's buttons and columns name. */
+  function actionIdsDrawnBy(tree) {
+    const out = new Set()
+    const walk = (n) => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) { n.forEach(walk); return }
+      if (typeof n.actionId === 'string' && n.actionId) out.add(n.actionId)
+      Object.values(n).forEach(walk)
+    }
+    walk(tree)
+    return out
   }
 
   function pageFlowOf(reg, actionId, scope, contextId = HOST_ID) {
@@ -30846,6 +31023,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       const item = doc.createElement('span')
       item.className = 'mateu-header-value' + (changed.includes(v.id) ? ' mateu-header-value-changed' : '')
       item.setAttribute('data-header-value', v.id)
+      if (v.label) item.setAttribute('title', v.label + ' ' + v.value)
       if (v.label) {
         const label = doc.createElement('span')
         label.className = 'mateu-header-value-label'
@@ -38546,6 +38724,38 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return routeOfPath(location.pathname, mountPath) + routeQueryOf(location.search)
   }
 
+  /** The mount's own screen is '/' in a menu and '' in the browser's URL: one spelling, to compare. */
+  function sameScreenRoute(a, b) {
+    const one = (r) => String(r || '').replace(/^\/(?=\?|$)/, '')
+    return one(a) === one(b)
+  }
+
+  /**
+   * A listing's search, filters, page or sort changed: `full` (its route + ?query) is what is on screen
+   * now, and the URL says it as an entry of its own, so Back returns to the previous one. Only when the
+   * URL is this listing's (a context prefix, a master with tabs: better untouched than wrong).
+   */
+  function pushListingUrl(full, win = typeof window !== 'undefined' ? window : null) {
+    if (!win) return false
+    win.__mateuLoadedFull = full
+    if (isPathMode()) {
+      if (!sameScreenRoute(currentRoutePathOf(win.location), full.split('?')[0]) || sameScreenRoute(currentRouteOf(win.location), full)) return false
+    } else if (win.location.hash === '#' + full) return false
+    win.history.pushState(win.history.state, '', urlOfRoute(full))
+    return true
+  }
+
+  /**
+   * Whether the URL an action's answer asks for (PushStateToHistory) is the screen already there with
+   * another selection in its query — a collection's item, an overview's record: `/approvals?item=2` on
+   * `/approvals`. It is an entry of its own: Back returns to the item before. (A push that names another
+   * route goes with that route's load.)
+   */
+  function isSelectionPush(urlPush, route) {
+    const [path, query] = String(urlPush == null ? '' : urlPush).split('?')
+    return !!query && sameScreenRoute(path, String(route || '').split('?')[0])
+  }
+
   /** A route the server names in full (an App's homeRoute '/console/home') as a route under the mount
    *  ('/home'); unchanged in hash mode or when it is not under the mount. */
   function routeUnderMount(route) {
@@ -39028,6 +39238,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // "Transport"): shell bootstrap through sync/_no_route with actionId '__load__'; everything else
   // through sync/{route|_no_route} with actionId '' on loads. SINGLE source: this file is
   // tested in Node (capture.mjs) and packaged as AMD for VB (make-amd.mjs).
+
 
 
 
@@ -39913,18 +40124,53 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { ...reg, contexts: { ...reg.contexts, [sub.id]: { id: sub.id, kind: 'island', tree: { type: 'ServerSide', id: sub.id, children: [] }, state: {}, data: {}, dirty: false, outbound, embeddedApp: app } } }
     }
     let next = reduceContexts(reg, sub.chrome || sub.windowless ? withoutWindowCommands(answer) : answer)
+    // what the parent gave it (its scope) travels with every inner page it loads later
+    if (isEmbeddedMediator({ outbound })) outbound.seed = sub.componentState || {}
     next = { ...next, contexts: { ...next.contexts, [sub.id]: { ...next.contexts[sub.id], outbound } } }
-    for (const triggerActionId of onLoadTriggers(next.contexts[sub.id])) {
-      const ctx = next.contexts[sub.id]
-      const listing = listingOf(ctx)
-      const componentState = { ...(sub.componentState || {}), ...(ctx.state || {}), page: 0, size: (listing && listing.pageSize) || 10 }
-      const increment = await runMateuAction(base, ctx, sub.route, triggerActionId, componentState, extra)
-      if (increment) next = reduceContexts(next, increment)
-    }
+    next = await runSurfaceOnLoad(next, sub.id, sub.route, sub.componentState, extra)
     // an embedded island leaves the window as the HOST named it: its load does not take the host's
     // title (nor its history push) away from the chains that apply them after loading the blocks
     if (sub.chrome || sub.windowless) next = { ...next, effects: { ...next.effects, ...hostWindowEffectsOf(reg) } }
     return next
+  }
+
+  /** The OnLoad triggers of a surface just loaded (a list's `search`), with the state it was given. */
+  async function runSurfaceOnLoad(reg, surfaceId, route, seed, extra) {
+    let next = reg
+    for (const triggerActionId of onLoadTriggers(next.contexts[surfaceId])) {
+      const ctx = next.contexts[surfaceId]
+      const listing = listingOf(ctx)
+      const componentState = { ...(seed || {}), ...(ctx.state || {}), page: 0, size: (listing && listing.pageSize) || 10 }
+      const increment = await runMateuAction(ctx.outbound.baseUrl, ctx, route, triggerActionId, componentState, extra)
+      if (increment) next = reduceContexts(next, increment)
+    }
+    return next
+  }
+
+  /**
+   * A list in a tab MOVES inside the tab: New, a row's record, Edit, Back answer a state-only fragment
+   * whose `_route` is the inner page to load. The list's own context loads it; the page around it,
+   * its address and its title stay as they are. The registry unchanged when nothing moved.
+   */
+  async function followSurfaceRoute(previousState, reg, surfaceId, increment, extra) {
+    const ctx = reg.contexts[surfaceId]
+    if (!isEmbeddedMediator(ctx)) return reg
+    const outbound = ctx.outbound
+    const innerRoute = routeFlipOf(previousState, ctx, increment)
+    if (!innerRoute) return reg
+    const seed = outbound.seed || {}
+    const answer = await loadRoute(outbound.baseUrl, innerRoute, surfaceId, {
+      ...extra,
+      consumedRoute: outbound.consumedRoute,
+      serverSideType: outbound.serverSideType,
+      componentState: { ...seed, ...(ctx.state || {}) },
+    })
+    // a new page in that context: nothing of the previous one carries over
+    let next = reduceContexts(withoutContext(reg, surfaceId), withoutWindowCommands(answer))
+    if (!next.contexts[surfaceId]) return reg
+    clearNestedSelection(surfaceId)
+    next = { ...next, contexts: { ...next.contexts, [surfaceId]: { ...next.contexts[surfaceId], outbound } } }
+    return runSurfaceOnLoad(next, surfaceId, innerRoute, seed, extra)
   }
 
   /** The app a MicroFrontend's answer is (its fragment is a ClientSide App: the app's shell), or null:
@@ -39983,12 +40229,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const flow = pageFlowOf(reg, actionId, { state: { ...(ctx.state || {}), ...(parameters || {}) }, appState: extra.appState || {} }, surfaceId)
     const increment = flow
       ? { commands: flow, fragments: [], messages: [] }
-      : await runMateuAction(outbound.baseUrl, ctx, outbound.route || '', actionId, ctx.state || {},
+      : await runMateuAction(outbound.baseUrl, ctx, outbound.route || '', actionId, withSurfaceSelection(ctx.state || {}, ctx, surfaceId),
         { ...extra, parameters: parameters || {} })
     if (!increment) return reg
     // the increment is reduced AS the surface's (initiator): its MarkAsClean/Dirty land on it and the
     // bus events it emits carry it as their source
-    let next = reduceContexts(reg, increment, { initiator: surfaceId })
+    // (a list in a tab neither names nor moves the window: a server that says so is not followed)
+    let next = reduceContexts(reg, isEmbeddedMediator(ctx) ? withoutWindowCommands(increment) : increment, { initiator: surfaceId })
     const toasts = [...(next.effects.toasts || [])]
     // where the surface's answer (or flow) sends the page: the reductions below must not lose it
     const navigate = next.effects.navigate || null
@@ -39998,6 +40245,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // nothing delivered = the SAME registry back: its toasts are the ones already taken (twice on screen)
     if (delivered !== next) toasts.push(...(delivered.effects.toasts || []))
     next = delivered
+    const moved = await followSurfaceRoute(ctx.state, next, surfaceId, increment, extra)
+    if (moved !== next) toasts.push(...(moved.effects.toasts || []))
+    next = moved
+    // the answer drew another page IN the surface (a list in a tab, back from its form): what just
+    // arrived asks for its OnLoad load, as the host's does — the list came back with no rows
+    const drawn = next.contexts[surfaceId]
+    if (moved === delivered && drawn && drawn.tree && ctx.tree && drawn.tree.id !== ctx.tree.id) {
+      const loadedAgain = await runSurfaceOnLoad(next, surfaceId, outbound.route || '', {}, extra)
+      next = { ...loadedAgain, effects: next.effects }
+    }
     // the ConfirmDialogs the answer RETURNED: the chain asks them, then runs the pick on this surface
     const returnedConfirms = returnedConfirmDialogsOf(increment)
     // an answer that re-rendered the host brings fresh inline islands: register them (no I/O)
@@ -41805,6 +42062,18 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return glyph(ASK_FAB_GLYPH)
   }
 
+  /** The global header's button for the palette, from the same brand (askFabOf), as its template binds
+   *  it; `shown` only where the palette opens from the header (shellChromeOf). Pure. */
+  function askButtonOf(spec, where = 'header') {
+    const s = spec || askFabOf(null)
+    return {
+      shown: where === 'header', label: s.label,
+      isGlyph: s.kind === 'glyph', glyph: s.glyph || '',
+      isInitial: s.kind === 'initial', text: s.text || '',
+      isImage: s.kind === 'image', src: s.src || '',
+    }
+  }
+
   const MARK_CLASS = 'mateu-ask-fab-mark'
   const BRANDED_CLASS = 'mateu-ask-fab-branded'
 
@@ -43159,6 +43428,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    *
    * @param {object} vars  the application variables the chains read (mateuRegistry, mateuHostTitle,
    *                       mateuActiveTabs, mateuHostContent, mateuIsland, mateuIslandId, mateuNestedId)
+   * @param {object} [islandDraft]  what was typed in the island (page variable mateuIslandDraft)
+   * @param {object} [draft]        what was typed in the page (page variable mateuDraft)
    */
   /**
    * The page's embedded island (the one the island dance loaded: `mateuIslandId`) projected for the
@@ -43170,14 +43441,19 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const contexts = (vars && vars.mateuRegistry && vars.mateuRegistry.contexts) || {}
     const ctx = vars && vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
     if (!ctx || !ctx.tree) return null
-    const draft = islandDraft && typeof islandDraft === 'object' ? islandDraft : {}
-    return islandContentOf(Object.keys(draft).length ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx)
+    return islandContentOf(withDraft(ctx, islandDraft))
   }
 
-  function reprojectedContentOf(vars, islandDraft) {
+  /** A context with what was typed and not sent yet over its state: the fields are painted with it. */
+  function withDraft(ctx, draft) {
+    return ctx && draft && typeof draft === 'object' && Object.keys(draft).length
+      ? { ...ctx, state: { ...(ctx.state || {}), ...draft } } : ctx
+  }
+
+  function reprojectedContentOf(vars, islandDraft, draft) {
     const reg = vars && vars.mateuRegistry
     const contexts = (reg && reg.contexts) || {}
-    const host = contexts[HOST_ID]
+    const host = withDraft(contexts[HOST_ID], draft)
     let hostContent = null
     const shown = Array.isArray(vars.mateuHostContent) ? vars.mateuHostContent : []
     if (host && shown.length && !wizardOf(host)) {
@@ -43190,7 +43466,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       hostContent = withSubresources(projected, contexts, { activeTabs: vars.mateuActiveTabs })
     }
     let island = null
-    const islandCtx = vars.mateuIslandId ? contexts[vars.mateuIslandId] : null
+    const islandCtx = withDraft(vars.mateuIslandId ? contexts[vars.mateuIslandId] : null, islandDraft)
     if (islandCtx && vars.mateuIsland) {
       let content = islandContentOf(islandCtx)
       const nestedCtx = vars.mateuNestedId ? contexts[vars.mateuNestedId] : null
@@ -44995,6 +45271,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // LIVE UI PUSH — reading and operating the screen the user has open (conformance/mcp/README.md,
   // "Reading and operating the screen the user has open"): an MCP agent asks THIS tab what it shows
   // (`describe-screen`), to type into its fields (`set-fields`) or to press one of its actions
@@ -45286,7 +45563,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       }
       if (ssNonBlank(ssText(h, 'timestamp'))) header.timestamp = ssText(h, 'timestamp')
       if (Array.isArray(h.badges) && h.badges.length) header.badges = h.badges.map((b) => ssInterpolate(ssText(b, 'text', ssText(b, 'label')), ctx))
-      if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k) => ({ title: ssInterpolate(ssText(k, 'title'), ctx), value: ssInterpolate(ssText(k, 'text'), ctx) }))
+      if (Array.isArray(h.kpis) && h.kpis.length) header.kpis = h.kpis.map((k) => ({ title: ssInterpolate(ssText(k, 'title'), ctx), value: keyFigureText({ text: ssInterpolate(ssText(k, 'text'), ctx), dataType: k.dataType, locale: ssInterpolate(ssText(k, 'locale'), ctx) }) }))
       if (Object.keys(header).length) into.header = header
       if (Array.isArray(h.breadcrumbs) && h.breadcrumbs.length) {
         into.breadcrumbs = h.breadcrumbs.map((b) => {
@@ -49428,6 +49705,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     clearTableSelection,
     // the rows marked on a listing nested in a page's content (nestedListingSelected chain)
     setNestedSelection,
+    gateNestedToolbar,
+    surfaceNeedsRows,
     toggleSelectionKey,
     selectedRowsOf,
     rowAsArrived,
@@ -49449,6 +49728,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the listing's page size (picker, URL, saved view) and its quick filters (listingControls.mjs)
     navigationPagingOf,
     pickListingPageSize,
+    noteAppliedFilters,
     listingSearchSizeOf,
     quickFilterValueOf,
     listingEmptyStateOf,
@@ -49611,6 +49891,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     mateuBase,
     mateuAssetBase,
     urlOfRoute,
+    pushListingUrl,
+    isSelectionPush,
     currentRouteOf,
     currentRoutePathOf,
     routeOfPath,
@@ -49648,6 +49930,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // el FAB de "ask" del shell: su marca (neutra por defecto, o la del @App) y su nombre
     askFabOf,
     brandAskFab,
+    askButtonOf,
     startRemoteWidget,
     stopRemoteWidgets,
     mountHeaderHtml,
@@ -49806,6 +50089,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     uiValueOf,
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
+    withDraft,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,

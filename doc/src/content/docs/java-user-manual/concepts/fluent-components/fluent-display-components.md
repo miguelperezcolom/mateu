@@ -400,7 +400,11 @@ GridColumn.builder()
 ```java
 new Amount("EUR", 1001024.31)
 new Amount("USD", 99.99)
+new Amount("EUR", 99.99, "de-DE")   // always written the German way
 ```
+
+An amount is written in the language of the interface. Give it a locale only when it must read the same
+for everybody.
 
 In a listing column, use `dataType(FieldDataType.money)`:
 

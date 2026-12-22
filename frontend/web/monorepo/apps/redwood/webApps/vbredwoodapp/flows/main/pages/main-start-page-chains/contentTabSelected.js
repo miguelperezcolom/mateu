@@ -54,11 +54,13 @@ define([
           window.history.pushState(null, '', bridge.urlOfRoute(path));
           $application.variables.mateuSelectedRoute = path;
           $application.variables.mateuSelectedNavId = path;
+          window.__mateuLoadedFull = path; // Back is compared with it (onMateuNavigate)
         }
       }
 
       let reg = $application.variables.mateuRegistry;
-      const host = reg && reg.contexts ? reg.contexts[bridge.HOST_ID] : null;
+      // with what was typed and not saved yet: back on its tab a field still shows it
+      const host = bridge.withDraft(reg && reg.contexts ? reg.contexts[bridge.HOST_ID] : null, context.$page.variables.mateuDraft);
       if (!host) {
         return;
       }

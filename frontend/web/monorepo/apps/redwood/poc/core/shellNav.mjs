@@ -159,19 +159,23 @@ export function cardsOf(option, children, raw) {
 /**
  * What the shell draws around the content, from its nav mode: the navigator (HAMBURGER_MENU folds
  * it with the hamburger; MENU_ON_LEFT and RAIL keep it docked, RAIL narrow), no chrome at all
- * (@App(chromeless)), and Spectra's Ask FAB (the Search-or-go palette) — off in a FRAMED app (an
- * iframe preview) that enables no command center or global search: there the FAB only covered the
- * small frame's content. Pure.
+ * (@App(chromeless)), and where the Search-or-go palette opens from (`ask`): a button of the global
+ * header, never a floating one — the FAB sat over the last row of a list and over a page's own
+ * actions —; an app without a header (chromeless) keeps the shell's FAB, over space the content
+ * reserves; none in a FRAMED app (an iframe preview) that enables no command center or global
+ * search. Pure.
  */
 export function shellChromeOf(nav, shell, framed = false) {
   const mode = (nav && nav.mode) || ''
   const palette = !!(shell && (shell.commandCenterEnabled || shell.globalSearchEnabled || shell.chromeless))
+  const ask = framed && !palette ? 'none' : mode === 'none' ? 'fab' : 'header'
   return {
     drawer: mode === 'drawer' || mode === 'left' || mode === 'rail',
     docked: mode === 'left' || mode === 'rail',
     rail: mode === 'rail',
     chromeless: mode === 'none',
-    askFab: framed && !palette ? 'off' : 'on',
+    ask,
+    askFab: ask === 'fab' ? 'on' : 'off',
   }
 }
 

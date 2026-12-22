@@ -33,6 +33,18 @@ test('back: the collection restores its offset and the opened row ONCE, and stop
   assert.equal(memory.atRecord('/people/2'), null);
 });
 
+test('Forward to the record a return left: the next Back restores as the first did', () => {
+  const memory = new CollectionMemory(memoryStore());
+  memory.opened('people', { page: pageOfRows(rows, { page: 0, size: 3, total: 3 }), offset: 420, openedId: '2' });
+  memory.takeReturn('people');
+  memory.revisited('/people/3');
+  assert.equal(memory.takeReturn('people'), null, 'another record is not the one left');
+  memory.revisited('/people/2');
+  assert.ok(memory.atRecord('/people/2'));
+  assert.equal(memory.takeReturn('people')?.offset, 420);
+  assert.equal(memory.takeReturn('people'), null);
+});
+
 test('a cold deep link gets nothing; a record reached sideways becomes the row a return focuses', () => {
   const memory = new CollectionMemory(memoryStore());
   assert.equal(memory.atRecord('/people/2'), null);

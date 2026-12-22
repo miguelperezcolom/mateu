@@ -169,6 +169,8 @@ export interface Stat {
   trend?: string; // up | down | flat
   spark?: number[];
   actionId?: string;
+  /** A falling value is the good news: the trend swaps its color. Experimental. */
+  lowerIsBetter?: boolean;
 }
 
 export interface CalendarEvent {

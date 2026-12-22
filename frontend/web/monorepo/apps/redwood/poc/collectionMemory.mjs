@@ -230,7 +230,8 @@ export function recordShown(route, now = Date.now()) {
   const hadAwaiting = memory.awaiting != null
   memory.awaiting = null
   const entry = link ? memory.collections[link.key] : null
-  if (entry) entry.armed = true
+  // (also when a Forward shows it again after a return: the next Back restores as the first did)
+  if (entry) { entry.armed = true; entry.pending = true }
   if (entry || hadAwaiting) writeCollectionMemory(memory)
   return entry ? { key: link.key, entry } : null
 }
@@ -291,7 +292,7 @@ export function pendingReturnOf(url, listingId) {
   return entry
 }
 
-/** The return has been made (scroll and row restored): not again until another row is opened. */
+/** The return has been made (scroll and row restored): not again until a record of it shows. */
 export function consumeReturn(url) {
   const memory = readCollectionMemory()
   const entry = memory.collections[collectionKeyOf(url)]
