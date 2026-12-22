@@ -5786,7 +5786,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Is this overlay context a Dialog (the decision modal), not a Drawer? */
   function isDialogOverlay(ctx) {
-    return !!(ctx && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'Dialog')
+    const md = ctx && ctx.tree && ctx.tree.metadata
+    // an ActionPanel an action answered with (a listing row's «Actions…», `overlay`) is painted by the
+    // modal too: its columns are the modal's content (the atom drops its own trigger and dialog)
+    return !!(md && (md.type === 'Dialog' || (md.type === 'ActionPanel' && md.overlay)))
   }
 
   /**
@@ -5884,7 +5887,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // Cancel / Apply (A2) live there, not in the form
     const footer = surface !== ctx.tree && ctx.tree && ctx.tree.metadata && ctx.tree.metadata.footer
     const footerActions = footer ? actionsOf(footer).filter((a) => !actionsOf(surface).some((b) => b.actionId === a.actionId)) : []
-    const actions = actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
+    // an overlay ActionPanel's actions are its columns (the content atom), never footer buttons
+    const panelOverlay = !!(ctx.tree && ctx.tree.metadata && ctx.tree.metadata.type === 'ActionPanel')
+    const actions = panelOverlay ? [] : actionsOf(surface).concat(footerActions).filter((a) => !contentActionIds.has(a.actionId))
     // the Spectra drawer template the panel is painted with (spectraDrawerOf): its error banner
     // replaces the danger Notice the crud puts on top of the form, which then leaves the content
     const sp = isDialog ? null : spectraDrawerOf(ctx, { fields, actions })
@@ -7002,6 +7007,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       shortcut: String(m.shortcut || '').toLowerCase(),
       title: interp(m.label || 'I want to…') + (m.shortcut ? '  (' + shortcutHintOf(m.shortcut) + ')' : ''),
       hideToggle: !!m.hideUnpopulatedToggle,
+      // answered by an action (a listing row's «Actions…»): the modal is its layer, so the atom draws
+      // only its columns — no trigger, no oj-dialog of its own
+      overlay: !!m.overlay,
       categories,
     }
   }
@@ -14130,10 +14138,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
   const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
 
+  /** «Notes» with its related records: «Notes (3)», capped «(25+)» (the action panel's rule). */
+  const countedLabelOf = (label, count) =>
+    typeof count === 'number' && count > 0 ? label + ' (' + (count > 25 ? '25+' : count) + ')' : label
+
   /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
-   *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+   *  separatorBefore, children, count, populated) as an action-tree node: its method is its actionId.
+   *  Its count of related records goes into the label and implies `populated` (drawn in bold). */
   const rowActionNodeOf = (a) => ({
-    label: (a && (a.label || a.methodNameInCrud)) || '',
+    label: countedLabelOf((a && (a.label || a.methodNameInCrud)) || '', a && a.count),
+    populated: !!(a && (a.populated || (typeof a.count === 'number' && a.count > 0))),
     actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
     disabled: !!(a && a.disabled),
     disabledReason: a && a.disabledReason,
@@ -14162,7 +14176,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       moreLabel: chromeText('moreActions'),
       actions: asMenu ? [] : nodes.map((n) => {
         const st = actionState(n, scope)
-        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+        return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '',
+          labelClass: n.populated ? 'mateu-action-populated' : '' }
       }),
       menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
     }
@@ -16080,7 +16095,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       tree: fr.component, // the whole tree — md.content carries the content (Card pattern)
       surface,
       state: withInitialValues(surface || fr.component, filled(md.initialData) || filled(fr.state) || (surface && filled(surface.initialData)) || {}),
-      title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title) || '',
+      title: md.headerTitle || md.title || (surfacePage && surfacePage.metadata.title)
+        || (md.type === 'ActionPanel' && md.overlay ? md.label : '') || '',
       subtitle: md.subtitle,
       position: md.position || 'end',
       width: md.width,
@@ -28653,6 +28669,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         submenu,
         // a group's own row only opens its submenu; a leaf with nowhere to go is inert
         disabled: !e.enabled || (!submenu.length && !target),
+        // a row action with records behind it («Notes (3)»): drawn in bold
+        itemClass: e.node && e.node.populated ? 'mateu-action-populated' : '',
         reason: e.reason || '',
         confirm: e.confirm || '',
         target,
@@ -30289,7 +30307,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.addEventListener('valueChanged', (e) => {
       const sw = e.target
       if (!sw || !sw.hasAttribute || !sw.hasAttribute('data-ap-hide')) return
-      const dialog = sw.closest('oj-dialog')
+      // an overlay panel (in the modal) keeps the class on its own box: the modal outlives it
+      const dialog = sw.closest('.mateu-ap-overlay') || sw.closest('oj-dialog')
       if (dialog) dialog.classList.toggle('mateu-ap-hide-unpopulated', !!(e.detail && e.detail.value))
     }, true)
     doc.addEventListener('keydown', (e) => {
