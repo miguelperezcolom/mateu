@@ -12,6 +12,14 @@
 //    everything, and so does any failure to read the diff;
 //  - the cheap node-only jobs (bundle-freshness, tooling-tests) are not gated at all.
 //
+// The HEAVY legs (the extra Python and Node versions, the Python lowest-deps run, the e2e legs of the
+// non-MVC adapters, the Micronaut 5 build, the IntelliJ plugin verifier's five IDEs) are EXTENDED
+// groups: they run when the PR touches their own corner (or something nobody named), on a PR
+// labelled `full-ci` (env FULL_CI=true), and on every non-PR run — the nightly schedule, the release's
+// workflow_call, a manual dispatch. A Java source change under backend/ runs the representative leg
+// of each area it can affect (backend-tests, the core e2e leg, frontend-lib and the IntelliJ tests,
+// which read backend/shared), not the renderer browser suites, the ports or the adapter variants.
+//
 // A rule maps a path prefix to the groups that READ files under it. When a test starts reading a new
 // corner of the repository (a core test reading doc/, a Python test reading ai/), add it here — the
 // rule list is where "who reads what" is written down (scripts/ci-scopes.test.mjs pins the cases).
@@ -38,13 +46,33 @@ export const GROUPS = [
   'typescript', // typescript
 ]
 
-const ALL = GROUPS
+/** Extended groups (see above): set only by their own paths, FULL_CI or a non-PR run. */
+export const EXTENDED = [
+  'docexamples', // backend-tests' slim leg: only the core/uidl tests that read doc/ (when `java` is off)
+  'dotnet', // backend-tests' .NET steps (also on whenever `java` is)
+  'pythonmatrix', // python on 3.11 and 3.12 too (3.13 always), and python-lowest-deps
+  'tsmatrix', // typescript on Node 22 too (24 always)
+  'e2eadapters', // the e2e legs webflux-quarkus and micronaut-helidon (core always)
+  'intellijverify', // the IntelliJ plugin verifier (its tests always)
+]
+GROUPS.push(...EXTENDED)
+
+/** The basic groups (all but the extended ones and the Micronaut 5 variant). */
+const BASE = GROUPS.filter((g) => !EXTENDED.includes(g) && g !== 'micronaut5')
+// A path nobody named: every basic group, the Java variants and the .NET suite (backend-tests runs
+// it with the Java one anyway); not the other interpreters, the lowest deps or the plugin verifier.
+const ALL = [...BASE, 'micronaut5', 'e2eadapters', 'dotnet']
 const BROWSER = ['e2e', 'vb', 'aura', 'primer', 'ui5', 'slds']
+// Java (or Kotlin) sources under backend/shared and the other Java modules: the Java suite, the core
+// e2e leg, and the two jobs whose tests read backend/shared (frontend-lib's parity tests, IntelliJ's).
+const JAVA_SRC = ['java', 'e2e', 'frontend', 'intellij']
+// An adapter's own module: its suite, the core e2e leg and the e2e leg that serves it.
+const ADAPTER = ['java', 'e2e', 'e2eadapters']
 
 // First match wins. [prefix-or-regexp, groups]
 export const RULES = [
   // the workflow itself and its local actions: everything
-  ['.github/workflows/run_tests.yml', ALL],
+  ['.github/workflows/run_tests.yml', GROUPS],
   ['.github/actions/', ALL],
   // the other workflows, dependabot.yml, templates: nothing here (scripts/release-gates.test.mjs, which
   // pins the workflows, runs in tooling-tests, which always runs)
@@ -52,25 +80,41 @@ export const RULES = [
 
   // the docs site: core's DocumentedYamlExamplesTest runs every YAML example of the pages; the site
   // build itself is docs.yml's
-  ['doc/src/content/docs/', ['java']],
+  // (and uidl's ApiStabilityListTest the stability page): backend-tests' slim docexamples leg
+  ['doc/src/content/docs/', ['docexamples']],
   ['doc/', []],
 
   // the Figma contract is packaged into mateu-uidl and read by core, the IntelliJ plugin and the
   // tooling tests; the rest of design/ is prose
-  ['design/figma/', ALL],
+  ['design/figma/', [...ALL, 'intellijverify']],
   ['design/', []],
 
   // the ports: each has its own suite (the .NET one rides backend-tests)
-  ['backend/python/', ['python']],
-  ['backend/dotnet/', ['java']],
-  ['backend/typescript/', ['typescript']],
+  ['backend/python/', ['python', 'pythonmatrix']],
+  ['backend/dotnet/', ['dotnet']],
+  ['backend/typescript/', ['typescript', 'tsmatrix']],
+
+  // the adapters: their sources run their suite and the e2e leg that serves them (Micronaut also
+  // its Micronaut 5 build); their poms and resources fall through to everything below
+  [/^backend\/(webflux|quarkus|helidon-mp)\/.+\.(java|kt)$/, ADAPTER],
+  [/^backend\/micronaut\/.+\.(java|kt)$/, [...ADAPTER, 'micronaut5']],
+  // any other Java source under backend/ (shared, the bundle plugin, the archetype…)
+  [/^backend\/.+\.(java|kt)$/, JAVA_SRC],
 
   // the native apps
-  ['frontend/app/intellij-plugin/', ['intellij', 'frontend']], // frontend-lib checks the visual editor's notices in it
+  ['frontend/app/intellij-plugin/', ['intellij', 'intellijverify', 'frontend']], // frontend-lib checks the visual editor's notices in it
   ['frontend/app/react-native/', ['frontend', 'primer']], // Primer's sources include the RN core
   ['frontend/app/vscode-extension/', ['frontend', 'intellij']], // the IntelliJ generator is held to the extension's
 
-  // the renderer apps (libs/mateu, apps/vaadin and apps/visual-editor fall through to ALL)
+  // the shared frontend (libs/mateu, apps/vaadin, apps/visual-editor, the workspace lockfile):
+  // every basic group, but not the Java adapter variants (the core e2e leg serves the renderer)
+  ['frontend/web/monorepo/libs/', BASE],
+  ['frontend/web/monorepo/apps/vaadin/', BASE],
+  ['frontend/web/monorepo/apps/visual-editor/', BASE],
+  ['frontend/web/monorepo/package-lock.json', BASE],
+  ['frontend/web/monorepo/package.json', BASE],
+
+  // the renderer apps
   ['frontend/web/monorepo/apps/redwood/', ['vb']],
   ['frontend/web/monorepo/apps/vaadin-aura/', ['frontend', 'aura']],
   ['frontend/web/monorepo/apps/primer/', ['frontend', 'primer']],
@@ -85,6 +129,9 @@ export const RULES = [
   ['demo/sites/', ['frontend']], // libs/mateu's pageIcons test, the notices check
   ['demo/demo-starwars/', ['frontend']], // the visual editor's tests read its specs/ui
   ['demo/', []],
+
+  // the IntelliJ build wrapper: the plugin's tests and its verifier
+  ['scripts/intellij-gradle.sh', [...ALL, 'intellijverify']],
 
   // the AI plugin: the Python suite reads a skill's reference page (bundle-freshness checks the rest)
   ['ai/', ['python']],
@@ -122,6 +169,9 @@ const main = () => {
   if (process.env.EVENT !== 'pull_request') {
     scopes = everything()
     why = `event ${process.env.EVENT || 'unknown'}: everything runs`
+  } else if (process.env.FULL_CI === 'true') {
+    scopes = everything()
+    why = 'labelled full-ci: everything runs'
   } else {
     try {
       // the PR's merge commit against its first parent (the base it was merged onto); git by its

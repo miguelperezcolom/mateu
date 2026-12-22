@@ -46,9 +46,10 @@ env:
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
     -Dmaven.wagon.http.retryHandler.count=8
 
+# A new push to a pull request cancels its previous run; runs on master are never cancelled.
 concurrency:
-  group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:

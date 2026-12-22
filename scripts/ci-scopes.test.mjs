@@ -4,39 +4,64 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { GROUPS, scopesFor, groupsOf } from './ci-scopes.mjs'
+import { GROUPS, EXTENDED, scopesFor } from './ci-scopes.mjs'
 
 const on = (files) => Object.entries(scopesFor(files)).filter(([, v]) => v).map(([g]) => g).sort()
 const all = [...GROUPS].sort()
+// every basic group (no extended one, no Micronaut 5)
+const base = GROUPS.filter((g) => !EXTENDED.includes(g) && g !== 'micronaut5').sort()
+// what a path nobody named runs: the basic groups, the Java variants and the .NET suite
+const shared = [...base, 'micronaut5', 'e2eadapters', 'dotnet'].sort()
 
-test('shared code runs every group', () => {
+test('shared non-source files run every basic group and the Java variants', () => {
   for (const f of [
-    'backend/shared/core/src/main/java/io/mateu/core/Foo.java',
     'backend/pom.xml',
     'backend/shared/uidl/wire-schema.json',
     'backend/shared/frontend/vaadin-lit/src/main/resources/static/assets/mateu-vaadin.js',
+    'conformance/cases/simple-form.json',
+    'scripts/ci-e2e-leg.sh',
+    'starters/spring-mvc/pom.xml',
+    '.github/actions/restore-maven-repo/action.yml',
+    'lombok.config',
+    '.mvn/extensions.xml',
+    'some/new/folder/nobody/named.txt',
+  ]) assert.deepEqual(on([f]), shared, f)
+})
+
+test('the workflow itself runs everything, the extended legs included', () => {
+  assert.deepEqual(on(['.github/workflows/run_tests.yml']), all)
+})
+
+test('the Figma contract and the IntelliJ build wrapper add the plugin verifier', () => {
+  assert.deepEqual(on(['design/figma/contract.json']), [...shared, 'intellijverify'].sort())
+  assert.deepEqual(on(['scripts/intellij-gradle.sh']), [...shared, 'intellijverify'].sort())
+})
+
+test('the shared frontend runs every basic group, not the Java variants', () => {
+  for (const f of [
     'frontend/web/monorepo/libs/mateu/src/index.ts',
     'frontend/web/monorepo/apps/vaadin/src/main.ts',
     'frontend/web/monorepo/apps/visual-editor/src/main.ts',
     'frontend/web/monorepo/package-lock.json',
-    'conformance/cases/simple-form.json',
-    'scripts/ci-e2e-leg.sh',
-    'starters/spring-mvc/pom.xml',
-    '.github/workflows/run_tests.yml',
-    '.github/actions/restore-maven-repo/action.yml',
-    'design/figma/contract.json',
-    'lombok.config',
-    '.mvn/extensions.xml',
-    'some/new/folder/nobody/named.txt',
-  ]) assert.deepEqual(on([f]), all, f)
+  ]) assert.deepEqual(on([f]), base, f)
+})
+
+test('a Java source runs the representative leg of each area that reads it', () => {
+  assert.deepEqual(on(['backend/shared/core/src/main/java/io/mateu/core/Foo.java']), ['e2e', 'frontend', 'intellij', 'java'])
+  assert.deepEqual(on(['backend/mateu-bundle-maven-plugin/src/main/java/X.java']), ['e2e', 'frontend', 'intellij', 'java'])
+  assert.deepEqual(on(['backend/webflux/webflux-core/src/main/java/X.java']), ['e2e', 'e2eadapters', 'java'])
+  assert.deepEqual(on(['backend/quarkus/quarkus-core/src/test/java/XTest.java']), ['e2e', 'e2eadapters', 'java'])
+  assert.deepEqual(on(['backend/micronaut/micronaut-core/src/main/java/X.java']), ['e2e', 'e2eadapters', 'java', 'micronaut5'])
+  // an adapter's pom is not a source: everything shared runs
+  assert.deepEqual(on(['backend/micronaut/micronaut-core/pom.xml']), shared)
 })
 
 test('an empty diff runs everything (nothing to decide on)', () => {
   assert.deepEqual(on([]), all)
 })
 
-test('docs-only: the core test that runs the pages\' YAML examples, nothing else', () => {
-  assert.deepEqual(on(['doc/src/content/docs/guide.md', 'doc/package.json']), ['java'])
+test('docs-only: the core tests that read the pages, nothing else', () => {
+  assert.deepEqual(on(['doc/src/content/docs/guide.md', 'doc/package.json']), ['docexamples'])
   assert.deepEqual(on(['doc/package-lock.json', 'doc/astro.config.mjs']), [])
 })
 
@@ -45,13 +70,13 @@ test('design prose, root prose and other workflows: no gated job', () => {
 })
 
 test('each port runs its own suite only', () => {
-  assert.deepEqual(on(['backend/python/mateu_ui/core/mapper/x.py']), ['python'])
-  assert.deepEqual(on(['backend/dotnet/src/Mateu.Core/X.cs']), ['java'])
-  assert.deepEqual(on(['backend/typescript/src/x.ts']), ['typescript'])
+  assert.deepEqual(on(['backend/python/mateu_ui/core/mapper/x.py']), ['python', 'pythonmatrix'])
+  assert.deepEqual(on(['backend/dotnet/src/Mateu.Core/X.cs']), ['dotnet'])
+  assert.deepEqual(on(['backend/typescript/src/x.ts']), ['tsmatrix', 'typescript'])
 })
 
 test('native apps and renderer apps', () => {
-  assert.deepEqual(on(['frontend/app/intellij-plugin/build.gradle.kts']), ['frontend', 'intellij'])
+  assert.deepEqual(on(['frontend/app/intellij-plugin/build.gradle.kts']), ['frontend', 'intellij', 'intellijverify'])
   assert.deepEqual(on(['frontend/app/react-native/package-lock.json']), ['frontend', 'primer'])
   assert.deepEqual(on(['frontend/app/vscode-extension/package.json']), ['frontend', 'intellij'])
   assert.deepEqual(on(['frontend/web/monorepo/apps/redwood/poc/core/listing.mjs']), ['vb'])
@@ -77,13 +102,13 @@ test('a skill change runs the Python suite (it reads a skill page)', () => {
 })
 
 test('the union of a mixed PR', () => {
-  assert.deepEqual(on(['backend/python/x.py', 'frontend/web/monorepo/apps/redwood/poc/x.mjs']), ['python', 'vb'])
-  assert.deepEqual(on(['backend/python/x.py', 'backend/shared/core/X.java']), all)
+  assert.deepEqual(on(['backend/python/x.py', 'frontend/web/monorepo/apps/redwood/poc/x.mjs']), ['python', 'pythonmatrix', 'vb'])
+  assert.deepEqual(on(['backend/python/x.py', 'backend/shared/core/X.java']), ['e2e', 'frontend', 'intellij', 'java', 'python', 'pythonmatrix'])
 })
 
 test('a root file that is not prose runs everything', () => {
-  assert.deepEqual(groupsOf('NOTICE'), GROUPS)
-  assert.deepEqual(groupsOf('docs/README.md'), GROUPS) // only ROOT-level .md is prose
+  assert.deepEqual(on(['NOTICE']), shared)
+  assert.deepEqual(on(['docs/README.md']), shared) // only ROOT-level .md is prose
 })
 
 // The workflow side: every group is read by some job, every gated job is in ci-ok's needs, and the
@@ -98,9 +123,14 @@ const jobBlock = (job) => {
 }
 
 test('run_tests.yml: every group is gating a job, and every gated job is aggregated by ci-ok', () => {
-  const gated = [...workflow.matchAll(/\n {2}([a-z][a-z0-9-]*):\n(?:(?! {2}[a-z]).*\n)*? {4}if: .*needs\.changes\.outputs\.([a-z0-9]+)/g)]
-  const groups = new Set(gated.map((m) => m[2]))
-  for (const g of GROUPS) assert.ok(groups.has(g), `some job reads needs.changes.outputs.${g}`)
+  const gated = [...workflow.matchAll(/\n {2}([a-z][a-z0-9-]*):\n(?:(?! {2}[a-z]).*\n)*? {4}if: (.*needs\.changes\.outputs\.[a-z0-9]+.*)/g)]
+  // every group a job-level `if` reads (one `if` may read several: backend-tests)
+  const groups = new Set(gated.flatMap((m) => [...m[2].matchAll(/needs\.changes\.outputs\.([a-z0-9]+)/g)].map((g) => g[1])))
+  // the extended groups widen a job (a matrix, a step) rather than gate one
+  for (const g of GROUPS) {
+    if (EXTENDED.includes(g)) assert.match(workflow, new RegExp(`needs\\.changes\\.outputs\\.${g}\\b`), `run_tests.yml reads needs.changes.outputs.${g}`)
+    else assert.ok(groups.has(g), `some job reads needs.changes.outputs.${g}`)
+  }
   for (const g of groups) assert.ok(GROUPS.includes(g), `${g} is a group of ci-scopes.mjs`)
   const ciOk = jobBlock('ci-ok')
   assert.match(ciOk, /\n {6}- changes\n/, 'ci-ok needs changes (a failed filter must fail ci-ok)')
@@ -125,10 +155,10 @@ test('off a pull request (the release calls this workflow) every group runs, wha
   const { mkdtempSync, readFileSync: read } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  for (const event of ['release', 'workflow_dispatch', 'push', '']) {
+  for (const [event, fullCi] of [['release'], ['workflow_dispatch'], ['push'], ['schedule'], [''], ['pull_request', 'true']]) {
     const out = join(mkdtempSync(join(tmpdir(), 'ci-scopes-')), 'out')
     execFileSync(process.execPath, [new URL('./ci-scopes.mjs', import.meta.url).pathname],
-      { env: { ...process.env, EVENT: event, GITHUB_OUTPUT: out }, encoding: 'utf8' })
+      { env: { ...process.env, EVENT: event, FULL_CI: fullCi ?? '', GITHUB_OUTPUT: out }, encoding: 'utf8' })
     const written = Object.fromEntries(read(out, 'utf8').trim().split('\n').map((l) => l.split('=')))
     assert.deepEqual(Object.keys(written).sort(), all, event)
     for (const g of GROUPS) assert.equal(written[g], 'true', `${event}: ${g}`)

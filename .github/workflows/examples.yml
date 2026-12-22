@@ -27,9 +27,10 @@ env:
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
     -Dmaven.wagon.http.retryHandler.count=8
 
+# A new push to a pull request cancels its previous run; runs on master are never cancelled.
 concurrency:
-  group: examples-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -38,25 +39,42 @@ jobs:
     permissions:
       contents: read # sparse checkout of scripts/
       pull-requests: read # list the PR's files
+    # One answer per job. The Java one (45 min: the reactor, the archetype, every starter booted,
+    # every demo compiled, Gradle) runs for what the starters and demos are built from — their own
+    # folders, the archetype, the BOM, the bundle plugin, any backend pom, the public uidl API, the
+    # adapters — not for every Java change inside core (backend-tests, japicmp and the e2e legs cover
+    # those; master runs it on every push). The .NET and Python starters run for their own port.
+    # EVENT: a pull request labelled `full-ci` answers as a non-PR event, i.e. everything runs.
     outputs:
-      relevant: ${{ steps.diff.outputs.relevant }}
+      java: ${{ steps.java.outputs.relevant }}
+      dotnet: ${{ steps.dotnet.outputs.relevant }}
+      python: ${{ steps.python.outputs.relevant }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EVENT: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') && 'full-ci-label' || github.event_name }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: scripts
-      - id: diff
+      - id: java
         env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          REPO: ${{ github.repository }}
-          PATTERN: '^(backend|starters|demo)/|^frontend/app/vscode-extension/(src/newProject\.ts|scripts/new-project\.mjs)$|^\.github/workflows/examples\.yml$'
+          PATTERN: '^demo/|^starters/(helidon-mp|micronaut|quarkus|spring-mvc|spring-webflux|static|yaml|generator)/|^starters/(pom\.xml|smoke-test\.sh)$|^backend/(mateu-archetype|mateu-bom|mateu-bundle-maven-plugin|shared/uidl|mvc|webflux|quarkus|micronaut|helidon-mp)/|^backend/(.+/)?pom\.xml$|^frontend/app/vscode-extension/(src/newProject\.ts|scripts/new-project\.mjs)$|^\.github/workflows/examples\.yml$'
+        run: scripts/ci-changes.sh
+      - id: dotnet
+        env:
+          PATTERN: '^starters/(dotnet/|Directory\.Build\.)|^backend/dotnet/|^\.github/workflows/examples\.yml$'
+        run: scripts/ci-changes.sh
+      - id: python
+        env:
+          PATTERN: '^starters/python/|^backend/python/|^\.github/workflows/examples\.yml$'
         run: scripts/ci-changes.sh
 
   java-starters-and-demos:
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -174,7 +192,7 @@ jobs:
 
   dotnet-starter:
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -192,7 +210,7 @@ jobs:
 
   python-starter:
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -233,7 +251,7 @@ jobs:
       - id: diff
         env:
           GH_TOKEN: ${{ github.token }}
-          EVENT: ${{ github.event_name }}
+          EVENT: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') && 'full-ci-label' || github.event_name }}
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
           PATTERN: '^design/figma/|^backend/shared/uidl/uidl-schema\.json$|^starters/yaml/pom\.xml$|^\.github/workflows/examples\.yml$'

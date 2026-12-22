@@ -16,6 +16,14 @@ on:
     branches: [ "master" ]
   pull_request:
     branches: [ "master" ]
+    # A docs-only pull request carries no code to analyse (not a required check, so a workflow-level
+    # filter cannot block it); master and the weekly run analyse everything.
+    paths-ignore:
+      - 'doc/**'
+      - 'media/**'
+      - 'design/**'
+      - '!design/figma/**'
+      - '**/*.md'
   schedule:
     - cron: '18 11 * * 6'
 
