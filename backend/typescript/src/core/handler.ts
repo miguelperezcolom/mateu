@@ -1,4 +1,5 @@
 // Builds the sync handler with every request kind wired in.
+import { checked } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
 import { DefaultRemoteRegistry, MicroFrontendServerResolver, RemoteIdentityStrategies, remotesFromSettings, settingsFrom, type MicroFrontendHttpClient } from "./microfrontends.js";
@@ -262,12 +263,17 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     let fixed = (match?.entry.fixedParams ?? {}) as Json;
     let state = callState(rq.componentState, params);
     const each = String(params["_forEachSelectedRow"]).toLowerCase() === "true";
+    // the page declares that the call runs once per row: `${state.id}` is then the row's
+    let rowIds = false;
     const answer = (source: RestDataSource) => {
       if (!source.proxy && source.url) throw new MateuForbiddenException(`Forbidden: __restfetch__ ${kind}/${id} is not a proxied source`);
-      return proxyFor(rq).answer(source, state, fixed, each);
+      return proxyFor(rq).answer(source, state, fixed, each, (s) => checked(s, rowIds ? ["id"] : []));
     };
     const cls = registry.resolve(rq.serverSideType, rq.route);
+    if (cls && !isOrchestrator(cls)) handler.bindState(new (cls as new () => object)(), rq.componentState);
     if (cls && isOrchestrator(cls)) {
+      // the list of a record not stored yet: no rows, and nobody to ask for them
+      if (scopeSeals.isUnborn(handler.mapper.uploads, cls, rq)) return increment({ appData: { _restfetch: [] } });
       // what the page a list is embedded in fixes (its parent) is the page's, as in its search: neither
       // the state, the parameters nor the selected rows of the request say it
       const scope = scopeSeals.fixedScope(handler.mapper.uploads, cls, rq);
@@ -279,6 +285,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
       if (spec && !(spec.viewModel && registry.byTypeName(spec.viewModel)) && !(kind === "action" && spec.refusedActions.includes(id))) {
         const declared = definitionSources(spec).find((d) => d.kind === kind && d.id === id);
+        const action = spec.actions.find((a) => a["id"] === id)?.["restAction"] as Json | undefined;
+        rowIds = kind === "action" && action?.["forEachSelectedRow"] === true;
         if (declared) return answer(declared.source);
       }
     }

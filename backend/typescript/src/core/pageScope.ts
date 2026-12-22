@@ -67,6 +67,33 @@ export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, address
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
 
+/** `state` — a request's, with whatever its parameters or its rows laid over it — with every field the
+ *  request may not decide as the page says it. What the server does on a page's behalf (a proxied call, the
+ *  re-check of an action's `enabledWhen`) reads this, never the request. `but`: left as they are. */
+export function checked(state: Json, but: string[] = []): Json {
+  const binding = currentRequest().binding;
+  if (!binding) return state;
+  const out = { ...state };
+  // a page with no object of its own (a definition) still has an address
+  const says: Json = binding.pages.length ? Object.assign({}, ...binding.pages.map((p) => p.checked(binding))) : { ...binding.address };
+  for (const [key, value] of Object.entries(says)) if (!but.includes(key)) lay(out, key, value);
+  return out;
+}
+
+/** `value` as what `state` says of `key`, however the request spelled it (nested, flattened with dashes or
+ *  with dots). */
+function lay(state: Json, key: string, value: unknown): void {
+  for (const other of Object.keys(state)) if (other !== key && other.replaceAll(".", "-") === key) delete state[other];
+  const at = key.indexOf("-");
+  if (at < 0) {
+    state[key] = value;
+    return;
+  }
+  const inner = { ...(nestedStateOf(state, key.slice(0, at)) ?? {}) };
+  lay(inner, key.slice(at + 1), value);
+  state[key.slice(0, at)] = inner;
+}
+
 /** `draw`, called once this request is over (an item its task streams): what it draws is still of this
  *  request's pages, and is sealed only as they allow. */
 export function later<A extends unknown[], R>(draw: (...args: A) => R): (...args: A) => R {
@@ -153,13 +180,28 @@ export class Bound {
   private readonly fixed: Json;
   private doubt: boolean | undefined;
 
-  constructor(readonly page: object, rule: Page, before: Map<string, unknown>, private readonly writer: Writer) {
+  constructor(readonly page: object, private readonly rule: Page, before: Map<string, unknown>, private readonly writer: Writer) {
     this.sealed = rule.sealed;
     this.fixed = rule.fixed;
     this.loose = rule.guarded
       .map((key) => ({ key, value: at(page, key), held: canonical(at(page, key)), addressed: key in rule.address }))
       // an empty text where there was nothing is a change too; what the address names is always checked
       .filter(({ key, value, held, addressed }) => (held !== canonical(before.get(key)) || (value ?? null) === null !== ((before.get(key) ?? null) === null) || (addressed && key in rule.state)) && !rule.confirmed(key, held));
+  }
+
+  /** What the page says of each field a request may not decide, as the wire says it: what the request does
+   *  when it says just what the server or the address did, else the address, the page's seal, or the page
+   *  itself. */
+  checked(binding: PageBinding): Json {
+    const loose = new Set(this.loose.map((l) => l.key));
+    let fresh: object | undefined;
+    const says = (key: string): unknown => {
+      if (!loose.has(key)) return stateAt(this.rule.state, key) ?? at(this.page, key);
+      if (key in this.rule.address) return this.rule.address[key];
+      if (key in this.sealed) return String(this.sealed[key]).startsWith(DIGEST) ? undefined : this.sealed[key];
+      return at((fresh ??= this.fresh(binding)), key);
+    };
+    return Object.fromEntries(this.rule.guarded.map((key) => [key, says(key)]));
   }
 
   /** Whether some field of it holds what only the request says. */
@@ -196,10 +238,13 @@ function canonical(value: unknown): string {
   return JSON.stringify(Object.fromEntries(said.filter(([, v]) => v !== "").sort(([a], [b]) => (a < b ? -1 : 1))));
 }
 
+/** How a value too long for a seal is said in it. */
+const DIGEST = "#sha256:";
+
 /** A value as a seal says it: one too long, by its digest. */
 function sealedForm(value: unknown): unknown {
   if (typeof value === "string" ? value.length <= 100 : !isObject(value)) return value;
-  return `#sha256:${createHash("sha256").update(canonical(value)).digest("hex")}`;
+  return `${DIGEST}${createHash("sha256").update(canonical(value)).digest("hex")}`;
 }
 
 /** The value of the field a dash path names (`section-parentId`). */
@@ -329,11 +374,10 @@ export class Page {
       this.here = seal.origin === PAGE_ORIGIN + pathOf(binding.route);
     }
     const fields = record ? [] : said(cls);
-    if (!record && binding.loading && embeds(cls)) {
-      // its code may make the list about any of its fields: on a load the address says the ones it names.
-      // An action keeps what the user typed, and `Bound` checks it before any seal
-      for (const [name] of fields) if (name in address && !(this.here && name in this.sealed)) this.put([], name, address[name]);
-    }
+    // its code may make the list about any of its fields: the address says the ones it names. An action
+    // keeps what the user typed in one they can edit, and `Bound` checks it before any seal
+    const loads = binding.loading && embeds(cls);
+    for (const [name, locked] of fields) if (name in address && (loads || locked) && !(this.here && name in this.sealed)) this.put([], name, address[name]);
     for (const level of all) {
       const root = !level.path.length;
       for (const [name, locked] of feeding(level.cls)) {

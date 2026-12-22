@@ -78,7 +78,8 @@ export function issue(uploads: Uploads | undefined, island: Function, origin: st
   // whatever filled a page that did not come through `pageScope` may have been the request: no seal, and
   // the list answers 403
   if (!vouched(host)) return undefined;
-  if (contextNames(island).size && unborn(host, scope)) scope = { ...scope, [UNBORN]: true };
+  // a list: an editable view saved with its host is saved with a new one too
+  if (!isEditableView(island) && contextNames(island).size && unborn(host, scope)) scope = { ...scope, [UNBORN]: true };
 
   const known = drawn.get(island) ?? new Set<string>();
   drawn.set(island, known);

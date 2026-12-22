@@ -214,9 +214,9 @@ export class RestProxy {
   }
 
   /** The `__restfetch__` answer: `_restfetch` with the JSON, else `_restfetchError`. */
-  async answer(source: RestDataSource, state: Json, fixed: Json = {}, forEachSelectedRow = false): Promise<Json> {
-    const merged = { ...state, ...fixed };
-    if (forEachSelectedRow) return this.forEachSelectedRow(source, merged, fixed);
+  async answer(source: RestDataSource, state: Json, fixed: Json = {}, forEachSelectedRow = false, pageSays: (state: Json) => Json = (s) => s): Promise<Json> {
+    const merged = pageSays({ ...state, ...fixed });
+    if (forEachSelectedRow) return this.forEachSelectedRow(source, merged, fixed, pageSays);
     try {
       return increment({ appData: { _restfetch: await this.fetch(source, merged) } });
     } catch (e) {
@@ -225,13 +225,14 @@ export class RestProxy {
     }
   }
 
-  /** Bulk: once per selected listing row, each row over the state (a route's fixed params win). */
-  private async forEachSelectedRow(source: RestDataSource, state: Json, fixed: Json): Promise<Json> {
+  /** Bulk: once per selected listing row, each row over the state (a route's fixed params, and what the
+   *  page itself says, win). */
+  private async forEachSelectedRow(source: RestDataSource, state: Json, fixed: Json, pageSays: (state: Json) => Json): Promise<Json> {
     const rows = Array.isArray(state["crud_selected_items"]) ? (state["crud_selected_items"] as unknown[]) : [];
     let failed = 0;
     let first: ProxyError | undefined;
     for (const row of rows) {
-      const rowState: Json = { ...state, ...(row && typeof row === "object" ? (row as Json) : {}), ...fixed };
+      const rowState = pageSays({ ...state, ...(row && typeof row === "object" ? (row as Json) : {}), ...fixed });
       try {
         await this.fetch(source, rowState);
       } catch (e) {
