@@ -8,6 +8,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-22
+
 ### Added
 
 - **A guide to designing a screen**, in three layers: information architecture (with the ORCA process
