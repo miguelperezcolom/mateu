@@ -99,7 +99,7 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
     finally:
         if token is not None:
             routed_tabs.reset_request_route(token)
-    carried = {islands.EMBEDDED_MARKER: True}
+    carried: dict[str, Any] = {islands.EMBEDDED_MARKER: True}
     if hides_title:
         carried[subresources.HIDE_TITLE_MARKER] = True
     if scope:
