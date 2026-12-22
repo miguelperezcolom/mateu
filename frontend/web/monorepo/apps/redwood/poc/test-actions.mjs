@@ -116,7 +116,7 @@ test('a row with ONE action keeps its button; two or more are one ⋮ menu, each
   const remove = { methodNameInCrud: 'delete', label: 'Delete', confirm: 'Delete ${state.code}?' }
   const one = rowActionsCellOf({ actions: [approve] }, { code: 'O-3' })
   assert.equal(one.asMenu, false)
-  assert.deepEqual(one.actions, [{ methodNameInCrud: 'approve', label: 'Approve', disabled: true, reason: 'Already approved', confirm: '', labelClass: '' }])
+  assert.deepEqual(one.actions, [{ methodNameInCrud: 'approve', label: 'Approve', disabled: true, reason: 'Already approved', confirm: '' }])
   const two = rowActionsCellOf({ actions: [approve, remove] }, { code: 'O-3' })
   assert.equal(two.asMenu, true)
   assert.deepEqual(two.actions, [])
