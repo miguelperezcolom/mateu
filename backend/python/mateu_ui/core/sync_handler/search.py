@@ -102,7 +102,7 @@ class SearchHandlerMixin(MixinBase):
         if not isinstance(raw, dict):
             return self.error("action-on-row-select requires a _clickedRow parameter")
         row = row_type()
-        self.bind_state(row, raw)
+        self.bind_state(row, raw, record=True)
 
         selected = view.selected(row)
         field_id = str((rq.component_state or {}).get("_fieldId") or "")
@@ -734,7 +734,9 @@ class SearchHandlerMixin(MixinBase):
             except Exception:  # noqa: BLE001 - a record with no settable id
                 pass
             return template
-        return (awaited(crud.get(id_)) if id_ is not None else None) or element()
+        from .. import page_scope
+
+        return page_scope.from_server((awaited(crud.get(id_)) if id_ is not None else None) or element())
 
     @staticmethod
     def delete(crud, id_) -> str:

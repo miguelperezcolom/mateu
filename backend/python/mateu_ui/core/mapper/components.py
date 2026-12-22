@@ -1346,6 +1346,9 @@ class ComponentMapperMixin(MixinBase):
 
         if isinstance(view, fluent.Component):
             return self.map_component(view)
+        from ..page_scope import built
+
+        built(view)
         cls = type(view)
         from .view import HOST_ROUTE
 
@@ -1363,6 +1366,12 @@ class ComponentMapperMixin(MixinBase):
             # The embedded wizard opens on its first step; its "next"/"back" buttons carry the
             # wizard's own serverSideType so navigation routes back to it.
             return self.map_wizard(cls, view, route, 1)
+        from ..scope_seals import scoped
+
+        if scoped(cls) and own is not None:
+            # a crud, a listing or an editable view a page built: an island of its own, that keeps what
+            # the page made it about (as a field that holds it does; Java's EmbeddedView)
+            return self.island_of(view, view, "embedded")
         mapped = self.map_view(cls, view, route)
         # an island is a block of the host page, not a page: the automatic breadcrumb trail would
         # trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —

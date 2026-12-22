@@ -678,7 +678,14 @@ class SyncHandler(
             rq = self._guard_yaml_access(rq)
             flags_token = islands.set_flags(markers)
             try:
-                return self._handle_routed(rq, request_base_url)
+                from .. import page_scope
+                from ..request_context import current_request
+
+                in_flight = current_request()
+                with page_scope.request(
+                    self.mapper, rq, self.address_of(rq), dict(in_flight.query_params) if in_flight is not None else {}
+                ):
+                    return self._handle_routed(rq, request_base_url)
             finally:
                 islands.reset_flags(flags_token)
         finally:

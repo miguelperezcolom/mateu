@@ -272,7 +272,15 @@ class ResponseHelpersMixin(MixinBase):
             return value.name
         return value
 
-    def bind_state(self, instance, state: dict[str, Any]) -> None:
+    def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, fixed: dict[str, Any] | None = None) -> None:
+        """Binds the request's state to ``instance``: through ``page_scope.bind``, where what a page says
+        its lists are about is decided. ``record``, ``fixed``: see there."""
+        from .. import page_scope
+
+        page_scope.bind(self._bind_and_hydrate, instance, state, record=record, fixed=fixed)
+
+    def _bind_and_hydrate(self, instance, state: dict[str, Any]) -> None:
+        """The values and the hooks of ONE object: only for ``bind_state`` and what it nests."""
         self._bind_state(instance, state)
         # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),
         # then on_hydrated() (Java's Hydratable.hydrate, then PostHydrationHandler.onHydrated)
@@ -324,7 +332,7 @@ class ResponseHelpersMixin(MixinBase):
                             setattr(instance, f.name, target)
                         except Exception:  # noqa: BLE001 - an object that cannot be copied is not written
                             continue
-                        self.bind_state(target, incoming)
+                        self._bind_and_hydrate(target, incoming)
                 continue
             if key not in state:
                 continue
@@ -344,7 +352,7 @@ class ResponseHelpersMixin(MixinBase):
                 for i, raw in enumerate(state[key]):
                     if isinstance(raw, dict):
                         row = held(i, raw)
-                        self.bind_state(row, raw)
+                        self._bind_and_hydrate(row, raw)
                         rows.append(row)
                 setattr(instance, f.name, rows)
                 continue

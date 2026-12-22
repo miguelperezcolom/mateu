@@ -186,13 +186,13 @@ class ActionHandlerMixin(MixinBase):
             view.http_request = island_rq
             # what the host fixed for the island comes from its seal, as in the island's own requests
             fixed = scope_seals.fixed_scope(self.mapper, island_type, island_rq.model_copy(update={"route": None}), embedded=True)
-            self.bind_state(view, scope_seals.trusted_state(island_rq.component_state, fixed))
+            self.bind_state(view, scope_seals.trusted_state(island_rq.component_state, fixed), fixed=fixed)
             if fixed is not None:
                 scope_seals.apply(view, fixed)
             if view.read_only():
                 action_guard.deny(f"save: {island_type.__name__} is read-only")
             editor = view.editor()
-            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False))
+            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False), record=True)
             broken = form_violations(self.mapper, type(editor), editor)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
@@ -319,7 +319,7 @@ class ActionHandlerMixin(MixinBase):
                 args.append(field_actions.event_of(rq))
             elif isinstance(clicked, dict) and isinstance(ann, type) and ann is not str:
                 row = ann()
-                self.bind_state(row, clicked)
+                self.bind_state(row, clicked, record=True)
                 args.append(row)
             elif (
                 clicked is None
@@ -328,7 +328,7 @@ class ActionHandlerMixin(MixinBase):
                 and (loose := _loose_row(rq.parameters or {}, ann))
             ):
                 row = ann()
-                self.bind_state(row, loose)
+                self.bind_state(row, loose, record=True)
                 args.append(row)
             else:
                 args.append(None)
@@ -363,6 +363,9 @@ class ActionHandlerMixin(MixinBase):
 
     def map_result(self, result, rq: RunActionRq | None = None) -> UIIncrement:
         result = awaited(result)  # an ``async def`` handler's answer, on whichever path ran it
+        from .. import page_scope
+
+        page_scope.built(result)  # what the application's own code answered, from its page
         if result is None:
             return UIIncrement.of()
         # A Document is shown or downloaded: a DownloadFile command, the bytes inline when small,

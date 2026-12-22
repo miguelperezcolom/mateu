@@ -186,7 +186,7 @@ class GridFieldHandlerMixin(MixinBase):
         ``values`` bound over it, serialised like the form's rows."""
         row = row_type()
         if values:
-            self.bind_state(row, values)
+            self.bind_state(row, values, record=True)
         return self.mapper.form_initial_data(row_type, row)
 
     def _state_only(self, state: dict[str, Any], rq: RunActionRq) -> UIIncrement:

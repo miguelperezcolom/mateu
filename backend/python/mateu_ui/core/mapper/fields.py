@@ -771,7 +771,7 @@ class FieldMapperMixin(MixinBase):
                 style="width: 100%;",
             )
         if is_routed_view(value) and not isinstance(value, type(instance)):
-            return self.map_island(f, value, type(instance))
+            return self.map_island(f, value, instance)
         from .. import subresources
 
         if subresources.is_subresource(f) or (
@@ -878,12 +878,13 @@ class FieldMapperMixin(MixinBase):
         # are checked against it
         seal = scope_seals.issue(
             self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial),
-            subresource=marker is not None,
+            subresource=marker is not None, host=instance,
         )
-        marked += f"&{scope_seals.SEAL_MARKER}={seal}"
+        marked += f"&{scope_seals.SEAL_MARKER}={seal}" if seal else ""
         if isinstance(app.metadata, AppMetadata):  # it is: built just above
             app.metadata.home_route = marked
-        initial[scope_seals.SEAL_MARKER] = seal
+        if seal:
+            initial[scope_seals.SEAL_MARKER] = seal
         wrapper = ServerSideComponent(
             id=component_id,
             server_side_type=island_type,
@@ -1007,16 +1008,27 @@ class FieldMapperMixin(MixinBase):
             css_classes="mateu-subresource",
         )
 
-    def map_island(self, f, value, host: type) -> ClientSideComponent:
+    def map_island(self, f, value, host) -> ClientSideComponent:
         """A field holding a routed VIEW: an embedded island — a MEDIATOR app shell bound to the
         view's own route and type, wrapped in a ServerSide component carrying the view's actions
         and its seeded state, in a full-row CustomField (Java's EmbeddedOrchestratorFieldBuilder)."""
+        wrapper = self.island_of(value, host, f.name, inline=f.has(Inline))
+        return ClientSideComponent(
+            # spans the whole row of the host form (widened in form_rows, Java: maxColumns)
+            metadata=CustomFieldMetadata(label="", content=wrapper, colspan=1),
+            id="fieldId",
+            children=[],
+            style="width: 100%;",
+        )
+
+    def island_of(self, value, host, name: str, inline: bool = False) -> ServerSideComponent:
+        """The island itself: the mediator bound to the view's route and type, started from the values
+        the page gave the view, sealed when they say what it is about."""
         cls = type(value)
         route = "/" + normalize(getattr(cls, "__mateu_ui__", "") or "")
-        inline = f.has(Inline)
         marked = f"{route}?{EMBEDDED_MARKER}=1" + (f"&{INLINE_MARKER}=1" if inline else "")
         island_type = type_name(cls)
-        component_id = f"_{camel_case(f.name)}"
+        component_id = f"_{camel_case(name)}"
         app = ClientSideComponent(
             metadata=AppMetadata(
                 title="",
@@ -1041,10 +1053,12 @@ class FieldMapperMixin(MixinBase):
             # what the page seeded into the list or the editable view, sealed: the island's requests
             # are checked against it (a plain view's fields are its form: what the user types)
             seal = scope_seals.issue(
-                self, cls, scope_seals.origin_of(host, f.name), scope_seals.scope_of_initial(initial), subresource=False
+                self, cls, scope_seals.origin_of(type(host), name), scope_seals.scope_of_initial(initial),
+                subresource=False, host=host,
             )
-            marked += f"&{scope_seals.SEAL_MARKER}={seal}"
-            initial[scope_seals.SEAL_MARKER] = seal
+            if seal:
+                marked += f"&{scope_seals.SEAL_MARKER}={seal}"
+                initial[scope_seals.SEAL_MARKER] = seal
             if isinstance(app.metadata, AppMetadata):  # it is: built just above
                 app.metadata.home_route = marked
         try:
@@ -1061,13 +1075,7 @@ class FieldMapperMixin(MixinBase):
             actions=actions,
             style="width: 100%;",
         )
-        return ClientSideComponent(
-            # spans the whole row of the host form (widened in form_rows, Java: maxColumns)
-            metadata=CustomFieldMetadata(label="", content=wrapper, colspan=1),
-            id="fieldId",
-            children=[],
-            style="width: 100%;",
-        )
+        return wrapper
 
     def adapter_of(self, value):
         """The ComponentAdapter for ``value``'s type, or None."""

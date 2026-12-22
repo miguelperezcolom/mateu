@@ -105,18 +105,20 @@ class ListingHandlerMixin(MixinBase):
     def _invoke(method, *args):
         """Calls a listing/capability method passing as many of ``args`` as its signature
         accepts — so the trailing ``http`` request argument is optional in overrides (the
-        port's analogue of Java's optional HttpRequest injection)."""
+        port's analogue of Java's optional HttpRequest injection). What it answers is the server's (``page_scope``)."""
+        from ..page_scope import from_server
+
         try:
             sig = inspect.signature(method)
         except (TypeError, ValueError):
-            return method(*args)
+            return from_server(method(*args))
         if any(p.kind == p.VAR_POSITIONAL for p in sig.parameters.values()):
-            return method(*args)
+            return from_server(method(*args))
         arity = len([
             p for p in sig.parameters.values()
             if p.kind in (p.POSITIONAL_OR_KEYWORD, p.POSITIONAL_ONLY)
         ])
-        return method(*args[:arity])
+        return from_server(method(*args[:arity]))
 
     @staticmethod
     def _keyed_id(rq: RunActionRq, keys: list[str]) -> str | None:
@@ -156,11 +158,9 @@ class ListingHandlerMixin(MixinBase):
         fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
         if fixed is not None:
             scope_seals.apply(view, fixed)
-        if island_lists.is_embedded(rq):
-            for wire, name in subresources.own_fields(cls).items():
-                value = (rq.component_state or {}).get(wire)
-                if value is not None and wire not in (fixed or {}) and getattr(view, name, None) is None:
-                    setattr(view, name, value)
+        from .. import page_scope
+
+        page_scope.bind_list(view, rq.component_state if island_lists.is_embedded(rq) else None, fixed)
         filters_type, row_type = listing_types(cls) or (None, None)
         aid = rq.action_id
         navigable = issubclass(cls, Navigable)
@@ -250,7 +250,7 @@ class ListingHandlerMixin(MixinBase):
             # record carrying this one's protected values (GA round 2, D6 in .NET, the same here)
             key_names = set(keys) | {camel_case(k) for k in keys}
             state = {k: v for k, v in (rq.component_state or {}).items() if k not in key_names}
-            self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False))
+            self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False), record=True)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             saved_id = self._invoke(view.save, editor, rq)
@@ -264,7 +264,7 @@ class ListingHandlerMixin(MixinBase):
             from ..mapper.crud_modes import without_hidden_inputs
 
             form = self._invoke(view.creation_form, rq)
-            self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True))
+            self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True), record=True)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.create, form, rq)

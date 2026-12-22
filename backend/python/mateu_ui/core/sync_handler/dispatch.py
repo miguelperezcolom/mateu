@@ -580,19 +580,7 @@ class DispatchMixin(MixinBase):
 
         # 4. A plain view.
         instance = type_()
-        # what the page says a list it embeds is about: its address and the server, not the request
-        from .. import page_scope
-
-        from ..request_context import current_request
-
-        in_flight = current_request()
-        page = page_scope.Page(
-            self.mapper, type_, rq.component_state, self.address_of(rq), rq.route,
-            dict(in_flight.query_params) if in_flight is not None else None,
-        )
-        rq = rq.model_copy(update={"component_state": page.state})
-        self.bind_state(instance, page.state)
-        page.check(instance)
+        self.bind_state(instance, rq.component_state)
         # a CollectionDetail's selection travels as state._selectedId (Java's key, the one the
         # renderers mark the open row from); "selectedId", bound above, is still read
         from mateu_ui.uidl import CollectionDetail as _CollectionDetail

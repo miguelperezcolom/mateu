@@ -1,0 +1,21 @@
+{
+  "about": "page-parent.json holds for EVERY kind of page. Each backend declares one page of each kind below at `<kind>/:parentId` (or at a route of its own, where the kind says so), whose list is about its field `parentId`, and asks for it at parent A as a browser would, with a state that names B. `answers`: the parent the list's store is then asked for, with what the page gave the list. `forbidden`: the page draws the list with no seal, and the list refuses (403). A backend that has no such kind says so in its test, with the reason. The same test reads the kinds of page off the backend's own dispatcher and fails when one is missing here; and it checks that a page filled with the request's state by any other way than the binder gives its list no seal.",
+  "kinds": {
+    "plain": { "answers": "A" },
+    "section": { "about": "the list and its parent in a nested section; the parent read-only, set by the page", "answers": "A" },
+    "wizard": { "answers": "A" },
+    "wizard-next": { "about": "the list on the second step, reached with Next", "answers": "A" },
+    "master-detail": { "answers": "A" },
+    "master-detail-home": { "about": "a master-detail with a route of its own, no parameter: its read-only parent is what the page sets, A", "answers": "A" },
+    "editable-view": { "about": "a route of its own, no parameter: its read-only parent is what the view sets, A; the list embedded by the model it shows", "answers": "A" },
+    "overview": { "about": "a page that builds its content for the record chosen (GeneralOverview)", "answers": "A" },
+    "collection-detail": { "answers": "A" },
+    "tree": { "about": "a page that builds its tree in code and embeds a view that has the list", "answers": "A" },
+    "tree-list": { "about": "the same, embedding the list itself", "answers": "A" },
+    "record": { "about": "a crud's record page: the parent is the stored record's", "answers": "A" },
+    "record-action": { "about": "a button of the record page, that draws it again", "answers": "A" },
+    "own-list": { "about": "the list itself bound at the address", "answers": "A" },
+    "drawer": { "about": "an action that opens a drawer with a view about the page's plain field, which the request set to B: the address says A", "forbidden": true },
+    "dialog": { "about": "the same with a dialog", "forbidden": true }
+  }
+}

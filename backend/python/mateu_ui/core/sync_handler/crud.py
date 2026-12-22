@@ -114,10 +114,9 @@ class CrudHandlerMixin(MixinBase):
             scope_seals.apply(crud, fixed, keep=chain)
         # the fields that are no page's context: the request state seeds them, as Java hydrates the
         # orchestrator from the component state
-        for wire, name in subresources.own_fields(crud_type).items():
-            value = (rq.component_state or {}).get(wire)
-            if value is not None and wire not in (fixed or {}) and getattr(crud, name, None) is None:
-                setattr(crud, name, value)
+        from .. import page_scope
+
+        page_scope.bind_list(crud, rq.component_state, fixed)
         mode, id_ = self.parse_crud_route(base_route, rq.route)
         aid = rq.action_id
         # A drawer's Save names no record in its route (it is sent with the listing's): the record
@@ -289,7 +288,7 @@ class CrudHandlerMixin(MixinBase):
 
             entity = copy.deepcopy(self.get_or_new(crud, element, id_)) if id_ is not None else element()
             self.bind_state(
-                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None)
+                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True
             )
             with crud_form_mode("new" if id_ is None else "edit"):
                 return self._run_nested_action(element, entity, rq)
@@ -309,7 +308,7 @@ class CrudHandlerMixin(MixinBase):
             action_guard.no_such_action(crud_type, rq.action_id)
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
-        self.bind_state(record, rq.component_state or {})
+        self.bind_state(record, rq.component_state or {}, record=True)
         from .. import page_scope
 
         if id_ is not None and page_scope.feeding(element):
@@ -334,7 +333,7 @@ class CrudHandlerMixin(MixinBase):
                 shown = record
             elif record_id is not None:
                 # it acted on the record and only has something to SAY: show it again, reloaded
-                shown = awaited(crud.get(record_id)) or record
+                shown = page_scope.from_server(awaited(crud.get(record_id))) or record
         elif len(others) == 1 and isinstance(others[0], element):
             shown = others[0]
         if shown is None:
@@ -496,7 +495,7 @@ class CrudHandlerMixin(MixinBase):
             for item in selection:
                 if isinstance(item, dict):
                     row = row_type()
-                    self.bind_state(row, item)
+                    self.bind_state(row, item, record=True)
                     rows.append(row)
             args.append(rows)
         return args
@@ -680,7 +679,7 @@ class CrudHandlerMixin(MixinBase):
                     )
         # a field the form does not render (HiddenInCreate / HiddenInEditor) takes no value from
         # the client either — Java's ClientWritableFields
-        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None))
+        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True)
         if id_ is not None:
             setattr(entity, "id", id_)
         else:

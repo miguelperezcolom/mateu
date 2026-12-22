@@ -1,0 +1,356 @@
+"""The Python half of ``conformance/lists-in-tabs/page-kinds.json``: the parent of an embedded list comes
+from the page's address for EVERY kind of page. The kinds are read off the dispatcher's own source, so a
+new one fails here until it is covered; and nothing but ``page_scope`` may bind a request to a page."""
+
+from __future__ import annotations
+
+import ast
+import inspect
+import json
+from pathlib import Path
+from typing import Annotated
+
+import pytest
+
+import mateu_ui.uidl as uidl
+from mateu_ui.core import page_scope
+from mateu_ui.core.action_guard import MateuForbiddenException
+from mateu_ui.core.registry import MateuRegistry, type_name
+from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
+from mateu_ui.core.sync_handler import RunActionRq, SyncHandler
+from mateu_ui.uidl import (
+    CollectionDetail, ComponentTreeSupplier, Crud, EditableView, GeneralOverview, MasterDetailView, ReadOnly,
+    Step, Subresource, Wizard, button, ui, view_toolbar_button,
+)
+from mateu_ui.uidl.components import Dialog, Drawer, EmbeddedView, VerticalLayout
+
+SPEC = json.loads(
+    (Path(__file__).resolve().parents[3] / "conformance/lists-in-tabs/page-kinds.json").read_text(encoding="utf-8")
+)["kinds"]
+CORE = Path(page_scope.__file__).resolve().parent
+STORE: list[str | None] = []
+
+
+class Row:
+    id: str = "r1"
+    name: str = "row"
+
+
+@ui("/kinds/rows")
+class Rows(Crud[Row]):
+    parent_id: str | None = None
+
+    def fetch(self, search):
+        STORE.append(self.parent_id)
+        return [Row()]
+
+    def get(self, id):
+        return Row()
+
+
+@ui("/kinds/built-rows")
+class BuiltRows(Rows):
+    pass
+
+
+#: a crud with no other home than its address
+class OwnRows(Rows):
+    __mateu_ui__ = None
+
+
+Fed = Annotated[Rows, Subresource(context=("parentId",))]
+Said = Annotated[str | None, ReadOnly()]
+
+
+class Plain:
+    parent_id: Said = None
+    rows: Fed = None  # type: ignore[assignment]
+
+
+def _about(cls, parent):
+    made = cls()
+    made.parent_id = parent
+    return made
+
+
+class Section:
+    parent_id: Annotated[str, ReadOnly()] = "A"
+    rows: Fed = None  # type: ignore[assignment]
+
+
+class SectionPage:
+    title: str = "section"
+    section: Section = Section()
+
+
+class WizardPage(Wizard):
+    parent_id: Annotated[str | None, ReadOnly(), Step(1)] = None
+    rows: Annotated[Rows, Subresource(context=("parentId",)), Step(1)] = None  # type: ignore[assignment]
+
+
+class LaterStep(Wizard):
+    parent_id: Annotated[str | None, ReadOnly(), Step(1)] = None
+    note: Annotated[str | None, Step(1)] = None
+    rows: Annotated[Rows, Subresource(context=("parentId",)), Step(2)] = None  # type: ignore[assignment]
+    more: Annotated[str | None, Step(3)] = None
+
+
+class MasterDetail(MasterDetailView):
+    parent_id: Said = None
+    rows: Fed = None  # type: ignore[assignment]
+
+
+@ui("/kinds/master-detail-home")
+class MasterDetailHome(MasterDetailView):
+    parent_id: Annotated[str, ReadOnly()] = "A"
+    rows: Fed = None  # type: ignore[assignment]
+
+
+@ui("/kinds/editable-view")
+class Editable(EditableView[Plain, Plain]):
+    parent_id: Annotated[str, ReadOnly()] = "A"
+
+    def view(self):
+        return _about(Plain, self.parent_id)
+
+    def editor(self):
+        return self.view()
+
+    def save(self, editor):
+        pass
+
+
+class Overview(GeneralOverview):
+    parent_id: Said = None
+
+    def switcher_options(self):
+        return []
+
+    def load(self, record_id):
+        return Row()
+
+    def overview(self, row):
+        return self.empty_overview()
+
+    def empty_overview(self):
+        return VerticalLayout(content=(EmbeddedView(_about(Plain, self.parent_id)),))
+
+
+class Collection(CollectionDetail):
+    parent_id: Said = None
+
+    def rows(self, search):
+        return [Row()]
+
+    def id_of(self, row):
+        return row.id
+
+    def title_of(self, row):
+        return row.name
+
+    def detail(self, row):
+        return self.empty_detail()
+
+    def empty_detail(self):
+        return VerticalLayout(content=(EmbeddedView(_about(Plain, self.parent_id)),))
+
+
+class Tree(ComponentTreeSupplier):
+    parent_id: str | None = None
+
+    def component(self):
+        return VerticalLayout(content=(EmbeddedView(_about(Plain, self.parent_id)),))
+
+
+class TreeList(ComponentTreeSupplier):
+    parent_id: str | None = None
+
+    def component(self):
+        return VerticalLayout(content=(EmbeddedView(_about(BuiltRows, self.parent_id)),))
+
+
+class Record:
+    id: str = "1"
+    parent_id: str = "A"
+    rows: Fed = None  # type: ignore[assignment]
+
+
+@ui("/kinds/records")
+class Records(Crud[Record]):
+    def fetch(self, search):
+        return [Record()]
+
+    def get(self, id):
+        return Record()
+
+    @view_toolbar_button
+    def touch(self, record: Record):
+        return None
+
+
+class Opening:
+    parent_id: str | None = None
+
+    @button
+    def drawer(self):
+        return Drawer(header_title="d", content=EmbeddedView(_about(Plain, self.parent_id)))
+
+    @button
+    def dialog(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.parent_id)))
+
+
+#: kind → (its page, the action to ask for, the list drawn), and the framework's base class it is
+KINDS: dict[str, tuple[type, str, type]] = {
+    "plain": (Plain, "", Rows),
+    "section": (SectionPage, "", Rows),
+    "wizard": (WizardPage, "", Rows),
+    "wizard-next": (LaterStep, "next", Rows),
+    "master-detail": (MasterDetail, "", Rows),
+    "master-detail-home": (MasterDetailHome, "", Rows),
+    "editable-view": (Editable, "", Rows),
+    "overview": (Overview, "", Rows),
+    "collection-detail": (Collection, "", Rows),
+    "tree": (Tree, "", Rows),
+    "tree-list": (TreeList, "", BuiltRows),
+    "record": (Records, "", Rows),
+    "record-action": (Records, "action-on-view-touch", Rows),
+    "own-list": (OwnRows, "search", OwnRows),
+    "drawer": (Opening, "drawer", Rows),
+    "dialog": (Opening, "dialog", Rows),
+}
+
+#: base classes of a page the dispatcher tells apart → the kind above that stands for it
+BASES = {
+    "Wizard": "wizard", "MasterDetailView": "master-detail", "EditableView": "editable-view",
+    "AutoEditableView": "editable-view", "GeneralOverview": "overview", "CollectionDetail": "collection-detail",
+    "ComponentTreeSupplier": "tree", "Crud": "own-list", "Listing": "own-list", "HeroSearch": "own-list",
+    "HeroSearchListing": "own-list", "SmartSearchPage": "own-list",
+    # trees built by the framework from the page's own fields and methods: bound and checked as `tree`
+    "Dashboard": "tree", "Foldout": "tree", "ItemOverview": "tree", "Welcome": "tree", "TodoList": "tree",
+    "CalendarPage": "tree", "GanttPage": "tree", "DataManagement": "tree",
+}
+
+
+class Routes(RouteEntrySupplier):
+    def routes(self):
+        return [
+            RouteEntry(route=f"kinds/{kind}/:parentId", view_model=type_name(cls))
+            for kind, (cls, _action, _list) in KINDS.items()
+            if getattr(cls, "__mateu_ui__", None) is None
+        ]
+
+
+@pytest.fixture()
+def handler():
+    STORE.clear()
+    pages = dict.fromkeys(cls for cls, _a, _l in KINDS.values())
+    return SyncHandler(MateuRegistry(Rows, BuiltRows, Section, *pages, Routes))
+
+
+def _send(handler, **rq):
+    return json.loads(handler.handle(RunActionRq(**rq)).model_dump_json(by_alias=True))
+
+
+def _all(tree, key, value):
+    if isinstance(tree, dict):
+        return ([tree] if tree.get(key) == value else []) + [x for c in tree.values() for x in _all(c, key, value)]
+    return [x for c in tree for x in _all(c, key, value)] if isinstance(tree, list) else []
+
+
+def _asked(handler, answer, rows):
+    """What the list's store is asked for when it searches with what the page gave it."""
+    island = next(n for n in _all(answer, "serverSideType", type_name(rows)) if n.get("initialData"))
+    STORE.clear()
+    _send(
+        handler, route=island["route"], consumed_route=island["route"].split("?")[0], server_side_type=type_name(rows),
+        action_id="search", component_state=island["initialData"],
+    )
+    return STORE[-1]
+
+
+@pytest.mark.parametrize("state", [{}, {"parentId": "B", "section": {"parentId": "B"}, "id": "1", "__step": 1}], ids=["honest", "forged"])
+@pytest.mark.parametrize("kind", SPEC)
+def test_the_list_of_every_kind_of_page_answers_for_the_address(handler, kind, state):
+    cls, action, rows = KINDS[kind]
+    home = getattr(cls, "__mateu_ui__", None)
+    route = "/kinds/records/1" if cls is Records else home or f"/kinds/{kind}/A"
+    rq = dict(
+        route=route, consumed_route=route if cls is not Records else "/kinds/records", server_side_type=type_name(cls),
+        action_id=action, component_state=state,
+    )
+    if kind == "own-list":
+        _send(handler, **rq)
+        assert STORE[-1] == "A"
+        return
+    answer = _send(handler, **rq)
+    if SPEC[kind].get("forbidden") and state:
+        with pytest.raises(MateuForbiddenException):
+            _asked(handler, answer, rows)
+        assert STORE == []
+        return
+    assert _asked(handler, answer, rows) == "A"
+    if not action and cls is not Records:
+        # and when nobody has said yet what the type is: a fresh link
+        assert _asked(handler, _send(handler, **{**rq, "server_side_type": None, "consumed_route": "_empty"}), rows) == "A"
+
+
+def _names(tree: ast.AST) -> list[str]:
+    """The classes the ``isinstance`` / ``issubclass`` calls of a module name."""
+    named = []
+    for call in ast.walk(tree):
+        if isinstance(call, ast.Call) and getattr(call.func, "id", "") in ("isinstance", "issubclass") and len(call.args) == 2:
+            of = call.args[1]
+            for one in of.elts if isinstance(of, ast.Tuple) else [of]:
+                named.append(getattr(one, "id", None) or getattr(one, "attr", None) or "")
+    return [n.lstrip("_") for n in named]
+
+
+def test_every_kind_of_page_the_dispatcher_tells_apart_is_covered():
+    assert set(SPEC) == set(KINDS), "a kind of page-kinds.json this backend does not walk, or the other way round"
+    assert set(BASES.values()) <= set(KINDS)
+    tree_suppliers = {
+        name for name, cls in inspect.getmembers(uidl, inspect.isclass)
+        if issubclass(cls, (ComponentTreeSupplier, Wizard, MasterDetailView, EditableView, Crud, uidl.Listing))
+    }
+    told_apart = {
+        name
+        for module in ("dispatch", "render", "wizard", "editable_view", "listing", "crud")
+        for name in _names(ast.parse((CORE / "sync_handler" / f"{module}.py").read_text(encoding="utf-8")))
+        if inspect.isclass(getattr(uidl, name, None)) and _is_page(getattr(uidl, name))
+    }
+    missing = (tree_suppliers | told_apart) - set(BASES)
+    assert not missing, f"a new kind of page: add it to BASES and, with a page of its own, to page-kinds.json: {missing}"
+
+
+def _is_page(cls: type) -> bool:
+    """A class an application extends to declare a page: not an interface a page adds, nor a value."""
+    return hasattr(cls, "__mateu_page_type__") or issubclass(
+        cls, (ComponentTreeSupplier, Wizard, MasterDetailView, EditableView, CollectionDetail, Crud, uidl.Listing)
+    )
+
+
+def test_only_the_binder_binds():
+    """``_bind_state`` / ``_bind_and_hydrate`` (values with no rule) are the binder's own, and every seal is
+    asked for with the page it is about."""
+    for path in [*CORE.rglob("*.py")]:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for call in (n for n in ast.walk(tree) if isinstance(n, ast.Call)):
+            name = getattr(call.func, "attr", getattr(call.func, "id", ""))
+            if name in ("_bind_state", "_bind_and_hydrate"):
+                assert path.name == "helpers.py", f"{path}:{call.lineno} binds past page_scope"
+            if name == "issue" and getattr(getattr(call.func, "value", None), "id", "") == "scope_seals":
+                assert any(k.arg == "host" for k in call.keywords), f"{path}:{call.lineno} seals for nobody"
+
+
+def test_a_page_filled_any_other_way_gives_its_list_no_seal(handler, monkeypatch):
+    """A kind of page that takes the request's state by itself fails CLOSED."""
+    def by_itself(raw, instance, state, **_):
+        raw(instance, state or {})
+
+    monkeypatch.setattr(page_scope, "bind", by_itself)
+    rq = dict(route="/kinds/plain/A", consumed_route="/kinds/plain/A", server_side_type=type_name(Plain))
+    answer = _send(handler, **rq, component_state={"parentId": "B"})
+    with pytest.raises(MateuForbiddenException):
+        _asked(handler, answer, Rows)
+    assert STORE == []
