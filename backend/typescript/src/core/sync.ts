@@ -4,6 +4,7 @@
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, fromServer, later, sealed, vouched, type Writer } from "./pageScope.js";
 import { mountOf } from "./routedTabs.js";
+import { simpleOwnFields } from "./scopeSeals.js";
 import { fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
@@ -169,7 +170,7 @@ export class SyncHandler {
     this.mapper.embed = (view, hostRoute) => {
       const cls = view.constructor as Function;
       built(view);
-      if (isOrchestrator(cls) && classMarker<string>(cls, "ui") !== undefined) {
+      if (isOrchestrator(cls) && classMarker<string>(cls, "ui") !== undefined && [...simpleOwnFields(cls)].some((n) => ((view as Json)[n] ?? "") !== "")) {
         // a crud, a listing or an editable view a page built: an island of its own, that keeps what the
         // page made it about (as a field that holds it does; Java's EmbeddedView)
         const holder = { embedded: view };

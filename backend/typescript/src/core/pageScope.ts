@@ -55,12 +55,14 @@ export interface PageBinding {
   query: Json;
   /** Page objects bound here, loaded by the store, or built by a page that agrees with its address. */
   known: object[];
+  /** The records creation forms start from: not stored yet. */
+  blank: object[];
   /** The pages bound from this request's state (not records). */
   pages: Bound[];
 }
 
 export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, addressAt: PageBinding["addressAt"]): PageBinding {
-  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [] };
+  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [] };
 }
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
@@ -77,6 +79,23 @@ export function later<A extends unknown[], R>(draw: (...args: A) => R): (...args
 export function fromServer<T>(made: T): T {
   if (isObject(made)) currentRequest().binding?.known.push(made);
   return made;
+}
+
+/** `made`, the record a creation form starts from: the server's own, and not stored yet — a list it
+ *  embeds has no parent, so it is empty and its store is never asked (`unborn`). */
+export function notStored<T extends object>(made: T): T {
+  currentRequest().binding?.blank.push(made);
+  return fromServer(made);
+}
+
+/** Whether the list `host` embeds is about a record that is not stored yet: a creation form's, when
+ *  nothing says whose list it is, or only the id the form was just given does. */
+export function unborn(host: object, scope: Json): boolean {
+  const record = currentRequest().binding?.blank.find((made) => holds(made, host, new Set()));
+  if (!record) return false;
+  const given = viewFields(record.constructor).filter((f) => f.name === "id" || f.has("generatedValue")).map((f) => (record as Json)[f.name]).filter(says).map(String);
+  const said = Object.values(scope).filter(says).map(String);
+  return !said.length || said.some((v) => given.includes(v));
 }
 
 /** `view`, which a page built in its own code (an EmbeddedView, what an action returned): vouched for as its
@@ -159,7 +178,7 @@ export class Bound {
   private fresh(binding: PageBinding): object | undefined {
     try {
       const page = new (this.page.constructor as new () => object)();
-      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [] } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
+      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [], blank: [] } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
       return page;
     } catch {
       return undefined; // a page that cannot say vouches for nothing

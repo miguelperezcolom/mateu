@@ -10,13 +10,14 @@
 // the crud it is, and what the host fixes (its scope: `{bookingId: 7}`) — the forms have no such
 // field, so without it Create would not know which record its rows belong to and Cancel would lose the
 // page's scope (Java's RoutedPage + CrudNavigationAdjuster, Python's island_lists).
-import type { Json } from "../dtos/build.js";
+import { stripUndefined, type Json } from "../dtos/build.js";
+import { Message } from "../uidl/messages.js";
 import { trimTrailingSlashes } from "./paths.js";
 import { viewFields } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
 import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { requestRoute } from "./routedTabs.js";
-import type { Increment } from "./sync.js";
+import { increment, type Increment } from "./sync.js";
 import { EMBEDDED_MARKER, HIDE_TITLE_MARKER, SCOPE_MARKER } from "./subresources.js";
 import * as scopeSeals from "./scopeSeals.js";
 import type { Uploads } from "./uploads.js";
@@ -64,6 +65,7 @@ export async function insideIsland(
   const base = trimTrailingSlashes(baseRoute);
   const scope = scopeOf(uploads, cls, rq);
   const seal = scopeSeals.tokenOf(rq);
+  if (rq.actionId && scopeSeals.isUnborn(uploads, cls, rq)) return ofNoRecordYet(rq);
   const [path, query] = (rq.route ?? "").split("?", 2);
   const hidesTitle = (query ?? "").includes(HIDE_TITLE_MARKER) || isSet(rq.componentState?.[HIDE_TITLE_MARKER]);
   const state: Json = { ...(rq.componentState ?? {}), ...scope };
@@ -106,6 +108,17 @@ export async function insideIsland(
   if (cameFrom && !innerRoute) Object.assign(carried, forgotten(state, recordTypes, scope));
   carried[INNER_ROUTE_KEY] = innerRoute;
   return keptInside(cls, answer, carried, scope);
+}
+
+/** The answer of a list whose parent is a record still being created: no rows, and nothing to do in it
+ *  until there is a record. Its store is not asked. */
+function ofNoRecordYet(rq: RunActionRq): Increment {
+  if (rq.actionId !== "search") {
+    const text = currentRequest().translate?.("Save the record first") ?? "Save the record first";
+    return increment({ messages: [Message.info(text).toWire()] });
+  }
+  const page = { content: [], pageSize: Number(rq.componentState?.["size"]) || 10, pageNumber: 0, totalElements: 0 };
+  return increment({ fragments: [stripUndefined({ targetComponentId: rq.initiatorComponentId ?? "", data: { crud: { page } }, action: "Replace" })] });
 }
 
 function forgotten(state: Json, recordTypes: (Function | undefined)[], scope: Json): Json {

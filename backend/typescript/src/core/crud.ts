@@ -25,7 +25,7 @@ import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
 import { insideIsland, isEmbeddedList } from "./islandLists.js";
-import { bindList, fromServer } from "./pageScope.js";
+import { bindList, fromServer, notStored } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
@@ -1017,7 +1017,7 @@ export class CrudHandler {
     if (aid === "cancel-edit") return this.navigate(id === undefined ? baseRoute : `${base}/${id}`, undefined, rq);
     if (aid === "") {
       const canEdit = crud.canEdit() && !readOnlyCrud;
-      if (mode === "new") return this.renderEntity(crudType, element, newChild(element), "new", `${baseRoute}/new`, rq);
+      if (mode === "new") return this.renderEntity(crudType, element, notStored(newChild(element)), "new", `${baseRoute}/new`, rq);
       // edit in place (@recordPage({ editInPlace })): the record's page IS its edit form — Save /
       // Reload, the unsaved-changes guard on, no /edit hop
       if (mode === "view" && canEdit && crud.editInPlace())

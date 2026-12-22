@@ -36,7 +36,7 @@ import { chainParams, requestRoute } from "./routedTabs.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, markerOf } from "./subresources.js";
-import { vouched } from "./pageScope.js";
+import { unborn, vouched } from "./pageScope.js";
 import { Uploads } from "./uploads.js";
 
 /** The route marker (and state key) the seal travels under. */
@@ -78,6 +78,7 @@ export function issue(uploads: Uploads | undefined, island: Function, origin: st
   // whatever filled a page that did not come through `pageScope` may have been the request: no seal, and
   // the list answers 403
   if (!vouched(host)) return undefined;
+  if (contextNames(island).size && unborn(host, scope)) scope = { ...scope, [UNBORN]: true };
 
   const known = drawn.get(island) ?? new Set<string>();
   drawn.set(island, known);
@@ -169,6 +170,15 @@ function tokensOf(rq: RunActionRq): string[] {
 /** The seal a request carries. */
 export function tokenOf(rq: RunActionRq): string | undefined {
   return tokensOf(rq)[0];
+}
+
+/** What a seal says of a list whose parent is not stored yet (a creation form's). */
+const UNBORN = "_unborn";
+
+/** Whether the page that embeds the list sealed that its parent is not stored yet. */
+export function isUnborn(uploads: Uploads | undefined, cls: Function, rq: RunActionRq): boolean {
+  const seals = tokensOf(rq).map((t) => sealerOf(uploads).openSeal(t, currentRequest().identity));
+  return seals.find((s) => s && s.islandType === typeName(cls) && !s.origin.startsWith(PAGE_ORIGIN))?.scope[UNBORN] === true;
 }
 
 function subresourceOrigin(rq: RunActionRq): string | undefined {

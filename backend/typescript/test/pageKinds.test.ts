@@ -244,6 +244,21 @@ class Flattened {
     return new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.section.ref)) });
   }
 }
+class Unsaved {
+  id = "";
+  @subresource(Rows, { context: ["parentId=id"] }) rows: Rows | null = null;
+}
+@ui("/states/unsaved")
+class NewRecord extends Crud(Unsaved) {
+  fetch(): Unsaved[] {
+    return [];
+  }
+  get(): Unsaved | undefined {
+    return undefined;
+  }
+  save(): void {}
+  delete(): void {}
+}
 let clock = 0;
 class Changing {
   parentId: string | null = null;
@@ -266,7 +281,7 @@ class Opener {
     return new Dialog({ headerTitle: "d", content: new EmbeddedView(Object.assign(new Opened(), { ref: "A" })) });
   }
 }
-const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, flattened: Flattened, derived: Derived, changing: Changing, opened: Opener };
+const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, flattened: Flattened, "new-record": NewRecord, derived: Derived, changing: Changing, opened: Opener };
 
 /** kind → its page, the action asked for, the list drawn. */
 const KINDS: Record<string, [Function, string, Function]> = {
@@ -310,7 +325,7 @@ const PARAMETER: Record<string, string> = { "renamed-path": "ref", renamed: "oth
 class Routes extends RouteEntrySupplier {
   routes(): RouteEntry[] {
     return Object.entries(KINDS).filter(([, [cls]]) => cls !== Records && cls !== Editable).map(([kind, [cls]]) => ({ route: `kinds/${kind}/:${PARAMETER[kind] ?? "parentId"}`, viewModel: typeName(cls) }))
-      .concat([...Object.values(STATES), Opened].filter((cls) => cls !== Opening).map((cls) => ({ route: cls === Changing ? "states/changing/:parentId" : `states/${cls.name}`, viewModel: typeName(cls) })));
+      .concat([...Object.values(STATES), Opened].filter((cls) => cls !== Opening && cls !== NewRecord).map((cls) => ({ route: cls === Changing ? "states/changing/:parentId" : `states/${cls.name}`, viewModel: typeName(cls) })));
   }
 }
 const make = () => createSyncHandler(new MateuRegistry([Rows, BuiltRows, Rec, Section, ...new Set(Object.values(KINDS).map(([cls]) => cls)), ...Object.values(STATES).filter((cls) => cls !== Opening), Opened, Routes]), {});
@@ -405,6 +420,16 @@ describe("what the state may do to a field the user cannot edit", () => {
     const { ref: _ref, ...state } = sentBack(await page(handler, Derived, "derive", { ref: "B" }), Derived);
     expect(state["other"]).toBe("B");
     await refused(handler, await page(handler, Derived, "open", state), Rows);
+  });
+  test.each([{}, { id: "B", parentId: "B" }])("a record not stored yet, with %j", async (state) => {
+    const handler = make();
+    const answer = await send(handler, { route: "/states/unsaved/new", consumedRoute: "/states/unsaved", serverSideType: typeName(NewRecord), componentState: state });
+    const island = all(answer, "serverSideType", typeName(Rows)).find((n) => n["initialData"])!;
+    const ask = (actionId: string) => send(handler, { route: island["route"], consumedRoute: "/kinds/rows", serverSideType: typeName(Rows), actionId, componentState: { ...island["initialData"], ...state } });
+    expect((await ask("search"))["fragments"][0]["data"]["crud"]["page"]["content"]).toEqual([]);
+    expect((await ask(""))["fragments"]).toHaveLength(1);
+    expect((await ask("new"))["messages"].map((m: J) => m["text"])).toEqual(["Save the record first"]);
+    expect(store).toEqual([]);
   });
   test("flattened beside the section", async () => {
     const handler = make();
