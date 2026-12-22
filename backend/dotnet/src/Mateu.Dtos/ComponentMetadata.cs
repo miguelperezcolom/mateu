@@ -592,7 +592,8 @@ public record TaskQueueMetadataDto(string? ActionId, IReadOnlyList<QueueGroupDto
 public record QueueGroupDto(string? Label, IReadOnlyList<QueueItemDto> Items);
 
 /// <summary>One task-queue card.</summary>
-public record QueueItemDto(string? Id, string? Title, string? Caption, IReadOnlyList<ChipDto> Badges, bool Selected);
+public record QueueItemDto(string? Id, string? Title, string? Caption, IReadOnlyList<ChipDto> Badges, bool Selected,
+    string? ActionLabel = null, string? ActionId = null);
 
 /// <summary>Resource-grid metadata: availability/selection grid (Columns 0 = auto-fill).</summary>
 public record ResourceGridMetadataDto(

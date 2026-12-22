@@ -736,6 +736,8 @@ class Departures(ComponentTreeSupplier):
                             title="Sophie Laurent",
                             caption="Hab 901",
                             badges=(ChipItem(label="GOLD", color="contrast"),),
+                            action_label="Check-out",
+                            action_id="checkOut",
                         ),
                     ),
                 ),
@@ -1627,6 +1629,10 @@ def test_component_tree_supplier_emits_task_queue():
     assert groups[0]["items"][0]["badges"] == [{"label": "LATE · 18:00", "color": "warning"}]
     assert groups[0]["items"][0]["selected"] is True
     assert groups[1]["items"][0]["selected"] is False
+    # the card's own button (QueueItemDto.actionLabel/actionId), absent when not declared
+    assert groups[1]["items"][0]["actionLabel"] == "Check-out"
+    assert groups[1]["items"][0]["actionId"] == "checkOut"
+    assert groups[0]["items"][0].get("actionId") is None
 
 
 def test_component_tree_supplier_emits_resource_grid():

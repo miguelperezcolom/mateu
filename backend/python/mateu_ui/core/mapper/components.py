@@ -868,6 +868,8 @@ class ComponentMapperMixin(MixinBase):
                                 ChipRecord(label=b.label, color=b.color) for b in it.badges
                             ],
                             selected=it.selected,
+                            action_label=it.action_label,
+                            action_id=it.action_id,
                         )
                         for it in g.items
                     ],

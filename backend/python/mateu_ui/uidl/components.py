@@ -2288,6 +2288,9 @@ class QueueItem:
     caption: str | None = None
     badges: tuple[ChipItem, ...] = ()
     selected: bool = False
+    #: An optional button on the card, dispatching ``action_id`` with ``{"_item": id}``.
+    action_label: str | None = None
+    action_id: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "badges", tuple(self.badges))
