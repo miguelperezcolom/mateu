@@ -1,5 +1,6 @@
 package io.mateu.mdd.redwoodshowcase.ui;
 
+import io.mateu.mdd.redwoodshowcase.ui.adminarea.WorkspaceAdmin;
 import io.mateu.mdd.redwoodshowcase.ui.availability.UnitAvailability;
 import io.mateu.mdd.redwoodshowcase.ui.booking.BookingWizard;
 import io.mateu.mdd.redwoodshowcase.ui.calendar.HousekeepingCalendar;
@@ -17,6 +18,7 @@ import io.mateu.mdd.redwoodshowcase.ui.herosearch.HotelSearch;
 import io.mateu.mdd.redwoodshowcase.ui.itemoverview.ProductOverview;
 import io.mateu.mdd.redwoodshowcase.ui.recordpage.SalesOrderRecord;
 import io.mateu.mdd.redwoodshowcase.ui.searchresults.ShipmentSearch;
+import io.mateu.mdd.redwoodshowcase.ui.settings.LayeredSettings;
 import io.mateu.mdd.redwoodshowcase.ui.smartsearch.AssetSearch;
 import io.mateu.mdd.redwoodshowcase.ui.todolist.FrontDeskTasks;
 import io.mateu.mdd.redwoodshowcase.ui.welcome.WelcomeDemo;
@@ -100,4 +102,8 @@ public class ShowcaseApp {
   @Menu FleetPlanning planningBoard;
 
   @Menu UnitAvailability availabilityCalendar;
+
+  @Menu LayeredSettings inheritedSettings;
+
+  @Menu WorkspaceAdmin adminArea;
 }

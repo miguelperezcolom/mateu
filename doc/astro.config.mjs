@@ -242,6 +242,8 @@ export default defineConfig({
 										{ slug: 'ux-patterns/gantt' },
 										{ slug: 'ux-patterns/planning-board-page', label: 'Planning Board Page' },
 										{ slug: 'ux-patterns/availability-calendar', label: 'Availability Calendar' },
+										{ slug: 'ux-patterns/inherited-settings', label: 'Inherited Settings' },
+										{ slug: 'ux-patterns/admin-area', label: 'Admin Area' },
 										{ slug: 'ux-patterns/data-management' },
 										{ slug: 'ux-patterns/wizard' },
 										{ slug: 'ux-patterns/dashboard' },

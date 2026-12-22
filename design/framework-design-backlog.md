@@ -1199,3 +1199,30 @@ administración a #1609; el modo denso a #1602.
   rango sin abrir nada hay que saber usar Mayús. Valorar separar los dos gestos.
 - Ya esperado: parámetros en una acción de rango (motivo del cierre, estancia mínima para todo el
   rango) — #1603; varios valores por celda (disponibilidad, precio, restricción) — #1604.
+
+### 16.3 Ajustes con niveles heredados y área de administración — huecos
+
+- **Redwood no pinta la descripción del campo.** En los ajustes heredados, el origen de cada valor
+  ("Heredado de Grupo…", "Fijado aquí — sustituye a Instancia: main") viaja en el wire pero no se
+  ve, y es justo lo central de la plantilla. Hay que pintarlo como texto de ayuda del `oj-input-*`.
+- **Acciones de campo sin estado.** `@FieldAction` no tiene visibilidad ni deshabilitado por campo:
+  Sobrescribir y Restablecer salen siempre. Habría que añadir un `visibleWhen` o un proveedor, o un
+  `FieldActionsSupplier`.
+- **Redwood pone las acciones de campo debajo del campo**, no al lado.
+- **No hay chip de origen ni componente de "valor heredado".** Valorar un estereotipo
+  `inherited`/`overridable` que dibuje el valor, su origen y las dos acciones, y declare la regla
+  (una lista de niveles) para que el backend la aplique sola.
+- **`new State(this)` no recalcula metadatos.** Las descripciones y el solo-lectura dinámicos sólo
+  se recalculan devolviendo `this`. Hay que documentarlo o recalcularlos también con `State`.
+- **Zona de peligro.** No hay contenedor con tono de error: `Card` no tiene `tone`. Una variante
+  `Card(variants: danger)` o una `DangerZone` serviría.
+- **`@Status` en una columna de un `List<record>`** no se aplica: Fallando y Conectado salen igual
+  de grises en Vaadin y Redwood.
+- **YAML sin `toc`.** `type: Form` no acepta `toc` (Java sí, con `@Toc`).
+- **Redwood: un `Listing` dentro de una `FormSection` en YAML** convierte la página en página de
+  búsqueda: sube el listado y se pierden las secciones.
+- **Corregido en este PR:** el backend TS expandía `recordSwitcher: {type: context}` como un
+  componente llamado "context" y perdía etiqueta, opciones y valor. Ahora `recordSwitcher` está en
+  `MAP_KEYS`, con test.
+- La navegación lateral de un área de administración con páginas separadas usa hoy el menú de la
+  app. La nube de enlaces (#1609) dará la página resumen.
