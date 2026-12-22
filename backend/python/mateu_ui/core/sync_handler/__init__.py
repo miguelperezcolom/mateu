@@ -683,7 +683,7 @@ class SyncHandler(
 
                 in_flight = current_request()
                 with page_scope.request(
-                    self.mapper, rq, self.address_of(rq), dict(in_flight.query_params) if in_flight is not None else {}
+                    self.mapper, rq, self._address_at, dict(in_flight.query_params) if in_flight is not None else {}
                 ):
                     return self._handle_routed(rq, request_base_url)
             finally:

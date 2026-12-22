@@ -23,5 +23,13 @@
     "converted": { "about": "bound at converted/:num, a number: at 1, the state says `07` and an action opens a dialog about it", "forbidden": true },
     "drawer": { "about": "an action that opens a drawer with a view about the page's plain field, which the request set to B: the address says A", "forbidden": true },
     "dialog": { "about": "the same with a dialog", "forbidden": true }
+  },
+  "statesAbout": "What the state may do to a read-only field of a page whose own code opens the list.",
+  "states": {
+    "emptied": { "about": "`renamed` with A as the field's default: the state empties it (\"\", null, 0, false, or leaves it out)", "forbidden": "or A" },
+    "switched-off": { "about": "the page's own code answers for A while its read-only `locked` is true (its default); the state says false", "forbidden": true },
+    "derived": { "about": "an action derives a second read-only field from `ref`; the state it answered with, sent back without `ref`, opens a dialog about the second", "forbidden": true },
+    "changing": { "about": "a page that declares no list, whose read-only field changes on every request, opens a dialog with one: the honest state must keep it", "answers": "A" },
+    "opened": { "about": "a page an action returned, with a read-only field only that action knew, opens a dialog about it: the honest state must keep it", "answers": "A" }
   }
 }

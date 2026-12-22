@@ -29,9 +29,14 @@ No kind of page can forget it, for it is not theirs to remember:
 
 from __future__ import annotations
 
+import hashlib
+import inspect
+import json
 import logging
 from contextlib import contextmanager
 from contextvars import ContextVar
+from decimal import Decimal
+from enum import Enum
 from typing import Any
 
 from . import nested_forms, scope_seals, subresources
@@ -61,6 +66,7 @@ class Request:
         self.known: list[Any] = []
         #: the pages bound from this request's state (not records)
         self.pages: list[Bound] = []
+        self.address_at: Any = None
 
     @classmethod
     def alone(cls, other: Request) -> Request:
@@ -75,9 +81,11 @@ _request: ContextVar[Request | None] = ContextVar("mateu_page_binding", default=
 
 
 @contextmanager
-def request(mapper, rq, address: dict[str, Any], query: dict[str, Any]):
-    """The request whose state is bound from here on."""
-    token = _request.set(Request(mapper, rq, address, query))
+def request(mapper, rq, address_at, query: dict[str, Any]):
+    """The request whose state is bound from here on. ``address_at(route, type)``: what an address says."""
+    token = _request.set(Request(mapper, rq, address_at(rq.route, rq.server_side_type), query))
+    current = _request.get()
+    current.address_at = address_at  # type: ignore[union-attr]
     try:
         yield
     finally:
@@ -149,10 +157,11 @@ def bind(
         hooks(instance)
         return
     page = Page(current, type(instance), state, record=record, fixed=fixed)
+    before = {key: _canonical(_at(instance, key)) for key in page.guarded}
     values(instance, page.state)
     if not record:
         # as bound: what the page's code does with it from here on is its own
-        current.pages.append(Bound(instance, page, values, hooks))
+        current.pages.append(Bound(instance, page, before, values, hooks))
     current.known.append(instance)
     hooks(instance)
     if not record:
@@ -162,11 +171,16 @@ def bind(
 class Bound:
     """A page bound from the request, and what of it only the request says."""
 
-    def __init__(self, page: Any, rule: Page, values, hooks):
+    def __init__(self, page: Any, rule: Page, before: dict[str, Any], values, hooks):
         self.page = page
         self.sealed = rule.sealed
-        self.held = {key: _at(page, key) for key in rule.keys}
-        self._loose = {key: named for key, named in rule.loose.items() if self.held.get(key) not in _NOTHING}
+        # what the request changed of what the user cannot edit or the address names — emptying it, or
+        # switching it off, counts — unless it says just what the server or the address does
+        self._loose: dict[str, tuple[Any, Any]] = {}
+        for key in rule.guarded:
+            held = _canonical(_at(page, key))
+            if held != before[key] and not rule.confirmed(key, held):
+                self._loose[key] = held, rule.address.get(key)
         self._values, self._hooks = values, hooks
         self._doubt: str | None | bool = False
 
@@ -178,17 +192,12 @@ class Bound:
 
     def _find(self, current: Request) -> str | None:
         fresh: Any = None
-        for key, named in self._loose.items():
-            value = self.held[key]
-            if named is not None and _same(value, named):
-                continue
-            if key in self.sealed and _same(value, self.sealed[key]):
-                continue
+        for key, (held, named) in self._loose.items():
             if named is not None:
                 return key  # the address says another
             if fresh is None:
                 fresh = self._fresh(current)
-            if not _same(value, _at(fresh, key)):
+            if fresh is None or held != _canonical(_at(fresh, key)):
                 return key
         return None
 
@@ -208,15 +217,38 @@ class Bound:
             _request.reset(token)
 
 
-def _same(value: Any, other: Any) -> bool:
-    if other in _NOTHING:
-        return False
-    if str(value) == str(other):
-        return True
-    try:
-        return not isinstance(value, bool) and isinstance(value, (int, float)) and float(value) == float(other)
-    except (TypeError, ValueError):
-        return False
+def _canonical(value: Any) -> Any:
+    """``value`` as one text whichever side wrote it: typed by the page, or read from the wire."""
+    if value is None or value == "":
+        return ""
+    if isinstance(value, Enum):
+        return value.name
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(int(value)) if float(value).is_integer() else str(value)
+    if isinstance(value, (str, Decimal)):
+        return str(value)
+    if isinstance(value, (list, tuple, set)):
+        return json.dumps([_canonical(v) for v in value])
+    if isinstance(value, dict):
+        said = {str(k): _canonical(v) for k, v in value.items() if not str(k).startswith("_")}
+        return json.dumps({k: v for k, v in said.items() if v != ""}, sort_keys=True)
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if hasattr(value, "__dict__"):
+        return _canonical({camel_case(k): v for k, v in vars(value).items()})
+    return str(value)
+
+
+#: How a value too long for a seal is said in it: by its digest.
+_DIGEST = "#sha256:"
+
+
+def _sealed_form(value: Any) -> Any:
+    if not isinstance(value, (dict, list, str)) or (isinstance(value, str) and len(value) <= 100):
+        return value
+    return _DIGEST + hashlib.sha256(_canonical(value).encode()).hexdigest()
 
 
 def _at(page: Any, key: str) -> Any:
@@ -325,6 +357,16 @@ def _declares_list(cls: type, within: tuple[type, ...]) -> bool:
     )
 
 
+def _opens(cls: type) -> bool:
+    """Whether a page may show a list at all: it embeds one, or has code of its own (an action may open one)."""
+    return embeds(cls) or any(
+        inspect.isfunction(member) and not name.startswith("__")
+        for base in cls.__mro__
+        if not base.__module__.startswith("mateu_ui.")
+        for name, member in vars(base).items()
+    )
+
+
 def _own_page(cls: type) -> bool:
     from mateu_ui.uidl import EditableView, MasterDetailView
 
@@ -365,11 +407,11 @@ class Page:
         self._claims: list[tuple[str, Any]] = []
         self.state = dict(state or {})
         self.sealed: dict[str, Any] = {}
-        #: the fields the request still says though the user cannot edit them, or the address names them →
-        #: what the address says, None when it says nothing
-        self.loose: dict[str, Any] = {}
-        #: every simple field, to know later what the page's code changed
-        self.keys: list[str] = []
+        #: the fields a request may not decide: those the user cannot edit, and those the address names
+        self.guarded: list[str] = []
+        self.address: dict[str, Any] = {}
+        self._query: dict[str, Any] = {}
+        self._here = False
         address = {} if record else current.address
         levels = list(_levels(cls, self.state))
         if record and not levels:
@@ -378,7 +420,6 @@ class Page:
         if not record:
             self.sealed, here = _open(current.mapper, cls, self.state, current.route)
             said = dict(_said(cls))
-            self.keys = list(said)
             if embeds(cls) and current.loading:
                 # its code may make the list about any of its fields: on a load the address says the ones
                 # it names. An action keeps what the user typed, and `Bound` checks it before any seal
@@ -401,24 +442,18 @@ class Page:
                         self._claims.append((key, own[wire]))
                     self._put(prefix, wire, None)
         if not record:
-            for key, locked in said.items():
-                if key in (fixed or {}) or (key in self.sealed and _same(self._now(key), self.sealed[key])):
-                    continue
-                if self._now(key) in _NOTHING or not (locked or key in address):
-                    continue
-                if key in address or not _same(self._now(key), current.query.get(key)):
-                    self.loose[key] = address.get(key)
+            self.guarded = [k for k, locked in said.items() if (locked or k in address) and k not in (fixed or {})]
+            self.address, self._query, self._here = address, current.query, here
 
-    def _now(self, key: str) -> Any:
-        """What the state says of ``key``, nested or flattened."""
-        path = key.split("-")
-        level: Any = self.state
-        for i, step in enumerate(path):
-            flat = level.get("-".join(path[i:])) if isinstance(level, dict) else None
-            if flat not in _NOTHING and i < len(path) - 1:
-                return flat
-            level = level.get(step) if isinstance(level, dict) else None
-        return level
+    def confirmed(self, key: str, held: Any) -> bool:
+        """Whether what the request says of ``key`` (``held``, once bound) is what the page's seal, or its
+        address, says."""
+        raw = _from(self.state, key)
+        addressed = key in self.address
+        if key in self.sealed and (self._here or not addressed) and _canonical(_sealed_form(raw)) == _canonical(self.sealed[key]):
+            return True
+        said = self.address[key] if addressed else self._query.get(key)
+        return said is not None and _canonical(said) in (held, _canonical(raw))
 
     def _put(self, prefix: str, wire: str, value: Any) -> None:
         path = [p for p in prefix.split("-") if p]
@@ -471,28 +506,44 @@ def _identity(mapper):
     return mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
 
 
+def sealed(mapper, cls: type | None, component: Any, address: dict[str, Any] | None, route: str | None) -> Any:
+    """``component``, a page of type ``cls``, with the seal of what the server says it is about.
+    ``address``: None for a page drawn inside another, which answers on ``route``."""
+    initial = getattr(component, "initial_data", None)
+    if cls is None or not isinstance(initial, dict):
+        return component
+    current = _request.get()
+    if address is None:
+        if current is None or current.address_at is None:
+            return component
+        address = current.address_at(route, type_name(cls))
+    seal = seal_of(mapper, cls, initial, address, route)
+    return component if seal is None else component.model_copy(update={"initial_data": {**initial, PAGE_SEAL: seal}})
+
+
 def seal_of(mapper, cls: type, initial: dict[str, Any], address: dict[str, Any], route: str | None) -> str | None:
     """The seal of a page's own values, from the state it is answered with: those its address does not
     say. None when there is nothing to say."""
-    if not embeds(cls):
-        return None
     current = _request.get()
-    bound = next((b for b in (current.pages if current is not None else ()) if type(b.page) is cls), None)
-    doubtful = bound is not None and current is not None and bound.disagrees(current) is not None
+    # a page that did not come through here may say whatever the request did
+    if not _opens(cls) or (current is not None and not any(type(root) is cls for root in current.known)):
+        return None
+    pages = current.pages if current is not None else []
+    doubtful = current is not None and any(p.disagrees(current) is not None for p in pages)
+    before = next((p.sealed for p in pages if type(p.page) is cls), {})
+    feeds = {prefix + wire for _, prefix, own in _levels(cls, initial) for wire in own}
     scope: dict[str, Any] = {}
     for key, locked in _said(cls):
         value = _from(initial, key)
-        if value in _NOTHING or isinstance(value, (dict, list)):
+        if _canonical(value) == _canonical(address[key]) if key in address else not locked:
             continue
-        if key in address:
-            if _same(value, address[key]):
-                continue
-        elif not locked:
-            continue
-        # what the server says: it was sealed, or its code set it (never what the request alone says)
-        if bound is None or not doubtful or not _same(value, bound.held.get(key)):
+        if key in feeds and value in _NOTHING:
+            continue  # nothing to say: the list has no parent, and a request that claims one is refused
+        value = value if key in feeds else _sealed_form(value)
+        # in doubt, what the page says may have been made of what only the request said: nothing new
+        if not doubtful or (key in before and _canonical(before[key]) == _canonical(value)):
             scope[key] = value
-    if not scope:
+    if all(value in (None, "") for value in scope.values()):
         return None
     return scope_seals._uploads(mapper).issue_seal(
         type_name(cls), scope_seals.PAGE_ORIGIN + _path(route), scope, _identity(mapper)

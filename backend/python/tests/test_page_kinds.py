@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+import itertools
 import json
 from pathlib import Path
 from typing import Annotated
@@ -25,9 +26,10 @@ from mateu_ui.uidl import (
 from mateu_ui.uidl.suppliers import PostHydrationHandler
 from mateu_ui.uidl.components import Dialog, Drawer, EmbeddedView, VerticalLayout
 
-SPEC = json.loads(
+CASES = json.loads(
     (Path(__file__).resolve().parents[3] / "conformance/lists-in-tabs/page-kinds.json").read_text(encoding="utf-8")
-)["kinds"]
+)
+SPEC = CASES["kinds"]
 CORE = Path(page_scope.__file__).resolve().parent
 STORE: list[str | None] = []
 
@@ -303,6 +305,9 @@ class Routes(RouteEntrySupplier):
             RouteEntry(route=f"kinds/{kind}/:{PARAMETER.get(kind, 'parentId')}", view_model=type_name(cls))
             for kind, (cls, _action, _list) in KINDS.items()
             if getattr(cls, "__mateu_ui__", None) is None
+        ] + [
+            RouteEntry(route="states/changing/:parentId" if cls is Changing else f"states/{cls.__name__}", view_model=type_name(cls))
+            for cls in (*STATES.values(), Opened)
         ]
 
 
@@ -310,7 +315,7 @@ class Routes(RouteEntrySupplier):
 def handler():
     STORE.clear()
     pages = dict.fromkeys(cls for cls, _a, _l in KINDS.values())
-    return SyncHandler(MateuRegistry(Rows, BuiltRows, Section, *pages, Routes))
+    return SyncHandler(MateuRegistry(Rows, BuiltRows, Section, *pages, *STATES.values(), Opened, Routes))
 
 
 def _send(handler, **rq):
@@ -359,6 +364,128 @@ def test_the_list_of_every_kind_of_page_answers_for_the_address(handler, kind, s
     if not action and cls is not Records:
         # and when nobody has said yet what the type is: a fresh link
         assert _asked(handler, _send(handler, **{**rq, "server_side_type": None, "consumed_route": "_empty"}), rows) == says
+
+
+class Emptied(PostHydrationHandler):
+    ref: Said = "A"
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        self.rows = _about(BuiltRows, self.ref)
+
+
+class SwitchedOff(PostHydrationHandler):
+    locked: Annotated[bool, ReadOnly()] = True
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        self.rows = _about(BuiltRows, "A" if self.locked else "B")
+
+
+class Derived:
+    ref: Said = None
+    other: Said = None
+
+    @button
+    def derive(self):
+        self.other = self.ref
+        return self
+
+    @button
+    def open(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.other)))
+
+
+class Changing(PostHydrationHandler):
+    parent_id: str | None = None
+    updated: Said = None
+    lines: Annotated[list[str], ReadOnly()] = []  # noqa: RUF012
+
+    def on_hydrated(self):
+        self.updated = str(next(CLOCK))
+        self.lines = [self.updated]
+
+    @button
+    def open(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.parent_id)))
+
+
+class Opener:
+    @button
+    def open(self):
+        opened = Opened()
+        opened.ref = "A"
+        return Dialog(header_title="d", content=EmbeddedView(opened))
+
+
+class Opened:
+    ref: Said = None
+
+    @button
+    def open(self):
+        return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.ref)))
+
+
+CLOCK = itertools.count(1)
+STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "derived": Derived, "changing": Changing, "opened": Opener}
+
+
+def _page(handler, cls, action="", state=None):
+    route = "/states/changing/A" if cls is Changing else f"/states/{cls.__name__}"
+    return _send(handler, route=route, consumed_route=route, server_side_type=type_name(cls), action_id=action,
+                 component_state=state or {})
+
+
+def _sent_back(answer, cls):
+    """The state a browser holds after ``answer``: what the page was answered with, unchanged."""
+    return next(n["initialData"] for n in _all(answer, "serverSideType", type_name(cls)) if n.get("initialData"))
+
+
+def _refused(handler, answer, rows):
+    STORE.clear()
+    with pytest.raises(MateuForbiddenException):
+        _asked(handler, answer, rows)
+    assert STORE == []
+
+
+def test_every_state_is_covered():
+    assert set(CASES["states"]) == set(STATES)
+
+
+@pytest.mark.parametrize("empty", ["", None, 0, False])
+def test_a_field_the_user_cannot_edit_is_not_emptied(handler, empty):
+    assert _asked(handler, _page(handler, Emptied), BuiltRows) == "A"
+    answer = _page(handler, Emptied, state={"ref": empty})
+    STORE.clear()
+    try:
+        assert _asked(handler, answer, BuiltRows) == "A"
+    except MateuForbiddenException:
+        assert STORE == []
+
+
+def test_a_field_the_user_cannot_edit_is_not_switched_off(handler):
+    assert _asked(handler, _page(handler, SwitchedOff), BuiltRows) == "A"
+    _refused(handler, _page(handler, SwitchedOff, state={"locked": False}), BuiltRows)
+
+
+def test_what_a_doubtful_page_derives_is_not_sealed(handler):
+    state = _sent_back(_page(handler, Derived, "derive", {"ref": "B"}), Derived)
+    assert state["other"] == "B"
+    state.pop("ref")
+    _refused(handler, _page(handler, Derived, "open", state), Rows)
+
+
+def test_a_field_that_changes_on_every_request_keeps_the_list(handler):
+    state = _sent_back(_page(handler, Changing), Changing)
+    assert _asked(handler, _page(handler, Changing, "open", state), Rows) == "A"
+    _refused(handler, _page(handler, Changing, "open", {**state, "updated": "99"}), Rows)
+    _refused(handler, _page(handler, Changing, "open", {**state, "lines": ["99"]}), Rows)
+
+
+def test_a_page_an_action_opened_keeps_what_it_was_given(handler):
+    state = _sent_back(_page(handler, Opener, "open"), Opened)
+    assert _asked(handler, _page(handler, Opened, "open", state), Rows) == "A"
+    _refused(handler, _page(handler, Opened, "open", {**state, "ref": "B"}), Rows)
 
 
 def _names(tree: ast.AST) -> list[str]:

@@ -1859,6 +1859,8 @@ def normalise(node, in_actions: bool = False):
         for key in sorted(node):
             if key in VOLATILE and not (key == "id" and in_actions):
                 continue
+            if key == "_pageSeal":
+                continue  # a token of this server's own: its tests say when a page carries one
             if key == "_seal" and isinstance(node[key], str):
                 out[key] = SEAL_PLACEHOLDER
                 continue

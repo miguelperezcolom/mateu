@@ -80,13 +80,16 @@ class ResponseHelpersMixin(MixinBase):
 
     def address_of(self, rq: RunActionRq | None) -> dict[str, Any]:
         """The path parameters of the request's route, where the type it names is mounted."""
+        return self._address_at(rq.route, rq.server_side_type) if rq is not None else {}
+
+    def _address_at(self, route: str | None, server_side_type: str | None) -> dict[str, Any]:
         from .. import routed_tabs
 
         routes = getattr(self, "routes", None)
-        if routes is None or rq is None:
+        if routes is None:
             return {}
-        mount = routed_tabs.mount_of(routes, rq.route, rq.server_side_type) if rq.server_side_type else None
-        match = routes.match(mount if mount is not None else rq.route)
+        mount = routed_tabs.mount_of(routes, route, server_side_type) if server_side_type else None
+        match = routes.match(mount if mount is not None else route)
         return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else {}
 
     def _with_page_seal(self, component, rq: RunActionRq | None):
@@ -94,12 +97,7 @@ class ResponseHelpersMixin(MixinBase):
         from .. import page_scope
 
         cls = self.registry.known_type(component.server_side_type)
-        if cls is None or not isinstance(component.initial_data, dict):
-            return component
-        seal = page_scope.seal_of(self.mapper, cls, component.initial_data, self.address_of(rq), rq.route if rq else None)
-        if seal is None:
-            return component
-        return component.model_copy(update={"initial_data": {**component.initial_data, page_scope.PAGE_SEAL: seal}})
+        return page_scope.sealed(self.mapper, cls, component, self.address_of(rq), rq.route if rq else None)
 
     def fragment_response(
         self, title: str, component, rq: RunActionRq | None = None, data=None, with_title_command: bool = True,

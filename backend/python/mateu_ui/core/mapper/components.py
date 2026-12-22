@@ -1346,7 +1346,7 @@ class ComponentMapperMixin(MixinBase):
 
         if isinstance(view, fluent.Component):
             return self.map_component(view)
-        from ..page_scope import built
+        from ..page_scope import built, sealed
 
         built(view)
         cls = type(view)
@@ -1365,7 +1365,7 @@ class ComponentMapperMixin(MixinBase):
         if isinstance(view, Wizard):
             # The embedded wizard opens on its first step; its "next"/"back" buttons carry the
             # wizard's own serverSideType so navigation routes back to it.
-            return self.map_wizard(cls, view, route, 1)
+            return sealed(self, cls, self.map_wizard(cls, view, route, 1), None, route)
         from ..scope_seals import scoped
 
         if scoped(cls) and own is not None:
@@ -1387,7 +1387,7 @@ class ComponentMapperMixin(MixinBase):
         data = island_data(view) if callable(island_data) else None
         if data:
             mapped = mapped.model_copy(update={"data": data})
-        return mapped
+        return sealed(self, cls, mapped, None, route)
 
     def _comment(self, cm) -> CommentRecord:
         return CommentRecord(
