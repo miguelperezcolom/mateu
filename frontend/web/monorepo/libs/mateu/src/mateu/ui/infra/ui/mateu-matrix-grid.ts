@@ -4,9 +4,13 @@ import type MatrixGrid from '@mateu/shared/apiClients/dtos/componentmetadata/Mat
 import type { MatrixCell, MatrixRow } from '@mateu/shared/apiClients/dtos/componentmetadata/MatrixGrid'
 import {
     acceptValue, cellKey, editorOf, emptySelection, isEditableCell, pasteEdits, rowsMatchingFilter, selectClick, selectDrag,
-    selectExtend, selectedCount, selectionEntries, selectionFromEntries, selectToggle, toneByRules, withEdit,
+    selectExtend, selectedCount, selectionActionParameters, selectionBarItems, selectionConfirmationMessage, selectionEntries,
+    selectionFromEntries, selectToggle, toneByRules, withEdit,
 } from './matrixModel'
-import type { CellRef, MatrixEdits, MatrixSelection, SelectionEntry, SelectionShape } from './matrixModel'
+import type { CellRef, MatrixEdits, MatrixSelection, SelectionBarAction, SelectionEntry, SelectionShape } from './matrixModel'
+import { openConfirmDialog } from './confirmDialog'
+import { confirmationDialogTexts } from './confirmationTexts'
+import type Action from '@mateu/shared/apiClients/dtos/componentmetadata/Action'
 import { chromeText, chromeTextf } from './chromeTexts'
 
 /**
@@ -512,10 +516,66 @@ export class MateuMatrixGrid extends LitElement {
         if (!count) return nothing
         return html`<div class="selection-bar" role="toolbar" aria-label="${chromeText('matrixSelection')}">
             <span class="count">${chromeTextf('matrixSelectedCount', { count })}</span>
-            ${(this.grid?.selectionActions ?? []).map((a) => html`<button type="button" class="bar-action"
-                @click="${() => this.runAction(a.actionId, { _selection: entries })}">${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}</button>`)}
+            ${selectionBarItems(this.grid?.selectionActions as SelectionBarAction[] | undefined).map((item) => item.kind === 'action'
+                ? html`<button type="button" class="bar-action"
+                    @click="${() => this.runSelectionAction(item.action, entries)}">${this.barLabel(item.action)}</button>`
+                : this.renderBarGroup(item.label, item.actions, entries))}
             <button type="button" class="bar-clear" @click="${() => this.clearSelection()}">${chromeText('matrixClearSelection')}</button>
         </div>`
+    }
+
+    private barLabel(a: SelectionBarAction) {
+        return html`${a.icon ? html`<span class="icon" aria-hidden="true">${iconGlyph(a.icon)}</span>` : nothing}${a.label ?? a.actionId}`
+    }
+
+    /** The open menu of the selection bar (a group of actions), by its label. */
+    @state() private openBarGroup: string | null = null
+
+    /** Actions that share a group: one menu button named by it (WAI-ARIA menu button). */
+    private renderBarGroup(label: string, actions: SelectionBarAction[], entries: SelectionEntry[]) {
+        const open = this.openBarGroup === label
+        const close = (focusButton: boolean) => {
+            this.openBarGroup = null
+            if (focusButton) void this.updateComplete.then(() =>
+                this.renderRoot.querySelector<HTMLElement>(`.bar-group[data-group="${CSS.escape(label)}"] > button`)?.focus())
+        }
+        const onMenuKey = (e: KeyboardEvent) => {
+            const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitem"]')]
+            const at = items.indexOf(e.target as HTMLElement)
+            if (e.key === 'Escape') { e.preventDefault(); close(true) }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); items[(at + 1) % items.length]?.focus() }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); items[(at - 1 + items.length) % items.length]?.focus() }
+            else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus() }
+            else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus() }
+        }
+        return html`<span class="bar-group" data-group="${label}"
+            @focusout="${(e: FocusEvent) => { if (open && !(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node)) close(false) }}">
+            <button type="button" class="bar-action" aria-haspopup="menu" aria-expanded="${open ? 'true' : 'false'}"
+                @click="${() => {
+                    this.openBarGroup = open ? null : label
+                    if (!open) void this.updateComplete.then(() =>
+                        this.renderRoot.querySelector<HTMLElement>(`.bar-group[data-group="${CSS.escape(label)}"] [role="menuitem"]`)?.focus())
+                }}"
+                @keydown="${(e: KeyboardEvent) => { if (e.key === 'ArrowDown' && !open) { e.preventDefault(); (e.currentTarget as HTMLElement).click() } }}"
+                >${label}<span class="caret" aria-hidden="true">▾</span></button>
+            ${open ? html`<div class="bar-menu" role="menu" aria-label="${label}" @keydown="${onMenuKey}">
+                ${actions.map((a) => html`<button type="button" role="menuitem" tabindex="-1"
+                    @click="${() => { close(true); this.runSelectionAction(a, entries) }}">${this.barLabel(a)}</button>`)}
+            </div>` : nothing}
+        </span>`
+    }
+
+    /** Runs a selection action: its parameters with the selection, after its question if it asks one. */
+    private runSelectionAction(a: SelectionBarAction, entries: SelectionEntry[]) {
+        const run = () => this.runAction(a.actionId, selectionActionParameters(a, entries))
+        if (!a.confirmation) { run(); return }
+        const message = selectionConfirmationMessage(a.confirmation.message, selectedCount(entries))
+        const action = {
+            id: a.actionId,
+            confirmationRequired: true,
+            confirmationTexts: { ...a.confirmation, message },
+        } as unknown as Action
+        openConfirmDialog(confirmationDialogTexts(action, { label: a.label ?? undefined, count: selectedCount(entries) }), run)
     }
 
     private renderLegend() {
@@ -683,6 +743,13 @@ export class MateuMatrixGrid extends LitElement {
             border-radius: var(--lumo-border-radius-m, 6px); 
             background: linear-gradient(var(--lumo-primary-color-10pct, rgba(11,107,203,.1)), var(--lumo-primary-color-10pct, rgba(11,107,203,.1))), var(--lumo-base-color, #fff); }
         .selection-bar .count { font-weight: 600; margin-inline-end: 0.5rem; }
+        .bar-group { position: relative; display: inline-flex; }
+        .bar-group .caret { margin-inline-start: 0.35rem; }
+        .bar-menu { position: absolute; bottom: calc(100% + var(--lumo-space-xs, 4px)); inset-inline-start: 0; z-index: 5; display: flex; flex-direction: column; min-width: 100%;
+            padding: 0.25rem; border-radius: var(--lumo-border-radius-m, 6px); background: var(--lumo-base-color, #fff);
+            box-shadow: var(--lumo-box-shadow-m, 0 4px 16px rgba(0,0,0,.2)); }
+        .selection-bar .bar-menu button { border: none; text-align: start; white-space: nowrap; background: transparent; }
+        .selection-bar .bar-menu button:hover, .selection-bar .bar-menu button:focus-visible { background: var(--lumo-primary-color-10pct, rgba(11,107,203,.1)); }
         .selection-bar button, .add { font: inherit; cursor: pointer; padding: 0.2rem 0.6rem; border-radius: var(--lumo-border-radius-s, 4px);
             border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff); color: var(--lumo-body-text-color, #1a1a1a); }
         th.add-column { text-align: center; }

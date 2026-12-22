@@ -467,6 +467,7 @@
   "Component",
   "ComponentRef",
   "ConfirmDialog",
+  "ConfirmationTexts",
   "Container",
   "ContentSlot",
   "ContextMenu",

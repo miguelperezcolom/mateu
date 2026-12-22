@@ -7,6 +7,7 @@ import io.mateu.uidl.data.MatrixGrid;
 import io.mateu.uidl.data.MatrixLegendItem;
 import io.mateu.uidl.data.MatrixSelection;
 import io.mateu.uidl.data.MatrixSelectionAction;
+import io.mateu.uidl.fluent.ConfirmationTexts;
 import io.mateu.uidl.data.Message;
 import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.fluent.Form;
@@ -16,6 +17,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A month × day strip (wave 2, §6): days closed (fill), on request (mark), past days, a legend and
@@ -72,8 +74,29 @@ public class MatrixStripPage implements ComponentTreeSupplier {
                             MatrixLegendItem.mark("On request", "warning")))
                     .selectionActions(
                         List.of(
-                            new MatrixSelectionAction("stopSell", "Stop sell", "lock"),
-                            new MatrixSelectionAction("openSell", "Open sell")))
+                            MatrixSelectionAction.builder()
+                                .actionId("stopSell")
+                                .label("Stop sell")
+                                .icon("lock")
+                                .confirmation(
+                                    ConfirmationTexts.builder()
+                                        .message("Close sales on {count} days?")
+                                        .build())
+                                .build(),
+                            new MatrixSelectionAction("openSell", "Open sell"),
+                            // one method, one entry per season: a "Season" menu
+                            MatrixSelectionAction.builder()
+                                .actionId("moveToSeason")
+                                .label("High season")
+                                .parameters(Map.of("season", "high"))
+                                .group("Season")
+                                .build(),
+                            MatrixSelectionAction.builder()
+                                .actionId("moveToSeason")
+                                .label("Low season")
+                                .parameters(Map.of("season", "low"))
+                                .group("Season")
+                                .build()))
                     .build()))
         .build();
   }
@@ -85,6 +108,15 @@ public class MatrixStripPage implements ComponentTreeSupplier {
     }
     return new Message(
         "Stop sell: " + days.size() + " days, " + days.get(0) + " to " + days.getLast());
+  }
+
+  public Message moveToSeason(HttpRequest httpRequest) {
+    return new Message(
+        "Season "
+            + MatrixSelection.parameter(httpRequest, "season")
+            + ": "
+            + MatrixSelection.dates(httpRequest, "inventory").size()
+            + " days");
   }
 
   public Message openSell(HttpRequest httpRequest) {

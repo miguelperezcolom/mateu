@@ -550,7 +550,15 @@ public record MatrixCellDto(string Value, string? Tone, bool Link)
 public record MatrixEditorDto(string Type, double? Min, double? Max, double? Step);
 
 /// <summary>A bulk action over a matrix's selected cells.</summary>
-public record MatrixSelectionActionDto(string? ActionId, string? Label, string? Icon);
+public record MatrixSelectionActionDto(string? ActionId, string? Label, string? Icon)
+{
+    /// <summary>Fixed parameters sent with the selection; absent when none.</summary>
+    public IReadOnlyDictionary<string, object?>? Parameters { get; init; }
+    /// <summary>The menu it is an item of; absent for a button of its own.</summary>
+    public string? Group { get; init; }
+    /// <summary>The question asked before it runs; absent to run at once.</summary>
+    public ConfirmationTextsDto? Confirmation { get; init; }
+}
 
 /// <summary>A client-evaluated tone rule of a matrix: the first matching <c>when</c> wins.</summary>
 public record MatrixToneRuleDto(string When, string? Tone);

@@ -94,6 +94,7 @@ from mateu_ui.dtos import (
     MatrixRowRecord,
     MatrixSectionRecord,
     MatrixSelectionActionRecord,
+    ConfirmationTextsRecord,
     MatrixToneRuleRecord,
     MeterMetadata,
     MetricCardMetadata,
@@ -1897,7 +1898,19 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
         # the defaults travel as absent: "absent == default" (none / immediate)
         selection=None if selection in (None, "none") else selection,
         selection_actions=[
-            MatrixSelectionActionRecord(action_id=a.action_id, label=a.label, icon=a.icon)
+            MatrixSelectionActionRecord(
+                action_id=a.action_id,
+                label=a.label,
+                icon=a.icon,
+                parameters=dict(a.parameters) if a.parameters else None,
+                group=_blank_to_null(a.group),
+                confirmation=None if a.confirmation is None else ConfirmationTextsRecord(
+                    title=a.confirmation.title,
+                    message=a.confirmation.message,
+                    confirmation_text=a.confirmation.confirmation_text,
+                    denial_text=a.confirmation.denial_text,
+                ),
+            )
             for a in c.selection_actions if a is not None
         ],
         selection_action_id=_blank_to_null(c.selection_action_id),

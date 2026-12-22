@@ -370,7 +370,18 @@
                             <span class="mateu-matrix-selcount" data-mx-selcount="true" aria-live="polite"><oj-bind-text value="[[ $current.data.selectionCountText ]]"></oj-bind-text></span>
                             <oj-bind-for-each data="[[ $current.data.selectionActions ]]">
                               <template>
-                                <oj-button chroming="outlined" :data-mx-sel-action="[[ $current.data.actionId ]]"><oj-bind-if test="[[ $current.data.hasIcon ]]"><span slot="startIcon" :class="[[ $current.data.iconClass ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                                <oj-bind-if test="[[ !$current.data.isGroup ]]">
+                                  <oj-button chroming="outlined" :data-mx-sel-action="[[ $current.data.actionId ]]" :data-mx-sel-index="[[ $current.data.index ]]"><oj-bind-if test="[[ $current.data.hasIcon ]]"><span slot="startIcon" :class="[[ $current.data.iconClass ]]"></span></oj-bind-if><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                                </oj-bind-if>
+                                <oj-bind-if test="[[ !!$current.data.isGroup ]]">
+                                  <oj-menu-button chroming="outlined" data-mx-sel-group="true"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text>
+                                    <oj-menu slot="menu" data-mx-sel-menu="true">
+                                      <oj-bind-for-each data="[[ $current.data.options ]]">
+                                        <template><oj-option :value="[[ $current.data.value ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-option></template>
+                                      </oj-bind-for-each>
+                                    </oj-menu>
+                                  </oj-menu-button>
+                                </oj-bind-if>
                               </template>
                             </oj-bind-for-each>
                             <oj-button chroming="borderless" data-mx-clear="true"><oj-bind-text value="[[ $current.data.clearSelectionLabel ]]"></oj-bind-text></oj-button>

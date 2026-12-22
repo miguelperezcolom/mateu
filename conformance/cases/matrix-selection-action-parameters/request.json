@@ -1,0 +1,11 @@
+{
+  "route": "/conformance/matrix-selection",
+  "actionId": "moveToSeason",
+  "componentState": {},
+  "parameters": {
+    "season": "high",
+    "_selection": [
+      { "rowId": "2026-05", "columnIds": ["d10", "d11", "d12"] }
+    ]
+  }
+}
