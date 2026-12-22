@@ -33,12 +33,22 @@ export interface MatrixColumnMeta {
 export interface MatrixCellMeta {
   value?: string | null; tone?: string | null; link?: boolean;
   mark?: string | null; icon?: string | null; tooltip?: string | null; disabled?: boolean; past?: boolean;
+  /** The value in each of the grid's layers, by layer id (3.4); `value` is the first layer's when absent. */
+  values?: Record<string, string | null | undefined> | null;
 }
 export interface MatrixRowMeta {
   id?: string | null; label?: string | null; cells?: MatrixCellMeta[] | null; editable?: boolean; emphasis?: boolean;
   children?: MatrixRowMeta[] | null; collapsed?: boolean; editor?: MatrixEditor | null;
   attributes?: Record<string, string | null | undefined> | null;
+  /** Client-only, on a row drawn for a layer (`matrixLayers.layeredGrid`): the layer it shows. */
+  layerId?: string;
+  /** Client-only, on a sub-row of an expanded row: the layer's label, the row's own label, whether it is the first. */
+  layerLabel?: string;
+  rowLabel?: string;
+  layerFirst?: boolean;
 }
+/** A layer of the grid (3.4): one of the values each cell holds; the user picks the layers shown. */
+export interface MatrixLayerMeta { id: string; label?: string | null; editable?: boolean; hidden?: boolean; editor?: MatrixEditor | null }
 export interface MatrixSectionMeta {
   id?: string | null; title?: string | null; collapsed?: boolean; rows?: MatrixRowMeta[] | null; header?: string | null;
 }
@@ -61,6 +71,12 @@ export interface MatrixGridMeta {
   attributeColumns?: MatrixColumnMeta[] | null;
   addColumnActionId?: string | null;
   addColumnLabel?: string | null;
+  /** The layers a cell's values are in (3.4). */
+  layers?: MatrixLayerMeta[] | null;
+  /** The action « / » run with `_direction` and `_windowStart` (3.4). */
+  windowActionId?: string | null;
+  windowStart?: string | null;
+  windowLabel?: string | null;
 }
 
 export interface GroupHeader {
@@ -369,3 +385,23 @@ export const nextEditableBelow = (meta: MatrixGridMeta, lines: MatrixLine[], fro
   }
   return -1;
 };
+
+// ── layers (3.4) ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A row's heading: a layer sub-row of an expanded row names its row once (on the first sub-row) and
+ * its layer on each; any other row is its label.
+ */
+export const rowHeading = (row: MatrixRowMeta): { name: string; layer?: string } => {
+  if (!row.layerLabel) return { name: row.label ?? '' };
+  return { name: row.layerFirst ? (row.rowLabel ?? '') : '', layer: row.layerLabel };
+};
+
+/** The label of a layer toggle and whether it can be pressed (the last layer shown cannot be unticked). */
+export const layerToggles = (
+  layers: MatrixLayerMeta[], visible: string[],
+): { id: string; label: string; on: boolean; locked: boolean }[] =>
+  layers.map((l) => {
+    const on = visible.includes(l.id);
+    return { id: l.id, label: (l.label ?? '').trim() || l.id, on, locked: on && visible.length === 1 };
+  });

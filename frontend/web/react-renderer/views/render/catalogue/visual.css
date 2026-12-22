@@ -96,6 +96,18 @@
 .mv-matrix .mv-matrix-section-header { margin-inline-start: var(--base-size-8); color: var(--fgColor-default); font-weight: var(--base-text-weight-normal); }
 .mv-matrix .mv-matrix-add { text-align: center; }
 .mv-matrix-filter { max-width: 20rem; }
+/* layers (3.4): toggle buttons over the grid; the « / » of the date window */
+.mv-matrix-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--base-size-8, 0.5rem) var(--base-size-16, 1rem); }
+.mv-matrix-layers, .mv-matrix-window { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-4, 0.25rem); }
+.mv-matrix-toolbar-label { font-weight: 600; margin-inline-end: var(--base-size-4, 0.25rem); }
+.mv-matrix-layer, .mv-matrix-window-button { font: inherit; cursor: pointer; min-height: 24px; padding: 0.15rem 0.6rem; border-radius: 999px;
+  border: 1px solid var(--borderColor-default, rgba(0,0,0,.3)); background: var(--bgColor-default, Canvas); color: inherit; }
+.mv-matrix-layer-on { border-color: var(--borderColor-accent-emphasis, currentColor); background: var(--bgColor-accent-muted, rgba(11,107,203,.12)); font-weight: 600; }
+.mv-matrix-layer[aria-disabled="true"] { cursor: default; }
+.mv-matrix-layer-check { display: inline-block; width: 1em; }
+.mv-matrix-window-button { border-radius: var(--borderRadius-medium, 6px); min-width: 2rem; }
+.mv-matrix-window-label { font-weight: 600; padding-inline: var(--base-size-4, 0.25rem); }
+.mv-matrix-layer-label { color: var(--fgColor-muted, inherit); font-weight: 400; }
 /* always in view: it sticks to the bottom of the window while any of the grid is on screen */
 .mv-matrix-selection { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--base-size-8); padding: var(--base-size-4) var(--base-size-8); background: linear-gradient(var(--bgColor-accent-muted), var(--bgColor-accent-muted)), var(--bgColor-default); border-radius: var(--borderRadius-medium); }
 .mv-matrix-legend { display: flex; flex-wrap: wrap; gap: var(--base-size-16); margin: 0; padding: 0; list-style: none; font: var(--text-body-shorthand-small); }
