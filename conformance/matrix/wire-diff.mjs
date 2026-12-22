@@ -103,7 +103,7 @@ const short = (v) => { const s = JSON.stringify(v) ?? 'undefined'; return s.leng
 function describePath(tree, path) {
   const types = [];
   let node = { $: tree };
-  for (const part of path.replace(/^\$/, '$').match(/\$|\.[^.[]+|\[\d+\]/g) ?? []) {
+  for (const part of path.match(/\$|\.[^.[]+|\[\d+\]/g) ?? []) {
     const key = part === '$' ? '$' : part.startsWith('[') ? Number(part.slice(1, -1)) : part.slice(1);
     node = node?.[key];
     const t = node?.metadata?.type ?? node?.type;

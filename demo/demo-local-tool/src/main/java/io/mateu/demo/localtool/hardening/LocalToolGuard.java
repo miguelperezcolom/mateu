@@ -67,7 +67,8 @@ public class LocalToolGuard extends OncePerRequestFilter {
               .build()
               .toString());
       response.setStatus(HttpServletResponse.SC_SEE_OTHER);
-      response.setHeader("Location", request.getRequestURI()); // the same page, token gone
+      // the same page, token gone; always a path on this host (a leading "//" would name another host)
+      response.setHeader("Location", samePagePath(request.getRequestURI()));
       return;
     }
     if (!hasSession(request)) {
@@ -75,6 +76,12 @@ public class LocalToolGuard extends OncePerRequestFilter {
       return;
     }
     chain.doFilter(request, response);
+  }
+
+  /** The request's own path as a same-host redirect target: one leading slash, no CR/LF. */
+  static String samePagePath(String requestUri) {
+    var path = requestUri == null ? "" : requestUri.replaceAll("[\\r\\n]", "");
+    return "/" + path.replaceFirst("^[/\\\\]+", "");
   }
 
   static boolean isLoopbackHost(String host, int port) {
