@@ -8,6 +8,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-22
+
+Built from 3.1.2 plus this fix only. Upgrading from 3.2.x? Use 3.3.0 or later instead, which has it.
+
+### Fixed
+
+- **A list in a tab keeps its page's scope when it searches** in .NET and Python.
+
 ## [3.1.2] - 2026-12-21
 
 ### Changed — a default that changes
