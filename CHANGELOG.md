@@ -12,6 +12,9 @@ Built from 3.0.28 plus these fixes and dependency updates only. Upgrading from 3
 
 ### Fixed
 
+- **A release's SHA256SUMS lists its SBOMs again.** When the release run was re-run, the step that
+  attaches SHA256SUMS took the file the earlier attempt had written, without the SBOMs (3.3.0 shipped
+  like that); each attempt now replaces it.
 - **A list in a tab keeps its page's scope when it searches** in .NET and Python.
 - **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 
