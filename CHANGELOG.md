@@ -6,6 +6,25 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
+## [3.0.29] - 2026-12-22
+
+Built from 3.0.28 plus these fixes and dependency updates only. Upgrading from 3.2.x? Use 3.3.1 instead, which has all of them.
+
+### Fixed
+
+- **A list in a tab keeps its page's scope when it searches** in .NET and Python.
+- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
+
+### Security
+
+- **Dependencies with known critical and high vulnerabilities, updated within their lines.** The
+  Spring Boot BOM moves to 4.2.1 (Tomcat 11.0.30, Jackson 2.21.9; it fixes CVE-2026-118028 in Tomcat
+  and CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776 and CVE-2026-91777 in Jackson),
+  the Helidon MP adapter is built against Helidon 4.5.8 (Jackson 2.21.9), and the web renderers'
+  dependency tree takes `ws` 7.5.14 (CVE-2026-140009; a development server's dependency, not part of
+  the browser bundle). An application that manages these versions itself should move to the same
+  releases.
+
 ## [3.0.28] - 2026-12-20
 
 Security fixes of 3.1.1 for the 3.0 line (`SECURITY.md`: critical and high severity fixes reach
@@ -113,15 +132,6 @@ returning every row (both change the behaviour of working applications); the `bf
 (the provider is new in 3.1).
 
 ## [Unreleased]
-
-## [3.0.29] - 2026-12-22
-
-Built from 3.0.28 plus these fixes only. Upgrading from 3.2.x? Use 3.3.0 or later instead, which has it.
-
-### Fixed
-
-- **A list in a tab keeps its page's scope when it searches** in .NET and Python.
-- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 
 ### Fixed — a new Quarkus project runs the Mateu it was generated for; the first-hour smoke is green again
 
