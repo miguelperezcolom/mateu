@@ -150,12 +150,13 @@ class ListingHandlerMixin(MixinBase):
     def _handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
         action_guard.ensure_class_access(self.mapper, cls)
         view = cls()
-        if island_lists.is_embedded(rq):
-            # what the page it is embedded in fixes (its booking): whose rows it lists
-            for wire, name in subresources.own_fields(cls).items():
-                value = (rq.component_state or {}).get(wire)
-                if value is not None and getattr(view, name, None) is None:
-                    setattr(view, name, value)
+        # what the page it is embedded in fixes (its booking): whose rows it lists — in a tab, or
+        # in a dialog or panel the page's code filled in (the state hydrates a crud's own fields
+        # the same way, as Java hydrates the orchestrator from the component state)
+        for wire, name in subresources.own_fields(cls).items():
+            value = (rq.component_state or {}).get(wire)
+            if value is not None and getattr(view, name, None) is None:
+                setattr(view, name, value)
         filters_type, row_type = listing_types(cls) or (None, None)
         aid = rq.action_id
         navigable = issubclass(cls, Navigable)
