@@ -29,7 +29,9 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera([t(page, 'VIP'), t(page, 'Details')], { dur: 1.0, pad: 110, zmax: 2.0 });
+    // the whole badge row, first to last: a zoom on VIP…Details alone cut the row (and the picture beside it) at the
+    // left edge, more on the renderers whose badges are wider
+    await s.camera([t(page, 'Pending'), t(page, 'Details')], { dur: 1.0, pad: 60, zmax: 1.8 });
     await s.moveTo(t(page, 'VIP'), 0.9);
     await s.untilCue(1, -0.4);
     await s.moveTo(t(page, '3 nights'), 0.6);
