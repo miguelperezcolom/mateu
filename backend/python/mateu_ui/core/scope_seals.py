@@ -41,6 +41,8 @@ from .registry import normalize, type_name
 #: The route marker (and state key) the seal travels under.
 SEAL_MARKER = "_seal"
 SUBRESOURCE_PREFIX = "_subresource/"
+#: The origin of a PAGE's own seal (``page_scope``): it opens no list.
+PAGE_ORIGIN = "_page:"
 
 _names_cache: dict[tuple[int, type], frozenset[str]] = {}
 
@@ -282,6 +284,8 @@ def fixed_scope(mapper, cls: type, rq, embedded: bool = False) -> dict[str, Any]
     for token in tokens:
         seal = _uploads(mapper).open_seal(token, identity)
         if seal is None or seal.island_type != type_name(cls) or (origin is not None and seal.origin != origin):
+            continue
+        if seal.origin.startswith(PAGE_ORIGIN):
             continue
         # whatever is known of the pages that embed it: what the seal says is fixed, is
         return {n: seal.scope.get(n) for n in names | (own & seal.scope.keys())}

@@ -78,6 +78,29 @@ class ResponseHelpersMixin(MixinBase):
         blank.)"""
         return (rq.initiator_component_id if rq else None) or ""
 
+    def address_of(self, rq: RunActionRq | None) -> dict[str, Any]:
+        """The path parameters of the request's route, where the type it names is mounted."""
+        from .. import routed_tabs
+
+        routes = getattr(self, "routes", None)
+        if routes is None or rq is None:
+            return {}
+        mount = routed_tabs.mount_of(routes, rq.route, rq.server_side_type) if rq.server_side_type else None
+        match = routes.match(mount if mount is not None else rq.route)
+        return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else {}
+
+    def _with_page_seal(self, component, rq: RunActionRq | None):
+        """A page with the seal of what the server says its lists are about (``page_scope``)."""
+        from .. import page_scope
+
+        cls = self.registry.known_type(component.server_side_type)
+        if cls is None or not isinstance(component.initial_data, dict):
+            return component
+        seal = page_scope.seal_of(self.mapper, cls, component.initial_data, self.address_of(rq), rq.route if rq else None)
+        if seal is None:
+            return component
+        return component.model_copy(update={"initial_data": {**component.initial_data, page_scope.PAGE_SEAL: seal}})
+
     def fragment_response(
         self, title: str, component, rq: RunActionRq | None = None, data=None, with_title_command: bool = True,
         flatten: bool = True,
@@ -88,6 +111,7 @@ class ResponseHelpersMixin(MixinBase):
         # structure-cache hit that strips the component. Read it BEFORE stamping (which may drop it).
         state = None
         if isinstance(component, ServerSideComponent) and component.initial_data:
+            component = self._with_page_seal(component, rq)
             # a nested data object's map is repeated flattened under the prefixed ids its fields
             # bind to (supplier-name…), as Java's FormViewSerializer does
             # — a class view's nested objects only: a definition-only page's state is what its
@@ -263,6 +287,7 @@ class ResponseHelpersMixin(MixinBase):
         # a field a components.yaml business component hides or locks for the caller (the view's
         # own tree may draw it): never written from the wire
         from ..component_registry import without_locked
+        from ..subresources import is_orchestrator, is_subresource
 
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
         state = row_editing.without_blank_rows(self.mapper, type(instance), state)
@@ -270,6 +295,10 @@ class ResponseHelpersMixin(MixinBase):
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):
                 # a _private object (a service, a client) or a ClassVar/Final one the view holds is
                 # never written from the wire (Y6)
+                continue
+            if is_orchestrator(f.type) or is_subresource(f) or getattr(f.type, "__mateu_ui__", None) is not None:
+                # a list (or a routed view) the page embeds is an island: the page says what it is
+                # about, and the island posts its own requests — nothing of it comes from the page's
                 continue
             # Mass-assignment guard: a field hidden (EyesOnly) or locked (ReadOnlyUnless) for this
             # caller is never written from the wire — it keeps its server-side value.

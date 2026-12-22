@@ -310,6 +310,11 @@ class CrudHandlerMixin(MixinBase):
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
         self.bind_state(record, rq.component_state or {})
+        from .. import page_scope
+
+        if id_ is not None and page_scope.feeding(element):
+            # whose lists the record page embeds: the stored record's to say, not the request's
+            page_scope.stored(element, record, crud.get(id_))
         record_id = id_ if id_ is not None else self._row_id(rq)
         if record_id is not None and hasattr(record, "id"):
             setattr(record, "id", record_id)

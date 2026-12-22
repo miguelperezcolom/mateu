@@ -255,6 +255,16 @@ def test_the_parent_is_the_pages(shape, case):
     assert set(STORE) == {case["parent"]}
 
 
+@pytest.mark.parametrize("state", SPEC["pageStates"]["states"], ids=json.dumps)
+def test_the_pages_own_request_does_not_say_what_the_list_is_about(state):
+    answer = _send(
+        _handler(), route="/shapes/held-page", consumed_route="/shapes/held-page",
+        server_side_type=type_name(HeldPage), component_state=state,
+    )
+    drawn = [n["initialData"] for n in _all(answer, "serverSideType", type_name(Held)) if n.get("initialData")]
+    assert [d["parentId"] for d in drawn if "_seal" in d] == ["7"]
+
+
 def test_a_call_the_server_makes_for_the_list_names_the_pages_parent(monkeypatch):
     handler = _handler()
     monkeypatch.setattr(handler, "_fetch_proxy", lambda source, state: STORE.append(state.get("parentId")) or [])
