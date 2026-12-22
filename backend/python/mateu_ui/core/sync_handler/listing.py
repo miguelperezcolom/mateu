@@ -156,10 +156,10 @@ class ListingHandlerMixin(MixinBase):
         fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
         if fixed is not None:
             scope_seals.apply(view, fixed)
-        elif island_lists.is_embedded(rq):
+        if island_lists.is_embedded(rq):
             for wire, name in subresources.own_fields(cls).items():
                 value = (rq.component_state or {}).get(wire)
-                if value is not None and getattr(view, name, None) is None:
+                if value is not None and wire not in (fixed or {}) and getattr(view, name, None) is None:
                     setattr(view, name, value)
         filters_type, row_type = listing_types(cls) or (None, None)
         aid = rq.action_id

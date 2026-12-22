@@ -771,7 +771,7 @@ class FieldMapperMixin(MixinBase):
                 style="width: 100%;",
             )
         if is_routed_view(value) and not isinstance(value, type(instance)):
-            return self.map_island(f, value)
+            return self.map_island(f, value, type(instance))
         from .. import subresources
 
         if subresources.is_subresource(f) or (
@@ -876,7 +876,10 @@ class FieldMapperMixin(MixinBase):
             initial.update(seed_state(value))
         # what the page fixes (its context and the values it seeded), sealed: the island's requests
         # are checked against it
-        seal = scope_seals.issue(self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial))
+        seal = scope_seals.issue(
+            self, cls, scope_seals.origin_of(type(instance), f.name), scope_seals.scope_of_initial(initial),
+            subresource=marker is not None,
+        )
         marked += f"&{scope_seals.SEAL_MARKER}={seal}"
         if isinstance(app.metadata, AppMetadata):  # it is: built just above
             app.metadata.home_route = marked
@@ -1004,7 +1007,7 @@ class FieldMapperMixin(MixinBase):
             css_classes="mateu-subresource",
         )
 
-    def map_island(self, f, value) -> ClientSideComponent:
+    def map_island(self, f, value, host: type) -> ClientSideComponent:
         """A field holding a routed VIEW: an embedded island — a MEDIATOR app shell bound to the
         view's own route and type, wrapped in a ServerSide component carrying the view's actions
         and its seeded state, in a full-row CustomField (Java's EmbeddedOrchestratorFieldBuilder)."""
@@ -1032,6 +1035,18 @@ class FieldMapperMixin(MixinBase):
         if inline:
             initial[INLINE_MARKER] = True
         initial.update(seed_state(value))
+        from .. import scope_seals
+
+        if scope_seals.scoped(cls):
+            # what the page seeded into the list or the editable view, sealed: the island's requests
+            # are checked against it (a plain view's fields are its form: what the user types)
+            seal = scope_seals.issue(
+                self, cls, scope_seals.origin_of(host, f.name), scope_seals.scope_of_initial(initial), subresource=False
+            )
+            marked += f"&{scope_seals.SEAL_MARKER}={seal}"
+            initial[scope_seals.SEAL_MARKER] = seal
+            if isinstance(app.metadata, AppMetadata):  # it is: built just above
+                app.metadata.home_route = marked
         try:
             actions = list(self.map_view(cls, value, route).actions or [])
         except Exception as e:  # noqa: BLE001 - an island that cannot map its actions still mounts

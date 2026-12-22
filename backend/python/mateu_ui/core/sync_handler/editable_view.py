@@ -73,9 +73,9 @@ class EditableViewHandlerMixin(MixinBase):
 
         instance = cls()
         instance.http_request = rq
-        self.bind_state(instance, rq.component_state or {})
         # what the page it is embedded in fixes: from the page's seal, never from the request
         fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
+        self.bind_state(instance, scope_seals.trusted_state(rq.component_state, fixed))
         if fixed is not None:
             scope_seals.apply(instance, fixed)
         return instance
@@ -238,6 +238,12 @@ class EditableViewHandlerMixin(MixinBase):
         host_save = incoming.get(islands.HOST_SAVE_MARKER)
         if isinstance(host_save, str) and host_save:
             state[islands.HOST_SAVE_MARKER] = host_save
+        from .. import scope_seals
+
+        # the seal of what its page fixes travels with each of its pages, as a list's does
+        seal = scope_seals.token_of(rq)
+        if seal is not None:
+            state[scope_seals.SEAL_MARKER] = seal
         return state
 
     # ── MasterDetailView ───────────────────────────────────────────────────────

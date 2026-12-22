@@ -258,6 +258,18 @@ class ProxyHandlerMixin(MixinBase):
             if declared is not None:
                 return self._proxied_answer(declared, rq)
         if cls is not None:
+            from .. import scope_seals
+
+            pinned: dict[str, Any] = {}
+            if scope_seals.scoped(cls):
+                # what the page a list is embedded in fixes (its parent) is the page's, as in its
+                # search: neither the state nor the parameters of the request say it
+                fixed = scope_seals.fixed_scope(self.mapper, cls, rq)
+                pinned = scope_seals.sealed(fixed)
+                rq = rq.model_copy(update={
+                    "component_state": scope_seals.trusted_state(rq.component_state, fixed),
+                    "parameters": {k: v for k, v in (rq.parameters or {}).items() if k not in (fixed or {})},
+                })
             kind = rq.parameters.get("_sourceKind")
             source_id = rq.parameters.get("_sourceId")
             instance = None
@@ -271,7 +283,7 @@ class ProxyHandlerMixin(MixinBase):
             source = self.mapper.resolve_rest_source(cls, kind, source_id, instance)
             if source is not None:
                 self._check_rest_source_access(cls, kind, source_id)
-                return self._proxied_answer(source, rq)
+                return self._proxied_answer(source, rq, pinned)
         route_data = self._route_data_source(rq)
         if route_data is not None:
             return self._proxied_answer(route_data, rq)
@@ -319,9 +331,10 @@ class ProxyHandlerMixin(MixinBase):
                     action_guard.ensure_field_visible(self.mapper, cls, f)
                     return
 
-    def _proxied_answer(self, source, rq: RunActionRq) -> UIIncrement:
+    def _proxied_answer(self, source, rq: RunActionRq, pinned: dict[str, Any] | None = None) -> UIIncrement:
         """What ``__restfetch__`` answers for a source the page declares, a class view's or a
-        definition-only page's alike (Java's RestProxyCalls.fetch)."""
+        definition-only page's alike (Java's RestProxyCalls.fetch). ``pinned``: what the page a list
+        is embedded in fixes, which a selected row cannot override either."""
         kind = rq.parameters.get("_sourceKind")
         source_id = rq.parameters.get("_sourceId")
         # a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
@@ -351,7 +364,7 @@ class ProxyHandlerMixin(MixinBase):
         # leg too (fixed > client state > …, as on the hydrating path): a pin enforced only when
         # hydrating the view would be a suggestion to a proxied url (Java's RestProxyCalls.fetch).
         match = self.routes.match(rq.route) if getattr(self, "routes", None) else None
-        fixed = dict(match.entry.fixed_params or {}) if match is not None else {}
+        fixed = {**(pinned or {}), **(dict(match.entry.fixed_params or {}) if match is not None else {})}
         state = {**_call_state(rq), **fixed}
         if str(rq.parameters.get("_forEachSelectedRow")).lower() == "true":
             return self._for_each_selected_row(source, state, fixed)

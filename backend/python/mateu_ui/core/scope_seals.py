@@ -14,15 +14,22 @@ checked against it before the list is built:
 - the list on a page of its own (its menu route): its context fields are NOT taken from the
   request; a list with no route of its own is reachable only through a sealed island.
 
-Which fields are context ("context names") is read from the declarations: the list's own fields
-that a ``Subresource()`` of it could fill — named like a field of the host page, like a path
-parameter of the route table, or bound by its ``context=``. What the route itself names (a crud
-under ``customers/:customerId/orders``) is the URL: the application checks it like any URL.
+Which fields are context ("context names"): for a ``Subresource()``, the list's own fields it could
+fill — named like a field of the host page, like a path parameter of the route table, or bound by its
+``context=``; for a list a page HOLDS in a field, every simple field of its own, for the page may seed
+any. They are read from the declarations (the registered classes and every type they lead to: nested
+sections, the records and forms of their cruds) AND from what the pages of this process sealed: a page
+the declarations do not lead to is known from the moment it is drawn. With a seal, what it carries is
+enforced whatever is known.
+
+What the route itself names (a crud under ``customers/:customerId/orders``) is the URL: the
+application checks it like any URL.
 """
 
 from __future__ import annotations
 
-from typing import Any
+from enum import Enum
+from typing import Any, get_args
 from urllib.parse import parse_qs
 
 from . import islands, routed_tabs, subresources
@@ -37,13 +44,70 @@ SUBRESOURCE_PREFIX = "_subresource/"
 
 _names_cache: dict[tuple[int, type], frozenset[str]] = {}
 
+#: The context names the pages this process drew showed, whatever the declarations say.
+_drawn: dict[type, set[str]] = {}
+
 
 def origin_of(host_type: type, field_name: str) -> str:
     """Where a page embeds a list: ``BookingPage.guests`` (its ``_subresource`` route's names)."""
     return f"{host_type.__name__}.{camel_case(field_name)}"
 
 
-def issue(mapper, island_type: type, origin: str, scope: dict[str, Any]) -> str:
+def scoped(cls: Any) -> bool:
+    """Whether ``cls`` is an island whose own fields say what it is about: a crud, a listing, an
+    editable view. Not a master-detail (its fields are what it shows) nor a view that edits ITSELF
+    (its fields are what the user types)."""
+    if not isinstance(cls, type):
+        return False
+    from mateu_ui.uidl import Crud, EditableView, Listing
+
+    if issubclass(cls, (Crud, Listing)):
+        return True
+    return issubclass(cls, EditableView) and not any(
+        isinstance(model, type) and issubclass(cls, model) for model in _type_arguments(cls)
+    )
+
+
+def _type_arguments(cls: type) -> list[Any]:
+    """What ``cls`` gives its generic bases: the record of a crud, the models of an editable view."""
+    return [
+        argument
+        for klass in cls.__mro__
+        for base in getattr(klass, "__orig_bases__", ())
+        for argument in get_args(base)
+    ]
+
+
+def simple_own_fields(cls: type) -> set[str]:
+    """The wire names of the own fields a page can seed (``islands.seed_state``'s rule, read from the
+    declarations: a field whose type says it holds an object is no context)."""
+    if not scoped(cls):
+        return set()
+    names = set()
+    own = subresources.own_fields(cls)
+    types = {camel_case(f.name): f.type for f in view_fields(cls)}
+    for wire in own:
+        t = types.get(wire)
+        if not isinstance(t, type) or issubclass(t, (str, int, float, bool, Enum)):
+            names.add(wire)
+    return names
+
+
+def _seedable(cls: type) -> set[str]:
+    """What a page that HOLDS ``cls`` makes context of it: any field it can seed. Not for an editable
+    view: on a page of its own its fields are that page's context (``/profile`` opened for a stay), which
+    its state carries; inside a page the seal says them all the same."""
+    from mateu_ui.uidl import EditableView
+
+    return set() if issubclass(cls, EditableView) else simple_own_fields(cls)
+
+
+def issue(mapper, island_type: type, origin: str, scope: dict[str, Any], subresource: bool = True) -> str:
+    """``subresource``: the page gives the list its context; else the page holds it, and may have
+    seeded any of its fields."""
+    drawn = _drawn.setdefault(island_type, set())
+    own = simple_own_fields(island_type)
+    drawn.update(own & scope.keys() if subresource else _seedable(island_type))
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
     return _uploads(mapper).issue_seal(type_name(island_type), origin, scope, identity)
 
@@ -63,28 +127,36 @@ def _uploads(mapper):
 
 
 def _hosts(registry, routes) -> list[type]:
-    """The page types a list could be embedded in: the registered ones, the route table's, and the
-    types their fields nest."""
-    seen: list[type] = []
-    pending: list[type] = list(registry.registered_types) if registry is not None else []
+    """The page types a list could be embedded in: the registered classes, the route table's, and
+    every type they lead to — what their fields nest, the records and forms of their cruds, what
+    their methods say they return."""
+    seen: dict[type, None] = {}
+    pending: list[Any] = []
+    if registry is not None:
+        pending += [*registry.registered_types, *(getattr(registry, "classes", None) or ())]
     if routes is not None and registry is not None:
         for entry in routes.authored().routes:
-            t = registry.authored_type(entry.view_model)
-            if isinstance(t, type):
-                pending.append(t)
+            pending.append(registry.authored_type(entry.view_model))
     while pending:
         t = pending.pop()
-        if t in seen or not isinstance(t, type) or (t.__module__ or "").startswith(("mateu_ui", "builtins", "typing")):
+        if not isinstance(t, type):
+            pending += get_args(t)
             continue
-        seen.append(t)
+        if t in seen or (t.__module__ or "").split(".")[0] in ("mateu_ui", "builtins", "typing", "enum", "datetime", "decimal"):
+            continue
+        seen[t] = None
+        pending += _type_arguments(t)
+        for klass in t.__mro__:
+            for member in vars(klass).values():
+                returned = (getattr(member, "__annotations__", None) or {}).get("return") if callable(member) else None
+                if returned is not None and not isinstance(returned, str):
+                    pending.append(returned)
         try:
             fields = view_fields(t)
         except Exception:  # noqa: BLE001 - a type that is no view: nothing nested
             continue
-        for f in fields:
-            if isinstance(f.type, type):
-                pending.append(f.type)
-    return seen
+        pending += [f.type for f in fields]
+    return list(seen)
 
 
 def _route_params(routes) -> set[str]:
@@ -102,7 +174,11 @@ def _route_params(routes) -> set[str]:
 
 
 def context_names(cls: type) -> frozenset[str]:
-    """The wire names of ``cls``'s fields a ``Subresource()`` of it could fill as context."""
+    """The wire names of ``cls``'s fields a page that embeds it could fix."""
+    return _declared_names(cls) | frozenset(_drawn.get(cls, ()))
+
+
+def _declared_names(cls: type) -> frozenset[str]:
     routes, registry = routed_tabs._tables.get()
     key = (id(registry), cls)
     known = _names_cache.get(key)
@@ -112,9 +188,18 @@ def context_names(cls: type) -> frozenset[str]:
     params = _route_params(routes)
     names: set[str] = set()
     for host in _hosts(registry, routes):
-        for f in view_fields(host):
+        try:
+            fields = view_fields(host)
+        except Exception:  # noqa: BLE001 - a type that is no view
+            continue
+        for f in fields:
             marker = subresources.marker_of(f)
-            if marker is None or not (isinstance(f.type, type) and issubclass(cls, f.type)):
+            if not (isinstance(f.type, type) and issubclass(cls, f.type)) or f.type is object:
+                continue
+            if marker is None:
+                # a page that HOLDS the list seeds its fields: any of them
+                if not (f.type.__module__ or "").startswith("mateu_ui"):
+                    names.update(_seedable(cls))
                 continue
             candidates = set(params) | {camel_case(h.name) for h in view_fields(host) if h.name != f.name}
             for binding in marker.context or ():
@@ -134,14 +219,17 @@ def _query_value(route: str | None, key: str) -> str | None:
     return values[0] if values else None
 
 
+def _tokens_of(rq) -> list[str]:
+    """The seals a request carries: its state's, its route's, its host's route's."""
+    state = (rq.component_state or {}).get(SEAL_MARKER)
+    tokens = [state if isinstance(state, str) else None]
+    tokens += [_query_value(route, SEAL_MARKER) for route in (rq.route, routed_tabs.request_route())]
+    return [t for t in tokens if t]
+
+
 def token_of(rq) -> str | None:
-    """The seal a request carries: in its route, its host's route, or its state."""
-    for route in (rq.route, routed_tabs.request_route()):
-        value = _query_value(route, SEAL_MARKER)
-        if value:
-            return value
-    value = (rq.component_state or {}).get(SEAL_MARKER)
-    return value if isinstance(value, str) and value else None
+    """The seal a request carries, or None."""
+    return next(iter(_tokens_of(rq)), None)
 
 
 def _subresource_origin(rq) -> str | None:
@@ -178,24 +266,43 @@ def _has_own_route(cls: type) -> bool:
     return walk(routes.authored().routes)
 
 
-def fixed_scope(mapper, cls: type, rq) -> dict[str, Any] | None:
+def fixed_scope(mapper, cls: type, rq, embedded: bool = False) -> dict[str, Any] | None:
     """The values ``cls``'s context fields take for this request (wire name → value, None = left
     unset), or None when nothing of ``cls`` is context (nothing to enforce). Raises
-    :class:`MateuForbiddenException` when the request may not reach the list as it asks to."""
+    :class:`MateuForbiddenException` when the request may not reach the list as it asks to.
+    ``embedded``: it is an island whatever its markers say (one saved with its host)."""
     names = context_names(cls)
-    if not names:
+    own = simple_own_fields(cls)
+    tokens = _tokens_of(rq)
+    embedded = embedded or _is_island(rq)
+    if not names and not (own and (tokens or embedded)):
         return None
-    token = token_of(rq)
-    if token is not None:
-        identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
+    identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
+    origin = _subresource_origin(rq)
+    for token in tokens:
         seal = _uploads(mapper).open_seal(token, identity)
-        origin = _subresource_origin(rq)
         if seal is None or seal.island_type != type_name(cls) or (origin is not None and seal.origin != origin):
-            raise MateuForbiddenException(f"Forbidden: {type_name(cls)} with a seal that is not its own")
-        return {n: seal.scope.get(n) for n in names}
-    if _is_island(rq) or not _has_own_route(cls):
-        raise MateuForbiddenException(f"Forbidden: {type_name(cls)} without the seal of its page")
-    return {n: None for n in names}
+            continue
+        # whatever is known of the pages that embed it: what the seal says is fixed, is
+        return {n: seal.scope.get(n) for n in names | (own & seal.scope.keys())}
+    if not names and not embedded:
+        return None  # nothing any page fixes: a seal of another view has nothing to say
+    if embedded or not _has_own_route(cls):
+        raise MateuForbiddenException(
+            f"Forbidden: {type_name(cls)} "
+            + ("with a seal that is not its own" if tokens else "without the seal of its page")
+        )
+    # on a page of its own: what the route itself names (``customers/:customerId/orders``), else nothing
+    given = routed_tabs.chain_params()
+    return {n: given.get(n) for n in names}
+
+
+def trusted_state(state: dict[str, Any] | None, fixed: dict[str, Any] | None) -> dict[str, Any]:
+    """``state`` as the list may be hydrated from it: its context fields take what ``fixed`` says,
+    never what the request does — so nothing it runs once bound (``on_hydrated``) sees another
+    parent."""
+    kept = {k: v for k, v in (state or {}).items() if k not in (fixed or {})}
+    return {**kept, **sealed(fixed)}
 
 
 def apply(instance, fixed: dict[str, Any], keep: dict[str, Any] | None = None) -> None:

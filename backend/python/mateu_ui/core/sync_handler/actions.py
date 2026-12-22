@@ -163,7 +163,7 @@ class ActionHandlerMixin(MixinBase):
         of an island (its constraints, a read-only view) stops the host's save."""
         from mateu_ui.uidl.editable_views import EditableView
 
-        from .. import host_save_islands
+        from .. import host_save_islands, scope_seals
         from ..mapper.crud_modes import without_hidden_inputs
         from ..validation import VALIDATION_TITLE, describe, form_violations
 
@@ -184,7 +184,11 @@ class ActionHandlerMixin(MixinBase):
             island_rq = rq.model_copy(update={"component_state": dict(island_state)})
             view = island_type()
             view.http_request = island_rq
-            self.bind_state(view, island_rq.component_state)
+            # what the host fixed for the island comes from its seal, as in the island's own requests
+            fixed = scope_seals.fixed_scope(self.mapper, island_type, island_rq.model_copy(update={"route": None}), embedded=True)
+            self.bind_state(view, scope_seals.trusted_state(island_rq.component_state, fixed))
+            if fixed is not None:
+                scope_seals.apply(view, fixed)
             if view.read_only():
                 action_guard.deny(f"save: {island_type.__name__} is read-only")
             editor = view.editor()

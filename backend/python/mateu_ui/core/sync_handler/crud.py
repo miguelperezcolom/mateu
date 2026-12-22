@@ -112,13 +112,12 @@ class CrudHandlerMixin(MixinBase):
         fixed = scope_seals.fixed_scope(self.mapper, crud_type, rq)
         if fixed is not None:
             scope_seals.apply(crud, fixed, keep=chain)
-        else:
-            # no field of it is any page's context: the request state seeds its own fields, as Java
-            # hydrates the orchestrator from the component state
-            for wire, name in subresources.own_fields(crud_type).items():
-                value = (rq.component_state or {}).get(wire)
-                if value is not None and getattr(crud, name, None) is None:
-                    setattr(crud, name, value)
+        # the fields that are no page's context: the request state seeds them, as Java hydrates the
+        # orchestrator from the component state
+        for wire, name in subresources.own_fields(crud_type).items():
+            value = (rq.component_state or {}).get(wire)
+            if value is not None and wire not in (fixed or {}) and getattr(crud, name, None) is None:
+                setattr(crud, name, value)
         mode, id_ = self.parse_crud_route(base_route, rq.route)
         aid = rq.action_id
         # A drawer's Save names no record in its route (it is sent with the listing's): the record
