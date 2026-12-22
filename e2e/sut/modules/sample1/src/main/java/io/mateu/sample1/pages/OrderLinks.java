@@ -1,5 +1,7 @@
-package io.mateu.explorer.examples.components.actionpanel;
+package io.mateu.sample1.pages;
 
+import io.mateu.uidl.annotations.Title;
+import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ActionPanel;
 import io.mateu.uidl.data.ActionPanelCategory;
 import io.mateu.uidl.data.ActionPanelItem;
@@ -19,6 +21,8 @@ import java.util.Map;
  * empty ones dimmed; "Hide empty" hides them. A link runs its action like any button — here
  * "Notes" and "Payments" open their records in a drawer over the page.
  */
+@UI("/order-links")
+@Title("Order 1042")
 public class OrderLinks implements ComponentTreeSupplier {
 
   @Override
