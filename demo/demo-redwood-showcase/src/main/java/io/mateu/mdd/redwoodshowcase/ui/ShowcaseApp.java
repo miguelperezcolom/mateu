@@ -1,5 +1,6 @@
 package io.mateu.mdd.redwoodshowcase.ui;
 
+import io.mateu.mdd.redwoodshowcase.ui.availability.UnitAvailability;
 import io.mateu.mdd.redwoodshowcase.ui.booking.BookingWizard;
 import io.mateu.mdd.redwoodshowcase.ui.calendar.HousekeepingCalendar;
 import io.mateu.mdd.redwoodshowcase.ui.catalog.Catalog;
@@ -25,6 +26,7 @@ import io.mateu.mdd.redwoodshowcase.ui.drawer.BottomDrawerDemo;
 import io.mateu.mdd.redwoodshowcase.ui.drawer.GeneralDrawerDemo;
 import io.mateu.mdd.redwoodshowcase.ui.datamanagement.DataManagementDemo;
 import io.mateu.mdd.redwoodshowcase.ui.ganttpage.GanttPageDemo;
+import io.mateu.mdd.redwoodshowcase.ui.planningboard.FleetPlanning;
 import io.mateu.uidl.annotations.App;
 import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Title;
@@ -94,4 +96,8 @@ public class ShowcaseApp {
   @Menu SalesOrderRecord recordPage;
 
   @Menu ShipmentSearch searchResults;
+
+  @Menu FleetPlanning planningBoard;
+
+  @Menu UnitAvailability availabilityCalendar;
 }
