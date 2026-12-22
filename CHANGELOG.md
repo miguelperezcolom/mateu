@@ -98,6 +98,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Fixed
 
+- **A release's SHA256SUMS lists its SBOMs again.** When the release run was re-run, the step that
+  attaches SHA256SUMS took the file the earlier attempt had written, without the SBOMs (3.3.0 shipped
+  like that); each attempt now replaces it.
 - **A crud or listing shown through an `EmbeddedView` keeps the parent its page gave it** (Python, .NET,
   TypeScript): in a dialog or a composed page it was drawn without it, so it asked its store with none.
 - **.NET: a path parameter fills a property that is not text** (`/orders/:number`, an `int`) on an action
