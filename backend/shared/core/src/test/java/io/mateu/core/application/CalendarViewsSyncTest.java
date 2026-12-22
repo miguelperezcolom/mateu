@@ -90,11 +90,67 @@ class CalendarViewsSyncTest {
     }
   }
 
+  /**
+   * A restrictions calendar for rooms: the year at a glance, the next 30 days and the past 14 — no
+   * day view, so a drill-down into a day shows its month.
+   */
+  @UI("/room-restrictions")
+  @Title("Room restrictions")
+  public static class RoomRestrictions extends CalendarPage {
+
+    static final java.util.List<LocalDate> asked =
+        new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @Override
+    protected LocalDate initialMonth() {
+      return LocalDate.of(2027, 3, 10);
+    }
+
+    @Override
+    protected List<CalendarView> views() {
+      return List.of(
+          CalendarView.year, CalendarView.rolling, CalendarView.past, CalendarView.month);
+    }
+
+    @Override
+    protected int pastDays() {
+      return 14;
+    }
+
+    @Override
+    protected List<CalendarEvent> events(LocalDate month, HttpRequest httpRequest) {
+      asked.add(month);
+      return List.of(
+          CalendarEvent.builder()
+              .id("min-" + month)
+              .title("Min stay 2")
+              .date(month.withDayOfMonth(12))
+              .build(),
+          CalendarEvent.builder()
+              .id("cta-" + month)
+              .title("Closed to arrival")
+              .date(month.withDayOfMonth(12))
+              .build());
+    }
+
+    @Override
+    protected Object actionOn(CalendarEvent event, HttpRequest httpRequest) {
+      return URI.create("/restrictions/" + event.id());
+    }
+
+    @Override
+    protected List<CalendarDay> days(LocalDate from, LocalDate to, HttpRequest httpRequest) {
+      return from.datesUntil(to.plusDays(1))
+          .map(d -> new CalendarDay(d, null, d.getDayOfMonth() == 12 ? "warning" : null))
+          .toList();
+    }
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(PropertyCalendar.class);
+    mateu = TestMateu.withUis(PropertyCalendar.class, RoomRestrictions.class);
   }
 
   @AfterAll
@@ -104,11 +160,25 @@ class CalendarViewsSyncTest {
 
   private UIIncrementDto run(
       String actionId, Map<String, Object> state, Map<String, Object> parameters) {
+    return run(PropertyCalendar.class, "/property-calendar", actionId, state, parameters);
+  }
+
+  private UIIncrementDto restrictions(
+      String actionId, Map<String, Object> state, Map<String, Object> parameters) {
+    return run(RoomRestrictions.class, "/room-restrictions", actionId, state, parameters);
+  }
+
+  private UIIncrementDto run(
+      Class<?> page,
+      String route,
+      String actionId,
+      Map<String, Object> state,
+      Map<String, Object> parameters) {
     return mateu.run(
         RunActionRqDto.builder()
-            .route("/property-calendar")
-            .consumedRoute("/property-calendar")
-            .serverSideType(PropertyCalendar.class.getName())
+            .route(route)
+            .consumedRoute(route)
+            .serverSideType(page.getName())
             .actionId(actionId)
             .initiatorComponentId("cal_app")
             .componentState(state)
@@ -170,5 +240,105 @@ class CalendarViewsSyncTest {
     assertThat(navigations).hasSize(1);
     assertThat(String.valueOf(navigations.get(0).data()))
         .isEqualTo("/availability?date=2026-10-30");
+  }
+
+  @Test
+  void theYearViewCarriesTheWholeYearAndAsksEveryMonth() {
+    RoomRestrictions.asked.clear();
+    var increment = mateu.sync("/room-restrictions");
+    var calendar = calendarOf(increment);
+    assertThat(calendar.view()).isEqualTo("year");
+    assertThat(calendar.month()).isEqualTo("2027-03-10");
+    assertThat(calendar.days()).hasSize(365);
+    assertThat(calendar.days()).extracting(d -> d.date()).first().isEqualTo("2027-01-01");
+    assertThat(calendar.days()).extracting(d -> d.date()).last().isEqualTo("2027-12-31");
+    assertThat(calendar.events()).hasSize(24);
+    assertThat(RoomRestrictions.asked)
+        .contains(LocalDate.of(2027, 1, 1), LocalDate.of(2027, 12, 1));
+    assertThat(calendar.rollingDays()).isEqualTo(30);
+    assertThat(calendar.pastDays()).isEqualTo(14);
+    assertThat(calendar.viewActionId()).isEqualTo("switchCalendarView");
+    var buttons =
+        FieldKindsSyncTest.collect(increment.fragments().get(0).component(), ButtonDto.class);
+    assertThat(buttons)
+        .extracting(ButtonDto::label)
+        .contains("Year", "Next 30 days", "Past 14 days", "Month");
+  }
+
+  @Test
+  void theChevronsStepAYearInTheYearView() {
+    var calendar =
+        calendarOf(
+            restrictions(
+                "previousCalendarMonth",
+                Map.of("_month", "2027-03-10", "_view", "year"),
+                Map.of()));
+    assertThat(calendar.month()).isEqualTo("2026-03-10");
+    assertThat(calendar.days()).extracting(d -> d.date()).first().isEqualTo("2026-01-01");
+  }
+
+  @Test
+  void theRollingViewShowsTheNextDaysAndStepsByThem() {
+    var calendar =
+        calendarOf(
+            restrictions(
+                "switchCalendarView", Map.of("_month", "2027-03-10"), Map.of("_view", "rolling")));
+    assertThat(calendar.view()).isEqualTo("rolling");
+    assertThat(calendar.days()).hasSize(30);
+    assertThat(calendar.days()).extracting(d -> d.date()).first().isEqualTo("2027-03-10");
+    assertThat(calendar.days()).extracting(d -> d.date()).last().isEqualTo("2027-04-08");
+    // the March and April restrictions: two entries on the same day each
+    assertThat(calendar.events())
+        .extracting(e -> e.date())
+        .containsExactly("2027-03-12", "2027-03-12", "2027-04-12", "2027-04-12");
+    var next =
+        calendarOf(
+            restrictions(
+                "nextCalendarMonth", Map.of("_month", "2027-03-10", "_view", "rolling"), Map.of()));
+    assertThat(next.month()).isEqualTo("2027-04-09");
+  }
+
+  @Test
+  void thePastViewEndsOnTheAnchor() {
+    var calendar =
+        calendarOf(
+            restrictions(
+                "switchCalendarView", Map.of("_month", "2027-03-10"), Map.of("_view", "past")));
+    assertThat(calendar.view()).isEqualTo("past");
+    assertThat(calendar.days()).hasSize(14);
+    assertThat(calendar.days()).extracting(d -> d.date()).first().isEqualTo("2027-02-25");
+    assertThat(calendar.days()).extracting(d -> d.date()).last().isEqualTo("2027-03-10");
+    var previous =
+        calendarOf(
+            restrictions(
+                "previousCalendarMonth",
+                Map.of("_month", "2027-03-10", "_view", "past"),
+                Map.of()));
+    assertThat(previous.month()).isEqualTo("2027-02-24");
+  }
+
+  @Test
+  void aDrillDownIntoADayWithoutADayViewShowsItsMonth() {
+    var calendar =
+        calendarOf(
+            restrictions(
+                "switchCalendarView",
+                Map.of("_month", "2027-03-10", "_view", "year"),
+                Map.of("_view", "day", "_date", "2027-07-04")));
+    assertThat(calendar.view()).isEqualTo("month");
+    assertThat(calendar.month()).isEqualTo("2027-07-04");
+    assertThat(calendar.days()).hasSize(31);
+  }
+
+  @Test
+  void aDrillDownIntoADayWithADayViewShowsTheDay() {
+    var calendar =
+        calendarOf(
+            run(
+                "switchCalendarView",
+                Map.of("_month", "2026-10-28"),
+                Map.of("_view", "day", "_date", "2026-10-30")));
+    assertThat(calendar.view()).isEqualTo("day");
+    assertThat(calendar.month()).isEqualTo("2026-10-30");
   }
 }

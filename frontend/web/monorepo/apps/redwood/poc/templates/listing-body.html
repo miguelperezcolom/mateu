@@ -141,12 +141,13 @@
                   <oj-bind-if test="[[ $current.data.isCalendar ]]">
                     <!-- Calendar: Spectra's oj-sp-calendar, mounted by installCalendars from data-cal-sp
                          (calendar.mjs spCalendarSpecOf). The grid below (Redwood tokens, an
-                         oj-buttonset-one view switcher, events as links, all four views painted and
+                         oj-buttonset-one view switcher, events as links, all seven views painted and
                          the one in data-cal-shown shown) is its fallback until it loads, or if it
                          cannot — .mateu-cal-sp-on hides it -->
                     <div class="mateu-cal oj-sm-margin-2x-bottom" :id="[[ $current.data.calId ]]"
                       :data-cal-shown="[[ $current.data.view ]]" :data-day-action="[[ $current.data.dayActionId ]]"
-                      :data-cal-sp="[[ $current.data.spSpec ]]">
+                      :data-cal-sp="[[ $current.data.spSpec ]]" :data-cal-view-action="[[ $current.data.viewActionId ]]"
+                      :data-cal-model="[[ $current.data.localModel ]]">
                       <div class="mateu-cal-head">
                         <oj-bind-for-each data="[[ $current.data.navButtons ]]">
                           <template>
@@ -158,6 +159,9 @@
                         <span class="oj-typography-subheading-sm mateu-cal-title" data-for="week"><oj-bind-text value="[[ $current.data.titles.week ]]"></oj-bind-text></span>
                         <span class="oj-typography-subheading-sm mateu-cal-title" data-for="day"><oj-bind-text value="[[ $current.data.titles.day ]]"></oj-bind-text></span>
                         <span class="oj-typography-subheading-sm mateu-cal-title" data-for="list"><oj-bind-text value="[[ $current.data.titles.list ]]"></oj-bind-text></span>
+                        <span class="oj-typography-subheading-sm mateu-cal-title" data-for="year"><oj-bind-text value="[[ $current.data.titles.year ]]"></oj-bind-text></span>
+                        <span class="oj-typography-subheading-sm mateu-cal-title" data-for="rolling"><oj-bind-text value="[[ $current.data.titles.rolling ]]"></oj-bind-text></span>
+                        <span class="oj-typography-subheading-sm mateu-cal-title" data-for="past"><oj-bind-text value="[[ $current.data.titles.past ]]"></oj-bind-text></span>
                         <oj-bind-if test="[[ $current.data.hasSwitcher ]]">
                           <oj-buttonset-one data-cal-switch="true" chroming="outlined" value="[[ $current.data.view ]]" :aria-label="[[ $application.translations.appBundle.calendarView ]]">
                             <oj-bind-for-each data="[[ $current.data.viewOptions ]]">
@@ -243,6 +247,76 @@
                                     :data-cal-clickable="[[ $current.data.clickable ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a>
                                 </template>
                               </oj-bind-for-each>
+                            </div>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                      <!-- year: twelve mini-months; a day (or a month's name) drills down (data-cal-drill, the
+                           drill rule of calendar.mjs calendarDrill) and never fires dayActionId -->
+                      <div class="mateu-cal-view mateu-cal-year" data-for="year">
+                        <oj-bind-for-each data="[[ $current.data.yearMonths ]]">
+                          <template>
+                            <div class="mateu-cal-ymonth">
+                              <div :class="[[ $current.data.cls ]]" :role="[[ $current.data.role ]]" :tabindex="[[ $current.data.tabindex ]]"
+                                :data-cal-drill="[[ $current.data.drill ]]" :data-cal-drill-date="[[ $current.data.month ]]"><oj-bind-text value="[[ $current.data.name ]]"></oj-bind-text></div>
+                              <div class="mateu-cal-ygrid">
+                                <oj-bind-for-each data="[[ $current.data.dows ]]">
+                                  <template><div class="mateu-cal-ydow"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></div></template>
+                                </oj-bind-for-each>
+                                <oj-bind-for-each data="[[ $current.data.cells ]]">
+                                  <template>
+                                    <div :class="[[ $current.data.cls ]]" :title="[[ $current.data.title ]]" :aria-label="[[ $current.data.title ]]"
+                                      :role="[[ $current.data.role ]]" :tabindex="[[ $current.data.tabindex ]]"
+                                      :data-cal-drill="[[ $current.data.drill ]]" :data-cal-drill-date="[[ $current.data.date ]]"><oj-bind-text value="[[ $current.data.num ]]"></oj-bind-text></div>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </div>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                      <!-- rolling: a strip of 7 columns from the first date; up to 3 entries a day, then "+N more" -->
+                      <div class="mateu-cal-view mateu-cal-grid mateu-cal-strip" data-for="rolling">
+                        <oj-bind-for-each data="[[ $current.data.rollingCells ]]">
+                          <template>
+                            <div :class="[[ $current.data.cls ]]" :data-cal-date="[[ $current.data.date ]]" :aria-label="[[ $current.data.ariaLabel ]]">
+                              <div class="mateu-cal-top"><span class="mateu-cal-label"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span><span class="mateu-cal-num"><oj-bind-text value="[[ $current.data.head ]]"></oj-bind-text></span></div>
+                              <oj-bind-for-each data="[[ $current.data.events ]]">
+                                <template>
+                                  <a href="#" class="mateu-cal-chip" :style="[[ $current.data.style ]]" :title="[[ $current.data.text ]]"
+                                    :data-cal-event="[[ $current.data.id ]]" :data-cal-title="[[ $current.data.title ]]"
+                                    :data-cal-date="[[ $current.data.date ]]" :data-cal-action="[[ $current.data.actionId ]]"
+                                    :data-cal-clickable="[[ $current.data.clickable ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a>
+                                </template>
+                              </oj-bind-for-each>
+                              <oj-bind-if test="[[ $current.data.hasMore ]]">
+                                <span :class="[[ $current.data.moreCls ]]" :title="[[ $current.data.moreTitle ]]" :role="[[ $current.data.moreRole ]]"
+                                  :tabindex="[[ $current.data.moreTabindex ]]" :data-cal-drill="[[ $current.data.moreDrill ]]"
+                                  :data-cal-drill-date="[[ $current.data.date ]]"><oj-bind-text value="[[ $current.data.moreText ]]"></oj-bind-text></span>
+                              </oj-bind-if>
+                            </div>
+                          </template>
+                        </oj-bind-for-each>
+                      </div>
+                      <!-- past: a strip of 7 columns from the first date; up to 3 entries a day, then "+N more" -->
+                      <div class="mateu-cal-view mateu-cal-grid mateu-cal-strip" data-for="past">
+                        <oj-bind-for-each data="[[ $current.data.pastCells ]]">
+                          <template>
+                            <div :class="[[ $current.data.cls ]]" :data-cal-date="[[ $current.data.date ]]" :aria-label="[[ $current.data.ariaLabel ]]">
+                              <div class="mateu-cal-top"><span class="mateu-cal-label"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></span><span class="mateu-cal-num"><oj-bind-text value="[[ $current.data.head ]]"></oj-bind-text></span></div>
+                              <oj-bind-for-each data="[[ $current.data.events ]]">
+                                <template>
+                                  <a href="#" class="mateu-cal-chip" :style="[[ $current.data.style ]]" :title="[[ $current.data.text ]]"
+                                    :data-cal-event="[[ $current.data.id ]]" :data-cal-title="[[ $current.data.title ]]"
+                                    :data-cal-date="[[ $current.data.date ]]" :data-cal-action="[[ $current.data.actionId ]]"
+                                    :data-cal-clickable="[[ $current.data.clickable ]]"><oj-bind-text value="[[ $current.data.text ]]"></oj-bind-text></a>
+                                </template>
+                              </oj-bind-for-each>
+                              <oj-bind-if test="[[ $current.data.hasMore ]]">
+                                <span :class="[[ $current.data.moreCls ]]" :title="[[ $current.data.moreTitle ]]" :role="[[ $current.data.moreRole ]]"
+                                  :tabindex="[[ $current.data.moreTabindex ]]" :data-cal-drill="[[ $current.data.moreDrill ]]"
+                                  :data-cal-drill-date="[[ $current.data.date ]]"><oj-bind-text value="[[ $current.data.moreText ]]"></oj-bind-text></span>
+                              </oj-bind-if>
                             </div>
                           </template>
                         </oj-bind-for-each>

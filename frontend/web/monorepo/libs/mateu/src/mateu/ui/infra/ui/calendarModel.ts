@@ -26,9 +26,19 @@ export const todayIso = () => {
     return fromUtc(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
+/** The lengths of the rolling windows (`rolling`: days from the anchor, `past`: days up to it). */
+export interface CalendarWindows { rollingDays?: number | null, pastDays?: number | null }
+export const DEFAULT_WINDOW_DAYS = 30
+const windowOf = (n?: number | null) => (n && n > 0 ? Math.floor(n) : DEFAULT_WINDOW_DAYS)
+export const rollingDaysOf = (w?: CalendarWindows) => windowOf(w?.rollingDays)
+export const pastDaysOf = (w?: CalendarWindows) => windowOf(w?.pastDays)
+
 /** The first and last date a view shows around its anchor. */
-export const periodOf = (view: CalendarViewName, anchor: string): { from: string, to: string } => {
+export const periodOf = (view: CalendarViewName, anchor: string, windows?: CalendarWindows): { from: string, to: string } => {
     if (view === 'day') return { from: anchor, to: anchor }
+    if (view === 'year') return { from: anchor.slice(0, 4) + '-01-01', to: anchor.slice(0, 4) + '-12-31' }
+    if (view === 'rolling') return { from: anchor, to: addDays(anchor, rollingDaysOf(windows) - 1) }
+    if (view === 'past') return { from: addDays(anchor, -(pastDaysOf(windows) - 1)), to: anchor }
     if (view === 'week') {
         const monday = addDays(anchor, -weekdayOf(anchor))
         return { from: monday, to: addDays(monday, 6) }
@@ -52,6 +62,26 @@ export const monthWeeks = (anchor: string): (string | null)[][] => {
     const weeks: (string | null)[][] = []
     for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
     return weeks
+}
+
+/** The year view: the first day of each of the anchor's twelve months. */
+export const yearMonths = (anchor: string): string[] =>
+    Array.from({ length: 12 }, (_, i) => anchor.slice(0, 4) + '-' + String(i + 1).padStart(2, '0') + '-01')
+
+/** A rolling window's cells: at most `max` entries shown, the rest counted for "+N more". */
+export const overflowOf = <T>(entries: T[], max = 3): { shown: T[], hidden: T[] } =>
+    entries.length <= max ? { shown: entries, hidden: [] } : { shown: entries.slice(0, max), hidden: entries.slice(max) }
+
+/**
+ * Where a drill-down (a day or a month of the year view, a day's "+N more") lands when the calendar
+ * switches in place: the target view if it is declared, the month instead of a missing day view,
+ * else nowhere (null) — a view the switcher does not offer would trap the user in it.
+ */
+export const drillTargetOf = (target: 'day' | 'month', views: CalendarViewName[] | undefined): CalendarViewName | null => {
+    const declared = views || []
+    if (declared.includes(target)) return target
+    if (target === 'day' && declared.includes('month')) return 'month'
+    return null
 }
 
 /** The events on a date — a multi-day event on every day of its span —, timed ones by start time. */
@@ -118,7 +148,13 @@ export const longDateOf = (iso: string, locale: string): string =>
     formatIsoDate(iso, locale, { weekday: 'long', day: 'numeric', month: 'long' })
 
 /** The title over a view: the month, the week's span, or the day — in `locale`. */
-export const calendarTitleOf = (view: CalendarViewName, anchor: string, locale: string): string => {
+export const calendarTitleOf = (view: CalendarViewName, anchor: string, locale: string, windows?: CalendarWindows): string => {
+    if (view === 'year') return anchor.slice(0, 4)
+    if (view === 'rolling' || view === 'past') {
+        const { from, to } = periodOf(view, anchor, windows)
+        return formatIsoDate(from, locale, { day: 'numeric', month: 'short' }) + ' – '
+            + formatIsoDate(to, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    }
     if (view === 'day') return formatIsoDate(anchor, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
     if (view === 'week') {
         const { from, to } = periodOf('week', anchor)
@@ -130,11 +166,26 @@ export const calendarTitleOf = (view: CalendarViewName, anchor: string, locale: 
 
 const VIEW_KEYS: Record<CalendarViewName, ChromeTextKey> = {
     month: 'calendarMonth', week: 'calendarWeek', day: 'calendarDay', list: 'calendarList',
+    year: 'calendarYear', rolling: 'calendarRolling', past: 'calendarPast',
 }
 
-/** A view's name in the UI's language ("Month", "Mes"). */
-export const calendarViewLabelOf = (view: CalendarViewName, lang?: string): string =>
-    VIEW_KEYS[view] ? chromeText(VIEW_KEYS[view], lang) : view
+/** A view's name in the UI's language ("Month", "Mes", "Next 30 days", "Últimos 14 días"). */
+export const calendarViewLabelOf = (view: CalendarViewName, lang?: string, windows?: CalendarWindows): string => {
+    if (view === 'rolling') return chromeTextf('calendarRolling', { count: rollingDaysOf(windows) }, lang)
+    if (view === 'past') return chromeTextf('calendarPast', { count: pastDaysOf(windows) }, lang)
+    return VIEW_KEYS[view] ? chromeText(VIEW_KEYS[view], lang) : view
+}
+
+/** "+2 more" in the UI's language. */
+export const moreCountOf = (count: number, lang?: string): string => chromeTextf('calendarMore', { count }, lang)
+
+/** A short month name ("Mar", "mar"), and a month with its year ("March"), in `locale`. */
+export const shortMonthOf = (iso: string, locale: string): string => formatIsoDate(iso, locale, { month: 'short' })
+export const monthNameOf = (iso: string, locale: string): string => formatIsoDate(iso, locale, { month: 'long' })
+
+/** The year view's weekday initials, Monday first ("M", "T"…; "L", "M"… in Spanish). */
+export const weekdayInitialsOf = (locale: string): string[] =>
+    Array.from({ length: 7 }, (_, i) => formatIsoDate(addDays('2024-01-01', i), locale, { weekday: 'narrow' }))
 
 /** "1 event", "3 events" in the UI's language. */
 export const eventCountOf = (count: number, lang?: string): string =>

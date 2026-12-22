@@ -1759,6 +1759,30 @@ oj-sp-dashboard-grid .oj-sp-dashboard-panel-content oj-chart { flex: 1 1 auto; h
 .mateu-cal[data-cal-shown="day"] [data-for="day"], .mateu-cal[data-cal-shown="list"] [data-for="list"] { display: block; }
 .mateu-cal[data-cal-shown="month"] .mateu-cal-view[data-for="month"], .mateu-cal[data-cal-shown="week"] .mateu-cal-view[data-for="week"],
 .mateu-cal[data-cal-shown="day"] .mateu-cal-view[data-for="day"] { display: grid; }
+.mateu-cal[data-cal-shown="year"] [data-for="year"], .mateu-cal[data-cal-shown="rolling"] [data-for="rolling"],
+.mateu-cal[data-cal-shown="past"] [data-for="past"] { display: block; }
+.mateu-cal[data-cal-shown="year"] .mateu-cal-view[data-for="year"], .mateu-cal[data-cal-shown="rolling"] .mateu-cal-view[data-for="rolling"],
+.mateu-cal[data-cal-shown="past"] .mateu-cal-view[data-for="past"] { display: grid; }
+/* a LOCAL drill-down (calendar.mjs paintLocalCalendar) paints the views for its own anchor: the bound ones step aside */
+.mateu-cal.mateu-cal-local-on > .mateu-cal-view, .mateu-cal.mateu-cal-local-on > .mateu-cal-head > .mateu-cal-title:not(.mateu-cal-local-title) { display: none !important; }
+/* year: twelve mini-months (~4 wide, 2–3 on a narrow screen) */
+.mateu-cal-year { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem 1.25rem; }
+.mateu-cal-ymonth-name { font-weight: 600; font-size: 0.875rem; margin-bottom: 0.25rem; text-transform: capitalize; }
+.mateu-cal-ymonth-name.mateu-cal-clickable:hover { box-shadow: none; text-decoration: underline; }
+.mateu-cal-ygrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.mateu-cal-ydow { font-size: 0.6875rem; font-weight: 600; color: var(--oj-core-text-color-secondary, #6f6a66); }
+.mateu-cal-ymd { position: relative; font-size: 0.75rem; line-height: 1.6rem; border-radius: 4px; }
+.mateu-cal-ymd-busy { font-weight: 700; }
+.mateu-cal-ymd-busy::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px;
+  border-radius: 50%; background: var(--oj-core-text-color-brand, #227e9e); }
+.mateu-cal-ymd.mateu-cal-today { background: var(--oj-core-text-color-primary, #161513); color: #fff; }
+.mateu-cal-ymd.mateu-cal-today::after { background: #fff; }
+/* rolling / past: the 7-column strip from the first date; "+N more" under the first three entries */
+.mateu-cal-strip .mateu-cal-cell { min-height: 7rem; }
+.mateu-cal-strip .mateu-cal-num { white-space: nowrap; }
+.mateu-cal-strip .mateu-cal-today .mateu-cal-num { width: auto; padding: 0 0.45rem; border-radius: 999px; }
+.mateu-cal-more { font-size: 0.75rem; color: var(--oj-core-text-color-secondary, #6f6a66); padding: 0 0.35rem; }
+.mateu-cal-more.mateu-cal-clickable:hover { box-shadow: none; text-decoration: underline; color: var(--oj-core-text-color-primary, #161513); }
 .mateu-cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--oj-core-divider-color, #e5e1dc);
   border: 1px solid var(--oj-core-divider-color, #e5e1dc); border-radius: var(--oj-core-border-radius-md, 6px); overflow: hidden; }
 .mateu-cal-day { grid-template-columns: minmax(0, 1fr); }

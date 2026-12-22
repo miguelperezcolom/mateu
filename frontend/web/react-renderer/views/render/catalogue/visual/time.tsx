@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { SegmentedControl, Text } from '@kit'
 import {
-  agenda, anchorOf, dayA11yLabel, dayInfo, dayOfMonth, dayParameters, eventA11yLabel, eventsOn, initialView,
-  isDayActionable, monthWeeks, periodDates, periodTitle, switcherViews, timeRange, todayIso, viewLabel, weekdayShort,
-  dateLabel, WEEKDAY_HEADERS, type CalendarEventMeta, type CalendarMeta, type CalendarView,
+  agenda, anchorOf, dayA11yLabel, dayInfo, dayOfMonth, dayParameters, drillOf, eventA11yLabel, eventsOn, initialView,
+  isDayActionable, monthName, monthWeeks, parseIso, pastDaysOf, periodDates, periodTitle, rollingDaysOf, stripCellHeading,
+  stripEntries, switcherViews, timeRange, todayIso, weekdayShort, yearMonths, dateLabel, WEEKDAY_HEADERS, WEEKDAY_INITIALS,
+  type CalendarEventMeta, type CalendarMeta, type CalendarView,
 } from '@rn/renderer/calendar'
 import { DAY_MS, laneBlocks, parseDay, planningRows, planningWindow, todayDayNumber } from '@rn/renderer/timeline'
 import { ganttScale, todayPercent } from './ganttScale'
@@ -22,22 +23,50 @@ import { tx } from '@mr/i18n/texts'
 
 // ── Calendar ──────────────────────────────────────────────────────────────────────────────────────
 
+/** The switcher's word for a view, from the chrome catalogue in the page's language. */
+const calendarViewLabel = (v: CalendarView, m: CalendarMeta): string => {
+  switch (v) {
+    case 'month': return tx('calendarMonth')
+    case 'week': return tx('calendarWeek')
+    case 'day': return tx('calendarDay')
+    case 'list': return tx('calendarList')
+    case 'year': return tx('calendarYear')
+    case 'rolling': return tx('calendarRolling', { count: rollingDaysOf(m) })
+    case 'past': return tx('calendarPast', { count: pastDaysOf(m) })
+  }
+}
+
 /**
- * Calendar: month (anchor = the wire's `month`), week, day and list views — switched in the browser
- * when the server offers several (`views`); per-date labels/tones (`days`); a clickable day runs
- * `dayActionId` with `_date`, an event its `actionId` with `_clickedEvent` (the RN core's rules).
+ * Calendar: month (anchor = the wire's `month`), week, day, list, year (12 mini-months) and
+ * rolling/past (n days from / up to the anchor, 7 columns from the first date) views — switched in
+ * the browser when the server offers several (`views`); per-date labels/tones (`days`); a clickable
+ * day runs `dayActionId` with `_date` (not in the year view), an event its `actionId` with
+ * `_clickedEvent` (the RN core's rules). A drill-down (year day/month name, "+N more") follows the
+ * core's `drillOf`: `viewActionId` → that action with `{ _view, _date }`, else a local switch that
+ * also moves a local anchor (reset when the server's `month` changes).
  */
 export function Calendar({ component, metadata }: CatalogueProps) {
   const controller = useController()
   const m = metadata as unknown as CalendarMeta
   const [view, setView] = useState<CalendarView>(() => initialView(m))
   useEffect(() => setView(initialView(m)), [metadata]) // eslint-disable-line react-hooks/exhaustive-deps
-  const anchor = anchorOf(m)
+  const [localAnchor, setLocalAnchor] = useState<string | null>(null)
+  useEffect(() => setLocalAnchor(null), [m.month])
+  const anchor = (localAnchor && parseIso(localAnchor)) || anchorOf(m)
+  const span = { rollingDays: m.rollingDays, pastDays: m.pastDays }
   const today = todayIso()
   const views = switcherViews(m)
   const dayActionable = isDayActionable(m)
   const pressDay = (date: string) => void controller.runAction(String(m.dayActionId), { ...dayParameters(date) })
   const pressEvent = (e: CalendarEventMeta) => e.actionId && void controller.runAction(e.actionId, { _clickedEvent: e })
+  /** The drill-down's click handler, or undefined when there is nowhere to drill to (the element is then inert). */
+  const drillFor = (target: 'day' | 'month', date: string): (() => void) | undefined => {
+    const d = drillOf(m, target, date)
+    if (!d) return undefined
+    return d.kind === 'action'
+      ? () => void controller.runAction(d.actionId, { ...d.parameters })
+      : () => { setLocalAnchor(d.date); setView(d.view) }
+  }
 
   const eventChip = (e: CalendarEventMeta, i: number) => {
     const color = colorOf(e.color, 'var(--borderColor-accent-emphasis)')
@@ -47,16 +76,66 @@ export function Calendar({ component, metadata }: CatalogueProps) {
         onClick={(ev) => { ev.stopPropagation(); pressEvent(e) }}>{label}</button>
     ) : <div key={i} className="mv-cal-ev" style={{ borderLeftColor: color }} title={label}>{label}</div>
   }
+  const dayProps = (date: string, className: string) => dayActionable
+    ? { ...activate(() => pressDay(date)), 'aria-label': dayA11yLabel(m, date), className: className + ' mv-clickable' }
+    : { className, 'aria-label': dayA11yLabel(m, date) }
+  const dayLabel = (date: string) => {
+    const { label, tone } = dayInfo(m, date)
+    return label ? <span className="mv-cal-label" style={{ color: tone ? toneFg(tone) : 'var(--fgColor-muted)' }}>{label}</span> : null
+  }
   const dayCell = (date: string | null, i: number, tall = false) => {
     if (!date) return <div key={i} className="mv-cal-day mv-out" />
-    const info = dayInfo(m, date)
-    const tone = info.tone
-    const props = dayActionable ? { ...activate(() => pressDay(date)), 'aria-label': dayA11yLabel(m, date), className: 'mv-cal-day mv-clickable' } : { className: 'mv-cal-day', 'aria-label': dayA11yLabel(m, date) }
+    const tone = dayInfo(m, date).tone
     return (
-      <div key={date} {...props} style={{ minHeight: tall ? '16rem' : undefined, background: tone ? toneBg(tone) : undefined }}>
+      <div key={date} {...dayProps(date, 'mv-cal-day')} style={{ minHeight: tall ? '16rem' : undefined, background: tone ? toneBg(tone) : undefined }}>
         <span className={'mv-cal-num' + (date === today ? ' mv-today' : '')}>{dayOfMonth(date)}</span>
-        {info.label && <span className="mv-cal-label" style={{ color: tone ? toneFg(tone) : 'var(--fgColor-muted)' }}>{info.label}</span>}
+        {dayLabel(date)}
         {eventsOn(m, date).map((e, i) => eventChip(e, i))}
+      </div>
+    )
+  }
+  /** A rolling/past cell: heading, label, up to 3 entries, then "+N more" (drills to the day when it can). */
+  const stripCell = (date: string, first: boolean) => {
+    const tone = dayInfo(m, date).tone
+    const { shown, hidden } = stripEntries(m, date)
+    const more = hidden.length ? tx('calendarMore', { count: hidden.length }) : ''
+    const hiddenTitles = hidden.map((e) => e.title ?? '').join('\n')
+    const openDay = hidden.length ? drillFor('day', date) : undefined
+    return (
+      <div key={date} {...dayProps(date, 'mv-cal-day mv-cal-strip-day')} style={{ background: tone ? toneBg(tone) : undefined }}>
+        <span className={'mv-cal-strip-head' + (date === today ? ' mv-today' : '')}>{stripCellHeading(date, first)}</span>
+        {dayLabel(date)}
+        {shown.map((e, i) => eventChip(e, i))}
+        {hidden.length > 0 && (openDay ? (
+          <button type="button" className="mv-cal-more mv-clickable" title={hiddenTitles} aria-label={`${more}: ${hidden.map((e) => e.title ?? '').join(', ')}`}
+            onClick={(ev) => { ev.stopPropagation(); openDay() }}>{more}</button>
+        ) : <span className="mv-cal-more" title={hiddenTitles}>{more}</span>)}
+      </div>
+    )
+  }
+  const miniMonth = (first: string) => {
+    const name = monthName(first)
+    const openMonth = drillFor('month', first)
+    return (
+      <div key={first} className="mv-cal-mini">
+        {openMonth
+          ? <button type="button" className="mv-cal-mini-name mv-clickable" onClick={openMonth}>{name}</button>
+          : <div className="mv-cal-mini-name">{name}</div>}
+        <div className="mv-cal-mini-grid" role="grid" aria-label={name}>
+          {WEEKDAY_INITIALS.map((d, i) => <div key={`w${i}`} className="mv-cal-mini-wd" role="columnheader" aria-hidden>{d}</div>)}
+          {monthWeeks(parseIso(first)!).flat().map((date, i) => {
+            if (!date) return <div key={i} />
+            const tone = dayInfo(m, date).tone
+            const busy = eventsOn(m, date).length > 0
+            const cls = 'mv-cal-mini-day' + (busy ? ' mv-busy' : '') + (date === today ? ' mv-today' : '')
+            const style = { background: tone && date !== today ? toneBg(tone) : undefined }
+            const label = dayA11yLabel(m, date)
+            const open = drillFor('day', date)
+            return open
+              ? <button key={date} type="button" className={cls + ' mv-clickable'} style={style} title={label} aria-label={label} onClick={open}>{dayOfMonth(date)}</button>
+              : <div key={date} className={cls} style={style} title={label} aria-label={label}>{dayOfMonth(date)}</div>
+          })}
+        </div>
       </div>
     )
   }
@@ -81,6 +160,11 @@ export function Calendar({ component, metadata }: CatalogueProps) {
         {monthWeeks(anchor).flat().map((d, i) => dayCell(d, i))}
       </div>
     )
+  } else if (view === 'year') {
+    body = <div className="mv-cal-year">{yearMonths(anchor).map(miniMonth)}</div>
+  } else if (view === 'rolling' || view === 'past') {
+    const dates = periodDates(view, anchor, span)
+    body = <div className="mv-cal-grid">{dates.map((d, i) => stripCell(d, i === 0))}</div>
   } else {
     const dates = periodDates(view, anchor)
     body = (
@@ -93,10 +177,10 @@ export function Calendar({ component, metadata }: CatalogueProps) {
   return (
     <div style={styleOf(component, BOX_STYLE)}>
       <div className="mv-cal-head">
-        <Text as="h3" weight="semibold" style={{ margin: 0, fontSize: 'var(--text-title-size-small)' }}>{periodTitle(view, anchor)}</Text>
+        <Text as="h3" weight="semibold" style={{ margin: 0, fontSize: 'var(--text-title-size-small)' }}>{periodTitle(view, anchor, span)}</Text>
         {views.length > 1 && (
           <SegmentedControl aria-label={tx('calendarView')} size="small" onChange={(i) => setView(views[i])}>
-            {views.map((v) => <SegmentedControl.Button key={v} selected={v === view}>{viewLabel(v)}</SegmentedControl.Button>)}
+            {views.map((v) => <SegmentedControl.Button key={v} selected={v === view}>{calendarViewLabel(v, m)}</SegmentedControl.Button>)}
           </SegmentedControl>
         )}
       </div>
