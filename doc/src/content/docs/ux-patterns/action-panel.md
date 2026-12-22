@@ -69,12 +69,13 @@ would cost a handful of queries per row, so the row asks for it **when it is ope
   stays there, **Escape** closes it, and closing it puts the focus back on the row's button.
 
 ```java
-public record OrderRow(String id, String customer, ColumnActionGroup actions) {}
-
-// a row's actions: the panel, plus a plain one with its count
-new ColumnActionGroup(new ColumnAction[] {
-        new ColumnAction("actionsFor", "Actions…"),
-        new ColumnAction("notes", "Notes").withCount(3)})
+// a row (record OrderRow(String id, String customer, ColumnActionGroup actions)) offers
+// the panel, plus a plain action with its count
+OrderRow toRow(Order order) {
+    return new OrderRow(order.id(), order.customer(), new ColumnActionGroup(new ColumnAction[] {
+            new ColumnAction("actionsFor", "Actions…"),
+            new ColumnAction("notes", "Notes").withCount(order.notes())}));
+}
 
 // in the listing: built when the user opens it
 public ActionPanel actionsFor(OrderRow row) {
@@ -90,7 +91,9 @@ public ActionPanel actionsFor(OrderRow row) {
             .build();
 }
 
-public Message payments(OrderRow row) { … }
+public Message payments(OrderRow row) {
+    return new Message("Payments of " + row.id());
+}
 ```
 
 Any other action may return an `ActionPanel` too (a toolbar button, a page action): it opens the
