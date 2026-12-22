@@ -120,19 +120,23 @@ A selection action can do more than run a method:
 - **`confirmation`** asks before the action runs. `{count}` in its message is the number of cells selected. Texts left out get the usual defaults.
 
 ```java
-.selectionActions(List.of(
-    MatrixSelectionAction.builder().actionId("stopSell").label("Stop sell").icon("lock")
-        .confirmation(ConfirmationTexts.builder().message("Close sales on {count} days?").build())
-        .build(),
-    MatrixSelectionAction.builder().actionId("moveToSeason").label("High season")
-        .parameters(Map.of("season", "high")).group("Season").build(),
-    MatrixSelectionAction.builder().actionId("moveToSeason").label("Low season")
-        .parameters(Map.of("season", "low")).group("Season").build()))
+MatrixGrid withActions(MatrixGrid strip) {
+    return strip.toBuilder()
+        .selectionActions(List.of(
+            MatrixSelectionAction.builder().actionId("stopSell").label("Stop sell").icon("lock")
+                .confirmation(ConfirmationTexts.builder().message("Close sales on {count} days?").build())
+                .build(),
+            MatrixSelectionAction.builder().actionId("moveToSeason").label("High season")
+                .parameters(Map.of("season", "high")).group("Season").build(),
+            MatrixSelectionAction.builder().actionId("moveToSeason").label("Low season")
+                .parameters(Map.of("season", "low")).group("Season").build()))
+        .build();
+}
 
 public Message moveToSeason(HttpRequest rq) {
     var season = MatrixSelection.parameter(rq, "season");
     var days = MatrixSelection.dates(rq, "inventory");
-    ...
+    return new Message("Season " + season + ": " + days.size() + " days");
 }
 ```
 
