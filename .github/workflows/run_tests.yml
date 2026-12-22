@@ -639,11 +639,11 @@ jobs:
       - name: Line and branch coverage floors (pyproject's [tool.mateu.coverage])
         run: |
           cd backend/python
-          python -m coverage json -q -o /tmp/python-coverage.json
+          python -m coverage json -q -o "$RUNNER_TEMP/python-coverage.json"
           python - <<'EOF'
-          import json, sys, tomllib
+          import json, os, sys, tomllib
           floors = tomllib.load(open("pyproject.toml", "rb"))["tool"]["mateu"]["coverage"]
-          totals = json.load(open("/tmp/python-coverage.json"))["totals"]
+          totals = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "python-coverage.json")))["totals"]
           measured = {"lines": totals["percent_statements_covered"], "branches": totals["percent_branches_covered"]}
           failed = False
           for kind, floor in floors.items():
@@ -655,13 +655,13 @@ jobs:
         run: cd backend/python && mypy
       - name: The wheel builds, installs and imports
         run: |
-          python -m build backend/python --outdir /tmp/dist
-          python -m venv /tmp/wheelcheck
-          /tmp/wheelcheck/bin/pip install /tmp/dist/*.whl
+          python -m build backend/python --outdir "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/wheelcheck"
+          "$RUNNER_TEMP/wheelcheck/bin/pip" install "$RUNNER_TEMP"/dist/*.whl
           # the one namespace imports with no warning at all
           # (but FastAPI's own telemetry imports opentelemetry._logs, deprecated in opentelemetry 1.46:
           # a third party's warning, tolerated by its exact text — anything else still fails)
-          /tmp/wheelcheck/bin/python -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
+          "$RUNNER_TEMP/wheelcheck/bin/python" -W error -W "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning" -c "import mateu_ui.uidl, mateu_ui.dtos, mateu_ui.core, mateu_ui.fastapi"
 
   # The TypeScript/Node port (npm `@mateu/server`, preview): the wire types must match the schema
   # they are generated from, then types, lint, the suite — its wire-conformance runner included (a
@@ -722,10 +722,10 @@ jobs:
           enable-cache: false
       - name: Install the package at its lowest direct dependencies
         run: |
-          uv venv /tmp/lowest --python 3.11
-          VIRTUAL_ENV=/tmp/lowest uv pip install --resolution lowest-direct "./backend/python[dev]"
+          uv venv "$RUNNER_TEMP/lowest" --python 3.11
+          VIRTUAL_ENV="$RUNNER_TEMP/lowest" uv pip install --resolution lowest-direct "./backend/python[dev]"
       - name: Tests
-        run: cd backend/python && /tmp/lowest/bin/python -m pytest -q -p no:cacheprovider tests/
+        run: cd backend/python && "$RUNNER_TEMP/lowest/bin/python" -m pytest -q -p no:cacheprovider tests/
 
   # The VB/Redwood renderer in a real browser. Nothing else loads it: the e2e job above serves only
   # vaadin-lit, and the Redwood Node suites (tooling-tests) check its core, not the app VB paints.
@@ -1261,15 +1261,15 @@ jobs:
       # Dtos 99.9 / AspNetCore 98.3; branches Uidl 90.7 / Core 84.8 / Dtos 100 / AspNetCore 84.9),
       # rounded down. Raise them as suites grow; never lower one to make a PR pass.
       - name: .NET tests (net10.0) with coverage
-        run: cd backend/dotnet && dotnet test --collect:"XPlat Code Coverage" --results-directory /tmp/dotnet-coverage
+        run: cd backend/dotnet && dotnet test --collect:"XPlat Code Coverage" --results-directory "$RUNNER_TEMP/dotnet-coverage"
 
       - name: .NET coverage floor
         run: |
           python3 - <<'EOF'
-          import glob, sys, xml.etree.ElementTree as ET
+          import glob, os, sys, xml.etree.ElementTree as ET
           floors = {"Mateu.Uidl": 0.98, "Mateu.Core": 0.96, "Mateu.Dtos": 0.99, "Mateu.AspNetCore": 0.98}
           branch_floors = {"Mateu.Uidl": 0.90, "Mateu.Core": 0.83, "Mateu.Dtos": 0.95, "Mateu.AspNetCore": 0.84}
-          reports = glob.glob("/tmp/dotnet-coverage/*/coverage.cobertura.xml")
+          reports = glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "dotnet-coverage", "*", "coverage.cobertura.xml"))
           if not reports:
               sys.exit("no coverage report produced")
           failed = False
@@ -1288,7 +1288,7 @@ jobs:
           EOF
 
       - name: .NET packages build
-        run: cd backend/dotnet && for p in src/*/*.csproj; do dotnet pack "$p" -c Release -o /tmp/nupkgs; done
+        run: cd backend/dotnet && for p in src/*/*.csproj; do dotnet pack "$p" -c Release -o "$RUNNER_TEMP/nupkgs"; done
 
   # The Micronaut adapter is built against Micronaut 4 and serves Micronaut 5 apps with the same
   # jar (what Micronaut Launch generates since 5.0). This job compiles and runs the adapter's suite
