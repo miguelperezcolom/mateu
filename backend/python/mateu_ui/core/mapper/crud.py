@@ -975,7 +975,10 @@ class CrudMapperMixin(MixinBase):
                 )
                 for r in instance.rules()
             )
-        return rules
+        # a field rule by scope pins itself over a competing client rule (Java's RuleMapper)
+        from .. import field_rules
+
+        return field_rules.pin_rules(cls, rules)
 
 
 def _capable(crud, gate: str) -> bool:

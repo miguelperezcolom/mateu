@@ -528,8 +528,15 @@ class FieldMapperMixin(MixinBase):
             if supplied_label
             else self.T(f.marker(Label).value if f.has(Label) else humanize(f.name))
         )
-        required = f.has(Required) or (
-            isinstance(instance, RequiredSupplier) and bool(instance.is_required(f.name))
+        # a field rule by scope (FieldOverrideStore) wins over the declaration, both ways
+        from .. import field_rules
+
+        override = field_rules.of(instance, f)
+        required = (
+            override.required
+            if override.required is not None
+            else f.has(Required)
+            or (isinstance(instance, RequiredSupplier) and bool(instance.is_required(f.name)))
         )
         t = f.type
         # the view's options(field_name) method wins (its options may carry children → tree
@@ -551,14 +558,21 @@ class FieldMapperMixin(MixinBase):
 
         read_only = (
             read_only
-            or f.has(ReadOnly)
+            # a field rule by scope locks the field, or lifts ReadOnly() / a ReadOnlySupplier —
+            # never the view, the technical locks or a permission (Java's PageFormBuilder)
+            or override.locked
+            or (not override.unlocked and f.has(ReadOnly))
             # GeneratedValue(): always; EditableOnlyWhenCreating(): but on a creation form
             or server_owned(f, current_mode() == "new")
             # a crud edit form shows the record's technical id, never as an input (Java's
             # TechnicalId.isLockedOnTheEditForm)
             or (current_mode() == "edit" and is_technical_id(f))
             # locked for this request (Java's ReadOnlySupplier)
-            or (isinstance(instance, ReadOnlySupplier) and bool(instance.is_read_only(f.name)))
+            or (
+                not override.unlocked
+                and isinstance(instance, ReadOnlySupplier)
+                and bool(instance.is_read_only(f.name))
+            )
             or not self.authorized(f.marker(ReadOnlyUnless))
             or not self.authorized(getattr(instance.__class__, "__mateu_read_only_unless__", None))
         )

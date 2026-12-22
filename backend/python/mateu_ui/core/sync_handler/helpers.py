@@ -265,6 +265,11 @@ class ResponseHelpersMixin(MixinBase):
         from ..component_registry import without_locked
 
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
+        # ...nor one a field rule by scope (FieldOverrideStore) hides or makes read-only for this
+        # request: it keeps its own value (Java's ReflectionInstanceFactory)
+        from .. import field_rules
+
+        state = field_rules.without_locked(type(instance), state)
         state = row_editing.without_blank_rows(self.mapper, type(instance), state)
         for f in view_fields(type(instance)):
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):

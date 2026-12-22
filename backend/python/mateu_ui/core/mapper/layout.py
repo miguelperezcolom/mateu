@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from mateu_ui.uidl.markers import Multilingual
+from mateu_ui.uidl.markers import Hidden, Multilingual
 from .. import multilingual
 from .decorations import tone_of
 
@@ -974,10 +974,26 @@ class LayoutMapperMixin(MixinBase):
         ``SeparatorBefore()`` field (mirrors Java's FormLayoutBuilder)."""
         from mateu_ui.uidl.suppliers import VisibilitySupplier
 
+        from .. import field_rules
+
         out = []
         for f in fields:
+            # a field rule by scope (FieldOverrideStore) hides the field, or shows it although
+            # the VisibilitySupplier hides it (Java's FormFieldFilter)
+            override = field_rules.of(instance, f)
+            if override.hidden:
+                continue
             # a field the form hides for this request (Java's VisibilitySupplier.isHidden)
-            if isinstance(instance, VisibilitySupplier) and instance.is_hidden(f.name):
+            if (
+                not override.shown
+                and isinstance(instance, VisibilitySupplier)
+                and instance.is_hidden(f.name)
+            ):
+                continue
+            # an unconditional Hidden() never renders in the form (Java's FormFieldFilter) —
+            # unless a field rule shows it
+            hidden = f.marker(Hidden)
+            if not override.shown and hidden is not None and not (hidden.value or "").strip():
                 continue
             if f.has(SeparatorBefore):
                 out.append(ClientSideComponent(

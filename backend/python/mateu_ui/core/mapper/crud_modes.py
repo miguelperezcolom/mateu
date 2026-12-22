@@ -31,14 +31,21 @@ def without_hidden_inputs(element, state: dict, creating: bool) -> dict:
 
     from mateu_ui.uidl.markers import EditableOnlyWhenCreating, GeneratedValue
 
+    from .. import field_rules
+
     marker = HiddenInCreate if creating else HiddenInEditor
     read_only_record = bool(class_flag(element, "__mateu_read_only__", False))
     owned = [
         f for f in view_fields(element)
         if f.has(marker)
+        # hidden or read-only for this request by a field rule by scope (FieldOverrideStore)
+        or field_rules.of(element, f).not_client_writable
         # a technical id on a create: the store assigns it, the creation form has no input for it
         or (creating and is_technical_id(f))
-        or ((read_only_record or f.has(ReadOnly)) and not f.has(Version))
+        or (
+            (read_only_record or (f.has(ReadOnly) and not field_rules.of(element, f).unlocked))
+            and not f.has(Version)
+        )
         # the server's own values: a GeneratedValue() on an edit (the stored one stands; on a
         # create the client keeps the copy the server handed out) and an
         # EditableOnlyWhenCreating() on an edit

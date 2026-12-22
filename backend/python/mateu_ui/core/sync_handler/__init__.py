@@ -492,6 +492,16 @@ class SyncHandler(
             # a @step_up action without its proof: it did not run, the renderer asks the user
             return step_up.answer(required, rq)
 
+    def _caller_name(self) -> str | None:
+        """The caller's name (``user:<name>`` in the default scope chain of the field rules)."""
+        identity = self.mapper.identity_provider() if self.mapper.identity_provider else None
+        if identity is None or not getattr(identity, "name", None):
+            from ..request_context import current_request
+
+            request = current_request()
+            identity = request.principal if request is not None else None
+        return getattr(identity, "name", None) if identity is not None else None
+
     #: The step-up providers (``add_mateu(step_up_providers=…, totp_secrets=…)``).
     step_up_providers: list = []
 
@@ -522,6 +532,10 @@ class SyncHandler(
         routed = routed_tabs.begin(
             rq.route, getattr(self.registry, "feature_flags", ()), self.routes, self.registry
         )
+        # field rules by scope: the registry's stores, asked once per view for this request
+        from .. import field_rules
+
+        rules_token = field_rules.begin(self.registry, rq.app_state, self._caller_name)
         try:
             increment = self._with_referenced_rest_sources(self._handle_core(rq, request_base_url))
             # a page under a back-link app (its routes.yaml chain) carries no trail of its own
@@ -535,6 +549,7 @@ class SyncHandler(
                 getattr(getattr(self, "yaml_specs", None), "definition_title_of", None),
             )
         finally:
+            field_rules.end(rules_token)
             routed_tabs.end(routed)
             mfe.end_pending(token)
         request = current_request()

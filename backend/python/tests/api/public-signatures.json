@@ -2024,6 +2024,86 @@
     ]
    ]
   },
+  "FieldOverride": {
+   "class": [
+    [
+     "scope",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "field_id",
+     "POSITIONAL_OR_KEYWORD",
+     false
+    ],
+    [
+     "required",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "visible",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "read_only",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FieldOverrideStore": {
+   "class": [],
+   "members": {
+    "overrides": [
+     [
+      "view_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope_chain",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
+  "FieldRuleScopes": {
+   "class": [],
+   "members": {
+    "from_app_context": [
+     [
+      "app_state",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "user",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "app_context_fields",
+      "VAR_POSITIONAL",
+      false
+     ]
+    ],
+    "scope_chain": [
+     [
+      "app_state",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "user",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "FieldType": {
    "class": [
     [
@@ -2931,6 +3011,107 @@
      true
     ]
    ]
+  },
+  "InMemoryFieldOverrideStore": {
+   "class": [],
+   "members": {
+    "clear": [
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "field_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "clear_all": [],
+    "overrides": [
+     [
+      "view_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "scope_chain",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "read_only": [
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "field_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "required": [
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "field_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "visible": [
+     [
+      "scope",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "view_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "field_id",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "InMemoryInboxStore": {
    "class": [
