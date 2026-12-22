@@ -700,6 +700,9 @@ export const NOT_IN_EMBEDDED = Object.freeze({
   // it reports EVERY uncaught error of the page to the Mateu backend: in a host page most of them
   // are the host's own, and they are not ours to ship to another server
   installClientErrorReporting: 'would ship the host page errors to the Mateu backend',
+  // RUM's Web Vitals, long tasks and input timestamps are the whole PAGE's: in a host page they
+  // measure the host app, which is the host's own RUM to report
+  installRum: 'would measure the host page (its vitals, long tasks, inputs) as if it were the Mateu app',
   // the IDE visual editor's canvas frames the STANDALONE app (its preview page), never a host app
   installEditorPreview: 'the visual editor previews the standalone app only',
   // it wraps history.pushState/replaceState of the WINDOW: the host page owns its history, and an

@@ -244,6 +244,10 @@ define([
       // The errors the user sees (and uncaught JS ones) end up in the server log:
       // POST <base>/mateu/v3/client-log with the same token as the rest (see poc/clientLog.mjs).
       bridge.installClientErrorReporting(base, { headers: bridge.authHeadersOf });
+      // Real User Monitoring (opt-in on the server, see poc/rum.mjs): costs nothing until a Mateu
+      // answer carries X-Mateu-Rum; a sampled tab then reports to POST <base>/mateu/v3/client-metrics
+      // with the same sender and token as client-log, and flushes on pagehide / hidden.
+      bridge.installRum(base, { headers: bridge.authHeadersOf });
       // The live regions have to EXIST before anything writes to them: one created
       // and filled in the same tick is often not announced.
       bridge.installAnnouncer();

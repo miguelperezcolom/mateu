@@ -5,7 +5,8 @@
 
 import { actionFailed, actionSucceeded, isErrorAnswer } from './polling.mjs'
 import { heldAppState, reduceContexts, mediatorOf, HOST_ID, formLookupsOf, markLookupsLoaded, actionTransportOf, splitNestedApps, onLoadTriggers, listingOf, pendingSubresourcesOf, withSubresources, withInitialValues, inlineIslandOf, withoutWindowCommands, returnedConfirmDialogsOf, findByType, pageListingNodeOf } from './reduceContexts.mjs'
-import { fetchWithPolicy, classifyRequestFailure, connectivity, pendingActions, isIdempotentAction, currentView, isViewStale, staleResponseError, isStaleResponse, duplicateAnswer, duplicateStream } from './resilience.mjs'
+import { fetchWithPolicy, classifyRequestFailure, connectivity, pendingActions, isIdempotentAction, currentView, isViewStale, staleResponseError, isStaleResponse, duplicateAnswer, duplicateStream, isLocalRequest } from './resilience.mjs'
+import { startActionTiming } from './rum.mjs'
 import { awaitBundle, hasBundle, bundledIncrementFor } from './bundle.mjs'
 import { staticRemoteLoad } from './staticRemotes.mjs'
 import { asSection, labelledByShell, markHidden, unavailableMount, localMenuOptionOf, routeCollisionsOf, routeCollisionMessage, mountPrefix } from './navTree.mjs'
@@ -68,6 +69,33 @@ export async function callMateu(base, body, options = {}) {
     adoptReferencedSources(increment)
     return increment
   }
+  // Real User Monitoring (rum.mjs): a FOREGROUND call — an action the user pressed, a route load —
+  // is timed input → answer → handed over → next paint; undefined unless this tab reports. Not a
+  // background one (quiet/isolated: widgets, polls, remote menus), not a component's own local
+  // request, not the step-up repetition (the outer call times the whole wait). Its traceparent
+  // rides on its request (resilience.withRumTraceparent): one click, one trace.
+  const timing = options.stepUpProof ? undefined : startActionTiming({
+    actionId: body.actionId || '',
+    route: body.route || '',
+    background: !!(options.quiet || options.isolated || (options.local !== false && isLocalRequest(body.actionId))),
+  })
+  if (timing && timing.traceparent && !options.traceparent) options = { ...options, traceparent: timing.traceparent }
+  if (!timing) return callMateuOverNetwork(base, body, options, view)
+  try {
+    const answer = await callMateuOverNetwork(base, body, options, view, timing)
+    // settled when callMateu hands the answer over: the chain applies it in the microtasks that
+    // follow (its own continuation), and the timing's nextPaint (rAF + setTimeout 0) fires after
+    // the frame that shows it — the render phase covers the application and the paint
+    timing.settle(answer && isErrorAnswer(answer) ? 'error' : 'ok')
+    return answer
+  } catch (e) {
+    timing.settle(isStaleResponse(e) ? 'cancelled' : 'error')
+    throw e
+  }
+}
+
+/** callMateu's request over the network (not a static remote); `timing`: its RUM timing, if any. */
+async function callMateuOverNetwork(base, body, options, view, timing) {
   const bare = routeForRemote(base, body.route || '').replace(/^\//, '')
   noteDocumentBase(base) // a parked Document is requested from THIS backend
   const query = typeof options.urlQuery === 'string' && options.urlQuery[0] === '?' ? options.urlQuery : ''
@@ -83,6 +111,7 @@ export async function callMateu(base, body, options = {}) {
   // when the server cannot be reached; another origin's island never is
   const increment = options.isolated ? await send(false)
     : await viaOffline(base, offlineCallOf({ ...body, route: bare ? `/${bare}` : '' }), send, isUnreachableFailure)
+  if (timing) timing.answered()
   observeWireVersion(increment)
   if (answerObserver) { try { answerObserver(increment) } catch (e) { /* an observer cannot break a call */ } }
   // the catalogue entries this response names by ref (a page with no app shell gets them no other way)
@@ -116,7 +145,7 @@ function postSync(base, bare, query, body, headers, options) {
       ...body,
       route: bare ? `/${bare}` : '',
     }),
-  }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered })
+  }, { actionId: body.actionId, timeoutMillis: options.timeoutMillis, idempotent: options.idempotent, quiet: options.quiet, isolated: options.isolated, local: options.local, view: options.view, readsJson: true, offlineCovered: !!options.offlineCovered, traceparent: options.traceparent })
 }
 
 /** A failure that means "the server cannot be reached" (the offline copy answers it instead). */
@@ -195,6 +224,11 @@ export async function bootstrapShell(base, initiator = 'shell', appState = null)
   // with a bundle that can boot the shell by itself, the backend is only PROBED: on a static host
   // its absence is the normal case, not an error band nor a sign of being offline
   const fallback = hasBundle() ? bundledIncrementFor('', initiator) : undefined
+  // the shell's own load is the page's first route load (RUM, rum.mjs): timed as the load `''` of
+  // `/` — but only once a header decided this tab reports: usually it is the page's FIRST Mateu
+  // request, so it is not (the decision comes with its answer, as on the web renderers); a shell
+  // re-bootstrap later in the page is. A bundle probe never is.
+  const timing = fallback ? undefined : startActionTiming({ actionId: '', route: '' })
   try {
     const send = async (covered) => {
       const res = await fetchWithPolicy(`${base}/mateu/v3/sync/_no_route`, {
@@ -204,18 +238,23 @@ export async function bootstrapShell(base, initiator = 'shell', appState = null)
           route: '', actionId: '__load__', componentState: {}, initiatorComponentId: initiator,
           ...(appState && typeof appState === 'object' && Object.keys(appState).length ? { appState } : {}),
         }),
-      }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true } : { actionId: '__load__', readsJson: true, offlineCovered: covered })
+      }, fallback ? { actionId: '__load__', quiet: true, isolated: true, readsJson: true }
+        : { actionId: '__load__', readsJson: true, offlineCovered: covered, traceparent: timing && timing.traceparent })
       return res.json()
     }
     // the shell's load is where an app says it works offline (AppDto.offline): through the offline
     // copy (offline.mjs) as the web's shell load — the copy keeps it, and answers it with no server
     const increment = fallback ? await send(false)
       : await viaOffline(base, offlineCallOf({ route: '', consumedRoute: '_empty', actionId: '', initiatorComponentId: initiator }), send, isUnreachableFailure)
+    if (timing) timing.answered()
     observeWireVersion(increment)
     adoptReferencedSources(increment)
     // the App carries the REST source catalogue (restSources) and the sample-mode opt-in
-    return adoptAppSources(increment)
+    const shell = adoptAppSources(increment)
+    if (timing) timing.settle(shell && isErrorAnswer(shell) ? 'error' : 'ok')
+    return shell
   } catch (e) {
+    if (timing) timing.settle(isStaleResponse(e) ? 'cancelled' : 'error')
     if (fallback) return fallback
     throw e
   }

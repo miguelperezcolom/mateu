@@ -12,6 +12,7 @@ import {nanoid} from "nanoid";
 import {ComponentState} from "@infra/ui/renderers/types.ts";
 import {RunActionOptions} from "@domain/MateuApiClient";
 import {isStaleResponse} from "@infra/ui/staleViewGuard.ts";
+import {startActionTiming} from "@infra/rum/rum.ts";
 
 export class HttpService implements Service {
 
@@ -91,6 +92,10 @@ export class HttpService implements Service {
                 initiatorComponentId, _appState, serverSideType, componentState, parameters,
                 initiator, background, callback, callbackonly, callbackToken, options)
         }
+        // Real User Monitoring (rum.ts): input → answer → applied → painted; undefined unless this
+        // tab reports. Its traceparent rides on the action's requests (one click, one trace).
+        const timing = startActionTiming({ actionId, route, background })
+        if (timing?.traceparent && !options.traceparent) options = { ...options, traceparent: timing.traceparent }
         try {
             const uiIncrement = await runActionCommandHandler.handle(mateuApiClient, {
                 baseUrl,
@@ -106,6 +111,7 @@ export class HttpService implements Service {
                 background,
                 options: { ...options, retry }
             } as RunActionCommand)
+            timing?.answered()
 
             if (options.isStale?.()) {
                 // answered for a view no longer on screen (e.g. a short-circuited answer that did
@@ -115,6 +121,7 @@ export class HttpService implements Service {
                 initiator.dispatchEvent(new CustomEvent('backend-cancelled-event', {
                     bubbles: true, composed: true, detail: { actionId },
                 }))
+                timing?.settle('cancelled')
                 return
             }
 
@@ -129,7 +136,9 @@ export class HttpService implements Service {
             // The server answers an exception with an error message (the error boundary), not an
             // HTTP error: that answer FAILED — its OnError triggers run, and its OnSuccess ones
             // must not (they used to as well, so a failing poll kept rescheduling itself)
-            if (uiIncrement.messages?.length == 1 && uiIncrement.messages[0].variant == 'error') {
+            const failedAnswer = uiIncrement.messages?.length == 1 && uiIncrement.messages[0].variant == 'error'
+            timing?.settle(failedAnswer ? 'error' : 'ok')
+            if (failedAnswer) {
                 initiator.shadowRoot?.dispatchEvent(new CustomEvent('backend-call-failed', {
                     detail: {
                         actionId
@@ -147,6 +156,7 @@ export class HttpService implements Service {
             }))
 
         } catch(reason) {
+            timing?.settle(isStaleResponse(reason) ? 'cancelled' : 'error')
             if (isStaleResponse(reason)) {
                 // The view that asked is gone (staleViewGuard.ts): no fragments, no commands, no
                 // toast, no OnSuccess/OnError chain. The transport already released the initiator.

@@ -16,6 +16,7 @@ import {installAnnouncer} from "@infra/a11y/announcer.ts";
 import {mountSkipLink} from "@infra/ui/mateu-skip-link.ts";
 import {loadBundleManifest} from "@infra/http/bundleStore.ts";
 import {installClientErrorReporting} from "@infra/http/clientErrorReporter.ts";
+import {installRum} from "@infra/rum/rum.ts";
 import {mirrorThemeAttribute} from "@infra/theme/themeScope.ts";
 import {nanoid} from "nanoid";
 import { nextHistoryUrl, routeTargetUrl, isScreenChange, isListingMove } from './navigationUrl'
@@ -244,6 +245,8 @@ export class MateuUi extends LitElement {
             // The errors the user sees (and uncaught JS errors) go to the server log, at the app's
             // own base URL: POST <baseUrl>/mateu/v3/client-log. First top-level mateu-ui wins.
             installClientErrorReporting(this.baseUrl)
+            // Real User Monitoring: nothing until the server's answer says it is on (X-Mateu-Rum)
+            installRum(this.baseUrl)
             // the toast of the answer whose NavigateTo loaded this page (messageCarryOver.ts) —
             // after this tick, so a design-system notifier registered at load is the one drawing it
             const carried = takeCarriedMessages()

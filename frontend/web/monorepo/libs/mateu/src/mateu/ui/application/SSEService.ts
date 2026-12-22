@@ -13,6 +13,7 @@ import { RunActionOptions } from "@domain/MateuApiClient";
 import { isStaleResponse, StaleResponse } from "@infra/ui/staleViewGuard.ts";
 import { credentialHeadersFor } from '@infra/http/credentialScope.ts'
 import { rendererHeaders } from '@infra/http/rendererIdentity.ts'
+import { noteRumHeaders, rumTraceparent } from '@infra/rum/rum.ts'
 import { buildOf, isStaleScreenRefusal, observeMateuResponse, STALE_SCREEN } from '@infra/http/buildWatch.ts'
 import { backendKeyOf } from '@infra/http/backendKey.ts'
 import { noteBackendBuild } from '@infra/routeStructureCache.ts'
@@ -94,6 +95,9 @@ export class SSEService implements Service {
         Object.assign(headers, credentialHeadersFor(sseUrl))
         // only Mateu's own endpoints are told who calls (rendererIdentity.ts)
         Object.assign(headers, rendererHeaders())
+        // a RUM-sampled tab traces its streams too (rum.ts) — only where credentials may go
+        const traceparent = mayCarryCredentials(sseUrl) ? (options.traceparent ?? rumTraceparent()) : undefined
+        if (traceparent) headers['traceparent'] = traceparent
 
         // the tasks this stream reports (a resume stream reports its task from the first byte):
         // if it ends or breaks before they do, they are recovered or end failed
@@ -156,6 +160,7 @@ export class SSEService implements Service {
                 throw new Error(message)
             }
             observeMateuResponse(sseUrl, response.headers)
+            noteRumHeaders(sseUrl, response.headers)
             noteBackendBuild(backendKeyOf(sseUrl), buildOf(response.headers))
             reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
             if (reader) {
