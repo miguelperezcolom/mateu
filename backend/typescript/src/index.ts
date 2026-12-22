@@ -13,6 +13,7 @@ export * from "./uidl/importWizard.js";
 export { composesDashboard, composesWelcome, inferredPageType, pageInferenceEnabled } from "./core/pageInference.js";
 export * from "./uidl/editableViews.js";
 export * from "./uidl/routes.js";
+export * from "./uidl/fieldRules.js";
 export * from "./uidl/progress.js";
 export * from "./uidl/live.js";
 export * from "./uidl/audit.js";

@@ -39,6 +39,7 @@ import {
   type MethodInfo,
 } from "../reflection.js";
 import { currentRequest } from "../request.js";
+import { overrideOf, overridesOf, type ResolvedOverride } from "../fieldRules.js";
 import { Uploads, type FileUploadOptions } from "../uploads.js";
 import { iconsWire, listingDataType, toneRulesWire } from "../crud.js";
 import { normalizeRoute, typeName } from "../registry.js";
@@ -314,18 +315,32 @@ export class Mapper {
     return { value: String(o), label: String(o) };
   }
 
-  isReadOnlyField(f: FieldInfo, instance: object, readOnly: boolean): boolean {
+  /**
+   * The field rule by scope of a TOP-LEVEL field of the form (core/fieldRules.ts); nested `@inline`
+   * forms and sub-form levels are not overridden (Java's known limit).
+   */
+  fieldOverride(f: FieldInfo, instance: object, prefix = this.prefix): ResolvedOverride | undefined {
+    return prefix === "" ? overrideOf(instance.constructor, f.name) : undefined;
+  }
+
+  isReadOnlyField(f: FieldInfo, instance: object, readOnly: boolean, prefix = this.prefix): boolean {
     const mode = currentRequest().crudMode;
-    return (
+    // what a field rule never lifts: the view's lock, generated values, the technical id, access gates
+    const locked =
       readOnly ||
-      f.has("readOnly") ||
       f.has("generatedValue") ||
       (f.has("editableOnlyWhenCreating") && mode !== "new") ||
       (mode === "edit" && isTechnicalId(f)) ||
-      // locked for this request (Java's ReadOnlySupplier)
-      Boolean(supplier<(n: string) => boolean>(instance, "isReadOnly")?.(f.name)) ||
       !this.authorized(f.marker<AccessGate>("readOnlyUnless")) ||
-      !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"))
+      !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"));
+    if (locked) return true;
+    // a field rule by scope wins over @readOnly and the ReadOnlySupplier, both ways
+    const override = this.fieldOverride(f, instance, prefix)?.readOnly;
+    if (override !== null && override !== undefined) return override;
+    return (
+      f.has("readOnly") ||
+      // locked for this request (Java's ReadOnlySupplier)
+      Boolean(supplier<(n: string) => boolean>(instance, "isReadOnly")?.(f.name))
     );
   }
 
@@ -370,8 +385,13 @@ export class Mapper {
     // a LabelSupplier's non-empty answer wins over @label (Java's FieldMetadataExtractor.getLabel)
     const suppliedLabel = supplier<(n: string) => string | null | undefined>(instance, "labelOf")?.(f.name);
     const label = suppliedLabel ? suppliedLabel : this.T(f.marker<string>("label") ?? humanize(f.name));
-    const required = f.has("required") || Boolean(supplier<(n: string) => boolean>(instance, "isRequired")?.(f.name));
-    const ro = this.isReadOnlyField(f, instance, readOnly);
+    // a field rule by scope wins over @required and the RequiredSupplier, both ways
+    const requiredOverride = this.fieldOverride(f, instance, prefix)?.required;
+    const required =
+      requiredOverride !== null && requiredOverride !== undefined
+        ? requiredOverride
+        : f.has("required") || Boolean(supplier<(n: string) => boolean>(instance, "isRequired")?.(f.name));
+    const ro = this.isReadOnlyField(f, instance, readOnly, prefix);
     const plain = f.has("plainText") || classMarker<boolean>(instance.constructor, "plainText") === true;
     const multiline = f.has("multiline");
     // a StereotypeSupplier's answer wins over the field's own (Java's FieldTypeMapper.getStereotype)
@@ -813,8 +833,11 @@ export class Mapper {
   mapFields(fields: FieldInfo[], instance: object, readOnly: boolean, prefix = this.prefix): ComponentDto[] {
     const out: ComponentDto[] = [];
     for (const f of fields) {
+      // a field rule by scope hides the field, or shows it although the VisibilitySupplier hides it
+      const visibleOverride = this.fieldOverride(f, instance, prefix)?.visible;
+      if (visibleOverride === false) continue;
       const hidden = (instance as { isHidden?: (n: string) => boolean }).isHidden;
-      if (typeof hidden === "function" && hidden.call(instance, f.name)) continue;
+      if (visibleOverride !== true && typeof hidden === "function" && hidden.call(instance, f.name)) continue;
       if (f.has("separatorBefore")) out.push(client(meta("Separator", { attributes: { "data-colspan": "2" } })));
       out.push(this.mapField(f, instance, readOnly, prefix));
     }
@@ -1409,7 +1432,7 @@ export class Mapper {
     }
     const ruleSupplier = instance as { rules?: () => Json[] };
     if (typeof ruleSupplier.rules === "function") rules.push(...ruleSupplier.rules().map((r) => ({ result: "Continue", ...r })));
-    return rules;
+    return pinFieldRuleOverrides(cls, rules);
   }
 
   /** The view's triggers (subscriptions, auto save) and the name it emits under. */
@@ -2122,6 +2145,34 @@ function rendersInAnyForm(f: FieldInfo): boolean {
   if (hidden === true) return false;
   if (f.type.kind === "component") return false;
   return !(f.has("kpi") || f.has("headerBadge") || f.has("timestamp") || f.has("aside") || f.has("version") || f.has("pageAvatar") || f.has("pageHeader") || f.has("pageFooter"));
+}
+
+/**
+ * A field rule by scope wins over the view's own client rules: when one of them also drives the
+ * `required` or `hidden` of an overridden field, a rule pinning the override is appended LAST, so the
+ * dynamic rule cannot flip it back in the browser (Java's RuleMapper.pinFieldRuleOverrides). With no
+ * competing rule nothing is added (the render already carries the override).
+ */
+export function pinFieldRuleOverrides(cls: Function, rules: Json[]): Json[] {
+  if (!rules.length) return rules;
+  const overrides = overridesOf(cls);
+  if (!overrides.size) return rules;
+  const drives = (fieldId: string, attribute: string) =>
+    rules.some((r) => r["fieldAttribute"] === attribute && typeof r["fieldName"] === "string" && (r["fieldName"] as string).split(",").some((n) => n.trim() === fieldId));
+  const pin = (fieldId: string, attribute: string, value: boolean): Json => ({
+    filter: "true",
+    action: "SetDataValue",
+    fieldName: fieldId,
+    fieldAttribute: attribute,
+    expression: String(value),
+    result: "Continue",
+  });
+  const pins: Json[] = [];
+  for (const [fieldId, o] of overrides) {
+    if (o.required !== null && drives(fieldId, "required")) pins.push(pin(fieldId, "required", o.required));
+    if (o.visible !== null && drives(fieldId, "hidden")) pins.push(pin(fieldId, "hidden", !o.visible));
+  }
+  return pins.length ? [...rules, ...pins] : rules;
 }
 
 export function isTechnicalId(f: FieldInfo): boolean {

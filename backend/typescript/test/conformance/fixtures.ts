@@ -160,6 +160,7 @@ import { backofficeCases } from "./fixtures-backoffice.js";
 import { gapCases } from "./fixtures-gaps.js";
 import { routedTabsCases, routedTabsClasses } from "./routedTabsFixtures.js";
 import { deepNestingCases, deepNestingClasses } from "./deepNestingFixtures.js";
+import { fieldRulesCases, fieldRulesClasses } from "./fieldRulesFixtures.js";
 import type { Fixtures } from "./runner.js";
 import { YamlCase } from "./runner.js";
 
@@ -1881,12 +1882,13 @@ const cases: Record<string, Function> = {
   ...gapCases,
   ...routedTabsCases,
   ...deepNestingCases,
+  ...fieldRulesCases,
   "lazy-tab": W1Hotel,
   "bound-dialog": W1Hotel,
   "record-edit-in-place": InPlaceProductsCrud,
 };
 
 export const fixtures: Fixtures = {
-  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses, W1Routes])].filter((c) => c !== YamlCase),
+  classes: [...new Set([...Object.values(cases), BackLinkParent, ...routedTabsClasses, ...deepNestingClasses, ...fieldRulesClasses, W1Routes])].filter((c) => c !== YamlCase),
   cases,
 };

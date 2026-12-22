@@ -10,6 +10,7 @@ import { humanize } from "./naming.js";
 import { viewFields, type FieldInfo } from "./reflection.js";
 import { currentRequest } from "./request.js";
 import { editedInPlace } from "./rowEditing.js";
+import { overrideOf } from "./fieldRules.js";
 
 export const OPEN_LENGTH = 2147483647;
 export const VALIDATION_TITLE = "There are validation errors";
@@ -22,7 +23,16 @@ export function requiredCondition(ref: string): string {
   return `${ref} != null && ${ref} !== '' && (${ref}.length === undefined || ${ref}.length > 0)`;
 }
 
-export function fieldConstraints(f: FieldInfo, prefix = ""): [string, string][] {
+/**
+ * Whether the field is required: a field rule by scope (core/fieldRules.ts) wins over `@required`,
+ * both ways. Only the top-level fields of a form are overridden (`cls` undefined = none).
+ */
+export function isRequired(f: FieldInfo, cls?: Function): boolean {
+  const override = cls ? overrideOf(cls, f.name)?.required : undefined;
+  return override !== null && override !== undefined ? override : f.has("required");
+}
+
+export function fieldConstraints(f: FieldInfo, prefix = "", required = f.has("required")): [string, string][] {
   const fid = prefix + f.name;
   const ref = `state['${fid}']`;
   const out: [string, string][] = [];
@@ -43,17 +53,23 @@ export function fieldConstraints(f: FieldInfo, prefix = ""): [string, string][] 
   const pattern = f.marker<{ regexp: string; message?: string }>("pattern");
   if (pattern) out.push([`${absent} || /${pattern.regexp}/.test(${ref})`, pattern.message || "Invalid format"]);
   const ml = f.marker<{ languages?: string[] }>("multilingual");
-  if (f.has("required") && ml) {
+  if (required && ml) {
     const main = (ml.languages ?? ["en"])[0]!.replace(/'/g, "");
     const text = `${ref}['${main}']`;
     out.push([`${ref} != null && ${text} != null && /\\S/.test(${text})`, "Cannot be empty"]);
-  } else if (f.has("required")) out.push([requiredCondition(ref), "Cannot be empty"]);
+  } else if (required) out.push([requiredCondition(ref), "Cannot be empty"]);
   return out;
 }
 
-/** Whether the user can EDIT the field (only those carry their constraints). */
-export function editable(mapper: Mapper, cls: Function, f: FieldInfo): boolean {
-  if (f.has("readOnly") || f.has("plainText")) return false;
+/**
+ * Whether the user can EDIT the field (only those carry their constraints). A field rule by scope
+ * (`overrides`: the top-level fields of the form) locks it, or lifts its `@readOnly` — never
+ * `@plainText`, the technical id, the view's lock or an access gate.
+ */
+export function editable(mapper: Mapper, cls: Function, f: FieldInfo, overrides = true): boolean {
+  const override = overrides ? overrideOf(cls, f.name)?.readOnly : undefined;
+  if (override === true) return false;
+  if ((f.has("readOnly") && override !== false) || f.has("plainText")) return false;
   if (currentRequest().crudMode === "edit" && isTechnicalId(f)) return false;
   if (classMarker<boolean>(cls, "readOnly") || classMarker<boolean>(cls, "plainText")) return false;
   return (
@@ -63,9 +79,11 @@ export function editable(mapper: Mapper, cls: Function, f: FieldInfo): boolean {
   );
 }
 
-export function validatedFields(mapper: Mapper, cls: Function, readOnly = false, fields?: FieldInfo[]): FieldInfo[] {
+export function validatedFields(mapper: Mapper, cls: Function, readOnly = false, fields?: FieldInfo[], overrides = true): FieldInfo[] {
   if (readOnly) return [];
-  return (fields ?? viewFields(cls)).filter((f) => mapper.visible(f) && editable(mapper, cls, f));
+  return (fields ?? viewFields(cls)).filter(
+    (f) => mapper.visible(f) && !(overrides && overrideOf(cls, f.name)?.visible === false) && editable(mapper, cls, f, overrides),
+  );
 }
 
 interface ValidationSupplier {
@@ -86,7 +104,9 @@ export function clientValidations(mapper: Mapper, cls: Function, instance: objec
 }
 
 function add(mapper: Mapper, cls: Function, instance: object, readOnly: boolean, fields: FieldInfo[] | undefined, prefix: string, out: Json[], depth: number): void {
-  for (const f of validatedFields(mapper, cls, readOnly, fields)) {
+  // the field rules by scope apply to the top-level fields of the form only
+  const top = depth === 0;
+  for (const f of validatedFields(mapper, cls, readOnly, fields, top)) {
     if (f.has("inline") && f.type.kind === "class") {
       const nested = ((instance as Json)[f.name] as object | null) ?? safeNew(f.type.cls);
       if (nested && depth < 8 && typeof (nested as Partial<ValidationSupplier>).validations !== "function") {
@@ -94,8 +114,9 @@ function add(mapper: Mapper, cls: Function, instance: object, readOnly: boolean,
       }
       continue;
     }
-    const hidden = f.marker("hidden");
-    for (let [condition, message] of fieldConstraints(f, prefix)) {
+    // an override-visible field's constraints are no longer relaxed by its @hidden("expr")
+    const hidden = top && overrideOf(cls, f.name)?.visible === true ? undefined : f.marker("hidden");
+    for (let [condition, message] of fieldConstraints(f, prefix, isRequired(f, top ? cls : undefined))) {
       if (typeof hidden === "string" && hidden) condition = `(${hidden}) || (${condition})`;
       out.push({ condition, fieldId: prefix + f.name, message: mapper.T(message) });
     }
@@ -121,14 +142,14 @@ function isBlank(value: unknown): boolean {
 }
 
 /** The messages of the constraints `value` breaks (server-side leg). */
-export function fieldViolations(f: FieldInfo, value: unknown): string[] {
+export function fieldViolations(f: FieldInfo, value: unknown, required = f.has("required")): string[] {
   const problems: string[] = [];
   const ml = f.marker<{ languages?: string[] }>("multilingual");
   if (ml) {
     const text = value && typeof value === "object" ? (value as Json)[(ml.languages ?? ["en"])[0]!] : undefined;
-    return f.has("required") && (text === null || text === undefined || String(text).trim() === "") ? ["Cannot be empty"] : [];
+    return required && (text === null || text === undefined || String(text).trim() === "") ? ["Cannot be empty"] : [];
   }
-  if (f.has("required") && isBlank(value)) return ["Cannot be empty"];
+  if (required && isBlank(value)) return ["Cannot be empty"];
   if (isBlank(value)) return problems;
   const size = f.marker<{ min?: number; max?: number; message?: string }>("length");
   if (size && (typeof value === "string" || Array.isArray(value))) {
@@ -152,7 +173,7 @@ export function violations(entity: object, cls: Function, fields?: FieldInfo[]):
   const out: [string, string][] = [];
   for (const f of fields ?? viewFields(cls)) {
     const label = f.marker<string>("label") ?? humanize(f.name);
-    for (const m of fieldViolations(f, (entity as Json)[f.name])) out.push([label, m]);
+    for (const m of fieldViolations(f, (entity as Json)[f.name], isRequired(f, cls))) out.push([label, m]);
   }
   return out;
 }
@@ -160,7 +181,7 @@ export function violations(entity: object, cls: Function, fields?: FieldInfo[]):
 /** `"<label>: <message>"` for every constraint the hydrated view breaks (the fields the client checks). */
 /** The fields of a grid row edited in place (rowEditing) the user can fill in. */
 function rowCells(mapper: Mapper, rowType: Function): FieldInfo[] {
-  return validatedFields(mapper, rowType).filter((f) => f.marker("hidden") === undefined && !f.has("hiddenInList"));
+  return validatedFields(mapper, rowType, false, undefined, false).filter((f) => f.marker("hidden") === undefined && !f.has("hiddenInList"));
 }
 
 /** The constraints of a row edited in place, one per cell the user can fill in: `fieldId` is the
@@ -185,16 +206,18 @@ export function rowViolations(mapper: Mapper, f: FieldInfo, rows: unknown): stri
 export function formViolations(mapper: Mapper, cls: Function, instance: object, depth = 0): string[] {
   if (typeof (instance as Partial<ValidationSupplier>).validations === "function") return [];
   const out: string[] = [];
-  for (const f of validatedFields(mapper, cls)) {
+  // the field rules by scope apply to the top-level fields of the form only
+  const top = depth === 0;
+  for (const f of validatedFields(mapper, cls, false, undefined, top)) {
     const hidden = f.marker("hidden");
-    if (typeof hidden === "string" && hidden) continue;
+    if (typeof hidden === "string" && hidden && !(top && overrideOf(cls, f.name)?.visible === true)) continue;
     if (f.has("inline") && f.type.kind === "class") {
       const nested = (instance as Json)[f.name] as object | null;
       if (nested && depth < 8) out.push(...formViolations(mapper, nested.constructor as Function, nested, depth + 1));
       continue;
     }
     const label = f.marker<string>("label") ?? humanize(f.name);
-    for (const m of fieldViolations(f, (instance as Json)[f.name])) out.push(`${label}: ${mapper.T(m)}`);
+    for (const m of fieldViolations(f, (instance as Json)[f.name], isRequired(f, top ? cls : undefined))) out.push(`${label}: ${mapper.T(m)}`);
     out.push(...rowViolations(mapper, f, (instance as Json)[f.name]));
   }
   return out;
