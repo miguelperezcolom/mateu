@@ -23,6 +23,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the zone. Now the seconds are shown when the value has any (`03:56:12`, and a fraction as it came),
   and a zoned value says its zone (`UTC`, `+02:00`, `Europe/Madrid`); a value on the minute still
   reads `03:56`. The same in every renderer.
+- **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 - **`@Toolbar` buttons without `order` keep their declaration order.** Java listed a class's methods
   in the order the JVM gave, which could change from one start to the next; it now reads the order
   from the class file (a method that overrides another keeps its place). .NET sorts by declaration
