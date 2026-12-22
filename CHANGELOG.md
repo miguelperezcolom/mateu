@@ -8,6 +8,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+## [3.3.1] - 2026-12-22
+
 ### Changed
 
 - **An embedded list is bound to the page that drew it.** What a page fixes for a crud or listing it
