@@ -160,6 +160,8 @@ routes:
     layout: gallery/tpl-planning-board.yaml
   - route: tpl-record-page
     layout: gallery/tpl-record-page.yaml
+  - route: tpl-report-catalogue
+    layout: gallery/tpl-report-catalogue.yaml
   - route: tpl-search-results
     layout: gallery/tpl-search-results.yaml
   - route: tpl-skeletons
@@ -168,6 +170,8 @@ routes:
     layout: gallery/tpl-split-view.yaml
   - route: tpl-welcome
     layout: gallery/tpl-welcome.yaml
+  - route: tpl-worklist
+    layout: gallery/tpl-worklist.yaml
   - route: tree-grid
     layout: gallery/tree-grid.yaml
   - route: vertical-layout

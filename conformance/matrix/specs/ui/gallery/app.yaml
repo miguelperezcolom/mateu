@@ -104,7 +104,9 @@ menu:
       - {type: RouteLink, label: "Not found", route: tpl-not-found}
       - {type: RouteLink, label: "Planning board", route: tpl-planning-board}
       - {type: RouteLink, label: "Record page", route: tpl-record-page}
+      - {type: RouteLink, label: "Report catalogue", route: tpl-report-catalogue}
       - {type: RouteLink, label: "Search and row actions", route: tpl-search-results}
       - {type: RouteLink, label: "Skeletons", route: tpl-skeletons}
       - {type: RouteLink, label: "Split view", route: tpl-split-view}
       - {type: RouteLink, label: "Welcome page", route: tpl-welcome}
+      - {type: RouteLink, label: "Worklist", route: tpl-worklist}

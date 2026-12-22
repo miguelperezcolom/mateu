@@ -1226,3 +1226,26 @@ administración a #1609; el modo denso a #1602.
   `MAP_KEYS`, con test.
 - La navegación lateral de un área de administración con páginas separadas usa hoy el menú de la
   app. La nube de enlaces (#1609) dará la página resumen.
+
+### 16.4 Bandeja de trabajo y catálogo de informes — huecos
+
+- **Redwood apila un `SplitLayout` metido en un formulario.** En el demo Java la cola ocupa todo el
+  ancho y el detalle va debajo. El mismo `SplitLayout` en la raíz de una página YAML sí se pinta
+  lado a lado: la proyección "consola" sólo se aplica fuera de un contenedor.
+- **El modo "página de cola de trabajo" de Redwood** (cola + isla de detalle) descarta un detalle
+  en línea, porque sólo pinta la cola y la isla. El demo lo esquiva porque su detalle lleva un
+  `Timeline`. Debería aceptar un detalle en línea.
+- **Redwood pinta dos veces el subtítulo de un `Card`.**
+- **No hay arquetipo de bandeja de trabajo**: reclamar, completar y liberar; cubos "mías / del
+  equipo / hechas"; pasar sola a la siguiente; orden por vencimiento y aviso de SLA. `TodoList`
+  actúa al pulsar y no abre detalle.
+- **Corregido en este PR:** Python y .NET perdían el botón propio de una tarjeta de cola
+  (`QueueItem.actionLabel` / `actionId`), que Java y TS sí llevan.
+- **No hay campo de recurrencia** (diaria / semanal el… / mensual el…, con resumen legible): hoy son
+  tres campos sueltos.
+- **No hay campo de lista de emails** (fichas con validación).
+- **Ejecutar un informe sólo puede responder un mensaje.** Falta el patrón "se está generando → te
+  llega a la bandeja con enlace de descarga" y un historial de ejecuciones por informe.
+- **En YAML no hay paso de acción que abra un formulario en un diálogo.**
+- Redwood muestra la hora con segundos (`07:00:00`). En Vaadin, la barra de botones de un formulario
+  dentro de un diálogo va arriba, no en el pie.

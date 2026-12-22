@@ -14814,6 +14814,16 @@
      "selected",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "action_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
