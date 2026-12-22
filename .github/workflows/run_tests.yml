@@ -723,7 +723,10 @@ jobs:
       - name: Install the package at its lowest direct dependencies
         run: |
           uv venv "$RUNNER_TEMP/lowest" --python 3.11
-          VIRTUAL_ENV="$RUNNER_TEMP/lowest" uv pip install --resolution lowest-direct "./backend/python[dev]"
+          # Build our own wheel first, then install it binary-only: no dependency runs setup code.
+          uv build --wheel backend/python --out-dir "$RUNNER_TEMP/lowest-wheel"
+          wheel=$(ls "$RUNNER_TEMP"/lowest-wheel/mateu_ui-*.whl)
+          VIRTUAL_ENV="$RUNNER_TEMP/lowest" uv pip install --resolution lowest-direct --only-binary :all: "mateu-ui[dev] @ file://$wheel"
       - name: Tests
         run: cd backend/python && "$RUNNER_TEMP/lowest/bin/python" -m pytest -q -p no:cacheprovider tests/
 
