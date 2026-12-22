@@ -124,8 +124,10 @@ def of_no_record_yet(mapper, cls, base_route: str, rq: RunActionRq) -> UIIncreme
     """The answer of a list whose parent is a record still being created (its seal says so, whatever else
     the request carries): no rows, and nothing to do in it until there is a record. Its store is not asked.
     None for any other list, and for the list's own drawing."""
-    route = "/" + normalize((rq.route or "").split("?", 1)[0])
-    inside = route.startswith(base_route.rstrip("/") + "/") and "/_subresource/" not in f"{route}/"
+    route, base = normalize((rq.route or "").split("?", 1)[0]), normalize(base_route)
+    if route.startswith(scope_seals.SUBRESOURCE_PREFIX):
+        base = "/".join(route.split("/")[:3])  # a list with no route of its own: _subresource/<page>/<field>
+    inside = route != base and route.startswith(f"{base}/" if base else "")
     if (rq.action_id in (None, "") and not inside) or not scope_seals.is_unborn(mapper, cls, rq):
         return None
     if rq.action_id != "search":

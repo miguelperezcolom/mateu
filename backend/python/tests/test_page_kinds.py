@@ -328,7 +328,7 @@ class Routes(RouteEntrySupplier):
 def handler():
     STORE.clear()
     pages = dict.fromkeys(cls for cls, _a, _l in KINDS.values())
-    return SyncHandler(MateuRegistry(Rows, BuiltRows, Section, *pages, *STATES.values(), Opened, Routes))
+    return SyncHandler(MateuRegistry(Rows, BuiltRows, Section, *pages, *STATES.values(), Opened, NewRecordToo, UnsavedToo, Homeless, Routes))
 
 
 def _send(handler, **rq):
@@ -476,6 +476,26 @@ class Unsaved:
     rows: Annotated[Rows, Subresource(context=("parentId=id",))] = None  # type: ignore[assignment]
 
 
+class Homeless(Rows):
+    """A list with no route of its own: it answers on ``_subresource/<page>/<field>``."""
+
+    __mateu_ui__ = None
+
+
+class UnsavedToo:
+    id: str = ""
+    rows: Annotated[Homeless, Subresource(context=("parentId=id",))] = None  # type: ignore[assignment]
+
+
+@ui("/states/unsaved-too")
+class NewRecordToo(Crud[UnsavedToo]):
+    def fetch(self, search):
+        return []
+
+    def get(self, id):
+        return None
+
+
 @ui("/states/unsaved")
 class NewRecord(Crud[Unsaved]):
     def fetch(self, search):
@@ -545,18 +565,19 @@ def test_what_a_doubtful_page_derives_is_not_sealed(handler):
     _refused(handler, _page(handler, Derived, "open", state), Rows)
 
 
+@pytest.mark.parametrize(("page", "rows"), [(NewRecord, Rows), (NewRecordToo, Homeless)])
 @pytest.mark.parametrize("state", [{}, {"id": "B", "parentId": "B"}])
-def test_the_list_of_a_record_not_stored_yet_is_empty(handler, state):
+def test_the_list_of_a_record_not_stored_yet_is_empty(handler, state, page, rows):
     """The server says so — it drew a creation form —, never the request."""
-    answer = _send(handler, route="/states/unsaved/new", consumed_route="/states/unsaved",
-                   server_side_type=type_name(NewRecord), component_state=state)
-    island = next(n for n in _all(answer, "serverSideType", type_name(Rows)) if n.get("initialData"))
+    answer = _send(handler, route=f"/{page.__mateu_ui__.strip('/')}/new", consumed_route=page.__mateu_ui__,
+                   server_side_type=type_name(page), component_state=state)
+    island = next(n for n in _all(answer, "serverSideType", type_name(rows)) if n.get("initialData"))
 
     def ask(action, inner="", markers=True):
         route, _, query = island["route"].partition("?")
         kept = {k: v for k, v in island["initialData"].items() if markers or k == "_seal"}
-        return _send(handler, route=route + inner + (f"?{query}" if markers else ""), consumed_route="/kinds/rows",
-                     server_side_type=type_name(Rows), action_id=action, component_state={**kept, **state})
+        return _send(handler, route=route + inner + (f"?{query}" if markers else ""), consumed_route=route,
+                     server_side_type=type_name(rows), action_id=action, component_state={**kept, **state})
 
     assert ask("search")["fragments"][0]["data"]["crud"]["page"]["content"] == []
     assert ask("")["fragments"]
