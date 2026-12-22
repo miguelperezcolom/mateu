@@ -407,8 +407,10 @@ jobs:
   intellij-plugin:
     needs: changes
     if: needs.changes.outputs.intellij == 'true'
-    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
-    timeout-minutes: ${{ vars.SELF_HOSTED == 'true' && 70 || 45 }}
+    # GitHub-hosted for now (not ${{ vars.SELF_HOSTED }}): on the shared self-hosted VMs one completion test
+    # (MateuSchemaProviderTest) failed where hosted runners pass it; fixing it and moving the job back is a follow-up.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       # the verifier's five IDEs need ~25 GB unpacked, more than a runner has free by default
       - name: Free disk space
@@ -455,6 +457,18 @@ jobs:
       # After the tests so a red test is reported first; the layout index is warm by now.
       - name: IntelliJ plugin verifier (2025.2 → 2026.3)
         run: scripts/intellij-gradle.sh verifyPlugin --console=plain
+
+      # The report a failed test needs: Gradle prints only "AssertionError at <file>:<line>".
+      - name: Upload the IntelliJ plugin test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: intellij-plugin-test-report
+          path: |
+            frontend/app/intellij-plugin/build/reports/tests/test
+            frontend/app/intellij-plugin/build/test-results/test
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Save the IntelliJ layout index (only a complete one)
         if: success() && steps.layout-index.outputs.cache-hit != 'true' && hashFiles('frontend/app/intellij-plugin/.intellijPlatform/ides/layoutIndex/*.json') != ''
