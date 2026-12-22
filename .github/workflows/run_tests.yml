@@ -1131,9 +1131,12 @@ jobs:
   backend-tests:
     needs: changes
     if: needs.changes.outputs.java == 'true'
-    # A Hetzner runner (self-hosted) for this repository's own pull requests and every non-PR run; a
-    # fork's pull request never reaches it. Long Maven work, no fixed ports, no privileged secrets.
-    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
+    # GitHub-hosted unless the repository variable BACKEND_TESTS_ON_HETZNER is 'true' (and never for a
+    # fork's pull request). mateu-core's single surefire fork runs with -XX:MaxRAMPercentage=60: under a
+    # self-hosted runner's MemoryMax=8G that is ~4.8 GB of heap, and the suite ran out of it
+    # (OutOfMemoryError while Spring reads classes); a 16 GB hosted runner gives it ~9.6 GB. Flip the
+    # variable once the Hetzner runners have the memory for it.
+    runs-on: ${{ vars.BACKEND_TESTS_ON_HETZNER == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     timeout-minutes: 25
 
     steps:
