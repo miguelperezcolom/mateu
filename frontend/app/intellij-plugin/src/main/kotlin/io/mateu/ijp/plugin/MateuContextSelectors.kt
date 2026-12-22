@@ -17,7 +17,7 @@ import javax.swing.JComponent
 
 /**
  * The UI's `@AppContext` selectors (active hotel, company, mode…) on the desktop app's MAIN TOOLBAR,
- * one combo each — "Hotel: Riu Palace ▾". They fix a value for every screen, so they belong with the
+ * one combo each — "Hotel: Mirador Palace ▾". They fix a value for every screen, so they belong with the
  * app-wide chrome, where the web shells put them (the header); at the top of the menu panel they
  * read as menu entries. Only in focused mode ([AppSession.contextSelectorsInToolbar]); a developer's
  * IDE keeps them in the navigator. Picking a value works exactly like the navigator's combo: the

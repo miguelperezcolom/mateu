@@ -34,9 +34,9 @@ class Hotel:
 
 
 HOTELS = [
-    Hotel("h1", "Riu Palace", "Palma"),
-    Hotel("h2", "Riu Plaza", "Madrid"),
-    Hotel("h3", "Riu Playa", "Cancún"),
+    Hotel("h1", "Mirador Palace", "Palma"),
+    Hotel("h2", "Mirador Plaza", "Madrid"),
+    Hotel("h3", "Mirador Playa", "Cancún"),
 ]
 
 
@@ -184,7 +184,7 @@ def test_collection_detail_renders_the_search_field_the_list_and_the_empty_detai
     assert meta.get("title") is None
     assert meta["allRowsVisible"] is True
     assert meta["searchable"] is False
-    assert titles(rows_of(inc)) == ["Riu Palace", "Riu Plaza", "Riu Playa"]
+    assert titles(rows_of(inc)) == ["Mirador Palace", "Mirador Plaza", "Mirador Playa"]
     first = rows_of(inc)[0]
     assert first["id"] == "h1" and first["caption"] == "Palma"
     assert "children" not in first
@@ -211,7 +211,7 @@ def test_the_first_column_opens_the_row_and_the_built_in_actions_are_advertised(
 
 def test_opening_a_row_of_the_listing_selects_it_and_renders_its_detail():
     # the listing's own "view", carrying the row (what every renderer sends on a row click)
-    j = render(run(action="view", parameters={"id": "h2", "title": "Riu Plaza"})).replace(" ", "")
+    j = render(run(action="view", parameters={"id": "h2", "title": "Mirador Plaza"})).replace(" ", "")
     assert '"type":"EntityHeader"' in j
     assert '"subtitle":"Madrid"' in j
     assert '"type":"EmptyState"' not in j
@@ -236,12 +236,12 @@ def test_the_old_selection_action_still_selects():
 def test_the_listings_own_search_answers_the_same_rows_as_data():
     inc = run(action="search", parameters={"crudId": "collection"})
     assert as_json(inc)["fragments"][0].get("component") is None
-    assert titles(rows_of(inc)) == ["Riu Palace", "Riu Plaza", "Riu Playa"]
+    assert titles(rows_of(inc)) == ["Mirador Palace", "Mirador Plaza", "Mirador Playa"]
 
 
 def test_typing_in_the_search_box_filters_the_list():
     inc = run(action="filterCollection", state={"search": "cancún"})
-    assert titles(rows_of(inc)) == ["Riu Playa"]
+    assert titles(rows_of(inc)) == ["Mirador Playa"]
     # one result is "1 item", not "1 items"
     assert listing(inc)["subtitle"] == "1 item"
 
@@ -365,7 +365,7 @@ def test_opened_from_an_apps_menu_it_also_carries_its_rows():
             render(handler().handle(RunActionRq(server_side_type=opened_as, route=entry["route"])))
         )
         rows = inc["fragments"][0]["data"]["collection"]["page"]["content"]
-        assert [row["title"] for row in rows] == ["Riu Palace", "Riu Plaza", "Riu Playa"]
+        assert [row["title"] for row in rows] == ["Mirador Palace", "Mirador Plaza", "Mirador Playa"]
 
 
 @ui("approvals-queue")

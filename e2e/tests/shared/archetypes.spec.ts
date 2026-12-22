@@ -141,10 +141,10 @@ test.describe('page archetypes', () => {
     const problems = watch(page);
     await page.goto('/arch/collection-detail');
     await expect(page.getByText('5 hoteles')).toBeVisible();
-    await page.getByText('Riu Plaza España').first().click();
+    await page.getByText('Mirador Plaza España').first().click();
     await expect(page.getByText('Ciudad: Madrid')).toBeVisible();
     await expect(page).toHaveURL(/\/arch\/collection-detail/);
-    await page.getByText('Riu Cancún').first().click();
+    await page.getByText('Mirador Cancún').first().click();
     await expect(page.getByText('Ciudad: Cancún')).toBeVisible();
     await expect(page.getByText('Ocupación casi completa — revisar overbooking')).toBeVisible();
     expect(problems).toEqual([]);

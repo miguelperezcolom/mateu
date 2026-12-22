@@ -1,6 +1,6 @@
 // Projection: UIIncrementDto (the Mateu wire) -> a flat, agent-friendly view of a screen.
 //
-// This is the *core of value* of the agent-operability plane (design/riu-agent-operability-plan.md,
+// This is the *core of value* of the agent-operability plane (design/agent-operability-plan.md,
 // P1/P2). It is a pure function of the wire — no I/O — so it is fully unit-testable against the
 // conformance corpus (../../conformance/cases/*/expected.json), and it is the same projection the
 // native Java endpoint must reproduce (specified in doc/.../reference/wire-specification.md).

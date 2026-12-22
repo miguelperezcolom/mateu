@@ -1468,7 +1468,7 @@ pide SOLO las pendientes.
 - **Marca**: `shell.logo` en la proyección del bridge (fuente única + regen), variable
   `mateuShellLogo` (mateuBaseUrl + AppDto.logo) pintada en el slot start del global header; el
   logo Oracle integrado se oculta (`.oj-sp-logo-global-header-logo-container { display:none }`).
-  Backend: `@Logo("/images/riu.svg")` en los FrontOfficeSuite de ambos front-office.
+  Backend: `@Logo("/images/hotel-brand.svg")` en los FrontOfficeSuite de ambos front-office.
 - **Welcome trend chart**: un `TrendChart` o `Chart` (chartData.labels + datasets[0]) en un tile
   del Welcome se proyecta como `welcome.trend` (items precomputados id/value/group/series), tile
   excluido de los KPIs; markup con `oj-chart` type=bar (import `ojs/ojchart`) sobre el ADP
@@ -1844,10 +1844,10 @@ distintas, y el de abajo no abre ninguna conversación sino el buscador.
   `div role=img` — así los `oj-sp-ux-icon-size-*` del shell siguen dimensionándola en cada ancho —
   y es idempotente. La inicial va en blanco sobre el fondo del FAB (como el glifo); una imagen en
   un círculo blanco, porque un logo suele ser de color sobre transparente y sobre el rojo del FAB
-  se perdía (el de RIU es rojo).
+  se perdía (el de la marca del hotel es rojo).
 - Verificado con el bundle servido sobre front.ec1 y rw.ec1 a 1440 y 390: la "O" abajo y el
-  bocadillo del chat encima (rw), y con el App reescrito a `askLabel="Ask RIU"` la "R"/el logo y
-  la paleta titulada "Ask RIU".
+  bocadillo del chat encima (rw), y con el App reescrito a `askLabel="Ask Mirador"` la "R"/el logo y
+  la paleta titulada "Ask Mirador".
 
 ## El chat del agente se abre desde la cabecera, no desde un FAB (2026-09-27)
 

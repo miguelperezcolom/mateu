@@ -3,7 +3,7 @@
 The Python twin of the sidecar's ``projection.mjs`` and the Java ``McpProjection``: all three walk
 the SAME serialized wire, so they produce the SAME flat, agent-friendly screen — parity by
 construction. The derivation rules are normative (``doc/.../reference/wire-specification.md`` §
-Agent operability). See ``design/riu-agent-operability-plan.md`` (P4).
+Agent operability). See ``design/agent-operability-plan.md`` (P4).
 
 Pure ``dict -> dict`` (stdlib-only at import time, no pydantic), so the projection + protocol are
 unit-testable without the framework; the FastAPI layer supplies the ``sync_fn`` that runs the

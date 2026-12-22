@@ -129,7 +129,7 @@ test.describe('layout sizing (fill / hug)', () => {
 
   test('the CollectionDetail archetype is a named-slot template on the one grid (#7 migration)', async ({ page }) => {
     await page.goto('/collection-detail');
-    await expect(page.getByText('Riu Palace')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Mirador Palace')).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(1000);
     if (await usesSharedWebLayout(page)) {
     // The archetype's layout is now a ResponsiveGrid (display:grid) with named areas, not the
@@ -146,8 +146,8 @@ test.describe('layout sizing (fill / hug)', () => {
 
   test('clicking a CollectionDetail list item renders its detail in the main slot', async ({ page }) => {
     await page.goto('/collection-detail');
-    await expect(page.getByText('Riu Palace')).toBeVisible({ timeout: 15000 });
-    await page.getByText('Riu Plaza').click();
+    await expect(page.getByText('Mirador Palace')).toBeVisible({ timeout: 15000 });
+    await page.getByText('Mirador Plaza').click();
     await expect(page.getByText('Madrid · 500 rooms')).toBeVisible({ timeout: 10000 });
   });
 

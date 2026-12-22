@@ -57,9 +57,9 @@ type Hotel = [id: string, name: string, city: string, rooms: number];
 @title("Hotels")
 class HotelCollection extends fl.CollectionDetail<Hotel> {
   static readonly HOTELS: Hotel[] = [
-    ["h1", "Riu Palace", "Palma", 350],
-    ["h2", "Riu Plaza", "Madrid", 500],
-    ["h3", "Riu Playa", "Cancún", 420],
+    ["h1", "Mirador Palace", "Palma", 350],
+    ["h2", "Mirador Plaza", "Madrid", 500],
+    ["h3", "Mirador Playa", "Cancún", 420],
   ];
 
   rows() {

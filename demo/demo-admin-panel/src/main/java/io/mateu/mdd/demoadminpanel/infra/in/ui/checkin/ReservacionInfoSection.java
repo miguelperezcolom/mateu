@@ -13,7 +13,7 @@ public class ReservacionInfoSection {
     @Label("Tipo tarifa")      String tarifaType;
     @Label("Grupo res.")       String grupoRes;
     @Label("Grupo op.")        String grupoOp;
-    @Label("Riu Class")        String riuClass;
+    @Label("Club Class")        String clubClass;
     @Label("Requiere")         String requiere;
 
     void populate(ReservationLine line) {
@@ -22,7 +22,7 @@ public class ReservacionInfoSection {
         tarifaType  = line.getTarifaType();
         grupoRes    = line.getGrupoRes();
         grupoOp     = line.getGrupoOp();
-        riuClass    = line.getRiuClass();
+        clubClass    = line.getClubClass();
         requiere    = line.getRequiere();
     }
 }

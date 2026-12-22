@@ -14,9 +14,9 @@ public class HotelDirectory : CollectionDetail<HotelDirectory.Hotel>
 
     public static readonly List<Hotel> Hotels =
     [
-        new("h1", "Riu Palace", "Palma", 350),
-        new("h2", "Riu Plaza", "Madrid", 500),
-        new("h3", "Riu Playa", "Cancún", 420),
+        new("h1", "Mirador Palace", "Palma", 350),
+        new("h2", "Mirador Plaza", "Madrid", 500),
+        new("h3", "Mirador Playa", "Cancún", 420),
     ];
 
     protected override IEnumerable<Hotel> Rows(string? search) =>
@@ -244,7 +244,7 @@ public class ArchetypeTests
             .GetProperty("fragments")[0].GetProperty("component").GetProperty("metadata").GetProperty("menu")[0];
         var route = entry.GetProperty("route").GetString()!;
         // the entry carries the page's own type, so it opens as the page does on its own route
-        Assert.Equal(["Riu Palace", "Riu Plaza", "Riu Playa"],
+        Assert.Equal(["Mirador Palace", "Mirador Plaza", "Mirador Playa"],
             RowsOf(Run(route, typeof(HotelDirectory), "")).Select(r => r.GetProperty("title").GetString()));
         Assert.Equal(typeof(HotelDirectory).FullName, entry.GetProperty("serverSideType").GetString());
     }
@@ -288,7 +288,7 @@ public class ArchetypeTests
         Assert.False(listing.GetProperty("searchable").GetBoolean());
         Assert.True(listing.GetProperty("allRowsVisible").GetBoolean());
         Assert.True(listing.GetProperty("title").ValueKind is JsonValueKind.Null or JsonValueKind.Undefined);
-        Assert.Equal(["Riu Palace", "Riu Plaza", "Riu Playa"], RowsOf(inc).Select(Title));
+        Assert.Equal(["Mirador Palace", "Mirador Plaza", "Mirador Playa"], RowsOf(inc).Select(Title));
         var first = RowsOf(inc)[0];
         Assert.Equal("h1", first.GetProperty("id").GetString());
         Assert.Equal("Palma", first.GetProperty("caption").GetString());
@@ -323,7 +323,7 @@ public class ArchetypeTests
     {
         // the listing's own "view", carrying the row (what every renderer sends on a row click)
         var json = Render(Run("/hotel-directory", typeof(HotelDirectory), "view",
-            parameters: new() { ["id"] = Val("\"h2\""), ["title"] = Val("\"Riu Plaza\"") }));
+            parameters: new() { ["id"] = Val("\"h2\""), ["title"] = Val("\"Mirador Plaza\"") }));
         Assert.Contains("\"type\":\"EntityHeader\"", json);
         Assert.Contains("\"subtitle\":\"Madrid\"", json);
         Assert.DoesNotContain("\"type\":\"EmptyState\"", json);
@@ -377,7 +377,7 @@ public class ArchetypeTests
     public void Opening_a_row_reads_the_clicked_row_too()
     {
         var json = Render(Run("/hotel-directory", typeof(HotelDirectory), "view",
-            parameters: new() { ["_clickedRow"] = Val("{\"id\":\"h3\",\"title\":\"Riu Playa\"}") }));
+            parameters: new() { ["_clickedRow"] = Val("{\"id\":\"h3\",\"title\":\"Mirador Playa\"}") }));
         Assert.Contains("\"type\":\"EntityHeader\"", json);
         Assert.Contains("\"_selectedId\":\"h3\"", json);
     }
@@ -388,7 +388,7 @@ public class ArchetypeTests
         var inc = Run("/hotel-directory", typeof(HotelDirectory), "search",
             parameters: new() { ["crudId"] = Val("\"collection\"") });
         Assert.Null(inc.Fragments[0].Component);
-        Assert.Equal(["Riu Palace", "Riu Plaza", "Riu Playa"], RowsOf(inc).Select(Title));
+        Assert.Equal(["Mirador Palace", "Mirador Plaza", "Mirador Playa"], RowsOf(inc).Select(Title));
     }
 
     [Fact]
@@ -513,8 +513,8 @@ public class ArchetypeTests
     {
         var json = Render(Run("/hotel-directory", typeof(HotelDirectory), "filterCollection",
             state: new Dictionary<string, object?> { ["search"] = Val("\"cancún\"") }));
-        Assert.Contains("Riu Playa", json);
-        Assert.DoesNotContain("Riu Palace", json);
+        Assert.Contains("Mirador Playa", json);
+        Assert.DoesNotContain("Mirador Palace", json);
         Assert.Contains("1 item\"", json);
     }
 
