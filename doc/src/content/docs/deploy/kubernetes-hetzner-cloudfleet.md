@@ -34,7 +34,7 @@ Both run the same container image; what differs is what you pay for and what you
 
 The costs are **approximate**, excluding VAT, from Hetzner's and Cloudfleet's public price lists as
 of December 2026: Hetzner's shared x86 VMs (`cx33`, 4 vCPU / 8 GB, about €9; `cx43`, 8 vCPU / 16 GB,
-about €16.50, IPv4 included), its smallest load balancer (`lb11`, about €7.50) and Cloudfleet's Basic
+about €16.50, IPv4 included), its smallest load balancer (`lb11`, about €7.50 with its IPv4) and Cloudfleet's Basic
 plan (about €12 per cluster). Prices differ by location and change — Hetzner raised them twice in
 2026, and some server types are at times not available to order — so check
 [hetzner.com/cloud](https://www.hetzner.com/cloud) and [cloudfleet.ai/pricing](https://cloudfleet.ai/pricing/)

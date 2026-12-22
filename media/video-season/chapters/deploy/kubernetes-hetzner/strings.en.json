@@ -5,7 +5,7 @@
   "open.sub": "and when one VM is enough",
   "manifest.pill": "dated tag · `readOnlyRootFilesystem` · request ≈ limit · probes",
   "ingress.pill": "ingress-nginx retired (March 2026) → a maintained controller or the Gateway API",
-  "console.pill": "control plane fee · fleet CPU limit",
+  "console.pill": "control plane types · each with a monthly fee",
   "hetzner.pill": "nodes and the load balancer are billed separately",
   "cost.eyebrow": "Rough monthly cost · small setup",
   "cost.title": "≈ €35–60 vs ≈ €9–17",

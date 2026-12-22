@@ -8,7 +8,7 @@
   "deploy.pill": "`netlify deploy` → draft · `--prod` → live",
   "site.pill": "served by Netlify's CDN · no backend",
   "ci.pill": "GitHub Actions · `NETLIFY_AUTH_TOKEN` · `NETLIFY_SITE_ID`",
-  "deploys.pill": "each deploy tagged with its commit",
+  "deploys.pill": "every deploy listed · its summary · its log",
   "backend.eyebrow": "A backend elsewhere",
   "backend.title": "Proxy `/mateu/*`",
   "backend.sub": "or one meta tag + CORS · Netlify's proxy: ~26 s per request",

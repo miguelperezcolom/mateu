@@ -1,5 +1,9 @@
 # Deploy Mateu · 3/4 · Kubernetes on Hetzner — shots for the owner
 
+**Status (2026-12-22):** both recorded in the owner's browser (`cloudfleet-console.mp4`, `hetzner.mp4`). Cloudfleet's
+create flow has no fleet / CPU-limit step and shows no fee (fleets come after a cluster exists; fees are on
+cloudfleet.ai/pricing), so the `console` narration describes the cluster types on screen.
+
 Two scenes are the owner's screen recordings of their own consoles; the rest is the real guide and rendered
 cards. **Nothing is created**: both flows are stopped before the final button (our cluster was deleted on
 2026-12-22 — a short-lived cluster just for the video is the owner's call, not needed for this script).

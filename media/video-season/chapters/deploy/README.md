@@ -2,9 +2,9 @@
 
 | # | Chapter | Guide | Local recording | Owner shots |
 |---|---|---|---|---|
-| 1/4 | `netlify` | [deploy/netlify](../../../../doc/src/content/docs/deploy/netlify.md) | the bundle build (terminal); the deployed site (Playwright, public URL) once it exists | `deploy`, `deploys` — [SHOTS.md](netlify/SHOTS.md) |
+| 1/4 | `netlify` | [deploy/netlify](../../../../doc/src/content/docs/deploy/netlify.md) | the bundle build, the real `netlify deploy` (draft + `--prod`) to a throwaway site, the deployed site (Playwright) | `deploys` — recorded 2026-12-22 ([SHOTS.md](netlify/SHOTS.md)) |
 | 2/4 | `single-vm` | [deploy/single-vm-docker-compose](../../../../doc/src/content/docs/deploy/single-vm-docker-compose.md) | **all of it**: the compose stack on Docker Desktop with `APP_HOST=app.localhost` | none |
-| 3/4 | `kubernetes-hetzner` | [deploy/kubernetes-hetzner-cloudfleet](../../../../doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md) | nothing to film (code views and cards) | `console`, `hetzner` — [SHOTS.md](kubernetes-hetzner/SHOTS.md) |
+| 3/4 | `kubernetes-hetzner` | [deploy/kubernetes-hetzner-cloudfleet](../../../../doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md) | nothing to film (code views and cards) | `console`, `hetzner` — recorded 2026-12-22 ([SHOTS.md](kubernetes-hetzner/SHOTS.md)) |
 | 4/4 | `native-image` | [deploy/native-image](../../../../doc/src/content/docs/deploy/native-image.md) | **all of it**: the JVM and native images of the starter on Docker Desktop | none |
 
 A scene the recorder cannot film (it needs a logged-in cloud console) has an `owner` field in `script.json`:
@@ -31,6 +31,5 @@ Episodes with owner shots (1 and 3):
 3. `scripts/import-clip.sh deploy/<ep> <scene> <recording> [start-seconds]` for each.
 4. `SKIP_RECORD=1 KEEP=1 NO_EXPLORER=1 ./render.sh deploy/<ep> en` — then frame-check as always.
 
-For episode 1, the `site` scene is filmed by the recorder after the owner's deploy:
-`SITE_URL=https://<site>.netlify.app ONLY=site NO_EXPLORER=1 KEEP=1 ./render.sh deploy/netlify en` (with the
-timeline already there).
+Episode 1 films the real deploy and the deployed site itself: `NETLIFY_SITE_ID_FILE=<file with the throwaway
+site's id> SITE_URL=https://<site>.netlify.app` (netlify-cli logged in on the recording machine).

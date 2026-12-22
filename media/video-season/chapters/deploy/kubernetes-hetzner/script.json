@@ -172,29 +172,24 @@
       "view": "live",
       "spec": {
         "host": "console.cloudfleet.ai",
-        "app": "Cloudfleet · cluster and fleet",
+        "app": "Cloudfleet · create a cluster",
         "pills": [
           {
             "key": "console.pill",
             "from": "c0+0.3",
-            "right": 140,
-            "y": 930
+            "x": 80,
+            "y": 880
           }
         ]
       },
       "owner": {
-        "where": "The owner's browser, logged in to Cloudfleet. Our cluster is deleted, so this is the create flow, stopped before anything is created (or a short-lived cluster, owner's call).",
-        "do": [
-          "Clusters → Create cluster: the plan choice (Basic / Pro) with its fee",
-          "the fleet step: Hetzner as the provider, the CPU limit field",
-          "cancel — create nothing"
-        ],
-        "show": "that a managed control plane has a monthly fee, and that the fleet adds Hetzner servers on demand up to a CPU limit",
-        "offscreen": "account email/avatar, organisation name, billing page, the stored Hetzner API token field's value, any existing cluster/project names (e.g. client projects)"
+        "recorded": "2026-12-22 by the coordinator in the owner's browser: ~/Movies/mateu-deploy-shots/cloudfleet-console.mp4",
+        "shows": "the (empty) Clusters page → Create cluster → step 1: control plane region and the Basic / Pro / Enterprise types. Nothing created. Cloudfleet's create flow has no fleet / CPU-limit step (fleets come after a cluster exists) and shows no fee — the fee is on cloudfleet.ai/pricing.",
+        "offscreen": "account menu, organisation, billing, tokens"
       },
       "narration": {
         "en": [
-          "Cloudfleet runs the control plane, for a monthly fee. Its fleet adds Hetzner servers when pods do not fit, up to the CPU limit you set."
+          "Cloudfleet runs the control plane. Basic, shared, for prototypes; Pro, highly available with an SLA; each with its own monthly fee."
         ]
       },
       "extra": 1.0
@@ -209,27 +204,22 @@
           {
             "key": "hetzner.pill",
             "from": "c0+0.3",
-            "right": 140,
-            "y": 930
+            "x": 500,
+            "y": 76
           }
         ]
       },
       "owner": {
-        "where": "The owner's browser, logged in to Hetzner Cloud, inside an EMPTY or demo-only project (create a throwaway project 'demo' first if needed).",
-        "do": [
-          "Servers → Add server: location, the shared x86 types with their monthly prices (scroll the cost-optimised and regular lists)",
-          "Load Balancers → Create: the LB11 price",
-          "cancel both — create nothing"
-        ],
-        "show": "the server types and the load balancer with their monthly prices",
-        "offscreen": "account email/avatar menu, the project switcher and other project names (every client project), billing/invoices, any existing server, IP address, SSH key name or API token"
+        "recorded": "2026-12-22 by the coordinator in the owner's browser: ~/Movies/mateu-deploy-shots/hetzner.mp4",
+        "shows": "Create a server (types, the CPX list with monthly prices) → Create Load Balancer (location, the LB11/LB21/LB31 table with prices). Nothing bought.",
+        "offscreen": "project switcher, top banner, SSH keys (cropped out), account menu, billing"
       },
       "narration": {
         "en": [
           "The nodes are Hetzner servers, billed like any other. And the load balancer in front of the ingress is billed too, even when the cluster is scaled to zero."
         ]
       },
-      "extra": 1.0
+      "extra": 5.0
     },
     {
       "id": "cost",
