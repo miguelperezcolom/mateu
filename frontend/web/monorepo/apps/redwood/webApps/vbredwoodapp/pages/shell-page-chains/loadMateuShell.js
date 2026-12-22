@@ -216,6 +216,11 @@ define([
       // increment comes from the editor through postMessage, the app answers its own /mateu calls
       // with it, and the painted atoms carry the definition's node ids (bridge editorPreview.mjs).
       // Before the bootstrap: it must already be answered locally.
+      // data-mateu-type / data-mateu-id on every painted component, every page: the
+      // renderer-neutral hook tests and recordings find a component by (bridge typeStamp.mjs)
+      bridge.setWireTypeTags(true);
+      bridge.editorDataResolver().then((dataOf) => bridge.installTypeStamping(window, dataOf));
+
       let editorPreview = null;
       if (bridge.isEditorPreview(window)) {
         bridge.setEditorNodeIds(true);

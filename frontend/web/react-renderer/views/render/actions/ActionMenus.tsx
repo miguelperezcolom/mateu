@@ -215,8 +215,10 @@ function useAvailableWidth(share: number, measure: 'parent' | 'grandparent'): [R
  * A toolbar of wire Buttons that do not all have to fit: the ones beyond the room it has go into a
  * "More ▾" menu (primaries stay out first — the core's overflowSplit), sections kept.
  */
-export function ActionBar({ buttons, ctx, scope, onRun, share = 1, measure = 'grandparent', claimed }: {
+export function ActionBar({ buttons, ctx, scope, onRun, share = 1, measure = 'grandparent', claimed, wrap }: {
   buttons: Dict[]; ctx: Ctx; scope: ActionScope; onRun: RunNode; share?: number; measure?: 'parent' | 'grandparent'; claimed?: boolean
+  /** wraps each button drawn in the bar (not those under "More"): the content buttons' data-mateu-type */
+  wrap?: (button: Dict, drawn: React.ReactElement) => React.ReactNode
 }) {
   const [ref, width] = useAvailableWidth(share, measure)
   const labels = buttons.map((b) => interpolate(String(b['label'] ?? b['actionId'] ?? ''), ctx as never))
@@ -224,7 +226,10 @@ export function ActionBar({ buttons, ctx, scope, onRun, share = 1, measure = 'gr
   const { inline, more } = toolbarLayout(buttons as unknown as ActionNode[], toolbarCapacity(labels, width), scope, words.more)
   return (
     <span ref={ref} className="mateu-action-bar" style={{ display: 'contents' }}>
-      {inline.map((b, i) => <ActionTreeButton key={i} button={b as unknown as Dict} ctx={ctx} scope={scope} onRun={onRun} claimed={claimed} />)}
+      {inline.map((b, i) => {
+        const drawn = <ActionTreeButton button={b as unknown as Dict} ctx={ctx} scope={scope} onRun={onRun} claimed={claimed} />
+        return <React.Fragment key={i}>{wrap ? wrap(b as unknown as Dict, drawn) : drawn}</React.Fragment>
+      })}
       {more && <ActionMenuButton trigger={more} scope={scope} onRun={onRun} label={words.more} />}
     </span>
   )
@@ -240,11 +245,13 @@ export function RowActionsMenu({ nodes, scope, onRun }: { nodes: ActionNode[]; s
  * A row made only of buttons (a dialog's footer, a form's button row): one bar whose buttons beyond
  * the room it has go under "More" — the content buttons' rule (an action runs when claimed).
  */
-export function ButtonRow({ buttons, state, data }: { buttons: Dict[]; state: Dict; data?: unknown }) {
+export function ButtonRow({ buttons, state, data, wrap }: {
+  buttons: Dict[]; state: Dict; data?: unknown; wrap?: (button: Dict, drawn: React.ReactElement) => React.ReactNode
+}) {
   const controller = useController()
   const ctx = { state, data }
   const onRun = useActionRunner(ctx, (actionId, parameters) => {
     if (controller.claimsButtonAction(actionId)) void controller.runAction(actionId, parameters)
   })
-  return <ActionBar buttons={buttons} ctx={ctx} scope={actionScopeOf(ctx)} onRun={onRun} measure="parent" claimed />
+  return <ActionBar buttons={buttons} ctx={ctx} scope={actionScopeOf(ctx)} onRun={onRun} measure="parent" claimed wrap={wrap} />
 }
