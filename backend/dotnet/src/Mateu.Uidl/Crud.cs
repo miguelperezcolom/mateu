@@ -24,6 +24,11 @@ public abstract class Crud<T> :
     /// <summary>The edit drawer's "Save and next" label.</summary>
     public virtual string SaveAndNextLabel => "Save and next";
 
+    /// <summary>The layouts the USER may switch the results between — "table", "list", "cards",
+    /// "masterDetail" — the first one being the default; empty (the default) or a single layout =
+    /// no view switcher. (Java's Crud.gridLayouts.)</summary>
+    public virtual IReadOnlyList<string> GridLayouts() => [];
+
     /// <summary>The id of the row that follows <paramref name="currentId"/> in the listing, for the
     /// edit drawer's "Save and next" — or null when it was the last one (the drawer then closes as
     /// after a plain save). The default walks the first 1000 rows of an unfiltered search in the
@@ -251,6 +256,13 @@ public abstract class Listing<TFilters, TRow> : IListing<TRow>, ISearchable, IFi
     /// self-referential children list, and is never auto-selected.
     /// (C# analogue of ListingBackend.gridLayout.)</summary>
     public virtual string GridLayout() => "auto";
+
+    /// <summary>The layouts the USER may switch the results between — "table", "list", "cards",
+    /// "masterDetail": the renderer draws a compact view switcher in the listing's toolbar, re-draws
+    /// the rows already fetched in the chosen layout and remembers the choice per listing. The
+    /// default is <see cref="GridLayout"/> when declared, else the first one listed. Empty (the
+    /// default), a single layout or a "tree" listing = no switcher. (Java's Listing.gridLayouts.)</summary>
+    public virtual IReadOnlyList<string> GridLayouts() => [];
 }
 
 /// <summary>A search-first READ-ONLY page over a declarative listing with its own filters type (the

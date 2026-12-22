@@ -85,6 +85,7 @@ from mateu_ui.uidl.export import ExportColumn
 
 from ..export import FORMATS
 from ..titles import record_title, titled_by_data
+from . import grid_layouts
 from ._base import MixinBase
 from .crud_modes import crud_form_mode, editable_in_a_row
 from ._common import (
@@ -236,6 +237,13 @@ class CrudMapperMixin(MixinBase):
                 rows_selection_enabled=True,
                 # Crud.bulk_bar(): the selection actions in a bulk bar (Java's CrudlDto.bulkBar)
                 bulk_bar=_bulk_bar(instance if instance is not None else cls),
+                # Crud.grid_layouts(): the layouts the user may switch between (Java's Crud.gridLayouts)
+                grid_layout=grid_layouts.default_of(
+                    grid_layouts.grid_layout_of(instance if instance is not None else cls),
+                    grid_layouts.grid_layouts_of(instance if instance is not None else cls)),
+                grid_layouts=grid_layouts.offered(
+                    grid_layouts.grid_layout_of(instance if instance is not None else cls),
+                    grid_layouts.grid_layouts_of(instance if instance is not None else cls)),
                 # @page_size / PageSizeSupplier: the listing's DEFAULT page size
                 page_size=declared_page_size(
                     instance if instance is not None
@@ -621,7 +629,8 @@ class CrudMapperMixin(MixinBase):
                          # Listing.bulk_bar(): the selection actions in a bulk bar
                          bulk_bar=_bulk_bar(cls),
                          filters=listing_filters,
-                         grid_layout=cls().grid_layout(),
+                         grid_layout=grid_layouts.default_of(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
+                         grid_layouts=grid_layouts.offered(cls().grid_layout(), grid_layouts.grid_layouts_of(cls)),
                          group_by=self.group_by_of(row_type) if row_type is not None else None,
                          **self.caller_shape(row_type),
                          group_actions=self.group_action_buttons(cls),

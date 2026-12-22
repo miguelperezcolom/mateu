@@ -295,6 +295,9 @@ export const ListingComponent = fluent<
     searchable?: boolean;
     pageSize?: number;
     gridLayout?: string;
+    /** The layouts the user may switch the results between (table | list | cards |
+     *  masterDetail), `gridLayout` being the default; empty = no view switcher. */
+    gridLayouts?: string[];
     listingType?: string;
     toolbar?: Component[];
     groupActions?: Component[];

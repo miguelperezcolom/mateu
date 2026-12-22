@@ -89,6 +89,12 @@ export abstract class CrudBase<T> {
   bulkBar(): boolean {
     return false;
   }
+  /** The layouts the USER may switch the results between — "table", "list", "cards",
+   *  "masterDetail" — the first one being the default; empty (the default) or a single layout =
+   *  no view switcher (see ListingBase.gridLayouts). Experimental. */
+  gridLayouts(): string[] {
+    return [];
+  }
   canEdit(): boolean {
     return true;
   }
@@ -157,12 +163,22 @@ export interface ListingOptions<F> {
   /** The filters type: its fields become the smart search bar. */
   filters?: Ctor<F>;
   gridLayout?: string;
+  /** The layouts the USER may switch the results between (see `ListingBase.gridLayouts`). */
+  gridLayouts?: string[];
 }
 
 export abstract class ListingBase<T, F = unknown> {
   abstract search(request: SearchRequest<F>): Awaitable<T[] | ListingData<T>>;
   gridLayout(): string {
     return "auto";
+  }
+  /** The layouts the USER may switch the results between — "table", "list", "cards",
+   *  "masterDetail": the renderer draws a compact view switcher in the listing's toolbar, re-draws
+   *  the rows already fetched in the chosen layout and remembers the choice per listing. The
+   *  default is `gridLayout()` when declared, else the first one listed. Empty (the default), a
+   *  single layout or a "tree" listing = no switcher. Experimental. */
+  gridLayouts(): string[] {
+    return [];
   }
   /** Draw the toolbar actions that need a selection in a BULK BAR shown above the rows while
    *  some are selected ("3 selected · [actions] · Clear selection") instead of in the toolbar.
