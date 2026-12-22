@@ -44,7 +44,37 @@ env:
     -Dmaven.wagon.http.retryHandler.count=8
 
 jobs:
+  # On a pull request the two native builds (~1 h of runner) run only when the native side itself
+  # changes — the native feature and reachability metadata, the starters it builds, the smoke test,
+  # this file — or the PR is labelled `full-ci` (label, then push). Every other backend PR gets just
+  # this check; every push to master that touches the backend still builds both (the `push` trigger).
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # sparse checkout of scripts/
+      pull-requests: read # list the PR's files
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') && 'full-ci-label' || github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          PATTERN: '/META-INF/native-image/|/nativeimage/|[Nn]ative[A-Z][A-Za-z]*\.java$|^starters/(spring-mvc/|micronaut/|smoke-test\.sh$)|^backend/(.+/)?pom\.xml$|^\.github/workflows/native\.yml$'
+        run: scripts/ci-changes.sh
+
   native-starters:
+    needs: changes
+    # `changes` is skipped off a pull request: then always build
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

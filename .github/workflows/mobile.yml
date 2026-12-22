@@ -60,15 +60,51 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its previous run; a release build is never cancelled.
 concurrency:
-  group: mobile-${{ github.event.release.tag_name || inputs.tag || github.ref }}
-  cancel-in-progress: true
+  group: mobile-${{ github.event.release.tag_name || inputs.tag || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  android:
+  # On a pull request the APK (~1 h of runner) is built only when the app itself changes
+  # (frontend/app/react-native/, this file) or the PR is labelled `full-ci` (label, then push). A PR
+  # that only touches libs/mateu (which the app shares) gets just this check; the release builds the
+  # APK after its e2e job, as always.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # contents: read only (buid-and-publish.yml calls this workflow and grants nothing more): the PR's
+    # files come from its merge commit against the first parent, as in run_tests.yml's `changes`.
     permissions:
       contents: read
-    if: github.event_name == 'pull_request' || startsWith(github.event.release.tag_name || inputs.tag, 'v')
+    outputs:
+      relevant: ${{ steps.diff.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout: scripts
+      - id: diff
+        env:
+          FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+        # fails open: a diff it cannot read builds the APK
+        run: |
+          if [ "$FULL_CI" = true ]; then echo "relevant=true" >> "$GITHUB_OUTPUT"; echo "labelled full-ci"; exit 0; fi
+          if ! files=$(/usr/bin/git diff --name-only HEAD^1 HEAD); then echo "relevant=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if printf '%s\n' "$files" | grep -Eq '^frontend/app/react-native/|^\.github/workflows/mobile\.yml$'; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"; echo "the app changes"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"; echo "the app does not change: no APK"
+          fi
+
+  android:
+    needs: changes
+    permissions:
+      contents: read
+    # `changes` is skipped off a pull request (the release's workflow_call, a dispatch)
+    if: ${{ !cancelled() && ((github.event_name == 'pull_request' && needs.changes.outputs.relevant == 'true') || startsWith(github.event.release.tag_name || inputs.tag, 'v')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:

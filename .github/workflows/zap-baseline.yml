@@ -21,6 +21,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its previous run; scheduled and master runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   zap:
     name: ZAP baseline (starter demo)
