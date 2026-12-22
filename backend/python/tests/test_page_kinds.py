@@ -49,6 +49,7 @@ class Rows(Crud[Row]):
         return [Row()]
 
     def get(self, id):
+        STORE.append(self.parent_id)
         return Row()
 
 
@@ -551,13 +552,20 @@ def test_the_list_of_a_record_not_stored_yet_is_empty(handler, state):
                    server_side_type=type_name(NewRecord), component_state=state)
     island = next(n for n in _all(answer, "serverSideType", type_name(Rows)) if n.get("initialData"))
 
-    def ask(action):
-        return _send(handler, route=island["route"], consumed_route="/kinds/rows", server_side_type=type_name(Rows),
-                     action_id=action, component_state={**island["initialData"], **state})
+    def ask(action, inner="", markers=True):
+        route, _, query = island["route"].partition("?")
+        kept = {k: v for k, v in island["initialData"].items() if markers or k == "_seal"}
+        return _send(handler, route=route + inner + (f"?{query}" if markers else ""), consumed_route="/kinds/rows",
+                     server_side_type=type_name(Rows), action_id=action, component_state={**kept, **state})
 
     assert ask("search")["fragments"][0]["data"]["crud"]["page"]["content"] == []
     assert ask("")["fragments"]
     assert [m["text"] for m in ask("new")["messages"]] == ["Save the record first"]
+    # it is the seal that says so, not the markers beside it
+    for action, inner in (("search", ""), ("save", ""), ("export-csv", ""), ("", "/r1"), ("", "/r1/edit"), ("save", "/r1")):
+        for markers in (True, False):
+            answer = ask(action, inner, markers)
+            assert not _all(answer, "id", "r1"), (action, inner, markers)
     assert STORE == []
 
 

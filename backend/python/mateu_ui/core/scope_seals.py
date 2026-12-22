@@ -310,6 +310,9 @@ def fixed_scope(mapper, cls: type, rq, embedded: bool = False) -> dict[str, Any]
             continue
         if seal.origin.startswith(PAGE_ORIGIN):
             continue
+        if seal.scope.get(UNBORN) is True and rq.action_id not in (None, ""):
+            # its parent is not stored yet: whoever answers must have answered before asking the store
+            raise MateuForbiddenException(f"Forbidden: {type_name(cls)}: its parent is not stored yet")
         # whatever is known of the pages that embed it: what the seal says is fixed, is
         return {n: seal.scope.get(n) for n in names | (own & seal.scope.keys())}
     if not names and not embedded:

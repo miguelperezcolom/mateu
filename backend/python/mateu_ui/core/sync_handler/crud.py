@@ -78,6 +78,9 @@ def _from_conflict_dialog(rq: RunActionRq) -> bool:
 
 class CrudHandlerMixin(MixinBase):
     def handle_crud(self, crud_type, element, base_route, rq: RunActionRq) -> UIIncrement:
+        nothing = island_lists.of_no_record_yet(self.mapper, crud_type, base_route, rq)
+        if nothing is not None:
+            return nothing
         if island_lists.is_embedded(rq):
             answer = island_lists.handle(
                 self.mapper, crud_type, base_route, rq, lambda r: self._handle_crud(crud_type, element, base_route, r),

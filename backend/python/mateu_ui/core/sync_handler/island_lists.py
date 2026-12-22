@@ -63,8 +63,6 @@ def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()
     base = base_route.rstrip("/")
     scope = scope_of(mapper, cls, rq)
     seal = scope_seals.token_of(rq)
-    if rq.action_id not in (None, "") and scope_seals.is_unborn(mapper, cls, rq):
-        return _of_no_record_yet(mapper, rq)
     hides_title = (rq.component_state or {}).get(subresources.HIDE_TITLE_MARKER) not in (None, "", False)
     if routed_tabs.request_route() and subresources.hides_title(routed_tabs.request_route()):
         hides_title = True
@@ -122,9 +120,14 @@ def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()
     return _kept_inside(cls, answer, carried, scope, inner_route)
 
 
-def _of_no_record_yet(mapper, rq: RunActionRq) -> UIIncrement:
-    """The answer of a list whose parent is a record still being created: no rows, and nothing to do in it
-    until there is a record. Its store is not asked."""
+def of_no_record_yet(mapper, cls, base_route: str, rq: RunActionRq) -> UIIncrement | None:
+    """The answer of a list whose parent is a record still being created (its seal says so, whatever else
+    the request carries): no rows, and nothing to do in it until there is a record. Its store is not asked.
+    None for any other list, and for the list's own drawing."""
+    route = "/" + normalize((rq.route or "").split("?", 1)[0])
+    inside = route.startswith(base_route.rstrip("/") + "/") and "/_subresource/" not in f"{route}/"
+    if (rq.action_id in (None, "") and not inside) or not scope_seals.is_unborn(mapper, cls, rq):
+        return None
     if rq.action_id != "search":
         return UIIncrement.of(messages=[Message(text=mapper.T("Save the record first"), variant=MessageVariant.INFO).to_wire()])
     state = rq.component_state or {}

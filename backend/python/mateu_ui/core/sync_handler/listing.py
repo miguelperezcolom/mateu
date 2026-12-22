@@ -143,6 +143,9 @@ class ListingHandlerMixin(MixinBase):
         ]
 
     def handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
+        nothing = island_lists.of_no_record_yet(self.mapper, cls, base_route, rq)
+        if nothing is not None:
+            return nothing
         if island_lists.is_embedded(rq):
             return island_lists.handle(
                 self.mapper, cls, base_route, rq, lambda r: self._handle_listing(cls, base_route, r),
