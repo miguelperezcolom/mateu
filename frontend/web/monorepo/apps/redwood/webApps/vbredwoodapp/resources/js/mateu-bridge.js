@@ -5376,6 +5376,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
   const HOST_ID = '__root__'
@@ -5769,7 +5770,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const head = !sec.declaredColumns && rootColumns.declaredColumns ? { ...sec, columns: rootColumns.columns, declaredColumns: true } : sec
         // (a field's @Colspan is not applied: of the classic oj-form-layout's children only
         // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
-        return { ...head, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+        // a DENSE app: the label above the field, and a help line only where it says something
+        const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
+        return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
           sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
           hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
           hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }
@@ -6620,6 +6623,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -6765,10 +6769,40 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
       columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
       rows, keyOfRow, filterRows,
+      sectionLabels: (m.sections || []).map((s) => (s.header ? s.title + ' — ' + s.header : s.title || '')),
       selection, batch, editsKey, selectionKey, edits, toneRules,
       initialSelection: matrixSelectionFromEntries(state && state[selectionKey]),
       editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
       selectionActionId: m.selectionActionId || '' }
+  }
+
+  /** The content's width on a full page: the window less the page's margins and paddings. */
+  const DENSE_PAGE_GUTTERS = 146
+  /** A character of a dense cell (11.5px), and what a cell adds to its text. */
+  const DENSE_CHAR = 5.7
+  const DENSE_CELL_PAD = 2
+
+  /**
+   * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
+   * what is left while each still holds its widest value — so a month of days fits a laptop — and never
+   * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
+   */
+  function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+    const char = DENSE_CHAR + spacing.letter
+    const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+    const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
+    // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
+    const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
+    const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
+      labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
+    const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
+    const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
+    const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
+    const headers = spec.rowHeaderKeys.length
+    const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
+    return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+      // two lines of a day's header at the reader's line height; '' = the ordinary one
+      lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
   }
 
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -6892,6 +6926,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
     const expanded = new Set(spec.expanded)
     const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+    const dense = appDensity() === 'dense'
+    const denseWidths = dense ? denseMatrixWidths(spec) : null
     const shape = matrixShapeOf(spec, displayRows)
     const entries = matrixSelectionEntries(shape, spec.initialSelection)
     const count = matrixSelectedCount(entries)
@@ -6936,7 +6972,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+      gridStyle: { width: '100%', height: dense
+        ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
+        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+      rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
+      columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
@@ -6952,7 +6992,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columnHeaderClassName: (ctx) => {
         if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
         const col = (m.columns || [])[ctx && ctx.index]
-        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
+        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : '',
+          dense && parseInt(denseWidths.column, 10) < 48 ? 'mateu-matrix-narrow-day' : ''].filter(Boolean).join(' ')
       },
       spec,
     }
@@ -8880,6 +8921,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -10238,6 +10280,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
         // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
         for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+        // a DENSE app: the label above a short field, and a help line only where it says something
+        if (appDensity() === 'dense') {
+          for (const l of layouts) { if (l.labelEdge === 'inside') l.labelEdge = 'top'; l.assistance = 'reflow' }
+        }
         // a dense header (@Section(dense = true)): property CELLS, the label above each value
         for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
         // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
@@ -13629,7 +13675,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // rows instead of the airy 'list' ones.
       // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
       // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
-      display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      display: appDensity() !== 'default' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       // WORK table: a row click does NOT navigate (cells are edited in place)
       editable: (md.columns || []).some((col) => (col.metadata || col).editable),
@@ -15822,6 +15868,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // How wide a listing's texts paint: measured with the font the page paints them with, or estimated
   // where there is none to ask (the tests, a font still on its way).
 
+
   // Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
   const charPx = (ch) => {
     const code = ch.codePointAt(0)
@@ -15849,6 +15896,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     cell: { font: '400 16px', scale: 1 }, header: { font: '600 16px', scale: 1.06 },
     badge: { font: '600 13.75px', scale: 0.86 }, button: { font: '600 14px', scale: 0.875 },
   }
+  /** The size of the text density.mjs reads the reader's spacing on. */
+  const PROBE_PX = 10
   const FAMILY = '"Oracle Sans", -apple-system, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif'
 
   let canvas = null
@@ -15866,9 +15915,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (text == null) return 0
     const { font, scale } = FONTS[kind]
     const context = measuring()
-    if (!context) return estimateTextPx(text, scale)
+    // the reader's own letter and word spacing (WCAG 1.4.12) widen the text: a column sized without
+    // them cut a one-word header that cannot wrap. The probe reads it on 10px text and it is given in
+    // ems as a rule, so it grows with this text's size (given in px, this errs on the wide side)
+    const { letter, word } = currentTextSpacing()
+    const em = parseFloat(font.split(' ')[1]) / PROBE_PX
+    const s = String(text)
+    const spaced = (letter * s.length + word * (s.split(' ').length - 1)) * em
+    if (!context) return estimateTextPx(text, scale) + spaced
     context.font = font + ' ' + FAMILY
-    return context.measureText(String(text)).width
+    return context.measureText(s).width + spaced
   }
 
   /** A content's width as a column's: the estimate's error, or only the rounding and the cell's border. */
@@ -18252,6 +18308,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): planning board, gantt, row tones and listing aggregates/groups.
 
   // ── PlanningBoard (Room Diary) on oj-gantt ────────────────────────────────────────────────────
@@ -18330,7 +18387,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return areas
   }
 
+  /** The longest window a dense board shows without scrolling: a month. */
+  const DENSE_WHOLE_DAYS = 31
+  /** The day of the month alone (an oj-gantt axis converter). */
+  const DAY_NUMBER = { format: (value) => String(new Date(value).getDate()) }
+
   function planningAtomOf(m, id) {
+    const dense = appDensity() === 'dense'
     const columns = m.attributeColumns || []
     const blocks = (m.blocks || []).map((b) => {
       const span = b && daySpanOf(b.start, b.end)
@@ -18342,6 +18405,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // an inverted window (from after to) is read as the same days the other way round: the time
     // axis of oj-gantt must end after it starts
     if (to < from) [from, to] = [to, from]
+    const whole = dense && plusDays(from, DENSE_WHOLE_DAYS) > to
     const resourceRows = (m.resources || []).map((r) => {
       const attrs = columns.map((c, k) => ({ label: c, value: (r.attributes || [])[k] || '' }))
       return {
@@ -18386,7 +18450,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
         { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
       // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-      ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
+      ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+      taskHeight: dense ? 17 : undefined,
       planningId: id || 'planning',
       attributeColumns: columns,
       start: from + 'T00:00:00',
@@ -18407,7 +18472,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowIds: rows.map((r) => (r.isGroup ? '' : r.id)).join('\u001f'),
       // ONE header row, the days (the web's board has no other: a weeks band read as a stray row);
       // no majorScale = oj-gantt draws no major axis
-      majorScale: undefined,
+      // …but a dense board says the month once, over days that are only a number: a month of them fits
+      majorScale: dense ? 'months' : undefined,
+      // left alone, oj-gantt shows some 23 days and scrolls: a month is shown whole
+      viewportStart: whole ? from + 'T00:00:00' : undefined,
+      viewportEnd: whole ? plusDays(to, 1) + 'T00:00:00' : undefined,
+      minorConverter: dense ? DAY_NUMBER : undefined,
       minorScale: 'days',
       rowLabels: rows.map((r) => r.label).join('\u001f'),
       dndMove: m.moveActionId ? 'enabled' : 'disabled',
@@ -27545,7 +27615,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
 
     class MateuCaptureField extends win.HTMLElement {
-      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept'] }
+      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
       attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
@@ -27788,8 +27858,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.type = 'url'
         input.className = 'oj-text-field-input mateu-capture-url'
         input.value = value
-        const label = this.getAttribute('aria-label')
-        if (label) input.setAttribute('aria-label', label)
+        // the field's label (the template binds it), else what the box is for: never a nameless input
+        input.setAttribute('aria-label', this.getAttribute('aria-label') || t.imageUrl)
         const img = doc.createElement('img')
         img.alt = ''
         img.className = 'mateu-capture-preview'
@@ -30835,6 +30905,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // take JET's display="grid" table density (listing.mjs listingBaseOf reads appDensity()). Font
   // sizes are untouched.
   //
+  // `dense` (experimental, design/dense-mode.md) is the app's own third level: labels above short
+  // fields, 13px text, rows of about 24px. A narrow window or a coarse pointer takes `compact`
+  // instead (a finger needs the height), decided again when the window crosses that line. The place of a
+  // label and a grid's widths are projected, not CSS: `setDenseListener` hears each change in or out of
+  // dense, and the shell has the content on screen projected again (with what was typed).
+  //
   // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
   // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
   // only with densityToggle; its click is heard here by delegation (no VB chain).
@@ -30851,20 +30927,83 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function effectiveDensity(appDensity, densityToggle, stored) {
     if (densityToggle === true) {
       const choice = densityOf(stored)
-      if (choice) return choice
+      // the switch has two states: the app's own dense level answers to 'compact' too
+      if (choice) return choice === 'compact' && appDensity === 'dense' ? 'dense' : choice
     }
-    return appDensity === 'compact' ? 'compact' : 'default'
+    return appDensity === 'compact' || appDensity === 'dense' ? appDensity : 'default'
+  }
+
+  /** The media query under which a dense app is drawn compact. */
+  const DENSE_NOT_HERE = '(max-width: 767px), (pointer: coarse)'
+
+  /** The density this window can take: dense only with the room and the pointer for it. */
+  function densityHere(density, win = typeof window !== 'undefined' ? window : null) {
+    return density === 'dense' && win && typeof win.matchMedia === 'function' && win.matchMedia(DENSE_NOT_HERE).matches ? 'compact' : density
   }
 
   /** What flipping the switch stores: the opposite of what is applied. */
   function afterDensityToggle(appDensity, stored) {
-    return effectiveDensity(appDensity, true, stored) === 'compact' ? 'default' : 'compact'
+    return effectiveDensity(appDensity, true, stored) === 'default' ? 'compact' : 'default'
+  }
+
+  let denseListener = null
+  /** What to do when the density goes in or out of dense, or the reader's text spacing changes: project
+   *  the content on screen again. */
+  function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
+
+  /**
+   * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
+   * word, and its line height in ems: whatever sizes its columns by its text needs them (the dense
+   * matrix, a listing's columns).
+   */
+  function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
+    const probe = spacingProbe(doc)
+    const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
+    const px = (v) => parseFloat(v) || 0
+    return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+  }
+
+  let spacingNow = null
+  /** The reader's text spacing on this page, read once until it changes (textWidth.mjs asks per text). */
+  function currentTextSpacing() {
+    if (spacingNow) return spacingNow
+    const doc = typeof document !== 'undefined' ? document : null
+    const spacing = readerTextSpacing(doc)
+    if (doc && doc.getElementById && doc.getElementById('mateuTextSpacing')) spacingNow = spacing
+    return spacing
+  }
+
+  /** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
+  function spacingProbe(doc) {
+    if (!doc || !doc.body || !doc.createElement || !doc.getElementById) return null
+    const known = doc.getElementById('mateuTextSpacing')
+    if (known) return known
+    const probe = doc.createElement('span')
+    probe.id = 'mateuTextSpacing'
+    probe.setAttribute('aria-hidden', 'true')
+    // a font that never loads late; line-height left to the page's own rules
+    probe.style.cssText = 'position:absolute;top:0;left:-9999px;visibility:hidden;white-space:nowrap;font:10px monospace'
+    probe.textContent = 'a a'
+    doc.body.appendChild(probe)
+    const win = doc.defaultView
+    if (win && win.ResizeObserver) {
+      let size = null
+      new win.ResizeObserver(() => {
+        const now = probe.offsetWidth + 'x' + probe.offsetHeight
+        if (size !== null && size !== now) {
+          spacingNow = null
+          if (denseListener) denseListener()
+        }
+        size = now
+      }).observe(probe)
+    }
+    return probe
   }
 
   let densityShell = null
   let appliedDensity = 'default'
 
-  /** The density applied now ('compact' | 'default') — the listing projection reads it. */
+  /** The density applied now ('dense' | 'compact' | 'default') — the projections read it. */
   function appDensity() { return appliedDensity }
 
   const densityStorage = () => {
@@ -30877,13 +31016,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
   function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
-    appliedDensity = density === 'compact' ? 'compact' : 'default'
+    const before = appliedDensity
+    appliedDensity = density === 'compact' || density === 'dense' ? densityHere(density, doc && doc.defaultView) : 'default'
     if (!doc || !doc.documentElement) return appliedDensity
     const root = doc.documentElement
-    if (appliedDensity === 'compact') root.setAttribute(DENSITY_ATTRIBUTE, 'compact')
+    if (appliedDensity !== 'default') root.setAttribute(DENSITY_ATTRIBUTE, appliedDensity)
     else root.removeAttribute(DENSITY_ATTRIBUTE)
     paintDensityToggle(doc)
+    if (before !== appliedDensity) {
+      densifyTables(doc)
+      if ((before === 'dense' || appliedDensity === 'dense') && denseListener) denseListener()
+    }
     return appliedDensity
+  }
+
+  /** The listing on screen takes the density applied (the next projection reads appDensity()). */
+  function densifyTables(doc) {
+    if (!doc.querySelectorAll) return
+    doc.querySelectorAll('#mateuTable').forEach((t) => {
+      // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+      const base = t.getAttribute('data-base-display') || 'list'
+      try { t.display = appliedDensity === 'default' ? base : 'grid' } catch (e) { /* not upgraded yet */ }
+    })
   }
 
   /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
@@ -30896,8 +31050,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     const offered = !!(densityShell && densityShell.densityToggle === true)
     button.hidden = !offered
-    button.setAttribute('aria-pressed', appliedDensity === 'compact' ? 'true' : 'false')
-    button.classList.toggle('mateu-density-on', appliedDensity === 'compact')
+    button.setAttribute('aria-pressed', appliedDensity !== 'default' ? 'true' : 'false')
+    button.classList.toggle('mateu-density-on', appliedDensity !== 'default')
     const label = chromeText('compactView')
     if (button.getAttribute('title') !== label) button.setAttribute('title', label)
   }
@@ -30914,18 +31068,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
     // the opposite of what is APPLIED (equal to afterDensityToggle while storage works; in private mode
     // nothing is stored, and the switch must still go both ways)
-    const next = appliedDensity === 'compact' ? 'default' : 'compact'
+    const next = appliedDensity === 'default' ? 'compact' : 'default'
     const s = densityStorage()
     try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
-    applyDensity(next, doc)
-    // the table on screen takes the new density now (the next projection reads appDensity())
-    if (doc && doc.querySelectorAll) {
-      doc.querySelectorAll('#mateuTable').forEach((t) => {
-        // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
-        const base = t.getAttribute('data-base-display') || 'list'
-        try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
-      })
-    }
+    applyDensity(effectiveDensity(densityShell.density, true, next), doc)
     return next
   }
 
@@ -30938,6 +31084,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, true)
     // another tab of the origin flipped it: follow (only while this app offers the switch)
     const win = doc.defaultView
+    // a dense app's window crossed the width (or got a coarse pointer): dense ⇄ compact
+    const mq = win && typeof win.matchMedia === 'function' ? win.matchMedia(DENSE_NOT_HERE) : null
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', () => {
+        if (densityShell && densityShell.density === 'dense') {
+          applyDensity(effectiveDensity(densityShell.density, densityShell.densityToggle, storedDensity()), doc)
+        }
+      })
+    }
     if (win && win.addEventListener) {
       win.addEventListener('storage', (e) => {
         if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {
@@ -43600,7 +43755,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (content && nested) content = mergeNestedContent(content, nested)
       island = { ...vars.mateuIsland, content }
     }
-    return { hostContent, island }
+    // a page that IS a listing: its columns measured again (the reader's text spacing, dense in or out);
+    // only the widths are swapped in, so its rows, filters and selection stay as they are
+    let listing = null
+    if (host && vars.mateuListing) {
+      const fresh = listingOf(host)
+      const columnFit = fresh ? fresh.columnFit : null
+      if (JSON.stringify(columnFit) !== JSON.stringify(vars.mateuListing.columnFit || null)) listing = { ...vars.mateuListing, columnFit }
+    }
+    return { hostContent, island, listing }
   }
 
   /**
@@ -50222,6 +50385,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
     withDraft,
+    setDenseListener,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,

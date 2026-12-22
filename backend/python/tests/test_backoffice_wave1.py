@@ -66,6 +66,14 @@ class CompactApp:
         return None
 
 
+@ui("/wave1-tests/dense")
+@app("Dense", density=Density.DENSE)
+class DenseApp:
+    @menu_item("Overview")
+    def overview(self):
+        return None
+
+
 @ui("/wave1-tests/plain")
 @app("Plain")
 class PlainApp:
@@ -91,6 +99,11 @@ def test_the_app_carries_its_density_and_switch():
     assert meta["density"] == "compact" and meta["densityToggle"] is True
 
 
+def test_a_dense_app_says_so():
+    meta = first(DenseApp)["component"]["metadata"]
+    assert meta["density"] == "dense" and meta.get("densityToggle") is False
+
+
 def test_an_ordinary_app_sends_no_density_and_no_switch():
     meta = first(PlainApp)["component"]["metadata"]
     assert "density" not in meta and meta.get("densityToggle") is False
@@ -106,7 +119,7 @@ def test_an_unknown_density_is_refused():
         app("Bad", density="tiny")
 
 
-@pytest.mark.parametrize("written,expected", [("COMPACT", "compact"), ("compact", "compact"), ("DEFAULT", None)])
+@pytest.mark.parametrize("written,expected", [("COMPACT", "compact"), ("compact", "compact"), ("DENSE", "dense"), ("Dense", "dense"), ("DEFAULT", None)])
 def test_a_yaml_shell_reads_density_case_insensitively(tmp_path, written, expected):
     (tmp_path / "routes.yaml").write_text('type: Routes\nroutes:\n  - route: ""\n    layout: shell.yaml\n')
     (tmp_path / "shell.yaml").write_text(

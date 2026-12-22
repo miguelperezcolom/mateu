@@ -8,6 +8,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **A dense mode, opt-in** (experimental): `@App(density = Density.DENSE)`, YAML `density: dense`. For staff who
+  work all day on one screen: labels above short fields, smaller text, rows of about 26px, and a month of
+  days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Every backend: Java, Python
+  `@app(density=Density.DENSE)`, .NET `[App(Density = Density.Dense)]`, TypeScript `@app({ density: "dense" })`.
+  Redwood draws it; the other renderers, a phone, a touch screen and a narrow window draw it as `COMPACT`.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The
@@ -31,6 +39,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Primer, SLDS and UI5: the address of a list in a `@UI` with a path of its own** no longer repeats the
   path (`/sideways/sideways/s12`), and opening such an address (a reload, a copied link) shows the record
   instead of the list.
+- **Redwood: a listing's columns make room for the reader's own text spacing** (WCAG 1.4.12). A user style
+  sheet with wider letter or word spacing cut one-word column headers ("Units", "Active", "Total") that
+  cannot wrap. The columns are measured with that spacing, and measured again when it changes.
+- **Redwood: the URL box of an image field has a name.** It is the field's label (it had none, WCAG 4.1.2).
 
 ## [3.3.0] - 2026-12-22
 

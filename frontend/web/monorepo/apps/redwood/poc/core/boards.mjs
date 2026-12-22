@@ -1,3 +1,4 @@
+import { appDensity } from '../density.mjs'
 import { ojIconOrGenericOf } from './shellNav.mjs'
 import { dataProviderFactory } from './content.mjs'
 import { moneyNumberText, temporalText } from '../i18n.mjs'
@@ -79,7 +80,13 @@ export function weekendAreasOf(from, to) {
   return areas
 }
 
+/** The longest window a dense board shows without scrolling: a month. */
+const DENSE_WHOLE_DAYS = 31
+/** The day of the month alone (an oj-gantt axis converter). */
+const DAY_NUMBER = { format: (value) => String(new Date(value).getDate()) }
+
 export function planningAtomOf(m, id) {
+  const dense = appDensity() === 'dense'
   const columns = m.attributeColumns || []
   const blocks = (m.blocks || []).map((b) => {
     const span = b && daySpanOf(b.start, b.end)
@@ -91,6 +98,7 @@ export function planningAtomOf(m, id) {
   // an inverted window (from after to) is read as the same days the other way round: the time
   // axis of oj-gantt must end after it starts
   if (to < from) [from, to] = [to, from]
+  const whole = dense && plusDays(from, DENSE_WHOLE_DAYS) > to
   const resourceRows = (m.resources || []).map((r) => {
     const attrs = columns.map((c, k) => ({ label: c, value: (r.attributes || [])[k] || '' }))
     return {
@@ -135,7 +143,8 @@ export function planningAtomOf(m, id) {
     referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
       { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
     // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-    ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
+    ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+    taskHeight: dense ? 17 : undefined,
     planningId: id || 'planning',
     attributeColumns: columns,
     start: from + 'T00:00:00',
@@ -156,7 +165,12 @@ export function planningAtomOf(m, id) {
     rowIds: rows.map((r) => (r.isGroup ? '' : r.id)).join('\u001f'),
     // ONE header row, the days (the web's board has no other: a weeks band read as a stray row);
     // no majorScale = oj-gantt draws no major axis
-    majorScale: undefined,
+    // …but a dense board says the month once, over days that are only a number: a month of them fits
+    majorScale: dense ? 'months' : undefined,
+    // left alone, oj-gantt shows some 23 days and scrolls: a month is shown whole
+    viewportStart: whole ? from + 'T00:00:00' : undefined,
+    viewportEnd: whole ? plusDays(to, 1) + 'T00:00:00' : undefined,
+    minorConverter: dense ? DAY_NUMBER : undefined,
     minorScale: 'days',
     rowLabels: rows.map((r) => r.label).join('\u001f'),
     dndMove: m.moveActionId ? 'enabled' : 'disabled',

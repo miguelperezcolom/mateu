@@ -13,6 +13,10 @@ public enum Density
     Default,
     /// <summary>Condensed controls and spacing on every screen of the app.</summary>
     Compact,
+    /// <summary>Denser than <see cref="Compact"/> (experimental, 3.4), for staff who work all day on one
+    /// screen: labels above short fields, smaller text, rows of about 24px. Redwood draws it; the other
+    /// renderers, a narrow window and a touch screen draw it as <see cref="Compact"/>.</summary>
+    Dense,
 }
 
 /// <summary>How a [GroupBy] listing shows its groups. (C# analogue of Java's GroupDisplay.)</summary>

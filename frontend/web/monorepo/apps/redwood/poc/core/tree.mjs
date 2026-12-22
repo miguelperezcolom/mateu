@@ -1,6 +1,7 @@
 import { islandContentOf, subresourceIslandOf, inlineIslandOf, editorNodeIds, interpolate } from './content.mjs'
 import { fieldWidgetOf, isExtraLayoutField, isListingOverlay, plainValueOf } from './rowEditor.mjs'
 import { findFirst } from './listing.mjs'
+import { appDensity } from '../density.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
 export const HOST_ID = '__root__'
@@ -394,7 +395,9 @@ export function formSectionsOf(tree, state, data, opts = {}) {
       const head = !sec.declaredColumns && rootColumns.declaredColumns ? { ...sec, columns: rootColumns.columns, declaredColumns: true } : sec
       // (a field's @Colspan is not applied: of the classic oj-form-layout's children only
       // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
-      return { ...head, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+      // a DENSE app: the label above the field, and a help line only where it says something
+      const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
+      return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
         sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
         hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
         hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }

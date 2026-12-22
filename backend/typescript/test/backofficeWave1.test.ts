@@ -13,6 +13,12 @@ class DensityCompactApp {
   @menuItem("Overview") overview() {}
 }
 
+@ui("/density-tests/dense")
+@app("Dense", { density: "dense" })
+class DensityDenseApp {
+  @menuItem("Overview") overview() {}
+}
+
 @ui("/density-tests/plain")
 @app("Plain")
 class DensityPlainApp {
@@ -68,7 +74,7 @@ class ChargesCrud extends Crud(Charge) {
 }
 
 type J = Record<string, any>;
-const ALL = [DensityCompactApp, DensityPlainApp, DensityCodeShellApp, LinesListing, ChargesCrud];
+const ALL = [DensityCompactApp, DensityDenseApp, DensityPlainApp, DensityCodeShellApp, LinesListing, ChargesCrud];
 
 async function run(rq: J): Promise<J> {
   const handler = createSyncHandler(new MateuRegistry(ALL));
@@ -97,6 +103,8 @@ describe("app density", () => {
     const compact = (await run({ serverSideType: typeName(DensityCompactApp) }))["fragments"][0]["component"]["metadata"];
     expect(compact["density"]).toBe("compact");
     expect(compact["densityToggle"]).toBe(true);
+    const dense = (await run({ serverSideType: typeName(DensityDenseApp) }))["fragments"][0]["component"]["metadata"];
+    expect(dense["density"]).toBe("dense");
     const plain = (await run({ serverSideType: typeName(DensityPlainApp) }))["fragments"][0]["component"]["metadata"];
     expect(plain["density"]).toBeUndefined();
     expect(plain["densityToggle"]).toBeUndefined();

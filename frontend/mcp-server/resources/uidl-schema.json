@@ -3024,7 +3024,7 @@
     },
     "Density" : {
       "type" : "string",
-      "enum" : [ "DEFAULT", "COMPACT" ]
+      "enum" : [ "DEFAULT", "COMPACT", "DENSE" ]
     },
     "Details" : {
       "description" : "A collapsible block with a summary that expands to reveal its content.",

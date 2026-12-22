@@ -12,5 +12,13 @@ public enum Density {
   /** The design system's ordinary spacing (the default). */
   DEFAULT,
   /** Condensed controls and spacing on every screen of the app. */
-  COMPACT
+  COMPACT,
+  /**
+   * Denser than {@link #COMPACT}, for staff who work all day on one screen: field labels above
+   * short fields, smaller text, and rows of about 24px. Never inferred. A narrow window or a touch
+   * screen draws it as {@link #COMPACT}. Redwood for now: the other renderers draw it as {@link
+   * #COMPACT}.
+   */
+  @Experimental("dense mode (3.4)")
+  DENSE
 }

@@ -34,7 +34,9 @@ class BackOfficeConformanceTest : TestCase() {
         val cases = corpus("density.json").path("cases")
         for (c in cases) {
             val got = Density.choose(textOrNull(c.path("appDensity")), c.path("densityToggle").asBoolean(false), textOrNull(c.path("stored")))
-            if (got != c.path("expected").asText()) failures += "${c.path("name").asText()}: expected ${c.path("expected")}, got $got"
+            // no dense level in the IDE: a dense app is drawn compact
+            val expected = c.path("expectedWithoutDense").takeIf { !it.isMissingNode }?.asText() ?: c.path("expected").asText()
+            if (got != expected) failures += "${c.path("name").asText()}: expected $expected, got $got"
         }
         assertTrue("the corpus is not empty", cases.size() > 5)
         assertTrue(failures.joinToString("\n"), failures.isEmpty())

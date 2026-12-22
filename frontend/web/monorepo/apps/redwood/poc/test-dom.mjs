@@ -1339,6 +1339,13 @@ test('capture: el estereotipo image editable es la URL con una vista previa cont
   assert.ok(input, 'editable: hay un input para cambiar la URL')
   assert.equal(input.value, 'https://x.test/a.jpg')
   assert.equal(field.querySelector('img.mateu-capture-preview').src, 'https://x.test/a.jpg')
+  // never a nameless input (WCAG 4.1.2): the field's label, else what the box is for
+  assert.ok(input.getAttribute('aria-label'), 'sin etiqueta del campo, dice para qué es')
+  const named = doc.createElement('mateu-capture-field')
+  named.setAttribute('mode', 'url')
+  named.setAttribute('aria-label', 'Photo')
+  doc.body.appendChild(named)
+  assert.equal(named.querySelector('input.mateu-capture-url').getAttribute('aria-label'), 'Photo')
   assert.equal(field.querySelectorAll('oj-button').length, 0, 'no es el de subir fichero')
   input.value = 'https://x.test/b.jpg'
   fire(input, 'input')

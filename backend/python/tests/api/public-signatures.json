@@ -1544,7 +1544,8 @@
   "Density": {
    "enum": [
     "COMPACT",
-    "DEFAULT"
+    "DEFAULT",
+    "DENSE"
    ]
   },
   "DescriptionSupplier": {
