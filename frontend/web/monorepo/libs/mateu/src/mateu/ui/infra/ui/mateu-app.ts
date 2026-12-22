@@ -62,6 +62,9 @@ import { reachableBaseUrl } from '@infra/ui/appContentTarget.ts'
 import { forgetTab, islandShowsList, noteTabShows } from '@infra/ui/inTabHistory.ts'
 import { upstream } from '@domain/state'
 
+/** When a list in a tab is looked at after an answer (ms). */
+const TAB_CHECK_DELAYS = [0, 150, 500, 1200]
+
 /**
  * The app's brand accent (@App(accentColor)) as the --mateu-accent custom property on the shell —
  * the console name in the section band (light theme), the welcome hero's background and the
@@ -324,12 +327,14 @@ export class MateuApp extends ComponentElement {
         // The command center's "Ask AI" row opens the assistant panel.
         this.addEventListener('mateu-open-ai', this._openAiHandler)
         // a list in a tab (an embedded crud's mediator): opening a record writes a history entry
-        // (inTabHistory.ts), checked once each answer is on screen
+        // (inTabHistory.ts), checked once each answer is on screen — and again a little later, since
+        // the list may be drawn a few frames after its answer (a missed list left the tab unarmed, and
+        // the browser's Back then left the page); a check that finds what the last one found does nothing
         this._tabWatch = upstream.subscribe(() => {
             if (!this.isTabList()) return
-            setTimeout(() => requestAnimationFrame(() => {
+            for (const delay of TAB_CHECK_DELAYS) setTimeout(() => requestAnimationFrame(() => {
                 if (this.isConnected && this.isTabList()) noteTabShows(this.id, islandShowsList(this))
-            }), 0)
+            }), delay)
         })
     }
 
