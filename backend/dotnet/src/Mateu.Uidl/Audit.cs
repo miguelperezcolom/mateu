@@ -69,3 +69,55 @@ public interface IActionAuditListener
 {
     void OnAction(ActionAuditEvent auditEvent);
 }
+
+/// <summary>What a step-up attempt ([StepUp]) came to. (3.4; C# analogue of
+/// io.mateu.uidl.audit.StepUpAuditEvent.Outcome — a top-level enum here, since a nested type cannot
+/// share the name of the record's <c>Outcome</c> property.)</summary>
+public enum StepUpOutcome
+{
+    /// <summary>The answer confirmed it: a proof was issued.</summary>
+    Confirmed,
+    /// <summary>A first code confirmed a new authenticator: enrolled (and confirmed).</summary>
+    Enrolled,
+    /// <summary>The answer confirmed nothing (wrong code / PIN, unknown user, no authority).</summary>
+    Refused,
+    /// <summary>A supervisor override named the caller themselves.</summary>
+    SelfApproval,
+    /// <summary>The caller ran out of attempts in the window.</summary>
+    RateLimited,
+    /// <summary>The approver's user id is locked out after repeated failures.</summary>
+    LockedOut,
+}
+
+/// <summary>One answer of step-up verification ([StepUp]) — confirmed, refused, locked out, enrolled —
+/// as <see cref="IStepUpAuditListener"/>s hear it. Never carries what was typed. (3.4; C# analogue
+/// of io.mateu.uidl.audit.StepUpAuditEvent.)</summary>
+/// <param name="At">when</param>
+/// <param name="Outcome">what happened</param>
+/// <param name="Caller">who was asking (the signed-in user's name)</param>
+/// <param name="Approver">who approved: the caller themselves, or — a supervisor override — the
+/// approver's user id; null unless the outcome is <see cref="StepUpOutcome.Confirmed"/> or
+/// <see cref="StepUpOutcome.Enrolled"/> (a refused override never records the user id typed: it may
+/// be a password typed in the wrong field)</param>
+/// <param name="ActionId">the action waiting for the confirmation</param>
+/// <param name="Method">the verifier's method (<c>totp</c>, <c>supervisor-pin</c>, <c>oidc</c>…)</param>
+/// <param name="Input">the verifier's kind of answer (<c>code</c>, <c>password</c>,
+/// <c>credentials</c>, <c>redirect</c>…)</param>
+public sealed record StepUpAuditEvent(
+    DateTimeOffset At,
+    StepUpOutcome Outcome,
+    string? Caller,
+    string? Approver,
+    string? ActionId,
+    string? Method,
+    string? Input);
+
+/// <summary>Hears every answer of step-up verification — approvals and failures: who asked, when, for
+/// which action, with which verifier, and who approved. Register any number of services of this type.
+/// A listener that throws does not change the answer (Mateu logs it and goes on). The action that runs
+/// afterwards is heard by <see cref="IActionAuditListener"/> too, with its <c>Approval</c>. (3.4; C#
+/// analogue of io.mateu.uidl.audit.StepUpAuditListener.)</summary>
+public interface IStepUpAuditListener
+{
+    void OnStepUp(StepUpAuditEvent stepUpEvent);
+}

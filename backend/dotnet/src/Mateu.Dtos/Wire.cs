@@ -395,4 +395,34 @@ public record OnValueChangeTriggerDto(string ActionId, string? PropertyName, str
 
 /// <summary>What a <c>StepUpRequired</c> command carries: the action did not run and runs once the
 /// request is repeated with a proof (see Java's StepUpChallengeDto).</summary>
-public record StepUpChallengeDto(string Challenge, string Method, string Input, string? Prompt, string ActionId);
+/// <param name="Challenge">opaque, signed by the server, bound to the caller, the view, the action and
+/// the payload; expires in a few minutes</param>
+/// <param name="Method">the provider's method (totp, password…)</param>
+/// <param name="Input">code | password | text | credentials | redirect</param>
+/// <param name="Prompt">text to show above the field; null = the renderer's own</param>
+/// <param name="ActionId">the action waiting for the proof</param>
+/// <param name="Digits">the length of a numeric code answer (numeric keypad, one-time-code); null = not
+/// a fixed-length code (3.4)</param>
+/// <param name="Enrolment">the caller has not set the verifier up yet: draw the QR code, ask for the
+/// first code; null otherwise (3.4)</param>
+/// <param name="Url">input <c>redirect</c>: where to send the user to confirm (open it in a popup and
+/// send back what the callback posts); null otherwise (3.4)</param>
+public record StepUpChallengeDto(string Challenge, string Method, string Input, string? Prompt, string ActionId,
+    int? Digits, StepUpEnrolmentDto? Enrolment, string? Url)
+{
+    /// <summary>The 3.0 shape: no digits, no enrolment, no redirect.</summary>
+    public StepUpChallengeDto(string Challenge, string Method, string Input, string? Prompt, string ActionId)
+        : this(Challenge, Method, Input, Prompt, ActionId, null, null, null) { }
+}
+
+/// <summary>Setting an authenticator app up, in a <see cref="StepUpChallengeDto"/>: shown once, to the
+/// signed-in user, before anything is stored as theirs (3.4; see Java's StepUpEnrolmentDto).</summary>
+/// <param name="Uri">the <c>otpauth://</c> URI — a link to it opens the authenticator on a phone</param>
+/// <param name="Secret">the same secret in Base32, for typing it by hand</param>
+/// <param name="Qr">the QR code of <paramref name="Uri"/> as an SVG <c>data:</c> URL — draw it in an
+/// <c>&lt;img&gt;</c></param>
+public record StepUpEnrolmentDto(string Uri, string Secret, string? Qr)
+{
+    // never the secret in a log line that prints the record (or the challenge carrying it)
+    public override string ToString() => "StepUpEnrolmentDto[…]";
+}

@@ -23,6 +23,8 @@
 //  - <!-- AQUIUI --><!-- HASTAAQUIUI -->: replaced by the <mateu-ui> element, which here renders
 //    nothing (display:none) and only CARRIES the @UI mount the bridge reads (poc/mount.mjs).
 
+import { relayStepUpCallback } from '../poc/stepUp.mjs'
+
 const fail = (what) => {
   throw new Error(`index-page: ${what} not found in the VB build's index.html — did the build change its output?`)
 }
@@ -179,6 +181,15 @@ ${stylesheets.map((s) => `    <link rel="stylesheet" type="text/css" href="${att
       <p style="font: 18px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 20vh auto;">This application needs JavaScript. Please turn it on in your browser and reload the page.</p>
     </noscript>
     <!-- AQUIJS -->
+    <script type="text/mateu-deferred">
+      // a step-up popup back from the identity provider (input \`redirect\`, poc/stepUp.mjs, whose
+      // relayStepUpCallback is inlined here): hand the answer to the opener and close, and empty the
+      // rest of the parked boot so not even Visual Builder is fetched in the popup
+      if ((${relayStepUpCallback})(window)) {
+        var parked = document.querySelectorAll('script[type="text/mateu-deferred"]');
+        for (var p = 0; p < parked.length; p++) { parked[p].removeAttribute('data-src'); parked[p].textContent = ''; }
+      }
+    </script>
     <script type="text/mateu-deferred">
       // the query the page was opened with (e.g. a listing's filters), kept before the VB router
       // removes it from the URL while starting

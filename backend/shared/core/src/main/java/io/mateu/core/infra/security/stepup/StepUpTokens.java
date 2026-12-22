@@ -185,6 +185,21 @@ public final class StepUpTokens {
     return sha256("used|" + token);
   }
 
+  /** A signed token of another kind (the OIDC verifier's state): {@code v1|kind|parts…}. */
+  static String signed(String kind, String... parts) {
+    return sign("v1|" + kind + "|" + String.join("|", parts));
+  }
+
+  /** The parts of a {@link #signed} token of {@code kind} with {@code size} parts in all. */
+  static String[] opened(String token, String kind, int size) {
+    return open(token, kind, size);
+  }
+
+  /** base64url(HMAC-SHA256(secret, purpose)): a value derived from the server's secret. */
+  static String derived(String purpose) {
+    return base64(hmac(purpose));
+  }
+
   static long now() {
     return clock.instant().getEpochSecond();
   }

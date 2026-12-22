@@ -33,6 +33,7 @@ import { announceUrlChange, URL_CHANGED_EVENT } from '@infra/ui/urlChanges.ts'
 import { startTabSessionClaim } from '@infra/http/tabSession.ts'
 import { rememberedTasks } from '@infra/progress/taskMemory.ts'
 import { signInGate } from '@infra/auth/signIn.ts'
+import { completeStepUpPopupCallback } from '@infra/http/stepUp.ts'
 import { takeCarriedMessages, toastOfCarried } from '@infra/notify/messageCarryOver.ts'
 import { notify } from '@application/Notifier.ts'
 // the step-up dialog: a @StepUp action asks the user to confirm who they are (stepUp.ts)
@@ -168,6 +169,11 @@ export class MateuUi extends LitElement {
 
     connectedCallback() {
         super.connectedCallback()
+
+        // A step-up popup coming back from the identity provider (input `redirect`: ?state=msu.…):
+        // hand the answer to the dialog in the opener and close — the app is NOT booted in the
+        // popup. First thing, before the built-in sign-in could take that callback for its own.
+        if (this.top == 'true' && completeStepUpPopupCallback(window)) return
 
         // a page served by a CDN / static host (the jar's deployable index.html) writes no baseUrl:
         // the backend is the page's <meta name="mateu-backend">, '' (same origin, behind a

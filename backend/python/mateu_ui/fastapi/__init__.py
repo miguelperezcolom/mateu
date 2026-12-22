@@ -269,6 +269,11 @@ def add_mateu(
     step_up_providers: Sequence[Any] | None = None,
     totp_secrets: Any | None = None,
     step_up_secret: str | None = None,
+    step_up_secret_repository: Any | None = None,
+    step_up_directory: Any | None = None,
+    step_up_pins: Any | None = None,
+    step_up_audit_listeners: Sequence[Any] | None = None,
+    step_up_settings: Mapping[str, str] | None = None,
     text_translators: Sequence[Any] | None = None,
     languages: Sequence[str] | str | None = None,
     listing_max_page_size: int | None = None,
@@ -414,6 +419,14 @@ def add_mateu(
       confirms who they are: ``StepUpProvider`` instances, and/or a ``TotpSecrets`` for the built-in
       ``totp`` provider. ``step_up_secret`` signs the proofs (default: ``MATEU_STEP_UP_SECRET``,
       else random per process — a multi-instance deployment must set it).
+    - ``step_up_secret_repository`` / ``step_up_directory`` / ``step_up_pins`` (EXPERIMENTAL, 3.4) —
+      Mateu's own verifiers: a ``StepUpSecretRepository`` activates ``totp`` with enrolment by QR
+      code on first use (secrets encrypted at rest with ``mateu.step-up.secret-store-key``; needs
+      ``pip install "mateu-ui[step-up]"``), with a ``StepUpDirectory`` also ``supervisor-totp``; a
+      ``StepUpPins`` activates ``pin``, with a directory ``supervisor-pin``. ``oidc`` is active
+      once the ``mateu.step-up.oidc.*`` settings are complete. ``step_up_audit_listeners`` hear
+      every step-up answer; ``step_up_settings`` = the ``mateu.step-up.*`` settings by Java's names
+      (each missing one: its environment variable, ``MATEU_STEP_UP_DEFAULT_METHOD``…).
 
     Returns the ``SyncHandler`` (useful in tests).
     """
@@ -474,9 +487,14 @@ def add_mateu(
     handler.mapper.uploads = Uploads(storages, secret=uploads_secret)
     from mateu_ui.core import step_up as _step_up
 
-    handler.step_up_providers = _step_up.providers_of(list(step_up_providers or []), totp_secrets)
+    handler.step_up_providers = _step_up.providers_of(
+        list(step_up_providers or []), totp_secrets, step_up_secret_repository, step_up_directory, step_up_pins
+    )
     if step_up_secret:
         _step_up.secret = step_up_secret
+    _step_up.audit_listeners = list(step_up_audit_listeners or [])
+    if step_up_settings is not None:
+        _step_up.settings = {str(k): str(v) for k, v in step_up_settings.items() if v is not None}
     from mateu_ui.core import multilingual
 
     translators = list(getattr(registry, "text_translators", []))

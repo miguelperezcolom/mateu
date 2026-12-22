@@ -1504,11 +1504,26 @@ Mateu.Uidl.ISecretsProvider abstract method System.String Secret(System.String)
 Mateu.Uidl.ISelector<TRow> abstract method Mateu.Uidl.SelectedItem Selected(TRow)
 Mateu.Uidl.ISmartSearchPage abstract method System.String PageSubtitle()
 Mateu.Uidl.ISmartSearchPage virtual method Mateu.Uidl.IComponent PreSearchContent()
+Mateu.Uidl.IStepUpAuditListener abstract method System.Void OnStepUp(Mateu.Uidl.StepUpAuditEvent)
+Mateu.Uidl.IStepUpDirectory abstract method Mateu.Uidl.Identity Find(System.String)
+Mateu.Uidl.IStepUpPins abstract method System.String PinHashFor(System.String)
+Mateu.Uidl.IStepUpPins const field System.Int32 Iterations
+Mateu.Uidl.IStepUpPins static method System.Boolean Matches(System.String, System.String)
+Mateu.Uidl.IStepUpPins static method System.Byte[] Derive(System.String, System.Byte[], System.Int32)
+Mateu.Uidl.IStepUpPins static method System.String Hash(System.String)
+Mateu.Uidl.IStepUpPins static method System.String Hash(System.String, System.Int32)
+Mateu.Uidl.IStepUpPins static method System.String UnknownUserHash()
 Mateu.Uidl.IStepUpProvider property Mateu.Uidl.StepUpInput Input { get; }
+Mateu.Uidl.IStepUpProvider property System.Int32 Digits { get; }
 Mateu.Uidl.IStepUpProvider property System.String Method { get; }
 Mateu.Uidl.IStepUpProvider virtual method Mateu.Uidl.Identity Approve(System.String, System.String, Mateu.Uidl.Identity)
+Mateu.Uidl.IStepUpProvider virtual method Mateu.Uidl.StepUpEnrolment Enrolment(Mateu.Uidl.Identity)
 Mateu.Uidl.IStepUpProvider virtual method System.Boolean Verify(System.String, Mateu.Uidl.Identity)
 Mateu.Uidl.IStepUpProvider virtual method System.String Prompt(Mateu.Uidl.Identity)
+Mateu.Uidl.IStepUpProvider virtual method System.String RedirectUrl(Mateu.Uidl.Identity)
+Mateu.Uidl.IStepUpSecretRepository abstract method System.String Load(System.String)
+Mateu.Uidl.IStepUpSecretRepository abstract method System.Void Delete(System.String)
+Mateu.Uidl.IStepUpSecretRepository abstract method System.Void Save(System.String, System.String)
 Mateu.Uidl.IStereotypeSupplier abstract method System.String Stereotype(System.String)
 Mateu.Uidl.IStyleSupplier abstract method System.String Style(System.String)
 Mateu.Uidl.ISubtitleSupplier abstract method System.String Subtitle()
@@ -1571,6 +1586,10 @@ Mateu.Uidl.ImportWizard<Row> property System.String WizardTitle { get; }
 Mateu.Uidl.ImportWizard<Row> virtual method Mateu.Uidl.Message Complete()
 Mateu.Uidl.ImportWizard<Row> virtual method System.String StepTitle(System.Int32)
 Mateu.Uidl.ImportWizard<Row> virtual method System.Void OnNext(System.Int32, System.Int32)
+Mateu.Uidl.InMemoryStepUpSecretRepository ctor()
+Mateu.Uidl.InMemoryStepUpSecretRepository method System.String Load(System.String)
+Mateu.Uidl.InMemoryStepUpSecretRepository method System.Void Delete(System.String)
+Mateu.Uidl.InMemoryStepUpSecretRepository method System.Void Save(System.String, System.String)
 Mateu.Uidl.IncomingFile ctor(System.String, System.String, System.Int64, System.IO.Stream)
 Mateu.Uidl.IncomingFile property System.IO.Stream Content { get;init; }
 Mateu.Uidl.IncomingFile property System.Int64 Size { get;init; }
@@ -2790,10 +2809,29 @@ Mateu.Uidl.StepUpAttribute property System.String Method { get;set; }
 Mateu.Uidl.StepUpAttribute property System.String[] Actions { get;set; }
 Mateu.Uidl.StepUpAttribute property System.String[] Permissions { get;set; }
 Mateu.Uidl.StepUpAttribute property System.String[] Roles { get;set; }
+Mateu.Uidl.StepUpAuditEvent ctor(System.DateTimeOffset, Mateu.Uidl.StepUpOutcome, System.String, System.String, System.String, System.String, System.String)
+Mateu.Uidl.StepUpAuditEvent property Mateu.Uidl.StepUpOutcome Outcome { get;init; }
+Mateu.Uidl.StepUpAuditEvent property System.DateTimeOffset At { get;init; }
+Mateu.Uidl.StepUpAuditEvent property System.String ActionId { get;init; }
+Mateu.Uidl.StepUpAuditEvent property System.String Approver { get;init; }
+Mateu.Uidl.StepUpAuditEvent property System.String Caller { get;init; }
+Mateu.Uidl.StepUpAuditEvent property System.String Input { get;init; }
+Mateu.Uidl.StepUpAuditEvent property System.String Method { get;init; }
+Mateu.Uidl.StepUpEnrolment ctor(System.String, System.String)
+Mateu.Uidl.StepUpEnrolment property System.String Secret { get;init; }
+Mateu.Uidl.StepUpEnrolment property System.String Uri { get;init; }
+Mateu.Uidl.StepUpEnrolment virtual method System.String ToString()
 Mateu.Uidl.StepUpInput enum Code
 Mateu.Uidl.StepUpInput enum Credentials
 Mateu.Uidl.StepUpInput enum Password
+Mateu.Uidl.StepUpInput enum Redirect
 Mateu.Uidl.StepUpInput enum Text
+Mateu.Uidl.StepUpOutcome enum Confirmed
+Mateu.Uidl.StepUpOutcome enum Enrolled
+Mateu.Uidl.StepUpOutcome enum LockedOut
+Mateu.Uidl.StepUpOutcome enum RateLimited
+Mateu.Uidl.StepUpOutcome enum Refused
+Mateu.Uidl.StepUpOutcome enum SelfApproval
 Mateu.Uidl.StepUpPolicy ctor(System.String = null, System.String = null)
 Mateu.Uidl.StepUpPolicy property System.String MaxAge { get;init; }
 Mateu.Uidl.StepUpPolicy property System.String Method { get;init; }

@@ -8,9 +8,23 @@ import io.mateu.uidl.interfaces.HttpRequest;
  * action runs. Register it as a bean of the app. Mateu issues and checks the challenge and the
  * proof; the provider only checks what the user typed.
  *
- * <p>Mateu ships one: TOTP (RFC 6238), active when the app supplies a {@link TotpSecrets} bean. A
- * password re-check, or an OIDC re-authentication with {@code max_age} / {@code acr_values}, is a
- * provider the app writes — Mateu does not verify tokens itself.
+ * <p>This is the VERIFIER strategy {@code @StepUp} delegates to: {@code @StepUp(method = …)} picks
+ * one per action; {@code mateu.step-up.default-method} picks the app's default (else the first
+ * registered). Mateu ships these, each active once the app supplies what it needs (3.4):
+ *
+ * <ul>
+ *   <li>{@code totp} — a code from an authenticator app (RFC 6238), with enrolment by QR code on
+ *       first use: a {@link StepUpSecretRepository} bean (or, without enrolment, a {@link
+ *       TotpSecrets} bean);
+ *   <li>{@code supervisor-totp} — another user's id + their authenticator code: a {@link
+ *       StepUpSecretRepository} and a {@link StepUpDirectory};
+ *   <li>{@code pin} / {@code supervisor-pin} — the caller's own PIN / another user's id + PIN: a
+ *       {@link StepUpPins} bean (and a {@link StepUpDirectory} for the override);
+ *   <li>{@code oidc} — a re-authentication at the identity provider with {@code max_age} / {@code
+ *       acr_values} (a second factor there): the {@code mateu.step-up.oidc.*} settings.
+ * </ul>
+ *
+ * An app's own provider with the same method replaces Mateu's.
  *
  * <p>A SUPERVISOR OVERRIDE is a provider whose {@link #input()} is {@link StepUpInput#credentials}:
  * another user types their id and secret at the caller's screen, and the provider implements {@link
@@ -26,6 +40,32 @@ public interface StepUpProvider {
   /** What the user types. */
   default StepUpInput input() {
     return StepUpInput.code;
+  }
+
+  /**
+   * How many digits a {@link StepUpInput#code code} answer has (the secret field of a {@code
+   * credentials} answer, when it is a code): the renderer shows a numeric field of that length. 0:
+   * not a fixed-length code. (3.4)
+   */
+  default int digits() {
+    return 0;
+  }
+
+  /**
+   * What {@code caller} needs to set this verifier up, when they have not yet — the challenge then
+   * carries it (the renderer draws the QR code) and the first answer confirms it. Null (the
+   * default): nothing to set up. (3.4)
+   */
+  default StepUpEnrolment enrolment(CallerIdentity caller, HttpRequest httpRequest) {
+    return null;
+  }
+
+  /**
+   * For a {@link StepUpInput#redirect redirect} verifier: where the renderer sends the user to
+   * confirm (an authorization URL of the identity provider). Null otherwise. (3.4)
+   */
+  default String redirectUrl(CallerIdentity caller, HttpRequest httpRequest) {
+    return null;
   }
 
   /** The text shown above the field. Null: the renderer's own wording for {@link #input()}. */

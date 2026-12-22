@@ -18,5 +18,11 @@ public enum StepUpInput {
    * approved; Mateu refuses the caller themselves and, when {@code @StepUp} names {@code roles} /
    * {@code permissions}, an approver who holds none of them. (3.4)
    */
-  credentials
+  credentials,
+  /**
+   * Nothing typed here: the user confirms at their IDENTITY PROVIDER — the renderer opens {@code
+   * StepUpChallengeDto#url} (an OIDC re-authentication with {@code max_age} / {@code acr_values})
+   * in a popup and sends back what the provider's callback hands it. (3.4)
+   */
+  redirect
 }

@@ -5,6 +5,12 @@ before it runs, after every other check and before its Idempotency-Key is claime
 Tokens are ``base64url(payload) "." base64url(HMAC-SHA256(secret, base64url(payload)))``, bound to
 the caller, the view, the action and the payload. The secret is ``add_mateu(step_up_secret=…)`` /
 ``MATEU_STEP_UP_SECRET``, else random per process (fine for one instance only).
+
+The verifiers Mateu ships (3.4, Java's ``StepUpProviders``) are registered by :func:`providers_of`
+(``totp`` with enrolment, ``supervisor-totp``, ``pin``, ``supervisor-pin``) and, when the
+``mateu.step-up.oidc.*`` settings are complete, ``oidc`` (``step_up_verifiers``). Every answer of
+``_step-up-verify`` is handed to the ``StepUpAuditListener`` s; an approver's user id is locked out
+after repeated failed overrides, whoever the callers were.
 """
 
 from __future__ import annotations
@@ -21,13 +27,25 @@ import secrets as _secrets
 import struct
 import threading
 import time
+from collections import OrderedDict
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable
 
 from ..dtos import Message as MessageDto, UICommand, UIFragment, UIIncrement
-from ..uidl.step_up import STEP_UP_MARKER, StepUpApproval, StepUpInput, StepUpPolicy, StepUpProvider, TotpSecrets
+from ..uidl.audit import StepUpAuditEvent, StepUpAuditListener, StepUpOutcome
+from ..uidl.step_up import (
+    STEP_UP_MARKER,
+    StepUpApproval,
+    StepUpDirectory,
+    StepUpInput,
+    StepUpPins,
+    StepUpPolicy,
+    StepUpProvider,
+    StepUpSecretRepository,
+    TotpSecrets,
+)
 from . import idempotency_keys
 
 log = logging.getLogger("mateu_ui.step_up")
@@ -42,6 +60,7 @@ WRONG = "That did not confirm it's you. Try again."
 TOO_MANY = "Too many attempts. Wait a few minutes and try again."
 WRONG_CREDENTIALS = "Those credentials cannot approve this action. Try again."
 SELF_APPROVAL = "Someone else must approve this action."
+LOCKED_OUT = "Too many failed attempts for that approver. Wait a few minutes and try again."
 MAX_FAILURES = 5
 WINDOW_SECONDS = 300
 CHALLENGE_TTL_SECONDS = 300
@@ -52,6 +71,72 @@ _RANDOM_SECRET = _secrets.token_bytes(32)
 _warned = False
 #: The clock (tests move it).
 clock: Callable[[], int] = lambda: int(time.time())
+
+
+# ── settings ──────────────────────────────────────────────────────────────────────────────────
+
+#: The method a ``@step_up`` naming none uses; unset: the first registered verifier.
+DEFAULT_METHOD = "mateu.step-up.default-method"
+#: The key the secrets kept in a ``StepUpSecretRepository`` are encrypted with.
+SECRET_STORE_KEY = "mateu.step-up.secret-store-key"
+#: The issuer authenticator apps show next to the account (default ``Mateu``).
+TOTP_ISSUER = "mateu.step-up.totp.issuer"
+#: Steps of 30 s accepted either side of now (clock drift), 0–10, default 1.
+TOTP_SKEW_STEPS = "mateu.step-up.totp.skew-steps"
+#: Whether a caller with no authenticator yet enrols one at the prompt (default true).
+TOTP_ENROL_ON_FIRST_USE = "mateu.step-up.totp.enrol-on-first-use"
+#: Failures against one approver user id before it is locked out (default 5).
+LOCKOUT_MAX_FAILURES = "mateu.step-up.lockout.max-failures"
+#: How long a locked-out user id stays locked, in minutes (default 15).
+LOCKOUT_MINUTES = "mateu.step-up.lockout.minutes"
+
+#: The step-up settings by Java's names (``add_mateu(step_up_settings={...})``); a key missing here
+#: is read from its environment variable, named as Java's ``MateuSettings`` names it
+#: (``mateu.step-up.default-method`` → ``MATEU_STEP_UP_DEFAULT_METHOD``) — the way the signing
+#: secret is ``add_mateu(step_up_secret=…)``, else ``MATEU_STEP_UP_SECRET``.
+settings: dict[str, str] = {}
+
+
+def setting(key: str) -> str | None:
+    """The setting ``key`` (``mateu.step-up.*``): ``settings``, else its environment variable;
+    None when unset or blank."""
+    value = settings.get(key)
+    if value is None:
+        value = os.environ.get(key.upper().replace(".", "_").replace("-", "_"))
+    return value if value is not None and str(value).strip() else None
+
+
+def setting_int(key: str, fallback: int) -> int:
+    value = setting(key)
+    try:
+        return int(str(value).strip()) if value is not None else fallback
+    except ValueError:
+        return fallback
+
+
+def default_method() -> str | None:
+    return setting(DEFAULT_METHOD)
+
+
+def issuer() -> str:
+    return setting(TOTP_ISSUER) or "Mateu"
+
+
+def skew_steps() -> int:
+    return max(0, min(10, setting_int(TOTP_SKEW_STEPS, 1)))
+
+
+def enrol_on_first_use() -> bool:
+    value = setting(TOTP_ENROL_ON_FIRST_USE)
+    return value is None or value.strip().lower() == "true"
+
+
+def lockout_max_failures() -> int:
+    return max(1, setting_int(LOCKOUT_MAX_FAILURES, 5))
+
+
+def lockout_seconds() -> int:
+    return max(1, setting_int(LOCKOUT_MINUTES, 15)) * 60
 
 
 class StepUpRequired(Exception):
@@ -76,6 +161,10 @@ def find_required(error: BaseException | None) -> StepUpRequired | None:
 # ── TOTP ──────────────────────────────────────────────────────────────────────────────────────
 
 
+_BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+TOTP_DIGITS = 6
+
+
 def _base32(text: str) -> bytes:
     clean = re.sub(r"[\s=-]", "", text).upper()
     if not re.fullmatch(r"[A-Z2-7]*", clean):
@@ -97,8 +186,10 @@ def totp_code(base32_secret: str, epoch_second: int) -> str:
     return _code_at(_base32(base32_secret), math.floor(epoch_second / 30))
 
 
-def totp_matching_step(base32_secret: str | None, typed: str | None, epoch_second: int) -> int:
-    """The step whose code ``typed`` is (now ± one step); -1 when none matches."""
+def totp_matching_step(base32_secret: str | None, typed: str | None, epoch_second: int, window: int = 1) -> int:
+    """The step whose code ``typed`` is, among now and ``window`` steps either side (clock drift;
+    0–10); -1 when none matches. Every candidate is compared, in constant time, whatever matched
+    first."""
     if base32_secret is None or typed is None:
         return -1
     code = re.sub(r"\s", "", typed)
@@ -111,35 +202,200 @@ def totp_matching_step(base32_secret: str | None, typed: str | None, epoch_secon
     if not key:
         return -1
     now = math.floor(epoch_second / 30)
-    for step in (now - 1, now, now + 1):
-        if hmac.compare_digest(_code_at(key, step), code):
-            return step
-    return -1
+    drift = max(0, min(10, window))
+    found = -1
+    for step in range(now - drift, now + drift + 1):
+        if hmac.compare_digest(_code_at(key, step), code) and found < 0:
+            found = step
+    return found
+
+
+def base32_encode(data: bytes) -> str:
+    """RFC 4648 Base32 without padding (what authenticator apps read)."""
+    return base64.b32encode(data).decode("ascii").rstrip("=")
+
+
+def totp_new_secret() -> str:
+    """A fresh secret: 160 random bits (RFC 4226's recommendation), in Base32 without padding."""
+    return base32_encode(_secrets.token_bytes(20))
+
+
+def otpauth_uri(issuer_name: str, account: str, base32_secret: str) -> str:
+    """The ``otpauth://`` URI authenticator apps enrol from (Google / Microsoft Authenticator,
+    1Password, Authy…): ``otpauth://totp/<issuer>:<account>?secret=…&issuer=…``, SHA-1, 6 digits,
+    30 seconds — byte-equal to Java's ``Totp.otpauthUri``."""
+    label = _uri_enc(issuer_name) + ":" + _uri_enc(account)
+    return (f"otpauth://totp/{label}?secret={base32_secret}&issuer={_uri_enc(issuer_name)}"
+            f"&algorithm=SHA1&digits={TOTP_DIGITS}&period=30")
+
+
+def _uri_enc(value: str | None) -> str:
+    # Java's URLEncoder (+ → %20): letters, digits and ".-*_" stay, everything else is escaped
+    from urllib.parse import quote
+
+    return quote(value or "", safe="*").replace("~", "%7E")
+
+
+# Replay protection of TOTP codes: per user (hashed), the last step whose code was accepted — a
+# code, or an older one, is refused afterwards, so a code seen over the shoulder cannot be reused
+# within its window. In memory, bounded; per instance (behind a load balancer the window a code
+# could be replayed on ANOTHER instance is its 30–90 seconds, and the proof itself stays single use).
+_last_steps: OrderedDict[str, int] = OrderedDict()
+_replay_lock = threading.Lock()
+
+
+def totp_accept(who: str, step: int) -> bool:
+    """Whether ``step`` is newer than the last accepted for ``who``; if so, remembers it."""
+    key = _sha256(who)
+    with _replay_lock:
+        last = _last_steps.get(key)
+        if last is not None and step <= last:
+            return False
+        _last_steps[key] = step
+        _last_steps.move_to_end(key)
+        while len(_last_steps) > 10_000:
+            _last_steps.popitem(last=False)
+    return True
 
 
 class TotpStepUpProvider(StepUpProvider):
-    """Mateu's reference provider: a code from an authenticator app, checked against the secret
-    the app's :class:`TotpSecrets` holds for the caller; a code is accepted once per caller."""
+    """Mateu's reference provider: a code from an authenticator app (RFC 6238), checked against the
+    caller's secret — the app's :class:`TotpSecrets`, or (3.4) Mateu's own store over the app's
+    :class:`StepUpSecretRepository`, encrypted at rest, where a caller with no authenticator yet
+    ENROLS one at the prompt: the challenge carries the ``otpauth://`` URI (the renderer draws the
+    QR code) and the first code confirms it. A code is accepted once per user; the window is
+    ``mateu.step-up.totp.skew-steps`` steps either side.
+
+    Enrolment at the prompt is TRUST ON FIRST USE: whoever holds the session when the user has no
+    authenticator yet sets one up. Turn it off (``mateu.step-up.totp.enrol-on-first-use`` = false)
+    when users enrol somewhere stronger (your own page, after a full sign-in)."""
 
     method = "totp"
-    _last: dict[str, int] = {}
-    _lock = threading.Lock()
+    input = StepUpInput.code
+    digits = TOTP_DIGITS
 
-    def __init__(self, secrets: TotpSecrets):
-        self.secrets = secrets
+    def __init__(self, secrets: TotpSecrets | StepUpSecretRepository):
+        if isinstance(secrets, StepUpSecretRepository):
+            from .step_up_verifiers import StepUpSecretVault
+
+            self.secrets: TotpSecrets | None = None
+            self.vault: Any = StepUpSecretVault(secrets)
+        else:
+            self.secrets = secrets
+            self.vault = None
+
+    def enrolment(self, caller: Any):
+        from ..uidl.step_up import StepUpEnrolment
+
+        if self.vault is None or not enrol_on_first_use() or not self.vault.usable():
+            return None
+        user = _name(caller)
+        if user is None or self.vault.confirmed(user) is not None:
+            return None
+        # the same pending secret while the user is scanning it (a retried action redraws the same QR)
+        secret = self.vault.pending(user) or self.vault.start_enrolment(user)
+        return StepUpEnrolment(otpauth_uri(issuer(), user, secret), secret)
 
     def verify(self, response: str, caller: Any) -> bool:
-        step = totp_matching_step(self.secrets.secret_for(caller), response, clock())
-        if step < 0:
+        if self.vault is None:
+            assert self.secrets is not None
+            step = totp_matching_step(self.secrets.secret_for(caller), response, clock(), skew_steps())
+            return step >= 0 and totp_accept(idempotency_keys.caller_of(caller), step)
+        if not self.vault.usable():
             return False
-        who = _sha256(idempotency_keys.caller_of(caller))
-        with self._lock:
-            if self._last.get(who, -1) >= step:
-                return False
-            if len(self._last) > 10_000:
-                self._last.clear()
-            self._last[who] = step
-        return True
+        user = _name(caller)
+        if user is None:
+            return False
+        secret = self.vault.confirmed(user)
+        if secret is not None:
+            return self.accepts(secret, user, response)
+        pending = self.vault.pending(user) if enrol_on_first_use() else None
+        if pending is not None and self.accepts(pending, user, response):
+            self.vault.confirm(user, pending)
+            publish(StepUpOutcome.enrolled, user, user, current_action(), self.method, StepUpInput.code.value)
+            return True
+        return False
+
+    @staticmethod
+    def accepts(secret: str, user: str, response: str) -> bool:
+        """Whether ``response`` is a fresh code of ``secret`` for ``user``."""
+        from .step_up_verifiers import normal
+
+        step = totp_matching_step(secret, response, clock(), skew_steps())
+        return step >= 0 and totp_accept("totp|" + normal(user), step)
+
+
+# ── lock-out and audit ────────────────────────────────────────────────────────────────────────
+
+# Lock-out of an APPROVER's user id after repeated failed supervisor overrides — whoever the callers
+# were: ``mateu.step-up.lockout.max-failures`` failures (default 5) within the lock-out period lock
+# the id for ``mateu.step-up.lockout.minutes`` (default 15). On top of the per-caller attempt
+# limit: it stops a PIN being guessed from several sessions. Keyed by the typed id (hashed),
+# existing or not — locking reveals nothing about which ids exist. In memory, per instance.
+_lockouts: OrderedDict[str, list[int]] = OrderedDict()
+
+
+def _lockout_key(user_id: str) -> str:
+    return _sha256("approver|" + (user_id or "").strip().lower())
+
+
+def locked_out(user_id: str) -> bool:
+    key, now = _lockout_key(user_id), clock()
+    with _lock:
+        times = [t for t in _lockouts.get(key, []) if t >= now - lockout_seconds()]
+        if times:
+            _lockouts[key] = times
+        else:
+            _lockouts.pop(key, None)
+        return len(times) >= lockout_max_failures()
+
+
+def lockout_failed(user_id: str) -> None:
+    key = _lockout_key(user_id)
+    with _lock:
+        _lockouts.setdefault(key, []).append(clock())
+        _lockouts.move_to_end(key)
+        while len(_lockouts) > 10_000:
+            _lockouts.popitem(last=False)
+
+
+def lockout_succeeded(user_id: str) -> None:
+    with _lock:
+        _lockouts.pop(_lockout_key(user_id), None)
+
+
+#: Who hears every step-up answer (``add_mateu(step_up_audit_listeners=[...])``).
+audit_listeners: list[StepUpAuditListener] = []
+_failed_audit: set[type] = set()
+
+
+def publish(outcome: StepUpOutcome, caller: str | None, approver: str | None, action_id: str | None,
+            method: str | None, input_kind: str | None) -> None:
+    """Hands a step-up answer to the listeners (and logs it: INFO for approvals, WARN for lock-outs
+    and rate limits). Never anything typed: a refused override records no user id."""
+    event = StepUpAuditEvent(datetime.now(timezone.utc), outcome, caller, approver, action_id, method, input_kind)
+    if outcome in (StepUpOutcome.confirmed, StepUpOutcome.enrolled):
+        log.info("Step-up %s for action %s (method %s), approver %s", outcome.value, action_id, method, approver)
+    elif outcome in (StepUpOutcome.rate_limited, StepUpOutcome.locked_out):
+        log.warning("Step-up %s for action %s (method %s)", outcome.value, action_id, method)
+    else:
+        log.info("Step-up %s for action %s (method %s)", outcome.value, action_id, method)
+    for listener in list(audit_listeners):
+        try:
+            listener.on_step_up(event)
+        except Exception as e:  # noqa: BLE001 - an audit trail never changes the answer it reports
+            if type(listener) not in _failed_audit:
+                _failed_audit.add(type(listener))
+                log.warning("StepUpAuditListener %s failed (logged once; later failures at DEBUG): %s",
+                            type(listener).__qualname__, e)
+            else:
+                log.debug("StepUpAuditListener %s failed: %s", type(listener).__qualname__, e)
+
+
+def current_action() -> str | None:
+    """The action the ``_step-up-verify`` in flight confirms (the enrolment audit names it)."""
+    ctx = _current.get()
+    return ctx.action_id if ctx is not None else None
 
 
 # ── tokens ────────────────────────────────────────────────────────────────────────────────────
@@ -182,6 +438,12 @@ def _key() -> bytes:
 def _sign(payload: str) -> str:
     body = _b64(payload.encode("utf-8"))
     return body + "." + _b64(hmac.new(_key(), body.encode("ascii"), hashlib.sha256).digest())
+
+
+def _derived(purpose: str) -> str:
+    """base64url(HMAC-SHA256(secret, purpose)): a value derived from the server's secret (the OIDC
+    verifier's nonce and PKCE verifier — nothing stored)."""
+    return _b64(hmac.new(_key(), purpose.encode("utf-8"), hashlib.sha256).digest())
 
 
 def _open(token: str | None, kind: str, size: int) -> list[str] | None:
@@ -288,6 +550,8 @@ class _Context:
     providers: list[StepUpProvider] = field(default_factory=list)
     #: who approved the @step_up action this request runs; None when nobody was asked
     approval: StepUpApproval | None = None
+    #: the action a _step-up-verify confirms (its audit events name it)
+    action_id: str | None = None
 
 
 _current: ContextVar[_Context | None] = ContextVar("mateu_step_up", default=None)
@@ -322,12 +586,49 @@ def same_user(a: str | None, b: str | None) -> bool:
     return bool(a and a.strip() and b is not None and a.strip().casefold() == str(b).strip().casefold())
 
 
-def providers_of(providers: list[StepUpProvider] | None, totp_secrets: TotpSecrets | None) -> list[StepUpProvider]:
-    """The app's providers, then Mateu's TOTP over its secrets when it has no totp provider."""
+def providers_of(
+    providers: list[StepUpProvider] | None,
+    totp_secrets: TotpSecrets | None = None,
+    secret_repository: StepUpSecretRepository | None = None,
+    directory: StepUpDirectory | None = None,
+    pins: StepUpPins | None = None,
+) -> list[StepUpProvider]:
+    """The step-up verifiers of the app (Java's ``StepUpProviders``): its own providers first, then
+    Mateu's, each active once the app supplies what it needs and has no provider of its own with
+    that method — ``totp`` over a secret repository (enrolment on first use) or ``totp_secrets``;
+    ``supervisor-totp`` over a repository and a directory; ``pin`` over the pins, and
+    ``supervisor-pin`` with a directory. ``oidc`` joins when its settings are complete
+    (:func:`all_providers`, read when a ``@step_up`` action is reached)."""
+    from . import step_up_verifiers as v
+
     result = list(providers or [])
-    if totp_secrets is not None and not any(getattr(p, "method", "") == "totp" for p in result):
-        result.append(TotpStepUpProvider(totp_secrets))
+
+    def add(method: str, make: Callable[[], StepUpProvider]) -> None:
+        if not any(getattr(p, "method", "") == method for p in result):
+            result.append(make())
+
+    if secret_repository is not None:
+        add(TotpStepUpProvider.method, lambda: TotpStepUpProvider(secret_repository))
+        if directory is not None:
+            add(v.TotpOverrideStepUpProvider.method, lambda: v.TotpOverrideStepUpProvider(secret_repository, directory))
+    elif totp_secrets is not None:
+        add(TotpStepUpProvider.method, lambda: TotpStepUpProvider(totp_secrets))
+    if pins is not None:
+        add(v.PIN_METHOD, lambda: v.PinStepUpProvider(pins))
+        if directory is not None:
+            add(v.PIN_OVERRIDE_METHOD, lambda: v.PinStepUpProvider(pins, directory))
     return result
+
+
+def all_providers(providers: list[StepUpProvider]) -> list[StepUpProvider]:
+    """``providers`` and, when the ``mateu.step-up.oidc.*`` settings are complete and the app has
+    no ``oidc`` provider of its own, Mateu's OIDC verifier (one instance: it caches the IdP's
+    discovery document)."""
+    from . import step_up_verifiers as v
+
+    if not v.OidcStepUpProvider.configured() or any(getattr(p, "method", "") == v.OIDC_METHOD for p in providers):
+        return providers
+    return [*providers, v.oidc_provider()]
 
 
 def _name(identity: Any) -> str | None:
@@ -359,9 +660,41 @@ def max_age_seconds(text: str | None) -> int:
 
 
 def _find(providers: list[StepUpProvider], method: str | None) -> StepUpProvider | None:
-    if not method:
+    """The provider for ``method``; a blank method is ``mateu.step-up.default-method``'s, else the
+    first one. None when none."""
+    providers = all_providers(providers)
+    wanted = method or default_method()
+    if not wanted:
         return providers[0] if providers else None
-    return next((p for p in providers if getattr(p, "method", "") == method), None)
+    return next((p for p in providers if getattr(p, "method", "") == wanted), None)
+
+
+def _input_of(provider: StepUpProvider | None) -> str:
+    value = getattr(provider, "input", "code") if provider is not None else ""
+    return str(getattr(value, "value", value))
+
+
+def enrolment_of(provider: StepUpProvider, identity: Any) -> dict[str, Any] | None:
+    """The caller's enrolment, with its QR code, when the verifier has one for them."""
+    # a duck-typed provider of before 3.4 (not a StepUpProvider subclass) has no enrolment at all
+    start = getattr(provider, "enrolment", None)
+    if getattr(provider, "input", StepUpInput.code) != StepUpInput.code or start is None:
+        return None
+    try:
+        enrolment = start(identity)
+    except Exception as e:  # noqa: BLE001 - a verifier that cannot start an enrolment asks for a code
+        log.error("A step-up enrolment could not be started: %s", type(e).__name__)
+        return None
+    if enrolment is None or not getattr(enrolment, "uri", None):
+        return None
+    from .qr_code import Ecc, QrCode
+
+    result: dict[str, Any] = {"uri": enrolment.uri, "secret": enrolment.secret}
+    try:
+        result["qr"] = QrCode.encode(enrolment.uri, Ecc.M).to_svg_data_url(4)
+    except ValueError:
+        pass  # too long for a QR code: the link and the key still work
+    return result
 
 
 def check(fn: Any, type_: Any, action_id: str | None) -> None:
@@ -406,15 +739,25 @@ def require(policy: StepUpPolicy | None) -> None:
     if proof is not None:
         _approved(ctx, proof)
         return
-    raise StepUpRequired(
-        {
-            "challenge": issue_challenge(provider.method, max_age_seconds(policy.max_age), binding, roles, permissions),
-            "method": provider.method,
-            "input": getattr(getattr(provider, "input", "code"), "value", getattr(provider, "input", "code")),
-            "prompt": provider.prompt(ctx.identity),
-            "actionId": binding.action_id,
-        }
-    )
+    challenge: dict[str, Any] = {
+        "challenge": issue_challenge(provider.method, max_age_seconds(policy.max_age), binding, roles, permissions),
+        "method": provider.method,
+        "input": _input_of(provider),
+        "prompt": provider.prompt(ctx.identity),
+        "actionId": binding.action_id,
+    }
+    # 3.4, additive: present only when they say something (a 3.0 renderer ignores them)
+    digits = getattr(provider, "digits", 0) or 0
+    if digits > 0:
+        challenge["digits"] = digits
+    enrolment = enrolment_of(provider, ctx.identity)
+    if enrolment is not None:
+        challenge["enrolment"] = enrolment
+    if getattr(provider, "input", None) == StepUpInput.redirect:
+        url = provider.redirect_url(ctx.identity)
+        if url:
+            challenge["url"] = url
+    raise StepUpRequired(challenge)
 
 
 def _consume(token: str, method: str, binding: Binding):
@@ -484,13 +827,22 @@ def verify(rq: Any) -> UIIncrement:
         return _verify_answer(rq, "error", EXPIRED)
     method, max_age, binding, _, roles, permissions = challenge
     provider = _find(ctx.providers, method)
+    caller_name = _name(ctx.identity)
+    action_id = binding.action_id
+    input_kind = _input_of(provider)
+    ctx.action_id = action_id
+
+    def audit(outcome: StepUpOutcome, approver: str | None = None) -> None:
+        publish(outcome, caller_name, approver, action_id, method, input_kind)
+
     credentials = provider is not None and getattr(provider, "input", None) == StepUpInput.credentials
     user: str | None = None
     if credentials:
         typed = params.get("user")
         user = typed.strip() if isinstance(typed, str) and typed.strip() and len(typed) <= 256 else None
-        if user is not None and same_user(user, _name(ctx.identity)):
+        if user is not None and same_user(user, caller_name):
             # an override is someone ELSE's: refused before any provider is asked (no guess made)
+            audit(StepUpOutcome.self_approval)
             return _verify_answer(rq, "error", SELF_APPROVAL)
     # the attempt is counted BEFORE the provider is asked, and given back only when it confirms:
     # counted afterwards, every guess sent while another was being checked passed the limit
@@ -507,32 +859,49 @@ def verify(rq: Any) -> UIIncrement:
         else:
             _failures.pop(caller, None)
     if too_many:
+        audit(StepUpOutcome.rate_limited)
         return _verify_answer(rq, "error", TOO_MANY)
+    if user is not None and locked_out(user):
+        # the approver's id is locked, whoever is asking (keyed by the typed id: exists or not)
+        audit(StepUpOutcome.locked_out)
+        return _verify_answer(rq, "error", LOCKED_OUT)
     wrong = WRONG_CREDENTIALS if credentials else WRONG
     response = params.get("response")
+    # an IdP's callback query string (code, state, session_state…) is longer than a typed answer
+    max_length = 8192 if provider is not None and getattr(provider, "input", None) == StepUpInput.redirect else 1024
     if (
         provider is None
         or not isinstance(response, str)
         or not response
-        or len(response) > 1024
+        or len(response) > max_length
         or (credentials and user is None)
     ):
+        audit(StepUpOutcome.refused)
         return _verify_answer(rq, "error", wrong)
-    approver = provider.approve(user, response, ctx.identity)
+    try:
+        approver = provider.approve(user, response, ctx.identity)
+    except Exception as e:  # noqa: BLE001 - a verifier that fails confirms nothing
+        # never logs what was typed
+        log.error("Step-up verifier %s failed: %s", type(provider).__qualname__, type(e).__name__)
+        approver = None
     if approver is None:
-        if credentials:
-            # never the user id typed (it may be a password typed in the wrong field), never the PIN
-            log.info("Supervisor override refused for action %s: the credentials approve nothing",
-                     binding.action_id)
+        if credentials and user is not None:
+            lockout_failed(user)
+        # never the user id typed (it may be a password typed in the wrong field), never the PIN
+        audit(StepUpOutcome.refused)
         return _verify_answer(rq, "error", wrong)
     if credentials:
-        if same_user(_name(approver), _name(ctx.identity)):
+        if same_user(_name(approver), caller_name):
+            audit(StepUpOutcome.self_approval)
             return _verify_answer(rq, "error", SELF_APPROVAL)
         if (roles or permissions) and not _holds(approver, roles, permissions):
             # the same answer as wrong credentials: whether the user exists stays unsaid
-            log.info("Supervisor override refused for action %s: the approver lacks the authority",
-                     binding.action_id)
+            if user is not None:
+                lockout_failed(user)
+            audit(StepUpOutcome.refused)
             return _verify_answer(rq, "error", WRONG_CREDENTIALS)
+        if user is not None:
+            lockout_succeeded(user)
     with _lock:  # the right answer: this attempt does not count as a failure
         failed = _failures.get(caller)
         if failed is not None:
@@ -540,14 +909,17 @@ def verify(rq: Any) -> UIIncrement:
                 failed.remove(now)
             if not failed:
                 del _failures[caller]
-    log.info("Step-up confirmed for action %s", binding.action_id)
+    # never logs the response or the proof
+    audit(StepUpOutcome.confirmed, user if credentials else caller_name)
     who = Approver(user or "", _name(approver) or "", True) if credentials else None
     return _verify_answer(rq, "proof", issue_proof(method, max_age, binding, who))
 
 
 def reset() -> None:
-    """Forgets used proofs, failures and accepted codes (tests)."""
+    """Forgets used proofs, failures, lock-outs and accepted codes (tests)."""
     with _lock:
         _used.clear()
         _failures.clear()
-    TotpStepUpProvider._last.clear()
+        _lockouts.clear()
+    with _replay_lock:
+        _last_steps.clear()

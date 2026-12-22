@@ -105,7 +105,14 @@ from .markers import (  # noqa: F401
     Version,
     Widget,
 )
-from .audit import ActionAuditEvent, ActionAuditListener, ActionOutcome  # noqa: F401
+from .audit import (  # noqa: F401
+    ActionAuditEvent,
+    ActionAuditListener,
+    ActionOutcome,
+    StepUpAuditEvent,
+    StepUpAuditListener,
+    StepUpOutcome,
+)
 from .remote import (  # noqa: F401
     CorrelationIdProvider,
     FragmentCachePolicy,
@@ -120,7 +127,19 @@ from .remote import (  # noqa: F401
     ResolutionOutcome,
     cacheable_fragment,
 )
-from .step_up import StepUpApproval, StepUpInput, StepUpPolicy, StepUpProvider, TotpSecrets, step_up
+from .step_up import (
+    InMemoryStepUpSecretRepository,
+    StepUpApproval,
+    StepUpDirectory,
+    StepUpEnrolment,
+    StepUpInput,
+    StepUpPins,
+    StepUpPolicy,
+    StepUpProvider,
+    StepUpSecretRepository,
+    TotpSecrets,
+    step_up,
+)
 from .security import (  # noqa: F401
     Access,
     Audience,
@@ -520,6 +539,14 @@ __all__ = [
     "StepUpPolicy",
     "StepUpProvider",
     "TotpSecrets",
+    "InMemoryStepUpSecretRepository",
+    "StepUpDirectory",
+    "StepUpEnrolment",
+    "StepUpPins",
+    "StepUpSecretRepository",
+    "StepUpAuditEvent",
+    "StepUpAuditListener",
+    "StepUpOutcome",
     "DeclaredRestSource",
     "RestDataSource",
     "RestSourceCatalogSupplier",

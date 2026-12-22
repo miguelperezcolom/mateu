@@ -42,6 +42,12 @@ define([
     async run(context) {
       const { $application } = context;
 
+      // A step-up popup coming back from the identity provider (input `redirect`, stepUp.mjs): hand
+      // its answer to the page that opened it and close — nothing of the app boots in the popup. The
+      // jar's page already did it before loading Visual Builder; this covers the development page and
+      // any host page that boots the app another way.
+      if (bridge.relayStepUpCallback(window)) return;
+
       // the @UI's mount (<mateu-ui baseUrl>) before anything else: the API hangs off it
       bridge.initMount(document);
       // the Bearer token cookie is scoped to that mount ('/' at the root or in hash mode)
