@@ -263,6 +263,20 @@ export function appHomeOf(meta: Json): { route: string; consumedRoute: string; s
   };
 }
 
+/**
+ * The inner route a crud mediator's state names (`_route: "/s03"`, a deep link to a record), under
+ * its consumed route and with the query markers of its home (`?_embeddedMediator=1`); '' when it
+ * names none (`list`, `''`) — the web's chooseRoute.
+ */
+export function innerRouteOf(state: Json | null | undefined, homeRoute: string, homeConsumed: string): string {
+  const inner = str(state?.['_route']);
+  if (!inner.startsWith('/') || inner === '/' || !homeConsumed) return '';
+  const at = homeRoute.indexOf('?');
+  const query = at >= 0 ? homeRoute.substring(at + 1) : '';
+  const route = homeConsumed + inner;
+  return query ? route + (route.includes('?') ? '&' : '?') + query : route;
+}
+
 /** A listing search's default paging state, seeded where the state has none. */
 /**
  * A route's query (`reservas?vista=LLEGADAS_HOY`) as values: what a shared link, or a menu entry

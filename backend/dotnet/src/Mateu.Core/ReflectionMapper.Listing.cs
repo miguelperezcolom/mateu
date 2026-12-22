@@ -670,7 +670,7 @@ internal sealed partial class ReflectionMapper
     /// first declared wins. Null when the class declares none (mirrors ListingSummarySpec).</summary>
     /// <summary>The [GroupAction] buttons of a listing class: label + camelCased method name.</summary>
     internal static List<ButtonDto> GroupActionButtons(Type listingType) =>
-        listingType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        listingType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder()
             .Select(m => (Method: m, Attribute: m.Find<GroupActionAttribute>()))
             .Where(x => x.Attribute is not null)
             .Select(x => new ButtonDto(x.Attribute!.Label, Naming.CamelCase(x.Method.Name)))

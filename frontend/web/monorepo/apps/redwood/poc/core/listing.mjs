@@ -1148,6 +1148,25 @@ export function gateNestedToolbar(table, key) {
   for (const b of box.querySelectorAll('.mateu-nested-toolbar [data-needs-rows]')) b.disabled = !on
 }
 
+const ROW_INTERACTIVE = 'a, button, input, select, textarea, oj-button, oj-menu-button, oj-selector, .oj-selector, [role="checkbox"], [role="button"], [role="link"]'
+const ROW_LINK = '.mateu-grid-action-link, a[href]'
+
+/** A row of a list in the page's content opened by a click (or Enter) on any of its cells, as on
+ *  Vaadin: the row's own link is followed. A click on a link, a button or the selection box is
+ *  left to them (true when the row was opened here). */
+export function openRowByItsLink(event) {
+  const detail = (event && event.detail) || {}
+  const original = detail.originalEvent || null
+  const target = (original && original.target) || null
+  if (!target || typeof target.closest !== 'function') return false
+  if (target.closest(ROW_INTERACTIVE)) return false
+  const row = target.closest('tr')
+  const link = row && typeof row.querySelector === 'function' ? row.querySelector(ROW_LINK) : null
+  if (!link || typeof link.click !== 'function') return false
+  link.click()
+  return true
+}
+
 /** Forgets what was marked on a nested listing (its rows were reloaded). */
 export function clearNestedSelection(key) {
   nestedSelections.delete(String(key))

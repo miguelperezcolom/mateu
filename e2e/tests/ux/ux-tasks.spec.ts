@@ -425,6 +425,34 @@ test.describe('ux tasks (any renderer)', () => {
     expect(new URL(page.url()).pathname).toBe(where);
   });
 
+  test("the browser's Back from a record opened in a tab returns to the tab's list", async ({ page }) => {
+    await open(page, '/sideways');
+    await open(page, '/polish/trips/T-1');
+    await expect(page.getByText('Oslo').first()).toBeVisible({ timeout: 20000 });
+    const where = new URL(page.url()).pathname;
+    await page.getByText('5/3/2027', { exact: true }).first().click();
+    await expect(button(page, /^Back to list$/)).toBeVisible({ timeout: 15000 });
+    await page.goBack();
+    await expect(page.getByText('Oslo').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await expect(button(page, /^Back to list$/)).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe(where);
+    // back on the list with the page's own button: the next Back leaves the page
+    await page.getByText('5/3/2027', { exact: true }).first().click();
+    await button(page, /^Back to list$/).click();
+    await expect(page.getByText('Oslo').filter({ visible: true }).first()).toBeVisible({ timeout: 15000 });
+    await page.goBack();
+    await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/sideways');
+  });
+
+  test('a click on any cell of a row of a list in a tab opens it', async ({ page }) => {
+    await open(page, '/polish/trips/T-1');
+    const cell = page.getByText('Oslo', { exact: true }).filter({ visible: true }).first();
+    await expect(cell).toBeVisible({ timeout: 20000 });
+    await cell.click();
+    await expect(button(page, /^Back to list$/)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Ada Moreno').first()).toBeVisible();
+  });
+
   test('a listing toolbar action waits for a selection and says why', async ({ page }) => {
     await open(page, '/hierarchical-actions-listing');
     const openButton = page.getByRole('button', { name: 'Open', exact: true }).filter({ visible: true }).first();

@@ -212,7 +212,7 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // the declared [Title], else the record's own name, else the class name (TitleOf)
         var title = TitleOf(type, instance);
 
-        var declaredMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+        var declaredMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder().ToArray();
         // an [EyesOnly] action the caller may not run is refused on invocation (ActionGuard)
         // and not advertised either: no button, no action id (Java's Authorizer.isVisible)
         bool Offered(MethodInfo m) => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())

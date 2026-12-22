@@ -69,7 +69,7 @@ internal sealed partial class ReflectionMapper
     /// <summary>[Fab] methods of the app class (Java's AppMapper.getAppFabs): id = action id = the
     /// method's name, label = its [Label] else the humanized name, sorted by order.</summary>
     private static List<FabDto> AppFabs(Type appType) =>
-        appType.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        appType.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder()
             .Where(m => m.Find<FabAttribute>() is not null)
             .OrderBy(m => m.Find<FabAttribute>()!.Order)
             .Select(m =>

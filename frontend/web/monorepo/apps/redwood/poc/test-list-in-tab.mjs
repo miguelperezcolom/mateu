@@ -153,3 +153,42 @@ test('its Delete waits for a marked row and follows the marks, with no new paint
   assert.equal(del.disabled, true)
   clearNestedSelection('isl')
 }))
+
+test('a click on any cell of a row opens it by its link; the link, a button or the box keep their own', async () => {
+  const { openRowByItsLink } = await import('./reduceContexts.mjs')
+  let clicked = 0
+  const link = { click: () => { clicked++ } }
+  const row = { querySelector: (q) => (q.includes('mateu-grid-action-link') ? link : null) }
+  const cell = { closest: (q) => (q === 'tr' ? row : null) }
+  assert.equal(openRowByItsLink({ detail: { originalEvent: { target: cell } } }), true)
+  assert.equal(clicked, 1)
+  const onLink = { closest: (q) => (q === 'tr' ? row : q.includes('oj-button') ? link : null) }
+  assert.equal(openRowByItsLink({ detail: { originalEvent: { target: onLink } } }), false)
+  const noLink = { closest: (q) => (q === 'tr' ? { querySelector: () => null } : null) }
+  assert.equal(openRowByItsLink({ detail: { originalEvent: { target: noLink } } }), false)
+  assert.equal(openRowByItsLink({}), false)
+  assert.equal(clicked, 1)
+})
+
+test('opening a record of the list writes one history entry; Back to list takes it away', () => served(async () => {
+  const { noteSurfaceMove, noteTabPop, resetInTabHistoryForTests } = await import('./inTabHistory.mjs')
+  resetInTabHistoryForTests()
+  const entries = [{ state: { page: 1 } }]
+  let at = 0
+  const win = { location: { href: 'https://x/bookings/TK' }, history: {
+    get state() { return entries[at].state },
+    pushState(state) { entries.splice(at + 1); entries.push({ state }); at++ },
+    back() { at-- },
+  } }
+  let reg = await loaded()
+  noteSurfaceMove(reg, 'isl', win)
+  assert.equal(entries.length, 1, 'the list: nothing written')
+  reg = await runSurfaceAction(reg, 'isl', 'new', {})
+  noteSurfaceMove(reg, 'isl', win)
+  assert.equal(entries.length, 2)
+  assert.equal(win.history.state.__mateuTab, 'isl')
+  reg = await runSurfaceAction(reg, 'isl', 'cancel-new', {})
+  noteSurfaceMove(reg, 'isl', win)
+  assert.equal(at, 0, 'back on the list: the entry is left behind')
+  assert.equal(noteTabPop(entries[0].state), 'ours')
+}))

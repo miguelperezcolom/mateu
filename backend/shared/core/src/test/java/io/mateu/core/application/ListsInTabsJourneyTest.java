@@ -227,6 +227,8 @@ class ListsInTabsJourneyTest {
       var at = list + ": " + step;
       switch (action) {
         case "" -> tab.open(spec.path("page").asText());
+        // the browser's Back off the entry the renderer wrote for the record: the page again
+        case "browser-back" -> tab.open(spec.path("page").asText());
         case "back" -> tab.back();
         default -> {
           step.path("type").properties().forEach(e -> tab.state.set(e.getKey(), e.getValue()));

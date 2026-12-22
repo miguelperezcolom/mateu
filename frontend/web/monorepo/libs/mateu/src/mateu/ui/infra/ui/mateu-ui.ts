@@ -8,6 +8,7 @@ import {Subscription} from "rxjs";
 import {componentRenderer} from "@infra/ui/renderers/ComponentRenderer.ts";
 import {dirtyGuard} from "@infra/ui/dirtyGuard.ts";
 import {installHistoryIndex, isListingEntry, notePopState, stay} from "@infra/ui/historyIndex.ts";
+import { noteTabPop } from "@infra/ui/inTabHistory.ts";
 import {registerNeutralNotifier} from "@infra/notify/neutralNotifier.ts";
 import { installActionOriginTracker } from "@infra/ui/actionOrigin.ts";
 import {mountConnectivityBanner} from "@infra/ui/mateu-connectivity-banner.ts";
@@ -199,6 +200,12 @@ export class MateuUi extends LitElement {
             // refused move (below) fires one too: that one is not a navigation.
             const moved = notePopState(e.state, window)
             if (!moved) return
+            // our own step back off a tab's entry (inTabHistory.ts): the screen is already right
+            const tabMove = noteTabPop(e.state)
+            if (tabMove === 'ours') {
+                this._lastUrl = window.location.href
+                return
+            }
             // If the form is dirty and the user cancels, go back to where we were — undoing the
             // move in its own direction (historyIndex.ts), not pushing a copy of our URL.
             if (!dirtyGuard.confirmLeave()) {
@@ -206,6 +213,13 @@ export class MateuUi extends LitElement {
                 return
             }
             const w = e.target as Window
+            // Back from a record opened in a tab: the page again, with the tab's list
+            if (tabMove === 'left') {
+                this.navigationKey = nanoid()
+                this.loadUrl(w)
+                announceUrlChange()
+                return
+            }
             // Between two states of the listing on screen: the listing searches again on its own;
             // rebuilding the screen would re-mount the app and reload the route for a page change.
             if (isListingMove(moved.from, isListingEntry(e.state), w.location)) {

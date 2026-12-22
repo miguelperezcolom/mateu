@@ -1051,7 +1051,7 @@ internal sealed partial class ReflectionMapper
     {
         if (instance is null) return null;
         var name = Naming.CamelCase(grid.Name);
-        var methods = instance.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        var methods = instance.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder()
             .Where(m => !m.IsSpecialName && ForGridOf(m) is { } g && (g == name || g == grid.Name)
                         && ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())
                         && !(instance is IVisibilitySupplier visibility && visibility.IsHidden(m.Name)))
@@ -1122,7 +1122,7 @@ internal sealed partial class ReflectionMapper
     {
         var buttons = new List<ButtonDto>();
         var actions = new List<ActionDto>();
-        foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance).InDeclarationOrder()
                      .Where(m => !m.IsSpecialName && m.Find<ListToolbarButtonAttribute>() != null
                                  && Authorized(m.Find<EyesOnlyAttribute>()))
                      .OrderBy(m => m.Find<ToolbarAttribute>()?.Order ?? 0))

@@ -1845,7 +1845,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -2337,6 +2338,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -5344,7 +5346,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -5836,6 +5839,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -8129,7 +8133,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -8621,6 +8626,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -10947,7 +10953,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -11439,6 +11446,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -13732,7 +13740,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -14224,6 +14233,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -16578,7 +16588,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -17070,6 +17081,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -19417,7 +19429,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -19909,6 +19922,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -22208,7 +22222,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -22700,6 +22715,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -25010,7 +25026,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -25502,6 +25519,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -27834,7 +27852,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -28326,6 +28345,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -30630,7 +30650,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                               selection-mode="[[ $current.data.selectionMode ]]"
                               :data-nested-key="[[ $current.data.nestedKey ]]"
-                              on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                              on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                              on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                               <template slot="cellNestedLink">
                                 <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                               </template>
@@ -31122,6 +31143,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                             :data-nested-key="[[ $current.data.nestedKey || null ]]"
                             on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                              on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                             dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                             <template slot="noData">
                               <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -33444,7 +33466,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                               selection-mode="[[ $current.data.selectionMode ]]"
                               :data-nested-key="[[ $current.data.nestedKey ]]"
-                              on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                              on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                              on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                               <template slot="cellNestedLink">
                                 <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                               </template>
@@ -33936,6 +33959,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                             :data-nested-key="[[ $current.data.nestedKey || null ]]"
                             on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                              on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                             dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                             <template slot="noData">
                               <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -36245,7 +36269,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                   selection-mode="[[ $current.data.selectionMode ]]"
                                   :data-nested-key="[[ $current.data.nestedKey ]]"
-                                  on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                  on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                  on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                   <template slot="cellNestedLink">
                                     <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                   </template>
@@ -36737,6 +36762,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                                 :data-nested-key="[[ $current.data.nestedKey || null ]]"
                                 on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                  on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                 dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                 <template slot="noData">
                                   <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -39486,7 +39512,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                     selection-mode="[[ $current.data.selectionMode ]]"
                                     :data-nested-key="[[ $current.data.nestedKey ]]"
-                                    on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                    on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                    on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                     <template slot="cellNestedLink">
                                       <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                     </template>
@@ -39978,6 +40005,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                                   :data-nested-key="[[ $current.data.nestedKey || null ]]"
                                   on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                    on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                   dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                   <template slot="noData">
                                     <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -42287,7 +42315,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                     selection-mode="[[ $current.data.selectionMode ]]"
                                     :data-nested-key="[[ $current.data.nestedKey ]]"
-                                    on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                    on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                    on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                     <template slot="cellNestedLink">
                                       <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                     </template>
@@ -42779,6 +42808,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                                   :data-nested-key="[[ $current.data.nestedKey || null ]]"
                                   on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                    on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                   dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                   <template slot="noData">
                                     <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -45098,7 +45128,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -45590,6 +45621,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -47904,7 +47936,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                     selection-mode="[[ $current.data.selectionMode ]]"
                                     :data-nested-key="[[ $current.data.nestedKey ]]"
-                                    on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                    on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                    on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                     <template slot="cellNestedLink">
                                       <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                     </template>
@@ -48396,6 +48429,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                                   :data-nested-key="[[ $current.data.nestedKey || null ]]"
                                   on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                    on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                   dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                   <template slot="noData">
                                     <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -51140,7 +51174,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                               selection-mode="[[ $current.data.selectionMode ]]"
                               :data-nested-key="[[ $current.data.nestedKey ]]"
-                              on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                              on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                              on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                               <template slot="cellNestedLink">
                                 <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                               </template>
@@ -51632,6 +51667,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                             :data-nested-key="[[ $current.data.nestedKey || null ]]"
                             on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                              on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                             dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                             <template slot="noData">
                               <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -53930,7 +53966,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -54422,6 +54459,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -56743,7 +56781,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                       selection-mode="[[ $current.data.selectionMode ]]"
                       :data-nested-key="[[ $current.data.nestedKey ]]"
-                      on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                      on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                      on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                       <template slot="cellNestedLink">
                         <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                       </template>
@@ -57235,6 +57274,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                     :data-nested-key="[[ $current.data.nestedKey || null ]]"
                     on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                      on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                     dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                     <template slot="noData">
                       <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -59544,7 +59584,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                       selection-mode="[[ $current.data.selectionMode ]]"
                       :data-nested-key="[[ $current.data.nestedKey ]]"
-                      on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                      on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                      on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                       <template slot="cellNestedLink">
                         <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                       </template>
@@ -60036,6 +60077,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                     :data-nested-key="[[ $current.data.nestedKey || null ]]"
                     on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                      on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                     dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                     <template slot="noData">
                       <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -62359,7 +62401,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -62851,6 +62894,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -65691,7 +65735,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                 selection-mode="[[ $current.data.selectionMode ]]"
                                 :data-nested-key="[[ $current.data.nestedKey ]]"
-                                on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                 <template slot="cellNestedLink">
                                   <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                 </template>
@@ -66183,6 +66228,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                               :data-nested-key="[[ $current.data.nestedKey || null ]]"
                               on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                               dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                               <template slot="noData">
                                 <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -68944,7 +68990,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                 selection-mode="[[ $current.data.selectionMode ]]"
                                 :data-nested-key="[[ $current.data.nestedKey ]]"
-                                on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                 <template slot="cellNestedLink">
                                   <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                 </template>
@@ -69436,6 +69483,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                               :data-nested-key="[[ $current.data.nestedKey || null ]]"
                               on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                               dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                               <template slot="noData">
                                 <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -72183,7 +72231,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                 selection-mode="[[ $current.data.selectionMode ]]"
                                 :data-nested-key="[[ $current.data.nestedKey ]]"
-                                on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                 <template slot="cellNestedLink">
                                   <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                 </template>
@@ -72675,6 +72724,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                               :data-nested-key="[[ $current.data.nestedKey || null ]]"
                               on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                               dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                               <template slot="noData">
                                 <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -75401,7 +75451,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -75893,6 +75944,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -78184,7 +78236,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -78676,6 +78729,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -81889,7 +81943,8 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -82381,6 +82436,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -84672,7 +84728,8 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -85164,6 +85221,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -87534,7 +87592,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -88026,6 +88085,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -90319,7 +90379,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -90811,6 +90872,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -93118,7 +93180,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -93610,6 +93673,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -95903,7 +95967,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -96395,6 +96460,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -98760,7 +98826,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                                   selection-mode="[[ $current.data.selectionMode ]]"
                                   :data-nested-key="[[ $current.data.nestedKey ]]"
-                                  on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                                  on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                  on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                                   <template slot="cellNestedLink">
                                     <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                                   </template>
@@ -99252,6 +99319,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                                 :data-nested-key="[[ $current.data.nestedKey || null ]]"
                                 on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                                  on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                                 dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                                 <template slot="noData">
                                   <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -102010,7 +102078,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                           selection-mode="[[ $current.data.selectionMode ]]"
                           :data-nested-key="[[ $current.data.nestedKey ]]"
-                          on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                          on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                          on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                           <template slot="cellNestedLink">
                             <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                           </template>
@@ -102502,6 +102571,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                         :data-nested-key="[[ $current.data.nestedKey || null ]]"
                         on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                          on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                         dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                         <template slot="noData">
                           <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -104813,7 +104883,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                           selection-mode="[[ $current.data.selectionMode ]]"
                           :data-nested-key="[[ $current.data.nestedKey ]]"
-                          on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                          on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                          on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                           <template slot="cellNestedLink">
                             <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                           </template>
@@ -105305,6 +105376,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                         :data-nested-key="[[ $current.data.nestedKey || null ]]"
                         on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                          on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                         dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                         <template slot="noData">
                           <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -107598,7 +107670,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -108090,6 +108163,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -110383,7 +110457,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -110875,6 +110950,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
@@ -113181,7 +113257,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-table class="oj-sm-12" display="list" data="[[ $current.data.adp ]]" columns="[[ $current.data.columns ]]"
                             selection-mode="[[ $current.data.selectionMode ]]"
                             :data-nested-key="[[ $current.data.nestedKey ]]"
-                            on-selected-changed="[[ $listeners.nestedListingSelected ]]">
+                            on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]">
                             <template slot="cellNestedLink">
                               <a :href="[[ $current.row.__href ]]" :target="[[ $current.row.__target ]]" :rel="[[ $current.row.__rel ]]"><oj-bind-text value="[[ $current.data ]]"></oj-bind-text></a>
                             </template>
@@ -113673,6 +113750,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           selection-mode="[[ $current.data.selectionMode || { row: 'none' } ]]"
                           :data-nested-key="[[ $current.data.nestedKey || null ]]"
                           on-selected-changed="[[ $listeners.nestedListingSelected ]]"
+                            on-oj-row-action="[[ $listeners.gridRowOpened ]]"
                           dnd.drag.rows.data-types="[[ $current.data.dragTypes || [] ]]">
                           <template slot="noData">
                             <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>

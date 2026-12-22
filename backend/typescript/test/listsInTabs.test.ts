@@ -177,7 +177,8 @@ describe("a list in a tab", () => {
     const tab = new Tab(TYPES[list]!);
     for (const step of SPEC["steps"] as J[]) {
       const at = JSON.stringify(step);
-      if (step["action"] === "") await tab.open(SPEC["page"]);
+      // the browser's Back off the entry the renderer wrote for the record: the page again
+      if (step["action"] === "" || step["action"] === "browser-back") await tab.open(SPEC["page"]);
       else if (step["action"] === "back") await tab.back();
       else {
         Object.assign(tab.state, step["type"] ?? {});

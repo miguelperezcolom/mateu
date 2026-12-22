@@ -59,6 +59,8 @@ interface GlobalSearchHit { label: string, description?: string, route: string, 
 // the rule lives in appContentTarget.ts (pure, tested); re-exported for existing importers
 export { reachableBaseUrl } from '@infra/ui/appContentTarget.ts'
 import { reachableBaseUrl } from '@infra/ui/appContentTarget.ts'
+import { forgetTab, islandShowsList, noteTabShows } from '@infra/ui/inTabHistory.ts'
+import { upstream } from '@domain/state'
 
 /**
  * The app's brand accent (@App(accentColor)) as the --mateu-accent custom property on the shell —
@@ -321,6 +323,22 @@ export class MateuApp extends ComponentElement {
         this.addEventListener('page-owns-viewport-changed', this._pageOwnsViewportHandler)
         // The command center's "Ask AI" row opens the assistant panel.
         this.addEventListener('mateu-open-ai', this._openAiHandler)
+        // a list in a tab (an embedded crud's mediator): opening a record writes a history entry
+        // (inTabHistory.ts), checked once each answer is on screen
+        this._tabWatch = upstream.subscribe(() => {
+            if (!this.isTabList()) return
+            setTimeout(() => requestAnimationFrame(() => {
+                if (this.isConnected && this.isTabList()) noteTabShows(this.id, islandShowsList(this))
+            }), 0)
+        })
+    }
+
+    private _tabWatch: { unsubscribe: () => void } | undefined
+
+    /** Whether this is the mediator of a list embedded in a page (a list in a tab). */
+    private isTabList(): boolean {
+        const app = (this.component as ClientSideComponent | undefined)?.metadata as App | undefined
+        return !!this.id && app?.variant === 'MEDIATOR' && (app?.homeRoute ?? '').includes('_embeddedMediator')
     }
 
     disconnectedCallback() {
@@ -333,6 +351,8 @@ export class MateuApp extends ComponentElement {
         this.removeEventListener('page-owns-viewport-changed', this._pageOwnsViewportHandler)
         this.removeEventListener('mateu-open-ai', this._openAiHandler)
         forgetShell(this)
+        this._tabWatch?.unsubscribe()
+        if (this.id) forgetTab(this.id)
     }
 
     private _openAiHandler = () => {

@@ -249,6 +249,16 @@
         }
       ]
     },
+    "gridRowOpened": {
+      "chains": [
+        {
+          "chain": "gridRowOpened",
+          "parameters": {
+            "event": "{{ $event }}"
+          }
+        }
+      ]
+    },
     "nestedListingSelected": {
       "chains": [
         {

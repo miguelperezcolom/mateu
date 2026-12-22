@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  innerRouteOf,
   onlyFields,
   nestedAppChromeOf,
   claimOnLoad,
@@ -218,3 +219,11 @@ test('nestedAppChromeOf: a TABS app at a route of its own keeps its title and it
   assert.equal(nestedAppChromeOf({ variant: 'TABS', route: '' }), null);
   assert.equal(nestedAppChromeOf({ variant: 'MENU_ON_TOP', route: '/x' }), null);
 });
+
+test('a mediator state naming a record is its home under the consumed route, with the home markers', () => {
+  assert.equal(innerRouteOf({ _route: '/s03' }, '/sideways', '/sideways'), '/sideways/s03')
+  assert.equal(innerRouteOf({ _route: '/g1' }, '/guests?_embeddedMediator=1', '/guests'), '/guests/g1?_embeddedMediator=1')
+  assert.equal(innerRouteOf({ _route: 'list' }, '/sideways', '/sideways'), '')
+  assert.equal(innerRouteOf({ _route: '' }, '/sideways', '/sideways'), '')
+  assert.equal(innerRouteOf({}, '/sideways', '/sideways'), '')
+})
