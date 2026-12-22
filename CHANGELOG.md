@@ -51,10 +51,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Dependencies with known critical and high vulnerabilities, updated within their lines.** The
   Spring Boot BOM moves to 4.2.1 (Tomcat 11.0.30, Jackson 2.21.9; it fixes CVE-2026-118028 in Tomcat
   and CVE-2026-89407, CVE-2026-89425, CVE-2026-68497, CVE-2026-91776 and CVE-2026-91777 in Jackson),
-  the Helidon MP adapter is built against Helidon 4.5.8 (Jackson 2.21.9), and the web renderers'
-  dependency tree takes `ws` 7.5.14 (CVE-2026-140009; a development server's dependency, not part of
-  the browser bundle). An application that manages these versions itself should move to the same
-  releases. A scan of the release SBOMs finds no critical or high vulnerability left.
+  and the Helidon MP adapter is built against Helidon 4.5.8 (Jackson 2.21.9). An application that
+  manages these versions itself should move to the same releases. A scan of the Maven SBOM finds no critical or high vulnerability left.
 
 ## [3.3.0] - 2026-12-22
 
