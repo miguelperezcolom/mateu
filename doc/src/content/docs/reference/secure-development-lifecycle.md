@@ -91,3 +91,33 @@ The release attaches the SBOMs, `SHA256SUMS` and provenance described in
 Reports arrive through GitHub private vulnerability reporting. Targets and supported versions are in
 `SECURITY.md` and the [Support policy](/reference/support-policy/). Every fixed vulnerability gets a
 regression test on each affected backend and an update to this page.
+
+## 7. Practice map (NIST SSDF)
+
+How the practices above line up with the [NIST Secure Software Development Framework (SP 800-218)](https://csrc.nist.gov/pubs/sp/800/218/final),
+with an honest status for each. **Done** is in place and enforced or routinely followed. **Partial** exists but
+has a known gap. **Planned** is not there yet. The maintainers' working plan behind this table, with the
+OWASP SAMM view and the acceptance criteria of each item, is
+[`design/secure-development-lifecycle.md`](https://github.com/miguelperezcolom/mateu/blob/master/design/secure-development-lifecycle.md).
+
+| SSDF practice | What Mateu does | Status |
+|---|---|---|
+| **PO.1** Security requirements | §1 above; closed-by-default rule; wire parity across backends | Done. An OWASP ASVS mapping for apps built with Mateu is planned |
+| **PO.2** Roles and training | One maintainer reviews and releases; AI agents work under written security rules in `CLAUDE.md` | Partial: roles are not yet written down |
+| **PO.3** Toolchains | CodeQL, dependency review, Dependabot, secret scanning, Scorecard, ZAP baseline | Partial: a second analyser (Semgrep, SpotBugs + FindSecBugs) and Trivy are planned |
+| **PO.4** Criteria for checks | Required checks on `master`; release checklist (§5) | Partial: CodeQL is not yet a required check |
+| **PO.5** Secure environments | Actions pinned by SHA; least-privilege workflow permissions; self-hosted runners only for the repository's own events, never for publishing; fork pull requests need approval | Done |
+| **PS.1** Protect the code | Branch protection with linear history; secret scanning with push protection; DCO sign-off | Partial: one maintainer, so no second reviewer |
+| **PS.2** Release integrity | GPG, PyPI and NuGet signatures, SignPath for Windows, macOS notarization, build-provenance attestations, `SHA256SUMS` | Done |
+| **PS.3** Archive and SBOM | CycloneDX SBOMs on every release; immutable releases on the registries | Done |
+| **PW.1** Threat modelling | The STRIDE model in §2, updated in the pull request that changes it | Partial: a STRIDE section for each new feature's design note is being introduced |
+| **PW.2** Design review | The security review checklist (§3) in the pull request template | Done |
+| **PW.4** Dependencies | Dependabot; licence allow-list; unfixable advisories recorded with reasons in `SECURITY-DEPENDENCIES.md` | Done |
+| **PW.5** Secure coding | The rules in §3; secure defaults in every backend | Partial: a written coding standard is planned |
+| **PW.6** Build configuration | Reproducible builds by the release workflow | Planned: compiler and bug-pattern gates (Error Prone, SpotBugs) |
+| **PW.7** Code review and analysis | CodeQL on every pull request; review against the checklist | Partial: the backlog of open findings is being cleared |
+| **PW.8** Testing | Tests on every backend; adversarial campaigns; ZAP baseline | Partial: fuzzing of the wire and an active DAST scan are planned |
+| **PW.9** Secure defaults | Strict actions, CORS off, detailed errors off, security headers on | Done |
+| **RV.1** Find vulnerabilities | Private vulnerability reporting; Dependabot; CodeQL; campaigns | Done |
+| **RV.2** Fix and disclose | Response targets and supported versions in `SECURITY.md`; private fixes, then advisories ([Security](/security/#how-a-vulnerability-is-handled)) | Done. CVE IDs for the December 2026 advisories are pending at GitHub |
+| **RV.3** Root causes | A regression test on every affected backend; a search for the same class of bug | Partial: the variant search is not yet recorded per fix |
