@@ -1249,3 +1249,18 @@ administración a #1609; el modo denso a #1602.
 - **En YAML no hay paso de acción que abra un formulario en un diálogo.**
 - Redwood muestra la hora con segundos (`07:00:00`). En Vaadin, la barra de botones de un formulario
   dentro de un diálogo va arriba, no en el pie.
+
+### 16.5 Búsqueda multiunidad con alternativas — huecos
+
+- **Redwood, página YAML:** un `Form` con campos y `Card`s de resultados (filas de
+  Text + Badge + Button) pinta los campos y un botón por cada acción distinta, y las tarjetas
+  desaparecen. El demo Java, cuyos resultados vienen de un campo `Callable<Component>`, sí las
+  pinta. La página de administración, con una sola `Card` de Text + botones, también se pinta: hay
+  que encontrar qué rama de `summarizeHost`/`dynFormMetadataOf` descarta el contenido.
+- **Redwood pinta los `Card`s sin contorno** (`variants: outlined`).
+- **No hay componente de tarjeta de resultado** (unidad + opciones en filas + alternativas) ni
+  **tira de disponibilidad** (los días alrededor de la petición con lo que queda cada día), que es
+  la forma habitual de mostrar alternativas.
+- **El `Button` de Python y .NET no tiene `size`** (ya en known-wire-diffs para `button`). La página
+  YAML no lo usa.
+- **Retenciones:** sin caducidad visible (cuenta atrás) ni liberación al terminar la llamada.
