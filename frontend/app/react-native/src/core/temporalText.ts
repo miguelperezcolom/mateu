@@ -50,18 +50,33 @@ export function formatDate(year: number, month: number, day: number, locale: str
       : pad(day, spec.padDay ? 2 : 1)).join(spec.separator);
 }
 
-/** hour:minute as `locale` writes them ("10:15", "10:15 AM"). */
-export function formatTime(hour: number, minute: number, locale: string): string {
+/**
+ * hour:minute as `locale` writes them ("10:15", "10:15 AM"); seconds when there are any
+ * ("10:15:30") and their fraction as it came ("10:15:30.25") — a read-only cell drops nothing.
+ */
+export function formatTime(hour: number, minute: number, locale: string, second = 0, fraction = ''): string {
+  const digits = fraction.replace(/0+$/, '');
+  const withSeconds = second > 0 || digits.length > 0;
   try {
-    return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
-      .format(new Date(Date.UTC(2027, 0, 5, hour, minute)));
+    const parts = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', ...(withSeconds ? { second: '2-digit' as const } : {}), timeZone: 'UTC' })
+      .formatToParts(new Date(Date.UTC(2027, 0, 5, hour, minute, second)));
+    return parts.map((p) => p.type === 'second' && digits ? `${p.value}.${digits}` : p.value).join('');
   } catch {
-    return `${pad(hour, 2)}:${pad(minute, 2)}`;
+    return `${pad(hour, 2)}:${pad(minute, 2)}` + (withSeconds ? `:${pad(second, 2)}` + (digits ? `.${digits}` : '') : '');
   }
 }
 
+/** The zone a date-time names, as a suffix: " UTC" for Z, the offset ("+02:00"), the region. */
+export function zoneSuffix(zone: string): string {
+  const region = /\[([^\]]*)\]$/.exec(zone)?.[1];
+  if (region) return ` ${region}`;
+  if (zone === 'Z') return ' UTC';
+  const m = /^([+-])(\d{2}):?(\d{2})?$/.exec(zone);
+  return m ? ` ${m[1]}${m[2]}:${m[3] ?? '00'}` : '';
+}
+
 const DATE = /^(\d{4})-(\d{2})-(\d{2})/;
-const TIME = /^(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?/;
+const TIME = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?/;
 /** What may follow the time: nothing, or a zone (read, never applied) — `Z`, `+01:00`, `[Europe/Madrid]`. */
 const ZONE = /^(Z|[+-]\d{2}(:?\d{2})?)?(\[[^\]]*\])?$/;
 
@@ -77,7 +92,7 @@ export function temporalText(value: unknown, dataType: string | undefined, local
     const t = TIME.exec(text);
     if (!t || !ZONE.test(text.slice(t[0].length))) return value;
     const h = +t[1], m = +t[2];
-    return validTime(h, m) ? formatTime(h, m, locale) : value;
+    return validTime(h, m) ? formatTime(h, m, locale, +(t[3] ?? 0), t[4] ?? '') : value;
   }
   if (dataType !== 'date' && dataType !== 'dateTime' && dataType !== 'datetime') return value;
   const d = DATE.exec(text);
@@ -93,6 +108,7 @@ export function temporalText(value: unknown, dataType: string | undefined, local
   if (!t) return value;
   const h = +t[1], m = +t[2];
   if (!validTime(h, m)) return value;
-  if (!ZONE.test(rest.slice(1 + t[0].length))) return value;
-  return `${date} ${formatTime(h, m, locale)}`;
+  const zone = rest.slice(1 + t[0].length);
+  if (!ZONE.test(zone)) return value;
+  return `${date} ${formatTime(h, m, locale, +(t[3] ?? 0), t[4] ?? '')}${zoneSuffix(zone)}`;
 }

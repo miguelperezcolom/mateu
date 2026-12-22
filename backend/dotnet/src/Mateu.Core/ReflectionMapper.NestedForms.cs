@@ -133,7 +133,7 @@ internal sealed partial class ReflectionMapper
     /// ones, each offered to the caller.</summary>
     private (List<MethodInfo> Toolbar, List<MethodInfo> Buttons) NestedTriggerMethods(Type nestedType)
     {
-        var methods = nestedType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+        var methods = nestedType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
             .Where(m => ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())).ToList();
         return (methods.Where(m => m.Find<ToolbarAttribute>() != null).ToList(),
             // a bulk-bar button ([Button(ForGrid)]) is drawn above its grid, not with the form's
@@ -191,7 +191,7 @@ internal sealed partial class ReflectionMapper
         {
             var prefix = NestedFormActionPrefix + Naming.CamelCase(p.Name) + "-";
             var nestedType = p.PropertyType;
-            var methods = nestedType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            var methods = nestedType.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).InDeclarationOrder()
                 .Where(m => !m.IsSpecialName && ForCurrentAudience(m) && Authorized(m.Find<EyesOnlyAttribute>())).ToList();
             ActionDto Of(MethodInfo m, bool validates)
             {

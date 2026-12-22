@@ -1339,10 +1339,13 @@ test('date / dateTime / time listing cells read in the UI locale, the ISO compon
   assert.equal(temporalText('2026-11-05', 'date', 'de-DE'), '5.11.2026')
   assert.equal(temporalText('2026-11-05', 'date', 'en-GB'), '05/11/2026')
   // never shifted to another time zone: the wall clock the row carries
-  assert.equal(temporalText('2026-11-05T23:15:30.123Z', 'dateTime', 'es-ES'), '5/11/2026 23:15')
-  assert.equal(temporalText('2026-11-05T09:05:00+05:00', 'dateTime', 'en-GB'), '05/11/2026 09:05')
+  // nothing the value says is dropped: its seconds, their fraction, the zone it names
+  assert.equal(temporalText('2026-11-05T23:15:30.123Z', 'dateTime', 'es-ES'), '5/11/2026 23:15:30.123 UTC')
+  assert.equal(temporalText('2026-11-05T23:15:00+02:00', 'dateTime', 'de-DE'), '5.11.2026 23:15 +02:00')
+  assert.equal(temporalText('2026-11-05T23:15:00', 'dateTime', 'de-DE'), '5.11.2026 23:15')
+  assert.equal(temporalText('2026-11-05T09:05:00+05:00', 'dateTime', 'en-GB'), '05/11/2026 09:05 +05:00')
   assert.equal(temporalText('2026-11-05', 'dateTime', 'es-ES'), '5/11/2026')
-  assert.equal(temporalText('10:15:30', 'time', 'es-ES'), '10:15')
+  assert.equal(temporalText('10:15:30', 'time', 'es-ES'), '10:15:30')
   // not that ISO text, or not a temporal column: as it came
   assert.equal(temporalText('soon', 'date', 'es-ES'), 'soon')
   assert.equal(temporalText('2026-13-05', 'date', 'es-ES'), '2026-13-05')

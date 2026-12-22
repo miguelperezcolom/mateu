@@ -2468,7 +2468,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   const padTo = (n, width) => String(n).padStart(width, '0')
   const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/
-  const ISO_TIME = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?/
+  const ISO_TIME = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?/
 
   function dateWritten(year, month, day, locale) {
     const spec = dateFormatSpecOf(locale)
@@ -2477,13 +2477,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         : padTo(day, spec.padDay ? 2 : 1))).join(spec.separator)
   }
 
-  function timeWritten(hour, minute, locale) {
+  // seconds when there are any, and their fraction as it came: a read-only cell drops nothing
+  function timeWritten(hour, minute, locale, second = 0, fraction = '') {
+    const digits = String(fraction || '').replace(/0+$/, '')
+    const withSeconds = second > 0 || digits.length > 0
     try {
-      return new Intl.DateTimeFormat(locale || undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
-        .format(new Date(Date.UTC(2027, 0, 5, hour, minute)))
+      const options = { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }
+      if (withSeconds) options.second = '2-digit'
+      return new Intl.DateTimeFormat(locale || undefined, options)
+        .formatToParts(new Date(Date.UTC(2027, 0, 5, hour, minute, second)))
+        .map((p) => (p.type === 'second' && digits ? p.value + '.' + digits : p.value)).join('')
     } catch (e) {
-      return padTo(hour, 2) + ':' + padTo(minute, 2)
+      return padTo(hour, 2) + ':' + padTo(minute, 2) + (withSeconds ? ':' + padTo(second, 2) + (digits ? '.' + digits : '') : '')
     }
+  }
+
+  /** The zone a date-time names, as a suffix: " UTC" for Z, the offset ("+02:00"), the region. */
+  function zoneSuffix(zone) {
+    const region = /\[([^\]]*)\]$/.exec(zone || '')
+    if (region) return ' ' + region[1]
+    if (zone === 'Z') return ' UTC'
+    const m = /^([+-])(\d{2}):?(\d{2})?$/.exec(zone || '')
+    return m ? ' ' + m[1] + m[2] + ':' + (m[3] || '00') : ''
   }
 
   /** A temporal value as `dataType` (date | dateTime | time) reads in `locale` (default: the date
@@ -2494,7 +2509,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const text = value.trim()
     if (dataType === 'time') {
       const t = ISO_TIME.exec(text)
-      return t && Number(t[1]) < 24 && Number(t[2]) < 60 ? timeWritten(Number(t[1]), Number(t[2]), loc) : value
+      return t && Number(t[1]) < 24 && Number(t[2]) < 60 ? timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') : value
     }
     if (dataType !== 'date' && dataType !== 'dateTime') return value
     const d = ISO_DATE.exec(text)
@@ -2504,7 +2519,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const rest = text.slice(d[0].length)
     if (!rest) return date
     const t = /^[T ]/.test(rest) ? ISO_TIME.exec(rest.slice(1)) : null
-    return t && Number(t[1]) < 24 && Number(t[2]) < 60 ? date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc) : value
+    if (!t || Number(t[1]) >= 24 || Number(t[2]) >= 60) return value
+    return date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') + zoneSuffix(rest.slice(1 + t[0].length))
   }
 
   function intl(locale, options) {
