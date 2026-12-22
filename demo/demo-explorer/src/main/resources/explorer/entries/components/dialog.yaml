@@ -8,7 +8,8 @@ description: |
   (or a `ConfirmDialog`) and it opens over the page — stacked, never replacing it.
 
   - **Dialog** — `headerTitle` (or a `header` component), `content`, `footer`; `width`/`height`;
-    `modeless` drops the backdrop, `draggable`/`resizable`/`top`/`left` let it float like a window.
+    `modeless` drops the backdrop, `draggable`/`resizable`/`top`/`left` let it float like a window
+    (Redwood centres every dialog and cannot move or resize it yet).
     Its buttons are ordinary actions; `UICommand.closeModal()` closes the topmost overlay.
   - **ConfirmDialog** — a ready-made question: confirm / reject / cancel, each running its own
     action on the view that returned it.

@@ -103,8 +103,12 @@ export class MateuChart extends LitElement {
     static styles = css`
     /* the host's inline height (Chart.style) must reach the canvas parent — chart.js
        measures .container to size the canvas when maintainAspectRatio is false */
+    /* a chart with no width of its own fills its column: in a vertical layout that does not
+       stretch its children (the Java default) it shrank to the canvas' default 300px */
     :host {
         display: block;
+        align-self: stretch;
+        min-width: 0;
     }
     .container {
         height: 100%;

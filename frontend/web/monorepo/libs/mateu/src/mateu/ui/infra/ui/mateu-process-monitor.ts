@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing } from "lit";
+import { chromeText, chromeTextf } from '@infra/ui/chromeTexts.ts'
 import { customElement, property } from 'lit/decorators.js';
 import ProcessItem from "@mateu/shared/apiClients/dtos/componentmetadata/ProcessItem";
 import { icon as dsIcon } from '@infra/ui/renderers/neutralIcon.ts'
@@ -72,9 +73,9 @@ export class MateuProcessMonitor extends LitElement {
                             ${item.systems?.length ? html`<span class="systems">${item.systems.join(' · ')}</span>` : nothing}
                         </div>
                         <div class="counters">
-                            <span class="counter ok">${dsIcon('vaadin:check-circle', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); vertical-align: text-bottom;')} ${item.ok ?? 0} OK</span>
-                            ${(item.warnings ?? 0) > 0 ? html`<span class="counter warning">${dsIcon('vaadin:warning', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); vertical-align: text-bottom;')} ${item.warnings} warnings</span>` : nothing}
-                            ${(item.errors ?? 0) > 0 ? html`<span class="counter error">${dsIcon('vaadin:exclamation-circle', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); vertical-align: text-bottom;')} ${item.errors} errors</span>` : nothing}
+                            <span class="counter ok">${dsIcon('vaadin:check-circle', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); vertical-align: text-bottom;')} ${chromeTextf('processOk', { count: item.ok ?? 0 })}</span>
+                            ${(item.warnings ?? 0) > 0 ? html`<span class="counter warning">${dsIcon('vaadin:warning', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); vertical-align: text-bottom;')} ${item.warnings === 1 ? chromeText('processWarningsOne') : chromeTextf('processWarnings', { count: item.warnings })}</span>` : nothing}
+                            ${(item.errors ?? 0) > 0 ? html`<span class="counter error">${dsIcon('vaadin:exclamation-circle', 'width: var(--lumo-icon-size-s, 1rem); height: var(--lumo-icon-size-s, 1rem); vertical-align: text-bottom;')} ${item.errors === 1 ? chromeText('processErrorsOne') : chromeTextf('processErrors', { count: item.errors })}</span>` : nothing}
                         </div>
                         ${item.actionLabel && item.actionId
                             ? html`<button @click="${() => this.runAction(item)}">${item.actionLabel}</button>`

@@ -134,7 +134,7 @@ export function ProcessMonitor({ metadata: m, state, data }: CatalogueProps) {
                 <Text weight="semibold">{t(it['name'])}</Text>
                 <div className="mateu-st-row mateu-st-wrap">{list<string>(it['systems']).map((sy, j) => <Label key={j} variant="secondary">{t(sy)}</Label>)}</div>
               </div>
-              <span className="mateu-st-row" aria-label={`${Number(it['ok'] ?? 0)} ok, ${Number(it['warnings'] ?? 0)} warnings, ${Number(it['errors'] ?? 0)} errors`}>
+              <span className="mateu-st-row" aria-label={processCounts(Number(it['ok'] ?? 0), Number(it['warnings'] ?? 0), Number(it['errors'] ?? 0))}>
                 <CounterLabel>{Number(it['ok'] ?? 0)}</CounterLabel>
                 {Number(it['warnings'] ?? 0) > 0 && <Label variant="attention">{Number(it['warnings'])}</Label>}
                 {Number(it['errors'] ?? 0) > 0 && <Label variant="danger">{Number(it['errors'])}</Label>}
@@ -198,4 +198,13 @@ export function TaskQueue({ metadata: m, state, data }: CatalogueProps) {
       ))}
     </div>
   )
+}
+
+/** A process row's counters as words, in the page's language and number (they were fixed English). */
+function processCounts(ok: number, warnings: number, errors: number): string {
+  return [
+    tx('processOk', { count: ok }),
+    warnings === 1 ? tx('processWarningsOne') : tx('processWarnings', { count: warnings }),
+    errors === 1 ? tx('processErrorsOne') : tx('processErrors', { count: errors }),
+  ].join(', ')
 }

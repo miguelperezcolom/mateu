@@ -19,6 +19,25 @@ import {onLoadBackground} from "@infra/http/localRequests.ts";
 import {claimEvent} from "@infra/ui/chatEvents.ts";
 import {declareAgentEvent} from "@infra/ui/agentEventPolicy.ts";
 
+/**
+ * An island (an EmbeddedView of a page of its own) is drawn without the automatic breadcrumb trail:
+ * the server says so (`noBreadcrumbs`) on the first render, inside its host's answer. Its own
+ * actions are answered as the view alone, where nothing says it is an island, and the trail of the
+ * HOST's menu and address appeared inside it. A view re-rendered in place keeps saying it.
+ */
+const keepIslandWithoutBreadcrumbs = (before: unknown[] | undefined, after: unknown[] | undefined) => {
+    const pageOf = (node: unknown) => {
+        const n = node as { type?: string, metadata?: { type?: string, noBreadcrumbs?: boolean | null, breadcrumbs?: unknown } } | undefined
+        return n?.type == ComponentType.ClientSide && n.metadata?.type === 'Page' ? n.metadata : undefined
+    }
+    ;(after ?? []).forEach((node, i) => {
+        const next = pageOf(node)
+        if (next && next.noBreadcrumbs == null && next.breadcrumbs == null && pageOf(before?.[i])?.noBreadcrumbs === true) {
+            next.noBreadcrumbs = true
+        }
+    })
+}
+
 export default abstract class ComponentElement extends MetadataDrivenElement {
 
     // Extra named variables (besides state/data) visible to expressions and templates
@@ -190,6 +209,7 @@ export default abstract class ComponentElement extends MetadataDrivenElement {
                             c0.cssClasses = c1.cssClasses
                             c0.slot = c1.slot
                             c0.style = c1.style
+                            if (inPlace) keepIslandWithoutBreadcrumbs(c0.children, c1.children)
                             c0.children = openOverlays.length
                                 ? [...(c1.children ?? []), ...openOverlays]
                                 : c1.children
