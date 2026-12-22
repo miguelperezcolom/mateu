@@ -69,3 +69,40 @@ export const buttonId = (button: { id?: unknown, actionId?: string }): string | 
 /** A toolbar button painted by a header/listing (not through renderComponent), tagged in the editor. */
 export const stampButton = (button: { id?: unknown }, painted: TemplateResult): TemplateResult =>
     isNodeIdStamping() && typeof button.id === 'string' && button.id ? html`${stampNodeId(button.id, painted)}` : painted
+
+/**
+ * EVERY page (not only the editor's): the wire type and id of the component a renderer painted, on
+ * the first element it painted, as `data-mateu-type` / `data-mateu-id`. The renderer-neutral hook a
+ * test or a recording script finds a component by — `[data-mateu-type="Stat"]` reads the same on
+ * Lumo, Aura, Redwood, Primer, UI5 and SLDS, where tags (`mateu-stat`, `oj-*`, React markup) differ.
+ * Same rule as {@link stampNodeId}: when a renderer's root IS another component's root, the
+ * innermost component wins. While the editor stamps, the element gets its `data-node-id` too.
+ */
+class StampNode extends Directive {
+    constructor(info: PartInfo) {
+        super(info)
+        if (info.type !== PartType.CHILD) throw new Error('stampNode only works in a child position')
+    }
+
+    render(_type: string, _id: string | undefined, _nodeId: string | undefined, content: unknown) {
+        return content
+    }
+
+    update(part: ChildPart, [type, id, nodeId, content]: [string, string | undefined, string | undefined, unknown]) {
+        queueMicrotask(() => {
+            const el = firstElementOfPart(part)
+            if (!el) return
+            setOrDrop(el, 'data-mateu-type', type)
+            setOrDrop(el, 'data-mateu-id', id)
+            if (nodeId !== undefined) setOrDrop(el, 'data-node-id', nodeId)
+        })
+        return content
+    }
+}
+
+const setOrDrop = (el: Element, name: string, value: string | undefined) => {
+    if (value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value) }
+    else if (el.hasAttribute(name)) el.removeAttribute(name)
+}
+
+export const stampNode = directive(StampNode)

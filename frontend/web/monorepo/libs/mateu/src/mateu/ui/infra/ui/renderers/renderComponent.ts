@@ -6,7 +6,7 @@ import ServerSideComponent from "@mateu/shared/apiClients/dtos/ServerSideCompone
 import { ComponentMetadataType } from "@mateu/shared/apiClients/dtos/ComponentMetadataType";
 import { componentRenderer } from "@infra/ui/renderers/ComponentRenderer.ts";
 import { ComponentState, ComponentData } from "@infra/ui/renderers/types.ts";
-import { isNodeIdStamping, stampNodeId } from "@infra/ui/renderers/nodeIdStamp.ts";
+import { isNodeIdStamping, stampNode, stampNodeId } from "@infra/ui/renderers/nodeIdStamp.ts";
 import { guard } from "lit/directives/guard.js";
 import { installRenderErrorBoundary, isNode, nodeTypeOf, renderFailure, reportRenderFailure, saneNode } from "@infra/ui/renderers/renderSafety.ts";
 
@@ -91,6 +91,19 @@ export const islandDataOf = (component: Component, data: ComponentData): Compone
 }
 
 /**
+ * What a client-side component painted, tagged: `data-mateu-type` / `data-mateu-id` on every page (the
+ * renderer-neutral hook tests and recordings find a component by, nodeIdStamp.ts stampNode), and
+ * `data-node-id` while the visual editor stamps (a canvas click → its node). For every place that
+ * paints a client-side component without going through renderComponent (a view's root, a card list).
+ */
+export const stamped = (component: ClientSideComponent, painted: TemplateResult): TemplateResult => {
+    const type = component?.metadata?.type
+    const nodeId = isNodeIdStamping() && component?.id ? component.id : undefined
+    return type ? html`${stampNode(String(type), component.id || undefined, nodeId, painted)}`
+        : nodeId ? html`${stampNodeId(nodeId, painted)}` : painted
+}
+
+/**
  * Every node of a tree is drawn through here, which makes it the one place where a malformed node is
  * contained (renderSafety): a missing/null/non-object node draws nothing, a node's children are made
  * a list of nodes before its renderer iterates them, and a renderer that throws draws "Cannot display
@@ -113,8 +126,7 @@ export const renderComponent = (container: LitElement, component: Component, bas
 const renderNode = (container: LitElement, component: Component, baseUrl: string | undefined, state: ComponentState, data: ComponentData, appState: ComponentState, appData: ComponentData, labelAlreadyRendered?: boolean | undefined): TemplateResult => {
     if (component.type == ComponentType.ClientSide ) {
         const painted = componentRenderer.get()!.renderClientSideComponent(container, component as ClientSideComponent, baseUrl, state, data, appState, appData, labelAlreadyRendered)
-        // the visual editor maps a canvas click back to its node through this id (editor only)
-        return isNodeIdStamping() && component.id ? html`${stampNodeId(component.id, painted)}` : painted
+        return stamped(component as ClientSideComponent, painted)
     }
     const route = (container as RoutedContainer).route
     const consumedRoute = (container as RoutedContainer).consumedRoute

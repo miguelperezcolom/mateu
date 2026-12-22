@@ -28,6 +28,7 @@ import { PageHeaderMarkup } from './page/PageHeaderMarkup'
 import './notice.css'
 import { tx } from '@mr/i18n/texts'
 import { AccordionGroup, AccordionPanel } from './AccordionPanel'
+import { stampHost, type FiberLike } from './stampHost'
 
 type Dict = Record<string, unknown>
 
@@ -82,15 +83,31 @@ function ClientSide({ component, state, data }: { component: Dict; state: Dict; 
     ctx: { state, data, appState: controller.session.appState },
     kids: (c: unknown = component) => childrenOf(c).map((child, i) => <ComponentRenderer key={i} component={child} state={state} data={data} />),
   }
+  const id = typeof component['id'] === 'string' && component['id'] ? component['id'] : undefined
   const draw = CORE[type]
-  if (draw) return <>{draw(p)}</>
+  if (draw) return <Stamp type={type} id={id}>{draw(p)}</Stamp>
   // the families drawn in catalogue/ (display, status, visualisation, structure)
   const Drawn = CATALOGUE[type]
   // each catalogue component contained: one that fails is a note in its place, not a dead screen
   // (display/status/visual load on demand: a placeholder line while the family's chunk arrives)
-  if (Drawn) return <RenderBoundary compact><React.Suspense fallback={<SkeletonText />}><Drawn component={component} metadata={m} state={state} data={data} /></React.Suspense></RenderBoundary>
+  // (the stamp inside the Suspense: it mounts with the drawn component, not with the placeholder line)
+  if (Drawn) return <RenderBoundary compact><React.Suspense fallback={<SkeletonText />}><Stamp type={type} id={id}><Drawn component={component} metadata={m} state={state} data={data} /></Stamp></React.Suspense></RenderBoundary>
   // a type this renderer does not draw yet — said, never silently dropped
   return React.createElement('mateu-unsupported', { 'data-type': type || 'unknown' }, `Not drawn by this renderer yet: ${type || 'unknown'}`)
+}
+
+/**
+ * `data-mateu-type` / `data-mateu-id` on the root element this node painted (stampHost.ts): the
+ * renderer-neutral hook tests and recordings find a component by. No element of its own: it reads
+ * its fiber after each commit of its subtree's parent render.
+ */
+class Stamp extends React.Component<{ type: string; id?: string; children?: React.ReactNode }> {
+  componentDidMount() { this.stamp() }
+  componentDidUpdate() { this.stamp() }
+  private stamp() {
+    stampHost((this as unknown as { _reactInternals?: FiberLike })._reactInternals, Stamp, this.props.type, this.props.id)
+  }
+  render() { return this.props.children ?? null }
 }
 
 const page: Draw = ({ component, m, state, data }) => <PageRenderer component={component} metadata={m} state={state} data={data} />

@@ -24,7 +24,7 @@ import ComponentElement from "@infra/ui/ComponentElement";
 import ServerSideComponent from "@mateu/shared/apiClients/dtos/ServerSideComponent";
 import {TriggerType} from "@mateu/shared/apiClients/dtos/componentmetadata/TriggerType";
 import Action from "@mateu/shared/apiClients/dtos/componentmetadata/Action";
-import {renderComponent} from "@infra/ui/renderers/renderComponent.ts";
+import {renderComponent, stamped} from "@infra/ui/renderers/renderComponent.ts";
 import {ComponentType} from "@mateu/shared/apiClients/dtos/ComponentType";
 import {ComponentMetadataType} from "@mateu/shared/apiClients/dtos/ComponentMetadataType";
 import {renderPage} from "@infra/ui/renderers/pageRenderer.ts";
@@ -1605,12 +1605,12 @@ export class MateuComponent extends ComponentElement {
         if (this.component?.type == ComponentType.ClientSide) {
             const comp = this.component as ClientSideComponent
             if (comp.metadata?.type == ComponentMetadataType.Page) {
-                return renderPage(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult
+                return stamped(comp, renderPage(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult)
             }
             if (comp.metadata?.type == ComponentMetadataType.Crud) {
-                return renderCrud(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult
+                return stamped(comp, renderCrud(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, true) as TemplateResult)
             }
-            return componentRenderer.get()?.renderClientSideComponent(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, false) as TemplateResult
+            return stamped(comp, componentRenderer.get()?.renderClientSideComponent(this, comp, this.baseUrl, this.state, this.data, this.appState, this.appData, false) as TemplateResult)
         }
         return html`
             <mateu-api-caller 
