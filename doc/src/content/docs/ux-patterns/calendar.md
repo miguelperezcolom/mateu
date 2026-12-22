@@ -111,10 +111,12 @@ The bare `Calendar` has no previous/next arrows of its own (as before): moving t
 job of the page that owns the data — `CalendarPage`'s toolbar, or your own buttons that re-render
 the calendar with another anchor.
 
-**Other backends.** .NET: `CalendarView.Year` / `Rolling` / `Past` and the `Calendar` properties
-`RollingDays`, `PastDays`, `ViewActionId`; Python: `CalendarView.YEAR` / `ROLLING` / `PAST` and
-`rolling_days`, `past_days`, `view_action_id`; TypeScript: the views `"year"`, `"rolling"`,
-`"past"` and `rollingDays`, `pastDays`, `viewActionId`. The wire is the same everywhere.
+**Other backends.** .NET: `CalendarView.Year` / `Rolling` / `Past`, the `Calendar` properties
+`RollingDays`, `PastDays`, `ViewActionId`, and `CalendarPage.RollingDays()` / `PastDays()`; Python:
+`CalendarView.year` / `rolling` / `past`, `rolling_days`, `past_days`, `view_action_id`, and
+`CalendarPage.rolling_days()` / `past_days()`; TypeScript: `CalendarView.year` / `rolling` / `past`,
+`rollingDays`, `pastDays`, `viewActionId`, and `CalendarPage.rollingDays()` / `pastDays()`. The wire
+is the same everywhere (conformance case `calendar-views`).
 
 ## Calendar page (the RDS template)
 

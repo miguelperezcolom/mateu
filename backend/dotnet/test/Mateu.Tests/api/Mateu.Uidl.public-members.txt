@@ -421,7 +421,10 @@ Mateu.Uidl.Calendar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl
 Mateu.Uidl.Calendar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarEvent> Events { get;init; }
 Mateu.Uidl.Calendar property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarView> Views { get;init; }
 Mateu.Uidl.Calendar property System.DateOnly? Month { get;init; }
+Mateu.Uidl.Calendar property System.Int32? PastDays { get;init; }
+Mateu.Uidl.Calendar property System.Int32? RollingDays { get;init; }
 Mateu.Uidl.Calendar property System.String DayActionId { get;init; }
+Mateu.Uidl.Calendar property System.String ViewActionId { get;init; }
 Mateu.Uidl.CalendarDay ctor(System.DateOnly?, System.String, System.String = null)
 Mateu.Uidl.CalendarDay property System.DateOnly? Date { get;init; }
 Mateu.Uidl.CalendarDay property System.String Label { get;init; }
@@ -447,6 +450,7 @@ Mateu.Uidl.CalendarPage method System.Void GoToday()
 Mateu.Uidl.CalendarPage method System.Void NextMonth()
 Mateu.Uidl.CalendarPage method System.Void PreviousMonth()
 Mateu.Uidl.CalendarPage method System.Void SwitchView(System.String)
+Mateu.Uidl.CalendarPage method System.Void SwitchView(System.String, System.String)
 Mateu.Uidl.CalendarPage property System.Boolean DaysClickable { get; }
 Mateu.Uidl.CalendarPage property System.Boolean ShowCreate { get; }
 Mateu.Uidl.CalendarPage property System.String EventId { get;set; }
@@ -455,12 +459,17 @@ Mateu.Uidl.CalendarPage property System.String View { get;set; }
 Mateu.Uidl.CalendarPage virtual method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarDay> Days(System.DateOnly, System.DateOnly)
 Mateu.Uidl.CalendarPage virtual method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.CalendarView> Views()
 Mateu.Uidl.CalendarPage virtual method System.DateOnly InitialMonth()
+Mateu.Uidl.CalendarPage virtual method System.Int32 PastDays()
+Mateu.Uidl.CalendarPage virtual method System.Int32 RollingDays()
 Mateu.Uidl.CalendarPage virtual method System.Object ActionOnDay(System.DateOnly)
 Mateu.Uidl.CalendarPage virtual method System.Object CreateAction()
 Mateu.Uidl.CalendarView enum Day
 Mateu.Uidl.CalendarView enum List
 Mateu.Uidl.CalendarView enum Month
+Mateu.Uidl.CalendarView enum Past
+Mateu.Uidl.CalendarView enum Rolling
 Mateu.Uidl.CalendarView enum Week
+Mateu.Uidl.CalendarView enum Year
 Mateu.Uidl.CalloutCard ctor()
 Mateu.Uidl.CalloutCard property System.String ActionId { get;init; }
 Mateu.Uidl.CalloutCard property System.String CtaLabel { get;init; }
@@ -1367,6 +1376,7 @@ Mateu.Uidl.ICalendarPage abstract method System.Void NextMonth()
 Mateu.Uidl.ICalendarPage abstract method System.Void PreviousMonth()
 Mateu.Uidl.ICalendarPage abstract method System.Void SwitchView(System.String)
 Mateu.Uidl.ICalendarPage virtual method System.Void GoToDate(System.String)
+Mateu.Uidl.ICalendarPage virtual method System.Void SwitchView(System.String, System.String)
 Mateu.Uidl.ICollectionDetail abstract method System.Object CollectionPage()
 Mateu.Uidl.ICollectionDetail abstract method System.Void Select(System.String)
 Mateu.Uidl.ICollectionDetail const field System.String CollectionId

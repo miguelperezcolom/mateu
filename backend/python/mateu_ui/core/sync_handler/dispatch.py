@@ -723,7 +723,9 @@ class DispatchMixin(MixinBase):
                 instance.go_calendar_to_date((rq.parameters or {}).get("_date"))
                 return self.render(type_, instance, rq)
             if rq.action_id == "switchCalendarView":
-                instance.switch_calendar_view((rq.parameters or {}).get("_view"))
+                instance.switch_calendar_view(
+                    (rq.parameters or {}).get("_view"), (rq.parameters or {}).get("_date")
+                )
                 return self.render(type_, instance, rq)
             if rq.action_id == "openCalendarDay":
                 opened_day = instance.open_calendar_day((rq.parameters or {}).get("_date"))

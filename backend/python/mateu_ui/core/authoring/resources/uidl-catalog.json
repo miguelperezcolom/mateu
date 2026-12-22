@@ -463,15 +463,24 @@
       "type" : "list of CalendarEvent"
     }, {
       "name" : "view",
-      "type" : "month | week | day | list"
+      "type" : "month | week | day | list | year | rolling | past"
     }, {
       "name" : "views",
-      "type" : "list of month | week | day | list"
+      "type" : "list of month | week | day | list | year | rolling | past"
     }, {
       "name" : "days",
       "type" : "list of CalendarDay"
     }, {
       "name" : "dayActionId",
+      "type" : "string"
+    }, {
+      "name" : "rollingDays",
+      "type" : "integer"
+    }, {
+      "name" : "pastDays",
+      "type" : "integer"
+    }, {
+      "name" : "viewActionId",
       "type" : "string"
     } ]
   }, {

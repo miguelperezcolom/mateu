@@ -529,13 +529,20 @@ public sealed record CalendarEvent
 
 /// <summary>How a <see cref="Calendar"/> shows its period: the Month grid, the Week (Monday to
 /// Sunday around the anchor date), a single Day, or a List — the agenda of the month, grouped by
-/// date. Travels in lowercase (month|week|day|list), like Java's CalendarView.</summary>
+/// date. Travels in lowercase (month|week|day|list|year|rolling|past), like Java's CalendarView.
+/// Since 3.4 (experimental): the Year — twelve mini-months, a click on a day or a month drilling
+/// into it —, and two rolling windows: Rolling, the <see cref="Calendar.RollingDays"/> days
+/// STARTING at the anchor date ("the next 30 days"), and Past, the <see cref="Calendar.PastDays"/>
+/// days ENDING at it ("the past 14 days").</summary>
 public enum CalendarView
 {
     Month,
     Week,
     Day,
     List,
+    Year,
+    Rolling,
+    Past,
 }
 
 /// <summary>What a <see cref="Calendar"/> shows IN a date's cell, besides its events: a short
@@ -547,7 +554,11 @@ public sealed record CalendarDay(DateOnly? Date, string? Label, string? Tone = n
 /// month and list views, the day of the day view, a day of the week in the week view. View picks
 /// how the period is shown (default month) and Views, when it lists more than one, lets the user
 /// switch between them in place. Days put a label and a tone in each date's cell, and DayActionId
-/// makes the cells clickable (the action receives the date as <c>_date</c>).</summary>
+/// makes the cells clickable (the action receives the date as <c>_date</c>). RollingDays and
+/// PastDays size the Rolling and Past windows (absent: 30 days each); ViewActionId, when set, makes
+/// a drill-down (a day or a month of the year view, a day's "+N more") dispatch that action with
+/// <c>_view</c> and <c>_date</c> instead of switching in place — what <see cref="CalendarPage"/>
+/// does. The three are experimental (since 3.4).</summary>
 public sealed record Calendar : ComponentBase
 {
     public DateOnly? Month { get; init; }
@@ -556,6 +567,13 @@ public sealed record Calendar : ComponentBase
     public IReadOnlyList<CalendarView> Views { get; init; } = [];
     public IReadOnlyList<CalendarDay> Days { get; init; } = [];
     public string? DayActionId { get; init; }
+    /// <summary>How many days the Rolling view shows, starting at the anchor (absent: 30).</summary>
+    public int? RollingDays { get; init; }
+    /// <summary>How many days the Past view shows, ending at the anchor (absent: 30).</summary>
+    public int? PastDays { get; init; }
+    /// <summary>The action a drill-down dispatches (with <c>_view</c> and <c>_date</c>) instead of
+    /// switching the view in place.</summary>
+    public string? ViewActionId { get; init; }
 }
 
 /// <summary>One plan of a <see cref="PricingTable"/>: name, price + period, features and a CTA.
