@@ -10,14 +10,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.1.3] - 2026-12-22
 
-Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x, upgrade to 3.3.0 or later for the fix to lists in a tab.
+Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0, upgrade to 3.3.1 or later.
 
 ### Fixed
 
 - **A release's SHA256SUMS lists its SBOMs again.** When the release run was re-run, the step that
   attaches SHA256SUMS took the file the earlier attempt had written, without the SBOMs (3.3.0 shipped
   like that); each attempt now replaces it.
-- **A list in a tab keeps its page's scope when it searches** in .NET and Python.
+- **A list embedded in a page keeps the parent its page gave it** in .NET and Python: in a tab, and
+  in a dialog, a drawer, a composed page or a panel that shows it through an `EmbeddedView`. Its
+  search, and a record created from it, no longer reach the store without that parent. In the
+  TypeScript server, a read-only listing embedded in a page now keeps it too.
 - **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 
 ### Security
