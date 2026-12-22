@@ -206,7 +206,7 @@ class CrudHandlerMixin(MixinBase):
         # close it. Route-based /new — /{id}/edit deep links keep working unchanged.
         if getattr(crud_type, "__mateu_edit_in_drawer__", False):
             if aid == "new":
-                return self.crud_drawer(crud_type, element, element(), "new", f"{base_route}/new", rq)
+                return self.crud_drawer(crud_type, element, page_scope.blank(element()), "new", f"{base_route}/new", rq)
             if aid in ("view", "edit"):
                 row_id = self._row_id(rq)
                 if row_id is not None:
@@ -252,7 +252,7 @@ class CrudHandlerMixin(MixinBase):
         if aid in (None, ""):
             if mode == "new":
                 return self.render_entity(
-                    crud_type, element, self.new_child(element), "new", f"{base_route}/new", rq
+                    crud_type, element, page_scope.blank(self.new_child(element)), "new", f"{base_route}/new", rq
                 )
             if mode == "view":
                 if self.record_page_edits(crud, may_edit):

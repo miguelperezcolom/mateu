@@ -66,6 +66,8 @@ class Request:
         self.known: list[Any] = []
         #: the pages bound from this request's state (not records)
         self.pages: list[Bound] = []
+        #: the records creation forms start from: not stored yet
+        self.blank: list[Any] = []
         self.address_at: Any = None
 
     @classmethod
@@ -73,7 +75,7 @@ class Request:
         """The same address, with nothing said by the request."""
         made = object.__new__(cls)
         made.mapper, made.route, made.address, made.query = other.mapper, other.route, other.address, other.query
-        made.sent, made.loading, made.known, made.pages = {}, True, [], []
+        made.sent, made.loading, made.known, made.pages, made.blank = {}, True, [], [], []
         return made
 
 
@@ -114,6 +116,34 @@ def from_server(made: Any) -> Any:
     if current is not None and made is not None:
         current.known.append(made)
     return made
+
+
+def blank(made: Any) -> Any:
+    """``made``, the record a creation form starts from: the server's own, and not stored yet — a list it
+    embeds has no parent, so it is empty and its store is never asked (:func:`unborn`)."""
+    current = _request.get()
+    if current is not None:
+        current.blank.append(made)
+    return from_server(made)
+
+
+def unborn(host: Any, scope: dict[str, Any]) -> bool:
+    """Whether the list ``host`` embeds is about a record that is not stored yet: a creation form's, when
+    nothing says whose list it is, or only the id the form was just given does."""
+    from mateu_ui.uidl.markers import GeneratedValue
+
+    current = _request.get()
+    if current is None:
+        return False
+    record = next((made for made in current.blank if _holds(made, host, set())), None)
+    if record is None:
+        return False
+    given = {
+        str(value) for f in view_fields(type(record))
+        if (camel_case(f.name) == "id" or f.has(GeneratedValue)) and (value := getattr(record, f.name, None)) not in _NOTHING
+    }
+    said = [str(value) for value in scope.values() if value not in _NOTHING]
+    return not said or any(value in given for value in said)
 
 
 def built(view: Any) -> Any:

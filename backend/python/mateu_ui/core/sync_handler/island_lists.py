@@ -16,7 +16,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from mateu_ui.dtos import ServerSideComponent, UICommand, UIIncrement
+from mateu_ui.dtos import ServerSideComponent, UICommand, UIFragment, UIIncrement
+from mateu_ui.uidl import Message, MessageVariant
 
 from .. import islands, routed_tabs, scope_seals, subresources
 from ..naming import camel_case
@@ -62,6 +63,8 @@ def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()
     base = base_route.rstrip("/")
     scope = scope_of(mapper, cls, rq)
     seal = scope_seals.token_of(rq)
+    if rq.action_id not in (None, "") and scope_seals.is_unborn(mapper, cls, rq):
+        return _of_no_record_yet(mapper, rq)
     hides_title = (rq.component_state or {}).get(subresources.HIDE_TITLE_MARKER) not in (None, "", False)
     if routed_tabs.request_route() and subresources.hides_title(routed_tabs.request_route()):
         hides_title = True
@@ -117,6 +120,18 @@ def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()
         # it would be read as the list's filters
         carried.update(_forgotten(state, record_types, scope))
     return _kept_inside(cls, answer, carried, scope, inner_route)
+
+
+def _of_no_record_yet(mapper, rq: RunActionRq) -> UIIncrement:
+    """The answer of a list whose parent is a record still being created: no rows, and nothing to do in it
+    until there is a record. Its store is not asked."""
+    if rq.action_id != "search":
+        return UIIncrement.of(messages=[Message(text=mapper.T("Save the record first"), variant=MessageVariant.INFO).to_wire()])
+    state = rq.component_state or {}
+    page: dict[str, Any] = {"content": [], "pageSize": state.get("size") or 10, "pageNumber": 0, "totalElements": 0}
+    return UIIncrement.of(fragments=[
+        UIFragment(target_component_id=rq.initiator_component_id or "", data={"crud": {"page": page}}, action="Replace")
+    ])
 
 
 def _forgotten(state: dict, record_types, scope: dict) -> dict[str, None]:

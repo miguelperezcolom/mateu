@@ -319,7 +319,7 @@ class Routes(RouteEntrySupplier):
             if getattr(cls, "__mateu_ui__", None) is None
         ] + [
             RouteEntry(route="states/changing/:parentId" if cls is Changing else f"states/{cls.__name__}", view_model=type_name(cls))
-            for cls in (*STATES.values(), Opened) if cls is not Opening
+            for cls in (*STATES.values(), Opened) if cls not in (Opening, NewRecord)
         ]
 
 
@@ -470,8 +470,22 @@ class Flattened:
         return Dialog(header_title="d", content=EmbeddedView(_about(Plain, self.section.ref)))
 
 
+class Unsaved:
+    id: str = ""
+    rows: Annotated[Rows, Subresource(context=("parentId=id",))] = None  # type: ignore[assignment]
+
+
+@ui("/states/unsaved")
+class NewRecord(Crud[Unsaved]):
+    def fetch(self, search):
+        return []
+
+    def get(self, id):
+        return None
+
+
 CLOCK = itertools.count(1)
-STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, "flattened": Flattened, "derived": Derived, "changing": Changing, "opened": Opener}
+STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, "flattened": Flattened, "new-record": NewRecord, "derived": Derived, "changing": Changing, "opened": Opener}
 
 
 def _page(handler, cls, action="", state=None):
@@ -528,6 +542,23 @@ def test_what_a_doubtful_page_derives_is_not_sealed(handler):
     assert state["other"] == "B"
     state.pop("ref")
     _refused(handler, _page(handler, Derived, "open", state), Rows)
+
+
+@pytest.mark.parametrize("state", [{}, {"id": "B", "parentId": "B"}])
+def test_the_list_of_a_record_not_stored_yet_is_empty(handler, state):
+    """The server says so — it drew a creation form —, never the request."""
+    answer = _send(handler, route="/states/unsaved/new", consumed_route="/states/unsaved",
+                   server_side_type=type_name(NewRecord), component_state=state)
+    island = next(n for n in _all(answer, "serverSideType", type_name(Rows)) if n.get("initialData"))
+
+    def ask(action):
+        return _send(handler, route=island["route"], consumed_route="/kinds/rows", server_side_type=type_name(Rows),
+                     action_id=action, component_state={**island["initialData"], **state})
+
+    assert ask("search")["fragments"][0]["data"]["crud"]["page"]["content"] == []
+    assert ask("")["fragments"]
+    assert [m["text"] for m in ask("new")["messages"]] == ["Save the record first"]
+    assert STORE == []
 
 
 def test_a_flattened_key_is_checked_as_the_binder_reads_it(handler):

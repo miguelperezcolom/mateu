@@ -132,7 +132,11 @@ def context(f, host, host_type=None) -> dict[str, Any]:
 
 def rows(f, host) -> int | None:
     """The rows an eager sub-listing has for this parent, or None when it cannot tell."""
+    from .page_scope import unborn
+
     try:
+        if unborn(host, context(f, host)):
+            return None  # its parent is not stored yet: there is nothing to count
         listing = f.type()
         names = _field_names(f.type)
         for wire, value in context(f, host).items():

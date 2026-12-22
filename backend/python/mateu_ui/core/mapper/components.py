@@ -1366,9 +1366,10 @@ class ComponentMapperMixin(MixinBase):
             # The embedded wizard opens on its first step; its "next"/"back" buttons carry the
             # wizard's own serverSideType so navigation routes back to it.
             return sealed(self, cls, self.map_wizard(cls, view, route, 1), None, route)
+        from ..islands import seed_state
         from ..scope_seals import scoped
 
-        if scoped(cls) and own is not None:
+        if scoped(cls) and own is not None and seed_state(view):
             # a crud, a listing or an editable view a page built: an island of its own, that keeps what
             # the page made it about (as a field that holds it does; Java's EmbeddedView)
             return self.island_of(view, view, "embedded")
