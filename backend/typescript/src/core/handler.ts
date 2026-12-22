@@ -1,4 +1,5 @@
 // Builds the sync handler with every request kind wired in.
+import * as scopeSeals from "./scopeSeals.js";
 import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
 import { DefaultRemoteRegistry, MicroFrontendServerResolver, RemoteIdentityStrategies, remotesFromSettings, settingsFrom, type MicroFrontendHttpClient } from "./microfrontends.js";
 import { CorrelationIdProvider, FragmentCacheStore, MicroFrontendResolutionListener, RemoteCatalogSupplier, RemoteIdentityStrategy, RemoteRegistry, type RemoteDescriptor } from "../uidl/remote.js";
@@ -22,7 +23,7 @@ import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
 import { mountOf, pendingAppAncestor } from "./routedTabs.js";
-import { islandCrud } from "./subresources.js";
+import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
 import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
 import { currentRequest, withOverride } from "./request.js";
@@ -258,14 +259,21 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const kind = String(params["_sourceKind"] ?? "");
     const id = String(params["_sourceId"] ?? "");
     const match = routes.match(rq.route);
-    const fixed = (match?.entry.fixedParams ?? {}) as Json;
-    const state = callState(rq.componentState, params);
+    let fixed = (match?.entry.fixedParams ?? {}) as Json;
+    let state = callState(rq.componentState, params);
     const each = String(params["_forEachSelectedRow"]).toLowerCase() === "true";
     const answer = (source: RestDataSource) => {
       if (!source.proxy && source.url) throw new MateuForbiddenException(`Forbidden: __restfetch__ ${kind}/${id} is not a proxied source`);
       return proxyFor(rq).answer(source, state, fixed, each);
     };
     const cls = registry.resolve(rq.serverSideType, rq.route);
+    if (cls && isOrchestrator(cls)) {
+      // what the page a list is embedded in fixes (its parent) is the page's, as in its search: neither
+      // the state, the parameters nor the selected rows of the request say it
+      const scope = scopeSeals.fixedScope(handler.mapper.uploads, cls, rq);
+      state = scopeSeals.trustedState(state, scope);
+      fixed = { ...scopeSeals.sealed(scope), ...fixed };
+    }
     if (!cls && specsDirectory) {
       if (match && !handler.mapper.authorized(match.entry.access)) throw new MateuForbiddenException("route refused");
       const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));

@@ -526,7 +526,7 @@ export class Mapper {
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
     // what the page fixes (its context and the values it seeded), sealed: the island's requests are
     // checked against it
-    const seal = scopeSeals.issue(this.uploads, cls, scopeSeals.originOf(instance.constructor, f.name), scopeSeals.scopeOfInitial(initial));
+    const seal = scopeSeals.issue(this.uploads, cls, scopeSeals.originOf(instance.constructor, f.name), scopeSeals.scopeOfInitial(initial), !!marker);
     marked += `&${scopeSeals.SEAL_MARKER}=${seal}`;
     initial[scopeSeals.SEAL_MARKER] = seal;
     ((app as unknown as Json)["metadata"] as Json)["homeRoute"] = marked;

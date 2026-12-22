@@ -966,13 +966,11 @@ export class CrudHandler {
     // the page's seal, never from the request (refused before the store is called)
     const fixed = scopeSeals.fixedScope(this.mapper.uploads, crudType, rq);
     if (fixed) scopeSeals.apply(crud, fixed, chain);
-    else {
-      // no field of it is any page's context: the request state seeds its own fields
-      const own = crud as unknown as Json;
-      for (const f of viewFields(crudType)) {
-        const value = rq.componentState?.[f.name];
-        if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
-      }
+    // the fields that are no page's context: the request state seeds them
+    const own = crud as unknown as Json;
+    for (const f of viewFields(crudType)) {
+      const value = fixed && f.name in fixed ? undefined : rq.componentState?.[f.name];
+      if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
     }
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
@@ -1186,7 +1184,7 @@ export class CrudHandler {
     // from the page's seal, never from the request (refused before the listing is searched)
     const fixed = scopeSeals.fixedScope(this.mapper.uploads, cls, rq);
     if (fixed) scopeSeals.apply(view, fixed);
-    else if (isEmbeddedList(rq)) hydrateScope(cls, view, rq);
+    if (isEmbeddedList(rq)) hydrateScope(cls, view, rq, fixed);
     const lt = listingTypes(cls)!;
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";

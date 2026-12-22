@@ -51,10 +51,11 @@ function scopeOf(uploads: Uploads | undefined, cls: Function, rq: RunActionRq): 
   );
 }
 
-/** Whose rows an embedded listing lists: its own fields, from what the host gave it. */
-export function hydrateScope(cls: Function, view: object, rq: RunActionRq): void {
+/** An embedded listing's own fields that no page fixes, from the state its page sent. */
+export function hydrateScope(cls: Function, view: object, rq: RunActionRq, fixed: Json | undefined): void {
   const own = view as Json;
   for (const f of viewFields(cls)) {
+    if (fixed && f.name in fixed) continue;
     const value = rq.componentState?.[f.name];
     if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
   }
