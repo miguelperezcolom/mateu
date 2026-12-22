@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { nestedStateOf } from "./nestedState.js";
-import { bind, bindingOf, built, fromServer, PAGE_SEAL, pageSealOf, vouched, type Writer } from "./pageScope.js";
+import { bind, bindingOf, built, fromServer, sealed, vouched, type Writer } from "./pageScope.js";
 import { mountOf } from "./routedTabs.js";
 import { fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { inferredTree } from "./pageInference.js";
@@ -182,7 +182,7 @@ export class SyncHandler {
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
       const data = this.lookupLabels(cls, view);
       if (data) island["data"] = data;
-      return island;
+      return sealed(this.mapper.uploads, cls, island, undefined, (island["route"] as string | undefined) ?? hostRoute);
     };
   }
 
@@ -216,7 +216,7 @@ export class SyncHandler {
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper.uploads, rq, this.addressOf(rq)) }, async () => {
+    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper.uploads, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -421,7 +421,11 @@ export class SyncHandler {
 
   /** The path parameters of the request's route, where the type it names is mounted. */
   addressOf(rq: RunActionRq | undefined): Json {
-    const match = this.routes?.match(mountOf(this.routes, rq?.route, rq?.serverSideType) ?? rq?.route);
+    return this.addressAt(rq?.route, rq?.serverSideType);
+  }
+
+  private addressAt(route: string | null | undefined, type: string | null | undefined): Json {
+    const match = this.routes?.match(mountOf(this.routes, route, type) ?? route);
     return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : {};
   }
 
@@ -429,8 +433,7 @@ export class SyncHandler {
     const t = this.target(rq);
     // a page with the seal of what the server says its lists are about (`pageScope`)
     const cls = component["type"] === "ServerSide" && component["initialData"] ? this.registry.byTypeName(component["serverSideType"] as string) : undefined;
-    const seal = cls ? pageSealOf(this.mapper.uploads, cls, component["initialData"] as Json, this.addressOf(rq), rq?.route) : undefined;
-    if (seal) component = { ...component, initialData: { ...(component["initialData"] as Json), [PAGE_SEAL]: seal } };
+    component = sealed(this.mapper.uploads, cls, component, this.addressOf(rq), rq?.route);
     const initial = component["initialData"] as Json | undefined;
     const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? (flatten ? flattenState({ ...initial }) : { ...initial }) : undefined;
     return increment({

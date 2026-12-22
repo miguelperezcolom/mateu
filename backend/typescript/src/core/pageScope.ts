@@ -38,6 +38,7 @@ import { isEditableView } from "../uidl/editableViews.js";
 import { PAGE_ORIGIN, sealerOf, simpleOwnFields } from "./scopeSeals.js";
 import { fieldClass, isOrchestrator, isSubresource, markerOf } from "./subresources.js";
 import type { Uploads } from "./uploads.js";
+import { createHash } from "node:crypto";
 
 /** The state key a page's seal travels under. */
 export const PAGE_SEAL = "_pageSeal";
@@ -49,6 +50,8 @@ export interface PageBinding {
   sent: Json;
   loading: boolean;
   address: Json;
+  /** What an address says, for a page of a type that answers on it. */
+  addressAt: (route: string | null | undefined, type: string | null | undefined) => Json;
   query: Json;
   /** Page objects bound here, loaded by the store, or built by a page that agrees with its address. */
   known: object[];
@@ -56,8 +59,8 @@ export interface PageBinding {
   pages: Bound[];
 }
 
-export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, address: Json): PageBinding {
-  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address, query: currentRequest().query ?? {}, known: [], pages: [] };
+export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, addressAt: PageBinding["addressAt"]): PageBinding {
+  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [] };
 }
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
@@ -106,9 +109,10 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
     return;
   }
   const page = new Page(binding, instance.constructor, state, how.record === true, how.fixed ?? {});
+  const before = new Map(page.guarded.map((key) => [key, at(instance, key)]));
   writer.values(instance, page.state);
   // as bound: what the page's code does with it from here on is its own
-  if (!how.record) binding.pages.push(new Bound(instance, page, writer));
+  if (!how.record) binding.pages.push(new Bound(instance, page, before, writer));
   binding.known.push(instance);
   writer.hook(instance);
   if (!how.record) page.check(instance);
@@ -117,19 +121,17 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
 /** A page bound from the request, and what of it only the request says. */
 export class Bound {
   readonly sealed: Json;
-  private readonly held: Json;
-  private readonly loose: [string, unknown][];
+  /** What the request changed of what the user cannot edit or the address names — emptying it, or
+   *  switching it off, counts — unless it says just what the server or the address does. */
+  private readonly loose: { key: string; held: string; addressed: boolean }[];
   private doubt: boolean | undefined;
 
-  constructor(readonly page: object, rule: Page, private readonly writer: Writer) {
+  constructor(readonly page: object, rule: Page, before: Map<string, unknown>, private readonly writer: Writer) {
     this.sealed = rule.sealed;
-    this.held = Object.fromEntries(rule.keys.map((key) => [key, at(page, key)]));
-    this.loose = Object.entries(rule.loose).filter(([key]) => says(this.held[key]));
-  }
-
-  /** What the page held in `key` once bound, before its own code ran. */
-  bound(key: string): unknown {
-    return this.held[key];
+    this.loose = rule.guarded
+      .map((key) => ({ key, value: at(page, key), held: canonical(at(page, key)), addressed: key in rule.address }))
+      // an empty text where there was nothing is a change too; what the address names is always checked
+      .filter(({ key, value, held, addressed }) => (held !== canonical(before.get(key)) || (value ?? null) === null !== ((before.get(key) ?? null) === null) || (addressed && key in rule.state)) && !rule.confirmed(key, held));
   }
 
   /** Whether some field of it holds what only the request says. */
@@ -138,32 +140,38 @@ export class Bound {
   }
 
   private find(binding: PageBinding): boolean {
-    let fresh: object | undefined;
-    for (const [key, named] of this.loose) {
-      const value = this.held[key];
-      if (same(value, named) || (key in this.sealed && same(value, this.sealed[key]))) continue;
-      if (says(named)) return true; // the address says another
-      fresh ??= this.fresh(binding);
-      if (!same(value, at(fresh, key))) return true;
-    }
-    return false;
+    if (!this.loose.length) return false;
+    if (this.loose.some((l) => l.addressed)) return true; // the address says another
+    const fresh = this.fresh(binding);
+    return !fresh || this.loose.some(({ key, held }) => held !== canonical(at(fresh, key)));
   }
 
   /** The page as it is at this address when the request says nothing. */
-  private fresh(binding: PageBinding): object {
+  private fresh(binding: PageBinding): object | undefined {
     try {
       const page = new (this.page.constructor as new () => object)();
       withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [] } }, () => bind(this.writer, page, {}));
       return page;
     } catch {
-      return {}; // a page that cannot say vouches for nothing
+      return undefined; // a page that cannot say vouches for nothing
     }
   }
 }
 
-function same(value: unknown, other: unknown): boolean {
-  if (!says(other)) return false;
-  return String(value) === String(other) || (typeof value === "number" && value === Number(other));
+/** `value` as one text whichever side wrote it: typed by the page, or read from the wire. */
+function canonical(value: unknown): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return JSON.stringify(value.map(canonical));
+  if (typeof value !== "object") return String(value);
+  const said = Object.entries(value).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, canonical(v)] as const);
+  return JSON.stringify(Object.fromEntries(said.filter(([, v]) => v !== "").sort(([a], [b]) => (a < b ? -1 : 1))));
+}
+
+/** A value as a seal says it: one too long, by its digest. */
+function sealedForm(value: unknown): unknown {
+  if (typeof value === "string" ? value.length <= 100 : !isObject(value)) return value;
+  return `#sha256:${createHash("sha256").update(canonical(value)).digest("hex")}`;
 }
 
 /** The value of the field a dash path names (`section-parentId`). */
@@ -171,17 +179,11 @@ function at(page: object | undefined, key: string): unknown {
   return key.split("-").reduce<unknown>((value, step) => (value as Json | null | undefined)?.[step], page);
 }
 
-/** What a state says of `key`, nested or flattened. */
+/** What a state says of `key`, nested or flattened — read as the binder reads it. */
 function stateAt(state: Json, key: string): unknown {
   const path = key.split("-");
-  let level: unknown = state;
-  for (const [i, step] of path.entries()) {
-    if (!isObject(level)) return undefined;
-    const flat = (level as Json)[path.slice(i).join("-")];
-    if (says(flat)) return flat;
-    level = (level as Json)[step];
-  }
-  return level;
+  const name = path.pop()!;
+  return path.reduce<Json | undefined>((level, step) => level && nestedStateOf(level, step), state)?.[name];
 }
 
 /** A crud's or a listing's OWN fields: what the page it is embedded in sealed (`fixed`), else what the
@@ -281,29 +283,28 @@ export class Page {
 
   /** The values the page's own seal says. */
   readonly sealed: Json = {};
-  /** The fields the request still says though the user cannot edit them, or the address names them → what
-   *  the address says. */
-  readonly loose: Json = {};
-  /** Every simple field, to know later what the page's code changed. */
-  readonly keys: string[] = [];
+  /** The fields a request may not decide: those the user cannot edit, and those the address names. */
+  readonly guarded: string[] = [];
+  readonly address: Json;
+  private readonly query: Json;
+  private here = false;
 
   constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, fixed: Json) {
     this.state = { ...(state ?? {}) };
+    const address = (this.address = record ? {} : binding.address);
+    this.query = binding.query;
     const all = levels(cls, this.state);
     if (record && !all.length) return;
-    const address = record ? {} : binding.address;
-    let here = false;
     const seal = record ? undefined : sealerOf(binding.uploads).openSeal(this.state[PAGE_SEAL], currentRequest().identity);
     if (seal && seal.islandType === typeName(cls) && seal.origin.startsWith(PAGE_ORIGIN)) {
       this.sealed = seal.scope;
-      here = seal.origin === PAGE_ORIGIN + pathOf(binding.route);
+      this.here = seal.origin === PAGE_ORIGIN + pathOf(binding.route);
     }
     const fields = record ? [] : said(cls);
-    this.keys = fields.map(([key]) => key);
     if (!record && binding.loading && embeds(cls)) {
       // its code may make the list about any of its fields: on a load the address says the ones it names.
       // An action keeps what the user typed, and `Bound` checks it before any seal
-      for (const name of this.keys) if (name in address && !(here && name in this.sealed)) this.put([], name, address[name]);
+      for (const [name] of fields) if (name in address && !(this.here && name in this.sealed)) this.put([], name, address[name]);
     }
     for (const level of all) {
       const root = !level.path.length;
@@ -311,7 +312,7 @@ export class Page {
         if (root && name in fixed) continue;
         const key = [...level.path, name].join("-");
         const addressed = root && name in address;
-        if (key in this.sealed && (here || !addressed)) this.put(level.path, name, this.sealed[key]);
+        if (key in this.sealed && (this.here || !addressed)) this.put(level.path, name, this.sealed[key]);
         else if (addressed) this.put(level.path, name, address[name]);
         else if (locked && root && !record && says(binding.query[name])) this.put(level.path, name, binding.query[name]);
         else if (locked) {
@@ -320,12 +321,17 @@ export class Page {
         }
       }
     }
-    for (const [key, locked] of fields) {
-      const value = stateAt(this.state, key);
-      if (!says(value) || !(locked || key in address) || key in fixed) continue;
-      if (key in this.sealed && same(value, this.sealed[key])) continue;
-      if (key in address || !same(value, binding.query[key])) this.loose[key] = address[key];
-    }
+    this.guarded = fields.filter(([key, locked]) => (locked || key in address) && !(key in fixed)).map(([key]) => key);
+  }
+
+  /** Whether what the request says of `key` (`held`, once bound) is what the page's seal, or its address,
+   *  says. */
+  confirmed(key: string, held: string): boolean {
+    const raw = stateAt(this.state, key);
+    const addressed = key in this.address;
+    if (key in this.sealed && (this.here || !addressed) && canonical(sealedForm(raw)) === canonical(this.sealed[key])) return true;
+    const said = addressed ? this.address[key] : this.query[key];
+    return said !== undefined && said !== null && [held, canonical(raw)].includes(canonical(said));
   }
 
   private put(path: string[], name: string, value: unknown): void {
@@ -350,19 +356,42 @@ export class Page {
   }
 }
 
+/** Whether a page may show a list at all: it embeds one, or has code of its own (an action may open one). */
+function opens(cls: Function): boolean {
+  if (embeds(cls)) return true;
+  for (let proto = cls.prototype as object | null; proto && proto !== Object.prototype; proto = Object.getPrototypeOf(proto) as object | null)
+    if (Object.getOwnPropertyNames(proto).some((n) => n !== "constructor" && typeof Object.getOwnPropertyDescriptor(proto, n)?.value === "function")) return true;
+  return false;
+}
+
+/** `component`, a page of type `cls`, with the seal of what the server says it is about. `address`:
+ *  undefined for a page drawn inside another, which answers on `route`. */
+export function sealed(uploads: Uploads | undefined, cls: Function | undefined, component: Json, address: Json | undefined, route: string | null | undefined): Json {
+  const initial = component["initialData"] as Json | undefined;
+  if (!cls || !initial || component["type"] !== "ServerSide") return component;
+  const said = address ?? currentRequest().binding?.addressAt(route, typeName(cls));
+  const seal = said && pageSealOf(uploads, cls, initial, said, route);
+  return seal ? { ...component, initialData: { ...initial, [PAGE_SEAL]: seal } } : component;
+}
+
 /** The seal of a page's own values, from the state it is answered with: those its address does not say. */
-export function pageSealOf(uploads: Uploads | undefined, cls: Function, initial: Json, address: Json, route: string | null | undefined): string | undefined {
-  if (!embeds(cls)) return undefined;
+function pageSealOf(uploads: Uploads | undefined, cls: Function, initial: Json, address: Json, route: string | null | undefined): string | undefined {
   const binding = currentRequest().binding;
-  const bound = binding?.pages.find((p) => p.page.constructor === cls);
-  const doubtful = !!binding && !!bound && bound.disagrees(binding);
+  // a page that did not come through here may say whatever the request did
+  if (!opens(cls) || (binding && !binding.known.some((root) => root.constructor === cls))) return undefined;
+  const doubtful = !!binding && binding.pages.some((p) => p.disagrees(binding));
+  const before = binding?.pages.find((p) => p.page.constructor === cls)?.sealed ?? {};
+  const feeds = new Set(levels(cls, initial).flatMap((l) => [...feeding(l.cls).keys()].map((n) => [...l.path, n].join("-"))));
   const scope: Json = {};
   for (const [key, locked] of said(cls)) {
-    const value = stateAt(initial, key);
-    if (!says(value) || typeof value === "object" || (key in address ? same(value, address[key]) : !locked)) continue;
-    // what the server says: it was sealed, or its code set it (never what the request alone says)
-    if (!doubtful || !same(value, bound!.bound(key))) scope[key] = value;
+    let value = stateAt(initial, key);
+    if (key in address ? canonical(value) === canonical(address[key]) : !locked) continue;
+    // nothing to say: the list has no parent, and a request that claims one is refused
+    if (feeds.has(key) && !says(value)) continue;
+    if (!feeds.has(key)) value = sealedForm(value);
+    // in doubt, what the page says may have been made of what only the request said: nothing new
+    if (!doubtful || (key in before && canonical(before[key]) === canonical(value))) scope[key] = value ?? null;
   }
-  if (!Object.keys(scope).length) return undefined;
+  if (Object.values(scope).every((v) => v === null || v === "")) return undefined;
   return sealerOf(uploads).issueSeal(typeName(cls), PAGE_ORIGIN + pathOf(route), scope, currentRequest().identity);
 }

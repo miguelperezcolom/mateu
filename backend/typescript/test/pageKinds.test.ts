@@ -12,7 +12,8 @@ import {
 } from "../src/index.js";
 
 type J = Record<string, any>;
-const SPEC = (JSON.parse(readFileSync(new URL("../../../conformance/lists-in-tabs/page-kinds.json", import.meta.url), "utf8")) as J)["kinds"] as Record<string, J>;
+const CASES = JSON.parse(readFileSync(new URL("../../../conformance/lists-in-tabs/page-kinds.json", import.meta.url), "utf8")) as J;
+const SPEC = CASES["kinds"] as Record<string, J>;
 const store: (string | null)[] = [];
 
 class Row {
@@ -195,6 +196,69 @@ class Converted {
   }
 }
 
+class Emptied {
+  @readOnly() ref: string | null = "A";
+  rows = new BuiltRows();
+  onHydrated(): void {
+    this.rows = about(new BuiltRows(), this.ref);
+  }
+}
+class SwitchedOff {
+  @readOnly() locked = true;
+  rows = new BuiltRows();
+  onHydrated(): void {
+    this.rows = about(new BuiltRows(), this.locked ? "A" : "B");
+  }
+}
+class Derived {
+  @readOnly() ref = "";
+  @readOnly() other = "";
+  @button() derive(): this {
+    this.other = this.ref;
+    return this;
+  }
+  @button() open(): Component {
+    return new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.other)) });
+  }
+}
+class Told {
+  @readOnly() ref = "";
+  note = "";
+}
+class Flattened {
+  section = new Told();
+  @button() fill(): this {
+    this.section.ref = "A";
+    return this;
+  }
+  @button() open(): Component {
+    return new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.section.ref)) });
+  }
+}
+let clock = 0;
+class Changing {
+  parentId: string | null = null;
+  @readOnly() updated = "";
+  onHydrated(): void {
+    this.updated = String(++clock);
+  }
+  @button() open(): Component {
+    return new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.parentId)) });
+  }
+}
+class Opened {
+  @readOnly() ref = "";
+  @button() open(): Component {
+    return new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.ref)) });
+  }
+}
+class Opener {
+  @button() open(): Component {
+    return new Dialog({ headerTitle: "d", content: new EmbeddedView(Object.assign(new Opened(), { ref: "A" })) });
+  }
+}
+const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, flattened: Flattened, derived: Derived, changing: Changing, opened: Opener };
+
 /** kind → its page, the action asked for, the list drawn. */
 const KINDS: Record<string, [Function, string, Function]> = {
   plain: [Plain, "", Rows],
@@ -235,10 +299,11 @@ const PARAMETER: Record<string, string> = { "renamed-path": "ref", renamed: "oth
 
 class Routes extends RouteEntrySupplier {
   routes(): RouteEntry[] {
-    return Object.entries(KINDS).filter(([, [cls]]) => cls !== Records && cls !== Editable).map(([kind, [cls]]) => ({ route: `kinds/${kind}/:${PARAMETER[kind] ?? "parentId"}`, viewModel: typeName(cls) }));
+    return Object.entries(KINDS).filter(([, [cls]]) => cls !== Records && cls !== Editable).map(([kind, [cls]]) => ({ route: `kinds/${kind}/:${PARAMETER[kind] ?? "parentId"}`, viewModel: typeName(cls) }))
+      .concat([...Object.values(STATES), Opened].filter((cls) => cls !== Opening).map((cls) => ({ route: cls === Changing ? "states/changing/:parentId" : `states/${cls.name}`, viewModel: typeName(cls) })));
   }
 }
-const make = () => createSyncHandler(new MateuRegistry([Rows, BuiltRows, Rec, Section, ...new Set(Object.values(KINDS).map(([cls]) => cls)), Routes]), {});
+const make = () => createSyncHandler(new MateuRegistry([Rows, BuiltRows, Rec, Section, ...new Set(Object.values(KINDS).map(([cls]) => cls)), ...Object.values(STATES).filter((cls) => cls !== Opening), Opened, Routes]), {});
 beforeEach(() => void (store.length = 0));
 
 function all(tree: unknown, key: string, value: string): J[] {
@@ -274,6 +339,73 @@ describe.each(Object.keys(KINDS))("%s", (kind) => {
     expect(await asked(handler, answer, rows)).toBe(says);
     // and when nobody has said yet what the type is: a fresh link
     if (!action && cls !== Records) expect(await asked(handler, await send(handler, { ...rq, serverSideType: undefined, consumedRoute: "_empty" }), rows)).toBe(says);
+  });
+});
+
+const page = (handler: ReturnType<typeof make>, cls: Function, actionId = "", componentState: J = {}): Promise<J> => {
+  const route = cls === Changing ? "/states/changing/A" : `/states/${cls.name}`;
+  return send(handler, { route, consumedRoute: route, serverSideType: typeName(cls), actionId, componentState });
+};
+/** The state a browser holds after `answer`: what the page was answered with, unchanged. */
+const sentBack = (answer: J, cls: Function): J => ({ ...all(answer, "serverSideType", typeName(cls)).find((n) => n["initialData"])!["initialData"] }) as J;
+async function refused(handler: ReturnType<typeof make>, answer: J, rows: Function): Promise<void> {
+  store.length = 0;
+  await expect(asked(handler, answer, rows)).rejects.toThrow(MateuForbiddenException);
+  expect(store).toEqual([]);
+}
+
+describe("what the state may do to a field the user cannot edit", () => {
+  test("every case is covered", () => expect(Object.keys(STATES).sort()).toEqual(Object.keys(CASES["states"] as J).sort()));
+  test.each(["", null, 0, false])("emptied with %j", async (ref) => {
+    const handler = make();
+    expect(await asked(handler, await page(handler, Emptied), BuiltRows)).toBe("A");
+    const answer = await page(handler, Emptied, "", { ref });
+    store.length = 0;
+    const got = await asked(handler, answer, BuiltRows).catch((e: unknown) => e);
+    if (got !== "A") {
+      expect(got).toBeInstanceOf(MateuForbiddenException);
+      expect(store).toEqual([]);
+    }
+  });
+  test.each(["", null, 0, false])("emptied with %j, a field the address names", async (parentId) => {
+    const handler = make();
+    const route = "/kinds/dialog/A";
+    const answer = await send(handler, { route, consumedRoute: route, serverSideType: typeName(Opening), actionId: "dialog", componentState: { parentId } });
+    store.length = 0;
+    const got = await asked(handler, answer, Rows).catch((e: unknown) => e);
+    if (got !== "A") {
+      expect(got).toBeInstanceOf(MateuForbiddenException);
+      expect(store).toEqual([]);
+    }
+  });
+  test("switched off", async () => {
+    const handler = make();
+    expect(await asked(handler, await page(handler, SwitchedOff), BuiltRows)).toBe("A");
+    await refused(handler, await page(handler, SwitchedOff, "", { locked: false }), BuiltRows);
+  });
+  test("derived by a doubtful page", async () => {
+    const handler = make();
+    const { ref: _ref, ...state } = sentBack(await page(handler, Derived, "derive", { ref: "B" }), Derived);
+    expect(state["other"]).toBe("B");
+    await refused(handler, await page(handler, Derived, "open", state), Rows);
+  });
+  test("flattened beside the section", async () => {
+    const handler = make();
+    const state = sentBack(await page(handler, Flattened, "fill"), Flattened);
+    expect(await asked(handler, await page(handler, Flattened, "open", state), Rows)).toBe("A");
+    await refused(handler, await page(handler, Flattened, "open", { ...state, section: { ref: "A" }, "section-ref": "B" }), Rows);
+  });
+  test("changing on every request", async () => {
+    const handler = make();
+    const state = sentBack(await page(handler, Changing), Changing);
+    expect(await asked(handler, await page(handler, Changing, "open", state), Rows)).toBe("A");
+    await refused(handler, await page(handler, Changing, "open", { ...state, updated: "99" }), Rows);
+  });
+  test("given by the action that opened the page", async () => {
+    const handler = make();
+    const state = sentBack(await page(handler, Opener, "open"), Opened);
+    expect(await asked(handler, await page(handler, Opened, "open", state), Rows)).toBe("A");
+    await refused(handler, await page(handler, Opened, "open", { ...state, ref: "B" }), Rows);
   });
 });
 
