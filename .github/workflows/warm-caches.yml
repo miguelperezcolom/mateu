@@ -54,6 +54,9 @@ env:
     -Daether.connector.http.retryHandler.interval=5000
     -Daether.connector.http.retryHandler.intervalMax=60000
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Daether.transport.http.retryHandler.count=8
+    -Daether.transport.http.retryHandler.interval=5000
+    -Daether.transport.http.retryHandler.intervalMax=60000
     -Dmaven.wagon.http.retryHandler.count=8
 
 concurrency:
@@ -174,6 +177,9 @@ jobs:
           path: ~/.m2/repository
           key: ${{ steps.key.outputs.key }}
           lookup-only: true
+
+      - name: Google's mirror before Maven Central
+        run: mkdir -p ~/.m2 && cp .github/actions/restore-maven-repo/settings.xml ~/.m2/settings.xml
 
       - name: The backend reactor (what every Java job of run_tests.yml builds first)
         if: steps.maven.outputs.cache-hit != 'true'

@@ -41,6 +41,9 @@ env:
     -Daether.connector.http.retryHandler.interval=5000
     -Daether.connector.http.retryHandler.intervalMax=60000
     -Daether.connector.http.retryHandler.serviceUnavailable=429,503
+    -Daether.transport.http.retryHandler.count=8
+    -Daether.transport.http.retryHandler.interval=5000
+    -Daether.transport.http.retryHandler.intervalMax=60000
     -Dmaven.wagon.http.retryHandler.count=8
 
 jobs:
