@@ -20,7 +20,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   responsive table pops columns in instead of scrolling: a frozen column is the last to go); not
   applicable on React Native (no horizontal-scroll table on a phone). .NET `[Frozen]` /
   `[Frozen(FrozenEdge.End)]`, Python `Frozen()` / `Frozen(FrozenEdge.END)`, TypeScript `@frozen()` /
-  `@frozen("end")`; conformance case `listing-frozen-columns`; explorer entry *Frozen columns*.
+  `@frozen("end")`; conformance case `listing-frozen-columns`; e2e SUT page `/frozen-orders`.
 
 ### Fixed
 

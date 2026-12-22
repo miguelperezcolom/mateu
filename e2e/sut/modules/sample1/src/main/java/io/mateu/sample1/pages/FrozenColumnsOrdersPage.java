@@ -1,7 +1,9 @@
-package io.mateu.explorer.examples.behaviour.frozencolumns;
+package io.mateu.sample1.pages;
 
 import io.mateu.uidl.annotations.Frozen;
 import io.mateu.uidl.annotations.FrozenEdge;
+import io.mateu.uidl.annotations.Title;
+import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.SearchRequest;
 import io.mateu.uidl.interfaces.HttpRequest;
@@ -13,9 +15,11 @@ import java.util.List;
 /**
  * A wide listing: {@code @Frozen} keeps the customer in view while the other columns scroll
  * sideways, and {@code @Frozen(FrozenEdge.END)} keeps the total at the end edge. The customer is
- * declared after the order number, but a frozen column is moved to its edge.
+ * declared after the order number, but a frozen column is moved to its edge. (3.4)
  */
-public class Orders implements Listing<Orders.Order> {
+@UI("/frozen-orders")
+@Title("Wide orders")
+public class FrozenColumnsOrdersPage implements Listing<FrozenColumnsOrdersPage.Order> {
 
   public record Order(
       String number,
