@@ -39,6 +39,21 @@ const eio = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const lerp = (a, b, p) => a + (b - a) * p;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Waits (max 20 s) until no finite animation or transition is running on the page, shadow roots included. */
+export async function settled(page, max = 20000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < max) {
+    const running = await page.evaluate(() => document.getAnimations({ subtree: true }).filter((a) => {
+      if (a.playState !== 'running') return false;
+      const end = a.effect?.getComputedTiming?.().endTime;
+      return Number.isFinite(end);
+    }).length).catch(() => 0);
+    if (!running) return;
+    await sleep(100);
+  }
+  console.warn(`  ! animations still running after ${max / 1000} s: filming anyway`);
+}
+
 /** The cursor overlay: UI chrome, not product. Follows the real mouse; the click ring is set per frame. */
 const CURSOR = () => {
   const install = () => {
@@ -252,6 +267,10 @@ const ctx = {
     await cdp.send('Animation.setPlaybackRate', { playbackRate: Number(process.env.ANIM_RATE || 0.3) });
     for (let i = 0; i < 40; i++) { await page.clock.runFor(100); await sleep(40); }
     await page.waitForLoadState('networkidle').catch(() => {});
+    // Still off camera: the first frame is the page at rest. Entrance animations and transitions (a notice that
+    // fades in, a chart that draws itself) run on real time, slowed by ANIM_RATE, so on a loaded machine they
+    // outlast the fixed warm-up above: wait for every finite one to finish (looping ones — spinners, clocks — never do).
+    await settled(page);
     const s = new Shot(page, scene, dir, viewport.w, viewport.h, t0s, t1s);
     await page.mouse.move(s.mouse.x, s.mouse.y);
     const started = Date.now();
