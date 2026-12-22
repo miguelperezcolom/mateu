@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { nestedStateOf } from "./nestedState.js";
-import { Page, PAGE_SEAL, pageSealOf } from "./pageScope.js";
+import { bind, bindingOf, built, fromServer, PAGE_SEAL, pageSealOf, vouched, type Writer } from "./pageScope.js";
 import { mountOf } from "./routedTabs.js";
 import { fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { inferredTree } from "./pageInference.js";
@@ -168,6 +168,15 @@ export class SyncHandler {
     this.ext = new SyncExtensions(this);
     this.mapper.embed = (view, hostRoute) => {
       const cls = view.constructor as Function;
+      built(view);
+      if (isOrchestrator(cls) && classMarker<string>(cls, "ui") !== undefined) {
+        // a crud, a listing or an editable view a page built: an island of its own, that keeps what the
+        // page made it about (as a field that holds it does; Java's EmbeddedView)
+        const holder = { embedded: view };
+        if (vouched(view)) fromServer(holder);
+        const field = { name: "embedded", type: { kind: "class", cls }, has: () => false, marker: () => undefined } as unknown as FieldInfo;
+        return ((this.mapper.mapOrchestratorField(field, holder, 1) as unknown as Json)["metadata"] as Json)["content"] as Json;
+      }
       const island = mapView(this.mapper, cls, view, hostRoute);
       const page = ((island["children"] as Json[]) ?? [])[0];
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
@@ -207,7 +216,7 @@ export class SyncHandler {
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate }, async () => {
+    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper.uploads, rq, this.addressOf(rq)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -283,11 +292,7 @@ export class SyncHandler {
     const special = await this.ext.forType(type, rq);
     if (special) return special;
     const instance = this.newInstance(type);
-    // what the page says a list it embeds is about: its address and the server, not the request
-    const page = new Page(this.mapper.uploads, type, rq.componentState, this.addressOf(rq), rq.route, currentRequest().query ?? {});
-    rq = { ...rq, componentState: page.state };
-    this.bindState(instance, page.state);
-    page.check(instance);
+    this.bindState(instance, rq.componentState);
     // an archetype whose data depends on the inbound request (Python's `http_request`)
     const bind = (instance as { mateuBindRequest?: (rq: RunActionRq) => void }).mateuBindRequest;
     if (typeof bind === "function") bind.call(instance, rq);
@@ -328,7 +333,25 @@ export class SyncHandler {
     );
   }
 
-  bindState(instance: object, state: Record<string, unknown>): void {
+  /** Binds the request's state to `instance`: through `pageScope.bind`, where what a page says its lists
+   *  are about is decided. `record`, `fixed`: see there. */
+  bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; fixed?: Json } = {}): void {
+    bind(this.writer, instance, state, how);
+  }
+
+  private readonly writer: Writer = {
+    values: (instance, state) => this.bindValues(instance, state),
+    hook: (instance) => this.hydrated(instance),
+  };
+
+  /** The page's own hook, once its state is bound. */
+  private hydrated(instance: object): void {
+    const hook = (instance as { onHydrated?: () => void }).onHydrated;
+    if (typeof hook === "function") hook.call(instance);
+  }
+
+  /** The values of ONE object: only for `bindState` and what it nests. */
+  private bindValues(instance: object, state: Record<string, unknown>): void {
     const cls = instance.constructor as Function;
     const target = instance as Record<string, unknown>;
     for (const f of viewFields(cls)) {
@@ -343,7 +366,8 @@ export class SyncHandler {
           const current = target[f.name] as object | null | undefined;
           const copy = current ? Object.assign(Object.create(Object.getPrototypeOf(current)), current) : safeNew(f.type.cls);
           if (copy) {
-            this.bindState(copy, incoming);
+            this.bindValues(copy, incoming);
+            this.hydrated(copy);
             target[f.name] = copy;
           }
         }
@@ -360,7 +384,8 @@ export class SyncHandler {
             .filter((r) => r && typeof r === "object" && !(inPlace && isBlankRow(r)))
             .map((r) => {
               const row = safeNew(rowType) ?? {};
-              this.bindState(row, r as Record<string, unknown>);
+              this.bindValues(row, r as Record<string, unknown>);
+              this.hydrated(row);
               return row;
             });
         }
@@ -373,8 +398,6 @@ export class SyncHandler {
       const value = fromWire(f.type, raw, target[f.name]);
       if (value !== undefined) target[f.name] = value;
     }
-    const hook = (instance as { onHydrated?: () => void }).onHydrated;
-    if (typeof hook === "function") hook.call(instance);
   }
 
   // ── Rendering ─────────────────────────────────────────────────────────────────────────────
@@ -703,6 +726,7 @@ export class SyncHandler {
 
   async afterAction(type: Function, instance: object, rq: RunActionRq, result: unknown, options: MapViewOptions = {}): Promise<Increment> {
     if (result === instance) return this.render(type, instance, rq, options);
+    built(result); // what the application's own code answered, from its page
     if (Array.isArray(result) && result.includes(instance)) {
       const rest = result.filter((r) => r !== instance);
       const rendered = await this.render(type, instance, rq, options);

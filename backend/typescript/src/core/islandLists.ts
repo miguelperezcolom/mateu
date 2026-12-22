@@ -51,16 +51,6 @@ function scopeOf(uploads: Uploads | undefined, cls: Function, rq: RunActionRq): 
   );
 }
 
-/** An embedded listing's own fields that no page fixes, from the state its page sent. */
-export function hydrateScope(cls: Function, view: object, rq: RunActionRq, fixed: Json | undefined): void {
-  const own = view as Json;
-  for (const f of viewFields(cls)) {
-    if (fixed && f.name in fixed) continue;
-    const value = rq.componentState?.[f.name];
-    if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
-  }
-}
-
 /** `inner(rq)` for an embedded list: the request put where its page says it is, and the answer kept
  *  inside the island. `recordTypes`: what its forms edit. */
 export async function insideIsland(

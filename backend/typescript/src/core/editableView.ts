@@ -15,6 +15,7 @@ import { clientValidations, describeViolations, formViolations, VALIDATION_TITLE
 import { trimSlashes } from "./paths.js";
 import { fieldAt, ISLANDS, isHostSaveRequest, participatesInHostSave } from "./recordEditing.js";
 import { EMBEDDED_MARKER, fieldClass } from "./subresources.js";
+import { fromServer } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { isEditableView } from "../uidl/editableViews.js";
 
@@ -23,7 +24,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   const view = new (cls as new () => EditableView)();
   // what the page it is embedded in fixes: from the page's seal, never from the request
   const fixed = scopeSeals.fixedScope(handler.mapper.uploads, cls, rq, savedWithHost);
-  handler.bindState(view, scopeSeals.trustedState(rq.componentState, fixed));
+  handler.bindState(view, scopeSeals.trustedState(rq.componentState, fixed), { fixed });
   if (fixed) scopeSeals.apply(view, fixed);
   const seal = scopeSeals.tokenOf(rq);
   const carried = seal === undefined ? {} : { [EMBEDDED_MARKER]: true, [scopeSeals.SEAL_MARKER]: seal };
@@ -38,7 +39,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   // host's Save posts its state and saves it (Java's EditableView.resolveInternalRoute)
   const hostSave = isHostSaveRequest(rq) && !view.readOnly();
   const page = async (editing: boolean): Promise<Increment> => {
-    const model = (await (editing ? view.editor() : view.view())) as object;
+    const model = fromServer((await (editing ? view.editor() : view.view())) as object);
     const modelType = model.constructor as Function;
     const readOnly = view.readOnly();
     const toolbar = hostSave
@@ -101,7 +102,7 @@ export async function handleEditableView(handler: SyncHandler, cls: Function, ba
   if (aid === "save") {
     editable();
     const editor = (await view.editor()) as object;
-    handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"));
+    handler.bindState(editor, withoutHiddenInputs(editor.constructor as Function, rq.componentState ?? {}, "edit"), { record: true });
     const broken = formViolations(handler.mapper, editor.constructor as Function, editor);
     if (broken.length) throw new UserFacingException(describeViolations(broken), VALIDATION_TITLE);
     await view.save(editor);

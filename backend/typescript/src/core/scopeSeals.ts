@@ -36,6 +36,7 @@ import { chainParams, requestRoute } from "./routedTabs.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, markerOf } from "./subresources.js";
+import { vouched } from "./pageScope.js";
 import { Uploads } from "./uploads.js";
 
 /** The route marker (and state key) the seal travels under. */
@@ -73,7 +74,11 @@ export function originOf(host: Function, fieldName: string): string {
 
 /** `subresource`: the page gives the list its context; else the page holds it, and may have seeded any
  *  of its fields. */
-export function issue(uploads: Uploads | undefined, island: Function, origin: string, scope: Json, subresource = true): string {
+export function issue(uploads: Uploads | undefined, island: Function, origin: string, scope: Json, subresource: boolean, host: object): string | undefined {
+  // whatever filled a page that did not come through `pageScope` may have been the request: no seal, and
+  // the list answers 403
+  if (!vouched(host)) return undefined;
+
   const known = drawn.get(island) ?? new Set<string>();
   drawn.set(island, known);
   for (const n of subresource ? [...simpleOwnFields(island)].filter((n) => n in scope) : seedable(island)) known.add(n);

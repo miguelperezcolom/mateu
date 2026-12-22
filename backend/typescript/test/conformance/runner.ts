@@ -109,8 +109,8 @@ export async function actual(fixtures: Fixtures, kase: string, root = CORPUS): P
       const parts = path.replace(/^\/+/, "").split("/");
       const state = (req["componentState"] as Json) ?? {};
       const names = (new URLSearchParams(query.replace(SEAL_PLACEHOLDER, "")).get("_scope") ?? "").split(",").filter(Boolean);
-      const seal = await withRequest({}, async () => scopeSeals.issue(handler.mapper.uploads, view, `${parts[1]}.${parts[2]}`, Object.fromEntries(names.map((n) => [n, state[n]]))));
-      req["route"] = route.replace(SEAL_PLACEHOLDER, encodeURIComponent(seal));
+      const seal = await withRequest({}, async () => scopeSeals.issue(handler.mapper.uploads, view, `${parts[1]}.${parts[2]}`, Object.fromEntries(names.map((n) => [n, state[n]])), true, {}));
+      req["route"] = route.replace(SEAL_PLACEHOLDER, encodeURIComponent(seal!));
     }
     let inc: Json;
     try {
