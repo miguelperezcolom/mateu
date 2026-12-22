@@ -58,7 +58,7 @@ or a pattern page, its name links there.
 |---|---|---|
 | [`AccordionLayout`](/java-ui-definition/components/accordion-layout/) | A stack of collapsible panels where one or more can be expanded at a time. | `id`, `panels`, `variant` |
 | [`AccordionPanel`](/java-ui-definition/components/accordion-layout/) | One collapsible panel of an accordion, with a label and its content. | `label`, `content`, `active`, `disabled` |
-| [`ActionPanel`](/ux-patterns/action-panel/) | A categorised ACTION PANEL: a trigger button that opens a layer over the page with the actions of the record grouped in columns, one per category (e.g. | `id`, `label`, `shortcut`, `categories`, `maxPerCategory`, `hideUnpopulatedToggle` |
+| [`ActionPanel`](/ux-patterns/action-panel/) | A categorised ACTION PANEL: a trigger button that opens a layer over the page with the actions of the record grouped in columns, one per category (e.g. | `id`, `label`, `shortcut`, `categories`, `maxPerCategory`, `hideUnpopulatedToggle`, `inline`, `columns` |
 | [`AddOnPicker`](/ux-patterns/addon-picker/) | Priced extras with a live running total (e.g. upsell packages at check-in): a responsive grid of AddOn cards, each with a +/✓ toggle, and a header-right total (`totalLabel` + `currency` + sum of added prices, computed client-side). | `id`, `totalLabel`, `currency`, `actionId`, `items` |
 | [`Anchor`](/java-ui-definition/components/anchor/) | A hyperlink with text that opens a URL, optionally in another window (`target`). | `text`, `url`, `target` |
 | `AppData` | Invisible holder that sets the data available to expressions across the app. | `data` |

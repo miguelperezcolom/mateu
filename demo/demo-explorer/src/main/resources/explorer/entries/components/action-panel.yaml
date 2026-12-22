@@ -13,9 +13,18 @@ description: |
   depends on the record's state.
 
   Try: open the panel (or press Ctrl+I) and pick an action.
+
+  `inline(true)` draws the same panel IN the page: a record page's **link cloud** — one block per
+  category in up to `columns` columns (default 3, fewer on a narrow screen), populated links first
+  and bold with their count, empty ones dimmed, and a **Hide empty** toggle. Try: on the order
+  below, press **Notes** or **Payments** — the drawer opens over the page.
 examples:
   - title: In Java
     java: io.mateu.explorer.examples.components.actionpanel.ArtworkActions
+  - title: Inline, a record page's link cloud
+    java: io.mateu.explorer.examples.components.actionpanel.OrderLinks
 code:
   - {label: "C#", path: src/main/ports/components/action-panel/ArtworkActions.cs}
   - {label: Python, path: src/main/ports/components/action-panel/artwork_actions.py}
+  - {label: "C# (inline)", path: src/main/ports/components/action-panel/OrderLinks.cs}
+  - {label: "Python (inline)", path: src/main/ports/components/action-panel/order_links.py}

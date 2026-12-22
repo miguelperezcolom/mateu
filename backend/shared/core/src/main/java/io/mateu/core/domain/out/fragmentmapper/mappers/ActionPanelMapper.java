@@ -14,20 +14,29 @@ public class ActionPanelMapper {
   public static ClientSideComponentDto mapActionPanelToDto(ActionPanel panel) {
     return new ClientSideComponentDto(
         ActionPanelDto.builder()
-            .label(panel.label() != null && !panel.label().isBlank() ? panel.label() : "I want to…")
-            .shortcut(panel.shortcut())
+            .label(labelOf(panel))
+            .shortcut(panel.inline() ? null : panel.shortcut())
             .categories(
                 panel.categories() == null
                     ? List.of()
                     : panel.categories().stream().map(ActionPanelMapper::category).toList())
             .maxPerCategory(panel.maxPerCategory() > 0 ? panel.maxPerCategory() : 10)
             .hideUnpopulatedToggle(panel.hideUnpopulatedToggle())
+            .inline(panel.inline())
+            .columns(panel.inline() ? (panel.columns() > 0 ? panel.columns() : 3) : 0)
             .build(),
         panel.id(),
         List.of(),
         panel.style(),
         panel.cssClasses(),
         null);
+  }
+
+  /** The trigger's label (defaulted); inline, an optional heading (none when blank). */
+  private static String labelOf(ActionPanel panel) {
+    var blank = panel.label() == null || panel.label().isBlank();
+    if (panel.inline()) return blank ? null : panel.label();
+    return blank ? "I want to…" : panel.label();
   }
 
   private static ActionPanelCategoryDto category(ActionPanelCategory category) {

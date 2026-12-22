@@ -174,13 +174,16 @@ internal static class ComponentMapper
         RecordMerge rm => Dto(rm, MapRecordMerge(rm)),
 
         ActionPanel ap => Dto(ap, new ActionPanelMetadataDto(
-            string.IsNullOrWhiteSpace(ap.Label) ? "I want to…" : ap.Label,
-            ap.Shortcut,
+            ap.Inline ? (string.IsNullOrWhiteSpace(ap.Label) ? null : ap.Label)
+                : string.IsNullOrWhiteSpace(ap.Label) ? "I want to…" : ap.Label,
+            ap.Inline ? null : ap.Shortcut,
             ap.Categories.Select(c => new ActionPanelCategoryDto(c.Title, c.Actions.Select(i =>
                 new ActionPanelItemDto(i.Label, i.ActionId, i.Parameters, i.Count,
                     i.Populated || i.Count is > 0, i.Disabled)).ToList())).ToList(),
             ap.MaxPerCategory > 0 ? ap.MaxPerCategory : 10,
-            ap.HideUnpopulatedToggle)),
+            ap.HideUnpopulatedToggle,
+            ap.Inline,
+            ap.Inline ? (ap.Columns > 0 ? ap.Columns : 3) : 0)),
 
         MatrixGrid mg => Dto(mg, MapMatrixGrid(mg)),
 
