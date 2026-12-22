@@ -250,6 +250,24 @@ integration of 2026-12-21 (`fd0597758c`).
 25. **An `EmbeddedView` of a reflected form shows the host page's breadcrumb inside the island after one of its actions**
     (*Arrive* on `/components/composition/embedded-view`).
 
+## The season on Mateu 3.3.0 — Vaadin Lumo (2026-12-22)
+
+Every component video filmed so far was filmed again on **Mateu 3.3.0**, the release on Maven Central: 107 videos,
+batches 1 to 6. The Explorer was built from the tag `v3.3.0` with `-Dmateu.version=3.3.0` (its pom still says 3.2.0).
+The code scenes read the Explorer's sources from this branch after merging master; every file they show is the same as
+at `v3.3.0`. What changed in the scripts:
+
+- version 3.3.0 in every description and note; the notes of the first batches no longer mention the busy button, the
+  list box that scrolled the page or the tree's "Label" header (all fixed);
+- the landing blocks' cookie is now `explorer-cookie-demo` (`cookieName` works since 3.3.0);
+- `stat` and `metric-card` say that fewer cancellations and complaints are good news (`lowerIsBetter`);
+- `number-fields`: the editable money field is formatted now, and the narration says so;
+- `bulleted-list` and `hero-section` link to their own pages; `file-list` mentions the type icons.
+
+Left for 3.3.1, because what they show was fixed after 3.3.0 (findings 20–25): C092 `dialog`, C095 `notification`,
+C099 `virtual-list`, C102 `drop-zone`, C113 `embedded-view`. The review sheets and the index are in
+`mateu-videos-OUT/review/` (the 3.2.0 renders are kept in `mateu-videos-OUT/old-3.2.0/`). Nothing is uploaded.
+
 ## Existing videos (33 published Mateu videos)
 
 The 16 "Mateu in N minutes" episodes, the 17 deep dives and the framework clips

@@ -32,8 +32,10 @@ export async function run(c) {
     await s.untilCue(0, 0.4);
     await s.camera(await near(page.getByRole('button', { name: 'Opening hours' }).nth(0), page.getByRole('button', { name: 'Opening hours' }).nth(0), 520), { dur: 1.0, pad: 170, zmax: 1.7 });
     await s.moveTo(t(page, 'Hover me'), 1.1);
+    // the hover delay runs on the page's paused clock: film on until it opens
+    await s.hold(0.9);
     await page.getByText('A popover opened on hover.', { exact: true }).first().waitFor({ timeout: 5000 });
-    await s.hold(2.0);
+    await s.hold(1.1);
     await s.park(0.6);
   }, VIEW);
   await setOrigin(c, 'hover', c.base + ROUTE);
