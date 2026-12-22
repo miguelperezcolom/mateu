@@ -7,7 +7,7 @@ import { createSyncHandler } from "../src/core/handler.js";
 import { MateuRegistry } from "../src/core/registry.js";
 import { withRequest } from "../src/core/request.js";
 import {
-  button, CollectionDetail, Crud, Dialog, Drawer, EditableView, EmbeddedView, GeneralOverview, MateuForbiddenException, readOnly, RouteEntrySupplier, step, subresource, typeName,
+  button, CollectionDetail, Crud, Dialog, Drawer, EditableView, EmbeddedView, GeneralOverview, LongTask, MateuForbiddenException, readOnly, RouteEntrySupplier, step, subresource, typeName,
   ui, VerticalLayout, viewToolbarButton, Wizard, type Component, type RouteEntry,
 } from "../src/index.js";
 
@@ -221,6 +221,15 @@ class Derived {
     return new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.other)) });
   }
 }
+class Streaming {
+  parentId: string | null = null;
+  @button() run(): unknown {
+    const draw = () => new Dialog({ headerTitle: "d", content: new EmbeddedView(about(new Plain(), this.parentId)) });
+    return LongTask.create("t").run(async function* () {
+      yield draw();
+    });
+  }
+}
 class Told {
   @readOnly() ref = "";
   note = "";
@@ -279,6 +288,7 @@ const KINDS: Record<string, [Function, string, Function]> = {
   "renamed-tree": [RenamedTree, "", BuiltRows],
   "renamed-action": [RenamedAction, "open", Rows],
   converted: [Converted, "open", Rows],
+  streamed: [Streaming, "run", Rows],
   drawer: [Opening, "drawer", Rows],
   dialog: [Opening, "dialog", Rows],
 };
@@ -313,6 +323,13 @@ function all(tree: unknown, key: string, value: string): J[] {
 }
 const send = async (handler: ReturnType<typeof make>, rq: J): Promise<J> =>
   JSON.parse(JSON.stringify(await withRequest({}, () => handler.handle({ parameters: {}, componentState: {}, ...structuredClone(rq) } as never)))) as J;
+/** What the SSE endpoint streams: the rest of the task is drawn once the request is over. */
+async function streamed(handler: ReturnType<typeof make>, rq: J): Promise<J> {
+  const pendingStreams: AsyncGenerator<J>[] = [];
+  const all: J[] = [await withRequest({ pendingStreams }, () => handler.handle({ parameters: {}, componentState: {}, ...structuredClone(rq) } as never))];
+  for (const stream of pendingStreams) for await (const inc of stream) all.push(inc);
+  return JSON.parse(JSON.stringify(all)) as J;
+}
 /** What the list's store is asked for when it searches with what the page gave it. */
 async function asked(handler: ReturnType<typeof make>, answer: J, rows: Function): Promise<string | null> {
   const island = all(answer, "serverSideType", typeName(rows)).find((n) => n["initialData"] && Object.keys(n["initialData"]).length)!;
@@ -328,7 +345,7 @@ describe.each(Object.keys(KINDS))("%s", (kind) => {
     const says = kind === "converted" ? "1" : "A"; // what the address names: a number there
     const route = cls === Records ? "/kinds/records/1" : cls === Editable ? "/kinds/editable-view" : `/kinds/${kind}/${says}`;
     const rq = { route, consumedRoute: cls === Records ? "/kinds/records" : route, serverSideType: typeName(cls), actionId: action, componentState: state };
-    const answer = await send(handler, rq);
+    const answer = kind === "streamed" ? await streamed(handler, rq) : await send(handler, rq);
     if (kind === "own-list") return expect(store.at(-1)).toBe("A");
     // TypeScript does not draw the record page again after its button: there is no list to ask
     if (kind === "record-action") return expect(all(answer, "serverSideType", typeName(rows))).toEqual([]);

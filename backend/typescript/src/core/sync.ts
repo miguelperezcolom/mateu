@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { nestedStateOf } from "./nestedState.js";
-import { bind, bindingOf, built, fromServer, sealed, vouched, type Writer } from "./pageScope.js";
+import { bind, bindingOf, built, fromServer, later, sealed, vouched, type Writer } from "./pageScope.js";
 import { mountOf } from "./routedTabs.js";
 import { fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { inferredTree } from "./pageInference.js";
@@ -748,10 +748,10 @@ export class SyncHandler {
     let increments = progress.stream(
       run,
       ctx.identity ?? null,
-      (item) => this.mapResult(item, rq),
+      later((item) => this.mapResult(item, rq)),
       (error) => describeError(error, rq?.actionId ?? null, undefined, undefined, this.logger),
     );
-    if (thenAnswer) increments = progress.followedBy(increments, thenAnswer);
+    if (thenAnswer) increments = progress.followedBy(increments, later(thenAnswer));
     const finish = (inc: Increment) => this.finishIncrement(inc, rq);
     const holder = ctx.pendingStreams;
     if (!holder) return finish(await progress.drain(increments));

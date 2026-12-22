@@ -65,6 +65,13 @@ export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, address
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
 
+/** `draw`, called once this request is over (an item its task streams): what it draws is still of this
+ *  request's pages, and is sealed only as they allow. */
+export function later<A extends unknown[], R>(draw: (...args: A) => R): (...args: A) => R {
+  const { binding } = currentRequest();
+  return (...args) => withOverride({ binding }, () => draw(...args));
+}
+
 /** `made`, which the application's store loaded: the lists it embeds may be sealed for what it says. Never
  *  for an object filled from the request, nor for one a page built (`built`). */
 export function fromServer<T>(made: T): T {
@@ -124,10 +131,12 @@ export class Bound {
   /** What the request changed of what the user cannot edit or the address names — emptying it, or
    *  switching it off, counts — unless it says just what the server or the address does. */
   private readonly loose: { key: string; held: string; addressed: boolean }[];
+  private readonly fixed: Json;
   private doubt: boolean | undefined;
 
   constructor(readonly page: object, rule: Page, before: Map<string, unknown>, private readonly writer: Writer) {
     this.sealed = rule.sealed;
+    this.fixed = rule.fixed;
     this.loose = rule.guarded
       .map((key) => ({ key, value: at(page, key), held: canonical(at(page, key)), addressed: key in rule.address }))
       // an empty text where there was nothing is a change too; what the address names is always checked
@@ -150,7 +159,7 @@ export class Bound {
   private fresh(binding: PageBinding): object | undefined {
     try {
       const page = new (this.page.constructor as new () => object)();
-      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [] } }, () => bind(this.writer, page, {}));
+      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [] } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
       return page;
     } catch {
       return undefined; // a page that cannot say vouches for nothing
@@ -289,7 +298,7 @@ export class Page {
   private readonly query: Json;
   private here = false;
 
-  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, fixed: Json) {
+  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json) {
     this.state = { ...(state ?? {}) };
     const address = (this.address = record ? {} : binding.address);
     this.query = binding.query;
