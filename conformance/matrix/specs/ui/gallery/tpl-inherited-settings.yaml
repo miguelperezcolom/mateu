@@ -1,0 +1,39 @@
+# matrix-group: Page templates
+# Settings with inherited levels (ux-patterns/inherited-settings.md): the header's context switcher
+# picks the level being edited (instance → group → project → user, the lower one wins); every field
+# shows the effective value and, as its description, where it comes from; an inherited value is
+# read-only until overridden here, and each field carries Override / Reset.
+type: Form
+id: inheritedSettings
+overline: Settings
+title: Inherited settings
+subtitle: Workspace settings · Project · Storefront
+recordSwitcher:
+  label: Level
+  type: context
+  value: project
+  options:
+    - {value: instance, label: Instance}
+    - {value: group, label: "Group · Platform team"}
+    - {value: project, label: "Project · Storefront"}
+    - {value: user, label: "User · you"}
+toolbar:
+  - {type: Button, label: Save, buttonStyle: primary, actionId: clicked}
+content:
+  - type: FormSection
+    title: Code and reviews
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: retentionDays, label: Keep build logs (days), dataType: integer, readOnly: true, initialValue: 90, description: "Inherited from Group · Platform team", colspan: 2, fieldActions: [{actionId: clicked, label: Override}, {actionId: clicked, label: Reset}]}
+          - {type: FormField, id: defaultBranch, label: Default branch, initialValue: release, description: "Set here — overrides Instance: main", colspan: 2, fieldActions: [{actionId: clicked, label: Override}, {actionId: clicked, label: Reset}]}
+          - {type: FormField, id: requiredApprovals, label: Approvals before merging, dataType: integer, readOnly: true, initialValue: 2, description: "Inherited from Group · Platform team", colspan: 2, fieldActions: [{actionId: clicked, label: Override}, {actionId: clicked, label: Reset}]}
+  - type: FormSection
+    title: Notifications
+    content:
+      - type: FormLayout
+        content:
+          - {type: FormField, id: timeZone, label: Time zone, readOnly: true, initialValue: UTC, description: "Inherited from Instance", colspan: 2, fieldActions: [{actionId: clicked, label: Override}, {actionId: clicked, label: Reset}]}
+          - {type: FormField, id: digest, label: Email digest, readOnly: true, initialValue: Weekly, description: "Inherited from Instance", colspan: 2, fieldActions: [{actionId: clicked, label: Override}, {actionId: clicked, label: Reset}]}
+actions:
+  - {id: clicked, steps: [{type: Emit, event: tpl-inherited-settings-clicked}]}

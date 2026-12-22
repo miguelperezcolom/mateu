@@ -605,7 +605,9 @@ const CHILDREN_KEY: Record<string, string> = {
 const YAML_DEFAULTS = new Set(["FormField", "Crud", "FormLayout", "Popover", "Skeleton"]);
 
 /** Members that hold a MAP, never a component — even when the map happens to carry a `type` key (an Element's `attributes: {type: button}`). */
-const MAP_KEYS = new Set(["attributes", "on", "data", "parameters", "itemData", "state", "appState", "initialValue", "payload"]);
+const MAP_KEYS = new Set(["attributes", "on", "data", "parameters", "itemData", "state", "appState", "initialValue", "payload",
+  // a Form header's switcher: its `type` (object | context) is the switcher's, not a component type
+  "recordSwitcher"]);
 
 /** The leave actions a toolbar draws as tertiary (FormMapper.resolveStyle). */
 function isLeaveAction(id: unknown): boolean {
