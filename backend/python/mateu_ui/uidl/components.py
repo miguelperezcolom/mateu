@@ -1937,6 +1937,21 @@ class MatrixSelectionAction:
 
 
 @dataclass(frozen=True)
+class MatrixLayer:
+    """A layer of a :class:`MatrixGrid`: one of several values every cell can hold (allotment,
+    sold, available, rate), read from the cell's ``values`` by ``id``. The user picks which layers
+    are shown, in the browser: one shows in the cells, several expand each row into one sub-row per
+    layer. ``editable`` lets an editable row's cells be edited in this layer, typed by ``editor``
+    (over the row's); ``hidden`` starts it unticked (@Experimental, since 3.4)."""
+
+    id: str | None = None
+    label: str | None = None
+    editable: bool = False
+    hidden: bool = False
+    editor: MatrixEditor | None = None
+
+
+@dataclass(frozen=True)
 class MatrixColumn:
     """A column of a :class:`MatrixGrid`. Consecutive columns sharing a ``group`` (e.g. the month)
     get a spanning header above theirs; ``tone`` (info, success, warning, danger, neutral) tints the
@@ -1956,7 +1971,10 @@ class MatrixCell:
     """A cell of a :class:`MatrixGrid`: its displayed ``value``, an optional ``tone`` and whether it
     is a ``link`` that runs the grid's ``cell_action_id``. ``mark`` is a second state drawn as a
     ring, ``icon`` a glyph beside the value, ``tooltip`` shown on hover and read with the cell;
-    ``disabled`` = the cell does not exist (31 Feb), ``past`` = greyed, never edited."""
+    ``disabled`` = the cell does not exist (31 Feb), ``past`` = greyed, never edited.
+
+    ``values`` (since 3.4) holds the cell's value in each of the grid's :class:`MatrixLayer` s, by
+    layer id; ``value`` stays the FIRST layer's when ``values`` does not name it."""
 
     value: str | None = None
     tone: str | None = None
@@ -1966,6 +1984,14 @@ class MatrixCell:
     tooltip: str | None = None
     disabled: bool = False
     past: bool = False
+    values: dict[str, str] | None = None
+
+    @staticmethod
+    def of_layers(values) -> "MatrixCell":
+        """A cell with one value per layer (``{layer_id: value}``); numbers and other objects are
+        written as text, ``None`` values left out."""
+        out = {str(k): str(v) for k, v in (values or {}).items() if k is not None and v is not None}
+        return MatrixCell("", values=out)
 
     @staticmethod
     def of(value) -> "MatrixCell":
@@ -2059,7 +2085,14 @@ class MatrixGrid(Component):
     Wave 2 (@Experimental): ``selection`` + ``selection_actions``/``selection_action_id`` (they run
     with ``_selection``), ``edit_mode`` batch (edits in the host state ``<id>_edits``),
     ``tone_rules``, ``legend``, ``row_filter``, ``attribute_columns`` and an add-column header
-    cell (``add_column_action_id``/``add_column_label``)."""
+    cell (``add_column_action_id``/``add_column_label``).
+
+    Since 3.4 (@Experimental): ``layers`` give every cell several values (its ``values``); the
+    user picks the layers shown, without a round trip, and an edit says which layer changed
+    (``_layer``, or ``<id>_edits_<layer id>`` in batch mode — :meth:`MatrixEdits.from_request`).
+    ``window_action_id`` draws « / » to page the date window: the action runs with ``_direction``
+    and ``_windowStart`` (``window_start``) — read them with :class:`MatrixWindow` — and answers
+    with the page for the new window; ``window_label`` is shown between the arrows."""
 
     row_header_label: str | None = None
     columns: tuple[MatrixColumn, ...] = ()
@@ -2079,8 +2112,13 @@ class MatrixGrid(Component):
     attribute_columns: tuple[MatrixColumn, ...] = ()
     add_column_action_id: str | None = None
     add_column_label: str | None = None
+    layers: tuple[MatrixLayer, ...] = ()
+    window_action_id: str | None = None
+    window_start: str | None = None
+    window_label: str | None = None
 
     def __post_init__(self):
+        object.__setattr__(self, "layers", tuple(self.layers or ()))
         object.__setattr__(self, "columns", tuple(self.columns))
         object.__setattr__(self, "sections", tuple(self.sections))
         object.__setattr__(self, "selection_actions", tuple(self.selection_actions or ()))
@@ -2217,16 +2255,21 @@ class MatrixEdits:
         value: str
 
     @staticmethod
-    def state_key(grid_id: str) -> str:
-        """The state key the edits of grid ``grid_id`` travel under."""
-        return f"{grid_id}_edits"
+    def state_key(grid_id: str, layer_id: str | None = None) -> str:
+        """The state key the edits of grid ``grid_id`` travel under; with ``layer_id`` (a layered
+        grid) ``<grid id>_edits_<layer id>``."""
+        if layer_id is None or not str(layer_id).strip():
+            return f"{grid_id}_edits"
+        return f"{grid_id}_edits_{layer_id}"
 
     @staticmethod
-    def from_request(request, grid_id: str) -> list["MatrixEdits.Edit"]:
+    def from_request(request, grid_id: str, layer_id: str | None = None) -> list["MatrixEdits.Edit"]:
+        """The batch edits of the grid, or of one of its layers when ``layer_id`` is given."""
+        key = MatrixEdits.state_key(grid_id, layer_id)
         parameters, state = _request_parts(request)
-        raw = state.get(MatrixEdits.state_key(grid_id))
+        raw = state.get(key)
         if raw is None and isinstance(parameters.get("initiatorState"), dict):
-            raw = parameters["initiatorState"].get(MatrixEdits.state_key(grid_id))
+            raw = parameters["initiatorState"].get(key)
         return MatrixEdits.edits_of(raw)
 
     @staticmethod
@@ -2242,6 +2285,32 @@ class MatrixEdits:
                                 str(row_id), str(column_id), "" if value is None else str(value)
                             ))
         return out
+
+
+class MatrixWindow:
+    """The paging of a :class:`MatrixGrid`'s date window (@Experimental, since 3.4): its
+    ``window_action_id`` runs when the user clicks « or », with ``_direction`` (``previous`` /
+    ``next``) and the grid's ``window_start`` as ``_windowStart``. The action answers with the page
+    for the new window."""
+
+    #: the parameter that says which way the user paged
+    DIRECTION = "_direction"
+    #: the parameter carrying the grid's ``window_start``
+    START = "_windowStart"
+
+    @staticmethod
+    def step(request) -> int:
+        """-1 for « (previous), +1 for » (next), 0 when the request is not a window action."""
+        parameters, _ = _request_parts(request)
+        direction = parameters.get(MatrixWindow.DIRECTION)
+        return -1 if direction == "previous" else 1 if direction == "next" else 0
+
+    @staticmethod
+    def start(request) -> str | None:
+        """The window start the grid was drawn with; ``None`` when it had none."""
+        parameters, _ = _request_parts(request)
+        value = parameters.get(MatrixWindow.START)
+        return None if value is None else str(value)
 
 
 @dataclass(frozen=True)
@@ -3050,6 +3119,8 @@ __all__ = [
     "MatrixToneRule",
     "MatrixLegendItem",
     "MatrixSelectionAction",
+    "MatrixLayer",
+    "MatrixWindow",
     "MatrixColumn",
     "MatrixCell",
     "MatrixRow",

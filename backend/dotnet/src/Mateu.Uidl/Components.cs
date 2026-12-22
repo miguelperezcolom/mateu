@@ -934,11 +934,25 @@ public sealed record MatrixCell(string? Value)
     public string? Tooltip { get; init; }
     public bool Disabled { get; init; }
     public bool Past { get; init; }
+    /// <summary>The cell's value in each of the grid's <see cref="MatrixLayer"/>s, by layer id (3.4);
+    /// Value stays the FIRST layer's when Values does not name it.</summary>
+    public IReadOnlyDictionary<string, string>? Values { get; init; }
 
     public static MatrixCell Of(object? value) => new(value is null ? "" : Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture));
 
     /// <summary>A cell that does not exist in the grid's shape (a day a month does not have).</summary>
     public static MatrixCell None() => new("") { Disabled = true };
+
+    /// <summary>A cell with one value per layer (<c>layerId → value</c>); numbers and other objects are
+    /// written as text (invariant culture), nulls left out.</summary>
+    public static MatrixCell OfLayers(IEnumerable<KeyValuePair<string, object?>>? values)
+    {
+        var map = new OrderedDictionary<string, string>();
+        foreach (var (key, value) in values ?? [])
+            if (key is not null && value is not null)
+                map[key] = Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        return new("") { Values = map };
+    }
 }
 
 /// <summary>A row of a <see cref="MatrixGrid"/>: one cell per column, in column order. Editable lets
@@ -997,6 +1011,16 @@ public sealed record MatrixGrid : ComponentBase
     public IReadOnlyList<MatrixColumn> AttributeColumns { get; init; } = [];
     public string? AddColumnActionId { get; init; }
     public string? AddColumnLabel { get; init; }
+    /// <summary>The layers every cell holds a value in (3.4, experimental): the user picks the layers
+    /// shown, in the browser; an edit says which layer changed (<c>_layer</c>, or
+    /// <c>&lt;gridId&gt;_edits_&lt;layerId&gt;</c> in batch mode — <see cref="MatrixEdits.From(Mateu.Dtos.RunActionRqDto?, string, string?)"/>).</summary>
+    public IReadOnlyList<MatrixLayer> Layers { get; init; } = [];
+    /// <summary>Draws « / » to page the date window: the action runs with <c>_direction</c> and
+    /// <c>_windowStart</c> (<see cref="WindowStart"/>) — read them with <see cref="MatrixWindow"/> —
+    /// and answers with the page for the new window; WindowLabel is shown between the arrows (3.4).</summary>
+    public string? WindowActionId { get; init; }
+    public string? WindowStart { get; init; }
+    public string? WindowLabel { get; init; }
 
     /// <summary>Column id of a day of the month in a <see cref="MonthDayStrip"/>: d1 … d31.</summary>
     public static string DayColumnId(int dayOfMonth) => "d" + dayOfMonth;
