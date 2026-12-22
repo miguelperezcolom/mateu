@@ -1,0 +1,21 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Deploy Mateu · 1/4",
+  "open.title": "**Netlify**: the UI on a CDN",
+  "open.sub": "a static bundle · no server · deploy by hand or from CI",
+  "build.pill": "`mvn package` → `target/mateu-bundle/` (real output)",
+  "needs.pill": "caching · CORS · no secrets in the bundle",
+  "deploy.pill": "`netlify deploy` → draft · `--prod` → live",
+  "site.pill": "served by Netlify's CDN · no backend",
+  "ci.pill": "GitHub Actions · `NETLIFY_AUTH_TOKEN` · `NETLIFY_SITE_ID`",
+  "deploys.pill": "each deploy tagged with its commit",
+  "backend.eyebrow": "A backend elsewhere",
+  "backend.title": "Proxy `/mateu/*`",
+  "backend.sub": "or one meta tag + CORS · Netlify's proxy: ~26 s per request",
+  "close.line": "A static Mateu UI on Netlify",
+  "close.next": "Next: one VM with docker compose and Caddy",
+  "close.guide": "Guide · mateu.io/deploy/netlify",
+  "close.cdn": "Renderer on a CDN · mateu.io/deploy/renderer-on-a-cdn",
+  "thumb.title": "**Netlify**",
+  "thumb.sub": "Deploy Mateu · 1/4"
+}

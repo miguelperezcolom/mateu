@@ -1,0 +1,326 @@
+{
+  "chapter": "D3",
+  "family": "deploy",
+  "slug": "kubernetes-hetzner",
+  "source": "Mateu 3.3.0; doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md (incl. 'A VM or Kubernetes?'); prices from Hetzner's and Cloudfleet's public price lists, December 2026; console shots recorded by the owner in their own browser (scenes with an `owner` field, imported with scripts/import-clip.sh)",
+  "title": {
+    "en": "Kubernetes on Hetzner — and when a VM is enough"
+  },
+  "youtube": {
+    "title": "Deploy Mateu · 3/4 · Kubernetes on Hetzner, and when one VM is enough",
+    "playlist": "Deploy Mateu",
+    "description": "A Mateu backend on a managed Kubernetes cluster with Hetzner nodes (Cloudfleet): image, Deployment, ingress, certificates, DNS, scaling to zero. And the honest part: for a handful of small apps, one VM costs a fraction of a cluster — so the project's own demos moved off Kubernetes onto a single VM.\n\nPrices are approximate, excluding VAT, from Hetzner's and Cloudfleet's public price lists in December 2026; they differ by location and change. Check them before deciding.\n\nGuide: https://mateu.io/deploy/kubernetes-hetzner-cloudfleet/\nOne VM instead: https://mateu.io/deploy/single-vm-docker-compose/\nMateu: https://mateu.io",
+    "notes": "- Local scenes: the real guide (doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md, branch docs/deploy-mateu-series). Console scenes: the owner's screen recordings (see SHOTS.md). No cluster is running: the project's own was deleted on 2026-12-22.",
+    "footer": "Every screen is real: the real manifests and the owner's own Hetzner and Cloudfleet consoles. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Kubernetes on Hetzner: the Deployment"
+    },
+    {
+      "at": "ingress",
+      "en": "Ingress and certificates"
+    },
+    {
+      "at": "cost",
+      "en": "What it costs"
+    },
+    {
+      "at": "choose",
+      "en": "A VM or Kubernetes?"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "A Mateu backend on Kubernetes, with Hetzner servers as the nodes.",
+          "And, at the end, why our own demos left the cluster."
+        ]
+      }
+    },
+    {
+      "id": "manifest",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md",
+        "from": 158,
+        "to": 186
+      },
+      "spec": {
+        "fontSize": 20,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                160,
+                160
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                169,
+                175
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                178,
+                186
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 40,
+          "w": 1740,
+          "h": 880
+        },
+        "pills": [
+          {
+            "key": "manifest.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 950
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The app is an ordinary container image, pinned to a dated tag.",
+          "Read-only filesystem, no capabilities, and a memory request close to its limit.",
+          "Probes on any cheap address. Mateu keeps no UI state, so replicas need no sticky sessions."
+        ]
+      }
+    },
+    {
+      "id": "ingress",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md",
+        "from": 72,
+        "to": 82
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                73,
+                75
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                76,
+                82
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 520
+        },
+        "pills": [
+          {
+            "key": "ingress.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 640
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "In front of it: an ingress controller, cert-manager for Let's Encrypt, and a Hetzner load balancer. One warning: ingress-nginx was retired in March twenty twenty-six.",
+          "For a new cluster pick a maintained controller, or the Gateway API. Only the ingress parts change; the app's manifests stay as they are."
+        ]
+      }
+    },
+    {
+      "id": "console",
+      "view": "live",
+      "spec": {
+        "host": "console.cloudfleet.ai",
+        "app": "Cloudfleet · cluster and fleet",
+        "pills": [
+          {
+            "key": "console.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "owner": {
+        "where": "The owner's browser, logged in to Cloudfleet. Our cluster is deleted, so this is the create flow, stopped before anything is created (or a short-lived cluster, owner's call).",
+        "do": [
+          "Clusters → Create cluster: the plan choice (Basic / Pro) with its fee",
+          "the fleet step: Hetzner as the provider, the CPU limit field",
+          "cancel — create nothing"
+        ],
+        "show": "that a managed control plane has a monthly fee, and that the fleet adds Hetzner servers on demand up to a CPU limit",
+        "offscreen": "account email/avatar, organisation name, billing page, the stored Hetzner API token field's value, any existing cluster/project names (e.g. client projects)"
+      },
+      "narration": {
+        "en": [
+          "Cloudfleet runs the control plane, for a monthly fee. Its fleet adds Hetzner servers when pods do not fit, up to the CPU limit you set."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "hetzner",
+      "view": "live",
+      "spec": {
+        "host": "console.hetzner.com",
+        "app": "Hetzner Cloud · prices",
+        "pills": [
+          {
+            "key": "hetzner.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "owner": {
+        "where": "The owner's browser, logged in to Hetzner Cloud, inside an EMPTY or demo-only project (create a throwaway project 'demo' first if needed).",
+        "do": [
+          "Servers → Add server: location, the shared x86 types with their monthly prices (scroll the cost-optimised and regular lists)",
+          "Load Balancers → Create: the LB11 price",
+          "cancel both — create nothing"
+        ],
+        "show": "the server types and the load balancer with their monthly prices",
+        "offscreen": "account email/avatar menu, the project switcher and other project names (every client project), billing/invoices, any existing server, IP address, SSH key name or API token"
+      },
+      "narration": {
+        "en": [
+          "The nodes are Hetzner servers, billed like any other. And the load balancer in front of the ingress is billed too, even when the cluster is scaled to zero."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "cost",
+      "view": "title",
+      "spec": {
+        "eyebrow": "cost.eyebrow",
+        "title": "cost.title",
+        "sub": "cost.sub",
+        "subAt": "c1",
+        "size": 76
+      },
+      "narration": {
+        "en": [
+          "Add it up for a small setup. A cluster: control plane, load balancer and two small nodes, roughly thirty-five to sixty euros a month.",
+          "One VM that runs the same apps: roughly nine to seventeen. Approximate prices, before VAT, from the public price lists in December twenty twenty-six. Check them before you decide."
+        ]
+      }
+    },
+    {
+      "id": "choose",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/kubernetes-hetzner-cloudfleet.md",
+        "from": 43,
+        "to": 50
+      },
+      "spec": {
+        "fontSize": 22,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                43,
+                47
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                48,
+                50
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 520
+        },
+        "pills": [
+          {
+            "key": "choose.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 640
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "So we tore our own cluster down. A dozen demo containers now run on one VM and use about two gigabytes.",
+          "Choose Kubernetes when you need what it adds: rollouts with no downtime, recovery from a lost node, many teams, autoscaling. Mateu does not mind either way: the same image runs on both."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.vm"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Kubernetes on Hetzner, and when one VM is enough. The guide is on mateu.io.",
+            "say": "Kubernetes on Hetzner, and when one VM is enough. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

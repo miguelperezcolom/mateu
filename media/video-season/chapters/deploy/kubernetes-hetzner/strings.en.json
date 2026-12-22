@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Deploy Mateu · 3/4",
+  "open.title": "**Kubernetes** on Hetzner",
+  "open.sub": "and when one VM is enough",
+  "manifest.pill": "dated tag · `readOnlyRootFilesystem` · request ≈ limit · probes",
+  "ingress.pill": "ingress-nginx retired (March 2026) → a maintained controller or the Gateway API",
+  "console.pill": "control plane fee · fleet CPU limit",
+  "hetzner.pill": "nodes and the load balancer are billed separately",
+  "cost.eyebrow": "Rough monthly cost · small setup",
+  "cost.title": "≈ €35–60 vs ≈ €9–17",
+  "cost.sub": "small cluster vs one VM · public price lists, Dec 2026 · excl. VAT · check before deciding",
+  "choose.pill": "A VM for a few small apps · Kubernetes for what a cluster adds",
+  "close.line": "Kubernetes on Hetzner · or one VM",
+  "close.next": "Next: native images on a small VM",
+  "close.guide": "Guide · mateu.io/deploy/kubernetes-hetzner-cloudfleet",
+  "close.vm": "One VM · mateu.io/deploy/single-vm-docker-compose",
+  "thumb.title": "**Kubernetes** or one VM?",
+  "thumb.sub": "Deploy Mateu · 3/4"
+}

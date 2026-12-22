@@ -1,0 +1,29 @@
+# The same Mateu backend as a GraalVM native executable (see /deploy/native-image/ in the docs): starts in
+# a fraction of a second and needs a fraction of the JVM's memory. The build runs in the container, so no
+# GraalVM is needed on your machine. For a Spring Boot app, from the project:
+#   docker build -f Dockerfile.native --build-arg APP=my-mateu-app -t registry.example.com/acme/my-mateu-app:2026.12.22-native .
+# APP is the executable's name: the project's artifactId. The image is built for the machine that builds
+# it; for an x86 VM from an Apple Silicon Mac add `--platform linux/amd64` (emulated: much slower).
+FROM ghcr.io/graalvm/native-image-community:25 AS build
+ARG MAVEN_VERSION=3.9.11
+RUN curl -fsSL https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz \
+    | tar xz -C /opt && ln -s /opt/apache-maven-${MAVEN_VERSION}/bin/mvn /usr/local/bin/mvn
+WORKDIR /src
+COPY pom.xml .
+COPY src src
+RUN mvn -B -ntp -Pnative native:compile -DskipTests
+ARG APP
+# The executable, plus the few JDK libraries the build places beside it (libawt*.so…, when the app
+# reaches AWT: images, fonts, PDF/Excel exporters). They must stay in the same directory.
+RUN mkdir /out && cp "target/${APP:?--build-arg APP=<artifactId>}" /out/app && { cp target/*.so /out/ 2>/dev/null || true; }
+
+# glibc and zlib (the executable links both), CA certificates; runs as a non-root user.
+FROM debian:12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates zlib1g \
+    && rm -rf /var/lib/apt/lists/* && useradd --system --uid 10001 app
+WORKDIR /opt/app
+COPY --from=build /out/ ./
+ENV SERVER_PORT=8080
+USER app
+EXPOSE 8080
+ENTRYPOINT ["/opt/app/app"]

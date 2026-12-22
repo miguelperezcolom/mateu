@@ -1,0 +1,353 @@
+{
+  "chapter": "D1",
+  "family": "deploy",
+  "slug": "netlify",
+  "source": "Mateu 3.3.0; doc/src/content/docs/deploy/netlify.md and renderer-on-a-cdn.mdx; the static starter (starters/static) bundled on 3.3.0; Netlify shots recorded by the owner in their own browser (scenes with an `owner` field, imported with scripts/import-clip.sh)",
+  "title": {
+    "en": "Netlify: the UI on a CDN"
+  },
+  "youtube": {
+    "title": "Deploy Mateu · 1/4 · Netlify: a static Mateu UI on a CDN",
+    "playlist": "Deploy Mateu",
+    "description": "A Mateu UI exported as a static bundle is a folder of plain files: index.html, the screens in manifest.json, the renderer. Netlify serves it as it is — the SPA fallback ships in the bundle. Deploy it by hand with netlify-cli, or from GitHub Actions with two secrets. A backend, when you need one, lives elsewhere: proxy /mateu/* to it, or point the page at it.\n\nFilmed with the Mateu static starter on Mateu 3.3.0, deployed to a Netlify site.\n\nGuide: https://mateu.io/deploy/netlify/\nStatic bundle: https://mateu.io/deploy/static-bundle/\nA renderer on a CDN: https://mateu.io/deploy/renderer-on-a-cdn/\nMateu: https://mateu.io",
+    "notes": "- Local scenes filmed on the mateu repo, branch docs/deploy-mateu-series: starters/static bundled on Mateu 3.3.0. Netlify scenes: the owner's screen recordings of their own Netlify account (see SHOTS.md).",
+    "footer": "Every screen is real: the bundle built locally, the real files, and the owner's own Netlify account. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "A static UI on Netlify: the bundle"
+    },
+    {
+      "at": "deploy",
+      "en": "Deploy by hand"
+    },
+    {
+      "at": "ci",
+      "en": "Deploy from CI"
+    },
+    {
+      "at": "backend",
+      "en": "A backend elsewhere"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "Not every Mateu UI needs a server.",
+          "Exported as a static bundle, it is a folder of plain files, and Netlify serves it as it is."
+        ]
+      }
+    },
+    {
+      "id": "build",
+      "view": "terminal",
+      "spec": {
+        "title": "starters/static",
+        "items": [
+          {
+            "id": "bundle",
+            "at": "c0"
+          },
+          {
+            "id": "ls",
+            "at": "c1"
+          }
+        ],
+        "geom": {
+          "x": 160,
+          "y": 120,
+          "w": 1600,
+          "h": 720
+        },
+        "pills": [
+          {
+            "key": "build.pill",
+            "from": "c0+0.3",
+            "x": 160,
+            "y": 900
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The static starter: screens in YAML, bundled at build time by Maven.",
+          "The folder has the page, the screens in a manifest, the renderer, and a redirects file: the single-page fallback Netlify reads as it is."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "needs",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/netlify.md",
+        "from": 57,
+        "to": 74
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                59,
+                63
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                66,
+                71
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                72,
+                74
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 800
+        },
+        "pills": [
+          {
+            "key": "needs.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 910
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Netlify's default caching is right for the renderer's files: revalidate, never mark them immutable.",
+          "The browser calls your APIs directly, so they must allow the site's origin, or be proxied through Netlify.",
+          "And nothing secret goes in the bundle: every visitor can read it."
+        ]
+      }
+    },
+    {
+      "id": "deploy",
+      "view": "live",
+      "spec": {
+        "host": "terminal + app.netlify.com",
+        "app": "netlify-cli deploy",
+        "pills": [
+          {
+            "key": "deploy.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "owner": {
+        "where": "The owner's terminal (logged in with `npx netlify-cli login` beforehand, off camera), in starters/static after `mvn package -Dmateu.version=3.3.0`.",
+        "do": [
+          "npx netlify-cli deploy --dir=target/mateu-bundle   → link to the demo site, wait for the draft URL",
+          "npx netlify-cli deploy --dir=target/mateu-bundle --prod   → the production URL"
+        ],
+        "show": "the two commands and their output up to 'Deploy is live!' / the URLs",
+        "offscreen": "account email, team name if personal, the auth token, `.netlify/state.json` contents, other sites in the picker"
+      },
+      "narration": {
+        "en": [
+          "By hand, it is two commands with Netlify's command line. The first gives a draft address to check.",
+          "With prod, the same folder is published."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "site",
+      "view": "live",
+      "spec": {
+        "host": "mateu-deploy-demo.netlify.app",
+        "app": "the static starter on Netlify",
+        "pills": [
+          {
+            "key": "site.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "owner": {
+        "where": "Recorded by the recorder (Playwright) once the site is live: a public URL, no login. The owner only gives the URL.",
+        "do": [
+          "open the site's root",
+          "click Products",
+          "open a deep link (/products) in the address — the SPA fallback answers"
+        ],
+        "show": "the starter's home and products screens served from netlify.app",
+        "offscreen": "nothing account-related appears on the public site"
+      },
+      "narration": {
+        "en": [
+          "And it is live, from Netlify's CDN, with no server behind it. A deep link works too, thanks to that fallback."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "ci",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/netlify.md",
+        "from": 136,
+        "to": 155
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                136,
+                137
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                141,
+                144
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                150,
+                155
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 760
+        },
+        "pills": [
+          {
+            "key": "ci.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 870
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Better: let CI publish on every push to main. The job builds the bundle with Maven.",
+          "Two repository secrets: a Netlify token, and the site's ID.",
+          "Then a pinned netlify-cli deploys the folder, with no build of its own."
+        ]
+      }
+    },
+    {
+      "id": "deploys",
+      "view": "live",
+      "spec": {
+        "host": "app.netlify.com",
+        "app": "Netlify · Deploys",
+        "pills": [
+          {
+            "key": "deploys.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "owner": {
+        "where": "The owner's browser, logged in to Netlify, on the demo site only.",
+        "do": [
+          "Sites → the demo site → Deploys",
+          "hover the latest production deploy (its message is the commit SHA from CI)",
+          "open it: the deploy log ends with 'Site is live'"
+        ],
+        "show": "the demo site's deploy list and one deploy's summary",
+        "offscreen": "account email/avatar menu, billing/credit usage, team switcher, other sites (mateu.io itself, client sites), Site configuration → Site ID value, any token"
+      },
+      "narration": {
+        "en": [
+          "On Netlify, every deploy is listed, with the commit it came from. Production deploys cost credits on Netlify's plans, so deploy daily or from tags if you push often."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "backend",
+      "view": "title",
+      "spec": {
+        "eyebrow": "backend.eyebrow",
+        "title": "backend.title",
+        "sub": "backend.sub",
+        "subAt": "c1",
+        "size": 76
+      },
+      "narration": {
+        "en": [
+          "Need a backend after all? Keep the page on Netlify and proxy slash mateu to your server, or point the page at it.",
+          "One limit to know: Netlify cuts proxied requests after about twenty six seconds, so long streamed tasks should go direct."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.cdn"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "A static Mateu UI on Netlify. The guide is on mateu.io.",
+            "say": "A static Mateu UI on Netlify. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

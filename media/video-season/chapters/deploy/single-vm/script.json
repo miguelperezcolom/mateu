@@ -1,0 +1,446 @@
+{
+  "chapter": "D2",
+  "family": "deploy",
+  "slug": "single-vm",
+  "source": "Mateu 3.3.0; deploy/single-vm (compose.yml, caddy/Caddyfile) and doc/src/content/docs/deploy/single-vm-docker-compose.md; filmed against the repository's Spring Boot starter (starters/spring-mvc) built on 3.3.0, running in Docker Desktop with APP_HOST=app.localhost",
+  "title": {
+    "en": "One VM, docker compose and Caddy"
+  },
+  "youtube": {
+    "title": "Deploy Mateu · 2/4 · One VM with docker compose and Caddy",
+    "playlist": "Deploy Mateu",
+    "description": "The smallest production setup for a Mateu app that needs a server: one VM, docker compose, and Caddy in front with automatic HTTPS. Two services, one Caddyfile, a few hardening commands — and a memory cap on every container.\n\nFilmed on a laptop with Docker Desktop: the same compose.yml and Caddyfile as on the VM, with app.localhost as the host (Caddy signs it with its own local CA; on a VM with a public name it gets a Let's Encrypt certificate). The app is the Mateu Spring Boot starter on Mateu 3.3.0.\n\nGuide: https://mateu.io/deploy/single-vm-docker-compose/\nThe files: https://github.com/miguelperezcolom/mateu/tree/master/deploy/single-vm\nMateu: https://mateu.io",
+    "notes": "- Filmed on the mateu repo, branch docs/deploy-mateu-series: deploy/single-vm/compose.yml + caddy/Caddyfile run with Docker Desktop (Docker 29, Compose 5), image built from starters/spring-mvc on Mateu 3.3.0 with deploy/single-vm/Dockerfile; https://app.localhost; light colour scheme. The terminal output is the real output of the commands shown.",
+    "footer": "Every screen is real: the compose stack running locally, the real files and the real command output. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "One VM, compose and Caddy: compose.yml"
+    },
+    {
+      "at": "caddyfile",
+      "en": "The Caddyfile"
+    },
+    {
+      "at": "up",
+      "en": "Up and running"
+    },
+    {
+      "at": "harden",
+      "en": "Hardening the VM"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c0+2.5"
+      },
+      "narration": {
+        "en": [
+          "A Mateu app that needs a server? Start small: one VM, docker compose, and Caddy for automatic HTTPS."
+        ]
+      }
+    },
+    {
+      "id": "caddyservice",
+      "view": "code",
+      "code": {
+        "file": "deploy/single-vm/compose.yml",
+        "from": 9,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                12,
+                15
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                21,
+                23
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                25,
+                26
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 820
+        },
+        "pills": [
+          {
+            "key": "caddyservice.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Two services. Caddy is the only one that publishes ports.",
+          "Its volume keeps the certificates.",
+          "And like every container here, it has a memory and a CPU cap."
+        ]
+      }
+    },
+    {
+      "id": "appservice",
+      "view": "code",
+      "code": {
+        "file": "deploy/single-vm/compose.yml",
+        "from": 31,
+        "to": 47
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                32,
+                32
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                41,
+                46
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                40,
+                40
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 700
+        },
+        "pills": [
+          {
+            "key": "appservice.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 810
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The second is your app, any Mateu backend image, pinned to a tag.",
+          "Half a gigabyte and one CPU at most, a read-only filesystem, no Linux capabilities.",
+          "And no published ports: only Caddy reaches it."
+        ]
+      }
+    },
+    {
+      "id": "caddyfile",
+      "view": "code",
+      "code": {
+        "file": "deploy/single-vm/caddy/Caddyfile",
+        "from": 11,
+        "to": 31
+      },
+      "spec": {
+        "fontSize": 25,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                11,
+                11
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                25,
+                30
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                14,
+                23
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 820
+        },
+        "pills": [
+          {
+            "key": "caddyfile.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The Caddyfile: one block per host. Caddy gets the Let's Encrypt certificate and renews it by itself.",
+          "For Mateu: no buffering, so the event streams of long-running actions flow.",
+          "And it compresses JSON and the renderer's files, never those streams."
+        ]
+      }
+    },
+    {
+      "id": "up",
+      "view": "terminal",
+      "spec": {
+        "title": "deploy/single-vm — APP_HOST=app.localhost",
+        "items": [
+          {
+            "id": "up",
+            "at": "c0"
+          },
+          {
+            "id": "ps",
+            "at": "c1"
+          },
+          {
+            "id": "curl",
+            "at": "c2"
+          }
+        ],
+        "geom": {
+          "x": 160,
+          "y": 90,
+          "w": 1600,
+          "h": 800
+        },
+        "pills": [
+          {
+            "key": "up.pill",
+            "from": "c0+0.3",
+            "x": 160,
+            "y": 935
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Here it runs on a laptop, with app dot localhost as the host. One command starts both.",
+          "Only Caddy publishes ports.",
+          "And HTTPS answers over HTTP two. Locally Caddy signs with its own authority; on the VM, the same file gets Let's Encrypt."
+        ]
+      },
+      "gaps": [
+        0,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "host": "https://app.localhost",
+        "app": "Mateu starter · behind Caddy",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And there is the Mateu app, behind Caddy.",
+          "Every action goes through the proxy."
+        ]
+      },
+      "extra": 1.5
+    },
+    {
+      "id": "harden",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/single-vm-docker-compose.md",
+        "from": 52,
+        "to": 67
+      },
+      "spec": {
+        "fontSize": 23,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                52,
+                53
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                55,
+                58
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                60,
+                63
+              ]
+            ]
+          },
+          {
+            "at": "c3",
+            "match": [],
+            "lines": [
+              [
+                65,
+                67
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 700
+        },
+        "pills": [
+          {
+            "key": "harden.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 810
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "On the VM, a few commands first. Updates,",
+          "SSH with keys only,",
+          "a firewall with three ports open,",
+          "fail2ban, and automatic security updates. Docker's published ports bypass the firewall, so publish nothing but Caddy."
+        ]
+      }
+    },
+    {
+      "id": "stats",
+      "view": "terminal",
+      "spec": {
+        "title": "deploy/single-vm",
+        "items": [
+          {
+            "id": "stats",
+            "at": "c0"
+          }
+        ],
+        "geom": {
+          "x": 160,
+          "y": 200,
+          "w": 1600,
+          "h": 420
+        },
+        "pills": [
+          {
+            "key": "stats.pill",
+            "from": "c0+0.3",
+            "x": 160,
+            "y": 680
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Every container stays under its cap: under two hundred megabytes for this app.",
+          "For a few apps, one VM like this costs a fraction of a Kubernetes cluster."
+        ]
+      },
+      "extra": 1.0
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.files"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "One VM, docker compose and Caddy. The guide and the files are on mateu.io.",
+            "say": "One VM, docker compose and Caddy. The guide and the files are on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "brand": "Mateu",
+  "open.eyebrow": "Deploy Mateu · 4/4",
+  "open.title": "**Native image**",
+  "open.sub": "fast start · little memory · a small VM",
+  "how.pill": "No reflection configuration to write",
+  "dockerfile.pill": "`Dockerfile.native` · GraalVM in the build stage · Debian slim at run time",
+  "start.pill": "JVM: seconds · native: ≈ 0.1 s (real output)",
+  "live.pill": "the native executable serving the CRUD",
+  "memory.pill": "`docker stats` · JVM ≈ 180 MiB · native < 50 MiB",
+  "where.eyebrow": "On a small VM",
+  "where.title": "128 MB per app",
+  "where.sub": "build in CI (≈ 6 GB) · peak throughput below a warm JVM",
+  "close.line": "Native image · fast start, little memory",
+  "close.next": "Deploy Mateu · the whole series in the description",
+  "close.guide": "Guide · mateu.io/deploy/native-image",
+  "close.files": "Dockerfile · deploy/single-vm/Dockerfile.native",
+  "thumb.title": "**Native image**",
+  "thumb.sub": "Deploy Mateu · 4/4"
+}
