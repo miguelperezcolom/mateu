@@ -886,6 +886,7 @@ export interface FormFieldDto {
   detailPath?: string;
   fieldActions?: Array<FieldActionDto>;
   fieldId?: string;
+  foldsToChip?: boolean;
   formColumns?: number;
   formPosition?: FormPositionDto;
   formStyle?: string;
@@ -1130,9 +1131,12 @@ export type JustificationDto = "START" | "CENTER" | "END" | "BETWEEN" | "AROUND"
 
 export interface KPIDto {
   cssClasses?: string;
+  dataType?: string;
+  locale?: string;
   style?: string;
   text?: string;
   title?: string;
+  tone?: string;
 }
 
 export interface KanbanCardDto {
@@ -1421,6 +1425,7 @@ export interface MetricCardDto {
   actionId?: string;
   description?: string;
   icon?: string;
+  lowerIsBetter?: boolean;
   timeframe?: string;
   title?: string;
   trend?: MetricTrendDto;
@@ -1930,6 +1935,7 @@ export interface StatDto {
   actionId?: string;
   delta?: string;
   label?: string;
+  lowerIsBetter?: boolean;
   spark?: Array<number>;
   trend?: string;
   unit?: string;
@@ -1991,6 +1997,7 @@ export interface TabDto {
   lazy?: boolean;
   routeKey?: string;
   shortcut?: string;
+  tone?: string;
 }
 
 export interface TabLayoutDto {

@@ -25,7 +25,7 @@ from mateu_ui.uidl import (
     SortSpec,
 )
 
-from .. import action_guard, idempotency_keys, step_up
+from .. import action_guard, idempotency_keys, step_up, subresources
 from ..mapper import (
     capability_class,
     crud_element_type,
@@ -38,6 +38,7 @@ from ..naming import camel_case
 from ..registry import normalize
 from ._base import MixinBase
 from .crud import _messages_only, _with_messages_of
+from . import island_lists
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
     _whole,
@@ -87,6 +88,10 @@ class ListingHandlerMixin(MixinBase):
         with its base route."""
         if rq.server_side_type:
             by_name = self.registry.resolve(rq.server_side_type, None)
+            # a sub-resource island (/_subresource/<Host>/<field>): addressed by its type
+            island = subresources.island_crud(self.registry, rq.route, rq.server_side_type)
+            if island is not None and listing_types(island[0]) is not None:
+                return island
             if by_name is not None and listing_types(by_name) is not None:
                 return by_name, "/" + normalize(getattr(by_name, "__mateu_ui__", ""))
         pref = self.registry.resolve_by_prefix(rq.route)
@@ -136,8 +141,22 @@ class ListingHandlerMixin(MixinBase):
         ]
 
     def handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
+        if island_lists.is_embedded(rq):
+            return island_lists.handle(
+                cls, base_route, rq, lambda r: self._handle_listing(cls, base_route, r),
+                (*(listing_types(cls) or ()), capability_class(cls, Editable), capability_class(cls, Creatable)),
+            )
+        return self._handle_listing(cls, base_route, rq)
+
+    def _handle_listing(self, cls, base_route, rq: RunActionRq) -> UIIncrement:
         action_guard.ensure_class_access(self.mapper, cls)
         view = cls()
+        if island_lists.is_embedded(rq):
+            # what the page it is embedded in fixes (its booking): whose rows it lists
+            for wire, name in subresources.own_fields(cls).items():
+                value = (rq.component_state or {}).get(wire)
+                if value is not None and getattr(view, name, None) is None:
+                    setattr(view, name, value)
         filters_type, row_type = listing_types(cls) or (None, None)
         aid = rq.action_id
         navigable = issubclass(cls, Navigable)

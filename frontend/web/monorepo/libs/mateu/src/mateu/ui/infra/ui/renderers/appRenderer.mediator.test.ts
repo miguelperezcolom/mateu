@@ -65,6 +65,11 @@ describe('the MEDIATOR shell', () => {
         expect((ux as unknown as { initialState: unknown }).initialState).toEqual({})
     })
 
+    it('draws an app whose server left out its empty menu', async () => {
+        const el = await mount(app({ menu: undefined }))
+        expect(uxs(el)).toHaveLength(1)
+    })
+
     it('its internal route (state._route) goes under the consumed route and keeps the home route\'s markers', async () => {
         const el = await mount(app(), { _route: '/new' })
         expect(uxs(el)[0].getAttribute('route')).toBe('/products/new?_embeddedMediator=1')

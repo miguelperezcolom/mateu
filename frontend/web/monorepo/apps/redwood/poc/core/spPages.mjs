@@ -1,6 +1,8 @@
 import { islandContentOf, hostContentOf, interpolate } from './content.mjs'
 import { findByType, findFirst, collectionListingNodeOf, listingDataOf } from './listing.mjs'
-import { entityHeaderOf, badgeStatusOf } from './pageHeader.mjs'
+import { entityHeaderOf, badgeStatusOf, pageToolbarOf, primaryToolbarButton, isBackButton } from './pageHeader.mjs'
+import { actionMenuItemsOf } from '../actionTree.mjs'
+import { chromeText } from '../i18n.mjs'
 // Part of the Redwood core (reduceContexts.mjs re-exports every piece): page archetypes painted with
 // Spectra's PAGE TEMPLATES whose regions are SLOTS the composed wire maps onto — the Data management
 // page (DataManagement / GanttPage: inner end & bottom drawers), the Collection detail page
@@ -164,6 +166,7 @@ export function collectionDetailPageOf(ctx, { title = '' } = {}) {
     selectedItems: selected ? [{ id: String(selected.id) }] : [],
     detail: selected ? detailBlocks : [],
     noSelection: selected ? [] : detailBlocks,
+    actions: collectionDetailActionsOf(ctx),
   }
 }
 
@@ -202,7 +205,17 @@ function listedCollectionDetailOf(ctx, title) {
     detail: selected ? detailBlocks : [],
     noSelection: selected ? [] : detailBlocks,
     ownSearch: true,
+    // an item the search dropped is not open: its actions follow the pane, not the id the state keeps
+    actions: collectionDetailActionsOf(selected || !id ? ctx : { ...ctx, state: { ...state, _selectedId: '' } }),
   }
+}
+
+/** The page's toolbar as the template's actions: its header has no primary of its own, so the primary
+ *  goes first; headerSecondary resolves the picked one against the page's toolbar. */
+function collectionDetailActionsOf(ctx) {
+  const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
+  return toolbar.filter((b) => b.chroming === 'callToAction').concat(toolbar.filter((b) => b.chroming !== 'callToAction'))
+    .map((b) => ({ id: b.actionId, value: b.actionId, label: b.label, ...(b.disabled ? { display: 'disabled', ...(b.reason ? { reason: b.reason } : {}) } : {}) }))
 }
 
 /** A leading <h1>–<h4> of a rich-text html: { text, rest } or null. */
@@ -240,6 +253,48 @@ export function stackedPropertyRows(items) {
   })
 }
 
+/** How many secondary actions the overview shows as buttons; the rest go into its «More» menu. */
+export const ITEM_OVERVIEW_SECONDARY = 3
+
+/**
+ * The item's actions, as a button bar at the top of the overview's body: the page's primary, up to
+ * three secondary ones and a «More» menu with the rest. oj-sp-item-overview draws only the secondary
+ * actions that carry an ICON, and folds two or more into one icon menu: with Mateu's text-only
+ * toolbar it drew none, and the page had no action at all. A primary that EDITS stays the
+ * component's own pencil (pageHeaderOf itemEdit). null without actions.
+ */
+export function itemOverviewActionsOf(ctx) {
+  const toolbar = pageToolbarOf(ctx).filter((b) => !isBackButton(b))
+  const primary = primaryToolbarButton(toolbar)
+  const secondary = toolbar.filter((b) => b !== primary)
+  const button = (b, chroming) => ({ ...b, chroming, tooltip: b.reason || '', parameters: {} })
+  const buttons = (primary && !isEditButton(primary) ? [button(primary, 'callToAction')] : [])
+    .concat(secondary.slice(0, ITEM_OVERVIEW_SECONDARY).map((b) => button(b, 'outlined')))
+  const rest = secondary.slice(ITEM_OVERVIEW_SECONDARY)
+  if (rest.length) {
+    buttons.push({ isMenu: true, label: chromeText('more'), disabled: false, reason: '', tooltip: '', chroming: 'outlined',
+      menuItems: actionMenuItemsOf(rest.map((b) => ({ kind: 'item', label: b.label, enabled: !b.disabled, reason: b.reason, button: b })),
+        ({ button: b }) => (b.route ? { kind: 'navigate', route: b.route.startsWith('/') ? b.route : '/' + b.route }
+          : { kind: 'action', actionId: b.actionId, parameters: {} })) })
+  }
+  return buttons.length ? { isButtons: true, fromPageToolbar: true, barClass: 'oj-sm-justify-content-flex-start mateu-iop-actions', buttons } : null
+}
+
+/** A toolbar button that EDITS the record (its id, label or route says so). */
+export function isEditButton(b) {
+  return /(^|[^a-z])edit/i.test([b.actionId, b.label, b.route].filter(Boolean).join(' '))
+}
+
+/** The overview's body: the item's actions, then its key data. */
+const withItemActions = (ctx, items) => [itemOverviewActionsOf(ctx)].filter(Boolean).concat(items || [])
+
+/** The EntityHeader whose title, subtitle and first badge the overview already shows, reduced to what
+ *  it adds: its other badges, facts and metric (nothing at all when it adds none). */
+function entityBelowTitleOf(atom) {
+  const rest = { ...atom, title: '', subtitle: '', badges: (atom.badges || []).slice(1) }
+  return rest.badges.length || (rest.facts || []).length || rest.metricValue ? [rest] : []
+}
+
 /**
  * A page that DECLARES the Item overview page template: every value of oj-sp-item-overview is the
  * page's own, named as Spectra names it — itemTitle/itemSubtitle the form's title/subtitle, the badge
@@ -268,7 +323,7 @@ function templatedItemOverviewHeaderOf(ctx, item) {
     photo: avatar ? null : image(item.template.photo),
     // the body slot is a read-only FORM LAYOUT in Spectra (label above the value), so the panel's
     // property rows are drawn stacked there (deep: a row can sit inside a layout atom)
-    keyItems: stackedPropertyRows(item.key.items),
+    keyItems: withItemActions(ctx, stackedPropertyRows(item.key.items)),
   }
 }
 
@@ -293,6 +348,9 @@ export function itemOverviewPageHeaderOf(ctx, item) {
   const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
   const pageTitle = (entity && entity.title) || (ctx && ctx.windowTitle) || ''
   let title = pageTitle || key.title || ''
+  if (entity && items[0] && items[0].isEntityHeader && same(items[0].title, entity.title)) {
+    items = entityBelowTitleOf(items[0]).concat(items.slice(1))
+  }
   const first = items[0]
   const heading = first && first.isRichText ? leadingHeadingOf(first.html) : null
   const leading = first && first.isHeading && first.text ? String(first.text) : heading ? heading.text : ''
@@ -308,6 +366,6 @@ export function itemOverviewPageHeaderOf(ctx, item) {
     itemTitle: title,
     itemSubtitle: entity ? (entity.subtitlePlain != null ? entity.subtitlePlain : (entity.subtitle || '')) : '',
     badge: badge ? { text: badge.label, status: badge.status, style: 'subtle', position: 'trailing' } : null,
-    keyItems: items,
+    keyItems: withItemActions(ctx, items),
   }
 }

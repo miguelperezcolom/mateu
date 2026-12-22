@@ -45,6 +45,11 @@ public class ReflectionObjectToComponentMapper {
       String consumedRoute,
       String initiatorComponentId,
       HttpRequest httpRequest) {
+    // an archetype opened from an app's @Menu is a field's value, never created nor hydrated for
+    // the
+    // request: without this its tree was built with no request, and a collection's rows, which
+    // travel in the request's data, were lost
+    io.mateu.core.domain.RequestBound.bind(instance, httpRequest);
     if (instance instanceof ServerSideComponentDto serverSideComponentDto) {
       if (serverSideComponentDto != null && serverSideComponentDto.containerId() != null) {
         initiatorComponentId = serverSideComponentDto.containerId();

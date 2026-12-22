@@ -2,9 +2,10 @@ package io.mateu.core.infra.declarative.orchestrators.crud;
 
 import static io.mateu.core.infra.reflection.read.AllMethodsProvider.getAllMethods;
 
+import io.mateu.core.domain.out.fragmentmapper.mappers.FieldActionCollector;
+import io.mateu.core.infra.declarative.orchestrators.crud.routeresolvers.RecordToolbarActions;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.uidl.annotations.ListToolbarButton;
-import io.mateu.uidl.annotations.ViewToolbarButton;
 import io.mateu.uidl.fluent.Action;
 import io.mateu.uidl.fluent.ToolbarButtons;
 import io.mateu.uidl.interfaces.Auditable;
@@ -114,27 +115,20 @@ final class CrudActionsBuilder {
               method -> {
                 var placement = MetaAnnotations.find(method, ListToolbarButton.class);
                 actions.add(
-                    ToolbarButtons.toolbarAction(
-                            "action-on-row-" + method.getName(),
-                            MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class),
-                            placement.confirmationRequired(),
-                            placement.rowsSelectedRequired())
+                    FieldActionCollector.withBusyLabelOf(
+                            method,
+                            ToolbarButtons.toolbarAction(
+                                "action-on-row-" + method.getName(),
+                                MetaAnnotations.find(
+                                    method, io.mateu.uidl.annotations.Action.class),
+                                placement.confirmationRequired(),
+                                placement.rowsSelectedRequired()))
                         .withBubble(true));
               });
     }
     if (httpRequest.getAttribute("view") != null) {
-      getAllMethods(orchestrator.behaviourSource().getClass()).stream()
-          .filter(method -> MetaAnnotations.isPresent(method, ViewToolbarButton.class))
-          .forEach(
-              method ->
-                  actions.add(
-                      ToolbarButtons.toolbarAction(
-                              "action-on-view-" + method.getName(),
-                              MetaAnnotations.find(method, io.mateu.uidl.annotations.Action.class),
-                              MetaAnnotations.find(method, ViewToolbarButton.class)
-                                  .confirmationRequired(),
-                              false)
-                          .withBubble(true)));
+      actions.addAll(
+          RecordToolbarActions.ofCrud(orchestrator.behaviourSource().getClass(), httpRequest));
     }
     return actions;
   }

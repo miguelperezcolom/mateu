@@ -73,6 +73,30 @@ describe('listing history', () => {
         // the hand-typed `asc` became the wire's `ascending`
         expect(element.state.sort).toEqual([{ fieldId: 'name', direction: 'ascending' }])
     })
+
+    // the server reads the link's page into `initialPage`: page 2 → a record → Back → Back stayed on page 2
+    it('Back from the page a listing was opened at, to the listing without a page, is its first page', () => {
+        const component = { id: 'c1', metadata: { ...META.metadata, initialPage: 1 } }
+        at('/missions', '?page=1')
+        const searched: number[] = []
+        const element = crud({
+            component,
+            handleSearchRequested(this: any) { searched.push(this.state.page); this._syncStateToUrl(component.metadata) },
+        })
+        ;(MateuTableCrud.prototype as any).updated.call(element, new Map([['component', undefined]]))
+        ;(globalThis as any).window.location.search = ''
+        ;(MateuTableCrud.prototype as any).updated.call(element, new Map())
+        expect(searched).toEqual([1, 0])
+        expect((globalThis as any).window.location.search).toBe('')
+    })
+
+    it('a listing that declares its first page opens there when the URL names none', () => {
+        const component = { id: 'c1', metadata: { ...META.metadata, initialPage: 2 } }
+        at('/missions', '')
+        const element = crud({ component, handleSearchRequested: vi.fn() })
+        ;(MateuTableCrud.prototype as any).updated.call(element, new Map([['component', undefined]]))
+        expect(element.state.page).toBe(2)
+    })
 })
 
 describe('sortDirectionOf', () => {

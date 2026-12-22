@@ -24,7 +24,9 @@ define([
       const table = event && event.target;
       const key = table && table.dataset ? table.dataset.nestedKey : '';
       const row = event && event.detail && event.detail.value && event.detail.value.row;
-      bridge.setNestedSelection(key, row);
+      bridge.setNestedSelection(key, row, table);
+      // Delete and the other buttons that need marked rows follow them
+      bridge.gateNestedToolbar(table, key);
     }
   }
 

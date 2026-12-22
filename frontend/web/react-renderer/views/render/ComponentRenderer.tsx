@@ -7,6 +7,7 @@ import { headingLevel, rowJustification } from '@rn/core/uxRules'
 import { shortcutMatches } from '@rn/core/keyShortcuts'
 import { actionScopeOf } from '@rn/core/actionMenus'
 import { ActionTreeButton, ButtonRow, useActionRunner } from './actions/ActionMenus'
+import { tabBadgeOf } from '@rn/core/headerTones'
 import { buttonGroupMembers, splitButtonParts } from '@rn/core/buttonGroup'
 import { tabHoldingField, tabPathIndex, tabPathRoute } from '@rn/core/tabRoutes'
 import { tabPanelDrawn } from '@rn/core/recordEditing'
@@ -16,7 +17,7 @@ import { FieldRenderer } from './FieldRenderer'
 import { PageRenderer } from './PageRenderer'
 import { CrudRenderer } from './CrudRenderer'
 import { buttonVariantOf, labelVariantOf } from './looks'
-import { IMAGE_STYLE, LAYOUT_STYLE, styleOf } from '@mr/render/styleOf'
+import { IMAGE_STYLE, LAYOUT_STYLE, markdownStyle, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
 import { octiconOf } from './catalogue/display/shared'
 import { CATALOGUE } from './catalogue'
@@ -397,8 +398,8 @@ const CORE: Record<string, Draw> = {
   Skeleton: ({ m }) => <SkeletonText lines={Math.max(1, Number(m['count'] ?? 3) || 3)} />,
   Image: image,
   // never interpolated (a page documenting `${state.x}` shows it as written), a reading measure
-  Markdown: ({ component, m }) => <div style={{ maxWidth: '72ch', ...styleOf(component) }}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
-  BulletedList: ({ m }) => <ul style={{ margin: 0, paddingInlineStart: 'var(--base-size-20)' }}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
+  Markdown: ({ component, m }) => <div style={markdownStyle(styleOf(component))}><Markdown source={String(m['markdown'] ?? m['text'] ?? '')} /></div>,
+  BulletedList: ({ component, m }) => <ul className="mateu-bullets" style={styleOf(component)}>{((m['items'] as unknown[]) ?? []).map((it, i) => <li key={i}>{String(it)}</li>)}</ul>,
   // no type, only children: a root the core composed (a component-tree archetype's page)
   '': ({ component, kids }) => <Stack direction="vertical" gap="normal" style={styleOf(component)}>{kids()}</Stack>,
 }
@@ -553,7 +554,7 @@ function TabLayout({ component, m, state, data }: { component: Dict; m: Dict; st
     <div ref={box}>
     <UnderlinePanels aria-label={String(m['label'] ?? tx('tabs'))} value={selected} onChange={({ value }) => choose(value)}>
       {tabs.map((tab, i) => (
-        <UnderlinePanels.Tab key={`t${i}`} value={`t${i}`} counter={meta(tab)['badge'] != null && meta(tab)['badge'] !== '' ? String(meta(tab)['badge']) : undefined}>
+        <UnderlinePanels.Tab key={`t${i}`} value={`t${i}`} counter={tabBadgeOf(meta(tab)).text || undefined}>
           {interpolate(String(meta(tab)['label'] ?? ''), ctx)}
         </UnderlinePanels.Tab>
       ))}

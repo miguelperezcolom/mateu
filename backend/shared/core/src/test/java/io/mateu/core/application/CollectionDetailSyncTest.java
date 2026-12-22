@@ -9,11 +9,17 @@ import io.mateu.dtos.EmptyStateDto;
 import io.mateu.dtos.ResponsiveGridDto;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.dtos.UIIncrementDto;
+import io.mateu.uidl.annotations.ActionSelection;
+import io.mateu.uidl.annotations.App;
+import io.mateu.uidl.annotations.Menu;
 import io.mateu.uidl.annotations.Title;
+import io.mateu.uidl.annotations.Toolbar;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.Card;
 import io.mateu.uidl.data.Chip;
+import io.mateu.uidl.data.Message;
 import io.mateu.uidl.data.Text;
+import io.mateu.uidl.fluent.AppVariant;
 import io.mateu.uidl.fluent.Component;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.util.List;
@@ -82,11 +88,35 @@ class CollectionDetailSyncTest {
     }
   }
 
+  /** A queue whose decisions act on the open item (declared), next to one that does not need it. */
+  @UI("/approvals-queue")
+  @Title("Approvals")
+  public static class ApprovalsQueue extends HotelDirectory {
+
+    @Toolbar(selection = ActionSelection.ONE)
+    public Message approve() {
+      return new Message("Approved " + _selectedId);
+    }
+
+    @Toolbar
+    public Message refresh() {
+      return new Message("Refreshed");
+    }
+  }
+
+  /** The same directory as an option of an app's menu: the app mounts it, not its own @UI. */
+  @UI("/chain-office")
+  @Title("Chain office")
+  @App(AppVariant.MENU_ON_TOP)
+  public static class ChainOffice {
+    @Menu HotelDirectory hotels;
+  }
+
   static TestMateu mateu;
 
   @BeforeAll
   static void boot() {
-    mateu = TestMateu.withUis(HotelDirectory.class);
+    mateu = TestMateu.withUis(HotelDirectory.class, ChainOffice.class, ApprovalsQueue.class);
   }
 
   @AfterAll
@@ -129,6 +159,25 @@ class CollectionDetailSyncTest {
   }
 
   @Test
+  void openedFromAnAppsMenuItAlsoCarriesItsRows() {
+    var increment =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("/hotels")
+                .consumedRoute("")
+                .serverSideType(ChainOffice.class.getName())
+                .actionId("")
+                .initiatorComponentId("")
+                .componentState(Map.of())
+                .parameters(Map.of())
+                .build());
+    assertThat(collection(increment).subtitle()).isEqualTo("3 items");
+    assertThat(rowsOf(increment))
+        .extracting(row -> row.get("title"))
+        .containsExactly("Riu Palace", "Riu Plaza", "Riu Playa");
+  }
+
+  @Test
   void initialRenderShowsTheFullListAndTheEmptyDetail() {
     var increment = mateu.sync("/hotel-directory");
     var root = increment.fragments().get(0).component();
@@ -168,6 +217,45 @@ class CollectionDetailSyncTest {
     assertThat(((io.mateu.dtos.GridColumnDto) first.metadata()).actionId()).isEqualTo("view");
     var server = (io.mateu.dtos.ServerSideComponentDto) increment.fragments().get(0).component();
     assertThat(server.actions()).extracting(a -> a.id()).contains("view");
+  }
+
+  private static String approve(Map<String, Object> state) {
+    return mateu
+        .run(
+            RunActionRqDto.builder()
+                .route("/approvals-queue")
+                .consumedRoute("/approvals-queue")
+                .serverSideType(ApprovalsQueue.class.getName())
+                .actionId("approve")
+                .initiatorComponentId("c1_app")
+                .componentState(state)
+                .parameters(Map.of())
+                .build())
+        .toString();
+  }
+
+  @Test
+  void anActionThatNeedsASelectionNeedsAnOpenItem() {
+    var buttons =
+        FieldKindsSyncTest.collect(
+                mateu.sync("/approvals-queue").fragments().get(0).component(),
+                io.mateu.dtos.PageDto.class)
+            .get(0)
+            .toolbar();
+    var approve =
+        buttons.stream().filter(b -> "approve".equals(b.actionId())).findFirst().orElseThrow();
+    var refresh =
+        buttons.stream().filter(b -> "refresh".equals(b.actionId())).findFirst().orElseThrow();
+    // checked rows would never exist here: the rule reads the open item, for every renderer
+    assertThat(approve.enabledWhen()).isEqualTo("!!state._selectedId");
+    assertThat(approve.disabledReason()).isEqualTo("Select an item");
+    assertThat(refresh.enabledWhen()).isNull();
+  }
+
+  @Test
+  void theServerRefusesItWithNothingOpenAndRunsItWithAnItemOpen() {
+    assertThat(approve(Map.of())).contains("Select an item").doesNotContain("Approved");
+    assertThat(approve(Map.of("_selectedId", "h2"))).contains("Approved h2");
   }
 
   @Test

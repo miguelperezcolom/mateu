@@ -9,6 +9,11 @@ public record FormFieldMetadataDto(string FieldId, string DataType, string Label
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MainFilter { get; init; }
 
+    /// <summary>A quick filter that turns into a chip once a search applied it ([MainFilter(FoldsToChip)];
+    /// mirrors io.mateu.dtos.FormFieldDto.foldsToChip). Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FoldsToChip { get; init; }
+
     public string Stereotype { get; init; } = "regular";
     public bool TreeLeavesOnly { get; init; }
     public bool Required { get; init; }

@@ -113,7 +113,10 @@ public final class EditorButtons {
     var declared = MetaAnnotations.find(element, io.mateu.uidl.annotations.Action.class);
     var action =
         declared != null ? Action.of(declared) : Action.builder().validationRequired(true).build();
-    return action.withId(id).withBubble(true);
+    return io.mateu.core.domain.out.fragmentmapper.mappers.FieldActionCollector.withBusyLabelOf(
+            element, action)
+        .withId(id)
+        .withBubble(true);
   }
 
   private static Button rename(String prefix, Button button) {

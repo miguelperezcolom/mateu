@@ -96,7 +96,7 @@ groups:
   - {id: "component:Avatar", title: "Avatar", doc: "https://mateu.io/java-ui-definition/components/avatar/"}
   - {id: "component:AvatarGroup", title: "AvatarGroup"}
   - {id: "component:Badge", title: "Badge", doc: "https://mateu.io/java-ui-definition/components/badge/"}
-  - {id: "component:BulletedList", title: "BulletedList"}
+  - {id: "component:BulletedList", title: "BulletedList", doc: "https://mateu.io/java-ui-definition/components/bulleted-list/"}
   - {id: "component:Notice", title: "Notice", doc: "https://mateu.io/ux-patterns/notice/"}
   - {id: "component:CalloutCard", title: "CalloutCard", doc: "https://mateu.io/ux-patterns/callout-card/"}
   - {id: "component:Card", title: "Card", doc: "https://mateu.io/java-ui-definition/components/card/"}
@@ -104,7 +104,7 @@ groups:
   - {id: "component:Skeleton", title: "Skeleton"}
   - {id: "component:NotFound", title: "NotFound", doc: "https://mateu.io/ux-patterns/not-found/"}
   - {id: "component:EntityHeader", title: "EntityHeader", doc: "https://mateu.io/ux-patterns/entity-header/"}
-  - {id: "component:HeroSection", title: "HeroSection"}
+  - {id: "component:HeroSection", title: "HeroSection", doc: "https://mateu.io/java-ui-definition/components/hero-section/"}
   - {id: "component:Details", title: "Details", doc: "https://mateu.io/java-ui-definition/components/details/"}
   - {id: "component:Tooltip", title: "Tooltip", doc: "https://mateu.io/java-ui-definition/components/tooltip/"}
   - {id: "component:Popover", title: "Popover", doc: "https://mateu.io/java-ui-definition/components/popover/"}

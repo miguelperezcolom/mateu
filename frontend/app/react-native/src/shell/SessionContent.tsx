@@ -3,6 +3,7 @@ import { recordTiming } from '../core/timing';
 import { AccessibilityInfo, ActivityIndicator, Modal, Platform, StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from '../ui/Touchable';
 import { Text } from '../ui/Text';
+import { declineLabelOf } from '../core/actionConfirmation';
 import { toastLifetime } from '../core/toastLifetime';
 import { askConfirm } from '../ui/ConfirmHost';
 import { FitsContent } from '../renderer/ScrollContext';
@@ -313,7 +314,7 @@ function OverlayLayer({ entry, top, fallbackSession, onController }: { entry: Ov
             {onOpener(meta['content'])}
           </View>
           <View style={styles.dialogFooter}>
-            {!!meta['canCancel'] && <MateuButton label={String(meta['cancelText'] ?? 'Cancel')} buttonStyle="tertiary" onPress={() => press(meta['cancelActionId'])} />}
+            {!!meta['canCancel'] && <MateuButton label={declineLabelOf(meta)} buttonStyle="tertiary" onPress={() => press(meta['cancelActionId'])} />}
             {!!meta['canReject'] && <MateuButton label={String(meta['rejectText'] ?? 'No')} onPress={() => press(meta['rejectActionId'])} />}
             <MateuButton label={String(meta['confirmText'] ?? 'OK')} buttonStyle="primary" onPress={() => press(meta['confirmActionId'])} />
           </View>

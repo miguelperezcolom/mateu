@@ -1282,6 +1282,9 @@ export class MateuApp extends ComponentElement {
            0px wide and the widgets ran off the right edge. */
         .mateu-app-header > .mateu-app-brand { flex: 0 1 auto; min-width: 0; }
         .mateu-app-header > .menu-on-top { flex: 1 1 0; min-width: var(--lumo-size-m, 2.25rem); }
+        /* the same for a menu drawn as tabs: it scrolls in what is left, instead of taking its whole
+           width as its share and squeezing the widgets off the right edge */
+        .mateu-app-header > .mateu-tabs { flex: 1 1 0; }
         .mateu-app-header > .mateu-app-widgets { flex: 0 1 auto; min-width: 0; }
         /* One spacing between everything in the widget zone — the chat toggle, the app's own widgets
            (slotted: a slot is display: contents, so they are items of this row too), the context
@@ -1304,6 +1307,9 @@ export class MateuApp extends ComponentElement {
            back link and the widgets line up with the page below instead of sitting 10px from the
            edge (the brand's own 10px inset is for the rows that bring no gutter of their own). */
         .mateu-app-header--tabs { box-sizing: border-box; padding-inline: 2rem; }
+        /* A menu of one entry draws no tabs, and it was the tabs that gave the bar its height: the
+           app's name stuck to the window's top edge. */
+        .mateu-app-header--no-tabs { min-height: 50px; align-items: center !important; }
         .mateu-app-header--tabs .mateu-app-title,
         .mateu-app-header--tabs .mateu-app-brand img,
         .mateu-app-header--tabs > .mateu-back-link { margin-inline-start: 0 !important; }

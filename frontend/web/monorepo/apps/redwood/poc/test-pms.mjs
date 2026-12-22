@@ -753,6 +753,10 @@ test('Room Diary: el día bajo el puntero sale de las etiquetas reales del eje (
   const tpl = readFileSync(join(here, 'templates', 'atoms.html'), 'utf8')
   assert.match(tpl, /<oj-gantt class="mateu-planning/)
   assert.match(tpl, /row-axis\.rendered="on"/)
+  // a phone gives the row labels (room · type · status) half the chart: at 30% they read "101 · …"
+  for (const f of ['atoms.html', 'listing-body.html']) {
+    assert.match(readFileSync(join(here, 'templates', f), 'utf8'), /row-axis\.max-width="\[\[ \$application\.variables\.mateuNarrow \? '50%' : '30%' \]\]"/, f)
+  }
   const page = JSON.parse(webApp('flows/main/pages/main-start-page.json'))
   for (const l of ['planningMoved', 'planningResized', 'planningDblClick']) assert.ok(page.eventListeners[l], l)
   assert.ok(page.imports.components['oj-gantt'])
@@ -1296,6 +1300,9 @@ test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y
   // the gutter after each column is the wire's gap (a zoned row of property lists: 2rem), 2x when none
   assert.ok(gridColClasses('34fr 22fr 22fr 22fr', [], 4, '2rem').every((c) => c.includes('oj-sm-padding-8x-end')))
   assert.ok(gridColClasses('64fr 36fr', [], 2).every((c) => c.includes('oj-sm-padding-2x-end')))
+  // the regions of a slot template (@Aside: the form and its cost summary) keep 24px between them, side by side
+  assert.ok(gridColClasses('1fr 20rem', [], 2, null, true).every((c) => c.includes('oj-md-padding-6x-end') && !c.includes('oj-sm-padding')))
+  assert.ok(gridColClasses('1fr 20rem', [], 2, '2rem', true).every((c) => c.includes('oj-sm-padding-8x-end')))
   assert.ok(gridColClasses('64fr 36fr', [], 2, 'var(--x)').every((c) => c.includes('oj-sm-padding-2x-end')))
   assert.match(panelColClass(2, 3), /oj-md-8/)
 })
@@ -2617,6 +2624,12 @@ test('Meter: its unit, its thresholds and its fill percent (mateu-meter); a Metr
 test('Scoreboard → oj-sp-scoreboard items: nothing a MetricCard says is dropped', () => {
   // a percentage trend → the period-change indicator (signed by the label, else by the trend)
   assert.deepEqual(scoreboardTrendOf('up', '+8% vs last month'), { periodChangeIndicator: { value: 8, comparisonPeriod: 'vs last month' }, trendColor: 'success' })
+  // a metric that is better low (overdue): the arrow stays, the colours swap; neutral stays neutral
+  assert.deepEqual(scoreboardTrendOf('down', '12%', true), { periodChangeIndicator: { value: -12, comparisonPeriod: '' }, trendColor: 'success' })
+  assert.equal(scoreboardTrendOf('up', '+112', true).badge.status, 'danger')
+  assert.equal(scoreboardTrendOf('neutral', 'flat', true).trendColor, 'neutral')
+  assert.match(metricOf({ trend: 'down', lowerIsBetter: true }).trendClass, /mateu-trend-up/)
+  assert.match(metricOf({ trend: 'down' }).trendClass, /mateu-trend-down/)
   assert.deepEqual(scoreboardTrendOf('down', '12%'), { periodChangeIndicator: { value: -12, comparisonPeriod: '' }, trendColor: 'danger' })
   assert.equal(scoreboardTrendOf('down', '-3,5 % WoW').periodChangeIndicator.value, -3.5)
   // anything else → a badge with the arrow, coloured by the trend (the indicator would print "%")
@@ -2927,7 +2940,9 @@ test('CollectionDetail with a LISTING collection: the page listing (list or tree
   assert.equal(pageListingNodeOfForCd(flat.tree).id, 'collection', 'the collection is the page listing, though it sits in the form\'s card')
   const list = listingOfForCd(flat)
   assert.deepEqual(list.rows.map((r) => [r._rowNumber, r.title]), [[0, 'Riu Palace'], [1, 'Riu Plaza'], [2, 'Riu Playa']], 'rows read from data.collection, keyed by position')
-  assert.deepEqual(list.columns.map((c) => c.id), ['title', 'caption', 'badges'])
+  // a LIST ITEM: the caption under the title and the badge beside it, not columns the pane cuts off
+  assert.deepEqual(list.columns.map((c) => [c.id, c.template]), [['title', 'cellPrimary']])
+  assert.ok(list.rows.every((r) => r.title__primary.title === r.title && r.title__primary.caption === r.caption))
   assert.ok(list.navigable, 'a row opens (the listing\'s view)')
   // navigation through a dataset, not a work table: its counter, no header when no column names
   // itself, no views/columns tools

@@ -200,6 +200,7 @@ function paintHeaderValues(changed = []) {
     const item = doc.createElement('span')
     item.className = 'mateu-header-value' + (changed.includes(v.id) ? ' mateu-header-value-changed' : '')
     item.setAttribute('data-header-value', v.id)
+    if (v.label) item.setAttribute('title', v.label + ' ' + v.value)
     if (v.label) {
       const label = doc.createElement('span')
       label.className = 'mateu-header-value-label'

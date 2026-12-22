@@ -228,6 +228,13 @@ class Kpi(Wire):
     text: str
     icon: str | None = None
     color: str | None = None
+    #: info, success, warning or danger; None for none (Java's KPIDto.tone).
+    tone: str | None = None
+    #: date, dateTime, time or money: ``text`` is a plain value the client writes in the UI's locale;
+    #: None for a text to show as it comes (Java's KPIDto.dataType).
+    data_type: str | None = None
+    #: The amount's own locale; None for the UI's (Java's KPIDto.locale).
+    locale: str | None = None
 
 
 class Fab(Wire):

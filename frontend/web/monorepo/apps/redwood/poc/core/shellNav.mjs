@@ -159,19 +159,23 @@ export function cardsOf(option, children, raw) {
 /**
  * What the shell draws around the content, from its nav mode: the navigator (HAMBURGER_MENU folds
  * it with the hamburger; MENU_ON_LEFT and RAIL keep it docked, RAIL narrow), no chrome at all
- * (@App(chromeless)), and Spectra's Ask FAB (the Search-or-go palette) — off in a FRAMED app (an
- * iframe preview) that enables no command center or global search: there the FAB only covered the
- * small frame's content. Pure.
+ * (@App(chromeless)), and where the Search-or-go palette opens from (`ask`): a button of the global
+ * header, never a floating one — the FAB sat over the last row of a list and over a page's own
+ * actions —; an app without a header (chromeless) keeps the shell's FAB, over space the content
+ * reserves; none in a FRAMED app (an iframe preview) that enables no command center or global
+ * search. Pure.
  */
 export function shellChromeOf(nav, shell, framed = false) {
   const mode = (nav && nav.mode) || ''
   const palette = !!(shell && (shell.commandCenterEnabled || shell.globalSearchEnabled || shell.chromeless))
+  const ask = framed && !palette ? 'none' : mode === 'none' ? 'fab' : 'header'
   return {
     drawer: mode === 'drawer' || mode === 'left' || mode === 'rail',
     docked: mode === 'left' || mode === 'rail',
     rail: mode === 'rail',
     chromeless: mode === 'none',
-    askFab: framed && !palette ? 'off' : 'on',
+    ask,
+    askFab: ask === 'fab' ? 'on' : 'off',
   }
 }
 
@@ -253,6 +257,26 @@ export function shellNavOf(reg) {
       ? ((menuTree.find((node) => node.home) || {}).home || '')
       : shell.homeRoute,
   }
+}
+
+/**
+ * The working context as the header says it: «Compartment: Production · Region: Palma», one item with
+ * the text and the values alone for a narrow header. Two at most, then «+n»: the drawer it opens has
+ * them all. An array (0 or 1 items) because JET does not repaint a button's bound text: the for-each
+ * draws a new button when it changes.
+ */
+export function contextSummaryOf(selectors) {
+  const picked = (selectors || []).map((s) => {
+    const option = (s.options || []).find((o) => s.value != null && String(o.value) === String(s.value))
+    return { label: s.label || s.fieldName, value: option ? option.label : s.value == null || s.value === '' ? '' : String(s.value) }
+  })
+  if (!picked.length) return []
+  const more = picked.length > 2 ? ' +' + (picked.length - 2) : ''
+  const shown = picked.slice(0, 2)
+  return [{
+    text: shown.map((p) => (p.value ? p.label + ': ' + p.value : p.label)).join(' · ') + more,
+    short: shown.map((p) => p.value || p.label).join(' · ') + more,
+  }]
 }
 
 /**

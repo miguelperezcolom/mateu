@@ -1,3 +1,4 @@
+import { isInsideEmbeddedIsland } from '@infra/ui/embeddedIsland.ts'
 import {customElement, property, state} from "lit/decorators.js";
 import {css, html, LitElement, nothing, TemplateResult} from "lit";
 import { interpolate } from './interpolation'
@@ -727,8 +728,9 @@ export class MateuFilterBar extends LitElement {
         })
         // A listing with nothing to search (its source takes no text) and no filter to set: the bar
         // was still drawn — a search box with no input that took no typing — so draw none at all.
-        if (this.metadata?.searchable === false && this.panelFilters.length === 0
-            && this.scopeFilters.length === 0 && chips.length === 0) {
+        // Nor for what the page itself fixes in a list embedded in a record: its header says it.
+        if (this.metadata?.searchable === false && this.panelFilters.length === 0 && chips.length === 0
+            && (!this.scopeFilters.some(field => this.isSet(field)) || isInsideEmbeddedIsland(this))) {
             return html`${this.renderQuickFilters()}<slot></slot>`
         }
         return html`

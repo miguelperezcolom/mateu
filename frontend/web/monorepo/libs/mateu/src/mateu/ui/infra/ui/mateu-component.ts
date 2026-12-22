@@ -91,6 +91,7 @@ import { humanizeFieldId } from '@infra/ui/humanize.ts'
 import { ISLAND_HOST_STYLE } from '@infra/ui/islandHost.ts'
 import { MESSAGE_PAGE_STYLES } from '@infra/ui/layout/messagePage.ts'
 import { revealHiddenAncestors } from "@infra/a11y/revealInvalid.ts";
+import { declaredPageSizeOf } from "@infra/ui/embeddedIsland.ts";
 import { viewKeyOf } from "@infra/ui/viewIdentity.ts";
 
 let _pendingInitiatorComponent: MateuComponent | null = null
@@ -1081,7 +1082,8 @@ export class MateuComponent extends ComponentElement {
         callback: (() => void) | undefined,
         callbackonly: boolean,
         initiatorComponentId: string,
-        callbackToken: string
+        callbackToken: string,
+        _busyLabel?: string
     }, serverSideComponent: ServerSideComponent, action: Action | undefined, origin?: Element) => {
         if (action && action.bubble) {
             const parameters = {...detail.parameters}
@@ -1092,6 +1094,9 @@ export class MateuComponent extends ComponentElement {
                 detail: {
                     ...detail,
                     _originElement: origin,
+                    // what the pressed button says while it runs is declared HERE; the owner that
+                    // runs it knows the action by its own declaration (`action-on-row-*`), without it
+                    _busyLabel: detail._busyLabel ?? action.busyLabel,
                     parameters
                 },
                 bubbles: true,
@@ -1110,7 +1115,9 @@ export class MateuComponent extends ComponentElement {
         initiatorComponentId: string,
         callbackToken: string,
         background?: boolean,
-        fromOnLoad?: boolean
+        fromOnLoad?: boolean,
+        /** the busy label of the component the action bubbled from */
+        _busyLabel?: string
     }, serverSideComponent: ServerSideComponent, action: Action | undefined, origin?: Element) => {
 
         if (action && action.href) {
@@ -1180,8 +1187,9 @@ export class MateuComponent extends ComponentElement {
                 const key = pendingKey(this.id, action.id)
                 if (!pendingActions.begin(key)) return
                 const control = decorable(origin)
-                markPending(control, { busyLabel: action.busyLabel })
-                announceBusy(action, control)
+                const busyLabel = detail._busyLabel ?? action.busyLabel
+                markPending(control, { busyLabel })
+                announceBusy({ ...action, busyLabel }, control)
                 this._pendingRestWrites.set(key, control)
                 settled = (ok: boolean) => {
                     this._releaseRestWrite(key)
@@ -1211,7 +1219,8 @@ export class MateuComponent extends ComponentElement {
             if (!searchState && !this.state.size) {
                 // the page the route asked for (?page=N travels in the state) is kept: resetting it
                 // here made a deep link to page 2 answer page 1
-                this.state = { ...this.state, size: 10, page: this.state.page ?? 0, sort: [] }
+                // the size its listing declares: a list embedded in a record asked for ten whatever it said
+                this.state = { ...this.state, size: declaredPageSizeOf(this.component) ?? 10, page: this.state.page ?? 0, sort: [] }
             }
         }
 
@@ -1245,8 +1254,9 @@ export class MateuComponent extends ComponentElement {
             const control = decorable(origin)
             this._pendingOrigins.set(detail.actionId, control)
             this._pendingToastMarks.set(detail.actionId, toastMark())
-            markPending(control, { busyLabel: action?.busyLabel })
-            announceBusy(action, control)
+            const busyLabel = detail._busyLabel ?? action?.busyLabel
+            markPending(control, { busyLabel })
+            announceBusy({ ...action, busyLabel }, control)
         }
 
         // A bubbled action (e.g. a @ViewToolbarButton on a crud's detail view, whose action is

@@ -38,6 +38,9 @@ final class FormViewSerializer {
                     && !field.getType().isArray()
                     && !Collection.class.isAssignableFrom(field.getType())
                     && !Map.class.isAssignableFrom(field.getType())
+                    // an Instant or a date with its offset is one value, already written: read as
+                    // a nested object, it broke the page
+                    && !java.time.temporal.Temporal.class.isAssignableFrom(field.getType())
                     && !isNonDataHolder(field)
                     // transient = framework wiring (e.g. the current request), never state: Jackson
                     // already skips it, and so must this nested-object pass

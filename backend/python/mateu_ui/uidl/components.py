@@ -487,6 +487,9 @@ class MetricCard(Component):
     # The period the value covers ("Last 7 days"), shown under the value. Experimental
     # (3.0-alpha.412), like Java's MetricCard.timeframe.
     timeframe: str | None = None
+    # For a metric that is good when it falls (overdue invoices, incidents): the trend keeps its
+    # arrow and swaps its color. Experimental (3.3), like Java's MetricCard.lowerIsBetter.
+    lower_is_better: bool = False
 
 
 @dataclass(frozen=True)
@@ -620,6 +623,8 @@ class Tab(Component):
     lazy: bool = False
     #: A count or short text drawn on the tab.
     badge: str | None = None
+    #: info, success, warning or danger (the last two draw a warning sign).
+    tone: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1136,6 +1141,9 @@ class Stat(Component):
     id: str | None = None
     style: str | None = None
     css_classes: str | None = None
+    # For a metric that is good when it falls (overdue invoices, incidents): the trend keeps its
+    # arrow and swaps its color. Experimental (3.3), like Java's Stat.lowerIsBetter.
+    lower_is_better: bool = False
 
     def __post_init__(self):
         object.__setattr__(self, "spark", tuple(self.spark))

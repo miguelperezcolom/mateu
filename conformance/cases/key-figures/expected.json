@@ -1,0 +1,101 @@
+{
+  "commands" : [ {
+    "data" : "Stay",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "cssClasses" : "mateu-section",
+          "metadata" : {
+            "content" : {
+              "children" : [ {
+                "children" : [ {
+                  "children" : [ {
+                    "children" : [ {
+                      "metadata" : {
+                        "colspan" : 1,
+                        "dataType" : "string",
+                        "fieldId" : "guest",
+                        "label" : "Guest",
+                        "optionsColumns" : 1,
+                        "sliderMax" : 100,
+                        "stereotype" : "regular",
+                        "type" : "FormField"
+                      },
+                      "type" : "ClientSide"
+                    } ],
+                    "metadata" : {
+                      "type" : "FormRow"
+                    },
+                    "type" : "ClientSide"
+                  } ],
+                  "metadata" : {
+                    "autoResponsive" : true,
+                    "expandColumns" : true,
+                    "maxColumns" : 1,
+                    "type" : "FormLayout"
+                  },
+                  "type" : "ClientSide"
+                } ],
+                "metadata" : {
+                  "type" : "VerticalLayout"
+                },
+                "style" : "width: 100%;",
+                "type" : "ClientSide"
+              } ],
+              "metadata" : {
+                "type" : "Div"
+              },
+              "style" : "flex: 1; min-width: 0; width:100%;",
+              "type" : "ClientSide"
+            },
+            "type" : "Card",
+            "variants" : [ "outlined" ]
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "kpis" : [ {
+            "dataType" : "date",
+            "text" : "2027-05-03",
+            "title" : "Arrival",
+            "type" : "KPIDto"
+          }, {
+            "dataType" : "money",
+            "text" : "1552.75",
+            "title" : "Balance",
+            "type" : "KPIDto"
+          }, {
+            "text" : "7",
+            "title" : "Nights",
+            "type" : "KPIDto"
+          } ],
+          "pageTitle" : "Key figures page",
+          "pageType" : "form",
+          "title" : "Stay",
+          "type" : "Page"
+        },
+        "type" : "ClientSide"
+      } ],
+      "initialData" : {
+        "arrival" : "2027-05-03",
+        "balance" : 1552.75,
+        "guest" : "Ada",
+        "nights" : 7
+      },
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    },
+    "state" : {
+      "arrival" : "2027-05-03",
+      "balance" : 1552.75,
+      "guest" : "Ada",
+      "nights" : 7
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

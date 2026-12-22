@@ -30,7 +30,9 @@ public class ConfirmDialogMapper {
                 confirmDialog.openedCondition() != null ? confirmDialog.openedCondition() : "true")
             .rejectText(confirmDialog.rejectText())
             .build(),
-        "fieldId",
+        // undeclared overlays shared the id "fieldId", and an Add with the id of an open overlay
+        // refreshes it in place: a second overlay REPLACED the first instead of stacking
+        WireIds.idOf(confirmDialog, null),
         // the content is optional (a header-only "Sure?"): a null one crashed the action
         confirmDialog.content() == null
             ? List.of()

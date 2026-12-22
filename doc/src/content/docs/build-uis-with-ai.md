@@ -45,7 +45,7 @@ Quarkus"*) and the right one activates; you can also call one by name, e.g. `/ma
 | `mateu-scaffold` | A new Java project or module and its Maven wiring (the annotation processors, the renderer) — and fixing "it compiles but nothing renders". |
 | `mateu-run` | Build, run and screenshot a screen to see it render for real. |
 | `mateu-federation` | Composing several apps or modules into one console (`@Menu`, `RemoteMenu`, micro-frontends). |
-| `mateu-ux-review` | Reviewing the UX of a running app: whether each screen looks good and makes sense, then the [UX rules](/ux-patterns/ux-rules/), with evidence and priorities. |
+| `mateu-ux-review` | Reviewing the UX of a running app: whether each screen looks good and makes sense, then its information architecture, UX and graphic design against the [UX rules](/ux-patterns/ux-rules/), with evidence and priorities. |
 
 The skills are plain Markdown in
 [`ai/claude-plugin/mateu/skills`](https://github.com/miguelperezcolom/mateu/tree/master/ai/claude-plugin/mateu/skills)

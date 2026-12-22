@@ -15,6 +15,7 @@ import io.mateu.dtos.UIFragmentDto;
 import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.data.AppData;
 import io.mateu.uidl.data.AppState;
+import io.mateu.uidl.data.Notification;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MapsToDto;
 import jakarta.inject.Inject;
@@ -214,20 +215,51 @@ public class ReflectionUiIncrementMapper implements UiIncrementMapper {
     if (!isAction(httpRequest)) {
       return instance;
     }
-    if (instance instanceof CharSequence text) {
-      return new io.mateu.uidl.data.Message(text.toString());
+    if (instance instanceof CharSequence
+        || (instance instanceof Notification && !isReservedAction(httpRequest))) {
+      return asMessage(instance);
     }
     if (instance instanceof java.util.Collection<?> collection
-        && collection.stream().anyMatch(CharSequence.class::isInstance)) {
-      return collection.stream()
-          .map(
-              item ->
-                  item instanceof CharSequence text
-                      ? new io.mateu.uidl.data.Message(text.toString())
-                      : item)
-          .toList();
+        && collection.stream()
+            .anyMatch(item -> item instanceof CharSequence || item instanceof Notification)) {
+      return collection.stream().map(ReflectionUiIncrementMapper::asMessage).toList();
     }
     return instance;
+  }
+
+  /**
+   * Text, and a {@code Notification}, answered by an action are toasts. A Notification went down
+   * the fragment path like a new screen and REPLACED the component that ran the action: the toast
+   * showed, the buttons that asked for it were gone. It is a neutral toast where Vaadin's
+   * notification opened (bottom start, 5 s); a severity, a sticky error or an undo are a Message.
+   */
+  private static Object asMessage(Object item) {
+    if (item instanceof CharSequence text) {
+      return new io.mateu.uidl.data.Message(text.toString());
+    }
+    if (item instanceof Notification notification) {
+      return io.mateu.uidl.data.Message.builder()
+          .variant(io.mateu.uidl.data.NotificationVariant.info)
+          .position(io.mateu.uidl.data.NotificationPosition.bottomStart)
+          .title(notification.title() == null ? "" : notification.title())
+          .text(notification.text())
+          .duration(5000)
+          .build();
+    }
+    return item;
+  }
+
+  /**
+   * The authoring actions ({@code __preview__} and the like) draw the component they are given: a
+   * Notification previewed in the visual editor is the component itself, not a toast.
+   */
+  private static boolean isReservedAction(HttpRequest httpRequest) {
+    try {
+      var actionId = httpRequest.runActionRq().actionId();
+      return actionId.startsWith("__") && actionId.endsWith("__");
+    } catch (Exception e) {
+      return false;
+    }
   }
 
   private static boolean isAction(HttpRequest httpRequest) {

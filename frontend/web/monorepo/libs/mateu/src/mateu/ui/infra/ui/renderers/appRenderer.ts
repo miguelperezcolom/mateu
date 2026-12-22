@@ -520,6 +520,8 @@ const renderSectionBand = (active: MenuOption | undefined, container: MateuApp) 
 }
 
 export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string | undefined, _state: ComponentState, _data: ComponentData, appState: ComponentState, appData: ComponentData) => {
+    // a server may leave out an empty list (the wire's "absent == default")
+    if (!metadata.menu) metadata = { ...metadata, menu: [] }
 
     // The variant is the app's own. A shell fronting remote menus used to be forced to MENU_ON_TOP
     // here (and again by completeMenu once the menus arrived): flipping branches later re-created
@@ -933,7 +935,7 @@ export const renderApp = (container: MateuApp, metadata: App, _baseUrl: string |
                 
                 <div>
                     <div>
-                        <div class="${HEADER_ROW_CLASS} mateu-app-header--tabs"
+                        <div class="${HEADER_ROW_CLASS} mateu-app-header--tabs ${(metadata.menu?.length ?? 0) < 2 ? 'mateu-app-header--no-tabs' : ''}"
                                 style="width: 100%; ${HEADER_ROW} border-bottom: 1px solid var(--lumo-contrast-10pct);" 
                                 theme="spacing"
                                 @navigation-requested="${container.updateRoute}">

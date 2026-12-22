@@ -365,7 +365,7 @@ export function ProgressStepsRenderer({ component }: { component: unknown }) {
 export function StatRenderer({ component }: { component: unknown }) {
   const controller = useViewController();
   const m = meta(component) as unknown as Stat;
-  const { color: trendColor, glyph: trendGlyph } = statTrend(m.trend);
+  const { color: trendColor, glyph: trendGlyph } = statTrend(m.trend, m.lowerIsBetter);
   const spark = sparkHeights(m.spark ?? []);
   const tile = (
     <View style={styles.statTile}>

@@ -62,6 +62,21 @@ public Object setOverbooking(HttpRequest rq) {
 
 Folding sections is client-side state and survives the re-render that follows an edit. An edit that leaves the value unchanged sends nothing.
 
+### Sizes, density and colours
+
+Nothing to declare: on Vaadin and Vaadin Aura the grid fits itself to its content and to the window.
+
+- **Columns.** From 13 columns on, the grid is drawn as a calendar: it spans the page and its days
+  share the width, as narrow as their figures allow. A month of 31 days fits at 1440 px. Headings of two
+  short words ("M 17") are stacked, the weekday over the day. With fewer columns each one keeps a
+  comfortable width.
+- **Rows** follow the [density](/ux-patterns/high-density/): in the compact density a row is about 24 px high.
+- **Height.** The grid takes the room left in the window under it and scrolls inside, with its headings
+  and row labels in view.
+- **Tones.** `danger` is a solid fill with white figures, so a closed day stands out from an open one
+  in light and in dark; `warning`, `info` and `success` are soft fills. Keep `danger` for what is really
+  closed or below zero, and always add an icon, a figure or a `tooltip`: colour is never the only sign.
+
 ## Month × day strips, matrix editors and spreadsheet grids
 
 The same component covers three more back-office shapes. Everything below is **experimental** (`@Experimental`) and optional: a grid that declares none of it looks and behaves as before.
@@ -96,7 +111,7 @@ public Message stopSell(HttpRequest rq) {
 }
 ```
 
-The strip selects in **reading order** (`selection = rowRange`): click the 28th of May, Shift+click the 3rd of June and the six days in between are selected. While days are selected a **Selection** bar shows how many and one button per `selectionActions` entry; the action receives the selection (`MatrixSelection.from(rq, id)` as cells, `.dates(rq, id)` as dates).
+The strip selects in **reading order** (`selection = rowRange`): click the 28th of May, Shift+click the 3rd of June and the six days in between are selected. While days are selected a **Selection** bar shows how many and one button per `selectionActions` entry, and stays in view while you scroll; dragging over the days selects cells, never their text; the action receives the selection (`MatrixSelection.from(rq, id)` as cells, `.dates(rq, id)` as dates).
 
 ### A matrix editor
 

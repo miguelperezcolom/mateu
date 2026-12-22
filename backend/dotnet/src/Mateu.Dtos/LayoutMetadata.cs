@@ -45,6 +45,9 @@ public record TabMetadataDto(string Label) : ComponentMetadataDto
     /// <summary>The tab is built when first opened ([Tab(Load = TabLoad.OnOpen)]): renderers draw its
     /// panel the first time it is shown, so the islands inside it load then (mirrors TabDto.lazy).</summary>
     public bool Lazy { get; init; }
+    /// <summary>info, success, warning or danger (the last two draw a warning sign); null for none
+    /// (mirrors TabDto.tone).</summary>
+    public string? Tone { get; init; }
 }
 
 /// <summary>A KPI card in the page header (mirrors Java's io.mateu.dtos.KPIDto). The wire carries a
@@ -54,6 +57,13 @@ public record KpiDto(string Title, string Text)
     public string Type => "KPIDto";
     public string? Style { get; init; }
     public string? CssClasses { get; init; }
+    /// <summary>info, success, warning or danger; null for none (mirrors KPIDto.tone).</summary>
+    public string? Tone { get; init; }
+    /// <summary>date, dateTime, time or money: Text is a plain value the client writes in the UI's
+    /// locale; null for a text to show as it comes (mirrors KPIDto.dataType).</summary>
+    public string? DataType { get; init; }
+    /// <summary>The amount's own locale; null for the UI's (mirrors KPIDto.locale).</summary>
+    public string? Locale { get; init; }
 }
 
 public record FabDto(string Icon, string ActionId)

@@ -21,7 +21,7 @@ export function CommentThread({ metadata, state, data }: CatalogueProps) {
 
 const fileIconOf = (type: string) => {
   const t = type.toLowerCase()
-  if (/^image\//.test(t) || /png|jpe?g|gif|svg|webp/.test(t)) return FileMediaIcon
+  if (/^image(\/|$)|^img$/.test(t) || /png|jpe?g|gif|svg|webp/.test(t)) return FileMediaIcon
   if (/zip|compressed|tar|gzip/.test(t)) return FileZipIcon
   if (/spreadsheet|excel|sheet|csv|xlsx?/.test(t)) return TableIcon
   return FileIcon

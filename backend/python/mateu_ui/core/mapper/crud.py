@@ -96,6 +96,7 @@ from ._common import (
     enum_set_element_type,
     is_enum,
     listing_types,
+    asks_what_it_writes,
     with_action_options,
 )
 
@@ -511,13 +512,13 @@ class CrudMapperMixin(MixinBase):
                 **{"rows_selected_required": marker.rows_selected_required,
                    **action_enablement.wire_members(fn)},
             ))
-            action = with_action_options(Action(
+            action = asks_what_it_writes(with_action_options(Action(
                 id=action_id,
                 validation_required=False,
                 confirmation_required=marker.confirmation_required,
                 rows_selected_required=marker.rows_selected_required,
                 bubble=bubble,
-            ), cls, camel_case(name))
+            ), cls, camel_case(name)))
             actions.append(action)
         return buttons, actions
 
@@ -828,10 +829,10 @@ class CrudMapperMixin(MixinBase):
                 marker = getattr(fn, "__mateu_view_toolbar_button__")
                 action_id = "action-on-view-" + camel_case(name)
                 toolbar.append(Button(label=self.T(marker.label or humanize(name)), action_id=action_id))
-                view_actions.append(Action(
+                view_actions.append(asks_what_it_writes(with_action_options(Action(
                     id=action_id, validation_required=False,
                     confirmation_required=marker.confirmation_required,
-                ))
+                ), crud_type, camel_case(name))))
             # @split_crud: the list stays beside the record — no way back to it to offer (Java's
             # ViewToolbarBuilder)
             if not getattr(crud_type, "__mateu_split_crud__", False):
@@ -1143,7 +1144,14 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     style = f.marker(Style)
     if style is not None and style.value:
         update["style"] = style.value
-    # IconFor(): the icon each value is drawn as; ToneWhen(): cell tones by rule (3.0.23)
+    update.update(cell_rules(f))
+    return meta.model_copy(update=update) if update else meta
+
+
+def cell_rules(f) -> dict:
+    """What a row field declares about drawing its cells, for a listing or a record's grid:
+    IconFor(), the icon each value is drawn as; ToneWhen(), cell tones by rule (3.0.23)."""
+    update: dict = {}
     icons = {
         m.value: IconSpec(icon=m.icon, tone=_blank_to_none(m.tone), label=_blank_to_none(m.label))
         for m in f.markers if isinstance(m, IconFor)
@@ -1153,7 +1161,7 @@ def column_options(meta: GridColumnMeta, f) -> GridColumnMeta:
     rules = tone_rules([(m.expr, m.tone) for m in f.markers if isinstance(m, ToneWhen)])
     if rules:
         update["tone_when"] = rules
-    return meta.model_copy(update=update) if update else meta
+    return update
 
 
 def _blank_to_none(s) -> str | None:
@@ -1219,11 +1227,12 @@ def listing_column(meta: GridColumnMeta, t, grouped: bool = False) -> GridColumn
 def _with_main_filters(filters_type, filters: list) -> list:
     """MainFilter() on a filter field: the smart search bar shows it first (Java's
     PageListingBuilder: FormField.mainFilter)."""
-    main = {camel_case(f.name) for f in view_fields(filters_type) if f.has(MainFilter)}
+    main = {camel_case(f.name): f.marker(MainFilter).folds_to_chip for f in view_fields(filters_type) if f.has(MainFilter)}
     if not main:
         return filters
     return [
-        f.model_copy(update={"main_filter": True}) if f.field_id in main else f for f in filters
+        f.model_copy(update={"main_filter": True, "folds_to_chip": main[f.field_id]}) if f.field_id in main else f
+        for f in filters
     ]
 
 

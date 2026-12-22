@@ -10,6 +10,7 @@ import type { OverlayEntry, OverlaysState } from '@mr/shell/overlays'
 import { ViewHost, ControllerProvider } from '@mr/render/ViewHost'
 import { ComponentRenderer } from '../render/ComponentRenderer'
 import { tx } from '@mr/i18n/texts'
+import { declineLabelOf } from '@rn/core/actionConfirmation'
 
 type Dict = Record<string, unknown>
 
@@ -55,7 +56,7 @@ function OverlayLayer({ entry, session: fallback, onClose, onContent }: { entry:
       if (typeof actionId === 'string' && actionId && opener) void opener.runAction(actionId)
     }
     const footer = [
-      ...(meta['canCancel'] ? [{ content: String(meta['cancelText'] ?? tx('cancel')), onClick: () => press(meta['cancelActionId']) }] : []),
+      ...(meta['canCancel'] ? [{ content: declineLabelOf(meta, document.documentElement.lang), onClick: () => press(meta['cancelActionId']) }] : []),
       ...(meta['canReject'] ? [{ content: String(meta['rejectText'] ?? tx('no')), onClick: () => press(meta['rejectActionId']) }] : []),
       { content: String(meta['confirmText'] ?? tx('ok')), buttonType: 'primary' as const, onClick: () => press(meta['confirmActionId']) },
     ]

@@ -2,7 +2,7 @@
 title: "FullWidth"
 ---
 
-Stretches its child component to fill the entire browser width, removing the centred container constraint.
+Stretches its child component across the full width of its container: the page, a column, a card.
 
 ## Basic usage
 
@@ -31,7 +31,7 @@ new FullWidth(myContent)
 new FullWidth(
     VerticalLayout.builder()
         .content(List.of(
-            new Text("Spans the full browser width"),
+            new Text("Spans the width of its place"),
             heroImage
         ))
         .build()
@@ -40,6 +40,11 @@ new FullWidth(
 
 ## When to use
 
-Use `FullWidth` for hero sections, full-bleed images, banners, or any section that should break out of the centred column layout. For a constrained, centred column, use [Container](/java-ui-definition/components/container/) instead.
+Use `FullWidth` for a component that would otherwise keep its natural width, such as a button that
+should fill its column, or an image or banner that should reach both sides of the page's content.
+
+It does not leave the place it is in: inside a column it fills that column, and on a page it stops at
+the page's margins, not at the edges of the browser. For a page without margins, see
+[`@PageWidth`](/ux-patterns/choosing-a-page-template/#step-2--data-density-from-the-content).
 
 **See it live in the Explorer:** [Stacks & boxes](https://explorer.mateu.io/components/layout/stacks)

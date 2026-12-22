@@ -104,7 +104,10 @@ export class MateuKanban extends LitElement {
             padding-bottom: .5rem;
         }
         .column {
-            flex: 0 0 16rem;
+            /* the columns share the width: six fit a 1440 px page, two do not stretch across it */
+            flex: 1 1 12rem;
+            min-width: 12rem;
+            max-width: 20rem;
             display: flex;
             flex-direction: column;
             gap: .5rem;

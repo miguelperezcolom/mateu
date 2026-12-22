@@ -74,6 +74,10 @@ object DateValues {
         return if (time == null) date else "$date $time"
     }
 
+    /** [raw] (an ISO time, "09:30:00") in [locale]; anything else as is. */
+    fun timeText(raw: String, locale: Locale = MoneyValues.uiLocale()): String =
+        runCatching { java.time.LocalTime.parse(raw.trim()).format(timeFormatter(locale)).replace('\u202f', ' ') }.getOrDefault(raw)
+
     private val ISO_VALUE = Regex("""^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$""")
 
     /**

@@ -24,6 +24,7 @@ import { isoDate, rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
+import { hydrateScope, insideIsland, isEmbeddedList } from "./islandLists.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
@@ -33,6 +34,12 @@ const DATA_TYPE_WEIGHTS: Record<string, number> = { bool: 1.0, boolean: 1.0, sta
 
 /** Java's FilterLayoutSelector.filterWeight: the base weight of the filter's type, ×1.5 for a date
  *  range (two pickers) or a list box. */
+/** A quick filter declared `mainFilter({ foldsToChip: true })`: a chip once a search applied it. */
+function foldsToChip(f: FieldInfo): true | undefined {
+  const marker = f.markers["mainFilter"];
+  return typeof marker === "object" && (marker as { foldsToChip?: boolean }).foldsToChip ? true : undefined;
+}
+
 function filterWeight(f: Json): number {
   const stereotype = (f["stereotype"] as string) ?? "";
   const dataType = (f["dataType"] as string) ?? "";
@@ -94,6 +101,11 @@ export class AuditHistory extends Listing(AuditEntry, { searchable: true, filter
 
 export const LISTING_BOX_STYLE = "min-width: min(30rem, 100%); display: block;";
 const FULL_WIDTH = "width: 100%;";
+
+/** A toolbar button asks before running if its flag is set or its question is written (Java's
+ *  ToolbarButtons.toolbarAction). */
+const asksWhatItWrites = (action: Json): Json => (action["confirmationTexts"] ? { ...action, confirmationRequired: true } : action);
+
 
 const STEREOTYPE_WEIGHTS: Record<string, number> = {
   icon: 1.0,
@@ -184,7 +196,7 @@ export function toneRulesWire(rules: ToneRule[] | undefined): Json[] | undefined
   return out.length ? out : undefined;
 }
 
-function iconsWire(icons: { value: string; icon: string; tone?: string; label?: string }[] | undefined): Json | undefined {
+export function iconsWire(icons: { value: string; icon: string; tone?: string; label?: string }[] | undefined): Json | undefined {
   if (!icons?.length) return undefined;
   const out: Json = {};
   for (const i of icons) out[i.value] = stripUndefined({ icon: i.icon, tone: (i.tone ?? "").trim() || undefined, label: (i.label ?? "").trim() || undefined });
@@ -332,7 +344,7 @@ export class CrudMapper {
         options = this.mapper.fieldOptions(f, null);
       } else if (t.kind === "date" || t.kind === "dateTime") stereotype = "dateRange";
       else if ((t.kind === "integer" || t.kind === "number") && f.has("rangeFilter")) stereotype = "numberRange";
-      out.push(meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(t, f), label, stereotype, options, optionsColumns: 0, mainFilter: f.has("mainFilter") || undefined }));
+      out.push(meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(t, f), label, stereotype, options, optionsColumns: 0, mainFilter: f.has("mainFilter") || undefined, foldsToChip: foldsToChip(f) }));
     }
     // a filter named like a path parameter of the route's chain is fixed by where the listing is
     // mounted, not chosen by the user (Java's CrudlMapper.routeScope)
@@ -356,6 +368,7 @@ export class CrudMapper {
       else field = meta("FormField", { fieldId: f.name, dataType: this.mapper.inferDataType(f.type, f), label });
       field["optionsColumns"] = 0;
       if (f.has("mainFilter")) field["mainFilter"] = true;
+      if (foldsToChip(f)) field["foldsToChip"] = true;
       out.push(field);
     }
     return out;
@@ -388,9 +401,11 @@ export class CrudMapper {
         }),
       );
       actions.push(
-        withActionOptions(
-          stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, bubble: bubble || undefined }),
-          m.markers,
+        asksWhatItWrites(
+          withActionOptions(
+            stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined, rowsSelectedRequired: marker.rowsSelectedRequired || undefined, bubble: bubble || undefined }),
+            m.markers,
+          ),
         ),
       );
     }
@@ -578,7 +593,7 @@ export class CrudMapper {
           const marker = vm.markers["viewToolbarButton"] as { label?: string; confirmationRequired: boolean };
           const actionId = "action-on-view-" + camelCase(vm.name);
           toolbar.push({ type: "Button", label: m.T(marker.label || humanize(vm.name)), actionId });
-          viewActions.push(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }));
+          viewActions.push(asksWhatItWrites(withActionOptions(stripUndefined({ id: actionId, validationRequired: false, confirmationRequired: marker.confirmationRequired || undefined }), vm.markers)));
         }
         toolbar.push({ type: "Button", label: "Back to list", actionId: "cancel-view", buttonStyle: "tertiary" });
         if (opts.canEdit !== false) toolbar.push({ type: "Button", label: "Edit", actionId: "edit" });
@@ -934,6 +949,12 @@ export class CrudHandler {
   }
 
   async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    // a list in a tab moves inside its tab
+    if (isEmbeddedList(rq)) return insideIsland(crudType, baseRoute, rq, (r) => this.runCrud(crudType, element, baseRoute, r), [element]);
+    return this.runCrud(crudType, element, baseRoute, rq);
+  }
+
+  private async runCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(crudType);
     const crud = new (crudType as new () => CrudBase<unknown>)();
     // a crud inside a record master's tab gets the chain's path parameters (its customerId), and
@@ -1142,8 +1163,18 @@ export class CrudHandler {
   }
 
   async handleListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
+    if (isEmbeddedList(rq)) {
+      const { row, options } = listingTypes(cls)!;
+      return insideIsland(cls, baseRoute, rq, (r) => this.runListing(cls, baseRoute, r), [row, options.filters]);
+    }
+    return this.runListing(cls, baseRoute, rq);
+  }
+
+  private async runListing(cls: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(cls);
     const view = new (cls as new () => ListingBase<unknown> & Record<string, (...a: unknown[]) => unknown>)();
+    // what the page it is embedded in fixes (its booking): whose rows it lists
+    if (isEmbeddedList(rq)) hydrateScope(cls, view, rq);
     const lt = listingTypes(cls)!;
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";

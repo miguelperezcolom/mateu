@@ -27,7 +27,7 @@ Containers that arrange other components.
 | [`SplitLayout`](/java-ui-definition/components/split-layout/) / [`MasterDetailLayout`](/java-ui-definition/components/master-detail-layout/) | two resizable panes; a list with its detail |
 | `ResponsiveGrid` + `DashboardPanel` | a responsive grid of titled tiles ([dashboard](/ux-patterns/dashboard/)); `DashboardLayout` for a uniform column count |
 | `FoldoutLayout` + `FoldoutPanel` | an overview with lateral fold-out panels ([foldout](/ux-patterns/foldout/)) |
-| `HeroSection` | a large title band with optional image and calls to action ([welcome page](/ux-patterns/welcome-page/)) |
+| [`HeroSection`](/java-ui-definition/components/hero-section/) | a large title band with optional image and calls to action ([welcome page](/ux-patterns/welcome-page/)) |
 | [`BoardLayout`](/java-ui-definition/components/board-layout/), `ResponsiveGrid` | rows and columns of tiles |
 | [`CarouselLayout`](/java-ui-definition/components/carousel-layout/), [`Scroller`](/java-ui-definition/components/scroller/), [`Container`](/java-ui-definition/components/container/), [`FullWidth`](/java-ui-definition/components/full-width/), `Div` | carousels, scroll areas, plain wrappers |
 
@@ -54,7 +54,7 @@ Read-only presentation of values and records.
 | `EntityHeader` | a record's banner: title, badges, facts, a metric ([entity header](/ux-patterns/entity-header/)) |
 | [`KPI`](/java-ui-definition/components/kpi/), `MetricCard`, `Scoreboard`, `Stat` | key numbers, alone or as a band ([stat](/ux-patterns/stat/)) |
 | `Meter`, `TaskProgress` | a value against a limit; done/total progress ([meter](/ux-patterns/meter/), [task progress](/ux-patterns/task-progress/)) |
-| `BulletedList`, `StatusList`, `Checklist`, `Separator` | lists of items, of statuses, of tasks; a divider ([status list](/ux-patterns/status-list/), [checklist](/ux-patterns/checklist/)) |
+| [`BulletedList`](/java-ui-definition/components/bulleted-list/), `StatusList`, `Checklist`, `Separator` | lists of items, of statuses, of tasks; a divider ([status list](/ux-patterns/status-list/), [checklist](/ux-patterns/checklist/)) |
 | `Timeline`, `CommentThread`, `FileList` | activity, conversation, attachments ([timeline](/ux-patterns/timeline/), [comment thread](/ux-patterns/comment-thread/), [file list](/ux-patterns/file-list/)) |
 | `Ledger`, `ProcessMonitor`, `RecordMerge` | a folio breakdown, process health, merging two records ([ledger](/ux-patterns/ledger/), [process monitor](/ux-patterns/process-monitor/), [record merge](/ux-patterns/record-merge/)) |
 | `CalloutCard`, `OfferCard`, `ComparisonCard`, `PricingTable`, `FeatureGrid`, `Testimonials`, `Faq` | marketing-style and landing blocks ([callout card](/ux-patterns/callout-card/), [offer card](/ux-patterns/offer-card/), [comparison card](/ux-patterns/comparison-card/), [pricing table](/ux-patterns/pricing-table/), [feature grid](/ux-patterns/feature-grid/), [testimonials](/ux-patterns/testimonials/), [FAQ](/ux-patterns/faq/)) |

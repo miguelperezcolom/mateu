@@ -21,7 +21,7 @@ export function Scoreboard({ component, state, data }: CatalogueProps) {
 export function Stat({ metadata: m, state, data }: CatalogueProps) {
   const controller = useController()
   const t = useText(state, data)
-  const trend = trendLook(m['trend'] ?? 'up')
+  const trend = trendLook(m['trend'] ?? 'up', m['lowerIsBetter'])
   const spark = list<number>(m['spark']).filter((n) => typeof n === 'number')
   const actionId = str(m['actionId'])
   return (

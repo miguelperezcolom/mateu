@@ -108,6 +108,7 @@ public class CrudlMapper {
                                     .stepButtonsVisible(filter.stepButtonsVisible())
                                     .step(filter.step())
                                     .mainFilter(filter.mainFilter())
+                                    .foldsToChip(filter.foldsToChip())
                                     // a @Lookup filter searches its options like a form field
                                     // does: without its coordinates the renderers had no search
                                     // to run, and its editor came up empty

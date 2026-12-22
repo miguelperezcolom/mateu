@@ -258,7 +258,7 @@ test('the server\'s trail (_trail) is the breadcrumb of a drilled-down page: men
   assert.deepEqual(off.drawnTrail, [])
 })
 
-test('shell variants: seven shells, not two; chromeless draws none; the Ask FAB stays out of a framed app', async () => {
+test('shell variants: seven shells, not two; chromeless draws none; the palette opens from the header, the Ask FAB only without one', async () => {
   const { shellNavOf, shellChromeOf } = await import('./core/shellNav.mjs')
   const menu = [{ label: 'Rooms', route: '/rooms' }, { label: 'Guests', route: '/guests' },
     { label: 'Reports', route: '/reports', submenus: [{ label: 'Arrivals', route: '/reports/arrivals' }] }]
@@ -269,12 +269,17 @@ test('shell variants: seven shells, not two; chromeless draws none; the Ask FAB 
   // TILES: every group opens as a panel of cards
   const tiles = shellNavOf({ shell: { variant: 'TILES', menu } })
   assert.equal(tiles.menuTree[2].isCards, true)
-  assert.deepEqual(shellChromeOf({ mode: 'left' }, {}), { drawer: true, docked: true, rail: false, chromeless: false, askFab: 'on' })
+  assert.deepEqual(shellChromeOf({ mode: 'left' }, {}), { drawer: true, docked: true, rail: false, chromeless: false, ask: 'header', askFab: 'off' })
   assert.deepEqual(shellChromeOf({ mode: 'rail' }, {}).rail, true)
   assert.equal(shellChromeOf({ mode: 'drawer' }, {}).docked, false)
   assert.equal(shellChromeOf({ mode: 'none' }, { chromeless: true }).chromeless, true)
-  assert.equal(shellChromeOf({ mode: 'tabs' }, {}, true).askFab, 'off')
-  assert.equal(shellChromeOf({ mode: 'tabs' }, { commandCenterEnabled: true }, true).askFab, 'on')
+  // a floating button covers the last row: there is one only when there is no header to put it in
+  const chromeless = shellChromeOf({ mode: 'none' }, { chromeless: true })
+  assert.deepEqual([chromeless.ask, chromeless.askFab], ['fab', 'on'])
+  for (const mode of ['tabs', 'left', 'rail', 'drawer', 'sections', 'subheader']) assert.equal(shellChromeOf({ mode }, {}).askFab, 'off', mode)
+  // a framed app with no command center has neither
+  assert.equal(shellChromeOf({ mode: 'tabs' }, {}, true).ask, 'none')
+  assert.equal(shellChromeOf({ mode: 'tabs' }, { commandCenterEnabled: true }, true).ask, 'header')
 })
 
 test('Ctrl+K / ⌘K is the palette key', async () => {

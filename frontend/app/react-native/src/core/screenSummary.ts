@@ -9,6 +9,7 @@
  * hid is left out; a password shows as dots; no token or secret is ever read. Long text and lists
  * are capped and listed in `truncated`.
  */
+import { keyFigureText } from './keyFigure.ts';
 import { interpolate } from './expressions.ts';
 
 type Json = Record<string, unknown>;
@@ -242,7 +243,7 @@ function describeView(into: Json, tree: unknown, view: SummaryView, appState: Js
     const badges = arr(h['badges']);
     if (badges.length) header['badges'] = badges.map((b) => interp(text(b, 'text', text(b, 'label')), ctx));
     const kpis = arr(h['kpis']);
-    if (kpis.length) header['kpis'] = kpis.map((k) => ({ title: interp(text(k, 'title'), ctx), value: interp(text(k, 'text'), ctx) }));
+    if (kpis.length) header['kpis'] = kpis.map((k) => ({ title: interp(text(k, 'title'), ctx), value: keyFigureText({ text: interp(text(k, 'text'), ctx), dataType: text(k, 'dataType'), locale: interp(text(k, 'locale'), ctx) }) }));
     if (Object.keys(header).length) into['header'] = header;
     const crumbs = arr(h['breadcrumbs']);
     if (crumbs.length) {

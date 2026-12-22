@@ -23,6 +23,7 @@ public class MetricCardMapper {
             .description(metricCard.description())
             .actionId(metricCard.actionId())
             .timeframe(metricCard.timeframe())
+            .lowerIsBetter(metricCard.lowerIsBetter() ? true : null)
             .build(),
         metricCard.id(),
         List.of(),

@@ -69,6 +69,41 @@ public final class TechnicalId {
         && field.getName().equals(of(type));
   }
 
+  /**
+   * Request attribute naming the row class of a grid field whose NEW-row editor is being drawn (set
+   * by {@code CrudFieldHandlerHelper}). A row is part of the record it is edited in: no store
+   * assigns its id, so its editor asks for it — hidden, a row whose id is required could not be
+   * added at all.
+   */
+  public static final String NEW_ROW_CLASS = "mateu.grid.newRowClass";
+
+  /**
+   * Whether a creation form draws no input for {@code field} because the store assigns it: the
+   * technical id of a crud's record. A grid row's is drawn, unless its persistence annotations say
+   * the database generates it.
+   */
+  public static boolean isAssignedOnCreation(Field field, Object instance, HttpRequest rq) {
+    var type =
+        instance == null
+            ? field.getDeclaringClass()
+            : instance instanceof Class<?> c ? c : instance.getClass();
+    if (!field.getName().equals(of(type))) {
+      return false;
+    }
+    var newRow = rq != null && rq.getAttribute(NEW_ROW_CLASS) == type;
+    return !newRow || isGeneratedByTheDatabase(field);
+  }
+
+  /** JPA's {@code @GeneratedValue}, by name: Mateu does not depend on JPA. */
+  private static boolean isGeneratedByTheDatabase(Field field) {
+    return java.util.Arrays.stream(field.getAnnotations())
+        .map(annotation -> annotation.annotationType().getName())
+        .anyMatch(
+            name ->
+                name.equals("jakarta.persistence.GeneratedValue")
+                    || name.equals("javax.persistence.GeneratedValue"));
+  }
+
   /** Whether the user does not choose this id field (see the class comment). */
   public static boolean isTechnical(Field field) {
     return !MetaAnnotations.isPresent(field, EditableOnlyWhenCreating.class)

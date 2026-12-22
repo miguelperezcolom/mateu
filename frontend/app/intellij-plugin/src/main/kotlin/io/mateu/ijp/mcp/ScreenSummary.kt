@@ -175,7 +175,7 @@ object ScreenSummary {
             }
             h.path("kpis").takeIf { it.isArray && !it.isEmpty }?.let { k ->
                 header.putArray("kpis").apply {
-                    k.forEach { addObject().apply { put("title", interpolate(it.text("title"), ctx)); put("value", interpolate(it.text("text"), ctx)) } }
+                    k.forEach { addObject().apply { put("title", interpolate(it.text("title"), ctx)); put("value", interpolate(it.text("text"), ctx).let { v -> io.mateu.ijp.ui.KeyFigures.text(v, it.text("dataType"), interpolate(it.text("locale"), ctx)) ?: v }) } }
                 }
             }
             h.path("breadcrumbs").takeIf { it.isArray && !it.isEmpty }?.let { b ->

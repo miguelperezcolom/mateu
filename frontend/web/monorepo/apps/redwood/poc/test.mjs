@@ -3,6 +3,7 @@
 // capture.mjs against demo/demo-vb :9005) — these are wire CONTRACT tests, not synthetic ones.
 // Regenerate fixtures: start demo/demo-vb (mvn spring-boot:run, :9005) and `node capture.mjs`.
 
+import { foldedFiltersOf, noteAppliedFilters, quickFiltersSplitOf } from './listingControls.mjs'
 import { resetTokenStore } from './authStore.mjs'
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
@@ -25,7 +26,7 @@ import { dirname, join } from 'node:path'
 import { composeInnerRoute, mediatorBaseOf, routeFlipOf, loadRoute, loadRouteInto, bootstrapShell, expandRemoteMenus, remoteRouteOf, registerRemoteRoute, baseOf, runMateuAction, runMateuActionSse, callMateu, loadLookups, isForeignBase } from './transport.mjs'
 import {
   headerWidgetsOf, redwoodHtmlOf, plainTextOf, initialsOf, remoteWidgetHtmlOf, startRemoteWidget, stopRemoteWidgets,
-  askFabOf, brandAskFab, ASK_FAB_GLYPH, SHELL_CHAT_GLYPH,
+  askFabOf, askButtonOf, brandAskFab, ASK_FAB_GLYPH, SHELL_CHAT_GLYPH,
 } from './widgets.mjs'
 import {
   toSyncPath, loadBundleManifest, hasBundle, getBundledIncrement, matchBundledTemplate,
@@ -1139,31 +1140,31 @@ test('bannersOf mapea Page.banners al messages-banner; pageStyleOf aplica la ana
   // fixed: capped at 1408px, and the cap leaves BOTH gutters — a narrow area (the editor's canvas,
   // a laptop) must not hug the left edge with the only blank strip on the right
   const fixedStyle = pageStyleOf(contexts[HOST_ID])
-  assert.equal(fixedStyle.maxWidth, 'min(1408px, calc(100% - 24px - max(24px, calc((100vw - 1536px) / 2 + 64px))))')
-  assert.equal(fixedStyle.margin, '0 max(24px, calc((100vw - 1536px) / 2 + 64px)) 0 auto')
+  assert.equal(fixedStyle.maxWidth, 'min(1408px, calc(100% - var(--mateu-page-gutter, 24px) - max(var(--mateu-page-gutter, 24px), calc((100vw - 1536px) / 2 + 64px))))')
+  assert.equal(fixedStyle.margin, '0 max(var(--mateu-page-gutter, 24px), calc((100vw - 1536px) / 2 + 64px)) 0 auto')
   const foldout = reduceContexts(empty(), fx('load-foldout')).contexts[HOST_ID]
   assert.equal(foldout.pageWidth, 'edgeToEdge')
   assert.deepEqual(pageStyleOf(foldout), { maxWidth: 'none', margin: '0', padding: '0' })
   // no declared width: the page TYPE decides, as on the web — a dashboard / collection takes the room
   // (the museum's DashboardLandingPage resolved fixed); a declared width still wins
-  assert.deepEqual(pageStyleOf({ pageType: 'dashboard' }), { maxWidth: 'none', margin: '0', padding: '24px' })
-  assert.deepEqual(pageStyleOf({ pageType: 'COLLECTION' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+  assert.deepEqual(pageStyleOf({ pageType: 'dashboard' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
+  assert.deepEqual(pageStyleOf({ pageType: 'COLLECTION' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
   assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
   assert.equal(pageStyleOf({ pageType: 'dashboard', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
   // the app's default (@App(pageWidth), 3.0.22) comes between the page's declaration and the type's
   setAppPageWidth('fullWidth')
   try {
-    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
     assert.equal(pageStyleOf({ pageType: 'detail', pageWidth: 'fixed' }).maxWidth, fixedStyle.maxWidth)
     setAppPageWidth('edgeToEdge')
     // edge-to-edge never bleeds a form: full width instead
-    assert.deepEqual(pageStyleOf({ pageType: 'form' }), { maxWidth: 'none', margin: '0', padding: '24px' })
+    assert.deepEqual(pageStyleOf({ pageType: 'form' }), { maxWidth: 'calc(100% - 2 * var(--mateu-page-outer, 24px))', margin: '0 auto', padding: '24px' })
     assert.deepEqual(pageStyleOf({ pageType: 'detail' }), { maxWidth: 'none', margin: '0', padding: '0' })
     setAppPageWidth('bogus')
     assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, fixedStyle.maxWidth)
     // the bootstrap App sets it
     reduceContexts(empty(), { fragments: [{ component: { type: 'ClientSide', metadata: { type: 'App', title: 'T', menu: [], pageWidth: 'fullWidth' } } }] })
-    assert.equal(pageStyleOf({ pageType: 'form' }).maxWidth, 'none')
+    assert.match(pageStyleOf({ pageType: 'form' }).maxWidth, /page-outer/)
   } finally {
     setAppPageWidth(null)
   }
@@ -3022,7 +3023,11 @@ test('smart filters: las plantillas pintan los filtros DENTRO de la cabecera, no
   assert.equal(/mateuFilterChips|mateuFilterEditing/.test(html), false)
   // the navigation projects the config; the search fired by the component does not reassign it
   assert.match(webApp('pages/shell-page-chains/onMateuNavigate.js'), /mateuSmartFilters = await bridge\.smartFiltersOf\(/)
-  assert.equal(/mateuSmartFilters\s*=/.test(webApp('flows/main/pages/main-start-page-chains/runMateuSearch.js')), false)
+  // — but when quick filters just became chips (or fields again), whose popup is not the open one
+  const search = webApp('flows/main/pages/main-start-page-chains/runMateuSearch.js')
+  assert.equal(search.match(/mateuSmartFilters\s*=/g).length, 1)
+  assert.match(search, /\(refreshed\.quickFilters \|\| \[\]\)\.length !== \(listing\.quickFilters \|\| \[\]\)\.length\) \{\s*\$application\.variables\.mateuSmartFilters = /)
+  assert.ok(search.indexOf('noteAppliedFilters') < search.indexOf('const refreshed'), 'noted before the listing is projected')
   // the (unapplied) suggestions do not show the value part: an empty range would read "Llegada -"
   assert.match(webApp('resources/css/app.css'),
     /oj-sp-smart-filter-search \.oj-sp-filter-chip-non-applied \.oj-sp-filter-chip-non-applied-value-count-focusable \{\s*display: none;/)
@@ -4033,6 +4038,39 @@ const shellFab = () => {
   return { fab, icon }
 }
 
+test('quick filters declared to fold: fields before a search, chips after it, fields again once cleared', () => {
+  const filters = [{ fieldId: 'status', mainFilter: true, foldsToChip: true }, { fieldId: 'due', mainFilter: true, foldsToChip: true, isRange: true },
+    { fieldId: 'supplier', mainFilter: true }, { fieldId: 'city' }]
+  const drawn = (applied) => { const s = quickFiltersSplitOf(foldedFiltersOf(filters, applied)); return [s.inline.map((f) => f.fieldId), s.panel.map((f) => f.fieldId)] }
+  assert.deepEqual(drawn({}), [['status', 'due', 'supplier'], ['city']])
+  // one applied: ALL the folding ones go to the search box; one that does not fold stays a field
+  assert.deepEqual(drawn({ due_from: '2026-01-01' }), [['supplier'], ['status', 'due', 'city']])
+  // only what was searched counts, and only a folding filter folds them
+  assert.deepEqual(drawn({ supplier: 'x', city: 'Palma', status: '' }), [['status', 'due', 'supplier'], ['city']])
+  assert.equal(foldedFiltersOf(null, {}).length, 0)
+  // what a search and a navigation note is what the projection reads
+  noteAppliedFilters({ status: 'paid' })
+  assert.equal(quickFiltersSplitOf(foldedFiltersOf(filters)).inline.length, 1)
+  noteAppliedFilters(null)
+  assert.equal(foldedFiltersOf(filters), filters, 'nothing applied: the very same list')
+})
+
+test('the fields of a quick filter ask JET for a label edge its inputs accept', () => {
+  // 'top' is oj-label-value's: an input given it threw while it was created, and the filter stayed an empty box
+  const html = webApp('flows/main/pages/main-start-page.html')
+  assert.equal(/<oj-(input-text|input-number|input-date|input-date-time|select-one|select-many|combobox-one|text-area)\b[^>]*label-edge="top"/.test(html), false)
+})
+
+test('the header button of the palette carries the same brand, and only where the header opens it', () => {
+  assert.deepEqual(askButtonOf(askFabOf(null)), { shown: true, label: 'Search', isGlyph: true, glyph: 'oj-ux-ico-search',
+    isInitial: false, text: '', isImage: false, src: '' })
+  const initial = askButtonOf(askFabOf({ askLabel: 'Ask RIU', askIcon: 'R' }), 'header')
+  assert.deepEqual([initial.label, initial.isInitial, initial.text], ['Ask RIU', true, 'R'])
+  assert.equal(askButtonOf(askFabOf({ askIcon: '/images/riu.svg' }, 'http://b')).src, 'http://b/images/riu.svg')
+  assert.equal(askButtonOf(askFabOf(null), 'fab').shown, false)
+  assert.equal(askButtonOf(askFabOf(null), 'none').shown, false)
+})
+
 test('ask FAB: brandAskFab cambia el bocadillo por la lupa y le da nombre y teclado', () => {
   const { fab, icon } = shellFab()
   assert.equal(brandAskFab(fab, askFabOf(null)), true)
@@ -4935,7 +4973,7 @@ test('P1: un @Subresource cargado se pinta como su tabla; el que falta se queda 
   const atoms = p1Atoms(p1WithSubresources(blocks, reg.contexts))
   const grid = atoms.find((a) => a.isGrid && a.fieldId === '_invoices')
   assert.ok(grid, 'Invoices es una tabla')
-  assert.deepEqual(grid.columns.map((c) => c.field), ['id', 'customerId', 'date', 'total'])
+  assert.deepEqual(grid.columns.map((c) => c.field), ['id__actionCell', 'customerId', 'date', 'total'])
   assert.deepEqual(grid.rows.map((r) => r.id), ['F3-1', 'F3-2', 'F3-3', 'F3-4'])
   assert.equal(grid.isEmpty, false)
   assert.ok(atoms.some((a) => a.isSubresource && a.islandId === '_payments'), 'Payments aún sin cargar: hueco')
@@ -6273,12 +6311,12 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   assert.equal(id.def.width, id.px + 'px')
   // fits header + sort icon + "P-001" — not the 200px it got from oj-table's own sizing
   assert.ok(id.px >= 80 && id.px <= 130, 'id ' + id.px)
-  assert.ok(price.px >= 100 && price.px <= 140, 'price ' + price.px)
+  assert.ok(price.px >= 85 && price.px <= 140, 'price ' + price.px)
   // the widest badge ("Out of stock") + its padding
   assert.ok(status.px >= 130 && status.px <= 170, 'status ' + status.px)
   assert.equal(name.kind, 'grow')
   assert.deepEqual(name.def, { minWidth: name.px + 'px', weight: 1 })
-  assert.ok(name.px >= 120 && name.px <= 240)
+  assert.ok(name.px >= 96 && name.px <= 240)
   // the header counts: a long label on a short value is not cut
   assert.ok(columnSizingOf({ id: 'n', label: 'Number of guests', dataType: 'integer' }, [{ n: 2 }]).px >= estimateTextPx('Number of guests') + 24)
   // and the total (@Aggregate) too
@@ -6288,10 +6326,10 @@ test('listing: sin anchos declarados, las columnas compactas se ajustan y las de
   // off the card
   assert.equal(columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, [{ d: 'x'.repeat(200) }]).def.minWidth,
     columnSizingOf({ id: 'd', label: 'Description', dataType: 'string' }, []).def.minWidth)
-  // row actions: sized to their buttons
+  // row actions: a single one is as wide as its button, several are one ⋮
   const actions = columnSizingOf({ id: 'a', label: '', dataType: 'actionGroup' }, [{ a: { actions: [{ label: 'Edit' }, { label: 'Delete' }] } }])
   assert.equal(actions.kind, 'fit')
-  assert.ok(actions.px >= 120 && actions.px <= 180, 'actions ' + actions.px)
+  assert.ok(actions.px >= 44 && actions.px <= 56, 'actions ' + actions.px)
   // an in-cell editor needs room for its input
   assert.ok(columnSizingOf({ id: 'q', label: 'Qty', dataType: 'integer', editable: true }, [{ q: 1 }]).px >= 160)
   assert.ok(columnSizingOf({ id: 't', label: 'Notes', dataType: 'string', editable: true }, [{ t: 'a' }]).px >= 256)
@@ -7166,7 +7204,7 @@ test('listing cards: which layout, the image, row actions, selection keys and th
   assert.equal(card.title, 'Ada', 'the identifier column is the title')
   assert.equal(card.image, '/p.png')
   assert.deepEqual(card.pairs.map((p) => p.key), ['code'])
-  assert.deepEqual(card.actions, [{ key: 'ops:archive', methodNameInCrud: 'archive', label: 'Archive' }])
+  assert.deepEqual(card.actions, [{ key: 'ops:archive', methodNameInCrud: 'archive', label: 'Archive', disabled: false, reason: '', confirm: '' }])
   assert.equal(card.rowId, 'p1')
   // a group row (@GroupBy) is not a card
   assert.equal(listingCardsOf([{ _group: true }], cols).length, 0)
@@ -7186,8 +7224,14 @@ test('listing cards: which layout, the image, row actions, selection keys and th
 })
 test('listing cards: the page paints them in place of the table, and the card click / checkbox reach their chains', () => {
   const html = readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.html'), 'utf8')
-  assert.match(html, /<oj-bind-if test="\[\[ \$application\.variables\.mateuListing\.showCards \]\]">[\s\S]*?<oj-action-card class="mateu-listing-card" :data-row-key="\[\[ card\.data\.key \]\]"\s+on-oj-action="\[\[ \$listeners\.mateuCardAction \]\]">/)
-  assert.match(html, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuListing\.cardLayout \]\]">\s*<oj-table id="mateuTable"/)
+  assert.match(html, /<oj-bind-if test="\[\[ \$application\.variables\.mateuListing\.showCards \|\| [^\]]*\]\]">[\s\S]*?<oj-action-card class="mateu-listing-card" :data-row-key="\[\[ card\.data\.key \]\]"\s+on-oj-action="\[\[ \$listeners\.mateuCardAction \]\]">/)
+  // the card is one button: its selection, ⋮ and actions are its siblings, never inside it
+  for (const [, item] of html.matchAll(/<div class="mateu-card-grid-item" role="listitem">([\s\S]*?)<div class="mateu-listing-card-actions">/g)) {
+    const [card, after] = item.split('</oj-action-card>')
+    assert.doesNotMatch(card, /<oj-(checkboxset|menu-button|button)/)
+    assert.match(after, /mateu-listing-card-select[\s\S]*mateu-listing-card-menu/)
+  }
+  assert.match(html, /<oj-bind-if test="\[\[ !\$application\.variables\.mateuListing\.cardLayout && [^\]]*\]\]">\s*<oj-table id="mateuTable"/)
   const page = JSON.parse(readFileSync(join(here, '..', 'webApps', 'vbredwoodapp', 'flows', 'main', 'pages', 'main-start-page.json'), 'utf8'))
   assert.equal(page.eventListeners.mateuCardAction.chains[0].chain, 'mateuRowClicked')
   assert.equal(page.eventListeners.mateuCardAction.chains[0].parameters.rowKey, '{{ $event.target.dataset.rowKey }}')

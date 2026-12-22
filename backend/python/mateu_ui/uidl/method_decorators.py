@@ -485,12 +485,13 @@ class _ViewToolbarButton:
     confirmation_required: bool
 
 
-def view_toolbar_button(arg=None, confirmation_required: bool = True):
+def view_toolbar_button(arg=None, confirmation_required: bool = False):
     """A toolbar button on a Crud's RECORD VIEW page (before Back to list / Edit) running the
     decorated crud method on the record shown: a parameter receives the record rebuilt from the
     page state. Returning None (or the record) re-renders the record page in place; returning only
     messages shows them over the record RELOADED (``get``); anything else — a navigation, an
-    overlay — maps as a regular action result. Asks for confirmation by default. Supports
+    overlay — maps as a regular action result. Asks first with ``confirmation_required=True`` or a
+    confirmation text in ``@action_options``; by default it runs at once. Supports
     ``@view_toolbar_button``, ``@view_toolbar_button("Label")`` and keyword flags (mirrors Java's
     @ViewToolbarButton)."""
     return _maybe_bare(

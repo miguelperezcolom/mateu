@@ -33,7 +33,7 @@ const PAGE_OF = {
   GuidedProcessPage: 'define/yaml/pages',
   GuidedProcessStep: 'define/yaml/pages',
   HeroSearchPage: 'ux-patterns/hero-search',
-  HeroSection: 'ux-patterns/hero-search',
+  HeroSection: 'java-ui-definition/components/hero-section',
   DashboardLandingPage: 'ux-patterns/dashboard',
   DashboardLayout: 'ux-patterns/dashboard',
   DashboardPanel: 'ux-patterns/dashboard',

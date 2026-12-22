@@ -51,6 +51,12 @@ that holds wins, then the column's value tones (`tones:` / `@Status`), then `@Ro
 status column keeps its badge in that tone; any other cell draws its text in the tone's colour, so the
 value stays readable.
 
+### The same rules in a record's rows
+
+A list field of a record (`List<ServiceLine> services`) reads like a listing: its columns keep their
+type, so dates and money are written in the UI's locale and numbers line up at the end, and
+`@IconFor`, `@ToneWhen` and [`@Aggregate`](/ux-patterns/aggregates/) work on its row's fields too.
+
 ### Parent columns once per group — `@GroupBy(display = SPAN)`
 
 Rows arrive flat, one per child item, sorted by the group column. With `display = SPAN` no heading

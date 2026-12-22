@@ -1,6 +1,7 @@
 import { collectFields } from './tree.mjs'
 import { chromeLanguage, chromeText } from '../i18n.mjs'
 import { evaluateExpression } from '../rules.mjs'
+import { amountConverterOf, INTEGER_TYPES, NUMERIC_TYPES, numberConverterOf } from './rowEditor.mjs'
 // Part of the Redwood core: the rows of a grid field edited in their cells (`inlineEditing`).
 
 /**
@@ -99,7 +100,7 @@ export function rowColumnsOf(field) {
   return ((field && field.columns) || []).flatMap((c) => {
     const m = (c && c.metadata) || c
     if (m && m.type === 'GridGroupColumn') return rowColumnsOf({ columns: m.columns })
-    return m && m.id ? [{ id: m.id, label: m.label, editable: !!m.editable, editorType: m.editorType, editorOptions: m.editorOptions, dataType: m.dataType }] : []
+    return m && m.id ? [{ id: m.id, label: m.label, editable: !!m.editable, editorType: m.editorType, editorOptions: m.editorOptions, dataType: m.dataType, stereotype: m.stereotype, align: m.align }] : []
   })
 }
 
@@ -125,7 +126,7 @@ export function rowsInPlaceAtomOf(field, rows, interp = (s) => s) {
     fieldId,
     label: interp(field.label || ''),
     stackBelow: String(Math.round(stackBelowPx(columns))),
-    headers: columns.map((c) => ({ key: c.id, label: interp(c.label || c.id), style: 'min-width:' + (c.editable ? editorWidthRem(c.editorType) : 5) + 'rem' })),
+    headers: columns.map((c) => ({ key: c.id, label: interp(c.label || c.id), cls: numClass(c), style: 'min-width:' + (c.editable ? editorWidthRem(c.editorType) : 5) + 'rem' })),
     rows: list.map((row, index) => ({
       key: rowKey(row, index),
       fieldId,
@@ -141,6 +142,18 @@ export function rowsInPlaceAtomOf(field, rows, interp = (s) => s) {
   }
 }
 
+const isInteger = (c) => c.editorType === 'integer' || (!c.editable && !!INTEGER_TYPES[c.dataType])
+const isDecimal = (c) => !isInteger(c) && (c.editorType === 'number' || (!c.editable && (c.stereotype === 'money' || !!NUMERIC_TYPES[c.dataType])))
+// where a column's figures go: the end edge, for numbers and for whatever declares it
+const numClass = (c) => (isDecimal(c) || isInteger(c) || c.align === 'end' ? 'mateu-num' : '')
+
+/** A number of the grid as it reads: at least two decimals (24.90 under 996.00), a whole one ungrouped. */
+function numberText(value, whole) {
+  const n = Number(value)
+  if (Number.isNaN(n)) return String(value)
+  return new Intl.NumberFormat(undefined, whole ? { useGrouping: false, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 10 }).format(n)
+}
+
 function cellOf(fieldId, row, index, c, interp) {
   const raw = row ? row[c.id] : null
   const value = raw && typeof raw === 'object' && 'value' in raw ? raw.value : raw
@@ -149,6 +162,8 @@ function cellOf(fieldId, row, index, c, interp) {
   return {
     fieldId: cellIdOf(fieldId, index, c.id),
     column: c.id,
+    cls: numClass(c),
+    converter: type === 'integer' ? numberConverterOf('integer') : type === 'number' ? amountConverterOf() : null,
     label: interp(c.label || c.id),
     readonly: !c.editable,
     isInRowText: type === 'text' || type === 'lookup' || type === 'time' || type === 'datetime',
@@ -160,7 +175,7 @@ function cellOf(fieldId, row, index, c, interp) {
     options,
     value: type === 'boolean' ? !!value
       : (value == null || value === '' ? null : (type === 'integer' || type === 'number' ? Number(value) : (type ? String(value) : value))),
-    text: value == null ? '' : String(value),
+    text: value == null || value === '' ? '' : isDecimal(c) || isInteger(c) ? numberText(value, isInteger(c)) : String(value),
     messagesCustom: [],
   }
 }

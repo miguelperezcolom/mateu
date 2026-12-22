@@ -9,6 +9,10 @@ import type { ValueChangedDetail } from './fieldEvents'
 
 /** dataType money, status and range. */
 
+/** A number declared money (@Stereotype(money) on a BigDecimal, a double, an int…). */
+export const isNumberDeclaredMoney = (field?: { dataType?: string, stereotype?: string }): boolean =>
+    field?.stereotype === 'money' && (field.dataType === 'number' || field.dataType === 'integer')
+
 export function renderMoneyField(host: MateuField, _fieldId: string, value: FieldValue, label: FieldLabel, _labelText: string): TemplateResult {
     if (!host.field) return html``
         if (host.field.readOnly) {
@@ -30,6 +34,9 @@ export function renderMoneyField(host: MateuField, _fieldId: string, value: Fiel
                     .value="${value}"
                     .defaultCurrency="${declared ? String(declared).toUpperCase() : undefined}"
                     .helperText="${host.helperText()}"
+                    ?numeric="${isNumberDeclaredMoney(host.field)}"
+                    ?wide="${(host.field.colspan ?? 1) > 1}"
+                    .placeholder="${host.field.placeholder}"
                     ?autofocus="${host.field.wantsFocus}"
                     ?required="${host.field.required || nothing}"
                     ?disabled="${host.field.disabled}"

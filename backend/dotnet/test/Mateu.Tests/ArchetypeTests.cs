@@ -34,6 +34,23 @@ public class HotelDirectory : CollectionDetail<HotelDirectory.Hotel>
         new EntityHeader { Title = row.Name, Subtitle = row.City };
 }
 
+[UI("chain-office"), App("Chain office")]
+public class ChainOffice
+{
+    [MenuItem("Hotels")] public HotelDirectory Hotels() => new();
+}
+
+/// <summary>A queue whose decision acts on the open item.</summary>
+[UI("approvals-queue"), Title("Approvals")]
+public class ApprovalsQueue : HotelDirectory
+{
+    [Toolbar(Selection = Selection.One)]
+    public string Approve() => "Approved";
+
+    [Toolbar]
+    public string Refresh() => "Refreshed";
+}
+
 [UI("catalogue-tree"), Title("Catalogue")]
 public class CatalogueTreeDirectory : CollectionDetail<CatalogueTreeDirectory.Node>
 {
@@ -198,6 +215,20 @@ public class ArchetypeTests
             ComponentState = state ?? [], Parameters = parameters ?? [],
         });
 
+    [Fact]
+    public void An_action_that_needs_a_selection_needs_an_open_item()
+    {
+        var first = Render(Run("approvals-queue", typeof(ApprovalsQueue), null)).Replace("\\u0021", "!");
+        Assert.Contains("\"enabledWhen\":\"!!state._selectedId\"", first);
+        Assert.Contains("\"disabledReason\":\"Select an item\"", first);
+        Assert.Contains("Approved", Render(Run("approvals-queue", typeof(ApprovalsQueue), "approve",
+            new Dictionary<string, object?> { ["_selectedId"] = "h2" })));
+        string refused;
+        try { refused = Render(Run("approvals-queue", typeof(ApprovalsQueue), "approve")); }
+        catch (UserFacingException e) { refused = e.Message; }
+        Assert.Contains("Select an item", refused);
+    }
+
     private static JsonElement Val(string json) => JsonDocument.Parse(json).RootElement;
 
     /// <summary>The collection listing (wire Crud, id "collection") of an answer.</summary>
@@ -205,6 +236,18 @@ public class ArchetypeTests
         Find(Val(Render(inc)).GetProperty("fragments")[0].GetProperty("component"),
             e => e.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.String
                  && id.GetString() == "collection")!.Value.GetProperty("metadata");
+
+    [Fact]
+    public void OpenedFromAnAppsMenuItAlsoCarriesItsRows()
+    {
+        var entry = Val(Render(Run("", typeof(ChainOffice), "")))
+            .GetProperty("fragments")[0].GetProperty("component").GetProperty("metadata").GetProperty("menu")[0];
+        var route = entry.GetProperty("route").GetString()!;
+        // the entry carries the page's own type, so it opens as the page does on its own route
+        Assert.Equal(["Riu Palace", "Riu Plaza", "Riu Playa"],
+            RowsOf(Run(route, typeof(HotelDirectory), "")).Select(r => r.GetProperty("title").GetString()));
+        Assert.Equal(typeof(HotelDirectory).FullName, entry.GetProperty("serverSideType").GetString());
+    }
 
     /// <summary>The rows the listing draws: data["collection"].page.content.</summary>
     private static List<JsonElement> RowsOf(UIIncrementDto inc) =>

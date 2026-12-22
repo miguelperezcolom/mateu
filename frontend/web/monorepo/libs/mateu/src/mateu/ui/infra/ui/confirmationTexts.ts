@@ -152,8 +152,28 @@ const sentenceOf = (asked: ConfirmationAsked, isDelete: boolean, lang?: string):
 }
 
 /**
+ * Whether a text of the question already says "cancel": "Cancel booking", "Cancelar la reserva",
+ * "Yes, cancel it". By the start of its words, so "Cancelling" counts, and in English too, because an
+ * app's own texts may be in another language than the UI.
+ */
+const saysCancel = (text: string | undefined, cancel: string): boolean => {
+    const stems = [cancel.toLowerCase().slice(0, 5), 'cance']
+    return (text ?? '').toLowerCase().split(/[^\p{L}]+/u).some((word) => stems.some((stem) => word.startsWith(stem)))
+}
+
+/**
+ * The button that turns the question down: Cancel, or Go back when the question itself talks about
+ * cancelling. "Cancel" beside "Cancel booking" reads as two ways of doing the same thing.
+ */
+export const declineText = (said: (string | undefined)[], lang?: string): string => {
+    const cancel = chromeText('cancel', lang)
+    return said.some((text) => saysCancel(text, cancel)) ? chromeText('goBack', lang) : cancel
+}
+
+/**
  * The wording of the confirmation dialog for an action: its title says the action, its text the
- * record (or how many), the confirm button carries the action's verb and the other says Cancel —
+ * record (or how many), the confirm button carries the action's verb and the other says Cancel (or
+ * Go back, {@link declineText}) —
  * never "Are you sure? Yes / No", where the user has to go back to the question to know what Yes
  * means (NN/g, "Confirmation dialogs"; Carbon, Fiori and Material label the button with the verb).
  *
@@ -169,14 +189,12 @@ export const confirmationDialogTexts = (action: Action | undefined, asked: Confi
         text != null && text.trim().length > 0 ? text : fallback
     const verb = asked.label?.trim() || (isDelete || !action?.id ? chromeText(isDelete ? 'delete' : 'ok', lang) : idInWords(action.id))
     const confirmationText = declared(texts?.confirmationText, verb)
-    const cancel = chromeText('cancel', lang)
+    const header = declared(texts?.title, verb)
     return {
-        header: declared(texts?.title, verb),
+        header,
         message: declared(texts?.message, sentenceOf(asked, isDelete, lang)),
         confirmationText,
-        // an action called Cancel cannot be turned down with another Cancel
-        denialText: declared(texts?.denialText,
-            confirmationText.trim().toLowerCase() === cancel.toLowerCase() ? chromeText('goBack', lang) : cancel),
+        denialText: declared(texts?.denialText, declineText([header, confirmationText, texts?.message], lang)),
         destructive: isDelete || asked.color === 'error',
     }
 }

@@ -1,3 +1,4 @@
+import { keyFigureText } from '../i18n.mjs'
 import { pageListingNodeOf } from './listing.mjs'
 import { autoTrail, parentCrumb, noteSeenTitle, serverTrail } from '../breadcrumbs.mjs'
 import { HOST_ID, actionsOf, dynFormMetadataOf, fieldListOf, formSectionsOf } from './tree.mjs'
@@ -152,7 +153,11 @@ export function pageKpisOf(ctx) {
     .filter((k) => k && (k.title || k.text))
     .map((k) => ({
       label: page.fromForm ? interpolate(k.title || '', state, { data: (ctx && ctx.data) || {} }) : (k.title || ''),
-      value: interpolate(k.text == null ? '' : String(k.text), state, { data: (ctx && ctx.data) || {} }),
+      value: keyFigureText({
+        text: interpolate(k.text == null ? '' : String(k.text), state, { data: (ctx && ctx.data) || {} }),
+        dataType: k.dataType,
+        locale: interpolate(k.locale || '', state, { data: (ctx && ctx.data) || {} }),
+      }),
     }))
 }
 

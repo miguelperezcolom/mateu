@@ -111,6 +111,7 @@ class SalesDashboard(Dashboard):
         description="Total invoiced",
         action_id="openRevenue",
         timeframe="Last 7 days",
+        lower_is_better=True,
     )
     tickets: MetricCard = MetricCard(title="Open tickets", value="42", trend=MetricTrend.down)
     plan: Annotated[Gantt, Panel("Plan", subtitle="Q3", col_span=2, row_span=1)] = Gantt(
@@ -323,6 +324,7 @@ class KpiStat(ComponentTreeSupplier):
             trend="up",
             spark=(30.0, 32.0, 31.0, 35.0, 40.0, 42.0, 48.0),
             action_id="openMrr",
+            lower_is_better=True,
         )
 
 
@@ -962,9 +964,11 @@ def test_dashboard_archetype_emits_scoreboard_panels_and_gantt():
         "description": "Total invoiced",
         "actionId": "openRevenue",
         "timeframe": "Last 7 days",
+        "lowerIsBetter": True,
     }
     assert card2["metadata"]["trend"] == "down"
     assert card2["metadata"]["timeframe"] is None
+    assert card2["metadata"]["lowerIsBetter"] is None
     assert card2["metadata"]["actionId"] is None
 
     # Panel(...)-annotated field becomes a titled DashboardPanel tile wrapping its content.
@@ -1256,6 +1260,7 @@ def test_component_tree_supplier_emits_stat():
     assert m["trend"] == "up"
     assert m["spark"] == [30.0, 32.0, 31.0, 35.0, 40.0, 42.0, 48.0]
     assert m["actionId"] == "openMrr"
+    assert m["lowerIsBetter"] is True
 
 
 def test_component_tree_supplier_emits_progress_steps():

@@ -24,6 +24,17 @@ describe('the metric card timeframe', () => {
         expect(timeframe.previousElementSibling!.textContent).toContain('12.4k')
     })
 
+    it('swaps the trend colour, not its arrow, when lower is better', () => {
+        const trendOf = (extra: object) => {
+            const span = [...draw({ title: 'Overdue', value: '3', trendLabel: '-2', ...extra }).querySelectorAll('span')]
+                .find(s => s.textContent!.includes('-2')) as HTMLElement
+            return [span.textContent!.trim()[0], span.getAttribute('style')!.includes('success') ? 'good' : 'bad']
+        }
+        expect(trendOf({ trend: 'down' })).toEqual(['▼', 'bad'])
+        expect(trendOf({ trend: 'down', lowerIsBetter: true })).toEqual(['▼', 'good'])
+        expect(trendOf({ trend: 'up', lowerIsBetter: true })).toEqual(['▲', 'bad'])
+    })
+
     it('draws nothing for a missing or blank timeframe', () => {
         expect(draw({ title: 'Revenue', value: '12.4k' }).querySelector('.mateu-metric-timeframe')).toBeNull()
         expect(draw({ title: 'Revenue', value: '12.4k', timeframe: '  ' }).querySelector('.mateu-metric-timeframe')).toBeNull()

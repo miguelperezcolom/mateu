@@ -96,7 +96,8 @@ internal sealed partial class ReflectionMapper
     private static List<Mateu.Dtos.FormFieldMetadataDto> WithMainFilters(Type filters, List<Mateu.Dtos.FormFieldMetadataDto> fields)
     {
         var main = EditableProperties(filters).Where(p => p.Find<MainFilterAttribute>() is not null)
-            .Select(p => Naming.CamelCase(p.Name)).ToHashSet();
-        return main.Count == 0 ? fields : fields.Select(f => main.Contains(f.FieldId) ? f with { MainFilter = true } : f).ToList();
+            .ToDictionary(p => Naming.CamelCase(p.Name), p => p.Find<MainFilterAttribute>()!.FoldsToChip);
+        return main.Count == 0 ? fields : fields.Select(f => main.TryGetValue(f.FieldId, out var folds)
+            ? f with { MainFilter = true, FoldsToChip = folds } : f).ToList();
     }
 }

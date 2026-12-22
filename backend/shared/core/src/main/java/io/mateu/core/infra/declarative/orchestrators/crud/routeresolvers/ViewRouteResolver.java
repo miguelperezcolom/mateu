@@ -75,6 +75,8 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
     // the record's own @Toolbar buttons bubble to the crud: the page advertises them so
     // (RecordToolbarActions)
     httpRequest.setAttribute(RecordToolbarActions.RECORD_PAGE, viewModel);
+    httpRequest.setAttribute(
+        RecordToolbarActions.CRUD_CLASS, orchestrator.behaviourSource().getClass());
     var toolbar = createViewToolbar(viewModel, orchestrator, httpRequest);
     String title;
     httpRequest.setAttribute("windowTitle", title = getTitle(viewModel, httpRequest));
@@ -87,7 +89,7 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
             // the record page's own @Toc / @PageWidth, else the crud's (DeclaredPageMetadata)
             .toc(DeclaredPageMetadata.toc(viewModel, orchestrator))
             .pageWidth(DeclaredPageMetadata.pageWidth(viewModel, orchestrator))
-            .badges(createBadges(viewModel))
+            .badges(createBadges(viewModel, httpRequest))
             .kpis(createKpis(viewModel))
             // the record's own content (DetailContentSupplier), else its read-only form; the
             // header and the toolbar above stay the crud's either way

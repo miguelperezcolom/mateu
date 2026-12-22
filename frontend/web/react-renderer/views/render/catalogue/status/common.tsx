@@ -28,11 +28,13 @@ export function labelVariant(color?: unknown): 'default' | 'primary' | 'secondar
   }
 }
 
-/** A trend → the Primer foreground token and its mark. */
-export function trendLook(trend?: unknown): { color: string; mark: string } {
+/** A trend → the Primer foreground token and its mark. `lowerIsBetter`: falling is the good news. */
+export function trendLook(trend?: unknown, lowerIsBetter?: unknown): { color: string; mark: string } {
   const t = str(trend).toLowerCase()
-  if (t === 'up') return { color: 'var(--fgColor-success)', mark: '▲' }
-  if (t === 'down') return { color: 'var(--fgColor-danger)', mark: '▼' }
+  const good = 'var(--fgColor-success)'
+  const bad = 'var(--fgColor-danger)'
+  if (t === 'up') return { color: lowerIsBetter ? bad : good, mark: '▲' }
+  if (t === 'down') return { color: lowerIsBetter ? good : bad, mark: '▼' }
   return { color: 'var(--fgColor-muted)', mark: t === 'flat' || t === 'neutral' ? '→' : '' }
 }
 

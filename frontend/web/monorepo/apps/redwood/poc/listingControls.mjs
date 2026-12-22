@@ -106,6 +106,24 @@ export function quickFiltersSplitOf(filters, state) {
   }
 }
 
+// The filter values the rows on screen were searched with: noted by a search and by a navigation
+// (runMateuSearch, onMateuNavigate) before the listing is projected.
+let appliedFilterValues = {}
+export function noteAppliedFilters(values) { appliedFilterValues = Object.assign({}, values || {}) }
+
+/**
+ * The quick filters declared to fold (`foldsToChip`: @MainFilter(foldsToChip = true)) are fields
+ * BEFORE a search and chips afterwards: once a search applied any of them, all of them move to the
+ * smart search — the applied ones as chips, the rest among its suggestions — and leave their room to
+ * the rows; with none applied they are fields again. By what was SEARCHED, not by what is being
+ * typed: a field must not vanish under the user's hands. Every other filter comes back untouched.
+ */
+export function foldedFiltersOf(filters, applied = appliedFilterValues) {
+  const folds = (f) => isQuickFilter(f) && f.foldsToChip === true
+  if (!(filters || []).some((f) => folds(f) && filterAppliedIn(f, applied))) return filters || []
+  return filters.map((f) => (folds(f) ? Object.assign({}, f, { mainFilter: false }) : f))
+}
+
 /** The filter values with every quick filter's keys cleared (the bar's clear-all). */
 export function withoutQuickFilterValues(values, quickFilters) {
   const out = Object.assign({}, values || {})

@@ -3663,7 +3663,13 @@
    }
   },
   "MainFilter": {
-   "class": []
+   "class": [
+    [
+     "folds_to_chip",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "MappedValue": {
    "class": [
@@ -6626,6 +6632,18 @@
     "off",
     "on"
    ]
+  },
+  "ToneSupplier": {
+   "class": [],
+   "members": {
+    "tone_of": [
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "ToneWhen": {
    "class": [
@@ -13783,6 +13801,11 @@
      "timeframe",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "lower_is_better",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -15240,6 +15263,11 @@
      "css_classes",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "lower_is_better",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ]
   },
@@ -15375,6 +15403,11 @@
     ],
     [
      "badge",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

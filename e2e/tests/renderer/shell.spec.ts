@@ -62,22 +62,24 @@ test.describe('App shell on any renderer (/shell)', () => {
   test('an @AppContext value picked on the header reaches every screen; the keyboard keeps up', async ({ page }) => {
     await page.goto('/shell/probe');
     await expect(page.getByRole('button', { name: 'Where am i' })).toBeVisible({ timeout: 20000 });
-    const drawer = page.getByRole('button', { name: 'Context' });
+    // the header says the context in use («Region: North · Hotel: …») or, with none, "Context"
+    await page.getByRole('button', { name: /^(Region|Context)/ }).filter({ visible: true }).first().click();
+    const drawer = page.getByRole('heading', { name: 'Working context' });
+    const option = page.getByRole('option', { name: 'South' }).or(page.getByRole('menuitemradio', { name: 'South' })).first();
+    await expect(drawer.or(option).first()).toBeVisible();
     if (await drawer.isVisible()) {
       // Redwood: the pickers live in a "Working context" drawer. Picking reloads the screen behind
       // it; the focus used to fall to <body>, so Escape no longer closed the drawer.
-      await drawer.click();
       await page.getByRole('combobox', { name: 'Region' }).click();
       await page.getByRole('option', { name: 'South' }).click();
       await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('oj-select-one'))).toBe(true);
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('heading', { name: 'Working context' })).toBeHidden();
+      await expect(drawer).toBeHidden();
     } else {
       // Vaadin: the pickers sit on the header itself (a choice reloads the page); the choices are a
       // listbox's options, or a menu's single-choice items (Primer's ActionMenu)
-      await page.getByRole('button', { name: /^Region/ }).click();
       const reloaded = page.waitForEvent('load', { timeout: 10000 }).catch(() => {});
-      await page.getByRole('option', { name: 'South' }).or(page.getByRole('menuitemradio', { name: 'South' })).first().click();
+      await option.click();
       // the reload comes a moment after the choice (it is announced first): the screen before it
       // still shows "Where am i", and a click on it then is lost with the page
       await reloaded;

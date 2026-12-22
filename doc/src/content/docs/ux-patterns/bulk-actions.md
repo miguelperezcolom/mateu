@@ -116,7 +116,7 @@ detail view.
 | Message, one record | "This applies to “BK-7 · Ann Lee”." — a delete: "“BK-7 · Ann Lee” will be deleted. This cannot be undone." |
 | Message, several records | "This applies to 3 records." — a delete: "3 records will be deleted. This cannot be undone." |
 | Message, no record known | "Do you want to continue?" |
-| The other button | "Cancel" ("Go back" when the action itself is called Cancel) |
+| The other button | "Cancel" ("Go back" when the title, the confirm button or the message speaks of cancelling, as in "Cancel booking") |
 
 The record is the clicked row, the only selected one, or the one whose page it is. A row is called by
 its identifier column, else by its first column; when that is only a key or a number, the next text

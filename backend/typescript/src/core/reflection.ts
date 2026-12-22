@@ -151,6 +151,8 @@ export interface MethodInfo {
   name: string;
   markers: Markers;
   fn: (...args: unknown[]) => unknown;
+  /** The view class the method was read from. */
+  owner?: Function;
 }
 
 /** The methods carrying `marker`, in declaration order (a subclass override wins). */
@@ -161,7 +163,7 @@ export function methodsWith(cls: Function, marker: string): MethodInfo[] {
     if (m.markers[marker] === undefined) continue;
     const fn = (cls as unknown as { prototype: Record<string, unknown> }).prototype[name];
     if (typeof fn !== "function") continue;
-    out.push({ name, markers: m.markers, fn: fn as (...args: unknown[]) => unknown });
+    out.push({ name, markers: m.markers, fn: fn as (...args: unknown[]) => unknown, owner: cls });
   }
   return out;
 }

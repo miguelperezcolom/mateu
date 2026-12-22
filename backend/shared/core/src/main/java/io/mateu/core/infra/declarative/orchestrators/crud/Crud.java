@@ -414,6 +414,16 @@ public abstract class Crud<View, Editor, CreationForm, Filters, Row, IdType> ext
     return (IdType) CrudIdConverter.convert(id, idClass(), getClass());
   }
 
+  /**
+   * Whether the crud says it has no filters ({@code FilteredAutoCrud<NoFilters, …>}): it offers
+   * none to the user. {@link #filtersClass()} still answers the class its search binds, so a value
+   * the page fixes (a record's id, for a {@code @Subresource}) keeps filtering its rows.
+   */
+  public final boolean declaresNoFilters() {
+    return io.mateu.uidl.data.NoFilters.class.equals(
+        getGenericClass(this.getClass(), Crud.class, "Filters"));
+  }
+
   public Class<Filters> filtersClass() {
     return getGenericClass(this.getClass(), Crud.class, "Filters");
   }
