@@ -135,9 +135,11 @@ Each request makes the page again, and an object whose id the user can't see doe
 can't see its id, the next action receives the first record's id and hidden values with the new one's visible data. An
 action that saves it would write over the first record.
 
-**Java**: after the object of a page is edited and drawn again, or another one is loaded, the next action receives it without
-its id and without the values that the user can't see. If the field has a list that offers exactly one object like it, the
-action receives that one whole. If both records show the same values to that user, it receives the one the page started with.
+**Java**, the same as on 3.3.1: when the user has edited an object whose id they can't see and a button draws the page again,
+or when an action loads another one, the next action receives that object with what was typed, but without its id or any
+other value they can't see. An action that needs the id must check that it isn't null before saving; otherwise JPA could
+create a new record. If the field has a list that offers exactly one object like it, the action receives that one whole. If
+both records show the same values to that user, it receives the one the page started with.
 
 It will be fixed in 3.4.
 
