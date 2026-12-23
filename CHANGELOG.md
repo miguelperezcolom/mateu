@@ -47,7 +47,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **The four backends, one class with several YAML files:** what a file named after a class's route says of its fields
     and actions now holds for the class, like the file of a route that names it. At one of its own routes, that route's
     file decides; anywhere else, all of them do. In Java the same goes for a file named after the menu entry that opens
-    the class, except that those files count at every route. If two of them say different things of one action or field,
+    the class, also in a menu built in code, except that those files count at every route. If two of them say different things of one action or field,
     a user needs what both ask for. The log says `Refused request`, or `denied`, with the route or the action.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can

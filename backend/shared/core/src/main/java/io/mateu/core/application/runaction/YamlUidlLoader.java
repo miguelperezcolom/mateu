@@ -209,6 +209,8 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     byRoute.clear();
     bySpecPath.clear();
     bindings = null;
+    menuRoutes = null;
+    filesNoRouteNames = null;
     specProblems.reset();
   }
 
@@ -452,23 +454,65 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   private volatile java.util.Map<String, java.util.Set<String>> menuRoutes;
 
   /** The paths of the menu entries that open a view class and have a definition of that name. */
-  private java.util.List<String> menuFilesOf(String type) {
-    if (type == null || type.isBlank()) {
+  private java.util.List<String> menuFilesOf(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (type == null || type.isBlank() || filesNoRouteNames().isEmpty()) {
       return java.util.List.of();
     }
     var known = menuRoutes;
     if (known == null) {
-      known =
-          MenuRoutes.all(
-              routeRegistry.table().routes().stream()
-                  .map(io.mateu.uidl.data.RouteEntry::viewModel)
-                  .filter(viewModel -> viewModel != null && !viewModel.isBlank())
-                  .toList());
+      known = MenuRoutes.all(viewModels());
       menuRoutes = known;
     }
-    return known.getOrDefault(type.trim(), java.util.Set.of()).stream()
-        .filter(this::hasDefinition)
+    var paths = new java.util.LinkedHashSet<>(known.getOrDefault(type.trim(), java.util.Set.of()));
+    if (httpRequest != null) {
+      if (!(httpRequest.getAttribute(MENUS_IN_CODE) instanceof MenusInCode)) {
+        httpRequest.setAttribute(
+            MENUS_IN_CODE, new MenusInCode(MenuRoutes.inCode(viewModels(), httpRequest)));
+      }
+      paths.addAll(
+          ((MenusInCode) httpRequest.getAttribute(MENUS_IN_CODE))
+              .routes()
+              .getOrDefault(type.trim(), java.util.Set.of()));
+    }
+    return paths.stream().filter(this::hasDefinition).toList();
+  }
+
+  private static final String MENUS_IN_CODE = "mateu.menusInCode";
+
+  private record MenusInCode(java.util.Map<String, java.util.Set<String>> routes) {}
+
+  private java.util.List<String> viewModels() {
+    return routeRegistry.table().routes().stream()
+        .map(io.mateu.uidl.data.RouteEntry::viewModel)
+        .filter(viewModel -> viewModel != null && !viewModel.isBlank())
         .toList();
+  }
+
+  /**
+   * The files that may be of a menu entry: those no route is called after. Without one, no menu is
+   * asked.
+   */
+  private volatile java.util.Set<String> filesNoRouteNames;
+
+  private java.util.Set<String> filesNoRouteNames() {
+    var known = filesNoRouteNames;
+    if (known == null) {
+      known = new java.util.HashSet<>();
+      var cl = Thread.currentThread().getContextClassLoader();
+      for (var file :
+          SpecsIndex.of(cl != null ? cl : YamlUidlLoader.class.getClassLoader()).paths()) {
+        if (file.startsWith(SpecsIndex.ROOT + "/") && file.endsWith(".yaml")) {
+          known.add(file.substring(SpecsIndex.ROOT.length() + 1, file.length() - ".yaml".length()));
+        }
+      }
+      routeRegistry.table().routes().stream()
+          .filter(entry -> entry.route() != null)
+          .map(entry -> normalize(entry.route()))
+          .forEach(known::remove);
+      filesNoRouteNames = known;
+    }
+    return known;
   }
 
   /** Every route that opens a view class: the ones that name it and the ones it declares. */
@@ -526,7 +570,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (classFileOf(type.getName()) == null
         && !bindings().containsKey(type.getName())
         && ownRoutesOf(type.getName()).stream().noneMatch(this::hasDefinition)
-        && menuFilesOf(type.getName()).isEmpty()) {
+        && menuFilesOf(type.getName(), command.httpRequest()).isEmpty()) {
       return null; // no YAML says anything else of it
     }
     var judged = guardIn(command.withServerSideType(type.getName()));
@@ -625,7 +669,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       specs.add(hasDefinition(path) ? path : deepestSpecPrefixOf(path));
     }
     // the files of the menu entries that open the class: all of them, wherever it is asked for
-    menuFilesOf(runningType).stream().filter(file -> !specs.contains(file)).forEach(specs::add);
+    menuFilesOf(runningType, httpRequest).stream()
+        .filter(file -> !specs.contains(file))
+        .forEach(specs::add);
     // and the file the class itself names for its layout, wherever the class is asked for
     var classFile = classFileOf(runningType);
     if (classFile != null) {

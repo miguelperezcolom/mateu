@@ -150,6 +150,52 @@ class WhoSeesWhatSyncTest {
     @io.mateu.uidl.annotations.Menu public OtherPage other;
   }
 
+  /** Reached only from menus built in code. */
+  public static class CodedPage extends PlacesPage {}
+
+  public static class Holder {
+    public CodedPage page;
+
+    public CodedPage make() {
+      return new CodedPage();
+    }
+  }
+
+  private static io.mateu.uidl.interfaces.Actionable link(String path) {
+    return new io.mateu.uidl.data.FieldLink(path, "Coded", Holder.class, "page");
+  }
+
+  @io.mateu.uidl.annotations.UI("/coded")
+  public static class CodedMenu implements io.mateu.uidl.interfaces.MenuSupplier {
+    @Override
+    public List<io.mateu.uidl.interfaces.Actionable> menu(
+        io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      return List.of(
+          link("/entry"), new io.mateu.uidl.data.MethodLink("/made", "Made", Holder.class, "make"));
+    }
+  }
+
+  @io.mateu.uidl.annotations.UI("/coded-app")
+  public static class CodedApp implements io.mateu.uidl.fluent.AppSupplier {
+    @Override
+    public io.mateu.uidl.fluent.AppShell getApp(io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+      return io.mateu.uidl.fluent.AppShell.builder()
+          .title("Coded")
+          .route("/coded-app")
+          .menu(List.of(link("/entry")))
+          .build();
+    }
+  }
+
+  @io.mateu.uidl.annotations.UI("/fields")
+  public static class CodedFields {
+    @io.mateu.uidl.annotations.Menu
+    public io.mateu.uidl.interfaces.Actionable entry = link("/entry");
+
+    @io.mateu.uidl.annotations.Menu
+    public io.mateu.uidl.interfaces.MenuSupplier group = request -> List.of(link("/inner"));
+  }
+
   static java.util.function.Supplier<Object> opened = PlacesPage::new;
 
   @io.mateu.uidl.annotations.UI("/host-page")
@@ -186,6 +232,7 @@ class WhoSeesWhatSyncTest {
         switch (g.get("class").asText()) {
           case "page" -> PlacesPage::new;
           case "own" -> OwnPage::new;
+          case "coded" -> CodedPage::new;
           default -> MenuPage::new;
         };
     var names =
@@ -208,7 +255,14 @@ class WhoSeesWhatSyncTest {
             dir,
             cl -> {
               try (var mateu =
-                  TestMateu.withUis(OwnPage.class, OtherPage.class, HostPage.class, Shell.class)) {
+                  TestMateu.withUis(
+                      OwnPage.class,
+                      OtherPage.class,
+                      HostPage.class,
+                      Shell.class,
+                      CodedMenu.class,
+                      CodedApp.class,
+                      CodedFields.class)) {
                 var out = new java.util.ArrayList<String>();
                 for (var route : any.get("routes")) {
                   if (route.asText().equals(open)
@@ -261,7 +315,7 @@ class WhoSeesWhatSyncTest {
                         "boss",
                         at,
                         "",
-                        "menu".equals(g.get("class").asText()) ? type : "",
+                        List.of("menu", "coded").contains(g.get("class").asText()) ? type : "",
                         "")
                     .contains("HUSH-own")) {
                   out.add("boss does not read it");

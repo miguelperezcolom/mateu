@@ -31,6 +31,17 @@ import java.util.List;
 
 public final class MenuEntryMapper {
 
+  /**
+   * The menu of an app at {@code home}, as this request gets it: its annotations' and its code's.
+   */
+  public static java.util.Collection<? extends Actionable> menuOf(
+      String home, Object app, HttpRequest httpRequest) {
+    if (app instanceof io.mateu.uidl.fluent.AppSupplier supplier) {
+      return supplier.getApp(httpRequest).menu();
+    }
+    return AppMenuBuilder.getMenu(home, app, home, httpRequest);
+  }
+
   static Actionable mapToMenu(
       String appRoute, Method method, Object instance, String route, HttpRequest httpRequest) {
     // The path is RELATIVE to the app, like a field entry's ("/" + name): the menu builder prepends
