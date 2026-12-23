@@ -352,9 +352,11 @@ class ProxyHandlerMixin(MixinBase):
         # hydrating the view would be a suggestion to a proxied url (Java's RestProxyCalls.fetch).
         match = self.routes.match(rq.route) if getattr(self, "routes", None) else None
         fixed = dict(match.entry.fixed_params or {}) if match is not None else {}
-        state = {**_call_state(rq), **fixed}
+        from .. import page_values
+
+        state = page_values.checked({**_call_state(rq), **fixed})
         if str(rq.parameters.get("_forEachSelectedRow")).lower() == "true":
-            return self._for_each_selected_row(source, state, fixed)
+            return self._for_each_selected_row(source, state, fixed, self._declares_rows(rq))
         try:
             return UIIncrement(app_data={"_restfetch": self._fetch_proxy(source, state)})
         except ProxyError as e:
@@ -377,11 +379,24 @@ class ProxyHandlerMixin(MixinBase):
         resolve = self.rest_sources.resolve if self.rest_sources is not None else None
         return source_for(definition_sources(spec, resolve), kind, source_id)
 
-    def _for_each_selected_row(self, source, state: dict, fixed: dict) -> UIIncrement:
+    def _declares_rows(self, rq: RunActionRq) -> bool:
+        """Whether the page declares that this action's call runs once per selected row (only a definition
+        can): then ``${state.id}`` is the row's."""
+        from ..translations import locale_of
+
+        spec = self.yaml_specs.load_spec_for(rq.route, self.mapper.authorized, locale_of(self.mapper)) if self.yaml_specs else None
+        wanted = str(rq.parameters.get("_sourceId") or "")
+        return spec is not None and any(
+            a.id == wanted and getattr(getattr(a.dto, "rest_action", None), "for_each_selected_row", False) for a in spec.actions
+        )
+
+    def _for_each_selected_row(self, source, state: dict, fixed: dict, declared: bool = False) -> UIIncrement:
         """Bulk (``forEachSelectedRow``): the loop runs HERE, once per selected listing row, each row
         merged over the state so ``.../people/${state.id}`` resolves to that row's id — except the
         route's ``fixed`` params, which a row cannot override — one round trip, the secret stays
         server-side (Java's RestProxyCalls.forEachSelectedRow)."""
+        from .. import page_values
+
         rows = state.get("crud_selected_items")
         rows = rows if isinstance(rows, list) else []
         failed = 0
@@ -391,6 +406,7 @@ class ProxyHandlerMixin(MixinBase):
             if isinstance(row, dict):
                 row_state.update({str(k): v for k, v in row.items()})
             row_state.update(fixed)
+            row_state = page_values.checked(row_state, but=("id",) if declared else ())
             try:
                 self._fetch_proxy(source, row_state)
             except ProxyError as e:

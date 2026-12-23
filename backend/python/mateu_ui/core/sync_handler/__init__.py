@@ -121,6 +121,7 @@ from ..agent_push import (
     DEFAULT_RATE_PER_MINUTE,
     AgentSessions,
 )
+from .. import page_values
 from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
@@ -471,6 +472,7 @@ class SyncHandler(
         from .. import action_enablement
 
         action_enablement.begin(rq)
+        page_values.begin(self, rq)
         step_up.begin(
             rq,
             (lambda name: request.header(name)) if request is not None else (lambda name: None),

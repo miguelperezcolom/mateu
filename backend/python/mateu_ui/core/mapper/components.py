@@ -1330,7 +1330,9 @@ class ComponentMapperMixin(MixinBase):
         data = island_data(view) if callable(island_data) else None
         if data:
             mapped = mapped.model_copy(update={"data": data})
-        return mapped
+        from .. import page_values
+
+        return page_values.signed(mapped)
 
     def _comment(self, cm) -> CommentRecord:
         return CommentRecord(

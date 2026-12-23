@@ -79,6 +79,9 @@ class ResponseHelpersMixin(MixinBase):
     def fragment_response(
         self, title: str, component, rq: RunActionRq | None = None, data=None, with_title_command: bool = True
     ) -> UIIncrement:
+        from .. import page_values
+
+        component = page_values.signed(component)
         t = self.target(rq)
         # The field values ride BOTH in the component's initialData and in the fragment state (Java
         # parity): the renderer seeds its state from the fragment, the initialData survives a
