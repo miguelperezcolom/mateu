@@ -105,7 +105,7 @@ it needs its index.
 ### Redwood: the row buttons of a list on an ordinary page don't work
 
 With the Redwood renderer, the row buttons of a list on an ordinary page don't work: removing leaves the row, and
-editing opens an empty dialog. Lists in a crud work. It will be fixed in 3.4.
+editing opens an empty dialog. Lists in a crud work. A fix is planned for 3.4.
 
 **Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
 
@@ -114,7 +114,7 @@ editing opens an empty dialog. Lists in a crud work. It will be fixed in 3.4.
 In the form of an existing row, in a crud and on an ordinary page, the fields of an object inside the row are shown
 empty, and what is typed in them is lost without an error. The row's own fields are saved, and the stored object stays as
 it was. In Java, on an ordinary page, 3.3.1 showed an error when the row was saved. Adding a new row works. In Python the
-fields are shown empty too, but the change is stored. It will be fixed in 3.4.
+fields are shown empty too, but the change is stored. A fix is planned for 3.4.
 
 **Workaround:** put the fields directly in the class of the row, or edit the object on an ordinary page of its own that a
 button opens. We have seen both work in a crud with Java.
@@ -122,9 +122,9 @@ button opens. We have seen both work in a crud with Java.
 ### Python: a button on a record's page gives its method a record with values missing
 
 The method of a button on a record's page receives the record without the values that its user can't see, and also without
-those they can see but not change; both arrive empty. A method that saves that record loses them. It will be fixed in 3.4.
+those they can see but not change; both arrive empty. A method that saves that record loses them. A fix is planned for 3.4.
 
-**Workaround:** until 3.4, load the record by its id in the method and change only what you need. Saving the record with its
+**Workaround:** load the record by its id in the method and change only what you need. Saving the record with its
 own Save button keeps them.
 
 ### A page's action that loads another record whose id the user can't see
@@ -139,23 +139,34 @@ action that saves it would write over the first record.
 or when an action loads another one, the next action receives that object with what was typed, but without its id or any
 other value they can't see. An action that needs the id must check that it isn't null before saving; otherwise JPA could
 create a new record. If the field has a list that offers exactly one object like it, the action receives that one whole. If
-both records show the same values to that user, it receives the one the page started with.
+both records show the same values to that user, it receives the one the page started with. An object whose class has no id,
+on an ordinary page, also has nothing of the first one after it is edited and drawn again, or replaced by the page's own code.
+The same goes for the objects in a map, an `Optional` or a field declared as `Object`.
 
-It will be fixed in 3.4.
+A fix is planned for 3.4.
 
 **Workaround:** keep something that identifies the record, and that those users may see, in a field of the page (a customer
 number, for example). Set it when you load the record, and in the later action load the record again by that field. Don't
 use the object that the page sends in that same request. The user can change that field, also if it is read-only, so your
 application must check that this user may act on the record it loads.
 
+### Java: a row edited in a page's list loses the values its user can't see
+
+On an ordinary page, a row edited in place in a list loses the values its user can't see or change on the page's next
+action, when the user can't see the row's id or its class has none. Rows that look the same to the user but hide different
+values lose them too, even untouched. The same happened on 3.3.1. Saving a record in a crud isn't affected.
+
+**Workaround:** give the rows an id the user can see, or set those values on the server in the action.
+
 ### Java: a wizard step that replaces an object whose class has no id
 
 New in 3.3.2. In a wizard, if a step starts with a filled object whose class has no id, and the step's own code replaces it
 with another, the new object receives the values of the first one that the user can't see or change. Objects with an id, and
-steps that start blank, aren't affected. It will be fixed in 3.4.
+steps that start blank, aren't affected. An object or a row without an id that is only edited keeps those values. A fix is planned for 3.4.
 
-**Workaround** (it follows from how it works, we haven't tested it): set those values explicitly on the server, in a later
-step or in the final action.
+**Workaround:** in a wizard, if a step's own code replaces an object whose class has no id, set all its hidden and locked
+fields again on the server in the final action, before you save it. If you look them up by something the user can edit, check
+that this user may act on that record. Giving the class an id also avoids it.
 
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
@@ -171,7 +182,7 @@ order changes it for every order.
 ### Java: the edit form of a record with a visible `UUID` field doesn't open
 
 In a crud, if a visible field is a `UUID`, directly on the record or inside one of its objects, the edit form doesn't open;
-it gives an error. It was the same in 3.3.1. The fix is planned for 3.4.
+it gives an error. It was the same in 3.3.1. A fix is planned for 3.4.
 
 ### Java: in a page's action, an object with a blank id loses a value the user can't see
 
@@ -190,7 +201,7 @@ draws the shell.
 ### Java with JPA: the form of an entity with a visible `Set<String>` collection doesn't open
 
 The form of an entity with a visible `@ElementCollection Set<String>` doesn't open; it gives an error. It was the same in
-3.0.29 and 3.3.1. The fix is planned for 3.4.
+3.0.29 and 3.3.1. A fix is planned for 3.4.
 
 ### A related record sent with only part of its fields is emptied of the rest
 

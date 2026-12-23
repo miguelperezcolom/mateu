@@ -103,10 +103,10 @@ If a page or an action has a class or a method behind it, declare the role there
 used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that
 field or button too. Use the keys in the file for pages that are only YAML.
 
-:::caution[TypeScript backend]
-It applies `access:` only to a route that has a `layout` of its own. It does not apply it yet to a route bound to a
-`viewModel`, nor to the routes nested under a restricted one. There, put the role on each class (`@eyesOnly`), and
-`access:` on every route with a `layout`.
+:::caution[TypeScript backend, up to 3.3.1]
+From 3.3.2, `access:` on a route also closes the class that its `viewModel` names and the routes nested under it, with a
+`layout` of their own or not, as in the other backends. Up to 3.3.1 it only applied to a route with a `layout` of its own:
+there, upgrade, or put the role on each class (`@eyesOnly`) and `access:` on every route with a `layout`.
 :::
 
 A field that ends up hidden or read-only for the caller is also **locked on the way in**: its value
