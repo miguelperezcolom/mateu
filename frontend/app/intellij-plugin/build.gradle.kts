@@ -1045,3 +1045,13 @@ tasks.test {
     inputs.dir(rootProject.file("../../../conformance/cases"))
         .withPropertyName("conformanceCorpus").withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+/** The IDE this plugin is built against, and its version: e2e/run.sh starts that same one (or, off Linux, its Linux build). */
+tasks.register("idePath") {
+    val path = provider { intellijPlatform.platformPath.toString() }
+    val ideVersionOf = provider { intellijPlatform.productInfo.version }
+    doLast {
+        println("ide=" + path.get())
+        println("version=" + ideVersionOf.get())
+    }
+}
