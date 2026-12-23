@@ -16,6 +16,8 @@ public class JourneysReset {
     JStockCrud.reset();
     JChargesListing.reset();
     JArticlesCrud.reset();
+    JOrdersCrud.reset();
+    JLinesCrud.reset();
     return "ok";
   }
 }
