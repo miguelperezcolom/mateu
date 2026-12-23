@@ -254,6 +254,25 @@ def mount_of(routes, route: str | None, wanted: str | None) -> str | None:
     return None
 
 
+def entry_of(routes, route: str | None, wanted: str | None, type_: type | None = None):
+    """The match a request for ``wanted`` at ``route`` answers to: the one the whole route names, when
+    it is that page's (``path`` and ``path/:id`` may be the same page), else where it is mounted. A
+    crud answers its own sub-routes too, and those are not its address."""
+    from mateu_ui.uidl import Crud, Listing
+
+    if routes is None:
+        return None
+    try:
+        whole = routes.match(route) if route is not None else None
+    except Exception:  # noqa: BLE001
+        whole = None
+    is_list = isinstance(type_, type) and issubclass(type_, (Crud, Listing))
+    if whole is not None and not is_list and wanted and whole.entry.view_model == wanted:
+        return whole
+    mount = mount_of(routes, route, wanted)
+    return routes.match(mount) if mount is not None else whole
+
+
 def chain_params(routes=None, route: str | None = None) -> dict[str, Any]:
     """The path parameters of the request route's chain, outermost first (``customerId`` under
     ``/customers/7/orders/new``)."""

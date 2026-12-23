@@ -145,7 +145,7 @@ def test_the_list_of_a_record_not_saved_yet_writes_nothing(child):
             action_id=action, initiator_component_id="t", component_state=copy.deepcopy(state), parameters={},
         )).model_dump_json(by_alias=True))
         assert ASKED == []
-        assert [m["text"] for m in answer["messages"]] == ["Save the record first."]
+        assert [m["text"] for m in answer["messages"]] == ["Save the record first"]
 
 
 @pytest.mark.parametrize("route", ["/new-record/bookings/ZZ", "/new-record/bookings/ZZ/edit"])

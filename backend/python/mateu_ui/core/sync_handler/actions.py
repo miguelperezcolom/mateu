@@ -67,6 +67,9 @@ class ActionHandlerMixin(MixinBase):
             # the islands taking part in this save are saved first, with what they posted
             self.save_host_islands(type_, rq)
         method = fn.__get__(instance, type_)
+        from .. import subresources
+
+        subresources.ON_SCREEN.set((instance, False))  # what its answer shows is about this page
         result = awaited(method(*self._build_arguments(method, rq)))
         if result is instance:
             # returning the view itself re-renders it in place with its new state (Java's

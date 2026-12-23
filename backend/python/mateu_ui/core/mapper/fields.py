@@ -869,7 +869,7 @@ class FieldMapperMixin(MixinBase):
         value = getattr(instance, f.name, None)
         if value is not None:
             initial.update(seed_state(value))
-        if marker is not None and subresources.has_no_parent(f, instance, initial):
+        if subresources.has_no_parent(f, instance, initial):
             # its parent is empty: the list shows no rows and its store is not asked
             from .crud_modes import current_mode
 
@@ -1025,6 +1025,15 @@ class FieldMapperMixin(MixinBase):
         if inline:
             initial[INLINE_MARKER] = True
         initial.update(seed_state(value))
+        from .. import subresources
+        from .crud_modes import current_mode
+
+        screen = subresources.ON_SCREEN.get()
+        if screen is not None and screen[0] is not value and subresources.no_parent(
+            cls, screen[0], initial, mode=current_mode() or ("view" if screen[1] else None), skip=f.name
+        ):
+            # the page gives the list it holds an empty parent: no rows, its store is not asked
+            initial[subresources.NO_PARENT_MARKER] = True
         try:
             actions = list(self.map_view(cls, value, route).actions or [])
         except Exception as e:  # noqa: BLE001 - an island that cannot map its actions still mounts

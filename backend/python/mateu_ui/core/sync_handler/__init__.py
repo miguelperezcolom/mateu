@@ -461,6 +461,9 @@ class SyncHandler(
         return self.agent_push
 
     def handle(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
+        from .. import subresources
+
+        subresources.ON_SCREEN.set(None)  # nothing is on screen yet in this request
         from .. import step_up
         from ..request_context import current_request
 

@@ -73,6 +73,12 @@ HOST_ROUTE: ContextVar[str | None] = ContextVar("mateu_host_route", default=None
 class ViewMapperMixin(MixinBase):
     # ── Plain view ─────────────────────────────────────────────────────────────
     def map_view(self, cls, instance, route: str, layout_override=None) -> ServerSideComponent:
+        from .. import subresources
+        from .crud_modes import current_mode
+
+        if subresources.ON_SCREEN.get() is None and instance is not None:
+            # the page the request is about: a list an EmbeddedView shows takes its parents from it
+            subresources.ON_SCREEN.set((instance, current_mode() is not None))
         # the route the view answers on: an island it embeds (fluent.EmbeddedView) with no route
         # of its own answers on it too (Java's EmbeddedView branch passes the consumed route on)
         token = HOST_ROUTE.set(route)

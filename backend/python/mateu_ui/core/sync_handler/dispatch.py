@@ -298,9 +298,12 @@ class DispatchMixin(MixinBase):
             # with routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
             from .. import routed_tabs
 
-            mount = routed_tabs.mount_of(self.routes, rq.route, rq.server_side_type)
-            if mount is not None:
-                route_match = self.routes.match(mount)
+            # the whole route first: a page mounted at both `path` and `path/:id` keeps its parameter
+            found = routed_tabs.entry_of(
+                self.routes, rq.route, rq.server_side_type, self.registry.known_type(rq.server_side_type)
+            )
+            if found is not None and (found.entry.view_model == rq.server_side_type):
+                route_match = found
         type_ = None
         client_state = dict(rq.component_state or {})
         route_seeds = False
