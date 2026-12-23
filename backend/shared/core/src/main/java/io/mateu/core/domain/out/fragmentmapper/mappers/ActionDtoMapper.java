@@ -44,7 +44,7 @@ final class ActionDtoMapper {
         .timeoutMillis(action.timeoutMillis())
         .idempotent(action.idempotent())
         .restAction(mapRestAction(action.restAction()))
-        .commands(mapSteps(action.steps()))
+        .commands(mapSteps(action.steps(), httpRequest))
         .offline(action.offline() == io.mateu.uidl.annotations.OfflinePolicy.QUEUE ? "queue" : null)
         .busyLabel(busyLabelOf(action))
         .build();
@@ -65,7 +65,8 @@ final class ActionDtoMapper {
    * member. targetComponentId is left null: the frontend applies each command on the component that
    * fired the action.
    */
-  private static List<UICommandDto> mapSteps(List<Step> steps) {
+  private static List<UICommandDto> mapSteps(
+      List<Step> steps, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     if (steps == null || steps.isEmpty()) {
       return null;
     }
@@ -74,7 +75,9 @@ final class ActionDtoMapper {
         .map(
             command ->
                 new UICommandDto(
-                    null, UICommandTypeDto.valueOf(command.type().name()), command.data()))
+                    null,
+                    UICommandTypeDto.valueOf(command.type().name()),
+                    DataMapper.readableData(command, httpRequest)))
         .toList();
   }
 

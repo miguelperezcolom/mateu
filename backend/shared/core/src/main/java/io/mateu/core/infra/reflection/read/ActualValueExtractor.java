@@ -89,6 +89,13 @@ public class ActualValueExtractor {
           targetValue =
               TypeCoercionHelper.getActualValue(
                   f.getType(), entry.getValue(), instanceFactory, httpRequest);
+        } else if (java.util.Optional.class.equals(f.getType())
+            && entry.getValue() instanceof Map
+            && f.getGenericType() instanceof java.lang.reflect.ParameterizedType of
+            && of.getActualTypeArguments()[0] instanceof Class<?> element) {
+          targetValue =
+              java.util.Optional.ofNullable(
+                  CollectionValueConverter.objectOf(entry.getValue(), element, httpRequest));
         } else if (entry.getValue() instanceof Map) {
           targetValue =
               CollectionValueConverter.objectOf(entry.getValue(), f.getType(), httpRequest);

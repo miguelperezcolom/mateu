@@ -314,6 +314,17 @@ public class DataMapper {
         : value;
   }
 
+  /** What a command carries, as its caller may read it: an event's detail is the application's. */
+  public static Object readableData(io.mateu.uidl.data.UICommand command, HttpRequest httpRequest) {
+    if (command.data() instanceof io.mateu.uidl.fluent.CustomEvent event) {
+      var detail = readableValue(event.detail(), httpRequest);
+      return detail == event.detail()
+          ? event
+          : new io.mateu.uidl.fluent.CustomEvent(event.eventName(), detail);
+    }
+    return readableValue(command.data(), httpRequest);
+  }
+
   private static final com.fasterxml.jackson.databind.ObjectMapper FALLBACK_MAPPER =
       new com.fasterxml.jackson.databind.ObjectMapper()
           .findAndRegisterModules()

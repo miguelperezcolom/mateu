@@ -157,6 +157,26 @@ class ValuesAsTextSyncTest {
     }
   }
 
+  @UI("/text-event")
+  public static class Events {
+    public String name = "";
+
+    @io.mateu.uidl.annotations.Button
+    public Object tell() {
+      return io.mateu.uidl.data.UICommand.dispatchEvent("told", new Coded("one", "HUSH-one"));
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public Object tellAll() {
+      return List.of(
+          io.mateu.uidl.data.UICommand.closeModal(
+              "told",
+              Map.of(
+                  "list", List.of(new Coded("two", "HUSH-two")),
+                  "opt", java.util.Optional.of(new Coded("three", "HUSH-three")))));
+    }
+  }
+
   static io.mateu.uidl.data.Pageable paged;
 
   @UI("/text-loose")
@@ -254,7 +274,8 @@ class ValuesAsTextSyncTest {
         dir,
         cl -> {
           try (var mateu =
-              TestMateu.withUis(TextPage.class, Rows.class, Below.class, LooseCrud.class)) {
+              TestMateu.withUis(
+                  TextPage.class, Rows.class, Below.class, LooseCrud.class, Events.class)) {
             return JSON.valueToTree(
                 mateu.run(
                     RunActionRqDto.builder()
@@ -336,6 +357,14 @@ class ValuesAsTextSyncTest {
     // the column is there: what it holds is not
     assertTrue(content.startsWith("Id,Any,Thing,Maybe,Keyed,Named,Some"), content);
     assertEquals(!staff, content.contains("HUSH"), content);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"staff,tell,one", "boss,tell,one", "staff,tellAll,three", "boss,tellAll,three"})
+  void anEventSaysWhatItsUserMayRead(String role, String action, String shown) {
+    var answer = ask(role, "/text-event", Events.class, action, Map.of()).toString();
+    assertTrue(answer.contains("\"open\":\"" + shown + "\""), answer);
+    assertEquals(role.equals("boss"), answer.contains("HUSH"), answer);
   }
 
   /** A group is of the whole list: the page at hand does not tell what the others hold. */
