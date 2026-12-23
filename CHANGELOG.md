@@ -207,6 +207,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   what the user may not write; in .NET, if the dataset has a CRUD screen, with what that CRUD has stored there.
 - **Java: a field of an inner object is saved when it is edited**, in the form of the record and offline. Offline data is downloaded
   once more by each device after you upgrade, here too.
+- **Java: a row added to a list in a crud keeps the objects inside it.** They were stored as null, although Mateu said "saved"
+  (3.3.1, on Vaadin and Redwood).
 - **Java: a list is not sorted, grouped or summed by a field that doesn't say what it holds** (one declared `Object`, an interface or
   an abstract class). The request is ignored and the log says so once. Declare the concrete type, or use a field of the row.
 - **.NET and Python: the cursor of an offline dataset served from a CRUD** depends only on what its user may read. Each device

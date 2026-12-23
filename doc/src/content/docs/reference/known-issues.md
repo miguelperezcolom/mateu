@@ -109,6 +109,14 @@ editing opens an empty dialog. Lists in a crud work. It will be fixed in 3.4.
 
 **Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
 
+### The form of an existing row: an object inside the row is shown empty
+
+In the form of an existing row, the fields of an object inside the row are shown empty, and what is typed in them is
+not saved, although Mateu says it is. The stored values stay as they were. Adding a new row works. We have seen it with
+the Java backend; the other backends are not checked. It will be fixed in 3.4.
+
+**Workaround:** edit that object in a page or a crud of its own.
+
 ### React Native: what is typed while an answer is on its way can be lost
 
 If the user types in a field while the server is still answering an earlier action, the answer can put back the
