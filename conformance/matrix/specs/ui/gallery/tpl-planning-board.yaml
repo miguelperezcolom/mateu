@@ -1,0 +1,46 @@
+# matrix-group: Page templates
+# Planning board (ux-patterns/planning-board-page.md): resources down the side (vans by depot, with
+# their class and state as attribute columns), days across, each booking a bar; the header says how
+# loaded the fortnight is. Drag a bar to move it, drag its edge to resize it, drag across free days
+# to book them, click a bar to read it. Java: FleetPlanning (demo-redwood-showcase, /planning-board-demo).
+type: Form
+title: Planning board
+overline: Fleet
+subtitle: Vans · 1–21 February 2027
+kpis:
+  - {label: Booked van-days, value: 46 of 126}
+  - {label: Fleet load, value: 37 %}
+  - {label: Tentative, value: "2"}
+toolbar:
+  - {type: Button, label: New booking, buttonStyle: primary, actionId: hint}
+actions:
+  - {id: hint, steps: [{type: Emit, event: gallery-planning-hint}]}
+  - {id: openBooking, steps: [{type: Emit, event: gallery-planning-open}]}
+  - {id: moveBooking, steps: [{type: Emit, event: gallery-planning-move}]}
+  - {id: newBooking, steps: [{type: Emit, event: gallery-planning-new}]}
+content:
+  - type: PlanningBoard
+    id: fleetPlanning
+    from: "2027-02-01"
+    to: "2027-02-21"
+    attributeColumns: [Class, State]
+    selectActionId: openBooking
+    moveActionId: moveBooking
+    resizeActionId: moveBooking
+    rangeSelectActionId: newBooking
+    resources:
+      - {"id": "V-01", "label": "Van 01 · 3.5 t", "group": "North depot", "attributes": ["Large", "Ready"]}
+      - {"id": "V-02", "label": "Van 02 · 3.5 t", "group": "North depot", "attributes": ["Large", "Ready"]}
+      - {"id": "V-03", "label": "Van 03 · 2.8 t", "group": "North depot", "attributes": ["Medium", "Service due"]}
+      - {"id": "V-11", "label": "Van 11 · 3.5 t", "group": "South depot", "attributes": ["Large", "Ready"]}
+      - {"id": "V-12", "label": "Van 12 · 2.0 t", "group": "South depot", "attributes": ["Small", "Ready"]}
+      - {"id": "V-13", "label": "Van 13 · 2.0 t", "group": "South depot", "attributes": ["Small", "In repair"]}
+    blocks:
+      - {"id": "B-301", "resourceId": "V-01", "start": "2027-02-01", "end": "2027-02-05", "label": "Moving day · Okafor", "color": "#059669", "status": "on hire", "summary": "B-301 · Moving day · Okafor\n2027-02-01 – 2027-02-05 · on hire"}
+      - {"id": "B-302", "resourceId": "V-01", "start": "2027-02-08", "end": "2027-02-11", "label": "Harbour Events", "color": "#2563eb", "status": "confirmed", "summary": "B-302 · Harbour Events\n2027-02-08 – 2027-02-11 · confirmed"}
+      - {"id": "B-303", "resourceId": "V-02", "start": "2027-02-03", "end": "2027-02-11", "label": "Greenleaf Catering", "color": "#2563eb", "status": "confirmed", "summary": "B-303 · Greenleaf Catering\n2027-02-03 – 2027-02-11 · confirmed"}
+      - {"id": "B-304", "resourceId": "V-03", "start": "2027-02-02", "end": "2027-02-04", "label": "Studio Kettle", "color": "#d97706", "status": "tentative", "summary": "B-304 · Studio Kettle\n2027-02-02 – 2027-02-04 · tentative"}
+      - {"id": "B-305", "resourceId": "V-11", "start": "2027-02-01", "end": "2027-02-12", "label": "Riverside Builders", "color": "#059669", "status": "on hire", "summary": "B-305 · Riverside Builders\n2027-02-01 – 2027-02-12 · on hire"}
+      - {"id": "B-306", "resourceId": "V-11", "start": "2027-02-15", "end": "2027-02-18", "label": "Moving day · Lindgren", "color": "#2563eb", "status": "confirmed", "summary": "B-306 · Moving day · Lindgren\n2027-02-15 – 2027-02-18 · confirmed"}
+      - {"id": "B-307", "resourceId": "V-12", "start": "2027-02-05", "end": "2027-02-06", "label": "Pop-up market", "color": "#d97706", "status": "tentative", "summary": "B-307 · Pop-up market\n2027-02-05 – 2027-02-06 · tentative"}
+      - {"id": "B-308", "resourceId": "V-12", "start": "2027-02-10", "end": "2027-02-16", "label": "Harbour Events", "color": "#2563eb", "status": "confirmed", "summary": "B-308 · Harbour Events\n2027-02-10 – 2027-02-16 · confirmed"}
