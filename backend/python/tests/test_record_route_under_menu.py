@@ -14,9 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest  # noqa: E402
 
-from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name  # noqa: E402
+from mateu_ui.core import MateuForbiddenException, MateuRegistry, RunActionRq, SyncHandler, type_name  # noqa: E402
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier  # noqa: E402
-from mateu_ui.uidl import app, eyes_only, menu_item, ui  # noqa: E402
+from mateu_ui.uidl import Identity, app, eyes_only, menu_item, ui  # noqa: E402
 
 MODULE = sys.modules[__name__]
 
@@ -63,10 +63,34 @@ class RrOps:
         return RrArchive()
 
 
+@ui("/rr-closed/runs")
+class RrClosedRuns:
+    heading: str = "The closed runs"
+
+
+@ui("/rr-closed/home")
+class RrClosedHome:
+    heading: str = "The closed home"
+
+
+@eyes_only(roles=["boss"])
+@ui("/rr-closed")
+@app("Closed")
+class RrClosed:
+    @menu_item("Runs")
+    def runs(self) -> RrClosedRuns:
+        return RrClosedRuns()
+
+    @menu_item("Home")
+    def home(self) -> RrClosedHome:
+        return RrClosedHome()
+
+
 class RrRoutes(RouteEntrySupplier):
     def routes(self):
         return [
             RouteEntry(route="rr-ops/runs/:id", view_model=type_name(RrRunPage)),
+            RouteEntry(route="rr-closed/runs/:id", view_model=type_name(RrRunPage)),
             RouteEntry(route="rr-ops/schedules/:id", view_model=type_name(RrSecretPage)),
         ]
 
@@ -114,3 +138,21 @@ def test_a_record_page_the_caller_may_not_see_stays_closed():
     except Exception:  # noqa: BLE001 - refused outright
         return
     assert "The secret" not in wire
+
+
+def _closed_app(*roles: str) -> str:
+    handler = SyncHandler(MateuRegistry(MODULE), identity_provider=(lambda: Identity(roles=roles)) if roles else None)
+    increment = handler.handle(
+        RunActionRq(route="/rr-closed/runs/r-7", consumed_route="/rr-closed", server_side_type=type_name(RrClosed), action_id="")
+    )
+    return json.dumps(increment.model_dump(by_alias=True, mode="json"))
+
+
+@pytest.mark.parametrize("roles", [(), ("staff",)])
+def test_the_role_of_the_app_still_refuses_a_record_route_that_names_it(roles):
+    with pytest.raises(MateuForbiddenException):
+        _closed_app(*roles)
+
+
+def test_with_the_role_of_the_app_the_record_opens():
+    assert "The run" in _closed_app("boss")

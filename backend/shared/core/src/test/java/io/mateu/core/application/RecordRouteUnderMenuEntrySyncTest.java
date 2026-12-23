@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.mateu.core.testutil.FakeHttpRequest;
+import io.mateu.core.testutil.TestIdentities;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.annotations.App;
@@ -18,6 +19,7 @@ import io.mateu.uidl.fluent.AppVariant;
 import io.mateu.uidl.interfaces.RouteEntrySupplier;
 import io.mateu.uidl.interfaces.TitleSupplier;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +48,14 @@ class RecordRouteUnderMenuEntrySyncTest {
     @Menu RunList runs;
     @Menu Schedules schedules;
     @Menu Archive runsArchive;
+  }
+
+  @UI("/closed")
+  @App(AppVariant.MENU_ON_LEFT)
+  @Title("Closed")
+  @EyesOnly(roles = "boss")
+  public static class Closed {
+    @Menu RunList runs;
   }
 
   public static class Archive implements TitleSupplier {
@@ -93,6 +103,7 @@ class RecordRouteUnderMenuEntrySyncTest {
     public List<RouteEntry> routes() {
       return List.of(
           RouteEntry.of("ops/runs/:id", RunPage.class.getName()),
+          RouteEntry.of("closed/runs/:id", RunPage.class.getName()),
           RouteEntry.of("ops/schedules/:id", SecretPage.class.getName()));
     }
   }
@@ -101,7 +112,7 @@ class RecordRouteUnderMenuEntrySyncTest {
 
   @BeforeEach
   void setUp() {
-    mateu = TestMateu.withUisAndBeans(List.of(new Routes()), Ops.class);
+    mateu = TestMateu.withUisAndBeans(List.of(new Routes()), Ops.class, Closed.class);
   }
 
   @AfterEach
@@ -176,5 +187,39 @@ class RecordRouteUnderMenuEntrySyncTest {
       return; // refused outright
     }
     assertThat(wire).doesNotContain("The secret");
+  }
+
+  /** The app itself has a role: naming it with a record route does not skip that role. */
+  @Test
+  void theRoleOfTheAppStillRefusesARecordRouteThatNamesIt() {
+    assertThat(closedApp()).doesNotContain("The run");
+    assertThat(closedApp("staff")).doesNotContain("The run");
+    assertThat(closedApp("boss")).contains("The run r-7");
+  }
+
+  private String closedApp(String... roles) {
+    var rq =
+        RunActionRqDto.builder()
+            .route("/runs/r-7")
+            .consumedRoute("")
+            .serverSideType(Closed.class.getName())
+            .actionId("")
+            .initiatorComponentId("ux_root")
+            .build();
+    var headers =
+        roles.length == 0 ? Map.<String, String>of() : TestIdentities.headersWithRoles(roles);
+    try {
+      var httpRequest = new FakeHttpRequest(rq).withAttribute("baseUrl", "/closed");
+      headers.forEach(httpRequest::withHeader);
+      httpRequest.setAttribute("uiId", Closed.class.getName());
+      var result =
+          mateu
+              .service()
+              .runAction(Closed.class.getName(), rq, "/closed", httpRequest)
+              .blockFirst();
+      return JSON.valueToTree(result).toString();
+    } catch (Throwable refused) {
+      return "refused: " + refused;
+    }
   }
 }

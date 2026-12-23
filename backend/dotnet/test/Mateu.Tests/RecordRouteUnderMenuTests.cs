@@ -74,6 +74,29 @@ public class RecordRouteUnderMenuTests
         catch (Exception e) when (e is not Xunit.Sdk.XunitException) { return; } // refused outright
         Assert.DoesNotContain("The secret", wire);
     }
+
+    // the app itself has a role: naming it with a record route does not skip that role
+    private static string ClosedApp(Identity? identity) =>
+        JsonSerializer.Serialize(new SyncHandler(new MateuRegistry(typeof(RecordRouteUnderMenuTests).Assembly), null, () => identity)
+            .Handle(new RunActionRqDto
+            {
+                Route = "/rr-closed/runs/r-7", ConsumedRoute = "/rr-closed", ServerSideType = typeof(RrClosed).FullName, ActionId = "",
+                InitiatorComponentId = "ux_root", ComponentState = [], Parameters = [],
+            }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+    [Fact]
+    public void The_role_of_the_app_still_refuses_a_record_route_that_names_it()
+    {
+        Assert.Throws<MateuForbiddenException>(() => ClosedApp(null));
+        Assert.Throws<MateuForbiddenException>(() => ClosedApp(new Identity(Roles: ["staff"])));
+        Assert.Contains("The run\"", ClosedApp(new Identity(Roles: ["boss"])));
+    }
+}
+
+[UI("rr-closed"), App("Closed"), EyesOnly(Roles = ["boss"])]
+public class RrClosed
+{
+    [MenuItem("Runs")] public RrRunList Runs() => new();
 }
 
 [UI("rr-ops"), App("Ops")]
@@ -110,5 +133,6 @@ public class RrRoutes : IRouteEntrySupplier
 {
     IReadOnlyList<RouteEntry> IRouteEntrySupplier.Routes() =>
         [RouteEntry.Of("rr-ops/runs/:id", typeof(RrRunPage).FullName!),
+         RouteEntry.Of("rr-closed/runs/:id", typeof(RrRunPage).FullName!),
          RouteEntry.Of("rr-ops/schedules/:id", typeof(RrSecretPage).FullName!)];
 }

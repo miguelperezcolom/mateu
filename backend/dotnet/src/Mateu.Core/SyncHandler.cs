@@ -338,9 +338,14 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // shell again (Java's ActionInstanceCreator.authoredRecordRouteUnderTheApp). Narrow: an
         // authored entry with a path parameter, a view model that is not the app, longer than the
         // app's own route; the type is dropped so the route resolves (with its path parameters).
+        // The app the request names keeps its own gate: who may not open it is refused here, as
+        // the app shell would (step 1).
         if (string.IsNullOrEmpty(rq.ActionId) && !string.IsNullOrEmpty(rq.ServerSideType)
             && AuthoredRecordRouteUnderTheApp(rq) is { } recordRoute)
+        {
+            ActionGuard.EnsureViewVisible(registry.TypeByName(rq.ServerSideType)!);
             rq = recordRoute;
+        }
 
         // 1. App shell at the root route. NOT for the shell's content slot loading the home of an
         // app that declares none ("_no_home_route" / "_page"): Java renders the app class as a plain
