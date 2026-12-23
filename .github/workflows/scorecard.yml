@@ -4,7 +4,7 @@ name: OpenSSF Scorecard
 # hygiene — branch protection, pinned actions, token permissions, dangerous workflows, signed
 # releases, SAST, dependency updates — publishes the result (the README badge) and uploads it as
 # SARIF to the Security tab. Part of the secure development lifecycle
-# (doc/src/content/docs/reference/secure-development-lifecycle.md, "Verification").
+# (doc/src/content/docs/reference/secure-development-lifecycle.mdx, "Verification").
 
 on:
   schedule:

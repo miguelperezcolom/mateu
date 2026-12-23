@@ -111,7 +111,7 @@ item is present and works, "~" partial, and "✗" absent.
 
 | | Mateu | EventConductor | Modux |
 |---|---|---|---|
-| Public SDL page with STRIDE model | ✓ `doc/…/reference/secure-development-lifecycle.md` | ✓ `doc/…/guides/secure-development-lifecycle.md` (trust boundaries, ~50 rows) | ✓ `doc/…/reference/secure-development-lifecycle.md` (tool only; 3 rows "not reviewed yet") |
+| Public SDL page with STRIDE model | ✓ `doc/…/reference/secure-development-lifecycle.mdx` | ✓ `doc/…/guides/secure-development-lifecycle.md` (trust boundaries, ~50 rows) | ✓ `doc/…/reference/secure-development-lifecycle.mdx` (tool only; 3 rows "not reviewed yet") |
 | Security design notes | ~ `design/security/` (one review) | ✓ `design/security-context.md` | ✗ |
 | Security review checklist in PR template | ✓ | ✓ | ✓ (in the SDL page) |
 | Threat model per feature | ✗ not required | ✗ not required | ✗ |
