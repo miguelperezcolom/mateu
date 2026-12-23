@@ -71,6 +71,8 @@ class Request:
         self.blank: list[Any] = []
         #: every record a crud or a listing draws, stored or not
         self.records: list[Any] = []
+        #: those of them rebuilt from the request
+        self.rebuilt: list[Any] = []
         self.address_at: Any = None
         #: the stored record this request is of, and whether nothing of it can be edited there
         self.record: Any = None
@@ -82,7 +84,7 @@ class Request:
         made = object.__new__(cls)
         made.mapper, made.route, made.address, made.query = other.mapper, other.route, other.address, other.query
         made.sent, made.loading, made.known, made.pages, made.blank = {}, True, [], [], []
-        made.records = []
+        made.records, made.rebuilt = [], []
         made.record, made.whole = None, False
         return made
 
@@ -203,6 +205,17 @@ def blank(made: Any) -> Any:
     return drawn_record(made)
 
 
+def on_screen(made: Any, *, unsaved: bool = False) -> None:
+    """``made``, rebuilt from the request, is the record its action runs on: what the action builds is about it.
+    Not vouched for: that is the binder's to say."""
+    current = _request.get()
+    if current is not None:
+        current.records.append(made)
+        current.rebuilt.append(made)
+        if unsaved:
+            current.blank.append(made)
+
+
 def drawn_record(made: Any) -> Any:
     """``made``, a record the framework draws: whoever its lists are of, it says it."""
     current = _request.get()
@@ -224,15 +237,17 @@ def no_parent(host: Any, island: type, scope: dict[str, Any]) -> str | None:
         return None
     if _of_no_stored_record(current, host, scope):
         return NOT_STORED
-    page = host if not isinstance(host, island) else (current.pages[-1].page if current.pages else None)
-    if page is None:
-        return None
-    given = _given(current, page, island)
-    if isinstance(host, island) or not _is_subresource(page, island):
-        # the page holds the list, and its code may have said whose it is under any of its fields
-        plain = _defaults(island)
-        if any(name in scope and scope[name] not in _NOTHING and scope[name] != plain.get(name) for name in scope_seals.context_names(island)):
+    page = host
+    if isinstance(host, island):
+        # what is on screen: the page of this request, else the record it is of
+        shown = [bound.page for bound in current.pages] or current.records
+        if not shown:
             return None
+        page = shown[-1]
+    given = _given(current, page, island)
+    # a `context` names the parents: what else the page says under a name of the list's is a filter, not one
+    declared = [g for g in given if g[1]]
+    given = declared or given
     of_record = any(_holds(made, page, set()) for made in current.records)
     unstored = any(_holds(made, page, set()) for made in current.blank)
     sources = {target: source for target, _, _, source in given}
@@ -248,27 +263,39 @@ def no_parent(host: Any, island: type, scope: dict[str, Any]) -> str | None:
     # a record not stored yet has nothing to give what a `context` names, even when another field says something
     if unstored and any(explicit and empty(target) for target, explicit, _, _ in counting):
         return NOT_STORED
-    named = {*sources, *(current.address.keys() & scope_seals.context_names(island))}
+    if isinstance(host, island) or not any(f.type is island and subresources.is_subresource(f) for f in view_fields(type(page))):
+        # a list the page's code builds has no `context` to say which field its parent goes in
+        values = _fixed_on_screen(current, page, of_record)
+        if any(_canonical(scope.get(name)) in values for name in scope_seals.simple_own_fields(island)):
+            return None  # it was handed what is on screen
+        # ...and what the page says under the same name, and the list does not, was not handed over
+        sources = {t: source for t, source in sources.items() if not (empty(t) and _canonical(_at(page, source)) not in _NO_VALUE)}
+        counting = [g for g in counting if g[0] in sources]
+    named = {*sources} if declared else {*sources, *(current.address.keys() & scope_seals.simple_own_fields(island))}
     return NO_PARENT if counting and all(empty(target) for target in named) else None
 
 
-def _is_subresource(page: Any, island: type) -> bool:
-    return any(f.type is island and subresources.is_subresource(f) for f in view_fields(type(page)))
+#: What names nobody, as text.
+_NO_VALUE = ("", "0", "0.0", "None", "False", "false")
 
 
-def _defaults(island: type) -> dict[str, Any]:
-    try:
-        made = island()
-        return {camel_case(f): getattr(made, f, None) for f in subresources.own_fields(island).values()}
-    except Exception:  # noqa: BLE001 - a list that cannot be made without its page: nothing to compare with
-        return {}
+def _fixed_on_screen(current: Request, page: Any, of_record: bool) -> set[str]:
+    """What is on screen and the user cannot have typed, as text: what the address says, what the page says of
+    the fields they cannot edit, the record as the store has it."""
+    said = list(current.address.values())
+    if of_record and (current.record is not None or not any(made is page for made in current.rebuilt)):
+        stored = record_of() if current.record is not None else page
+        said += [_at(stored, key) for key, _ in _said(type(stored))] if stored is not None else []
+    else:
+        said += [_at(page, key) for key, locked in _said(type(page)) if locked]
+    return {text for value in said if (text := str(_canonical(value) or "")) not in _NO_VALUE}
 
 
 def _given(current: Request, page: Any, island: type) -> list[tuple[str, bool, bool, str]]:
     """What ``page`` gives ``island``: the list's field, whether a ``context`` names it, whether the user cannot
     edit where it comes from, and where that is."""
     fields = {camel_case(f.name): f for f in view_fields(type(page)) if not subresources.is_orchestrator(f.type)}
-    names = scope_seals.context_names(island)
+    names = scope_seals.simple_own_fields(island)
 
     def fixed(name: str) -> bool:
         return name in current.address or _locked(type(page), fields[name])

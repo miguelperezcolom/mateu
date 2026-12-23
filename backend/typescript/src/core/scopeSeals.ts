@@ -79,7 +79,7 @@ export function issue(uploads: Uploads | undefined, island: Function, origin: st
   // the list answers 403
   if (!vouched(host)) return undefined;
   // a list: an editable view saved with its host is saved with a new one too
-  const why = !isEditableView(island) && contextNames(island).size ? whyNoParent(host, island, scope) : undefined;
+  const why = !isEditableView(island) && simpleOwnFields(island).size ? whyNoParent(host, island, scope) : undefined;
   if (why) scope = { ...scope, [UNBORN]: why };
 
   const known = drawn.get(island) ?? new Set<string>();

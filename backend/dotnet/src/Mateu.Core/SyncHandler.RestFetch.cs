@@ -29,7 +29,7 @@ internal sealed partial class SyncHandler
         if (type is not null)
         {
             ActionGuard.EnsureViewVisible(type);
-            EnsureMayFetch(type, kind, id, rq);
+            EnsureMayFetch(type, kind, id);
         }
         // the list of a record not stored yet: no rows, and nobody to ask for them
         if (type is not null && ScopeSeals.NoParent(type, FoldRouteMarkers(rq)) is not null)
@@ -65,6 +65,11 @@ internal sealed partial class SyncHandler
         if (type is not null || definitionSource is not null)
         {
             var source = type is not null ? ResolveProxySource(type, rq, kind, id, fixedScope) ?? routeData : definitionSource;
+            // its button's enabledWhen too, before the server makes the call (Java's checkAccess): asked now,
+            // for what a read-only property says is the page's, and the page has just been built
+            if (type is not null && kind == "action" && !string.IsNullOrEmpty(id))
+                foreach (var m in type.GetMethods().Where(m => m.Name == id || Naming.CamelCase(m.Name) == id))
+                    ActionEnablement.Ensure(null, m, id, rq);
             // a source whose catalogue entry declares stepUp: waits for the user to confirm who they are
             if (source is { Ref.Length: > 0 } named && _restSources.Catalog.Get(named.Ref)?.StepUp is { } stepUp)
                 StepUpGate.Require(stepUp);
@@ -107,7 +112,7 @@ internal sealed partial class SyncHandler
     /// <c>__restfetch__</c> and have the server make the call, secrets included. <c>rows</c> and
     /// <c>data</c> are declared on the class, whose [EyesOnly] <see cref="ActionGuard.EnsureViewVisible"/>
     /// already enforced.</summary>
-    internal static void EnsureMayFetch(Type type, string? kind, string? id, RunActionRqDto? rq = null)
+    internal static void EnsureMayFetch(Type type, string? kind, string? id)
     {
         if (string.IsNullOrEmpty(id)) return;
         switch (kind)
@@ -119,8 +124,6 @@ internal sealed partial class SyncHandler
                         ActionGuard.Deny($"proxied action '{id}' on {type.FullName} denied by [DisabledUnless]");
                     if (!ActionGuard.Authorized(m.Find<Mateu.Uidl.EyesOnlyAttribute>()))
                         ActionGuard.Deny($"proxied action '{id}' on {type.FullName} denied by [EyesOnly]");
-                    // its button's enabledWhen too, before the server makes the call (Java's checkAccess)
-                    if (rq is not null) ActionEnablement.Ensure(null, m, id, rq);
                 }
                 break;
             case "options":

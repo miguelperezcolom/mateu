@@ -117,7 +117,7 @@ export function ofNoParent(uploads: Uploads | undefined, cls: Function, baseRout
   // a list with no route of its own answers on _subresource/<page>/<field>
   const base = route.startsWith("_subresource/") ? route.split("/").slice(0, 3).join("/") : normalizeRoute(baseRoute);
   const inside = route !== base && route.startsWith(base ? `${base}/` : "");
-  if (!rq.actionId && !inside) return undefined;
+  if ((!rq.actionId || rq.actionId === "__load__") && !inside) return undefined;
   const why = scopeSeals.noParent(uploads, cls, rq);
   if (!why) return undefined;
   if (rq.actionId !== "search") {

@@ -10,6 +10,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.3.1] - 2026-12-22
 
+**Before you upgrade:**
+
+- **Several instances:** set the same `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET` on every one, even
+  if you have no upload fields. Without it, lists inside pages can answer 403.
+- **Open pages** must be reloaded once. During a rolling upgrade, lists inside pages can answer 403 until
+  every instance is updated.
+- **A list whose parent is empty now shows no rows**, unless the user can still choose the parent. If yours
+  should show rows, declare its parent with `context`.
+- **Coming from 3.2.x or earlier: a button on a record (`@ViewToolbarButton`) no longer asks for
+  confirmation by default** (since 3.3.0; .NET, Python and TypeScript asked before). Set
+  `confirmationRequired` on every one that deletes or cannot be undone.
+
 ### Changed
 
 - **An embedded list is bound to the page that drew it.** What a page fixes for a crud or listing it
@@ -39,7 +51,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   a record Mateu draws (one being created, a new row), and on any other page when the user cannot edit the
   parent (a read-only or hidden field nobody filled, a page opened without its path parameter). A list a
   page gives no parent, or whose parent the user can choose and has not yet, works as before. A primitive
-  number (`long`, `int`) nobody set is empty; `0` from the path or a stored record is an id.
+  number (`long`, `int`) nobody set is empty; `0` from the path or a stored record is an id. If a list
+  shows no rows although your code sets its parent, declare the parent with `context`. See
+  [What a request can reach](https://mateu.io/java-user-manual/advanced/security/#what-a-request-can-reach).
 - **A record that does not exist says so.** Opening a crud's or a listing's record by an old link or a
   mistyped id answers the not-found page in Python, TypeScript and .NET as it did in Java; it drew an
   empty form.

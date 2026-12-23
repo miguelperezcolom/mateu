@@ -125,7 +125,7 @@ def issue(
 
     # a list: an editable view saved with its host is saved with a new one too
     is_list = not issubclass(island_type, EditableView)
-    if host is not None and is_list and context_names(island_type) and (why := page_scope.no_parent(host, island_type, scope)):
+    if host is not None and is_list and own and (why := page_scope.no_parent(host, island_type, scope)):
         scope = {**scope, UNBORN: why}
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
     return _uploads(mapper).issue_seal(type_name(island_type), origin, scope, identity)

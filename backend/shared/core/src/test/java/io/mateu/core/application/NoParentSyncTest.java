@@ -8,10 +8,14 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
+import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.Hidden;
 import io.mateu.uidl.annotations.ReadOnly;
 import io.mateu.uidl.annotations.Subresource;
 import io.mateu.uidl.annotations.UI;
+import io.mateu.uidl.annotations.ViewToolbarButton;
+import io.mateu.uidl.data.Dialog;
+import io.mateu.uidl.data.EmbeddedView;
 import io.mateu.uidl.data.RouteEntry;
 import io.mateu.uidl.interfaces.CrudStore;
 import io.mateu.uidl.interfaces.HttpRequest;
@@ -128,6 +132,237 @@ class NoParentSyncTest {
     }
   }
 
+  public static class SubCode implements PostHydrationHandler {
+    @ReadOnly public String bookingId;
+    @Subresource public Rows list;
+
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      list = new Rows();
+      list.bookingId = "A";
+    }
+  }
+
+  public static class HeldFilter implements PostHydrationHandler {
+    @ReadOnly public String bookingId;
+    public Rows list;
+
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      list = new Rows();
+      list.bookingId = bookingId;
+      list.category = "OPEN";
+    }
+  }
+
+  public static class SubFilter implements PostHydrationHandler {
+    @ReadOnly public String bookingId;
+    @Subresource public Rows list;
+
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      list = new Rows();
+      list.category = "OPEN";
+    }
+  }
+
+  public static class DeclaredEmpty {
+    @ReadOnly public String ref;
+    @ReadOnly public String category = "OPEN";
+
+    @Subresource(context = "bookingId=ref")
+    public Rows list;
+  }
+
+  public static class DeclaredParent {
+    @ReadOnly public String ref = "A";
+    @ReadOnly public String category;
+
+    @Subresource(context = "bookingId=ref")
+    public Rows list;
+  }
+
+  public static class Unsaved implements Identifiable {
+    public String id;
+    @ReadOnly public String category = "C";
+
+    @Subresource(context = "bookingId=id")
+    public Rows list;
+
+    @Override
+    public String id() {
+      return id;
+    }
+  }
+
+  public static class ByCategory extends AutoCrud<Unsaved> {
+    public String category;
+
+    @Override
+    public CrudStore<Unsaved> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<Unsaved> findById(String id) {
+          return Optional.empty();
+        }
+
+        @Override
+        public List<Unsaved> findAll() {
+          return List.of();
+        }
+
+        @Override
+        public String save(Unsaved entity) {
+          return entity.id;
+        }
+
+        @Override
+        public void deleteAllById(List<String> selectedIds) {}
+      };
+    }
+  }
+
+  static Dialog shown(String bookingId) {
+    return shown(bookingId, null);
+  }
+
+  static Dialog shown(String bookingId, String category) {
+    var rows = new Rows();
+    rows.bookingId = bookingId;
+    rows.category = category;
+    return Dialog.builder().headerTitle("Rows").content(new EmbeddedView(rows)).build();
+  }
+
+  public static class InDialog {
+    @ReadOnly public String bookingId;
+
+    @Button
+    public Dialog show() {
+      return shown(bookingId);
+    }
+  }
+
+  public static class Handed {
+    @ReadOnly public String ref = "A";
+    @ReadOnly public String category;
+
+    @Button
+    public Dialog show() {
+      return shown(ref);
+    }
+  }
+
+  public static class HandedNew {
+    @ReadOnly public String ref = "A";
+    @ReadOnly public String category = "NEW";
+
+    @Button
+    public Dialog show() {
+      return shown(ref);
+    }
+  }
+
+  public static class Constant {
+    @ReadOnly public String bookingId;
+    @ReadOnly public String fixed;
+    public String note;
+
+    @Button
+    public Dialog show() {
+      return shown(bookingId, "OPEN");
+    }
+  }
+
+  public static class Order implements Identifiable {
+    public String id = "";
+    public String category;
+
+    @Override
+    public String id() {
+      return id;
+    }
+
+    @ViewToolbarButton
+    public Dialog show() {
+      return shown(id);
+    }
+  }
+
+  public static class Orders extends AutoCrud<Order> {
+    @Override
+    public CrudStore<Order> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<Order> findById(String id) {
+          return findAll().stream().filter(o -> o.id.equals(id)).findFirst();
+        }
+
+        @Override
+        public List<Order> findAll() {
+          var plain = new Order();
+          plain.id = "A";
+          var fresh = new Order();
+          fresh.id = "B";
+          fresh.category = "NEW";
+          return List.of(plain, fresh);
+        }
+
+        @Override
+        public String save(Order entity) {
+          return entity.id;
+        }
+
+        @Override
+        public void deleteAllById(List<String> selectedIds) {}
+      };
+    }
+  }
+
+  public static class Trip implements Identifiable {
+    public String id = "";
+    @ReadOnly public String bookingId;
+
+    @Override
+    public String id() {
+      return id;
+    }
+
+    @ViewToolbarButton
+    public Dialog show() {
+      return shown(bookingId);
+    }
+  }
+
+  public static class Trips extends AutoCrud<Trip> {
+    @Override
+    public CrudStore<Trip> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<Trip> findById(String id) {
+          return findAll().stream().filter(t -> t.id.equals(id)).findFirst();
+        }
+
+        @Override
+        public List<Trip> findAll() {
+          var alone = new Trip();
+          alone.id = "1";
+          var booked = new Trip();
+          booked.id = "2";
+          booked.bookingId = "A";
+          return List.of(alone, booked);
+        }
+
+        @Override
+        public String save(Trip entity) {
+          return entity.id;
+        }
+
+        @Override
+        public void deleteAllById(List<String> selectedIds) {}
+      };
+    }
+  }
+
   public static class Zero {
     @ReadOnly public long num;
     @Subresource public Rows list;
@@ -172,6 +407,12 @@ class NoParentSyncTest {
     }
   }
 
+  static final Map<Class<?>, String> CRUDS =
+      Map.of(
+          Records.class, "/np/records",
+          ByCategory.class, "/np/cats/C",
+          Trips.class, "/np/record-dialog",
+          Orders.class, "/np/orders");
   static final Map<String, Class<?>> PAGES = new LinkedHashMap<>();
 
   static {
@@ -182,6 +423,18 @@ class NoParentSyncTest {
     PAGES.put("own", Own.class);
     PAGES.put("two", Two.class);
     PAGES.put("code", ByCode.class);
+    PAGES.put("sub-code", SubCode.class);
+    PAGES.put("held-filter", HeldFilter.class);
+    PAGES.put("sub-filter", SubFilter.class);
+    PAGES.put("declared-empty", DeclaredEmpty.class);
+    PAGES.put("declared", DeclaredParent.class);
+    PAGES.put("dialog", InDialog.class);
+    PAGES.put("handed", Handed.class);
+    PAGES.put("handed-new", HandedNew.class);
+    PAGES.put("constant", Constant.class);
+    PAGES.put("orders", Orders.class);
+    PAGES.put("record-dialog", Trips.class);
+    PAGES.put("category", ByCategory.class);
     PAGES.put("zero", Zero.class);
     PAGES.put("records", Records.class);
   }
@@ -192,6 +445,8 @@ class NoParentSyncTest {
       var out = new ArrayList<RouteEntry>();
       PAGES.forEach((name, page) -> out.add(RouteEntry.of("np/" + name, page.getName())));
       out.add(RouteEntry.of("np/path/:bookingId", ByPath.class.getName()));
+      out.add(RouteEntry.of("np/cats/:category", ByCategory.class.getName()));
+      out.add(RouteEntry.of("np/dialog/:bookingId", InDialog.class.getName()));
       out.add(RouteEntry.of("np/zero/:num", Zero.class.getName()));
       return out;
     }
@@ -220,11 +475,28 @@ class NoParentSyncTest {
         run(
             mateu,
             route,
-            type == Records.class ? "/np/records" : route,
+            CRUDS.getOrDefault(type, route),
             type,
             "",
             null,
             JSON.convertValue(c.path("query"), Map.class));
+    if (c.has("press")) {
+      var first = page.path("fragments").path(0);
+      var held = JSON.createObjectNode();
+      for (var part : List.of(first.path("component").path("initialData"), first.path("state"))) {
+        if (part instanceof ObjectNode values) {
+          held.setAll(values);
+        }
+      }
+      if (CRUDS.containsKey(type)) {
+        held.put("_componentRoute", CRUDS.get(type));
+      }
+      if (c.path("state") instanceof ObjectNode changed) {
+        held.setAll(changed);
+      }
+      page =
+          run(mateu, route, CRUDS.getOrDefault(type, route), type, c.path("press").asText(), held);
+    }
     var lists =
         all(page, "serverSideType", Rows.class.getName()).stream()
             .filter(n -> n.path("route").isTextual())
@@ -238,13 +510,34 @@ class NoParentSyncTest {
       assertThat(lists).isEmpty();
       return;
     }
+    if (then.equals("closed")) {
+      ASKED.clear();
+      for (var shut : lists) {
+        if (!shut.path("initialData").isObject()) {
+          continue; // the shell inside the list's own component
+        }
+        var at = shut.path("route").asText();
+        try {
+          assertThat(
+                  run(mateu, at, at, Rows.class, "search", (ObjectNode) shut.path("initialData"))
+                      .path("fragments")
+                      .path(0)
+                      .at("/data/crud/page/content"))
+              .isEmpty();
+        } catch (io.mateu.core.application.security.MateuForbiddenException refused) {
+          // as closed as an empty one
+        }
+      }
+      assertThat(ASKED).isEmpty();
+      return;
+    }
     var island = lists.get(0);
     var state = (ObjectNode) island.path("initialData").deepCopy();
     state.putArray("crud_selected_items").addObject().put("id", "x");
     var at = island.path("route").asText();
     ASKED.clear();
     var answer = run(mateu, at, at, Rows.class, "search", state);
-    if (!then.equals("empty")) {
+    if (!then.equals("empty") && !then.equals("new")) {
       assertThat(ASKED.get(0).get(then.equals("asks-number") ? 1 : 0))
           .isEqualTo(c.path("for").asText());
       return;
@@ -256,7 +549,7 @@ class NoParentSyncTest {
                 .path(0)
                 .path("text")
                 .asText())
-        .isEqualTo(SPEC.path("nothing").asText());
+        .isEqualTo(SPEC.path(then.equals("new") ? "new" : "nothing").asText());
     assertThat(ASKED).isEmpty();
   }
 

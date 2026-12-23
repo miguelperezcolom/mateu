@@ -27,6 +27,7 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
   public Object handleAction(String actionId, HttpRequest httpRequest, Crud orchestrator) {
     String methodName = actionId.substring("action-on-view-".length());
     var item = recordOf(httpRequest, orchestrator);
+    io.mateu.core.infra.security.PageScope.onScreen(item, false, httpRequest);
     var idField = orchestrator.getIdFieldForRow();
     Object savedId;
     try {

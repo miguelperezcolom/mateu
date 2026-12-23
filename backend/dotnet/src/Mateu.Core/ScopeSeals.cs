@@ -69,7 +69,7 @@ internal static class ScopeSeals
         if (!PageScope.Vouched(host)) return null;
         // a list: an editable view saved with its host is saved with a new one too
         if (!typeof(IEditableView).IsAssignableFrom(island)
-            && ContextNames(island, SyncHandler.OwnProperties(island)).Count > 0 && PageScope.NoParent(host, island, scope) is { } why)
+            && PageScope.NoParent(host, island, scope) is { } why)
             scope = new Dictionary<string, object?>(scope) { [UnbornMark] = why };
         return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
     }

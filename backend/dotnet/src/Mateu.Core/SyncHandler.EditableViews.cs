@@ -163,6 +163,7 @@ internal sealed partial class SyncHandler
         // a DETACHED copy: an in-memory Get may hand back the stored instance itself, and the page
         // state bound over it must not write into the store behind the method's back
         var record = CopyOf(PageScope.FromServer((id is null ? null : stored) ?? New(element)), element);
+        PageScope.OnScreen(record);
         // whose lists the record page embeds: the stored record's to say, not the request's
         var said = PageScope.Said(record);
         BindState(record, rq.ComponentState, record: true);

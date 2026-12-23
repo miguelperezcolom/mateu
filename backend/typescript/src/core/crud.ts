@@ -25,7 +25,7 @@ import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
 import { insideIsland, ofNoParent, isEmbeddedList } from "./islandLists.js";
-import { bindList, drawnRecord, fromServer, notStored, ofRecord } from "./pageScope.js";
+import { bindList, drawnRecord, fromServer, notStored, ofRecord, onScreen } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
@@ -1063,6 +1063,7 @@ export class CrudHandler {
       const stored = id !== undefined ? await this.getOrNew(crud, element, id) : newChild(element);
       if (id !== undefined) ofRecord(stored);
       const entity = structuredCloneObject(stored);
+      onScreen(entity, id === undefined);
       const mode = id === undefined ? "new" : "edit";
       this.handler.bindState(entity, withoutHiddenInputs(element, rq.componentState ?? {}, mode), { record: true });
       return withOverride({ crudMode: mode }, () => this.handler.runNestedAction(element, entity, rq));
@@ -1158,6 +1159,7 @@ export class CrudHandler {
     // stored instance, and an action persists nothing by itself
     const entity = structuredCloneObject(id !== undefined && stored ? fromServer(stored) : fromServer(new (element as new () => object)()));
     this.handler.bindState(entity, rq.componentState ?? {}, { record: true });
+    onScreen(entity);
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
     return this.handler.mapResult(result, rq);
   }

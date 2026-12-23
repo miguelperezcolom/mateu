@@ -36,7 +36,7 @@ import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { CollectionDetail, Dashboard, Welcome } from "../uidl/archetypes.js";
 import { CalendarPage, DataManagement, Foldout, GanttPage, GeneralOverview, ItemOverview, TodoList } from "../uidl/archetypePages.js";
 import { isEditableView } from "../uidl/editableViews.js";
-import { contextNames, PAGE_ORIGIN, sealerOf, simpleOwnFields } from "./scopeSeals.js";
+import { PAGE_ORIGIN, sealerOf, simpleOwnFields } from "./scopeSeals.js";
 import { fieldClass, isOrchestrator, isSubresource, markerOf } from "./subresources.js";
 import type { Uploads } from "./uploads.js";
 import { createHash } from "node:crypto";
@@ -60,6 +60,8 @@ export interface PageBinding {
   blank: object[];
   /** Every record a crud or a listing draws, stored or not. */
   records: object[];
+  /** Those of them rebuilt from the request. */
+  rebuilt: object[];
   /** The pages bound from this request's state (not records). */
   pages: Bound[];
   /** The stored record this request is of (undefined: the store has it no more), and whether nothing of it
@@ -68,7 +70,7 @@ export interface PageBinding {
 }
 
 export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, addressAt: PageBinding["addressAt"]): PageBinding {
-  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [], records: [] };
+  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [], records: [], rebuilt: [] };
 }
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
@@ -135,6 +137,15 @@ export function notStored<T extends object>(made: T): T {
   return drawnRecord(made);
 }
 
+/** `made`, rebuilt from the request, is the record its action runs on: what the action builds is about it. Not
+ *  vouched for: that is the binder's to say. */
+export function onScreen(made: object, unsaved = false): void {
+  const { binding } = currentRequest();
+  binding?.records.push(made);
+  binding?.rebuilt.push(made);
+  if (unsaved) binding?.blank.push(made);
+}
+
 /** `made`, a record the framework draws: whoever its lists are of, it says it. */
 export function drawnRecord<T>(made: T): T {
   if (isObject(made)) currentRequest().binding?.records.push(made);
@@ -152,17 +163,13 @@ export function noParent(host: object, island: Function, scope: Json): NoParent 
   if (!binding) return undefined;
   if (ofNoStoredRecord(host, scope)) return "new";
   const builtByCode = host instanceof (island as new () => object);
-  const page = builtByCode ? binding.pages.at(-1)?.page : host;
+  // what is on screen: the page of this request, else the record it is of
+  const page = builtByCode ? (binding.pages.at(-1)?.page ?? binding.records.at(-1)) : host;
   if (!page) return undefined;
   const cls = page.constructor as Function;
-  const names = contextNames(island);
+  const names = simpleOwnFields(island);
   const fields = viewFields(cls);
   const sub = fields.find((f) => fieldClass(f) === island && isSubresource(f));
-  if (builtByCode || !sub) {
-    // the page holds the list, and its code may have said whose it is under any of its fields
-    const plain = defaults(island);
-    if ([...names].some((n) => says(scope[n]) && scope[n] !== plain[n])) return undefined;
-  }
   const inside = (records: object[]): boolean => records.some((made) => holds(made, page, new Set()));
   const [ofRecord, unstored] = [inside(binding.records), inside(binding.blank)];
   const readOnly = classMarker<boolean>(cls, "readOnly") === true;
@@ -173,24 +180,38 @@ export function noParent(host: object, island: Function, scope: Json): NoParent 
     const from = fields.find((f) => f.name === (source || target));
     if (from) given.set(target!, { from, explicit: true });
   }
+  // a `context` names the parents: what else the page says under a name of the list's is a filter, not one
+  const declared = [...given.values()].some((g) => g.explicit);
+  if (declared) for (const [target, g] of given) if (!g.explicit) given.delete(target);
   // a number nobody set is 0: a real one when the address or the store gave it
   const empty = (target: string): boolean => {
     const value = scope[target];
     return !says(value) && !(value === 0 && ((given.get(target)?.from.name ?? target) in binding.address || (ofRecord && !unstored)));
   };
+  if (builtByCode || !sub) {
+    // a list the page's code builds has no `context` to say which field its parent goes in
+    const onScreen = fixedOnScreen(binding, page, ofRecord);
+    if ([...names].some((n) => onScreen.has(canonical(scope[n])))) return undefined; // it was handed what is on screen
+    // ...and what the page says under the same name, and the list does not, was not handed over
+    for (const target of [...given.keys()]) if (empty(target) && !NO_VALUE.has(canonical((page as Json)[target]))) given.delete(target);
+  }
   const counting = [...given].filter(([, g]) => ofRecord || g.from.name in binding.address || lockedField(g.from, readOnly));
   // a record not stored yet has nothing to give what a `context` names, even when another field says something
   if (unstored && counting.some(([target, g]) => g.explicit && empty(target))) return "new";
-  const all = [...given.keys(), ...Object.keys(binding.address).filter((n) => names.has(n))];
+  const all = [...given.keys(), ...(declared ? [] : Object.keys(binding.address).filter((n) => names.has(n)))];
   return counting.length && all.every(empty) ? "none" : undefined;
 }
 
-function defaults(island: Function): Json {
-  try {
-    return new (island as new () => object)() as Json;
-  } catch {
-    return {}; // a list that cannot be made without its page: nothing to compare with
-  }
+/** What names nobody, as text. */
+const NO_VALUE = new Set(["", "0", "false"]);
+
+/** What is on screen and the user cannot have typed, as text: what the address says, what the page says of the
+ *  fields they cannot edit, the record as the store has it. */
+function fixedOnScreen(binding: PageBinding, page: object, ofRecord: boolean): Set<string> {
+  const asStored = ofRecord && (!!binding.record || !binding.rebuilt.includes(page));
+  const from = asStored && binding.record ? binding.record.stored : page;
+  const values = from ? said(from.constructor as Function).flatMap(([key, locked]) => (asStored || locked ? [at(from, key)] : [])) : [];
+  return new Set([...Object.values(binding.address), ...values].map(canonical).filter((text) => !NO_VALUE.has(text)));
 }
 
 /** Whether the list `host` embeds is about a record that is not stored yet: a creation form's, when nothing
@@ -251,7 +272,7 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
       }
       made = new (instance.constructor as new () => object)();
       const quiet = made;
-      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, known: [], pages: [], blank: [], records: [], record: undefined } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
+      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
     } catch {
       // what it says until then is what it says
     }
@@ -316,7 +337,7 @@ export class Bound {
   private fresh(binding: PageBinding): object | undefined {
     try {
       const page = new (this.page.constructor as new () => object)();
-      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [], blank: [], records: [], record: undefined } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
+      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
       return page;
     } catch {
       return undefined; // a page that cannot say vouches for nothing

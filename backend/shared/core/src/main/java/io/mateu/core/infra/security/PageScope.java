@@ -108,6 +108,9 @@ public final class PageScope {
     /** Every record a crud or a listing draws, stored or not. */
     final List<Object> drawn = new ArrayList<>();
 
+    /** Those of them rebuilt from the request. */
+    final List<Object> rebuilt = new ArrayList<>();
+
     /** Records made of the request's state, with what the store holds of each. */
     final Map<Object, java.util.function.Supplier<Object>> records =
         new java.util.IdentityHashMap<>();
@@ -392,6 +395,21 @@ public final class PageScope {
     }
   }
 
+  /**
+   * {@code made}, rebuilt from the request, is the record its action runs on: what the action
+   * builds is about it. Not vouched for: that is the binder's to say.
+   */
+  public static void onScreen(Object made, boolean unsaved, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request != null && made != null) {
+      request.drawn.add(made);
+      request.rebuilt.add(made);
+      if (unsaved) {
+        request.blank.add(made);
+      }
+    }
+  }
+
   /** {@code made}, a record the framework draws: whoever its lists are of, it says it. */
   public static <T> T drawnRecord(T made, HttpRequest httpRequest) {
     var request = of(httpRequest);
@@ -438,11 +456,13 @@ public final class PageScope {
     if (ofNoStoredRecord(host, scope.values(), httpRequest)) {
       return NOT_STORED;
     }
-    var builtByCode = island.isInstance(host);
+    // what is on screen: the page of this request, else the record it is of
     var page =
-        !builtByCode
+        !island.isInstance(host)
             ? host
-            : request.pages.isEmpty() ? null : request.pages.get(request.pages.size() - 1).page;
+            : !request.pages.isEmpty()
+                ? request.pages.get(request.pages.size() - 1).page
+                : request.drawn.isEmpty() ? null : request.drawn.get(request.drawn.size() - 1);
     if (page == null) {
       return null;
     }
@@ -458,16 +478,6 @@ public final class PageScope {
         given.put(f.getName(), new Given(f, false));
       }
     }
-    if (builtByCode || sub == null) {
-      // the page holds the list, and its code may have said whose it is under any of its fields
-      var plain = defaults(island);
-      for (var name : names) {
-        var said = canonical(scope.get(name));
-        if (!said.isEmpty() && !said.equals(canonical(valueOf(plain, name)))) {
-          return null;
-        }
-      }
-    }
     for (var pair : sub == null ? new String[0] : sub.context()) {
       var parts = pair.split("=", 2);
       var source = parts[parts.length - 1].trim();
@@ -476,6 +486,12 @@ public final class PageScope {
           given.put(parts[0].trim(), new Given(f, true));
         }
       }
+    }
+    // a context names the parents: what else the page says under a name of the list's is a filter,
+    // not one
+    var declared = given.values().stream().anyMatch(Given::explicit);
+    if (declared) {
+      given.values().removeIf(g -> !g.explicit());
     }
     var address = request.addressOf(type);
     var ofRecord = request.drawn.stream().anyMatch(made -> holds(made, page));
@@ -492,6 +508,20 @@ public final class PageScope {
                   && !address.containsKey(from.from().getName())
                   && !(ofRecord && !unstored));
         };
+    if (sub == null || island.isInstance(host)) {
+      // a list the page's code builds has no context to say which field its parent goes in
+      var onScreen = fixedOnScreen(request, page, address, ofRecord);
+      if (names.stream().anyMatch(n -> onScreen.contains(canonical(scope.get(n))))) {
+        return null; // it was handed what is on screen
+      }
+      // ...and what the page says under the same name, and the list does not, was not handed over
+      given
+          .entrySet()
+          .removeIf(
+              g ->
+                  empty.test(g.getKey())
+                      && !NO_VALUE.contains(canonical(read(g.getValue().from(), page))));
+    }
     var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
     var counting = new ArrayList<String>();
     given.forEach(
@@ -508,18 +538,36 @@ public final class PageScope {
       return NOT_STORED;
     }
     var all = new HashSet<>(given.keySet());
-    address.keySet().stream().filter(names::contains).forEach(all::add);
+    if (!declared) {
+      address.keySet().stream().filter(names::contains).forEach(all::add);
+    }
     return !counting.isEmpty() && all.stream().allMatch(empty) ? NO_PARENT : null;
   }
 
-  private static Object defaults(Class<?> island) {
-    try {
-      var constructor = island.getDeclaredConstructor();
-      constructor.setAccessible(true);
-      return constructor.newInstance();
-    } catch (ReflectiveOperationException | RuntimeException needsItsPage) {
-      return null; // a list that cannot be made without its page: nothing to compare with
+  /** What names nobody, as text. */
+  private static final Set<String> NO_VALUE = Set.of("", "0", "false");
+
+  /**
+   * What is on screen and the user cannot have typed, as text: what the address says, what the page
+   * says of the fields they cannot edit, the record as the store has it.
+   */
+  private static Set<String> fixedOnScreen(
+      Request request, Object page, Map<String, Object> address, boolean ofRecord) {
+    var isRebuilt = request.rebuilt.stream().anyMatch(made -> made == page);
+    var kept = request.records.get(page);
+    var asStored = ofRecord && (kept != null || !isRebuilt);
+    var from = asStored && kept != null ? kept.get() : page;
+    var values = new HashSet<String>();
+    address.values().forEach(value -> values.add(canonical(value)));
+    if (from != null) {
+      for (var field : said(from.getClass(), "", Set.of(), new ArrayList<>())) {
+        if (asStored || field.locked()) {
+          values.add(canonical(at(from, field.key())));
+        }
+      }
     }
+    values.removeAll(NO_VALUE);
+    return values;
   }
 
   /**

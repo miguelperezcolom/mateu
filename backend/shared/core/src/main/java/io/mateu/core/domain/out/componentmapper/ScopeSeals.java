@@ -136,8 +136,7 @@ public final class ScopeSeals {
     if (!io.mateu.core.infra.security.PageScope.vouched(host, httpRequest)) {
       return null;
     }
-    var guard = guardOf(httpRequest);
-    var names = contextNames(island, guard == null ? List::of : guard.hostNames);
+    var names = simpleOwnFields(island);
     var why =
         isList(island) && !names.isEmpty()
             ? io.mateu.core.infra.security.PageScope.noParent(
@@ -320,13 +319,8 @@ public final class ScopeSeals {
   /** {@link io.mateu.core.infra.security.PageScope#noParent}. */
   static String whyNoParent(
       Object host, Class<?> list, Map<String, Object> parent, HttpRequest httpRequest) {
-    var guard = guardOf(httpRequest);
     return io.mateu.core.infra.security.PageScope.noParent(
-        host,
-        list,
-        contextNames(list, guard == null ? List::of : guard.hostNames),
-        parent,
-        httpRequest);
+        host, list, simpleOwnFields(list), parent, httpRequest);
   }
 
   /** Whether {@code type} is a list (a crud, a listing): not a page whose fields the user edits. */

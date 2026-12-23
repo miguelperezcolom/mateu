@@ -96,12 +96,18 @@ public sealed class RecordGatesTests
     [InlineData("__restfetch__", "call")]
     public async Task A_fields_own_action_and_a_proxied_one_are_checked_too(string action, string? source)
     {
+        foreach (var status in new[] { null, "closed", "open" })
+            await IsRefused(action, source, status);
+    }
+
+    private static async Task IsRefused(string action, string? source, string? status)
+    {
         var refused = await Assert.ThrowsAsync<UserFacingException>(() => new SyncHandler(new MateuRegistry(typeof(RecordGatesTests).Assembly)).HandleAsync(new RunActionRqDto
         {
-            Route = "/gates/form", ConsumedRoute = "/gates/form", ServerSideType = typeof(Form).FullName, ActionId = action, ComponentState = [],
+            Route = "/gates/form", ConsumedRoute = "/gates/form", ServerSideType = typeof(Form).FullName, ActionId = action, ComponentState = status is null ? [] : new() { ["status"] = status },
             Parameters = source is null ? [] : new() { ["_sourceKind"] = "action", ["_sourceId"] = source },
         }));
         Assert.Equal("closed", refused.Message);
-        Assert.Empty(Ran.Value!);
+        if (Ran.Value is { } ran) Assert.Empty(ran);
     }
 }

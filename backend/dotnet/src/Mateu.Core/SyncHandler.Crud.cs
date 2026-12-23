@@ -102,6 +102,7 @@ internal sealed partial class SyncHandler
             var stored = id is null ? null : GetOrNew(crud, crudType, element, id);
             var entity = stored is null ? New(element) : CopyOf(stored, element);
             if (stored is not null) PageScope.OfRecord(stored);
+            PageScope.OnScreen(entity, unsaved: id is null);
             BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
             return RunNestedFormAction(element, entity, rq, null);
         }

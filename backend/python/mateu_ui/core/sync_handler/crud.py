@@ -307,6 +307,7 @@ class CrudHandlerMixin(MixinBase):
             entity = copy.deepcopy(stored) if stored is not None else element()
             if id_ is not None:
                 page_scope.of_record(lambda: stored)
+            page_scope.on_screen(entity, unsaved=id_ is None)
             self.bind_state(
                 entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True
             )
@@ -339,6 +340,7 @@ class CrudHandlerMixin(MixinBase):
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
         self.bind_state(record, rq.component_state or {}, record=True)
+        page_scope.on_screen(record)
         if id_ is not None and page_scope.feeding(element):
             # whose lists the record page embeds: the stored record's to say, not the request's
             page_scope.stored(element, record, crud.get(id_))

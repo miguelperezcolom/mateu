@@ -54,6 +54,8 @@ internal sealed class PageScope
         public List<object> Blank { get; } = [];
         /// <summary>Every record a crud or a listing draws, stored or not.</summary>
         public List<object> Records { get; } = [];
+        /// <summary>Those of them rebuilt from the request.</summary>
+        public List<object> Rebuilt { get; } = [];
         /// <summary>The pages bound from this request's state (not records).</summary>
         public List<Bound> Pages { get; } = [];
         /// <summary>The stored record this request is of (null in it: the store has it no more), and whether
@@ -152,6 +154,15 @@ internal sealed class PageScope
         return DrawnRecord(made);
     }
 
+    /// <summary><paramref name="made"/>, rebuilt from the request, is the record its action runs on: what the
+    /// action builds is about it. Not vouched for: that is the binder's to say.</summary>
+    public static void OnScreen(object made, bool unsaved = false)
+    {
+        InFlight.Value?.Records.Add(made);
+        InFlight.Value?.Rebuilt.Add(made);
+        if (unsaved) InFlight.Value?.Blank.Add(made);
+    }
+
     /// <summary><paramref name="made"/>, a record the framework draws: whoever its lists are of, it says it.</summary>
     public static T DrawnRecord<T>(T made)
     {
@@ -172,18 +183,13 @@ internal sealed class PageScope
         if (InFlight.Value is not { } current) return null;
         if (OfNoStoredRecord(host, scope.Values)) return NotStored;
         var builtByCode = island.IsInstanceOfType(host);
-        var page = builtByCode ? current.Pages.LastOrDefault()?.Page : host;
+        // what is on screen: the page of this request, else the record it is of
+        var page = builtByCode ? current.Pages.LastOrDefault()?.Page ?? current.Records.LastOrDefault() : host;
         if (page is null) return null;
         var type = page.GetType();
-        var names = ScopeSeals.ContextNames(island, SyncHandler.OwnProperties(island));
+        var names = ScopeSeals.SimpleOwnNames(island).ToHashSet();
         var fields = Readable(type).Where(p => !IsList(p)).ToDictionary(p => Naming.CamelCase(p.Name));
         var sub = Readable(type).FirstOrDefault(p => p.PropertyType == island && p.Find<SubresourceAttribute>() is not null);
-        if (builtByCode || sub is null)
-        {
-            // the page holds the list, and its code may have said whose it is under any of its properties
-            var plain = Defaults(island);
-            if (names.Any(n => scope.GetValueOrDefault(n) is { } said && Text(said) is { Length: > 0 } text && text != Text(plain.GetValueOrDefault(n)))) return null;
-        }
         bool Inside(List<object> records) => records.Any(made => Holds(made, page, new HashSet<object>(ReferenceEqualityComparer.Instance)));
         var ofRecord = Inside(current.Records);
         var unstored = Inside(current.Blank);
@@ -196,6 +202,9 @@ internal sealed class PageScope
             var source = parts[^1].Trim();
             if ((fields.GetValueOrDefault(source) ?? fields.Values.FirstOrDefault(p => p.Name == source)) is { } from) given[parts[0].Trim()] = (from, true);
         }
+        // a Context names the parents: what else the page says under a name of the list's is a filter, not one
+        var declared = given.Values.Any(g => g.Explicit);
+        if (declared) given = given.Where(g => g.Value.Explicit).ToDictionary(g => g.Key, g => g.Value);
         bool Named(PropertyInfo p) => current.Address.ContainsKey(Naming.CamelCase(p.Name));
         // a number nobody set is its type's default: a real one when the address or the store gave it
         bool Empty(string target)
@@ -204,23 +213,31 @@ internal sealed class PageScope
             if (!given.TryGetValue(target, out var g) || !g.From.PropertyType.IsValueType || Nullable.GetUnderlyingType(g.From.PropertyType) is not null) return false;
             return text == Text(Activator.CreateInstance(g.From.PropertyType)) && !Named(g.From) && !(ofRecord && !unstored);
         }
+        if (builtByCode || sub is null)
+        {
+            // a list the page's code builds has no Context to say which property its parent goes in
+            var onScreen = FixedOnScreen(current, page, ofRecord);
+            if (names.Any(n => onScreen.Contains(Canonical(scope.GetValueOrDefault(n))))) return null; // it was handed what is on screen
+            // ...and what the page says under the same name, and the list does not, was not handed over
+            foreach (var target in given.Keys.Where(t => Empty(t) && !NoValue.Contains(Canonical(ValueOf(given[t].From, page)))).ToList()) given.Remove(target);
+        }
         var counting = given.Where(g => ofRecord || Named(g.Value.From) || Locked(g.Value.From, readOnly)).ToList();
         // a record not stored yet has nothing to give what a Context names, even when another property says something
         if (unstored && counting.Any(g => g.Value.Explicit && Empty(g.Key))) return NotStored;
-        return counting.Count > 0 && given.Keys.Concat(current.Address.Keys.Where(names.Contains)).All(Empty) ? NoParentGiven : null;
+        return counting.Count > 0 && given.Keys.Concat(declared ? [] : current.Address.Keys.Where(names.Contains)).All(Empty) ? NoParentGiven : null;
     }
 
-    private static IReadOnlyDictionary<string, object?> Defaults(Type island)
+    /// <summary>What names nobody, as text.</summary>
+    private static readonly HashSet<string> NoValue = ["", "0", "false"];
+
+    /// <summary>What is on screen and the user cannot have typed, as text: what the address says, what the page
+    /// says of the properties they cannot edit, the record as the store has it.</summary>
+    private static HashSet<string> FixedOnScreen(Request current, object page, bool ofRecord)
     {
-        try
-        {
-            var made = Activator.CreateInstance(island)!;
-            return SyncHandler.OwnProperties(island).GroupBy(p => Naming.CamelCase(p.Name)).ToDictionary(g => g.Key, g => ValueOf(g.First(), made));
-        }
-        catch (Exception)
-        {
-            return new Dictionary<string, object?>(); // a list that cannot be made without its page: nothing to compare with
-        }
+        var asStored = ofRecord && (current.Record is not null || !current.Rebuilt.Any(made => ReferenceEquals(made, page)));
+        var from = asStored && current.Record is { } record ? record.Stored : page;
+        var values = from is null ? [] : Said(from.GetType(), "", []).Where(s => asStored || s.Locked).Select(s => At(from, s.Key));
+        return current.Address.Values.Concat(values).Select(Canonical).Where(text => !NoValue.Contains(text)).ToHashSet();
     }
 
     /// <summary>Whether the list <paramref name="host"/> embeds is about a record that is not stored yet: a
