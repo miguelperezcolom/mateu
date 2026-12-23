@@ -125,7 +125,7 @@ class NativeUxReviewTest : BasePlatformTestCase() {
             json("{}"), json("{}"),
         )
         val labels = (card as Container).components.filterIsInstance<JLabel>().map { it.text }
-        assertEquals(listOf("Revenue", "12.4k €", "Last 7 days", "+8%"), labels)
+        assertEquals(listOf("Revenue", "12.4k €", "Last 7 days", "▲ +8%"), labels)
         assertEquals("Revenue, 12.4k €, Last 7 days, +8%", card.accessibleContext.accessibleName)
 
         val bare = renderer().render(
