@@ -449,25 +449,77 @@ jobs:
 
   # The write half: no checkout, no build, no third-party code — only the uploads. Installers first,
   # then the plugin, then the feed: the feed must never name a file that is not there yet.
+  #
+  # Each platform goes up on its own: a build that fails or never gets a runner (GitHub-hosted macOS
+  # was short of machines on 3.3.1) no longer holds back the others. Windows goes up only after its
+  # smoke test passed. The plugin and the feed go up only when every installer is on the release, so
+  # installed apps never hear of a release that misses their platform. To add a missing platform
+  # later, re-run its build job: this job runs again, attaches it (artifacts of earlier attempts that
+  # have expired are already on the release) and, once all five platforms are there, the feed.
   attach:
     needs: [macos, linux-windows, smoke-windows, feed]
-    if: ${{ !cancelled() && !inputs.dry_run && needs.feed.result == 'success' && needs.smoke-windows.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.dry_run && (needs.macos.result != 'skipped' || needs.linux-windows.result != 'skipped') }}
     permissions:
       contents: write # gh release upload
     runs-on: ubuntu-latest
     steps:
+      # one folder per artifact: an artifact that does not exist (a build that failed) is simply absent
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: mateu-desktop-*
           path: ${{ runner.temp }}/out
-          merge-multiple: true
-      - name: Attach the installers, then the plugin, then the feed
+      - name: Attach what was built, then the plugin and the feed when nothing is missing
         working-directory: ${{ runner.temp }}/out
+        env:
+          WINDOWS_SMOKE: ${{ needs.smoke-windows.result }}
+          FEED: ${{ needs.feed.result }}
         run: |
           set -euo pipefail
-          ls -l
-          installers=(mateu-desktop-*-macos-*.dmg mateu-desktop-*-macos-*.zip mateu-desktop-*-linux.tar.gz \
-            mateu-desktop-*-windows-setup.exe mateu-desktop-*-windows.zip)
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${installers[@]}"
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber mateu-intellij-plugin-*.zip
-          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber mateu-desktop-update.json
+          shopt -s nullglob
+          ls -lR || true
+          summary() { echo "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          summary "### Desktop app for $TAG"
+          # what each platform's artifact holds (one folder per artifact)
+          files_of() {
+            case "$1" in
+              macos-aarch64) files=( mateu-desktop-macos-aarch64/mateu-desktop-*-macos-aarch64.{dmg,zip} ) ;;
+              macos-intel) files=( mateu-desktop-macos-intel/mateu-desktop-*-macos-intel.{dmg,zip} ) ;;
+              linux) files=( mateu-desktop-linux/mateu-desktop-*-linux.tar.gz ) ;;
+              windows) files=( mateu-desktop-windows/mateu-desktop-*-windows-setup.exe mateu-desktop-windows/mateu-desktop-*-windows.zip ) ;;
+            esac
+          }
+          for p in macos-aarch64 macos-intel linux windows; do
+            if [ "$p" = windows ] && [ "$WINDOWS_SMOKE" != success ]; then
+              summary "- $p: not attached (its smoke test did not pass: $WINDOWS_SMOKE)"; continue
+            fi
+            files_of "$p"
+            if [ "${#files[@]}" -eq 0 ]; then
+              summary "- $p: not built in this run"; continue
+            fi
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+            summary "- $p: attached ($(basename -a "${files[@]}" | tr '\n' ' '))"
+          done
+          # the feed names every installer: only when all of them are on the release (this attempt or an earlier one)
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')
+          missing=()
+          for need in macos-aarch64:-macos-aarch64.dmg macos-aarch64:-macos-aarch64.zip macos-intel:-macos-intel.dmg \
+              macos-intel:-macos-intel.zip linux:-linux.tar.gz windows:-windows-setup.exe windows:-windows.zip; do
+            suffix="${need#*:}"
+            grep -q -- "^mateu-desktop-.*${suffix//./\\.}\$" <<< "$assets" || missing+=( "${need%%:*}" )
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            uniq=(); while IFS= read -r m; do uniq+=( "$m" ); done < <(printf '%s\n' "${missing[@]}" | sort -u)
+            missing=( "${uniq[@]}" )
+            summary ""
+            summary "**Missing on the release: ${missing[*]}.** The plugin and the update feed were NOT published, so installed apps keep their version. Re-run the missing build job to add it; the feed follows once nothing is missing."
+            echo "::warning::Desktop app for $TAG is missing: ${missing[*]} (re-run its build job to add it)"
+            exit 0
+          fi
+          if [ "$FEED" != success ] || [ ! -d mateu-desktop-feed ]; then
+            summary "Every installer is on the release, but the feed job did not succeed ($FEED): the plugin and the feed were not published."
+            echo "::warning::Desktop feed for $TAG not published (feed: $FEED)"
+            exit 0
+          fi
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber mateu-desktop-feed/mateu-intellij-plugin-*.zip
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber mateu-desktop-feed/mateu-desktop-update.json
+          summary "- plugin and update feed: attached (every platform is on the release)"
