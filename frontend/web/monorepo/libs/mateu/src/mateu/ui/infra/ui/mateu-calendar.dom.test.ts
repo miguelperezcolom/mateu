@@ -116,6 +116,90 @@ describe('mateu-calendar (DOM)', () => {
         expect($(week, '.head .title').textContent).toContain('–')
     })
 
+    describe('the year and the rolling windows', () => {
+        const BUSY = [
+            ...['Min stay 2', 'Closed to arrival', 'Rate 120', 'Group block', 'Late checkout'].map((title, i) =>
+                ({ id: 'r' + i, title, date: '2026-03-06' })),
+            { id: 'x', title: 'Inspection', date: '2026-03-09', startTime: '10:00' },
+        ]
+
+        it('the year shows twelve mini-months; days with entries or a tone are marked', async () => {
+            const el = await mount({ view: 'year', views: ['year', 'month', 'day'] })
+            expect($(el, '.head .title').textContent).toBe('2026')
+            expect($$(el, '.mini')).toHaveLength(12)
+            expect($$(el, '.mini-title')[2].textContent).toBe('March')
+            const fourth = $(el, '.mini-day[data-date="2026-03-04"]')
+            expect(fourth.classList.contains('tone-danger')).toBe(true)
+            expect(fourth.classList.contains('has-events')).toBe(true)
+            expect(fourth.getAttribute('aria-label')).toBe('Wednesday, March 4, 90%, 2 events')
+            expect($(el, '.mini-day[data-date="2026-03-03"]').classList.contains('has-events')).toBe(false)
+            expect($$(el, '.mini-day')).toHaveLength(365)
+        })
+
+        it('a day drills into the day view, a month into the month view (in place)', async () => {
+            const el = await mount({ view: 'year', views: ['year', 'month', 'day'], dayActionId: 'openDay' })
+            $(el, '.mini-day[data-date="2026-03-20"]').click()
+            await el.updateComplete
+            // the year's days drill down; they do not run the day action
+            expect(events).toEqual([])
+            expect($(el, '.day > .cell').textContent).toContain('Audit')
+            expect($$(el, '.switcher button')[2].getAttribute('aria-pressed')).toBe('true')
+
+            $$(el, '.switcher button')[0].click()
+            await el.updateComplete
+            expect($(el, '.head .title').textContent).toBe('2026')
+            ;($$(el, '.mini-title')[6] as HTMLElement).click()
+            await el.updateComplete
+            expect($(el, '.head .title').textContent).toBe('July 2026')
+        })
+
+        it('without a declared target view the year does not drill (no trap)', async () => {
+            const el = await mount({ view: 'year' })
+            expect($(el, 'button.mini-day')).toBeNull()
+            expect($(el, 'button.mini-title')).toBeNull()
+        })
+
+        it('with viewActionId the drill-down asks the server', async () => {
+            const el = await mount({ view: 'year', viewActionId: 'switchCalendarView' })
+            $(el, '.mini-day[data-date="2026-05-01"]').click()
+            expect(events).toEqual([{ actionId: 'switchCalendarView', parameters: { _view: 'day', _date: '2026-05-01' } }])
+            ;($$(el, '.mini-title')[0] as HTMLElement).click()
+            expect(events.at(-1)).toEqual({ actionId: 'switchCalendarView', parameters: { _view: 'month', _date: '2026-01-01' } })
+        })
+
+        it('rolling: N cells from the anchor, three entries each and "+N more"', async () => {
+            const el = await mount({ view: 'rolling', rollingDays: 10, events: BUSY, views: ['rolling', 'past', 'day'], dayActionId: 'openDay' })
+            const cells = $$(el, '.strip > .cell')
+            expect(cells).toHaveLength(10)
+            expect(cells[0].getAttribute('data-date')).toBe('2026-03-04')
+            expect(cells[0].querySelector('.head-date')!.textContent).toBe('Wed 4 Mar')
+            const sixth = $(el, '.strip > .cell[data-date="2026-03-06"]')
+            expect(sixth.querySelectorAll('.chip')).toHaveLength(3)
+            const more = sixth.querySelector('.more') as HTMLElement
+            expect(more.textContent).toBe('+2 more')
+            expect(more.getAttribute('title')).toBe('Group block, Late checkout')
+            expect($(el, '.strip > .cell[data-date="2026-03-09"] .time').textContent).toBe('10:00')
+            expect($$(el, '.switcher button').map((b) => b.textContent)).toEqual(['Next 10 days', 'Past 30 days', 'Day'])
+            // the cell runs the day action; "+N more" drills into the day instead
+            sixth.click()
+            expect(events).toEqual([{ actionId: 'openDay', parameters: { _date: '2026-03-06' } }])
+            more.click()
+            await el.updateComplete
+            expect(events).toHaveLength(1)
+            expect($$(el, '.day > .cell .chip')).toHaveLength(5)
+        })
+
+        it('past: N cells ending on the anchor', async () => {
+            const el = await mount({ view: 'past', pastDays: 14 })
+            const cells = $$(el, '.strip > .cell')
+            expect(cells).toHaveLength(14)
+            expect(cells[0].getAttribute('data-date')).toBe('2026-02-19')
+            expect(cells[13].getAttribute('data-date')).toBe('2026-03-04')
+            expect(cells[13].classList.contains('tone-danger')).toBe(true)
+            expect($(el, '.head .title').textContent).toBe('Feb 19 – Mar 4, 2026')
+        })
+    })
+
     describe('in a Spanish UI (<html lang="es">)', () => {
         beforeEach(() => { document.documentElement.lang = 'es' })
         afterEach(() => { document.documentElement.lang = '' })

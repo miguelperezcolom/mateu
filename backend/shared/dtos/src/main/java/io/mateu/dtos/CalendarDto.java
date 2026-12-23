@@ -11,7 +11,10 @@ public record CalendarDto(
     String view,
     List<String> views,
     List<CalendarDayDto> days,
-    String dayActionId)
+    String dayActionId,
+    Integer rollingDays,
+    Integer pastDays,
+    String viewActionId)
     implements ComponentMetadataDto {
 
   public CalendarDto {

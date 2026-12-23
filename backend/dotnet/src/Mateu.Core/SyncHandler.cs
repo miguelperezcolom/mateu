@@ -860,7 +860,8 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                         calendarPage.GoToDate(StateString(GetState(rq.Parameters, "_date")));
                         return Render(type, instance, rq);
                     case "switchCalendarView":
-                        calendarPage.SwitchView(StateString(GetState(rq.Parameters, "_view")));
+                        calendarPage.SwitchView(StateString(GetState(rq.Parameters, "_view")),
+                            StateString(GetState(rq.Parameters, "_date")));
                         return Render(type, instance, rq);
                     case "openCalendarDay":
                         return calendarPage.OpenCalendarDay(StateString(GetState(rq.Parameters, "_date"))) is { } day

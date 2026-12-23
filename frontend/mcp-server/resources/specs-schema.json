@@ -1779,6 +1779,15 @@
         "dayActionId" : {
           "type" : "string"
         },
+        "rollingDays" : {
+          "type" : "integer"
+        },
+        "pastDays" : {
+          "type" : "integer"
+        },
+        "viewActionId" : {
+          "type" : "string"
+        },
         "style" : {
           "type" : "string"
         },
@@ -1842,7 +1851,7 @@
     },
     "CalendarView" : {
       "type" : "string",
-      "enum" : [ "month", "week", "day", "list" ]
+      "enum" : [ "month", "week", "day", "list", "year", "rolling", "past" ]
     },
     "CalloutCard" : {
       "description" : "A highlighted call-to-action block: an icon, a title, a description and an optional CTA button (`ctaLabel` + `actionId`). `theme` tints it — one of `\"info\"`, `\"success\"`, `\"warning\"` or `\"danger\"` (default info).",

@@ -1683,6 +1683,43 @@ public class GenericComponentsPage : IComponentTreeSupplier
     public string? Style => null;
 }
 
+// The calendar's year and rolling views (calendar-views, 3.4): a calendar on the Rolling view (seven
+// days from a fixed anchor, a 14-day Past window, its views and the drill-down action) and a bare one
+// on the Year view. Fixed dates: nothing depends on today.
+[UI("conformance/calendar-views"), Title("Restrictions")]
+public class CalendarViewsPage : IComponentTreeSupplier
+{
+    public IComponent Component() => new Form
+    {
+        Title = "Restrictions",
+        Content =
+        [
+            new Calendar
+            {
+                Month = new DateOnly(2027, 3, 10),
+                View = CalendarView.Rolling,
+                Views = [CalendarView.Rolling, CalendarView.Past, CalendarView.Year, CalendarView.Month],
+                Events =
+                [
+                    new CalendarEvent
+                    {
+                        Id = "min-stay", Title = "Min stay 2", Date = new DateOnly(2027, 3, 12),
+                        ActionId = "openRestriction",
+                    },
+                ],
+                Days = [new CalendarDay(new DateOnly(2027, 3, 12), "Min 2", "warning")],
+                DayActionId = "openDay",
+                RollingDays = 7,
+                PastDays = 14,
+                ViewActionId = "switchCalendarView",
+            },
+            new Calendar { Month = new DateOnly(2027, 1, 1), View = CalendarView.Year },
+        ],
+    };
+
+    public string? Style => null;
+}
+
 // The last component types that used to be Java-only, in one component tree (more-components).
 [UI("conformance/more-components"), Title("More components")]
 public class MoreComponentsPage : IComponentTreeSupplier

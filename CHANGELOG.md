@@ -101,6 +101,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   days in a `MatrixGrid` or a `PlanningBoard` without scrolling on a laptop. Every backend: Java, Python
   `@app(density=Density.DENSE)`, .NET `[App(Density = Density.Dense)]`, TypeScript `@app({ density: "dense" })`.
   Redwood draws it; the other renderers, a phone, a touch screen and a narrow window draw it as `COMPACT`.
+- **Calendar: a year view and rolling windows.** `CalendarView.year` shows the year as twelve
+  mini-months — dates with entries are marked, dates with a tone tinted — and a click on a day or a
+  month drills into it. `CalendarView.rolling` shows the next `rollingDays` days from the anchor and
+  `CalendarView.past` the `pastDays` days up to it (30 by default), as a strip of day cells that list
+  up to three entries each and a "+N more". The switcher offers them (*Year*, *Next 30 days*, *Past 14
+  days*, in the UI's language), and `Calendar.viewActionId` lets the server handle a drill-down.
+  `CalendarPage` gains `rollingDays()` / `pastDays()`; its ‹ / › step by a year or by the window.
+  Vaadin, Aura, Redwood, Primer, SLDS, UI5 and React Native; Java, .NET, Python and TypeScript
+  backends; conformance case `calendar-views`.
 
 ### Fixed
 

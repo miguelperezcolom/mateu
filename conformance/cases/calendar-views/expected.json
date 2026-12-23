@@ -1,0 +1,52 @@
+{
+  "commands" : [ {
+    "data" : "Restrictions",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "dayActionId" : "openDay",
+            "days" : [ {
+              "date" : "2027-03-12",
+              "label" : "Min 2",
+              "tone" : "warning"
+            } ],
+            "events" : [ {
+              "actionId" : "openRestriction",
+              "date" : "2027-03-12",
+              "title" : "Min stay 2"
+            } ],
+            "month" : "2027-03-10",
+            "pastDays" : 14,
+            "rollingDays" : 7,
+            "type" : "Calendar",
+            "view" : "rolling",
+            "viewActionId" : "switchCalendarView",
+            "views" : [ "rolling", "past", "year", "month" ]
+          },
+          "type" : "ClientSide"
+        }, {
+          "metadata" : {
+            "month" : "2027-01-01",
+            "type" : "Calendar",
+            "view" : "year"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Restrictions",
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

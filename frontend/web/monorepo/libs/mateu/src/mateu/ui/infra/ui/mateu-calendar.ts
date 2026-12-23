@@ -6,15 +6,18 @@ import type { CalendarDay, CalendarViewName } from "@mateu/shared/apiClients/dto
 import { onActivate, buttonRole, tabStop } from '@infra/a11y/activate.ts';
 import { activatableFocusStyles } from '@infra/a11y/focusStyles.ts';
 import {
-    agendaOf, calendarTitleOf, calendarViewLabelOf, datesBetween, dayOf, eventCountOf, eventsOn, longDateOf,
-    monthWeeks, periodOf, timeRangeOf, todayIso, toneClassOf, weekdayNamesOf, weekHeadOf,
+    agendaOf, calendarTitleOf, calendarViewLabelOf, datesBetween, dayOf, drillTargetOf, eventCountOf, eventsOn, longDateOf,
+    monthNameOf, monthWeeks, moreCountOf, overflowOf, periodOf, shortMonthOf, timeRangeOf, todayIso, toneClassOf,
+    weekdayInitialsOf, weekdayNamesOf, weekHeadOf, yearMonths,
 } from '@infra/ui/calendarModel.ts';
 import { chromeText } from '@infra/ui/chromeTexts.ts'
 import { uiLocale } from '@infra/ui/uiLocale.ts'
 
 /**
- * Dependency-free calendar with four views — the month grid (Mon–Sun), the week (seven columns,
- * timed events), a single day, and the list (the month's agenda by date). `views` with more than
+ * Dependency-free calendar with seven views — the month grid (Mon–Sun), the week (seven columns,
+ * timed events), a single day, the list (the month's agenda by date), the year (twelve mini-months
+ * whose days and months drill down), and the rolling windows `rolling` / `past` (the next or the
+ * past N days as a strip of cells listing up to three entries each, "+N more" beyond). `views` with more than
  * one entry shows a switcher that changes the view in place; `days` put a label and a tone in each
  * date's cell, and `dayActionId` makes the cells clickable (the action gets `_date`). An event with
  * an actionId is clickable and dispatches the standard action-requested event. DS-neutral,
@@ -32,11 +35,43 @@ export class MateuCalendar extends LitElement {
     @property({ type: Array }) views: CalendarViewName[] = []
     @property({ type: Array }) days: CalendarDay[] = []
     @property() dayActionId: string | undefined
+    @property({ type: Number }) rollingDays: number | undefined
+    @property({ type: Number }) pastDays: number | undefined
+    /** when set, a drill-down asks the server (this action with _view and _date) instead of switching here */
+    @property() viewActionId: string | undefined
     @state() shown: CalendarViewName | undefined
+    /** where a local drill-down moved the calendar; the server's `month` wins when it changes */
+    @state() localAnchor: string | undefined
 
     willUpdate(changed: Map<string, unknown>) {
         // a new view from the server wins over the one picked locally
         if (changed.has('view') || !this.shown) this.shown = this.view || 'month'
+        if (changed.has('month') || changed.has('view')) this.localAnchor = undefined
+    }
+
+    private get windows() {
+        return { rollingDays: this.rollingDays, pastDays: this.pastDays }
+    }
+
+    /** Whether a drill-down to `target` goes anywhere (the server decides when viewActionId is set). */
+    private canDrill(target: 'day' | 'month') {
+        return !!this.viewActionId || !!drillTargetOf(target, this.views)
+    }
+
+    private drill(target: 'day' | 'month', date: string, e?: Event) {
+        e?.stopPropagation()
+        if (this.viewActionId) {
+            this.dispatchEvent(new CustomEvent('action-requested', {
+                detail: { actionId: this.viewActionId, parameters: { _view: target, _date: date } },
+                bubbles: true,
+                composed: true
+            }))
+            return
+        }
+        const view = drillTargetOf(target, this.views)
+        if (!view) return
+        this.shown = view
+        this.localAnchor = date
     }
 
     static styles = css`
@@ -132,6 +167,38 @@ export class MateuCalendar extends LitElement {
         .agenda .date { padding: .5rem .75rem; font-weight: 600; background: var(--lumo-contrast-5pct, #f7f7f8); display: flex; justify-content: space-between; }
         .agenda .entries { padding: .4rem .75rem; display: flex; flex-direction: column; gap: .3rem; }
         .empty { padding: 1rem; color: var(--lumo-secondary-text-color, #888); }
+        /* the year view: twelve mini-months */
+        .year { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: .75rem; }
+        .mini { border: 1px solid var(--lumo-contrast-10pct, rgba(0,0,0,.08)); border-radius: var(--lumo-border-radius-m, 8px); padding: .4rem; }
+        .mini-title {
+            font: inherit; font-weight: 600; border: 0; background: none; padding: .1rem .25rem; margin-bottom: .2rem;
+            color: var(--lumo-body-text-color, #222); text-transform: capitalize;
+        }
+        button.mini-title { cursor: pointer; min-height: 24px; }
+        button.mini-title:hover { color: var(--lumo-primary-text-color, #1a73e8); }
+        .mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; text-align: center; }
+        .mini-dow { font-size: var(--lumo-font-size-xxs, .65rem); color: var(--lumo-secondary-text-color, #666); }
+        .mini-day {
+            font: inherit; font-size: var(--lumo-font-size-xs, .72rem); border: 0; background: none; padding: 0;
+            min-height: 24px; line-height: 24px; border-radius: 4px; position: relative; color: var(--lumo-body-text-color, #222);
+        }
+        button.mini-day { cursor: pointer; }
+        button.mini-day:hover { box-shadow: inset 0 0 0 2px var(--lumo-primary-color-50pct, rgba(26,115,232,.5)); }
+        .mini-day.has-events { font-weight: 700; }
+        .mini-day.has-events::after {
+            content: ''; position: absolute; left: 50%; bottom: 2px; width: 4px; height: 4px; margin-left: -2px;
+            border-radius: 50%; background: var(--lumo-primary-color, #1a73e8);
+        }
+        .mini-day.today { outline: 2px solid var(--lumo-primary-color, #1a73e8); outline-offset: -2px; }
+        /* the rolling windows: a strip of day cells from the first date */
+        .grid.strip .cell { min-height: 6rem; }
+        .strip .head-date { font-size: var(--lumo-font-size-xs, .72rem); color: var(--lumo-secondary-text-color, #555); font-weight: 600; }
+        .cell.today .head-date { color: var(--lumo-primary-text-color, #1a73e8); }
+        .more {
+            font: inherit; font-size: var(--lumo-font-size-xs, .7rem); border: 0; background: none; padding: 0 .3rem;
+            text-align: left; color: var(--lumo-secondary-text-color, #555);
+        }
+        button.more { cursor: pointer; min-height: 24px; color: var(--lumo-primary-text-color, #1a73e8); }
         .tone-info { background-color: rgba(0, 110, 200, .08); }
         .tone-success { background-color: rgba(30, 140, 60, .10); }
         .tone-warning { background-color: rgba(220, 140, 0, .16); }
@@ -222,6 +289,80 @@ export class MateuCalendar extends LitElement {
             </div>`
     }
 
+    private renderYear(anchor: string) {
+        const locale = uiLocale()
+        const initials = weekdayInitialsOf(locale)
+        const today = todayIso()
+        const monthDrill = this.canDrill('month')
+        const dayDrill = this.canDrill('day')
+        return html`
+            <div class="year">
+                ${yearMonths(anchor).map((first) => {
+                    const name = monthNameOf(first, locale)
+                    return html`
+                        <div class="mini">
+                            ${monthDrill
+                                ? html`<button type="button" class="mini-title" @click="${(e: Event) => this.drill('month', first, e)}">${name}</button>`
+                                : html`<div class="mini-title">${name}</div>`}
+                            <div class="mini-grid">
+                                ${initials.map((d) => html`<span class="mini-dow" aria-hidden="true">${d}</span>`)}
+                                ${monthWeeks(first).flat().map((date) => {
+                                    if (!date) return html`<span></span>`
+                                    const info = dayOf(this.days, date)
+                                    const count = eventsOn(this.events, date).length
+                                    const label = longDateOf(date, locale) + (info?.label ? ', ' + info.label : '')
+                                        + (count ? ', ' + eventCountOf(count) : '')
+                                    const cls = `mini-day ${toneClassOf(info?.tone)} ${count ? 'has-events' : ''} ${date === today ? 'today' : ''}`
+                                    return dayDrill
+                                        ? html`<button type="button" class="${cls}" data-date="${date}" title="${label}" aria-label="${label}"
+                                                @click="${(e: Event) => this.drill('day', date, e)}">${Number(date.slice(8))}</button>`
+                                        : html`<span class="${cls}" data-date="${date}" title="${label}">${Number(date.slice(8))}</span>`
+                                })}
+                            </div>
+                        </div>`
+                })}
+            </div>`
+    }
+
+    /** `rolling` and `past`: seven columns from the window's first date, up to three entries a day. */
+    private renderStrip(view: CalendarViewName, anchor: string) {
+        const locale = uiLocale()
+        const { from, to } = periodOf(view, anchor, this.windows)
+        const today = todayIso()
+        const clickable = !!this.dayActionId
+        const canDrill = this.canDrill('day')
+        return html`
+            <div class="grid strip ${view}">
+                ${datesBetween(from, to).map((date, i) => {
+                    const info = dayOf(this.days, date)
+                    const evs = eventsOn(this.events, date)
+                    const { shown, hidden } = overflowOf(evs)
+                    const head = weekHeadOf(date, locale) + (i === 0 || date.endsWith('-01') ? ' ' + shortMonthOf(date, locale) : '')
+                    const label = longDateOf(date, locale) + (info?.label ? ', ' + info.label : '') + (evs.length ? ', ' + eventCountOf(evs.length) : '')
+                    const more = moreCountOf(hidden.length)
+                    const rest = hidden.map((e) => e.title ?? '').join(', ')
+                    return html`
+                        <div class="cell ${date === today ? 'today' : ''} ${toneClassOf(info?.tone)} ${clickable ? 'clickable' : ''}"
+                             data-date="${date}"
+                             role="${clickable ? 'button' : nothing}" tabindex="${clickable ? '0' : nothing}"
+                             aria-label="${clickable ? label : nothing}"
+                             @click="${clickable ? () => this.clickDay(date) : nothing}"
+                             @keydown="${clickable ? onActivate(() => this.clickDay(date)) : nothing}">
+                            <div class="top">
+                                <span class="head-date">${head}</span>
+                                ${info?.label ? html`<span class="label">${info.label}</span>` : nothing}
+                            </div>
+                            ${shown.map((ev) => this.chip(ev, true))}
+                            ${hidden.length ? (canDrill
+                                ? html`<button type="button" class="more" title="${rest}"
+                                        @click="${(e: Event) => this.drill('day', date, e)}"
+                                        @keydown="${(e: Event) => e.stopPropagation()}">${more}</button>`
+                                : html`<span class="more" title="${rest}">${more}</span>`) : nothing}
+                        </div>`
+                })}
+            </div>`
+    }
+
     private renderList(anchor: string) {
         const { from, to } = periodOf('list', anchor)
         const agenda = agendaOf(this.events, from, to)
@@ -241,20 +382,22 @@ export class MateuCalendar extends LitElement {
     }
 
     render() {
-        const anchor = this.month || todayIso()
+        const anchor = this.localAnchor || this.month || todayIso()
         const view = this.shown || 'month'
         return html`
             <div class="head">
-                <div class="title">${calendarTitleOf(view, anchor, uiLocale())}</div>
+                <div class="title">${calendarTitleOf(view, anchor, uiLocale(), this.windows)}</div>
                 ${this.views && this.views.length > 1 ? html`
                     <div class="switcher" role="group" aria-label="${chromeText('calendarView')}">
                         ${this.views.map((v) => html`<button type="button" aria-pressed="${v === view ? 'true' : 'false'}"
-                            @click="${() => { this.shown = v }}">${calendarViewLabelOf(v)}</button>`)}
+                            @click="${() => { this.shown = v }}">${calendarViewLabelOf(v, undefined, this.windows)}</button>`)}
                     </div>` : nothing}
             </div>
             ${view === 'week' ? this.renderWeek(anchor)
                 : view === 'day' ? this.renderDay(anchor)
                 : view === 'list' ? this.renderList(anchor)
+                : view === 'year' ? this.renderYear(anchor)
+                : view === 'rolling' || view === 'past' ? this.renderStrip(view, anchor)
                 : this.renderMonth(anchor)}
         `
     }

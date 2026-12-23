@@ -1176,12 +1176,20 @@ class CalendarEvent:
 class CalendarView(Enum):
     """How a :class:`Calendar` shows its period: the ``month`` grid, the ``week`` (Monday to
     Sunday around the anchor date), a single ``day``, or a ``list`` — the agenda of the month,
-    grouped by date. The Python analogue of ``io.mateu.uidl.data.CalendarView``."""
+    grouped by date. The Python analogue of ``io.mateu.uidl.data.CalendarView``.
+
+    Since 3.4 (experimental): the ``year`` — twelve mini-months, a click on a day or a month
+    drilling into it —, and two rolling windows: ``rolling``, the ``rolling_days`` days STARTING at
+    the anchor date ("the next 30 days"), and ``past``, the ``past_days`` days ENDING at it ("the
+    past 14 days")."""
 
     month = "month"
     week = "week"
     day = "day"
     list = "list"
+    year = "year"
+    rolling = "rolling"
+    past = "past"
 
 
 @dataclass(frozen=True)
@@ -1201,7 +1209,11 @@ class Calendar(Component):
     month and list views, the day of the day view, a day of the week in the week view. ``view``
     picks how the period is shown (default month) and ``views``, when it lists more than one,
     lets the user switch between them in place. ``days`` put a label and a tone in each date's
-    cell, and ``day_action_id`` makes the cells clickable (the action receives ``_date``)."""
+    cell, and ``day_action_id`` makes the cells clickable (the action receives ``_date``).
+    ``rolling_days`` and ``past_days`` size the ``rolling`` and ``past`` windows (absent: 30 days
+    each); ``view_action_id``, when set, makes a drill-down (a day or a month of the year view, a
+    day's "+N more") dispatch that action with ``_view`` and ``_date`` instead of switching in place
+    — what :class:`CalendarPage` does. The three are experimental (since 3.4)."""
 
     month: date | None = None
     events: tuple[CalendarEvent, ...] = ()
@@ -1212,6 +1224,9 @@ class Calendar(Component):
     views: tuple[CalendarView, ...] = ()
     days: tuple[CalendarDay, ...] = ()
     day_action_id: str | None = None
+    rolling_days: int | None = None
+    past_days: int | None = None
+    view_action_id: str | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "events", tuple(self.events))

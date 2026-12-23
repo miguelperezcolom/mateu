@@ -1007,7 +1007,16 @@
         "month" : {
           "type" : "string"
         },
+        "pastDays" : {
+          "type" : "integer"
+        },
+        "rollingDays" : {
+          "type" : "integer"
+        },
         "view" : {
+          "type" : "string"
+        },
+        "viewActionId" : {
           "type" : "string"
         },
         "views" : {

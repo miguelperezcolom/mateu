@@ -395,8 +395,12 @@ export interface QueueGroup {
 /** Groups of clickable work cards (each card dispatches `actionId` with `_item` = its id). */
 export const TaskQueue = fluent<ComponentProps & { actionId?: string; groups?: QueueGroup[] }>("TaskQueue");
 
-/** The views a Calendar can show. */
-export const CalendarView = { month: "month", week: "week", day: "day", list: "list" } as const;
+/**
+ * The views a Calendar can show. Since 3.4 (experimental): `year` (twelve mini-months, a click on a
+ * day or a month drilling into it), `rolling` (the `rollingDays` days STARTING at the anchor) and
+ * `past` (the `pastDays` days ENDING at it).
+ */
+export const CalendarView = { month: "month", week: "week", day: "day", list: "list", year: "year", rolling: "rolling", past: "past" } as const;
 export type CalendarView = (typeof CalendarView)[keyof typeof CalendarView];
 /** An event of a Calendar: `date` (and `endDate`) as ISO dates (`2026-12-01`) or Dates. */
 export interface CalendarEvent {
@@ -415,7 +419,13 @@ export interface CalendarDay {
   label?: string;
   tone?: string;
 }
-export const Calendar = fluent<ComponentProps & { month?: string | Date; events?: CalendarEvent[]; view?: string; views?: string[]; days?: CalendarDay[]; dayActionId?: string }>("Calendar");
+/**
+ * A calendar with events. `rollingDays` / `pastDays` size the `rolling` / `past` windows (absent:
+ * 30 days each); `viewActionId`, when set, makes a drill-down (a day or a month of the year view, a
+ * day's "+N more") dispatch that action with `_view` and `_date` instead of switching in place —
+ * what `CalendarPage` does. The three are experimental (since 3.4).
+ */
+export const Calendar = fluent<ComponentProps & { month?: string | Date; events?: CalendarEvent[]; view?: string; views?: string[]; days?: CalendarDay[]; dayActionId?: string; rollingDays?: number; pastDays?: number; viewActionId?: string }>("Calendar");
 
 /** A bar of a Gantt chart: `start`/`end` as ISO dates or Dates, `progress` 0–100. */
 export interface GanttTask {

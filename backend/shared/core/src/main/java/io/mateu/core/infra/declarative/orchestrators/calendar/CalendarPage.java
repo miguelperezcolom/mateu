@@ -39,6 +39,10 @@ import java.util.concurrent.Callable;
  * chevrons then step by the view's period); {@link #days} puts a label and a tone in each date's
  * cell (the availability of a hotel's Property Calendar) and {@link #daysClickable} + {@link
  * #actionOnDay} make the cells themselves act.
+ *
+ * <p>Since 3.4 {@link #views} may also list the {@code year} view (the chevrons step by a year; a
+ * click on a day or a month drills into it) and the rolling windows {@code rolling} and {@code
+ * past}, sized by {@link #rollingDays} and {@link #pastDays} (the chevrons step by the window).
  */
 public abstract class CalendarPage implements io.mateu.core.domain.RequestBound, TriggersSupplier {
 
@@ -99,6 +103,18 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
     return false;
   }
 
+  /** How many days the {@code rolling} view shows, starting at the anchor date. Default: 30. */
+  @Experimental("calendar year and rolling views (since 3.4)")
+  protected int rollingDays() {
+    return 30;
+  }
+
+  /** How many days the {@code past} view shows, ending at the anchor date. Default: 30. */
+  @Experimental("calendar year and rolling views (since 3.4)")
+  protected int pastDays() {
+    return 30;
+  }
+
   /** What clicking a date's cell does — e.g. open that day's availability. */
   @Experimental("calendar views (since 3.0)")
   protected Object actionOnDay(LocalDate date, HttpRequest httpRequest) {
@@ -121,8 +137,16 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
     return _month != null ? _month : initialMonth();
   }
 
+  private List<CalendarView> allowedViews() {
+    return views().isEmpty() ? List.of(CalendarView.month) : views();
+  }
+
+  private int windowOf(int days) {
+    return Math.max(1, days);
+  }
+
   private CalendarView currentView() {
-    var allowed = views().isEmpty() ? List.of(CalendarView.month) : views();
+    var allowed = allowedViews();
     if (_view != null) {
       for (var view : allowed) {
         if (view.name().equals(_view)) {
@@ -141,6 +165,10 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
         var monday = anchor.with(DayOfWeek.MONDAY);
         yield new LocalDate[] {monday, monday.plusDays(6)};
       }
+      case year ->
+          new LocalDate[] {anchor.withDayOfYear(1), anchor.withMonth(12).withDayOfMonth(31)};
+      case rolling -> new LocalDate[] {anchor, anchor.plusDays(windowOf(rollingDays()) - 1L)};
+      case past -> new LocalDate[] {anchor.minusDays(windowOf(pastDays()) - 1L), anchor};
       default ->
           new LocalDate[] {anchor.withDayOfMonth(1), anchor.withDayOfMonth(anchor.lengthOfMonth())};
     };
@@ -189,7 +217,7 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
       for (var option : views()) {
         toolbarButtons.add(
             Button.builder()
-                .label(viewLabel(option, currentRequest))
+                .label(viewLabel(option))
                 .actionId("switchCalendarView")
                 .parameters(Map.of("_view", option.name()))
                 .buttonStyle(option == view ? ButtonStyle.primary : null)
@@ -222,6 +250,9 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
                     .view(view)
                     .days(days(period[0], period[1], currentRequest))
                     .dayActionId(daysClickable() ? "openCalendarDay" : null)
+                    .rollingDays(windowOf(rollingDays()))
+                    .pastDays(windowOf(pastDays()))
+                    .viewActionId(views().size() > 1 ? "switchCalendarView" : null)
                     .build()))
         .fullWidth(true)
         .spacing(true)
@@ -229,22 +260,31 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
   }
 
   /** The view switcher's labels: built-in English texts, through the app's translator. */
-  private static String viewLabel(CalendarView view, HttpRequest httpRequest) {
+  private String viewLabel(CalendarView view) {
     var english =
         switch (view) {
           case month -> "Month";
           case week -> "Week";
           case day -> "Day";
           case list -> "List";
+          case year -> "Year";
+          case rolling -> "Next " + windowOf(rollingDays()) + " days";
+          case past -> "Past " + windowOf(pastDays()) + " days";
         };
-    return io.mateu.core.infra.declarative.BuiltInTexts.translate(english, httpRequest);
+    return io.mateu.core.infra.declarative.BuiltInTexts.translate(english, currentRequest);
   }
 
-  /** One step of the current view: a month, a week or a day (the list view steps by month). */
+  /**
+   * One step of the current view: a month, a week, a day, a year, or the rolling window's length
+   * (the list view steps by month).
+   */
   private LocalDate step(LocalDate anchor, int direction) {
     return switch (currentView()) {
       case week -> anchor.plusWeeks(direction);
       case day -> anchor.plusDays(direction);
+      case year -> anchor.plusYears(direction);
+      case rolling -> anchor.plusDays((long) direction * windowOf(rollingDays()));
+      case past -> anchor.plusDays((long) direction * windowOf(pastDays()));
       default -> anchor.plusMonths(direction);
     };
   }
@@ -294,9 +334,26 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
   @Experimental("calendar views (since 3.0)")
   public Object switchCalendarView(HttpRequest httpRequest) {
     currentRequest = httpRequest;
-    var requested = httpRequest.runActionRq().parameters().get("_view");
+    var parameters = httpRequest.runActionRq().parameters();
+    var requested = parameters.get("_view");
     if (requested != null) {
-      _view = String.valueOf(requested);
+      var allowed = allowedViews().stream().map(CalendarView::name).toList();
+      var name = String.valueOf(requested);
+      // a drill-down from the year view asks for the day: a page without it shows the month
+      if (!allowed.contains(name) && "day".equals(name)) {
+        name = "month";
+      }
+      if (allowed.contains(name)) {
+        _view = name;
+      }
+    }
+    // a drill-down carries the date it drills into (an ISO date); a garbled one is ignored
+    if (parameters.get("_date") != null) {
+      try {
+        _month = LocalDate.parse(String.valueOf(parameters.get("_date")));
+      } catch (java.time.format.DateTimeParseException e) {
+        // stay where we are
+      }
     }
     return this;
   }

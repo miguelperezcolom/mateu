@@ -347,7 +347,10 @@ export interface CalendarDto {
   days?: Array<CalendarDayDto>;
   events?: Array<CalendarEventDto>;
   month?: string;
+  pastDays?: number;
+  rollingDays?: number;
   view?: string;
+  viewActionId?: string;
   views?: Array<string>;
 }
 

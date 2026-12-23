@@ -369,6 +369,7 @@ public class WireConformanceTests
         { "field-action-run", typeof(Wire.FieldActionsForm) },
         { "multilingual-field", typeof(Wire.MultilingualFieldForm) },
         { "more-components", typeof(Wire.MoreComponentsPage) },
+        { "calendar-views", typeof(Wire.CalendarViewsPage) },
         { "dialog-placement", typeof(Wire.DialogPlacementPage) },
         { "action-extras", typeof(Wire.ActionExtrasPage) },
         { "app-branding", typeof(Wire.BrandedApp) },

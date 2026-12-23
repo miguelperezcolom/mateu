@@ -26,7 +26,7 @@ import {
   applyInputPurpose, silenceNavCollapseIcons, applyActionReasons, installActionReasons, installInputPurpose,
 } from './a11y.mjs'
 import { setRulesContext, setRulesContexts, applyRulesNow, installRules, setRuleActionSink, rulesDebug } from './rules.mjs'
-import { installCalendars, setCalendarActionSink } from './calendar.mjs'
+import { installCalendars, setCalendarActionSink, calendarAtomOf } from './calendar.mjs'
 import { installToc, tocActiveIndex, tocSectionsOf } from './toc.mjs'
 import { defineCaptureField, defineColorField, captureTexts } from './inputs.mjs'
 import {
@@ -1142,6 +1142,94 @@ test('calendar: cambiar de vista es del DOM; un evento clicable o un día (clic 
   const ev = fire(day.querySelector('span'), 'keydown', { key: 'Enter' })
   assert.deepEqual(sink.calls[1], ['openCalendarDay', { _date: '2026-10-06' }, {}])
   assert.ok(ev.defaultPrevented)
+})
+
+test('calendar 3.4: with a viewActionId a drill-down (year day, month name, "+N more") asks the server with _view/_date — never dayActionId', () => {
+  const { doc, el, fire } = makeDom()
+  const yearDay = el('div', { class: 'mateu-cal-ymd', 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-03-20', text: '20' })
+  const monthName = el('div', { 'data-cal-drill': 'month', 'data-cal-drill-date': '2026-04-01', text: 'April' })
+  const more = el('span', { 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-03-21', text: '+2 more' })
+  const deadMore = el('span', { 'data-cal-drill': '', 'data-cal-drill-date': '2026-03-22', text: '+1 more' })
+  const cell = el('div', { 'data-cal-date': '2026-03-21' }, more)
+  const otherCell = el('div', { 'data-cal-date': '2026-03-22' }, deadMore)
+  const cal = el('div', { class: 'mateu-cal', 'data-day-action': 'openCalendarDay', 'data-cal-view-action': 'switchCalendarView', 'data-cal-shown': 'year' },
+    yearDay, monthName, cell, otherCell)
+  doc.body.appendChild(cal)
+  installCalendars(doc)
+  const sink = sinkLog()
+  setCalendarActionSink(sink)
+  try {
+    assert.ok(fire(yearDay, 'click').defaultPrevented)
+    fire(monthName, 'keydown', { key: 'Enter' })
+    fire(more, 'click')
+    assert.deepEqual(sink.calls, [
+      ['switchCalendarView', { _view: 'day', _date: '2026-03-20' }, {}],
+      ['switchCalendarView', { _view: 'month', _date: '2026-04-01' }, {}],
+      ['switchCalendarView', { _view: 'day', _date: '2026-03-21' }, {}],
+    ], 'the "+N more" wins over the cell it sits in')
+    assert.equal(cal.getAttribute('data-cal-shown'), 'year', 'the server re-renders: no local switch')
+    fire(deadMore, 'click')
+    assert.deepEqual(sink.calls[3], ['openCalendarDay', { _date: '2026-03-22' }, {}], 'no drill: the click reaches the cell')
+  } finally {
+    setCalendarActionSink(null)
+  }
+})
+
+test('calendar 3.4: without a viewActionId a drill-down switches locally AND re-anchors the views at that date', () => {
+  const { doc, el, fire } = makeDom()
+  const wire = {
+    month: '2026-03-18', view: 'year', views: ['month', 'day', 'year', 'rolling'], dayActionId: 'openCalendarDay',
+    events: [{ id: 'o1', title: 'Order 1', date: '2026-07-09', startTime: '10:00' }],
+  }
+  const atom = calendarAtomOf(wire, 'cal', '2026-03-18', null, 'en-US')
+  const switcher = el('oj-buttonset-one', { 'data-cal-switch': true })
+  const head = el('div', { class: 'mateu-cal-head' }, el('span', { class: 'mateu-cal-title', 'data-for': 'year', text: atom.titles.year }), switcher)
+  const july9 = atom.yearMonths[6].cells.find((c) => c.date === '2026-07-09')
+  assert.equal(july9.drill, 'day')
+  const yearDay = el('div', { 'data-cal-drill': july9.drill, 'data-cal-drill-date': july9.date, text: july9.num })
+  const yearView = el('div', { class: 'mateu-cal-view', 'data-for': 'year' }, yearDay)
+  const cal = el('div', { class: 'mateu-cal', 'data-cal-shown': 'year', 'data-day-action': 'openCalendarDay', 'data-cal-model': atom.localModel }, head, yearView)
+  doc.body.appendChild(cal)
+  installCalendars(doc)
+  setCalendarActionSink(null) // a local drill needs no sink
+  assert.ok(fire(yearDay, 'click').defaultPrevented)
+  assert.equal(cal.getAttribute('data-cal-shown'), 'day')
+  assert.equal(switcher.value, 'day', 'the switcher follows')
+  assert.ok(cal.classList.contains('mateu-cal-local-on'), 'the bound views step aside')
+  const local = cal.querySelector('.mateu-cal-local')
+  const day = local.querySelector('.mateu-cal-view[data-for="day"]')
+  assert.equal(day.querySelector('[data-cal-date]').getAttribute('data-cal-date'), '2026-07-09', 'the day view is at the new anchor')
+  assert.equal(day.querySelector('.mateu-cal-chip').textContent, '10:00 Order 1')
+  assert.equal(head.querySelector('.mateu-cal-local-title[data-for="day"]').textContent, 'Thursday, July 9, 2026')
+  assert.equal(head.querySelector('.mateu-cal-local-title[data-for="rolling"]').textContent, 'Jul 9 – Aug 7, 2026', 'every view moved with the anchor')
+  assert.equal(local.querySelectorAll('.mateu-cal-view[data-for="rolling"] .mateu-cal-cell').length, 30)
+  // from the re-anchored year view, a month name drills to that month (painted again, once)
+  const sept = local.querySelectorAll('.mateu-cal-ymonth-name')[8]
+  assert.equal(sept.getAttribute('data-cal-drill-date'), '2026-09-01')
+  fire(sept, 'click')
+  assert.equal(cal.getAttribute('data-cal-shown'), 'month')
+  assert.equal(cal.querySelectorAll('.mateu-cal-local').length, 1, 'the previous local paint is replaced')
+  assert.equal(head.querySelectorAll('.mateu-cal-local-title[data-for="month"]').length, 1)
+  assert.equal(head.querySelector('.mateu-cal-local-title[data-for="month"]').textContent, 'September 2026')
+  // the month grid painted for September
+  assert.ok(cal.querySelector('.mateu-cal-local .mateu-cal-view[data-for="month"] [data-cal-date="2026-09-30"]'))
+})
+
+test('calendar 3.4: a local day drill without a day view falls back to month; garbled or missing model → nothing', () => {
+  const { doc, el, fire } = makeDom()
+  const atom = calendarAtomOf({ month: '2026-03-18', view: 'year', views: ['month', 'year'], events: [] }, 'cal', '2026-03-18', null, 'en-US')
+  const yearDay = el('div', { 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-05-05' })
+  const cal = el('div', { class: 'mateu-cal', 'data-cal-shown': 'year', 'data-cal-model': atom.localModel }, yearDay)
+  const broken = el('div', { 'data-cal-drill': 'day', 'data-cal-drill-date': '2026-05-05' })
+  const cal2 = el('div', { class: 'mateu-cal', 'data-cal-shown': 'year', 'data-cal-model': '{oops' }, broken)
+  doc.body.appendChild(cal)
+  doc.body.appendChild(cal2)
+  installCalendars(doc)
+  fire(yearDay, 'click')
+  assert.equal(cal.getAttribute('data-cal-shown'), 'month')
+  assert.ok(cal.querySelector('.mateu-cal-local [data-for="month"] [data-cal-date="2026-05-05"]'), 'May at the new anchor')
+  assert.equal(fire(broken, 'click').defaultPrevented, false)
+  assert.equal(cal2.getAttribute('data-cal-shown'), 'year')
 })
 
 test('calendar: a nav button runs its action (garbled params read as none); nothing runs without a sink', () => {

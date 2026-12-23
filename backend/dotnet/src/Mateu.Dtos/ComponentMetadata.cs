@@ -303,7 +303,8 @@ public record StatMetadataDto(string? Label, string? Value, string? Unit, string
 /// month|week|day|list (default month), Views the switchable ones, Days the per-date cells and
 /// DayActionId makes those cells clickable.</summary>
 public record CalendarMetadataDto(string? Month, IReadOnlyList<CalendarEventDto> Events,
-    string View, IReadOnlyList<string> Views, IReadOnlyList<CalendarDayDto> Days, string? DayActionId)
+    string View, IReadOnlyList<string> Views, IReadOnlyList<CalendarDayDto> Days, string? DayActionId,
+    int? RollingDays = null, int? PastDays = null, string? ViewActionId = null)
     : ComponentMetadataDto;
 
 /// <summary>One calendar event; Date/EndDate are ISO-8601, Start/EndTime "HH:mm"; ActionId makes

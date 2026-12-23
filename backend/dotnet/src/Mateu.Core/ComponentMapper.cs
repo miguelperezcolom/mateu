@@ -119,7 +119,7 @@ internal static class ComponentMapper
             CalendarViewName(cal.View ?? CalendarView.Month),
             cal.Views.Select(CalendarViewName).ToList(),
             cal.Days.Select(d => new CalendarDayDto(Iso(d.Date), d.Label, d.Tone)).ToList(),
-            cal.DayActionId)),
+            cal.DayActionId, cal.RollingDays, cal.PastDays, cal.ViewActionId)),
 
         PricingTable pt => Dto(pt, new PricingTableMetadataDto(pt.Plans.Select(p => new PricingPlanDto(
             p.Id, p.Name, p.Price, p.Period, p.Featured, p.Features, p.CtaLabel, p.ActionId)).ToList())),

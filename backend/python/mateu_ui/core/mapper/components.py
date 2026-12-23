@@ -601,6 +601,9 @@ class ComponentMapperMixin(MixinBase):
                         for d in c.days
                     ],
                     day_action_id=c.day_action_id,
+                    rolling_days=c.rolling_days,
+                    past_days=c.past_days,
+                    view_action_id=c.view_action_id,
                 ),
                 c,
             )

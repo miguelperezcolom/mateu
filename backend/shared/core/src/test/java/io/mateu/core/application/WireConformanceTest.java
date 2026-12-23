@@ -2077,6 +2077,63 @@ class WireConformanceTest {
   }
 
   /**
+   * The calendar's year and rolling views (3.4): a calendar on the {@code rolling} view (seven days
+   * from a fixed anchor, a 14-day {@code past} window, the views it may switch to and the action a
+   * drill-down dispatches) and a bare one on the {@code year} view. Dates are fixed: nothing here
+   * depends on today.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/calendar-views")
+  @Title("Restrictions")
+  public static class CalendarViewsPage implements ComponentTreeSupplier {
+
+    @Override
+    public String style() {
+      return null;
+    }
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      var rolling =
+          io.mateu.uidl.data.Calendar.builder()
+              .month(java.time.LocalDate.of(2027, 3, 10))
+              .view(io.mateu.uidl.data.CalendarView.rolling)
+              .views(
+                  List.of(
+                      io.mateu.uidl.data.CalendarView.rolling,
+                      io.mateu.uidl.data.CalendarView.past,
+                      io.mateu.uidl.data.CalendarView.year,
+                      io.mateu.uidl.data.CalendarView.month))
+              .events(
+                  List.of(
+                      io.mateu.uidl.data.CalendarEvent.builder()
+                          .id("min-stay")
+                          .title("Min stay 2")
+                          .date(java.time.LocalDate.of(2027, 3, 12))
+                          .actionId("openRestriction")
+                          .build()))
+              .days(
+                  List.of(
+                      new io.mateu.uidl.data.CalendarDay(
+                          java.time.LocalDate.of(2027, 3, 12), "Min 2", "warning")))
+              .dayActionId("openDay")
+              .rollingDays(7)
+              .pastDays(14)
+              .viewActionId("switchCalendarView")
+              .build();
+      var year =
+          io.mateu.uidl.data.Calendar.builder()
+              .month(java.time.LocalDate.of(2027, 1, 1))
+              .view(io.mateu.uidl.data.CalendarView.year)
+              .build();
+      return io.mateu.uidl.fluent.Form.builder()
+          .title("Restrictions")
+          .content(List.of(rolling, year))
+          .build();
+    }
+  }
+
+  /**
    * The last wire component types the ports lacked (3.0 GA parity): layouts (BoardLayout,
    * CarouselLayout, Container, FullWidth, Scroller, FormItem, FormSubSection, MasterDetailLayout),
    * navigation (ContextMenu, Directory, MenuBar), the fluent Grid with a column group, the chat and
@@ -3735,6 +3792,7 @@ class WireConformanceTest {
           "page-toolbar",
           "form-columns",
           "more-components",
+          "calendar-views",
           "auto-save",
           "dialog-placement",
           "action-extras",
@@ -3943,6 +4001,7 @@ class WireConformanceTest {
             PageToolbarForm.class,
             FormColumnsForm.class,
             MoreComponentsPage.class,
+            CalendarViewsPage.class,
             AutoSaveForm.class,
             DialogPlacementPage.class,
             ActionExtrasPage.class,
