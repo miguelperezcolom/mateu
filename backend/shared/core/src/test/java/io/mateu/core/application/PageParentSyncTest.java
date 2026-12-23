@@ -124,6 +124,30 @@ class PageParentSyncTest {
     }
   }
 
+  public static class Mine extends ParentPage {
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      super.onHydrated(httpRequest);
+      if (ownerId == null) {
+        ownerId = signedIn();
+      }
+    }
+
+    private static String signedIn() {
+      return "ana";
+    }
+  }
+
+  public static class Opened extends ParentPage {
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      super.onHydrated(httpRequest);
+      if (ownerId == null) {
+        throw new IllegalStateException("no owner to load");
+      }
+    }
+  }
+
   public static class Unset extends ParentPage {}
 
   public static class Typed implements PostHydrationHandler {
@@ -195,6 +219,8 @@ class PageParentSyncTest {
           "loads-if-empty", LoadsIfEmpty.class,
           "initial", Initial.class,
           "unset", Unset.class,
+          "mine", Mine.class,
+          "opened", Opened.class,
           "typed", Typed.class,
           "moving", Moving.class);
 

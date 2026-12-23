@@ -244,7 +244,7 @@ public class RunActionUseCase {
                               // what the application's own code answered, from its page; the page
                               // itself is not vouched for by being answered
                               if (result != instance) {
-                                io.mateu.core.domain.out.componentmapper.ScopeSeals.built(
+                                io.mateu.core.domain.out.componentmapper.ScopeSeals.answered(
                                     result, command.httpRequest());
                               }
                             })
@@ -748,6 +748,7 @@ public class RunActionUseCase {
     if (type.getName().contains("$$") && type.getSuperclass() != null) {
       type = type.getSuperclass();
     }
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.rememberRouted(type, command.httpRequest());
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(command.httpRequest());
     return guard == null ? instance : guard.enforce(instance, type);
   }

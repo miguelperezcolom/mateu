@@ -525,6 +525,16 @@ class PageKindsSyncTest {
     }
   }
 
+  public static class AskedOff implements PostHydrationHandler {
+    @ReadOnly public boolean locked;
+    public BuiltRows list;
+
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      list = rowsOf(locked ? "B" : "A");
+    }
+  }
+
   public static class Told {
     @ReadOnly public String ref;
     public String note = "";
@@ -699,6 +709,7 @@ class PageKindsSyncTest {
     STATES.put("emptied-path", Opening.class);
     STATES.put("flattened", Flattened.class);
     STATES.put("switched-off", SwitchedOff.class);
+    STATES.put("asked-off", AskedOff.class);
     STATES.put("derived", Derived.class);
     STATES.put("changing", Changing.class);
     STATES.put("opened", Opener.class);
@@ -761,6 +772,7 @@ class PageKindsSyncTest {
               Emptied.class,
               Flattened.class,
               SwitchedOff.class,
+              AskedOff.class,
               Derived.class,
               Changing.class,
               Opener.class,
@@ -898,6 +910,17 @@ class PageKindsSyncTest {
   void aFieldTheUserCannotEditIsNotSwitchedOff() {
     assertThat(asked(page(SwitchedOff.class, "", json("{}")), BuiltRows.class)).isEqualTo("A");
     refused(page(SwitchedOff.class, "", json("{\"locked\":false}")), BuiltRows.class);
+  }
+
+  @Test
+  void theQueryStringDoesNotSwitchOnWhatThePageSaysIsOff() {
+    var route = "/states/AskedOff";
+    var answer =
+        JSON.valueToTree(
+            mateu.runWithQuery(
+                request(route, route, AskedOff.class.getName(), "", json("{}")),
+                Map.of("locked", "true")));
+    assertThat(asked(answer, BuiltRows.class)).isEqualTo("A");
   }
 
   @Test

@@ -192,7 +192,10 @@ class PageCallsSyncTest {
     parameters
         .put("_sourceKind", kind)
         .put("_sourceId", kind.equals("options") ? "option" : kind.equals("action") ? "call" : "");
-    send("/calls/page/A", null, Calls.class, "__restfetch__", state, parameters);
+    var query = JSON.convertValue(c.path("query"), Map.class);
+    mateu.runWithQuery(
+        request("/calls/page/A", null, Calls.class, "__restfetch__", state, parameters),
+        query == null ? Map.of() : query);
     assertThat(ASKED).containsExactly(c.path("asks").asText());
   }
 
@@ -266,16 +269,25 @@ class PageCallsSyncTest {
       String action,
       ObjectNode state,
       ObjectNode parameters) {
-    return JSON.valueToTree(
-        mateu.run(
-            RunActionRqDto.builder()
-                .route(route)
-                .consumedRoute(consumed == null ? route : consumed)
-                .serverSideType(type.getName())
-                .actionId(action)
-                .initiatorComponentId("t")
-                .componentState(JSON.convertValue(state, Map.class))
-                .parameters(JSON.convertValue(parameters, Map.class))
-                .build()));
+    return JSON.valueToTree(mateu.run(request(route, consumed, type, action, state, parameters)));
+  }
+
+  @SuppressWarnings("unchecked")
+  private static RunActionRqDto request(
+      String route,
+      String consumed,
+      Class<?> type,
+      String action,
+      ObjectNode state,
+      ObjectNode parameters) {
+    return RunActionRqDto.builder()
+        .route(route)
+        .consumedRoute(consumed == null ? route : consumed)
+        .serverSideType(type.getName())
+        .actionId(action)
+        .initiatorComponentId("t")
+        .componentState(JSON.convertValue(state, Map.class))
+        .parameters(JSON.convertValue(parameters, Map.class))
+        .build();
   }
 }

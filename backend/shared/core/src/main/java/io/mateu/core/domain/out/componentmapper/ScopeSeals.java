@@ -263,6 +263,46 @@ public final class ScopeSeals {
     io.mateu.core.infra.security.PageScope.built(answer, httpRequest);
   }
 
+  /**
+   * The state of a view drawn inside a page. A list keeps what the page made it about: it travels,
+   * sealed, in the list's own state, as a list in a tab has it — and always marked as embedded, so
+   * one that lost its seal is refused instead of answering for no parent.
+   */
+  @SuppressWarnings("unchecked")
+  public static Object insideAPage(Object view, Object drawn, HttpRequest httpRequest) {
+    if (!isList(view.getClass())) {
+      return sealedInside(view.getClass(), drawn, httpRequest);
+    }
+    var state =
+        new LinkedHashMap<String, Object>(
+            drawn instanceof Map<?, ?> map ? (Map<String, Object>) map : Map.of());
+    var given = new LinkedHashMap<String, Object>();
+    EmbeddedOrchestratorFieldBuilder.seedValueState(view, given);
+    given.keySet().retainAll(simpleOwnFields(view.getClass()));
+    if (given.isEmpty()) {
+      return drawn; // the page gives it nothing: it is about nobody in particular
+    }
+    state.putAll(given);
+    state.put(EmbeddedOrchestratorFieldBuilder.EMBEDDED_MARKER, true);
+    var seal =
+        issue(
+            view.getClass(),
+            "_embedded." + view.getClass().getSimpleName(),
+            false,
+            given,
+            view,
+            httpRequest);
+    if (seal != null) {
+      state.put(SEAL_MARKER, seal);
+    }
+    return state;
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#answered}. */
+  public static void answered(Object answer, HttpRequest httpRequest) {
+    io.mateu.core.infra.security.PageScope.answered(answer, httpRequest);
+  }
+
   /** {@link io.mateu.core.infra.security.PageScope#sealedInside}. */
   public static Object sealedInside(Class<?> type, Object state, HttpRequest httpRequest) {
     return io.mateu.core.infra.security.PageScope.sealedInside(type, state, httpRequest);
@@ -291,16 +331,36 @@ public final class ScopeSeals {
 
   /**
    * What the page a list is embedded in fixes of it, for the records it saves: a child belongs to
-   * the parent of the page it is edited in, whatever its form says. Empty for a list on a page of
-   * its own.
+   * the parent of the page it is edited in, whatever its form says; and to the one its list's route
+   * names ({@code customers/:customerId/orders}). Empty for a list on a page of its own.
    */
   public static Map<String, Object> parentOfRecords(HttpRequest httpRequest) {
-    return httpRequest != null
-            && httpRequest.getAttribute(ENFORCED) instanceof Enforced enforced
-            && enforced.seal() != null
-            && isList(enforced.type())
-        ? enforced.before()
-        : Map.of();
+    var parent = new LinkedHashMap<String, Object>();
+    if (httpRequest != null && httpRequest.getAttribute(PARENT) instanceof Map<?, ?> routed) {
+      routed.forEach((name, value) -> parent.put(String.valueOf(name), value));
+    }
+    if (httpRequest != null
+        && httpRequest.getAttribute(ENFORCED) instanceof Enforced enforced
+        && enforced.seal() != null
+        && isList(enforced.type())) {
+      parent.putAll(enforced.before());
+    }
+    return parent;
+  }
+
+  private static final String PARENT = "_scopeSeals#routed";
+
+  /** Keeps what the route of the list {@code type} says of it, for the records it saves. */
+  public static void rememberRouted(Class<?> type, HttpRequest httpRequest) {
+    if (httpRequest != null && isList(type)) {
+      var routed =
+          new LinkedHashMap<String, Object>(
+              io.mateu.core.infra.security.PageScope.addressOf(type, httpRequest));
+      routed.keySet().retainAll(simpleFields(type));
+      routed.putAll(
+          io.mateu.core.application.runaction.RouteChains.scopeValuesFor(type, httpRequest));
+      httpRequest.setAttribute(PARENT, routed);
+    }
   }
 
   /** The names the page {@code type} is embedded in fixed for this request, once decided. */

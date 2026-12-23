@@ -616,7 +616,7 @@ public final class EmbeddedOrchestratorFieldBuilder {
   }
 
   /** {@link #seedInstanceState} for a value in hand (an EmbeddedView's orchestrator). */
-  private static void seedValueState(Object value, Map<String, Object> initialData) {
+  static void seedValueState(Object value, Map<String, Object> initialData) {
     if (value == null) {
       return;
     }

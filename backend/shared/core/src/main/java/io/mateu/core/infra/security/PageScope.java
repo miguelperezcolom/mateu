@@ -36,12 +36,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ul>
  *   <li>the page's own seal ({@code _pageSeal}, in the state the server answered): what the server
  *       itself set, for this caller; over the address only when the page was drawn at this address;
- *   <li>the address: the path parameters of the route and what the route table fixes (its query
- *       string, for a field the user cannot edit);
+ *   <li>the address: the path parameters of the route and what the route table fixes;
  *   <li>a field the user can edit: the request — it is what the user typed;
  *   <li>a field the user cannot edit ({@code @ReadOnly}, {@code @Hidden}, one no form draws): what
- *       the page itself says. When it says nothing and the request claims a value, the request is
- *       refused: a list with no parent may list all.
+ *       the page itself says, else the query string. When neither says anything and the request
+ *       claims a value, the request is refused: a list with no parent may list all.
  * </ul>
  *
  * <p>No kind of page can forget it, for it is not theirs to remember:
@@ -82,6 +81,12 @@ public final class PageScope {
   private final List<String> guarded = new ArrayList<>();
 
   private final Set<String> fixed;
+  private final boolean record;
+
+  /** The page as its own code leaves it, built the first time it is asked for. */
+  private final java.util.function.Supplier<Object> silent;
+
+  private Object[] saidAlone;
   private final HttpRequest httpRequest;
 
   /** What the binder knows of a request, and the page objects it vouches for. */
@@ -94,6 +99,9 @@ public final class PageScope {
     /** Page objects bound here, loaded by the store, or built by a page. */
     final List<Object> known = new ArrayList<>();
 
+    /** The lists an action answered with: the page made them about something. */
+    final List<Object> answered = new ArrayList<>();
+
     /** The records creation forms start from: not stored yet. */
     final List<Object> blank = new ArrayList<>();
 
@@ -103,6 +111,9 @@ public final class PageScope {
 
     /** The pages bound from this request's state (not records). */
     final List<Bound> pages = new ArrayList<>();
+
+    /** Whether the query string is left out: what the page says without it. */
+    boolean silent;
 
     /** Whether the values of a page are being written: what they nest is part of it. */
     boolean binding;
@@ -116,6 +127,12 @@ public final class PageScope {
     return httpRequest != null && httpRequest.getAttribute(REQUEST) instanceof Request request
         ? request
         : null;
+  }
+
+  /** What the address of this request says for {@code type}. */
+  public static Map<String, Object> addressOf(Class<?> type, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    return request == null ? Map.of() : request.addressOf(type);
   }
 
   /** The request whose state is bound from here on. */
@@ -248,6 +265,20 @@ public final class PageScope {
   }
 
   /**
+   * {@code answer}, what the application's own action answered from its page ({@link #built}); a
+   * list among it is one the page shows ({@link #seal}).
+   */
+  public static void answered(Object answer, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request != null && answer != null && ScopeSeals.isList(answer.getClass())) {
+      request.answered.add(answer);
+    } else if (answer instanceof java.util.Collection<?> many) {
+      many.forEach(one -> answered(one, httpRequest));
+    }
+    built(answer, httpRequest);
+  }
+
+  /**
    * {@code answer}, which a page's own code built (an EmbeddedView, what an action returned):
    * vouched for as its page is. A component of the framework is no page: what it embeds is checked
    * where it is drawn.
@@ -377,7 +408,15 @@ public final class PageScope {
       request.known.add(list);
       return writer.hooks().apply(list, httpRequest);
     }
-    var page = new PageScope(type, state, request.addressOf(type), false, fixed, httpRequest);
+    var page =
+        new PageScope(
+            type,
+            state,
+            request.addressOf(type),
+            false,
+            fixed,
+            httpRequest,
+            () -> silentPage(type, state, fixed, httpRequest, request, writer));
     var read = writer.read().apply(page.state);
     var instance = made(request, writer, read);
     // as bound: what the page's code does with it from here on is its own
@@ -386,6 +425,54 @@ public final class PageScope {
     var hydrated = writer.hooks().apply(instance, httpRequest);
     page.check(hydrated);
     return hydrated;
+  }
+
+  /**
+   * The page as its own code leaves it when neither the request nor its query string says anything
+   * (and as far as its code gets: one opened by a link may not load without it).
+   */
+  private static Object silentPage(
+      Class<?> type,
+      Map<String, Object> state,
+      Set<String> fixed,
+      HttpRequest httpRequest,
+      Request request,
+      Writer writer) {
+    var alone = new Request();
+    alone.silent = true;
+    alone.address = request.address;
+    alone.addresses.putAll(request.addresses);
+    var made = new Object[1];
+    httpRequest.setAttribute(REQUEST, alone);
+    try {
+      var quiet =
+          io.mateu.core.domain.RequestOverride.withRunActionRq(
+              httpRequest,
+              io.mateu.core.domain.RequestOverride.copy(
+                  httpRequest.runActionRq(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+      var given = new LinkedHashMap<String, Object>();
+      fixed.forEach(
+          n -> {
+            if (state.get(n) != null) {
+              given.put(n, state.get(n));
+            }
+          });
+      return bind(
+          type,
+          given,
+          quiet,
+          new Writer(
+              writer.read(),
+              values -> {
+                made[0] = writer.values().apply(values);
+                return made[0];
+              },
+              writer.hooks()));
+    } catch (RuntimeException | LinkageError untilThen) {
+      return made[0]; // what it says until then is what it says
+    } finally {
+      httpRequest.setAttribute(REQUEST, request);
+    }
   }
 
   private static Object made(Request request, Writer writer, Map<String, Object> state) {
@@ -406,7 +493,7 @@ public final class PageScope {
       Class<?> type, Map<String, Object> state, HttpRequest httpRequest) {
     return of(httpRequest) == null
         ? state
-        : new PageScope(type, state, Map.of(), true, Set.of(), httpRequest).state;
+        : new PageScope(type, state, Map.of(), true, Set.of(), httpRequest, () -> null).state;
   }
 
   /** A page bound from the request, and what of it only the request says. */
@@ -842,8 +929,11 @@ public final class PageScope {
       Map<String, Object> address,
       boolean record,
       Set<String> fixed,
-      HttpRequest httpRequest) {
+      HttpRequest httpRequest,
+      java.util.function.Supplier<Object> silent) {
     this.type = type;
+    this.record = record;
+    this.silent = silent;
     this.address = address;
     this.fixed = fixed;
     this.httpRequest = httpRequest;
@@ -872,6 +962,19 @@ public final class PageScope {
         put(List.of(), name, address.get(name));
       }
     }
+    // the query string says what the page itself does not, of a field the user cannot edit
+    for (var field : said) {
+      var name = field.key();
+      if (field.locked()
+          && !name.contains("-")
+          && !address.containsKey(name)
+          && !fixed.contains(name)
+          && queried(httpRequest, name) != null
+          && !(sealed.containsKey(name)
+              && canonical(sealedForm(this.state.get(name))).equals(canonical(sealed.get(name))))) {
+        put(List.of(), name, asked(name));
+      }
+    }
     for (var level : levels) {
       for (var entry : feeding(level.type()).entrySet()) {
         var name = entry.getKey();
@@ -888,7 +991,7 @@ public final class PageScope {
         } else if (addressed) {
           put(level.path(), name, address.get(name));
         } else if (entry.getValue()) {
-          var asked = root && !record ? asked(httpRequest, name) : null;
+          var asked = root ? asked(name) : null;
           if (asked == null && says(level.state().get(name))) {
             claims.add(path);
           }
@@ -914,7 +1017,7 @@ public final class PageScope {
         && canonical(sealedForm(raw)).equals(canonical(sealed.get(key)))) {
       return true;
     }
-    var says = addressed ? address.get(key) : asked(httpRequest, key);
+    var says = addressed ? address.get(key) : asked(key);
     return says != null && List.of(held, canonical(raw)).contains(canonical(says));
   }
 
@@ -925,7 +1028,25 @@ public final class PageScope {
     }
   }
 
-  private static Object asked(HttpRequest httpRequest, String name) {
+  /**
+   * What the query string says of a field the user cannot edit: only when the page says nothing.
+   */
+  private Object asked(String name) {
+    var value = record ? null : queried(httpRequest, name);
+    if (value == null) {
+      return null;
+    }
+    if (saidAlone == null) {
+      saidAlone = new Object[] {silent.get()};
+    }
+    return says(valueOf(saidAlone[0], name)) ? null : value;
+  }
+
+  private static Object queried(HttpRequest httpRequest, String name) {
+    var request = of(httpRequest);
+    if (request != null && request.silent) {
+      return null;
+    }
     try {
       var value = httpRequest == null ? null : httpRequest.getParameterValue(name);
       return says(value) ? value : null;
@@ -1016,6 +1137,17 @@ public final class PageScope {
             page != null
                 ? page.serverSideType()
                 : fragment.component() == null && rq != null ? rq.serverSideType() : null;
+        var list = page == null ? null : answeredOf(className, httpRequest);
+        if (list != null) {
+          // a list an action answered with is a list of the page that did: as one it embeds
+          var inside = ScopeSeals.insideAPage(list, values, httpRequest);
+          fragments.add(
+              fragment
+                  .withComponent(page.withInitialData(inside))
+                  .withState(sent == null ? null : inside));
+          changed = true;
+          continue;
+        }
         var seal = values == null ? null : sealOf(className, values, httpRequest);
         if (seal != null) {
           if (initial != null) {
@@ -1030,6 +1162,16 @@ public final class PageScope {
       fragments.add(sealed);
     }
     return changed ? increment.withFragments(fragments) : increment;
+  }
+
+  private static Object answeredOf(String className, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    return request == null
+        ? null
+        : request.answered.stream()
+            .filter(list -> list.getClass().getName().equals(className))
+            .findFirst()
+            .orElse(null);
   }
 
   private static Map<String, Object> with(Map<String, Object> values, String seal) {
