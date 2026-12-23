@@ -469,6 +469,13 @@ def _id_of(cls: Any) -> str | None:
     return next((f.name for f in fields_of(cls) if f.name in ("id", "Id")), None)
 
 
+def _inside(shown: Any, key: str) -> Any:
+    """What the form of an object was drawn with for one of its fields, or of the objects inside it (``address-city``)."""
+    for name in key.split("-"):
+        shown = shown.get(name) if isinstance(shown, Mapping) else None
+    return shown
+
+
 def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) -> tuple[dict | None, str]:
     """What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another",
     chosen by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The
@@ -479,13 +486,13 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     beside = {k[len(prefix):]: v for k, v in state.items() if isinstance(k, str) and k.startswith(prefix) and len(k) > len(prefix)}
     shown = mapper.readable(held if held is not None else made(f.type)) or {}
     if key in state and state[key] is None:
-        old = all(text_of(v) in ("", text_of(shown.get(k))) for k, v in beside.items() if "-" not in k)
+        old = all(text_of(v) in ("", text_of(_inside(shown, k))) for k, v in beside.items())
         gone = old and creating.get() is not None and held is not None
         return (None, "none") if gone else (incoming, "same")
     nested = state.get(key)
     if isinstance(nested, dict) and creating.get() is not None:
         # in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
-        incoming = {**nested, **{k: v for k, v in beside.items() if "-" in k or text_of(v) != text_of(shown.get(k))}}
+        incoming = {**nested, **{k: v for k, v in beside.items() if text_of(v) != text_of(_inside(shown, k))}}
     name = _id_of(type(held) if held is not None else f.type)
     if incoming is None or name is None:
         return incoming, "same"
@@ -495,7 +502,7 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     if creating.get() is not None and typed not in ("", "0", now, had) and had not in ("", "0"):
         return incoming, "only its id"
     if isinstance(nested, dict) and typed in ("", "0", now) and (other := text_of(nested.get(camel_case(name)))) not in ("", "0", now):
-        incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(shown.get(k)))}}, other
+        incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(_inside(shown, k)))}}, other
     # a page is made anew on each request: what it has before it is bound may have no id yet
     if wanted in ("", "0", now) or (creating.get() is None and now in ("", "0")):
         return incoming, "same"

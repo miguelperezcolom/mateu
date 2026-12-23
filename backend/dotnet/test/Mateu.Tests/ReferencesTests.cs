@@ -7,8 +7,11 @@ using Xunit;
 
 namespace Mateu.Tests;
 
+public class RfPlace { public string? Town { get; set; } }
+
 public class RfPlain
 {
+    public RfPlace? Place { get; set; }
     public long? Id { get; set; }
     public string? Name { get; set; }
     public string? City { get; set; }
@@ -57,7 +60,7 @@ public class RfOrders : Crud<RfOrder>
     public override IEnumerable<RfOrder> Fetch(string? search) => [Get("1")!];
     public override RfOrder? Get(string id) => id != "1" ? null : new()
     {
-        Id = "1", Plain = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" }, Hidden = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
+        Id = "1", Plain = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1", Place = new() { Town = "Deia" } }, Hidden = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
         ReadOnly = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" }, Chosen = new() { Id = 1, Name = "Ana", City = "Palma", Code = "c1" },
         Kept = new() { Id = 1, Name = "Ana", Credit = "hush" }, Owned = new() { Id = 1, Name = "Ana", Credit = "hush" }, Locked = new() { Id = 1, Name = "Ana" },
     };
@@ -179,6 +182,18 @@ public class ReferencesTests
             state[field] = new JsonObject { ["id"] = 2 };
             Assert.Equal("2///new", Text(Save(state, "rf-orders/new"), field));
         }
+    }
+
+    [Theory, InlineData("plain"), InlineData("hidden"), InlineData("readOnly"), InlineData("chosen")]
+    public void What_the_form_still_says_of_the_one_before_is_not_of_another(string field)
+    {
+        var state = Form();
+        Assert.Equal("Ana", (string?)state[field + "-name"]);
+        state[field] = new JsonObject { ["id"] = 2 };
+        if (field == "plain") state[field + "-place-town"] = "Deia";
+        var order = Save(state);
+        Assert.Equal("2///new", Text(order, field));
+        Assert.True(string.IsNullOrEmpty(order.Plain!.Place?.Town) || field != "plain");
     }
 
     [Fact]

@@ -410,15 +410,17 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   const beside = Object.entries(state).filter(([k]) => k.startsWith(prefix) && k.length > prefix.length).map(([k, v]): [string, unknown] => [k.slice(prefix.length), v]);
   const like = held ?? made(cls);
   const shown = (like ? mapper.formInitialData(like.constructor, like) : {}) as Json;
-  const old = ([k, v]: [string, unknown]): boolean => ["", canonical(shown[k])].includes(canonical(v));
+  // what its form was drawn with for one of its fields, or of the objects inside it (`address-city`)
+  const inside = (key: string): unknown => key.split("-").reduce<unknown>((at, k) => (at && typeof at === "object" ? (at as Json)[k] : undefined), shown) ?? shown[key];
+  const old = ([k, v]: [string, unknown]): boolean => ["", canonical(inside(k))].includes(canonical(v));
   if (f.name in state && state[f.name] === null) {
-    const gone = saves() && !!held && beside.every((one) => one[0].includes("-") || old(one));
+    const gone = saves() && !!held && beside.every(old);
     return gone ? [undefined, "none"] : [incoming, "same"];
   }
   const nested = state[f.name] as Json | undefined;
   // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
   if (nested && typeof nested === "object" && saves())
-    incoming = { ...nested, ...Object.fromEntries(beside.filter(([k, v]) => k.includes("-") || canonical(v) !== canonical(shown[k]))) };
+    incoming = { ...nested, ...Object.fromEntries(beside.filter(([k, v]) => canonical(v) !== canonical(inside(k)))) };
   const blank = (id: string): boolean => id === "" || id === "0";
   const id = viewFields(held ? held.constructor : cls).find((one) => one.name === "id" || one.name === "Id");
   if (!incoming || !id) return [incoming, "same"];

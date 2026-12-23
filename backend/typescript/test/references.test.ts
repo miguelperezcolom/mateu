@@ -6,7 +6,11 @@ import { Crud, createSyncHandler, eyesOnly, hidden, lookup, MateuRegistry, readO
 
 type J = Record<string, any>;
 
+class RfPlace {
+  town = "";
+}
 class RfPlain {
+  @type(RfPlace) place: RfPlace | null = null;
   id = "";
   name = "";
   city = "";
@@ -45,9 +49,9 @@ class RfOrder {
 
 const ana = <T extends object>(cls: new () => T, more: object = {}): T => Object.assign(new cls(), { id: "1", name: "Ana", ...more });
 const stored = (): RfOrder => {
-  const at = { city: "Palma", code: "c1" };
+  const at = { city: "Palma", code: "c1", place: Object.assign(new RfPlace(), { town: "Deia" }) };
   return Object.assign(new RfOrder(), {
-    id: "1", plain: ana(RfPlain, at), hidden: ana(RfHidden, at), readOnly: ana(RfReadOnly, at), chosen: ana(RfPlain, at),
+    id: "1", plain: ana(RfPlain, at), hidden: ana(RfHidden, { city: "Palma", code: "c1" }), readOnly: ana(RfReadOnly, { city: "Palma", code: "c1" }), chosen: ana(RfPlain, at),
     kept: ana(RfKept, { credit: "hush" }), owned: ana(RfKept, { credit: "hush" }), locked: ana(RfPlain),
   });
 };
@@ -118,6 +122,13 @@ test.each(FIELDS)("one sent whole is saved whatever its inputs say: %s", async (
 test.each(FIELDS)("a new record may say only the id of the one it has: %s", async (field) => {
   for (const bare of [{ ...(await form(NEW)), [field]: { id: "2" } }, { [field]: { id: "2" } }])
     expect(text((await save(bare, NEW))[field])).toBe("2///new");
+});
+
+test.each(FIELDS)("what the form still says of the one before is not of another: %s", async (field) => {
+  const state = { ...(await form()), [field]: { id: "2" } };
+  expect(state[`${field}-name`]).toBe("Ana");
+  const one = (await save(field === "plain" || field === "chosen" ? { ...state, [`${field}-place-town`]: "Deia" } : state))[field];
+  expect([text(one), one.place?.town || ""]).toEqual(["2///new", ""]);
 });
 
 test("one with something its user may not see is never half of each", async () => {

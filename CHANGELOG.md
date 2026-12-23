@@ -76,6 +76,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **The four backends, values worked out in the browser in a row or an inner object:** if a rule of yours fills a
     read-only or hidden field there (a line's total), the save no longer takes it from the request: it keeps what is
     stored, or the class's default in a new row. Work the value out in your `save` too.
+  - **The four backends, another object in the place of one the user can't see whole:** a user who can't see or change some
+    field of an object can no longer put another object in its place by sending it to the server, not even with only its id.
+    The save is refused, because the server doesn't know what those fields should hold. In Java, to allow it, give the
+    field an option supplier (`@Lookup`): it is where the server reads the object from. It doesn't by itself draw a list on
+    screen; for that, put the id in the form (`@Lookup String customerId`).
+  - **The four backends, the id of an object changed alone:** changing only the id in an object's own fields
+    (`customer-id`) is refused. Before, Mateu said it was saved and ignored it.
   - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
     its parent's. The class that declares the route does, whatever the order they are registered in. If you
     counted on the subclass replacing its parent there, give the route to the subclass only.

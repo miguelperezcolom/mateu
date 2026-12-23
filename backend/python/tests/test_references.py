@@ -17,10 +17,15 @@ from mateu_ui.uidl import (
 from mateu_ui.uidl.components import Component, FormField, OptionItem, VerticalLayout
 
 
+class RfPlace:
+    town: str = None
+
+
 class RfPlain:
     id: str = None
     name: str = ""
     city: str = ""
+    place: RfPlace = None
     code: Annotated[str, ReadOnly()] = "new"
 
     def __str__(self):
@@ -86,11 +91,17 @@ class RfOrders(Crud[RfOrder]):
         pass
 
 
+def make_place():
+    place = RfPlace()
+    place.town = "Deia"
+    return place
+
+
 def make_order():
     order = RfOrder()
     order.id = "1"
     for field, cls in {"plain": RfPlain, "hidden": RfHidden, "read_only": RfReadOnly, "chosen": RfPlain}.items():
-        setattr(order, field, make(cls, city="Palma", code="c1"))
+        setattr(order, field, make(cls, city="Palma", code="c1", place=make_place()))
     order.locked = make(RfPlain)
     order.kept, order.owned = make(RfKept, credit="hush"), make(RfKept, credit="hush")
     return order
@@ -169,6 +180,14 @@ def test_a_new_record_may_say_only_the_id_of_the_one_it_has(field):
     route = "rf-orders/new"
     for bare in ({**form(route), field: {"id": "2"}}, {field: {"id": "2"}}):
         assert str(the(save(bare, route), field)) == "2///new"
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_what_the_form_still_says_of_the_one_before_is_not_of_another(field):
+    state = {**form(), field: {"id": "2"}}
+    assert state[f"{field}-name"] == "Ana"
+    one = the(save({**state, f"{field}-place-town": "Deia"}), field)
+    assert str(one) == "2///new" and (one.place is None or not one.place.town)
 
 
 def test_one_with_something_its_user_may_not_see_is_never_half_of_each():

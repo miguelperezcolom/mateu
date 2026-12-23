@@ -186,7 +186,7 @@ internal sealed partial class SyncHandler
         if (Creating.Value is not null && state.ContainsKey(key) && PageScope.Canonical(raw) == "" && p.GetValue(instance) is { } gone)
         {
             // Taken away: the fields of its form, beside it, still say what there was.
-            if (flattened.All(kv => kv.Key.Contains('-') || PageScope.Canonical(kv.Value) is var text && (text == "" || text == Drawn(gone, kv.Key))))
+            if (flattened.All(kv => PageScope.Canonical(kv.Value) is var text && (text == "" || text == Drawn(gone, kv.Key))))
             {
                 p.SetValue(instance, null);
                 return;
@@ -197,7 +197,7 @@ internal sealed partial class SyncHandler
         {
             // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
             var drawn = p.GetValue(instance) ?? Made(p.PropertyType);
-            flattened = flattened.Where(kv => kv.Key.Contains('-') || PageScope.Canonical(kv.Value) != Drawn(drawn, kv.Key)).ToDictionary();
+            flattened = flattened.Where(kv => PageScope.Canonical(kv.Value) != Drawn(drawn, kv.Key)).ToDictionary();
         }
         if (Another(p, p.GetValue(instance), nested, flattened) && Made(p.PropertyType) is { } another)
         {
@@ -225,9 +225,13 @@ internal sealed partial class SyncHandler
         p.SetValue(instance, target);
     }
 
-    /// <summary>What the form of the object was drawn with for one of its fields, to compare it with what comes.</summary>
-    private static string Drawn(object? held, string key) => held is null ? "" : PageScope.Canonical(
-        ReflectionMapper.EditableProperties(held.GetType()).FirstOrDefault(x => Naming.CamelCase(x.Name) == key)?.GetValue(held));
+    /// <summary>What the form of the object was drawn with for one of its fields, or of the objects inside it, to compare it with what comes.</summary>
+    private static string Drawn(object? held, string key)
+    {
+        foreach (var name in key.Split('-'))
+            held = held is null ? null : ReflectionMapper.EditableProperties(held.GetType()).FirstOrDefault(x => Naming.CamelCase(x.Name) == name)?.GetValue(held);
+        return PageScope.Canonical(held);
+    }
 
     /// <summary>Whether what a request says of the ONE object a property holds is another one, chosen by its id: it is
     /// another object, and comes whole, with nothing of the one before.</summary>
