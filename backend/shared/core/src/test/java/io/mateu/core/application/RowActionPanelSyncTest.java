@@ -52,7 +52,8 @@ class RowActionPanelSyncTest {
                   new ColumnAction[] {
                     new ColumnAction("actionsFor", "Actions…"),
                     new ColumnAction("notes", "Notes").withCount(3),
-                    new ColumnAction("payments", "Payments")
+                    new ColumnAction("payments", "Payments"),
+                    new ColumnAction("relatedTo", "Related")
                   })));
 
   static ActionPanel panelFor(Row row) {

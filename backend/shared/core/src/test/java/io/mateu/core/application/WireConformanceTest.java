@@ -3636,8 +3636,7 @@ class WireConformanceTest {
           java.util.Map.entry(
               "lookup-column-search", BackofficeConformanceFixtures.MembersListing.class),
           java.util.Map.entry("bar-cells", BackofficeConformanceFixtures.TraceListing.class),
-          java.util.Map.entry(
-              "bar-cells-search", BackofficeConformanceFixtures.TraceListing.class),
+          java.util.Map.entry("bar-cells-search", BackofficeConformanceFixtures.TraceListing.class),
           java.util.Map.entry(
               "listing-frozen-columns", BackofficeConformanceFixtures.WideOrdersListing.class),
           java.util.Map.entry(

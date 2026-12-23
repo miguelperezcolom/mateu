@@ -1,6 +1,6 @@
 {
   "note" : "Ceiling per corpus screen = raw wire JSON bytes measured + 10%. Raise one only as a reviewed change, saying why in 'reason'. Regenerate with -Dresponse.size.write=true.",
-  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); status-field added 2026-12 (3.4)",
+  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); the cases of 3.4 added 2026-12",
   "ceilings" : {
     "access-annotations" : 6571,
     "action-effects" : 684,
@@ -191,7 +191,17 @@
     "yaml-slot-layouts" : 13721,
     "yaml-template" : 7016,
     "zones" : 8631,
-    "zones-band" : 15122
+    "zones-band" : 15122,
+    "lookup-column" : 5743,
+    "lookup-column-search" : 551,
+    "bar-cells" : 5707,
+    "bar-cells-search" : 760,
+    "grid-layouts" : 6514,
+    "matrix-layers" : 5478,
+    "matrix-layers-save" : 434,
+    "matrix-layers-window" : 371,
+    "matrix-selection-action-parameters" : 366,
+    "action-panel-inline" : 1741
   },
   "measured" : {
     "access-annotations" : 5544,
@@ -379,6 +389,15 @@
     "yaml-slot-layouts" : 12473,
     "yaml-template" : 6378,
     "zones" : 7846,
-    "zones-band" : 13747
+    "zones-band" : 13747,
+    "lookup-column" : 5221,
+    "lookup-column-search" : 501,
+    "bar-cells" : 5189,
+    "bar-cells-search" : 691,
+    "grid-layouts" : 5922,
+    "matrix-layers" : 4980,
+    "matrix-layers-save" : 394,
+    "matrix-layers-window" : 337,
+    "matrix-selection-action-parameters" : 333
   }
 }
