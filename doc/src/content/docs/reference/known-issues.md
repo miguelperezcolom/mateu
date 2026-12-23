@@ -127,6 +127,25 @@ those they can see but not change; both arrive empty. A method that saves that r
 **Workaround:** until 3.4, load the record by its id in the method and change only what you need. Saving the record with its
 own Save button keeps them.
 
+### A page's action that loads another record whose id the user can't see
+
+Each request makes the page again, and an object whose id the user can't see doesn't say which one it is.
+
+**.NET, Python and TypeScript**, the same as on 3.3.1: if a page's own action loads another record into a field, and the user
+can't see its id, the next action receives the first record's id and hidden values with the new one's visible data. An
+action that saves it would write over the first record.
+
+**Java**: after the object of a page is edited and drawn again, or another one is loaded, the next action receives it without
+its id and without the values that the user can't see. If both records show the same values to that user, it receives the
+first one.
+
+It will be fixed in 3.4.
+
+**Workaround:** keep something that identifies the record, and that those users may see, in a field of the page (a customer
+number, for example). Set it when you load the record, and in the later action load the record again by that field. Don't
+use the object that the page sends in that same request. The user can change that field, also if it is read-only, so your
+application must check that this user may act on the record it loads.
+
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
 If a relation has no cascade, the related record's own fields can be edited in the form, but the change isn't saved,

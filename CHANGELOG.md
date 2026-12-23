@@ -88,6 +88,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
       stayed those of the old one. Send the object whole (`customer`), with its new id.
     - If it is not (a passport), its id is one more field and is saved, unless the object has something the user can't see
       or change. Then only a user who can see and change all of it can change its id.
+    - Java: the object of a field sent as `null` is removed, whatever was typed in its fields.
+    - Java and Python, the action of a page: an object picked from a list by a user who can't see its id is looked for in that
+      list. If two are the same, the action is refused and doesn't run; in Java, also if none is.
     - .NET, Python and TypeScript: such an object, sent with another id but without fields that have a value and the user
       can edit, is refused. 3.3.1 ignored it and said it was saved. Send the whole object. A record may still say only its id.
   - **Java, the fields of a related record inside a form** (the customer of an order):
@@ -216,7 +219,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   stored one if the object has something the user can't see, also in the action of a page.
   In Python, when the user can't see the ids of the objects a `Lookup()` field offers, the one they pick is looked for among
   those the list offers, by what they see of it, and stored whole with its own id. If none is the same, or two are, nothing is
-  saved and no action runs: "… could not be found. Nothing was saved." If there was no object there, it is saved as it came.
+  saved: "… could not be found. Nothing was saved." If there was no object there, it is saved as it came. The action of a page
+  receives the one that was picked, with what was typed in its fields; it doesn't run if two are the same, and if none is, it
+  receives the object there was, as before.
   In Java, on a page, an object chosen from a list is the one the list offers, also when what was typed for the one before is
   sent with it, for users who may not see or change all of it. When nothing says which one it is, the action is not run and the
   user is told.
