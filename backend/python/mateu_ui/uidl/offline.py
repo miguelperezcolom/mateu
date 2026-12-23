@@ -85,7 +85,11 @@ class SyncPage:
 @dataclass(frozen=True)
 class RecordChange(Generic[T]):
     """One change made on a device: the record's key, what it does, the record (create/update),
-    the fields the update changed, the version it was made from, when and its id."""
+    the fields the update changed, the version it was made from, when and its id.
+
+    ``changed_fields`` has no value the user may not write. One limit, for a source of your own: a changed list comes
+    with all its rows, and only you know which ones you had. In those, keep what a row says only when it is new (a
+    ``GeneratedValue()``, an ``EditableOnlyWhenCreating()``, a ``HiddenInEditor()``)."""
 
     key: str
     op: ChangeOp
