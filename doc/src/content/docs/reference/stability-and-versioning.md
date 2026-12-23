@@ -247,7 +247,7 @@ same concepts.
 
 **Experimental members** of otherwise stable types:
 
-- `io.mateu.core.infra.declarative.orchestrators.calendar.CalendarPage`: `actionOnDay`, `days`, `daysClickable`, `goCalendarToDate`, `openCalendarDay`, `switchCalendarView`, `views`
+- `io.mateu.core.infra.declarative.orchestrators.calendar.CalendarPage`: `actionOnDay`, `days`, `daysClickable`, `goCalendarToDate`, `openCalendarDay`, `pastDays`, `rollingDays`, `switchCalendarView`, `views`
 - `io.mateu.core.infra.declarative.orchestrators.crud.Crud`: `display`, `editInPlace`, `nextIdAfter`, `reloadLabel`, `saveAndNextLabel`
 - `io.mateu.core.infra.declarative.orchestrators.dashboard.Dashboard`: `reorderable`
 - `io.mateu.core.infra.declarative.orchestrators.datamanagement.DataManagement`: `bottomPanel`, `endPanel`, `toggleBottomPanel`, `toggleEndPanel`
@@ -276,8 +276,9 @@ same concepts.
 - `io.mateu.uidl.data.AppNotification`: `actions`, `category`, `hasDetail`, `resolved`, `variant`
 - `io.mateu.uidl.data.Button`: `confirm`, `disabledReason`, `enabledWhen`, `section`, `visibleWhen`
 - `io.mateu.uidl.data.ButtonGroup`: `disabledReason`, `enabledWhen`, `items`, `menu`, `section`, `visibleWhen`
-- `io.mateu.uidl.data.Calendar`: `dayActionId`, `days`, `view`, `views`
+- `io.mateu.uidl.data.Calendar`: `dayActionId`, `days`, `pastDays`, `rollingDays`, `view`, `viewActionId`, `views`
 - `io.mateu.uidl.data.CalendarEvent`: `endDate`, `endTime`, `startTime`
+- `io.mateu.uidl.data.CalendarView`: `rolling`, `year`
 - `io.mateu.uidl.data.ColumnAction`: `children`, `confirm`, `count`, `disabledReason`, `populated`, `section`, `separatorBefore`, `submenu`, `withCount`
 - `io.mateu.uidl.data.ComparisonCard`: `lowerIsBetter`
 - `io.mateu.uidl.data.Dialog`: `bind`

@@ -73,6 +73,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Day',
       calendarList: 'List',
       calendarCreate: '+ Create',
+      calendarYear: 'Year',
+      calendarRolling: 'Next {count} days',
+      calendarPast: 'Past {count} days',
+      calendarMore: '+{count} more',
       calendarOneEvent: '1 event',
       calendarEvents: '{count} events',
       hideUnpopulated: 'Hide unpopulated',
@@ -481,6 +485,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Día',
       calendarList: 'Lista',
       calendarCreate: '+ Crear',
+      calendarYear: 'Año',
+      calendarRolling: 'Próximos {count} días',
+      calendarPast: 'Últimos {count} días',
+      calendarMore: '+{count} más',
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vacías',
@@ -871,6 +879,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Jour',
       calendarList: 'Liste',
       calendarCreate: '+ Créer',
+      calendarYear: 'Année',
+      calendarRolling: '{count} prochains jours',
+      calendarPast: '{count} derniers jours',
+      calendarMore: '+{count} de plus',
       calendarOneEvent: '1 événement',
       calendarEvents: '{count} événements',
       hideUnpopulated: 'Masquer les vides',
@@ -1269,6 +1281,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Tag',
       calendarList: 'Liste',
       calendarCreate: '+ Erstellen',
+      calendarYear: 'Jahr',
+      calendarRolling: 'Nächste {count} Tage',
+      calendarPast: 'Letzte {count} Tage',
+      calendarMore: '+{count} weitere',
       calendarOneEvent: '1 Termin',
       calendarEvents: '{count} Termine',
       hideUnpopulated: 'Leere ausblenden',
@@ -1667,6 +1683,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Dia',
       calendarList: 'Lista',
       calendarCreate: '+ Criar',
+      calendarYear: 'Ano',
+      calendarRolling: 'Próximos {count} dias',
+      calendarPast: 'Últimos {count} dias',
+      calendarMore: '+{count} mais',
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventos',
       hideUnpopulated: 'Ocultar vazios',
@@ -2065,6 +2085,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       calendarDay: 'Giorno',
       calendarList: 'Elenco',
       calendarCreate: '+ Crea',
+      calendarYear: 'Anno',
+      calendarRolling: 'Prossimi {count} giorni',
+      calendarPast: 'Ultimi {count} giorni',
+      calendarMore: '+{count} altri',
       calendarOneEvent: '1 evento',
       calendarEvents: '{count} eventi',
       hideUnpopulated: 'Nascondi i vuoti',
@@ -3511,9 +3535,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   // CALENDAR (Calendar → isCalendar atom). JET has no calendar: the grid is drawn with
   // Redwood's tokens; the view selector is JET's oj-buttonset-one and the events, links.
-  // ALL views (month, week, day, list) come precomputed in the atom — VB's CSP does not
-  // compute dates — and switching view is DOM state (installCalendars): without re-projecting or
-  // asking the server. Same rules as libs/mateu calendarModel.ts (ISO dates in UTC, so
+  // ALL views (month, week, day, list, year, rolling, past) come precomputed in the atom — VB's CSP
+  // does not compute dates in the template — and switching view is DOM state (installCalendars):
+  // without re-projecting or asking the server. A drill-down (a year view's day or month, a "+N more")
+  // asks the server when the Calendar has a viewActionId; otherwise it switches locally AND moves a
+  // local anchor: installCalendars re-runs calendarAtomOf at that date and paints the views itself
+  // (paintLocalCalendar) over the bound ones, until the server sends the calendar again. Same rules as libs/mateu calendarModel.ts (ISO dates in UTC, so
   // that no time zone moves a day; the multi-day event on all its days; by start time).
   // Its words follow the UI's language like the web renderer's: weekday and month names from Intl in
   // the UI's locale (i18n.mjs uiLocale), the view names and Today/+ Create from the chrome catalogue.
@@ -3529,8 +3556,17 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const lastOfMonth = (iso) => { const [y, m] = iso.split('-').map(Number); return fromUtc(Date.UTC(y, m, 0)) }
   const datesBetween = (from, to) => { const out = []; for (let d = from; d <= to; d = calAddDays(d, 1)) out.push(d); return out }
 
-  function calPeriod(view, anchor) {
+  /** Every view the Calendar knows; Spectra's oj-sp-calendar draws only the first four (SP_VIEWS). */
+  const CAL_VIEWS = ['month', 'week', 'day', 'list', 'year', 'rolling', 'past']
+  /** The length of the rolling / past views: the wire's rollingDays / pastDays, absent (or not a
+   *  positive whole number) → 30. */
+  const calSpanOf = (n) => (Number.isInteger(n) && n > 0 ? n : 30)
+
+  function calPeriod(view, anchor, opts = {}) {
     if (view === 'day') return { from: anchor, to: anchor }
+    if (view === 'year') return { from: anchor.slice(0, 4) + '-01-01', to: anchor.slice(0, 4) + '-12-31' }
+    if (view === 'rolling') return { from: anchor, to: calAddDays(anchor, calSpanOf(opts.rollingDays) - 1) }
+    if (view === 'past') return { from: calAddDays(anchor, -(calSpanOf(opts.pastDays) - 1)), to: anchor }
     if (view === 'week') { const monday = calAddDays(anchor, -calWeekday(anchor)); return { from: monday, to: calAddDays(monday, 6) } }
     return { from: firstOfMonth(anchor), to: lastOfMonth(anchor) }
   }
@@ -3564,17 +3600,42 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   const calEventCount = (n) => (n === 1 ? chromeText('calendarOneEvent') : chromeText('calendarEvents', { count: n }))
 
   /** The chrome key of a view's name. */
-  const CAL_VIEW_KEYS = { month: 'calendarMonth', week: 'calendarWeek', day: 'calendarDay', list: 'calendarList' }
-  const calViewLabel = (v) => (CAL_VIEW_KEYS[v] ? chromeText(CAL_VIEW_KEYS[v]) : v)
+  const CAL_VIEW_KEYS = { month: 'calendarMonth', week: 'calendarWeek', day: 'calendarDay', list: 'calendarList', year: 'calendarYear', rolling: 'calendarRolling', past: 'calendarPast' }
+  /** A view's name in the UI's language; rolling / past carry their length ("Next 30 days"). */
+  const calViewLabel = (v, opts = {}) => (CAL_VIEW_KEYS[v]
+    ? chromeText(CAL_VIEW_KEYS[v], v === 'rolling' ? { count: calSpanOf(opts.rollingDays) } : v === 'past' ? { count: calSpanOf(opts.pastDays) } : null)
+    : v)
+
+  /**
+   * The DRILL RULE: where a drill-down (a year view's day or month, a "+N more") towards `target`
+   * (day | month) goes. `{ kind: 'action', view: target }` when the Calendar has a viewActionId (the
+   * server decides: it gets `_view` and `_date`); `{ kind: 'local', view }` when the Calendar declares
+   * that view (or, for a day, at least month) and switches itself; null when there is no drill (the
+   * element is not clickable).
+   */
+  function calDrillOf(m, target) {
+    if (!m || (target !== 'day' && target !== 'month')) return null
+    if (m.viewActionId) return { kind: 'action', view: target }
+    const views = (m.views || []).filter((v) => CAL_VIEWS.includes(v))
+    if (views.includes(target)) return { kind: 'local', view: target }
+    if (target === 'day' && views.includes('month')) return { kind: 'local', view: 'month' }
+    return null
+  }
 
   /** CalendarPage's toolbar labels come from the server in English, through the app's Translator:
    *  when one comes back exactly as Mateu wrote it (the Translator does not know it), it is drawn in
    *  the UI's language; a translated label is left alone (libs/mateu builtInButtonLabels.ts). */
   function calBuiltInLabel(actionId, params, label) {
     const builtIn = actionId === 'switchCalendarView'
-      ? ({ month: ['Month', 'calendarMonth'], week: ['Week', 'calendarWeek'], day: ['Day', 'calendarDay'], list: ['List', 'calendarList'] })[params && params._view]
+      ? ({ month: ['Month', 'calendarMonth'], week: ['Week', 'calendarWeek'], day: ['Day', 'calendarDay'], list: ['List', 'calendarList'], year: ['Year', 'calendarYear'],
+        rolling: [/^Next (\d+) days$/, 'calendarRolling'], past: [/^Past (\d+) days$/, 'calendarPast'] })[params && params._view]
       : ({ goCalendarToday: ['Today', 'calendarToday'], createCalendarEvent: ['+ Create', 'calendarCreate'] })[actionId]
-    return Array.isArray(builtIn) && label === builtIn[0] ? chromeText(builtIn[1]) : label
+    if (!Array.isArray(builtIn)) return label
+    if (builtIn[0] instanceof RegExp) {
+      const hit = builtIn[0].exec(label)
+      return hit ? chromeText(builtIn[1], { count: Number(hit[1]) }) : label
+    }
+    return label === builtIn[0] ? chromeText(builtIn[1]) : label
   }
 
   let calendarSeq = 0
@@ -3620,14 +3681,77 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       .map((date) => ({ date, cell: cellOf(date, true) }))
       .filter((x) => x.cell.events.length)
       .map(({ date, cell }) => ({ date, dateLabel: longDate(date), label: cell.label, cls: cell.cls.replace('mateu-cal-cell', 'mateu-cal-agenda-date'), events: cell.events }))
-    const view = ['month', 'week', 'day', 'list'].includes(m.view) ? m.view : 'month'
-    const views = (m.views || []).filter((v) => ['month', 'week', 'day', 'list'].includes(v))
+    const view = CAL_VIEWS.includes(m.view) ? m.view : 'month'
+    const views = (m.views || []).filter((v) => CAL_VIEWS.includes(v))
     const dows = calWeekdayNames(locale)
+    const opts = { rollingDays: m.rollingDays, pastDays: m.pastDays }
+    const rangeTitle = ({ from, to }) => calFormat(from, locale, { day: 'numeric', month: 'short' }) + ' – ' + calFormat(to, locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    // the drill-downs (calDrillOf): the elements carry the REQUESTED target, the click resolves it
+    const drillDay = calDrillOf(m, 'day') ? 'day' : ''
+    const drillMonth = calDrillOf(m, 'month') ? 'month' : ''
+    // year: twelve mini-months, Monday first; a day's tone tints it, its events mark it
+    const year = anchor.slice(0, 4)
+    const yearBlank = { blank: true, date: '', num: '', cls: 'mateu-cal-ymd mateu-cal-ymd-blank', title: '', drill: '', role: null, tabindex: null }
+    const yearDows = Array.from({ length: 7 }, (_, i) => calFormat(calAddDays('2024-01-01', i), locale, { weekday: 'narrow' }))
+    const yearMonths = Array.from({ length: 12 }, (_, i) => {
+      const first = year + '-' + String(i + 1).padStart(2, '0') + '-01'
+      const cells = Array.from({ length: calWeekday(first) }, () => ({ ...yearBlank }))
+      for (const d of datesBetween(first, lastOfMonth(first))) {
+        const info = days[d] || {}
+        const n = calEventsOn(events, d).length
+        cells.push({
+          blank: false, date: d, num: String(dayNum(d)),
+          cls: 'mateu-cal-ymd' + (info.tone && TONES[info.tone] ? ' mateu-cal-' + info.tone : '') + (d === today ? ' mateu-cal-today' : '')
+            + (n ? ' mateu-cal-ymd-busy' : '') + (drillDay ? ' mateu-cal-clickable' : ''),
+          title: longDate(d) + (info.label ? ', ' + info.label : '') + (n ? ', ' + calEventCount(n) : ''),
+          drill: drillDay, role: drillDay ? 'button' : null, tabindex: drillDay ? '0' : null,
+        })
+      }
+      return {
+        month: first, name: calFormat(first, locale, { month: 'long' }),
+        cls: 'mateu-cal-ymonth-name' + (drillMonth ? ' mateu-cal-clickable' : ''),
+        drill: drillMonth, role: drillMonth ? 'button' : null, tabindex: drillMonth ? '0' : null,
+        // each month carries the initials: a template loop inside the months' loop sees only its month
+        dows: yearDows,
+        cells,
+      }
+    })
+    // rolling / past: a strip of 7 columns from the FIRST date; up to 3 entries a day, then "+N more"
+    const stripOf = ({ from, to }) => datesBetween(from, to).map((d, i) => {
+      const c = cellOf(d, true)
+      const hidden = c.events.slice(3)
+      return {
+        ...c,
+        head: dows[calWeekday(d)] + ' ' + dayNum(d) + (i === 0 || dayNum(d) === 1 ? ' ' + calFormat(d, locale, { month: 'short' }) : ''),
+        events: c.events.slice(0, 3),
+        hasMore: hidden.length > 0,
+        moreText: hidden.length ? chromeText('calendarMore', { count: hidden.length }) : '',
+        moreTitle: hidden.map((e) => e.title).join('\n'),
+        moreDrill: drillDay,
+        moreCls: 'mateu-cal-more' + (drillDay ? ' mateu-cal-clickable' : ''),
+        moreRole: drillDay ? 'button' : null,
+        moreTabindex: drillDay ? '0' : null,
+      }
+    })
+    const rolling = calPeriod('rolling', anchor, opts)
+    const past = calPeriod('past', anchor, opts)
+    // Spectra draws month/week/day/list only: a Calendar that offers (or shows) another view keeps
+    // the drawn grid, which has them all
+    const spectra = [view, ...views, ...(nav ? nav.views : [])].every((v) => SP_VIEWS.includes(v))
+    // what a LOCAL drill re-anchors from (installCalendars → calendarAtomOf again at the new date);
+    // a server-side drill (viewActionId) or a Calendar with nothing to drill needs none
+    const drills = !m.viewActionId && (drillDay || drillMonth) && [view, ...views].some((v) => v === 'year' || v === 'rolling' || v === 'past')
+    const localModel = drills ? JSON.stringify({
+      month: anchor, view, views, events, days: m.days || [], dayActionId: dayAction,
+      rollingDays: m.rollingDays, pastDays: m.pastDays,
+    }) : ''
     return {
       isCalendar: true,
       // the Spectra calendar (oj-sp-calendar) that installCalendars mounts over the drawn grid; the
       // grid stays as the fallback while it loads, or when the component cannot be loaded
-      spSpec: JSON.stringify(spCalendarSpecOf(m, nav, today)),
+      spSpec: spectra ? JSON.stringify(spCalendarSpecOf(m, nav, today)) : '',
+      viewActionId: m.viewActionId || '',
+      localModel,
       // a CalendarPage's toolbar folded into the calendar: the fallback grid keeps it as plain buttons
       navButtons: nav ? nav.buttons : [],
       // unique on the page: two calendars of one id (a YAML one and a Java island's, both «calendar»)
@@ -3636,12 +3760,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       view,
       dayActionId: dayAction,
       hasSwitcher: views.length > 1,
-      viewOptions: views.map((v) => ({ value: v, label: calViewLabel(v) })),
+      viewOptions: views.map((v) => ({ value: v, label: calViewLabel(v, opts) })),
       titles: {
         month: calFormat(anchor, locale, { month: 'long', year: 'numeric' }),
         week: calFormat(week.from, locale, { day: 'numeric', month: 'short' }) + ' – ' + calFormat(week.to, locale, { day: 'numeric', month: 'short', year: 'numeric' }),
         day: calFormat(anchor, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
         list: calFormat(anchor, locale, { month: 'long', year: 'numeric' }),
+        year,
+        rolling: rangeTitle(rolling),
+        past: rangeTitle(past),
       },
       dows,
       monthCells,
@@ -3651,6 +3778,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       dayCells: [cellOf(anchor, true)],
       agenda,
       hasAgenda: agenda.length > 0,
+      yearMonths,
+      rollingCells: stripOf(rolling),
+      pastCells: stripOf(past),
     }
   }
 
@@ -3706,7 +3836,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (id === 'previousCalendarMonth') nav.prev = id
       else if (id === 'nextCalendarMonth') nav.next = id
       else if (id === 'goCalendarToday') nav.today = id
-      else if (id === 'switchCalendarView' && b.parameters && SP_VIEWS.includes(b.parameters._view)) {
+      else if (id === 'switchCalendarView' && b.parameters && CAL_VIEWS.includes(b.parameters._view)) {
         nav.viewAction = id
         nav.views.push(b.parameters._view)
       } else if (id === 'createCalendarEvent') {
@@ -3818,7 +3948,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const run = (target) => {
       const chip = target.closest('[data-cal-event]')
       const cal = target.closest('.mateu-cal')
-      if (!cal || !calendarSink) return false
+      if (!cal) return false
+      // a drill-down: before the cell it sits in (a "+N more" inside a day cell); an empty
+      // data-cal-drill (no drill possible) lets the click reach the cell
+      const drill = target.closest('[data-cal-drill]')
+      if (drill && cal.contains(drill) && drill.getAttribute('data-cal-drill')) {
+        return calendarDrill(cal, drill.getAttribute('data-cal-drill'), drill.getAttribute('data-cal-drill-date') || '')
+      }
+      if (!calendarSink) return false
       const navButton = target.closest('[data-cal-nav-action]')
       if (navButton) {
         let params = {}
@@ -3851,6 +3988,92 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     doc.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest && e.target.closest('.mateu-cal') && run(e.target)) e.preventDefault()
     }, true)
+  }
+
+  /** A drill-down towards `target` (day | month) at `date` on a drawn calendar: the drill rule
+   *  (calDrillOf) — the viewActionId's action with `_view` / `_date`, else a local switch that moves
+   *  the local anchor. True when something ran. */
+  function calendarDrill(cal, target, date) {
+    if (!date) return false
+    const viewAction = cal.getAttribute('data-cal-view-action') || ''
+    if (viewAction) {
+      if (!calendarSink) return false
+      calendarSink(viewAction, { _view: target, _date: date }, surfaceAtomOf(cal))
+      return true
+    }
+    let model
+    try { model = JSON.parse(cal.getAttribute('data-cal-model') || '') } catch (e) { return false }
+    const drill = calDrillOf(model, target)
+    if (!drill) return false
+    paintLocalCalendar(cal, calendarAtomOf({ ...model, month: date, view: drill.view }, 'local'))
+    cal.setAttribute('data-cal-shown', drill.view)
+    const switcher = cal.querySelector('[data-cal-switch]')
+    if (switcher) switcher.value = drill.view
+    return true
+  }
+
+  // ── the local anchor: the views painted by hand (the same markup as the template's) ───────
+  function calEl(doc, tag, attrs, ...kids) {
+    const e = doc.createElement(tag)
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue
+      if (k === 'text') e.textContent = v
+      else if (k === 'style') { for (const [p, val] of Object.entries(v)) if (e.style) e.style[p] = val }
+      else e.setAttribute(k, String(v))
+    }
+    for (const c of kids.flat(Infinity)) if (c) e.appendChild(c)
+    return e
+  }
+  const calChipEl = (doc, c, withTitle = true) => calEl(doc, 'a', {
+    href: '#', class: 'mateu-cal-chip', style: c.style, title: withTitle ? c.text : null,
+    'data-cal-event': c.id, 'data-cal-title': c.title, 'data-cal-date': c.date, 'data-cal-action': c.actionId, 'data-cal-clickable': c.clickable,
+    text: c.text,
+  })
+  const calTopEl = (doc, c, num) => calEl(doc, 'div', { class: 'mateu-cal-top' },
+    calEl(doc, 'span', { class: 'mateu-cal-label', text: c.label }), calEl(doc, 'span', { class: 'mateu-cal-num', text: num }))
+  const calCellEl = (doc, c) => calEl(doc, 'div', { class: c.cls, 'data-cal-date': c.date, 'aria-label': c.ariaLabel }, calTopEl(doc, c, c.num), (c.events || []).map((e) => calChipEl(doc, e)))
+  const calStripCellEl = (doc, c) => calEl(doc, 'div', { class: c.cls, 'data-cal-date': c.date, 'aria-label': c.ariaLabel },
+    calTopEl(doc, c, c.head), c.events.map((e) => calChipEl(doc, e)),
+    c.hasMore ? calEl(doc, 'span', { class: c.moreCls, title: c.moreTitle, role: c.moreRole, tabindex: c.moreTabindex, 'data-cal-drill': c.moreDrill, 'data-cal-drill-date': c.date, text: c.moreText }) : null)
+
+  /** The calendar's views for another anchor (an atom of calendarAtomOf), painted in a
+   *  `.mateu-cal-local` block that replaces the bound views (and their titles) on screen. */
+  function paintLocalCalendar(cal, a) {
+    const doc = cal.ownerDocument
+    for (const old of cal.querySelectorAll('.mateu-cal-local, .mateu-cal-local-title')) old.remove()
+    const head = cal.querySelector('.mateu-cal-head')
+    if (head) {
+      const before = head.querySelector('[data-cal-switch]')
+      for (const v of CAL_VIEWS) {
+        const t = calEl(doc, 'span', { class: 'oj-typography-subheading-sm mateu-cal-title mateu-cal-local-title', 'data-for': v, text: a.titles[v] })
+        if (before && before.parentNode === head) head.insertBefore(t, before)
+        else head.appendChild(t)
+      }
+    }
+    const local = calEl(doc, 'div', { class: 'mateu-cal-local' },
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid', 'data-for': 'month' },
+        a.dows.map((d) => calEl(doc, 'div', { class: 'mateu-cal-dow', text: d })), a.monthCells.map((c) => calCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-week', 'data-for': 'week' },
+        a.weekHeads.map((d) => calEl(doc, 'div', { class: 'mateu-cal-dow', text: d })), a.weekCells.map((c) => calCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-day', 'data-for': 'day' },
+        calEl(doc, 'div', { class: 'mateu-cal-dow', text: a.dayHead }), a.dayCells.map((c) => calCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-agenda', 'data-for': 'list' },
+        a.hasAgenda ? null : calEl(doc, 'div', { class: 'oj-text-color-secondary oj-sm-padding-4x', text: chromeText('noEvents') }),
+        a.agenda.map((d) => [
+          calEl(doc, 'div', { class: d.cls, 'data-cal-date': d.date }, calEl(doc, 'span', { text: d.dateLabel }), calEl(doc, 'span', { class: 'mateu-cal-label', text: d.label })),
+          calEl(doc, 'div', { class: 'mateu-cal-agenda-entries' }, d.events.map((e) => calChipEl(doc, e, false))),
+        ])),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-year', 'data-for': 'year' },
+        a.yearMonths.map((mo) => calEl(doc, 'div', { class: 'mateu-cal-ymonth' },
+          calEl(doc, 'div', { class: mo.cls, role: mo.role, tabindex: mo.tabindex, 'data-cal-drill': mo.drill, 'data-cal-drill-date': mo.month, text: mo.name }),
+          calEl(doc, 'div', { class: 'mateu-cal-ygrid' },
+            mo.dows.map((d) => calEl(doc, 'div', { class: 'mateu-cal-ydow', text: d })),
+            mo.cells.map((c) => calEl(doc, 'div', { class: c.cls, title: c.title || null, 'aria-label': c.title || null, role: c.role, tabindex: c.tabindex, 'data-cal-drill': c.drill, 'data-cal-drill-date': c.date, text: c.num })))))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-strip', 'data-for': 'rolling' }, a.rollingCells.map((c) => calStripCellEl(doc, c))),
+      calEl(doc, 'div', { class: 'mateu-cal-view mateu-cal-grid mateu-cal-strip', 'data-for': 'past' }, a.pastCells.map((c) => calStripCellEl(doc, c))),
+    )
+    cal.appendChild(local)
+    cal.classList.add('mateu-cal-local-on')
   }
 
   // ── mounting oj-sp-calendar (DOM; the pure parts above are tested in Node) ────────
@@ -5841,6 +6064,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the component tree: walks, fields, actions, islands, overlays, texts.
 
   const HOST_ID = '__root__'
@@ -5937,6 +6162,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const entries = new Set()
     walkWithinSurface(node, (n) => {
       if (n.type === 'ActionPanel') for (const c of n.categories || []) for (const a of (c && c.actions) || []) entries.add(a)
+      // …and so does a calendar page's toolbar (‹ Today › and the views), drawn with the calendar
+      if (n.metadata && n.metadata.type === 'HorizontalLayout' && calendarPageToolbarOf(n)) for (const c of n.children) entries.add(c.metadata)
       if (n.actionId && n.label && !n.fieldId && !entries.has(n)) out.push(n)
     })
     return out
@@ -6239,7 +6466,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         const head = !sec.declaredColumns && rootColumns.declaredColumns ? { ...sec, columns: rootColumns.columns, declaredColumns: true } : sec
         // (a field's @Colspan is not applied: of the classic oj-form-layout's children only
         // oj-label-value has colspan, and wrapping the control in one misaligns the grid)
-        return { ...head, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
+        // a DENSE app: the label above the field, and a help line only where it says something
+        const dense = appDensity() === 'dense' ? { labelEdge: 'top', assistance: 'reflow' } : null
+        return { ...head, ...dense, hasTitle: !!sec.title, wideColumns: wideColumnsOf(head),
           sectionActions: sec.sectionActions || NO_SECTION_AFFORDANCES,
           hasTitleButtons: !!(sec.titleButtons && sec.titleButtons.length),
           hasFooterButtons: !!(sec.footerButtons && sec.footerButtons.length) }
@@ -7097,6 +7326,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -7262,6 +7492,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
       columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
       rows, keyOfRow, filterRows,
+      sectionLabels: (m.sections || []).map((s) => (s.header ? s.title + ' — ' + s.header : s.title || '')),
       selection, batch, editsKey, selectionKey, edits, toneRules,
       initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
       // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
@@ -7297,6 +7528,35 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       items.push(item)
     })
     return items
+  }
+
+  /** The content's width on a full page: the window less the page's margins and paddings. */
+  const DENSE_PAGE_GUTTERS = 146
+  /** A character of a dense cell (11.5px), and what a cell adds to its text. */
+  const DENSE_CHAR = 5.7
+  const DENSE_CELL_PAD = 2
+
+  /**
+   * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
+   * what is left while each still holds its widest value — so a month of days fits a laptop — and never
+   * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
+   */
+  function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+    const char = DENSE_CHAR + spacing.letter
+    const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+    const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
+    // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
+    const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
+    const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
+      labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
+    const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
+    const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
+    const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
+    const headers = spec.rowHeaderKeys.length
+    const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
+    return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+      // two lines of a day's header at the reader's line height; '' = the ordinary one
+      lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
   }
 
   /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -7420,6 +7680,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
     const expanded = new Set(spec.expanded)
     const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+    const dense = appDensity() === 'dense'
+    const denseWidths = dense ? denseMatrixWidths(spec) : null
     const shape = matrixShapeOf(spec, displayRows)
     const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
     // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
@@ -7482,7 +7744,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       })),
       // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
       // (an OBJECT: JET's :style does not accept the CSS string)
-      gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+      gridStyle: { width: '100%', height: dense
+        ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
+        : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+      rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
+      columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
       provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
       // the tone goes on the grid CELL (not on the text): JET asks for the class per context
       cellClassName: (ctx) => {
@@ -7498,7 +7764,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       columnHeaderClassName: (ctx) => {
         if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
         const col = (m.columns || [])[ctx && ctx.index]
-        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
+        return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : '',
+          dense && parseInt(denseWidths.column, 10) < 48 ? 'mateu-matrix-narrow-day' : ''].filter(Boolean).join(' ')
       },
       spec,
     }
@@ -9486,6 +9753,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the content visitor (islandContentOf → blocks of atoms), host content, subresources.
 
   /** The action ids a tree advertises at any level (`actions: [{id | actionId}]`). */
@@ -10898,6 +11166,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
         // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
         for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+        // a DENSE app: the label above a short field, and a help line only where it says something
+        if (appDensity() === 'dense') {
+          for (const l of layouts) { if (l.labelEdge === 'inside') l.labelEdge = 'top'; l.assistance = 'reflow' }
+        }
         // a dense header (@Section(dense = true)): property CELLS, the label above each value
         for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
         // @Compact on an ISLAND (the page's own density class is the host container's: an embedded
@@ -14314,7 +14586,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // rows instead of the airy 'list' ones.
       // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
       // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
-      display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+      display: appDensity() !== 'default' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
       // WORK table: a row click does NOT navigate (cells are edited in place)
       editable: (md.columns || []).some((col) => (col.metadata || col).editable),
@@ -16543,6 +16815,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // How wide a listing's texts paint: measured with the font the page paints them with, or estimated
   // where there is none to ask (the tests, a font still on its way).
 
+
   // Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
   const charPx = (ch) => {
     const code = ch.codePointAt(0)
@@ -16570,6 +16843,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     cell: { font: '400 16px', scale: 1 }, header: { font: '600 16px', scale: 1.06 },
     badge: { font: '600 13.75px', scale: 0.86 }, button: { font: '600 14px', scale: 0.875 },
   }
+  /** The size of the text density.mjs reads the reader's spacing on. */
+  const PROBE_PX = 10
   const FAMILY = '"Oracle Sans", -apple-system, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif'
 
   let canvas = null
@@ -16587,9 +16862,16 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (text == null) return 0
     const { font, scale } = FONTS[kind]
     const context = measuring()
-    if (!context) return estimateTextPx(text, scale)
+    // the reader's own letter and word spacing (WCAG 1.4.12) widen the text: a column sized without
+    // them cut a one-word header that cannot wrap. The probe reads it on 10px text and it is given in
+    // ems as a rule, so it grows with this text's size (given in px, this errs on the wide side)
+    const { letter, word } = currentTextSpacing()
+    const em = parseFloat(font.split(' ')[1]) / PROBE_PX
+    const s = String(text)
+    const spaced = (letter * s.length + word * (s.split(' ').length - 1)) * em
+    if (!context) return estimateTextPx(text, scale) + spaced
     context.font = font + ' ' + FAMILY
-    return context.measureText(String(text)).width
+    return context.measureText(s).width + spaced
   }
 
   /** A content's width as a column's: the estimate's error, or only the rounding and the cell's border. */
@@ -19009,6 +19291,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): planning board, gantt, row tones and listing aggregates/groups.
 
   // ── PlanningBoard (Room Diary) on oj-gantt ────────────────────────────────────────────────────
@@ -19087,7 +19370,13 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return areas
   }
 
+  /** The longest window a dense board shows without scrolling: a month. */
+  const DENSE_WHOLE_DAYS = 31
+  /** The day of the month alone (an oj-gantt axis converter). */
+  const DAY_NUMBER = { format: (value) => String(new Date(value).getDate()) }
+
   function planningAtomOf(m, id) {
+    const dense = appDensity() === 'dense'
     const columns = m.attributeColumns || []
     const blocks = (m.blocks || []).map((b) => {
       const span = b && daySpanOf(b.start, b.end)
@@ -19099,6 +19388,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // an inverted window (from after to) is read as the same days the other way round: the time
     // axis of oj-gantt must end after it starts
     if (to < from) [from, to] = [to, from]
+    const whole = dense && plusDays(from, DENSE_WHOLE_DAYS) > to
     const resourceRows = (m.resources || []).map((r) => {
       const attrs = columns.map((c, k) => ({ label: c, value: (r.attributes || [])[k] || '' }))
       return {
@@ -19143,7 +19433,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       referenceObjects: weekendAreasOf(from, to).concat(inWindow ? [// an area, not a line: oj-gantt draws lines over the blocks, across the guests' names
         { type: 'area', start: today + 'T12:00:00', end: today + 'T12:01:00', svgStyle: { fill: TODAY_INK, stroke: TODAY_INK, strokeWidth: '2px' }, shortDesc: 'Today' }] : []),
       // as tall as its rows (a fixed 34rem left a large empty area under a short plan)
-      ganttStyle: { height: Math.max(192, 104 + rows.length * 48) + 'px' },
+      ganttStyle: { height: Math.max(192, 104 + rows.length * (dense ? 25 : 48)) + 'px' },
+      taskHeight: dense ? 17 : undefined,
       planningId: id || 'planning',
       attributeColumns: columns,
       start: from + 'T00:00:00',
@@ -19164,7 +19455,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       rowIds: rows.map((r) => (r.isGroup ? '' : r.id)).join('\u001f'),
       // ONE header row, the days (the web's board has no other: a weeks band read as a stray row);
       // no majorScale = oj-gantt draws no major axis
-      majorScale: undefined,
+      // …but a dense board says the month once, over days that are only a number: a month of them fits
+      majorScale: dense ? 'months' : undefined,
+      // left alone, oj-gantt shows some 23 days and scrolls: a month is shown whole
+      viewportStart: whole ? from + 'T00:00:00' : undefined,
+      viewportEnd: whole ? plusDays(to, 1) + 'T00:00:00' : undefined,
+      minorConverter: dense ? DAY_NUMBER : undefined,
       minorScale: 'days',
       rowLabels: rows.map((r) => r.label).join('\u001f'),
       dndMove: m.moveActionId ? 'enabled' : 'disabled',
@@ -28309,7 +28605,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
 
     class MateuCaptureField extends win.HTMLElement {
-      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept'] }
+      static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
       connectedCallback() { this.render() }
       disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
       attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
@@ -28552,8 +28848,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         input.type = 'url'
         input.className = 'oj-text-field-input mateu-capture-url'
         input.value = value
-        const label = this.getAttribute('aria-label')
-        if (label) input.setAttribute('aria-label', label)
+        // the field's label (the template binds it), else what the box is for: never a nameless input
+        input.setAttribute('aria-label', this.getAttribute('aria-label') || t.imageUrl)
         const img = doc.createElement('img')
         img.alt = ''
         img.className = 'mateu-capture-preview'
@@ -31623,6 +31919,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // take JET's display="grid" table density (listing.mjs listingBaseOf reads appDensity()). Font
   // sizes are untouched.
   //
+  // `dense` (experimental, design/dense-mode.md) is the app's own third level: labels above short
+  // fields, 13px text, rows of about 24px. A narrow window or a coarse pointer takes `compact`
+  // instead (a finger needs the height), decided again when the window crosses that line. The place of a
+  // label and a grid's widths are projected, not CSS: `setDenseListener` hears each change in or out of
+  // dense, and the shell has the content on screen projected again (with what was typed).
+  //
   // Redwood is LIGHT ONLY (theme.mjs), so there is no theme toggle to sit next to: the switch is a
   // header action (#mateuDensityToggle in shell-page.html, an icon oj-button with aria-pressed), shown
   // only with densityToggle; its click is heard here by delegation (no VB chain).
@@ -31639,20 +31941,83 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function effectiveDensity(appDensity, densityToggle, stored) {
     if (densityToggle === true) {
       const choice = densityOf(stored)
-      if (choice) return choice
+      // the switch has two states: the app's own dense level answers to 'compact' too
+      if (choice) return choice === 'compact' && appDensity === 'dense' ? 'dense' : choice
     }
-    return appDensity === 'compact' ? 'compact' : 'default'
+    return appDensity === 'compact' || appDensity === 'dense' ? appDensity : 'default'
+  }
+
+  /** The media query under which a dense app is drawn compact. */
+  const DENSE_NOT_HERE = '(max-width: 767px), (pointer: coarse)'
+
+  /** The density this window can take: dense only with the room and the pointer for it. */
+  function densityHere(density, win = typeof window !== 'undefined' ? window : null) {
+    return density === 'dense' && win && typeof win.matchMedia === 'function' && win.matchMedia(DENSE_NOT_HERE).matches ? 'compact' : density
   }
 
   /** What flipping the switch stores: the opposite of what is applied. */
   function afterDensityToggle(appDensity, stored) {
-    return effectiveDensity(appDensity, true, stored) === 'compact' ? 'default' : 'compact'
+    return effectiveDensity(appDensity, true, stored) === 'default' ? 'compact' : 'default'
+  }
+
+  let denseListener = null
+  /** What to do when the density goes in or out of dense, or the reader's text spacing changes: project
+   *  the content on screen again. */
+  function setDenseListener(fn) { denseListener = typeof fn === 'function' ? fn : null }
+
+  /**
+   * The spacing the reader's own style sheet gives text (WCAG 1.4.12), in px per character and per
+   * word, and its line height in ems: whatever sizes its columns by its text needs them (the dense
+   * matrix, a listing's columns).
+   */
+  function readerTextSpacing(doc = typeof document !== 'undefined' ? document : null) {
+    const probe = spacingProbe(doc)
+    const css = probe && doc.defaultView ? doc.defaultView.getComputedStyle(probe) : {}
+    const px = (v) => parseFloat(v) || 0
+    return { letter: px(css.letterSpacing), word: px(css.wordSpacing), line: px(css.lineHeight) / 10 }
+  }
+
+  let spacingNow = null
+  /** The reader's text spacing on this page, read once until it changes (textWidth.mjs asks per text). */
+  function currentTextSpacing() {
+    if (spacingNow) return spacingNow
+    const doc = typeof document !== 'undefined' ? document : null
+    const spacing = readerTextSpacing(doc)
+    if (doc && doc.getElementById && doc.getElementById('mateuTextSpacing')) spacingNow = spacing
+    return spacing
+  }
+
+  /** A hidden text whose size only changes with that spacing: when it does, the content is projected again. */
+  function spacingProbe(doc) {
+    if (!doc || !doc.body || !doc.createElement || !doc.getElementById) return null
+    const known = doc.getElementById('mateuTextSpacing')
+    if (known) return known
+    const probe = doc.createElement('span')
+    probe.id = 'mateuTextSpacing'
+    probe.setAttribute('aria-hidden', 'true')
+    // a font that never loads late; line-height left to the page's own rules
+    probe.style.cssText = 'position:absolute;top:0;left:-9999px;visibility:hidden;white-space:nowrap;font:10px monospace'
+    probe.textContent = 'a a'
+    doc.body.appendChild(probe)
+    const win = doc.defaultView
+    if (win && win.ResizeObserver) {
+      let size = null
+      new win.ResizeObserver(() => {
+        const now = probe.offsetWidth + 'x' + probe.offsetHeight
+        if (size !== null && size !== now) {
+          spacingNow = null
+          if (denseListener) denseListener()
+        }
+        size = now
+      }).observe(probe)
+    }
+    return probe
   }
 
   let densityShell = null
   let appliedDensity = 'default'
 
-  /** The density applied now ('compact' | 'default') — the listing projection reads it. */
+  /** The density applied now ('dense' | 'compact' | 'default') — the projections read it. */
   function appDensity() { return appliedDensity }
 
   const densityStorage = () => {
@@ -31665,13 +32030,28 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** Puts (compact) or removes (default) the root attribute, and re-densifies the listing on screen. */
   function applyDensity(density, doc = typeof document !== 'undefined' ? document : null) {
-    appliedDensity = density === 'compact' ? 'compact' : 'default'
+    const before = appliedDensity
+    appliedDensity = density === 'compact' || density === 'dense' ? densityHere(density, doc && doc.defaultView) : 'default'
     if (!doc || !doc.documentElement) return appliedDensity
     const root = doc.documentElement
-    if (appliedDensity === 'compact') root.setAttribute(DENSITY_ATTRIBUTE, 'compact')
+    if (appliedDensity !== 'default') root.setAttribute(DENSITY_ATTRIBUTE, appliedDensity)
     else root.removeAttribute(DENSITY_ATTRIBUTE)
     paintDensityToggle(doc)
+    if (before !== appliedDensity) {
+      densifyTables(doc)
+      if ((before === 'dense' || appliedDensity === 'dense') && denseListener) denseListener()
+    }
     return appliedDensity
+  }
+
+  /** The listing on screen takes the density applied (the next projection reads appDensity()). */
+  function densifyTables(doc) {
+    if (!doc.querySelectorAll) return
+    doc.querySelectorAll('#mateuTable').forEach((t) => {
+      // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
+      const base = t.getAttribute('data-base-display') || 'list'
+      try { t.display = appliedDensity === 'default' ? base : 'grid' } catch (e) { /* not upgraded yet */ }
+    })
   }
 
   /** The header switch's state: shown only with densityToggle, aria-pressed = compact applied. */
@@ -31684,8 +32064,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }
     const offered = !!(densityShell && densityShell.densityToggle === true)
     button.hidden = !offered
-    button.setAttribute('aria-pressed', appliedDensity === 'compact' ? 'true' : 'false')
-    button.classList.toggle('mateu-density-on', appliedDensity === 'compact')
+    button.setAttribute('aria-pressed', appliedDensity !== 'default' ? 'true' : 'false')
+    button.classList.toggle('mateu-density-on', appliedDensity !== 'default')
     const label = chromeText('compactView')
     if (button.getAttribute('title') !== label) button.setAttribute('title', label)
   }
@@ -31702,18 +32082,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     if (!densityShell || densityShell.densityToggle !== true) return appliedDensity
     // the opposite of what is APPLIED (equal to afterDensityToggle while storage works; in private mode
     // nothing is stored, and the switch must still go both ways)
-    const next = appliedDensity === 'compact' ? 'default' : 'compact'
+    const next = appliedDensity === 'default' ? 'compact' : 'default'
     const s = densityStorage()
     try { if (s) s.setItem(DENSITY_STORAGE_KEY, next) } catch (e) { /* private mode: applied for this page only */ }
-    applyDensity(next, doc)
-    // the table on screen takes the new density now (the next projection reads appDensity())
-    if (doc && doc.querySelectorAll) {
-      doc.querySelectorAll('#mateuTable').forEach((t) => {
-        // the listing's own density (a @Compact or inline-editable listing is 'grid' anyway)
-        const base = t.getAttribute('data-base-display') || 'list'
-        try { t.display = next === 'compact' ? 'grid' : base } catch (e) { /* not upgraded yet */ }
-      })
-    }
+    applyDensity(effectiveDensity(densityShell.density, true, next), doc)
     return next
   }
 
@@ -31726,6 +32098,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     }, true)
     // another tab of the origin flipped it: follow (only while this app offers the switch)
     const win = doc.defaultView
+    // a dense app's window crossed the width (or got a coarse pointer): dense ⇄ compact
+    const mq = win && typeof win.matchMedia === 'function' ? win.matchMedia(DENSE_NOT_HERE) : null
+    if (mq && mq.addEventListener) {
+      mq.addEventListener('change', () => {
+        if (densityShell && densityShell.density === 'dense') {
+          applyDensity(effectiveDensity(densityShell.density, densityShell.densityToggle, storedDensity()), doc)
+        }
+      })
+    }
     if (win && win.addEventListener) {
       win.addEventListener('storage', (e) => {
         if (e.key === DENSITY_STORAGE_KEY && densityShell && densityShell.densityToggle === true) {
@@ -44484,7 +44865,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       if (content && nested) content = mergeNestedContent(content, nested)
       island = { ...vars.mateuIsland, content }
     }
-    return { hostContent, island }
+    // a page that IS a listing: its columns measured again (the reader's text spacing, dense in or out);
+    // only the widths are swapped in, so its rows, filters and selection stay as they are
+    let listing = null
+    if (host && vars.mateuListing) {
+      const fresh = listingOf(host)
+      const columnFit = fresh ? fresh.columnFit : null
+      if (JSON.stringify(columnFit) !== JSON.stringify(vars.mateuListing.columnFit || null)) listing = { ...vars.mateuListing, columnFit }
+    }
+    return { hostContent, island, listing }
   }
 
   /**
@@ -51191,6 +51580,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     openTreeRowsOnNewSearch,
     reprojectedContentOf,
     withDraft,
+    setDenseListener,
     pageIslandBlocksOf,
     revealedTabsVarsOf,
     menuChoiceOf,
