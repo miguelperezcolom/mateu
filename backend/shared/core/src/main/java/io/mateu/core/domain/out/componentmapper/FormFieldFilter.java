@@ -8,7 +8,7 @@ import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.VisibilitySupplier;
 import java.lang.reflect.Field;
 
-final class FormFieldFilter {
+public final class FormFieldFilter {
 
   static boolean filterField(
       Field field,
@@ -93,7 +93,7 @@ final class FormFieldFilter {
    * of {@link #filterField} (no instance, no request, no permissions), plus the {@code @Version}
    * plumbing no editor shows. What {@link FormColumnsInference} counts.
    */
-  static boolean rendersInAnyForm(Field field) {
+  public static boolean rendersInAnyForm(Field field) {
     if (ComponentDto.class.isAssignableFrom(field.getType())
         || Status.class.equals(field.getType())) {
       return false;

@@ -29,6 +29,12 @@ import java.util.Map;
  */
 public final class EmbeddedOrchestratorFieldBuilder {
 
+  /** Request attribute with the record whose button was pressed: what it builds is about it. */
+  public static final String ON_SCREEN = "mateu.onScreen";
+
+  /** Request attribute with the id of the stored record a page draws. */
+  public static final String RECORD_ATTRIBUTE = "mateu.routedPage.recordId";
+
   /**
    * Query-string marker appended to an embedded orchestrator's home route so the orchestrator can
    * tell it is running embedded (a mediator inside a host page) rather than as a top-level view.
@@ -341,6 +347,11 @@ public final class EmbeddedOrchestratorFieldBuilder {
     } else {
       seedInstanceState(field, hostInstance, initialData);
     }
+    // its parent is empty: the list shows no rows and its store is not asked
+    var noParent = Subresources.noParent(field, hostInstance, initialData, httpRequest);
+    if (noParent != null) {
+      initialData.put(Subresources.NO_PARENT_MARKER, noParent);
+    }
     // Wrap the mediator app in a ServerSideComponent that carries the orchestrator's own actions
     // (edit/save/cancel…). Mirrors the standalone mediator: its component claims those actions, so
     // a
@@ -396,6 +407,10 @@ public final class EmbeddedOrchestratorFieldBuilder {
     Map<String, Object> initialData = new LinkedHashMap<>();
     initialData.put(EMBEDDED_MARKER, true);
     seedValueState(orchestrator, initialData);
+    var noParent = Subresources.noParent(orchestrator, initialData, httpRequest);
+    if (noParent != null) {
+      initialData.put(Subresources.NO_PARENT_MARKER, noParent);
+    }
     return mediator(type, route, markedRoute, componentId, initialData, httpRequest);
   }
 
@@ -637,4 +652,9 @@ public final class EmbeddedOrchestratorFieldBuilder {
   }
 
   private EmbeddedOrchestratorFieldBuilder() {}
+
+  /** {@link Subresources#saidWithNoParent}. */
+  public static String saidWithNoParent(Map<String, Object> state, String actionId) {
+    return Subresources.saidWithNoParent(state, actionId);
+  }
 }

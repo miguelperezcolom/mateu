@@ -135,6 +135,17 @@ public class RunActionUseCase {
   }
 
   private Flux<UIIncrementDto> dispatch(RunActionCommand command) {
+    // a list whose page gave it an empty parent: no rows, nothing to do in it, no store asked
+    var noParent =
+        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder.saidWithNoParent(
+            command.componentState(), command.actionId());
+    if (noParent != null) {
+      return Flux.just(
+          NoParentAnswer.to(
+              command,
+              io.mateu.core.infra.declarative.BuiltInTexts.translate(
+                  noParent, command.httpRequest())));
+    }
     // The reserved actions answer through the same error boundary as every other action: an
     // exception in one of them is the generic message + reference, never a raw 500 (NM2).
     if (CONTRACT_ACTION.equals(command.actionId())) {
@@ -655,6 +666,9 @@ public class RunActionUseCase {
         .map(io.mateu.core.domain.out.fragmentmapper.mappers.ReferencedRestSources::apply)
         // the `route` scope: every level's path parameters, in the data of each drawn view
         .map(increment -> RouteParamsData.apply(increment, command.route(), command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.infra.security.PageValues.signed(increment, command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }
