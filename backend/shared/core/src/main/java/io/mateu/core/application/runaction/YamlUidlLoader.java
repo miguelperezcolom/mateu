@@ -415,21 +415,85 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
   }
 
-  private RunActionCommand guardIn(RunActionCommand command) {
-    var route = command.route();
-    if (route == null) {
-      return command;
+  /**
+   * Refuses the caller a view none of whose own routes ({@code @UI}) they may open, wherever it is
+   * asked for: {@code routes.yaml} may close a route without naming its class.
+   */
+  private void judgeByItsRoutes(String type, RunActionCommand command) {
+    if (type == null
+        || type.isBlank()
+        || routeRegistry.authored().routes().stream()
+            .noneMatch(io.mateu.uidl.data.RouteEntry::restrictsAccess)) {
+      return;
     }
+    var own = new java.util.LinkedHashSet<String>();
+    routeRegistry.table().routes().stream()
+        .filter(entry -> type.trim().equals(entry.viewModel()) && entry.route() != null)
+        .forEach(entry -> own.add(entry.route()));
+    own.addAll(declaredRoutesOf(type));
+    if (!own.isEmpty()
+        && own.stream()
+            .noneMatch(route -> routeRegistry.isReachable(route, command.httpRequest()))) {
+      judge(own.iterator().next(), command);
+    }
+  }
+
+  /** The routes a view class declares itself ({@code @UI}). */
+  private static java.util.List<String> declaredRoutesOf(String type) {
+    var out = new java.util.ArrayList<String>();
+    try {
+      var context = Thread.currentThread().getContextClassLoader();
+      var view =
+          Class.forName(
+              type.trim(),
+              false,
+              context != null ? context : YamlUidlLoader.class.getClassLoader());
+      for (var ui : view.getAnnotationsByType(io.mateu.uidl.annotations.UI.class)) {
+        out.add(ui.value());
+      }
+    } catch (ClassNotFoundException | LinkageError e) {
+      log.debug("no view class {}: {}", type, e.toString());
+    }
+    return out;
+  }
+
+  /** The type of the view the request was last judged for, as a request attribute. */
+  private static final String JUDGED = "mateu.judgedType";
+
+  /**
+   * {@link #guard} once more, for the view that was opened: it may be another than the one the
+   * request names (an app's menu, a method that answers one), and what is said of who may open it,
+   * see its fields or run its actions is said of it. Null when there is nothing to add; else the
+   * command to run instead, without what the caller may not write into that view.
+   *
+   * @throws io.mateu.core.application.security.MateuForbiddenException when refused
+   */
+  public RunActionCommand guardOpened(RunActionCommand command, Object view) {
+    if (view == null || command.route() == null || command.httpRequest() == null) {
+      return null;
+    }
+    var type = view.getClass();
+    while (type.getName().contains("$$") && type.getSuperclass() != null) {
+      type = type.getSuperclass(); // a container's proxy
+    }
+    if (type.getName().equals(command.httpRequest().getAttribute(JUDGED))) {
+      return null;
+    }
+    judgeByItsRoutes(type.getName(), command);
+    if (classFileOf(type.getName()) == null && !bindings().containsKey(type.getName())) {
+      return null; // no YAML says anything else of it
+    }
+    var judged = guardIn(command.withServerSideType(type.getName()));
+    return judged.componentState().equals(command.componentState())
+        ? null
+        : command.withComponentState(judged.componentState());
+  }
+
+  /**
+   * Refuses the caller {@code route}, whoever says it: the request, or the menu entry it reached.
+   */
+  void judge(String route, RunActionCommand command) {
     var httpRequest = command.httpRequest();
-    if (hasUnsafeSegments(route)) {
-      // /hello/../admin, /./admin: a spelling the authored table never matches, which a directory
-      // class path (dev mode, exploded images) resolves to admin.yaml all the same — the page then
-      // answered with none of its route's access: (GA round 2, J1). No real route has one.
-      log.warn("Refused request: route '{}' carries a dot segment or a backslash", route);
-      throw new io.mateu.core.application.security.MateuForbiddenException(
-          "route not allowed for caller: " + route);
-    }
-    refuse(UnreadableFiles.routes(routeRegistry));
     var refusing = routeRegistry.refusingEntry(route, httpRequest);
     var mount = io.mateu.core.application.MountPaths.mountOf(command);
     if (refusing == null
@@ -462,6 +526,25 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       throw new io.mateu.core.application.security.MateuForbiddenException(
           "route not allowed for caller: " + refusing.route());
     }
+  }
+
+  private RunActionCommand guardIn(RunActionCommand command) {
+    var route = command.route();
+    if (route == null) {
+      return command;
+    }
+    var httpRequest = command.httpRequest();
+    if (hasUnsafeSegments(route)) {
+      // /hello/../admin, /./admin: a spelling the authored table never matches, which a directory
+      // class path (dev mode, exploded images) resolves to admin.yaml all the same — the page then
+      // answered with none of its route's access: (GA round 2, J1). No real route has one.
+      log.warn("Refused request: route '{}' carries a dot segment or a backslash", route);
+      throw new io.mateu.core.application.security.MateuForbiddenException(
+          "route not allowed for caller: " + route);
+    }
+    refuse(UnreadableFiles.routes(routeRegistry));
+    judge(route, command);
+    var mount = io.mateu.core.application.MountPaths.mountOf(command);
     var path = normalize(authoredRouteIn(route, mount));
     // The view model that runs is the one the request NAMES (serverSideType), not the one the route
     // binds. When the named type is bound by authored routes and this route is not one of them, the
@@ -474,6 +557,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     // from the wire name alone let a request that names none skip the union of locks at the bound
     // class's own @UI route (GA round 2, J4)
     var runningType = typeThatRuns(command);
+    if (httpRequest != null && runningType != null) {
+      httpRequest.setAttribute(JUDGED, runningType);
+    }
+    judgeByItsRoutes(runningType, command);
     var foreign = foreignBindingsOf(runningType, path);
     if (foreign != null) {
       if (foreign.stream().noneMatch(bound -> routeRegistry.isReachable(bound, httpRequest))) {
@@ -549,9 +636,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
               ? runningType.trim()
               : loadSpec(path) != null ? loadSpec(path).modelView() : null;
       if (type != null) {
-        httpRequest.setAttribute(
-            io.mateu.core.domain.ComponentState.YAML_HIDDEN_ATTRIBUTE,
-            java.util.Map.of(type, java.util.Set.copyOf(hidden)));
+        io.mateu.core.domain.ComponentState.hide(type, hidden, httpRequest);
       }
     }
     return anySpec ? withoutLockedByPieces(narrowed, path, lockedByPieces) : narrowed;

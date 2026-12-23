@@ -456,6 +456,13 @@ public class RunActionUseCase {
                 navigation.mark(instance, command);
               }
               return instance;
+            })
+        .flatMap(
+            instance -> {
+              // access is judged on the view that finally opened, whatever the request said
+              var again =
+                  yamlUidlLoader == null ? null : yamlUidlLoader.guardOpened(command, instance);
+              return again == null ? Mono.just(instance) : resolveInstance(again);
             });
   }
 

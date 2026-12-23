@@ -204,6 +204,11 @@ public final class ComponentState {
 
   /** Adds {@code names} to what {@link #YAML_HIDDEN_ATTRIBUTE} hides of {@code type}. */
   public static void hide(Class<?> type, Collection<String> names, HttpRequest httpRequest) {
+    hide(type.getName(), names, httpRequest);
+  }
+
+  /** {@link #hide(Class, Collection, HttpRequest)}, of the class of that name. */
+  public static void hide(String type, Collection<String> names, HttpRequest httpRequest) {
     if (names.isEmpty()) {
       return;
     }
@@ -212,10 +217,10 @@ public final class ComponentState {
       byType.putAll(before);
     }
     var hidden = new HashSet<Object>(names);
-    if (byType.get(type.getName()) instanceof Set<?> already) {
+    if (byType.get(type) instanceof Set<?> already) {
       hidden.addAll(already);
     }
-    byType.put(type.getName(), Set.copyOf(hidden));
+    byType.put(type, Set.copyOf(hidden));
     httpRequest.setAttribute(YAML_HIDDEN_ATTRIBUTE, Map.copyOf(byType));
   }
 

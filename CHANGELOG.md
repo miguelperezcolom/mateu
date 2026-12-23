@@ -60,6 +60,8 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   says. It holds for its layout or a partial (also when the file is missing), `actions.yaml` or a source file that the page
   uses; the other pages work. A file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`), or one that
   cannot be told from it, is for every page. The application starts, the log names the file and the line, and so does the page in development mode.
+- **Java: `access:` on a route is for the page that opens**, by its class and its own route, also when an app's menu
+  opens it. A page that several routes open stays open to whoever may open one of them.
 - **TypeScript: `access:` on a route is for everything that route opens**, as in the other backends: the class it
   names (its page, its actions, a crud's records) and the routes nested under it. The rest get a 403.
 - **TypeScript: the YAML layout of a route that names a class says who sees, changes or runs what**, as in the other

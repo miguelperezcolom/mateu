@@ -6,6 +6,7 @@ import static io.mateu.core.domain.out.componentmapper.ReflectionAppMapper.mapTo
 import static io.mateu.core.domain.out.componentmapper.ViewTypeClassifier.isApp;
 import static io.mateu.core.infra.reflection.ReflectionUiIncrementMapper.removeQueryParamsFromRoute;
 
+import io.mateu.core.domain.out.componentmapper.HomeRouteResolver;
 import io.mateu.core.domain.ports.BeanProvider;
 import io.mateu.core.domain.ports.InstanceFactoryProvider;
 import io.mateu.uidl.data.*;
@@ -36,6 +37,46 @@ public class AppMenuResolver {
   private final InstanceFactoryProvider instanceFactoryProvider;
   private final RemoteMenuHandler remoteMenuHandler;
   private final List<RouteResolver> routeResolvers;
+  private final YamlUidlLoader yamlUidlLoader;
+
+  /**
+   * Refuses the screen {@code entry} opens when the caller may not open it at its own path: the
+   * request only says where it thinks it is.
+   */
+  private void judge(Actionable entry, AppShell app, Object instance, RunActionCommand command) {
+    if (entry == null || yamlUidlLoader == null) {
+      return;
+    }
+    var path = HomeRouteResolver.ownPathOf(entry, app.menu(), command.httpRequest());
+    if (path == null) {
+      return;
+    }
+    var home = homeOf(app, instance);
+    yamlUidlLoader.judge(home + path, command);
+    if (!home.isEmpty()
+        && io.mateu.core.application.MountPaths.normalize(home)
+            .equals(io.mateu.core.application.MountPaths.mountOf(command))) {
+      yamlUidlLoader.judge(path, command); // authored relative to the mount
+    }
+    if (entry instanceof io.mateu.uidl.data.RouteLink link
+        && link.route() != null
+        && link.route().startsWith("/")
+        && !link.route().startsWith("//")) {
+      yamlUidlLoader.judge(link.route(), command);
+    }
+  }
+
+  /** Where the app itself says it is mounted; empty for the root. */
+  private static String homeOf(AppShell app, Object instance) {
+    var ui =
+        instance == null
+            ? null
+            : io.mateu.core.infra.reflection.MetaAnnotations.find(
+                instance.getClass(), io.mateu.uidl.annotations.UI.class);
+    var home = ui != null ? ui.value() : app.route();
+    home = home == null ? "" : home.replaceAll("/+$", "");
+    return home.isEmpty() || home.startsWith("/") ? home : "/" + home;
+  }
 
   // ── Public static: used by RunActionUseCase ──────────────────────────────
 
@@ -145,6 +186,7 @@ public class AppMenuResolver {
             ? (String) httpRequest.getAttribute("resolvedRoute")
             : app.route();
     var actionable = AppMenuActionableFinder.find(app, route, consumedRoute, httpRequest);
+    judge(actionable, app, instance, command);
 
     if (actionable instanceof RemoteMenu remoteMenu) {
       return remoteMenuHandler.handleRemoteMenuActionable(remoteMenu, app, httpRequest, command);
@@ -212,6 +254,7 @@ public class AppMenuResolver {
 
     var actionable =
         AppMenuActionableFinder.find(app, command.route(), command.consumedRoute(), httpRequest);
+    judge(actionable, app, potentialApp, command);
 
     if (actionable instanceof RemoteMenu remoteMenu) {
       return remoteMenuHandler.handleRemoteMenuActionable(remoteMenu, app, httpRequest, command);
@@ -264,6 +307,7 @@ public class AppMenuResolver {
       return Mono.empty();
     }
     var actionable = AppMenuActionableFinder.find(app, route, command.consumedRoute(), httpRequest);
+    judge(actionable, app, shell, command);
     if (actionable instanceof RemoteMenu remoteMenu) {
       return remoteMenuHandler.handleRemoteMenuActionable(remoteMenu, app, httpRequest, command);
     }
