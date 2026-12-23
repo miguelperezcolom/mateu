@@ -119,6 +119,14 @@ fields are shown empty too, but the change is stored. It will be fixed in 3.4.
 **Workaround:** put the fields directly in the class of the row, or edit the object on an ordinary page of its own that a
 button opens. We have seen both work in a crud with Java.
 
+### Python: a button on a record's page gives its method a record with values missing
+
+The method of a button on a record's page receives the record without the values that its user can't see, and also without
+those they can see but not change; both arrive empty. A method that saves that record loses them. It will be fixed in 3.4.
+
+**Workaround:** until 3.4, load the record by its id in the method and change only what you need. Saving the record with its
+own Save button keeps them.
+
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
 If a relation has no cascade, the related record's own fields can be edited in the form, but the change isn't saved,

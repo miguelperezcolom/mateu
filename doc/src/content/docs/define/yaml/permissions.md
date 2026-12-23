@@ -89,7 +89,7 @@ a menu item does not protect the page it opens: put it on the route.
 ```yaml nocheck
 # specs/ui/shop/orders.yaml, the page of the menu entry "orders" of /shop
 viewModel: com.example.OrdersPage
-layout: ...
+layout: …
 ```
 
 The log names each file that needs the line. What a file hides or locks of a class is hidden or locked in its

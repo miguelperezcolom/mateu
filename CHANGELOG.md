@@ -214,6 +214,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   the one before has values the user may not see or change, .NET, Python and TypeScript refuse the save with a message.
   In those three, ids are compared once they are of their field's type (as a text, "01" is not "1"), and a blank id brings back the
   stored one if the object has something the user can't see, also in the action of a page.
+  In Python, when the user can't see the ids of the objects a `Lookup()` field offers, the one they pick is looked for among
+  those the list offers, by what they see of it, and stored whole with its own id. If none is the same, or two are, nothing is
+  saved and no action runs: "… could not be found. Nothing was saved." If there was no object there, it is saved as it came.
 - **Changing only the id of a record inside a form is refused, instead of being ignored**, or saved with the data of the one
   before, in the four backends: "can't be changed by its id alone". The id of an object that is no record of its own (the
   number of a passport) is saved as one more field.
