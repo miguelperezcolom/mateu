@@ -6,7 +6,14 @@ git tag `vX.Y-…` and a GitHub release whose artifacts are on Maven Central und
 
 This file starts at `v3.0-alpha.400`. For older releases, see the GitHub releases page.
 
-## [Unreleased]
+## [3.5.0] - Unreleased
+
+### Fixed
+
+- **A page whose route starts with the mount's own letters opens by its address.** An app at `/shop`
+  with a page `/shopItems` asked the server for `/Items` when `/shop/shopItems` was opened or reloaded: the
+  client took the mount off letter by letter. Mounts, public bases and the route an app was reached at are now
+  taken off in whole segments only (#1661).
 
 ## [3.4.0] - 2026-12-26
 

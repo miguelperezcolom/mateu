@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextHistoryUrl, isScreenChange, routeTargetUrl } from './navigationUrl'
+import { nextHistoryUrl, isScreenChange, pathBelowConsumedRoute, routeTargetUrl } from './navigationUrl'
 
 const at = (url: string) => {
     const [pathname, search] = url.split('?')
@@ -127,5 +127,20 @@ describe('routeTargetUrl', () => {
         expect(path(routeTargetUrl('second', '/crm/yaml-mount', '/crm', origin, '/crm'))).toBe('/crm/yaml-mount/second')
         // a root app under the base
         expect(path(routeTargetUrl('/orders', '/crm', '/crm', origin, '/crm'))).toBe('/crm/orders')
+    })
+})
+
+describe('pathBelowConsumedRoute takes whole segments only', () => {
+    it('leaves a sibling route that merely starts with the same letters', () => {
+        expect(pathBelowConsumedRoute('/shop/ordersArchive', '/shop', '/orders')).toBeUndefined()
+        expect(pathBelowConsumedRoute('/ordersArchive', '', '/orders')).toBeUndefined()
+        expect(pathBelowConsumedRoute('/customers/70/notes', '/', '/customers/7')).toBeUndefined()
+        expect(pathBelowConsumedRoute('/shop/ordersArchive', '/shop', '/shop/orders')).toBeUndefined()
+    })
+
+    it('still takes off the route itself and what is below it', () => {
+        expect(pathBelowConsumedRoute('/shop/orders', '/shop', '/orders')).toBe('/shop/')
+        expect(pathBelowConsumedRoute('/shop/orders/7', '/shop', '/orders')).toBe('/shop/7')
+        expect(pathBelowConsumedRoute('/shop/orders/7', '/shop', '/shop/orders')).toBe('/7')
     })
 })
