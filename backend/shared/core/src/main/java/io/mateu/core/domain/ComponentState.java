@@ -227,14 +227,20 @@ public final class ComponentState {
   /** {@link #hiddenOf(Object, HttpRequest)}, of the class. */
   @SuppressWarnings("unchecked")
   public static java.util.Set<String> hiddenOf(Class<?> type, HttpRequest httpRequest) {
-    if (httpRequest == null
-        || !(httpRequest.getAttribute(YAML_HIDDEN_ATTRIBUTE) instanceof Map<?, ?> byType)) {
+    if (httpRequest == null) {
       return java.util.Set.of();
     }
-    var hidden = byType.get(type.getName());
-    return hidden instanceof java.util.Set<?> set
-        ? (java.util.Set<String>) set
-        : java.util.Set.of();
+    var hidden = new HashSet<String>();
+    if (httpRequest.getAttribute(YAML_HIDDEN_ATTRIBUTE) instanceof Map<?, ?> byType
+        && byType.get(type.getName()) instanceof java.util.Set<?> set) {
+      hidden.addAll((java.util.Set<String>) set);
+    }
+    // by the layout file the class itself names, wherever the view is drawn
+    var file = io.mateu.core.application.runaction.YamlUidlLoader.specOf(type, httpRequest);
+    if (file != null) {
+      hidden.addAll(file.hiddenFields());
+    }
+    return hidden;
   }
 
   /**

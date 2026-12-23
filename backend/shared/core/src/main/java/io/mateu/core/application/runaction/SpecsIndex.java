@@ -176,6 +176,9 @@ public final class SpecsIndex {
   }
 
   private static Entry read(ClassLoader cl, String path) {
+    if (path.endsWith("/")) {
+      return new Entry(null, new IOException("the process may not list it"));
+    }
     PARSES.incrementAndGet();
     try (InputStream is = cl.getResourceAsStream(path)) {
       if (is == null) {
@@ -214,6 +217,7 @@ public final class SpecsIndex {
   private static void scanDir(File dir, String resourcePrefix, Set<String> out) {
     var children = dir.listFiles();
     if (children == null) {
+      out.add(resourcePrefix + "/"); // what it holds cannot be known: said when it is read
       return;
     }
     for (var child : children) {

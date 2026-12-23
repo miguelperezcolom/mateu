@@ -30,12 +30,18 @@ export function readSpec(file: string, root: string | null, options: { merge?: b
   }
 }
 
-const NAMED: Record<string, string> = { routes: "Routes", actions: "Actions", components: "Components", sources: "Sources" };
+const NAMED: Record<string, string> = { routes: "Routes", actions: "Actions", components: "Components", sources: "Sources", offline: "Offline", types: "Types" };
+
+// However it is written; to take a page for a file of routes only refuses more.
+const ROUTES = /\broutes["']?\s*:|\btype["']?\s*:\s*(!\S*\s+)?["']?(Routes|UI)\b/;
+// What says it is something else: a page, or another kind of file.
+const PAGE = /\b(?:layout["']?\s*:|type["']?\s*:\s*(?:!\S*\s+)?["']?[A-Z])/;
+const TYPE = /\btype["']?\s*:\s*(?:!\S*\s+)?["']?(Actions|Sources|Components)\b/;
 
 /** What kind of file it is, by its name or by what can still be read of it: "" for a page, undefined when
- *  nothing says. */
+ *  nothing says: it may be one of routes. */
 export function kindOfUnreadable(file: string, text: string | undefined): string | undefined {
-  return NAMED[basename(file).replace(/\.ya?ml$/, "")] ?? (text === undefined ? undefined : /^type:\s*["']?(\w+)/m.exec(text)?.[1] ?? "");
+  return NAMED[basename(file).replace(/\.ya?ml$/, "")] ?? (text === undefined ? undefined : ROUTES.test(text) ? "Routes" : (TYPE.exec(text)?.[1] ?? (PAGE.test(text) ? "" : undefined)));
 }
 
 /** Refuses the request, for what `problem` says. */

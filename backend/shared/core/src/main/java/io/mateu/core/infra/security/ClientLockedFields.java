@@ -206,10 +206,27 @@ public final class ClientLockedFields {
 
   /** The field ids the caller may not write into a {@code viewType}. */
   public static Set<String> lockedFor(Class<?> viewType, HttpRequest httpRequest) {
-    if (viewType == null || !mayDrawPieces(viewType)) {
+    if (viewType == null) {
       return Set.of();
     }
-    return appWideLockedFor(httpRequest).keySet();
+    var byItsFile = lockedByItsFile(viewType, httpRequest);
+    if (!mayDrawPieces(viewType)) {
+      return byItsFile;
+    }
+    var locked = new LinkedHashSet<>(appWideLockedFor(httpRequest).keySet());
+    locked.addAll(byItsFile);
+    return locked;
+  }
+
+  /** What the layout file the class names ({@code @UISpec}) hides or locks for the caller. */
+  private static Set<String> lockedByItsFile(Class<?> viewType, HttpRequest httpRequest) {
+    var spec = io.mateu.core.application.runaction.YamlUidlLoader.specOf(viewType, httpRequest);
+    if (spec == null) {
+      return Set.of();
+    }
+    var locked = new LinkedHashSet<>(spec.lockedFields());
+    locked.addAll(spec.hiddenFields());
+    return locked;
   }
 
   /**

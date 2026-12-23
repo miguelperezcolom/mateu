@@ -54,7 +54,7 @@ const canonicalFile = (file: string): string => posix.normalize("/" + file.repla
 /** The view class a definition names, also when the rest of it cannot be read. */
 function viewModelIn(file: string): unknown {
   const { data, text } = readSpec(file, null);
-  return data !== undefined ? (data as Json | null)?.["viewModel"] : /^viewModel:\s*["']?([\w.$-]+)/m.exec(text ?? "")?.[1];
+  return data !== undefined ? (data as Json | null)?.["viewModel"] : /\bviewModel["']?\s*:\s*(?:!\S*\s+)?["']?([\w.$-]+)/.exec(text ?? "")?.[1];
 }
 
 /** The `type:` of the files under specs/ui that are catalogues, never a page a route renders. */
@@ -165,7 +165,7 @@ export class RouteRegistry {
       const { data: read, problem, text } = readSpec(file, directory);
       if (problem) {
         const kind = kindOfUnreadable(file, text);
-        if (kind === "Routes" || kind === "UI") this.problem ??= problem;
+        if (kind === "Routes") this.problem ??= problem;
         else if (kind === undefined) nameless.push([relative(directory, file).replace(/\\/g, "/"), problem]);
         continue;
       }
@@ -571,6 +571,7 @@ export class YamlSpecs {
       const ref = typeof n["ref"] === "string" ? (n["ref"] as string) : undefined;
       if (n["type"] === "Partial" && ref !== undefined && !chain.includes(ref)) {
         const at = this.partialFile(ref);
+        if (!at && !this.partials.has(ref)) return `partials/${ref}.yaml: it does not exist, and a definition names it`;
         const partial = at ? readSpec(at, this.directory) : {};
         const why = partial.problem ?? walk(partial.data, [...chain, ref]);
         if (why) return why;

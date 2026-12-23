@@ -6,6 +6,7 @@ mode, the file and the line too)."""
 from __future__ import annotations
 
 import logging
+import os
 import re
 from pathlib import Path
 from typing import Any, NoReturn
@@ -22,10 +23,23 @@ _NAMED = {
     "actions": "Actions",
     "components": "Components",
     "sources": "Sources",
+    "offline": "Offline",
+    "types": "Types",
 }
-_TYPE = re.compile(r"^type:\s*[\"']?(\w+)", re.MULTILINE)
-_VIEW_MODEL = re.compile(r"^viewModel:\s*[\"']?([\w.$-]+)", re.MULTILINE)
+#: However it is written; to take a page for a file of routes only refuses more.
+_ROUTES = re.compile(r"\broutes[\"']?\s*:|\btype[\"']?\s*:\s*(!\S*\s+)?[\"']?(Routes|UI)\b")
+_TYPE = re.compile(r"\btype[\"']?\s*:\s*(?:!\S*\s+)?[\"']?(Actions|Sources|Components)\b")
+#: What says it is something else: a page, or another kind of file.
+_PAGE = re.compile(r"\b(?:layout[\"']?\s*:|type[\"']?\s*:\s*(?:!\S*\s+)?[\"']?[A-Z])")
+_VIEW_MODEL = re.compile(r"\bviewModel[\"']?\s*:\s*(?:!\S*\s+)?[\"']?([\w.$-]+)")
 _SOURCE = re.compile(r"(source|mark_?read)$", re.IGNORECASE)
+
+
+def _kind_said(text: str) -> str | None:
+    if _ROUTES.search(text):
+        return "Routes"
+    said = _TYPE.search(text)
+    return said.group(1) if said else "" if _PAGE.search(text) else None
 
 
 def text_of(path: Path) -> str | None:
@@ -72,6 +86,10 @@ class UnreadableFiles:
         if self._found is None:
             found: dict[str, tuple[str | None, str]] = {}
             files = sorted(self._dir.rglob("*")) if self._dir.is_dir() else []
+            for error in self._unlisted():
+                # what it holds cannot be known
+                name = Path(error.filename).relative_to(self._dir).as_posix() + "/"
+                found[name] = (None, f"{name}: {error.strerror}")
             listed: set[Path] = set()
             for path in files:
                 if path.suffix not in (".yaml", ".yml") or path.is_dir():
@@ -92,14 +110,19 @@ class UnreadableFiles:
                     where = f"{name}, line {mark.line + 1}" if mark is not None else name
                     why = getattr(e, "problem", None) or getattr(e, "strerror", None) or type(e).__name__
                     if kind is None and text is not None:
-                        said = _TYPE.search(text)
-                        kind = said.group(1) if said else ""
+                        kind = _kind_said(text)
                     found[name] = (kind, f"{where}: {why}")
             for name, (_, problem) in list(found.items()):
                 if (self._dir / name).resolve() in listed:
                     found[name] = ("Routes", problem)
             self._found = found
         return self._found
+
+    def _unlisted(self) -> list[OSError]:
+        errors: list[OSError] = []
+        for _ in os.walk(self._dir, onerror=errors.append) if self._dir.is_dir() else ():
+            pass
+        return errors
 
     def of_kind(self, *kinds: str) -> str | None:
         return next((problem for kind, problem in self._files().values() if kind in kinds), None)
@@ -122,7 +145,7 @@ class UnreadableFiles:
         or cannot be read, or uses something that cannot be."""
         if route not in self._by_route:
             found = self._of_route(route)
-            if len(self._by_route) >= 4096:
+            if found is not None or len(self._by_route) >= 4096:
                 return found
             self._by_route[route] = found
         return self._by_route[route]
@@ -141,8 +164,6 @@ class UnreadableFiles:
             return f"{name}: it does not exist, and the route '{entry.route}' names it" if declared and entry else None
         if (problem := self._at(path)) is not None:
             return problem
-        if not self._files():
-            return None
         tree = safe_load(path.read_text(encoding="utf-8"))
         actions = self.of_kind("Actions")
         if actions is not None:
@@ -160,6 +181,14 @@ class UnreadableFiles:
             return None
         return found[1] if found is not None else None
 
+    def _missing(self, ref: str, key: str) -> bool:
+        try:
+            if (self._dir / key).is_file():
+                return False
+        except OSError:
+            return True
+        return not self._partials.resolve(ref) and self._partials.from_class(ref) is None
+
     def _in(self, node: Any, chain: list[str]) -> str | None:
         if len(chain) > 20:
             return None
@@ -171,6 +200,8 @@ class UnreadableFiles:
         why: str | None = None
         if node.get("type") == "Partial" and ref:
             key = self._partials.key(str(ref))
+            if self._missing(str(ref), key):
+                return f"{self._partials.candidate_paths(str(ref))[0]}: it does not exist, and a definition names it"
             path = self._dir / key
             if key not in chain and path.is_file():
                 why = self._at(path) or self._in(safe_load(path.read_text(encoding="utf-8")), [*chain, key])

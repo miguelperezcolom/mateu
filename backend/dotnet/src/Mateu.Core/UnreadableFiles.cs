@@ -28,12 +28,20 @@ internal sealed partial class UnreadableFiles : ISpecsCache
     private static readonly Dictionary<string, string> Named = new()
     {
         ["routes"] = "Routes", ["actions"] = "Actions", ["components"] = "Components", ["sources"] = "Sources",
+        ["offline"] = "Offline", ["types"] = "Types",
     };
 
     private volatile IReadOnlyDictionary<string, Found>? _found;
 
     /// <summary>Dev mode: a spec changed — the files are read again on next use.</summary>
-    public void InvalidateSpecs() => _found = null;
+    public void InvalidateSpecs()
+    {
+        _found = null;
+        _fine.Clear();
+    }
+
+    /// <summary>The routes known to use nothing that cannot be known.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _fine = new();
 
     [DoesNotReturn]
     public static void Refuse(string problem)
@@ -81,7 +89,9 @@ internal sealed partial class UnreadableFiles : ISpecsCache
                 catch (Exception e)
                 {
                     var kind = Named.GetValueOrDefault(Path.GetFileNameWithoutExtension(file))
-                               ?? (text is null ? null : TypeLine().Match(text) is { Success: true } m ? m.Groups[1].Value : "");
+                               ?? (text is null ? null : RoutesKey().IsMatch(text) ? "Routes"
+                                   : TypeKey().Match(text) is { Success: true } m ? m.Groups[1].Value
+                                   : PageKey().IsMatch(text) ? "" : null);
                     found[NameOf(file)] = new Found(kind, Describe(NameOf(file), e));
                 }
             }
@@ -108,6 +118,15 @@ internal sealed partial class UnreadableFiles : ISpecsCache
     /// named and missing, or cannot be read, or uses something that cannot be.</summary>
     public string? OfRoute(string? route)
     {
+        var key = MateuRegistry.Normalize(route);
+        if (_fine.ContainsKey(key)) return null;
+        var problem = ProblemOf(route);
+        if (problem is null && _fine.Count < YamlSpecLoader.MaxCachedRoutes) _fine[key] = true;
+        return problem;
+    }
+
+    private string? ProblemOf(string? route)
+    {
         if (RouteRegistry.HasUnsafeSegments(route)) return null;
         var entry = _routes.Match(route)?.Entry;
         var declared = (entry?.Definition ?? "").Trim();
@@ -116,7 +135,6 @@ internal sealed partial class UnreadableFiles : ISpecsCache
         if (!File.Exists(file))
             return declared.Length > 0 ? $"{name}: it does not exist, and the route '{entry!.Route}' names it" : null;
         if (Files().TryGetValue(NameOf(file), out var own)) return own.Problem;
-        if (Files().Count == 0) return null;
         var tree = YamlComponentBuilder.Deserialize(File.ReadAllText(file));
         if (OfKind("Actions") is { } actions && ActionRegistry.CatalogueIdsNamedBy(_partials.Compose(tree)).Count > 0) return actions;
         return In(tree, []) ?? (entry is { Data: not null } or { AppData: not null } ? OfKind("Sources") : null);
@@ -134,6 +152,8 @@ internal sealed partial class UnreadableFiles : ISpecsCache
             {
                 var key = _partials.Key(reference);
                 var file = Path.Combine(_dir, key);
+                if (!File.Exists(file) && _partials.Resolve(reference).Count == 0 && _partials.FromClass(reference) is null)
+                    return $"{PartialRegistry.CandidatePaths(reference)[0].Replace('\\', '/')}: it does not exist, and a definition names it";
                 if (!chain.Contains(key) && File.Exists(file))
                     why = Files().TryGetValue(NameOf(file), out var own)
                         ? own.Problem
@@ -149,10 +169,18 @@ internal sealed partial class UnreadableFiles : ISpecsCache
             : null;
     }
 
-    [GeneratedRegex(@"^type:\s*[""']?(\w+)", RegexOptions.Multiline)]
-    private static partial Regex TypeLine();
+    /// <summary>However it is written; to take a page for a file of routes only refuses more.</summary>
+    [GeneratedRegex(@"\broutes[""']?\s*:|\btype[""']?\s*:\s*(!\S*\s+)?[""']?(Routes|UI)\b")]
+    private static partial Regex RoutesKey();
 
-    [GeneratedRegex(@"^viewModel:\s*[""']?([\w.$+-]+)", RegexOptions.Multiline)]
+    [GeneratedRegex(@"\btype[""']?\s*:\s*(?:!\S*\s+)?[""']?(Actions|Sources|Components)\b")]
+    private static partial Regex TypeKey();
+
+    /// <summary>What says it is something else: a page, or another kind of file.</summary>
+    [GeneratedRegex(@"\b(?:layout[""']?\s*:|type[""']?\s*:\s*(?:!\S*\s+)?[""']?[A-Z])")]
+    private static partial Regex PageKey();
+
+    [GeneratedRegex(@"\bviewModel[""']?\s*:\s*(?:!\S*\s+)?[""']?([\w.$+-]+)")]
     private static partial Regex ViewModelLine();
 
     [GeneratedRegex("(source|markRead)$", RegexOptions.IgnoreCase)]

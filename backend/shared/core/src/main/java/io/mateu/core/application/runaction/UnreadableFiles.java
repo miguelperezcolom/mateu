@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -26,17 +28,32 @@ final class UnreadableFiles {
   /** What kind of file it is ("" for a page, null when nothing says) and what is wrong with it. */
   private record Found(String kind, String problem) {}
 
-  private record Snapshot(SpecsIndex index, Map<String, Found> files) {}
+  /** {@code fine}: the definitions known to use nothing that cannot be known. */
+  private record Snapshot(SpecsIndex index, Map<String, Found> files, Set<String> fine) {}
 
   private static final Map<String, String> NAMED =
       Map.of(
           "routes", "Routes",
           "actions", "Actions",
           "components", "Components",
-          "sources", "Sources");
+          "sources", "Sources",
+          "offline", "Offline",
+          "types", "Types");
 
-  private static final Pattern TYPE = Pattern.compile("(?m)^type:\\s*[\"']?(\\w+)");
-  private static final Pattern VIEW_MODEL = Pattern.compile("(?m)^viewModel:\\s*[\"']?([\\w.$-]+)");
+  /** However it is written; to take a page for a file of routes only refuses more. */
+  private static final Pattern ROUTES =
+      Pattern.compile(
+          "\\broutes[\"']?\\s*:|\\btype[\"']?\\s*:\\s*(!\\S*\\s+)?[\"']?(Routes|UI)\\b");
+
+  private static final Pattern TYPE =
+      Pattern.compile("\\btype[\"']?\\s*:\\s*(?:!\\S*\\s+)?[\"']?(Actions|Sources|Components)\\b");
+
+  /** What says it is something else: a page, or another kind of file. */
+  private static final Pattern PAGE =
+      Pattern.compile("\\b(?:layout[\"']?\\s*:|type[\"']?\\s*:\\s*(?:!\\S*\\s+)?[\"']?[A-Z])");
+
+  private static final Pattern VIEW_MODEL =
+      Pattern.compile("\\bviewModel[\"']?\\s*:\\s*(?:!\\S*\\s+)?[\"']?([\\w.$-]+)");
   private static final Pattern SOURCE_KEY = Pattern.compile("(?i)(source|markRead)$");
 
   /** Of the index it was read from: a change in development mode makes another one. */
@@ -99,13 +116,16 @@ final class UnreadableFiles {
         var kind = NAMED.get(name);
         if (kind == null && text != null) {
           var said = TYPE.matcher(text);
-          kind = said.find() ? said.group(1) : "";
+          kind =
+              ROUTES.matcher(text).find()
+                  ? "Routes"
+                  : said.find() ? said.group(1) : PAGE.matcher(text).find() ? "" : null;
         }
         found.put(path, new Found(kind, describe(path, e)));
       }
     }
     found.replaceAll((p, f) -> listed.contains(p) ? new Found("Routes", f.problem()) : f);
-    snapshot = new Snapshot(index, found);
+    snapshot = new Snapshot(index, found, ConcurrentHashMap.newKeySet());
     return found;
   }
 
@@ -132,6 +152,10 @@ final class UnreadableFiles {
         .map(Found::problem)
         .findFirst()
         .orElse(null);
+  }
+
+  private static boolean missing(String path) {
+    return of(path) == null && SpecsIndex.classLoader().getResource(path) == null;
   }
 
   /** What is wrong with one file, or null. */
@@ -167,9 +191,20 @@ final class UnreadableFiles {
 
   /** Why something the definition at {@code path} uses cannot be known, or null. */
   static String usedBy(String path, io.mateu.uidl.data.RouteEntry entry) {
-    if (files().isEmpty()) {
+    files();
+    var known = snapshot;
+    var key = path + (entry == null ? "" : " " + entry.route());
+    if (known.fine().contains(key)) {
       return null;
     }
+    var problem = usedByIt(path, entry);
+    if (problem == null && known.fine().size() < YamlUidlLoader.MAX_CACHED_ROUTES) {
+      known.fine().add(key);
+    }
+    return problem;
+  }
+
+  private static String usedByIt(String path, io.mateu.uidl.data.RouteEntry entry) {
     try {
       var tree = SpecsIndex.treeOf(SpecsIndex.classLoader(), path);
       if (tree == null) {
@@ -197,7 +232,12 @@ final class UnreadableFiles {
     var ref = node.path("ref").asText("");
     String why = null;
     if (type.equals("Partial") && !ref.isBlank()) {
-      for (var path : PartialRegistry.candidatePaths(ref)) {
+      var candidates = PartialRegistry.candidatePaths(ref);
+      if (candidates.stream().allMatch(path -> missing(path))
+          && PartialRegistry.instance().codeComponentsOf(ref, null) == null) {
+        return candidates.get(0) + ": it does not exist, and a definition names it";
+      }
+      for (var path : candidates) {
         if (of(path) != null) {
           return of(path);
         }

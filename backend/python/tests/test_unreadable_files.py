@@ -107,6 +107,7 @@ def app(tmp_path, monkeypatch):
         ("only.yaml", "syntax", ["/p-only"]),
         ("only.yaml", "missing", ["/p-only"]),
         ("partials/bit.yaml", "syntax", ["/p-part"]),
+        ("partials/bit.yaml", "missing", ["/p-part"]),
         ("actions.yaml", "syntax", ["/p-act"]),
         ("sources.yaml", "syntax", ["/p-src"]),
         ("routes.yaml", "syntax", PAGES),
@@ -161,3 +162,29 @@ def test_an_entry_of_the_catalogue_with_nothing_to_run_still_says_who_may_run_it
 
 def test_one_that_is_yaml_but_no_page_is_no_different(app):
     assert "HUSH" not in app(**{"lay.yaml": "layout: {type: NoSuchThing, id: own, eyesOnly: {roles: [boss]}}\n"})("/p-layout")
+
+
+FORMS = ['"type": Routes', "type : Routes", "type: !!str Routes", "{type: Routes, routes: [", "  type: Routes", "\ufefftype: Routes", "'type': 'UI'", "- one"]
+
+
+@pytest.mark.parametrize("head", FORMS)
+def test_a_file_of_routes_is_one_however_its_type_is_written(app, head):
+    ask = app(**{"more.yaml": f"{head}\n: [unclosed {{\n"})
+    assert "This page is not available." in ask("/p-fine")
+
+
+@pytest.mark.skipif(not hasattr(os, "getuid") or os.getuid() == 0, reason="the user reads every file")
+@pytest.mark.parametrize(("folder", "page"), [("partials", "/p-part"), ("more", "/p-fine")])
+def test_a_folder_the_process_may_not_list_is_no_different(app, tmp_path, folder, page):
+    (tmp_path / folder).mkdir(exist_ok=True)
+    ask = app()
+    (tmp_path / folder).chmod(0)
+    try:
+        assert "This page is not available." in ask(page)
+    finally:
+        (tmp_path / folder).chmod(0o755)
+
+
+def test_a_file_known_by_its_name_not_to_be_one_of_routes_closes_nothing(app):
+    ask = app(**{"offline.yaml": "datasets: [unclosed\n: {\n"})
+    assert "This page is not available." not in ask("/p-fine")

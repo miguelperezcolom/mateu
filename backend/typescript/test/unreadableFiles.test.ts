@@ -91,6 +91,7 @@ test.each([
   ["only.yaml", "syntax", ["/p-only"]],
   ["only.yaml", "missing", ["/p-only"]],
   ["partials/bit.yaml", "syntax", ["/p-part"]],
+  ["partials/bit.yaml", "missing", ["/p-part"]],
   ["actions.yaml", "syntax", ["/p-act"]],
   ["sources.yaml", "syntax", ["/p-src"]],
   ["routes.yaml", "syntax", PAGES],
@@ -117,4 +118,12 @@ test("the answer names the file only in development mode", async () => {
 
 test("one that is YAML but no page is no different", async () => {
   expect(await app("", "syntax", { "lay.yaml": "layout: {type: NoSuchThing, id: own, eyesOnly: {roles: [boss]}}\n" }).ask("/p-layout")).not.toContain("HUSH");
+});
+
+test.each(['"type": Routes', "type : Routes", "type: !!str Routes", "{type: Routes, routes: [", "  type: Routes", "\ufefftype: Routes", "'type': 'UI'", "- one"])("a file of routes is one however its type is written: %s", async (head) => {
+  expect(await app("more.yaml", "syntax", { "more.yaml": head }).ask("/p-fine")).toContain("This page is not available.");
+});
+
+test("a file known by its name not to be one of routes closes nothing", async () => {
+  expect(await app("offline.yaml", "syntax", { "offline.yaml": "datasets:" }).ask("/p-fine")).not.toContain("This page is not available.");
 });

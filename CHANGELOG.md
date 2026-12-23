@@ -30,10 +30,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     section now counts: users without the role no longer get it. The page opens as before and nothing is logged,
     so search your code for `@EyesOnly` on those methods and buttons.
   - **The four backends, YAML files that cannot be read:** look in the log of your current version for warnings about
-    files in `specs/ui`, and fix them before you upgrade. A page whose YAML cannot be read, or whose layout file does not
-    exist, is now refused with "This page is not available." The log says `Refused request: a definition cannot be read`,
-    with the file and the line. If the file is one that declares routes, every page is refused until you fix it.
+    files in `specs/ui`, and fix them before you upgrade. A page whose YAML cannot be read, or whose layout or partial
+    does not exist, is now refused with "This page is not available." The log says `Refused request: a definition cannot be read`,
+    with the file and the line. If the file is one that declares routes, or may be, every page is refused until you fix it.
     TypeScript did not log these files, so check there that each one is valid YAML.
+  - **Java, views with a YAML layout:** the layout's `eyesOnly`, `readOnlyUnless` and actions' `access:` now count for
+    every view, wherever it is drawn. Users without the role no longer get those fields and buttons, and the actions
+    answer 403. A view shown in a drawer or inside another page is now drawn with its own layout, as on its page:
+    look at those screens before you upgrade.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
     open the record.
@@ -53,9 +57,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   selector whose method has `@EyesOnly` are left out for users without the role, and so are an app's floating buttons
   and the buttons of a form inside a section that have it.
 - **A page whose YAML cannot be read is refused, in the four backends**, instead of being drawn without what the file
-  says. It holds for its layout (also when the file is missing), a partial, `actions.yaml` or a source file that the page
-  uses; the other pages work. A file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`) is for
-  every page. The application starts, the log names the file and the line, and so does the page in development mode.
+  says. It holds for its layout or a partial (also when the file is missing), `actions.yaml` or a source file that the page
+  uses; the other pages work. A file that declares routes (`routes.yaml`, `type: Routes`, `type: UI`), or one that
+  cannot be told from it, is for every page. The application starts, the log names the file and the line, and so does the page in development mode.
 - **TypeScript: `access:` on a route is for everything that route opens**, as in the other backends: the class it
   names (its page, its actions, a crud's records) and the routes nested under it. The rest get a 403.
 - **TypeScript: the YAML layout of a route that names a class says who sees, changes or runs what**, as in the other

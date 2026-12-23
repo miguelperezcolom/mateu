@@ -113,6 +113,7 @@ public sealed class UnreadableFilesTests : IDisposable
     [InlineData("only.yaml", "syntax", "/p-only")]
     [InlineData("only.yaml", "missing", "/p-only")]
     [InlineData("partials/bit.yaml", "syntax", "/p-part")]
+    [InlineData("partials/bit.yaml", "missing", "/p-part")]
     [InlineData("actions.yaml", "syntax", "/p-act")]
     [InlineData("sources.yaml", "syntax", "/p-src")]
     [InlineData("routes.yaml", "syntax", "")]
@@ -152,4 +153,20 @@ public sealed class UnreadableFilesTests : IDisposable
         try { Assert.Contains("lay.yaml, line ", ask("/p-layout", "", "")); }
         finally { Environment.SetEnvironmentVariable("MATEU_DEV", null); }
     }
+
+    [Theory]
+    [InlineData("\"type\": Routes")]
+    [InlineData("type : Routes")]
+    [InlineData("type: !!str Routes")]
+    [InlineData("{type: Routes, routes: [")]
+    [InlineData("  type: Routes")]
+    [InlineData("\ufefftype: Routes")]
+    [InlineData("'type': 'UI'")]
+    [InlineData("- one")]
+    public void A_file_of_routes_is_one_however_its_type_is_written(string head) =>
+        Assert.Equal("This page is not available.", App("more.yaml", "syntax", ("more.yaml", head))("/p-fine", "", ""));
+
+    [Fact]
+    public void A_file_known_by_its_name_not_to_be_one_of_routes_closes_nothing() =>
+        Assert.NotEqual("This page is not available.", App("offline.yaml", "syntax", ("offline.yaml", "datasets:"))("/p-fine", "", ""));
 }

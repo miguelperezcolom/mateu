@@ -184,6 +184,7 @@ class UnreadableFilesSyncTest {
     "only.yaml,missing,/p-only",
     "partials/bit.yaml,syntax,/p-part",
     "partials/bit.yaml,locked,/p-part",
+    "partials/bit.yaml,missing,/p-part",
     "actions.yaml,syntax,/p-act",
     "actions.yaml,locked,/p-act",
     "sources.yaml,syntax,/p-src",
@@ -249,5 +250,34 @@ class UnreadableFilesSyncTest {
         System.setProperty("mateu.dev", before);
       }
     }
+  }
+
+  @ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(
+      strings = {
+        "\"type\": Routes",
+        "type : Routes",
+        "type: !!str Routes",
+        "{type: Routes, routes: [",
+        "  type: Routes",
+        "\ufefftype: Routes",
+        "'type': 'UI'",
+        "- one"
+      })
+  void aFileOfRoutesIsOneHoweverItsTypeIsWritten(String head) throws Exception {
+    assertThat(
+            answer("more.yaml", "syntax", Map.of("more.yaml", head), a -> a.of("/p-fine", "", "")))
+        .isEqualTo("This page is not available.");
+  }
+
+  @Test
+  void aFileKnownByItsNameNotToBeOneOfRoutesClosesNothing() throws Exception {
+    assertThat(
+            answer(
+                "offline.yaml",
+                "syntax",
+                Map.of("offline.yaml", "datasets:"),
+                a -> a.of("/p-fine", "", "")))
+        .isNotEqualTo("This page is not available.");
   }
 }

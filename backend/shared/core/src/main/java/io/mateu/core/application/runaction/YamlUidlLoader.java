@@ -269,7 +269,6 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var resource = resolve(specPath);
     if (resource == null) {
       log.warn("No YAML spec found at classpath:{}", specPath);
-      specProblems.record(specPath, specPath + ": it does not exist, and a class names it");
       return null;
     }
     String text = null;
@@ -306,6 +305,54 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   }
 
   static final int MAX_CACHED_ROUTES = 4096;
+
+  /** Before the path of a file a class names, where a route goes. No request's route has one. */
+  private static final String CLASS_FILE = "\0";
+
+  /** The file a view class names for its layout ({@code @UISpec}), as this request sees it. */
+  public YamlPageSpec loadClassSpec(
+      String specPath, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    refuse(problemOf(CLASS_FILE + specPath));
+    return loadSpec(CLASS_FILE + specPath, httpRequest);
+  }
+
+  /**
+   * {@link #loadClassSpec} of the file {@code type} names, or null when it names none: for what
+   * draws a view, or sends its state, without its route.
+   */
+  public static YamlPageSpec specOf(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var named =
+        type == null
+            ? null
+            : io.mateu.core.infra.reflection.MetaAnnotations.find(
+                type, io.mateu.uidl.annotations.UISpec.class);
+    if (named == null || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
+      return null;
+    }
+    var loader = io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
+    return loader == null ? null : loader.loadClassSpec(named.value(), httpRequest);
+  }
+
+  /** Where the layout file {@code type} names is kept, or null when it names none. */
+  private static String classFileOf(String type) {
+    if (type == null || type.isBlank()) {
+      return null;
+    }
+    try {
+      var context = Thread.currentThread().getContextClassLoader();
+      var named =
+          io.mateu.core.infra.reflection.MetaAnnotations.find(
+              Class.forName(
+                  type.trim(),
+                  false,
+                  context != null ? context : YamlUidlLoader.class.getClassLoader()),
+              io.mateu.uidl.annotations.UISpec.class);
+      return named == null ? null : CLASS_FILE + named.value();
+    } catch (ClassNotFoundException | LinkageError e) {
+      return null; // no view: whoever creates it says so
+    }
+  }
 
   /**
    * The server-side half of the YAML access keys, applied to every request before anything runs:
@@ -444,6 +491,11 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       // screen: its locks hold there too
       specs.add(hasDefinition(path) ? path : deepestSpecPrefixOf(path));
     }
+    // and the file the class itself names for its layout, wherever the class is asked for
+    var classFile = classFileOf(runningType);
+    if (classFile != null) {
+      specs.add(classFile);
+    }
     specs.forEach(specRoute -> refuse(problemOf(specRoute)));
     // the business components (components.yaml) and partials lock fields too: they are resolved
     // while the tree is mapped, after the view model is hydrated. STRICT, like a code view: every
@@ -506,16 +558,15 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   }
 
   /**
-   * The view model the request will run: the {@code serverSideType} it names, else — only when
-   * authored routes bind any view model, the only case the answer matters — the class its route
-   * resolves to. Null when neither names one.
+   * The view model the request will run: the {@code serverSideType} it names, else the class its
+   * route resolves to. Null when neither names one.
    */
   private String typeThatRuns(RunActionCommand command) {
     var named = command.serverSideType();
     if (named != null && !named.isBlank()) {
       return named;
     }
-    if (bindings().isEmpty() || command.route() == null) {
+    if (command.route() == null) {
       return named;
     }
     try {
@@ -678,8 +729,16 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    */
   private String problemOf(String route) {
     var key = normalize(route);
-    if (hasUnsafeSegments(key)) {
+    if (!key.startsWith(CLASS_FILE) && hasUnsafeSegments(key)) {
       return null;
+    }
+    if (key.startsWith(CLASS_FILE)) {
+      var file = key.substring(CLASS_FILE.length());
+      var problem = UnreadableFiles.of(file);
+      if (problem == null && loadSpec(key) == null) {
+        problem = specProblems.of(file);
+      }
+      return problem != null ? problem : UnreadableFiles.usedBy(file, null);
     }
     var entry = routeRegistry.authored().match(key).map(match -> match.entry()).orElse(null);
     var declared =
@@ -692,15 +751,6 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       problem = specProblems.of(file);
     }
     return problem != null ? problem : UnreadableFiles.usedBy(file, entry);
-  }
-
-  /** Refuses the page of a class whose {@code @UISpec} file is missing or cannot be read. */
-  public void refuseUnreadable(String specPath) {
-    var problem = UnreadableFiles.of(specPath);
-    if (problem == null) {
-      problem = specProblems.of(specPath);
-    }
-    refuse(problem);
   }
 
   private String deepestSpecPrefixOf(String path) {
@@ -905,9 +955,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         tree = source.deepCopy();
       }
     } catch (Exception e) {
-      log.error("Could not apply the access keys of the YAML spec for {}", route, e);
+      log.error("Could not apply the access keys of the YAML spec for {}", named(route), e);
       throw new IllegalStateException(
-          "the access keys of the definition for route '" + route + "' could not be applied", e);
+          "the access keys of the definition for route '" + named(route) + "' could not be applied",
+          e);
     }
     if (hidesThePage(source, tree)) {
       // The caller may see NOTHING of the page: refused like a class-level @EyesOnly, before any
@@ -915,9 +966,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       log.warn(
           "Refused request: the definition of route '{}' is hidden from the caller (eyesOnly:/"
               + "access: on its root)",
-          route);
+          named(route));
       throw new io.mateu.core.application.security.MateuForbiddenException(
-          "page not visible to caller: " + route);
+          "page not visible to caller: " + named(route));
     }
     if (!io.mateu.core.application.i18n.TranslationRegistry.isRaw(httpRequest)) {
       try {
@@ -928,7 +979,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         // see, restrictions applied, just untranslated.
         log.warn(
             "Could not translate the YAML spec for {} (served untranslated): {}",
-            route,
+            named(route),
             e.getMessage());
       }
     }
@@ -945,10 +996,18 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
           spec.pageType(),
           hidden);
     } catch (Exception e) {
-      log.error("Could not build the personalised YAML spec for {}", route, e);
+      log.error("Could not build the personalised YAML spec for {}", named(route), e);
       throw new IllegalStateException(
-          "the definition for route '" + route + "' could not be personalised for the caller", e);
+          "the definition for route '"
+              + named(route)
+              + "' could not be personalised for the caller",
+          e);
     }
+  }
+
+  /** {@code route} for a log: a file a class names is said by its path. */
+  private static String named(String route) {
+    return route.startsWith(CLASS_FILE) ? route.substring(CLASS_FILE.length()) : route;
   }
 
   /**
@@ -1006,16 +1065,22 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   }
 
   private YamlPageSpec parseSpec(String normalizedRoute) {
-    if (hasUnsafeSegments(normalizedRoute)) {
+    var ofClass = normalizedRoute.startsWith(CLASS_FILE);
+    if (!ofClass && hasUnsafeSegments(normalizedRoute)) {
       return NONE; // never a file outside the route's own (see guard)
     }
-    var entry = routeRegistry.authored().match(normalizedRoute).map(match -> match.entry());
+    var entry =
+        ofClass
+            ? java.util.Optional.<io.mateu.uidl.data.RouteEntry>empty()
+            : routeRegistry.authored().match(normalizedRoute).map(match -> match.entry());
     var declaredDefinition =
         entry.map(io.mateu.uidl.data.RouteEntry::definition).filter(d -> !d.isBlank()).orElse(null);
     var yamlPath =
         declaredDefinition != null
             ? definitionPath(declaredDefinition)
-            : "specs/ui/" + normalizedRoute + ".yaml";
+            : ofClass
+                ? normalizedRoute.substring(CLASS_FILE.length())
+                : "specs/ui/" + normalizedRoute + ".yaml";
     specProblems.routeUses(normalizedRoute, yamlPath);
     var resource = resolve(yamlPath);
     if (resource == null) {
@@ -1038,6 +1103,8 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
                 + " the file.";
         log.warn(problem);
         specProblems.record(yamlPath, problem);
+      } else if (ofClass) {
+        specProblems.record(yamlPath, yamlPath + ": it does not exist, and a class names it");
       } else {
         log.debug("No YAML spec found at {}", yamlPath);
       }
