@@ -149,7 +149,7 @@ class LayoutMapperMixin(MixinBase):
                     {
                         camel_case(c.name): _row_cell(self.readable(getattr(item, c.name, None)))
                         for c in view_fields(row_type)
-                        if self._permitted(c)
+                        if self.permitted_in(type(item), c)
                     }
                     for item in (getattr(instance, f.name, None) or [])
                 ]

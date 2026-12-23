@@ -642,6 +642,52 @@
       }
     }
   ],
+  "untouched": {
+    "about": "Whoever may not see or change something and saves what they were sent loses nothing of it. A crud's record has the class of the guard in every position, each with values of its own; staff opens its editor, and posts back exactly the state it answered: what is stored is the same, value by value. The same with the change a case makes, which is all that changes in what is stored: `set` a value at a path; `order` the rows of a list, by the place each had (one that is missing is removed); `add` a row, that is stored with what the class gives by default in `own` and `fixed`, whatever is sent. `run`: the action, `save` when it says none. For each guard of `anyRoute` that does not close the whole page, and with the roles in the code (`own`: EyesOnly, `fixed`: ReadOnlyUnless). boss saves the same, and stores a change of `own`.",
+    "record": {
+      "id": "1", "name": "REC",
+      "held": {"id": "7", "open": "o7", "own": "own-7", "fixed": "fixed-7"},
+      "rows": [{"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"}, {"id": "2", "open": "o2", "own": "own-2", "fixed": "fixed-2"}],
+      "mid": {"note": "n", "held": {"id": "8", "open": "o8", "own": "own-8", "fixed": "fixed-8"}},
+      "byKey": {"a": {"id": "3", "open": "o3", "own": "own-3", "fixed": "fixed-3"}, "b": {"id": "4", "open": "o4", "own": "own-4", "fixed": "fixed-4"}},
+      "gone": null,
+      "groups": [{"id": "g1", "many": [{"id": "5", "open": "o5", "own": "own-5", "fixed": "fixed-5"}, {"id": "6", "open": "o6", "own": "own-6", "fixed": "fixed-6"}]}],
+      "table": [[{"id": "9", "open": "o9", "own": "own-9", "fixed": "fixed-9"}], [{"id": "10", "open": "o10", "own": "own-10", "fixed": "fixed-10"}]]
+    },
+    "fresh": {"own": "own-new", "fixed": "fixed-new"},
+    "itself": {
+      "about": "The class of the guard is the record of a crud: each of `runs` changes `open` and sends `forged` in `own` and `fixed`. staff's stores what the server has in them (`create`: what the class gives by default); boss's, what was sent.",
+      "record": {"id": "1", "open": "o1", "own": "own-1", "fixed": "fixed-1"},
+      "runs": ["save", "save-and-next", "update-row", "create"]
+    },
+    "cases": [
+      {"case": "untouched"},
+      {"case": "record", "set": [["name"], "changed"]},
+      {"case": "object", "set": [["held", "open"], "changed"]},
+      {"case": "object-in-object", "set": [["mid", "held", "open"], "changed"]},
+      {"case": "rows", "set": [["rows", 1, "open"], "changed"]},
+      {"case": "map", "set": [["byKey", "b", "open"], "changed"]},
+      {"case": "lists-in-a-list", "set": [["groups", 0, "many", 1, "open"], "changed"]},
+      {"case": "a list of lists", "set": [["table", 1, 0, "open"], "changed"]},
+      {"case": "rows reordered", "order": [["rows"], [1, 0]]},
+      {"case": "the first row removed", "order": [["rows"], [1]]},
+      {"case": "a row added", "add": [["rows"], {"id": "11", "open": "new", "own": "forged", "fixed": "forged"}]},
+      {"case": "a row added in the list of a row", "add": [["groups", 0, "many"], {"id": "12", "open": "new", "own": "forged", "fixed": "forged"}]}
+    ]
+  },
+  "address": {
+    "about": "A field locked for the caller does not take its value from the address, that anybody writes, to have it stored. A page has `open`, `parent` and `memo` (empty) and `fixed` (`server`); its action `store` answers `stored parent=<parent>; fixed=<fixed>; memo=<memo>.` staff asks it at each of `asks`, with `state`, and gets `stored`; boss gets what the state says (`changed`). What the address names may be shown. `files`: the three locked in a file; `code`: with ReadOnlyUnless in the class.",
+    "files": {
+      "routes.yaml": "type: Routes\nroutes:\n  - {route: 'located/:parent', viewModel: '{page}', layout: located-page.yaml}\n",
+      "located-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: parent, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: FormField, id: memo, dataType: string, readOnlyUnless: {roles: [boss]}}\n"
+    },
+    "code": {"routes.yaml": "type: Routes\nroutes:\n  - {route: 'located/:parent', viewModel: '{page}'}\n"},
+    "at": "/located/8",
+    "asks": ["/located/8", "/located/8?fixed=forged&memo=forged", "/located/8?parent=9&memo=forged"],
+    "state": {"open": "x", "parent": "9", "fixed": "forged", "memo": "forged"},
+    "stored": "stored parent=; fixed=server; memo=.",
+    "changed": "fixed=forged; memo=forged."
+  },
   "anyRoute": {
     "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself. At each of `holders` a page has the class inside: in a field, in a list, in an object it has, in the lists of a list; its action `kept` answers `is-kept` when every `own` and `fixed` is the server's, a new row's default too, and `is-changed` otherwise: staff gets the first with each of `posts` in the place of <it>, who has the role gets the second with `changes`. `heldIn`: the host's action that shows, in a dialog, the page that has it in a field.",
     "routes": [

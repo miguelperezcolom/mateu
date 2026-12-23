@@ -1,0 +1,319 @@
+"""What a request says of an object, laid over the one the server has.
+
+What the caller may not read is not sent to them, and what they may not change is not theirs to say: a class
+says it (``EyesOnly``, ``ReadOnlyUnless``, ``DisabledUnless``), or a definition file that is of the class. A
+value with something like that inside, at any depth, is never taken whole from the request. Each object is laid
+over the server's: a field over the object there, a map key by key, a list row by row (:func:`rows_over`)."""
+
+from __future__ import annotations
+
+import copy
+import re
+from collections.abc import Mapping
+from datetime import date, datetime, time
+from decimal import Decimal
+from enum import Enum
+from typing import Any, get_args, get_origin
+
+from . import action_guard
+from .naming import camel_case
+from .reflection import view_fields
+
+_PLAIN = (str, int, float, bool, bytes, complex, Decimal, date, datetime, time, Enum, type)
+_NUMBER = re.compile(r"[+-]?\d+(\.\d+)?")
+_DEPTH = 32
+
+
+def rows_unclear(name: str) -> str:
+    """The refusal when the rows of a list say too little to know which stored one each is."""
+    return f"The rows of {name} can't be told apart. Reload the page and change them one at a time."
+
+
+def theirs(mapper, f, owner) -> bool:
+    """Whether the field is the caller's: to see and to change."""
+    return action_guard.may_write(mapper, f, owner) and mapper._permitted(f)
+
+
+def fields_of(cls: Any) -> list:
+    """The fields of an application class; none for anything else."""
+    if not isinstance(cls, type) or issubclass(cls, (*_PLAIN, list, tuple, set, frozenset, dict)):
+        return []
+    if (getattr(cls, "__module__", "") or "").startswith(("builtins", "typing", "collections", "mateu_ui.uidl")):
+        return []
+    try:
+        return view_fields(cls)
+    except Exception:  # noqa: BLE001 - a class whose hints do not resolve says nothing
+        return []
+
+
+def _types_in(hint: Any) -> list:
+    """The classes a type hint names, inside its collections and unions too."""
+    if get_origin(hint) is None:
+        return [hint] if isinstance(hint, type) else []
+    return [cls for arg in get_args(hint) for cls in _types_in(arg)]
+
+
+def _declares(mapper, hint: Any, seen: set) -> bool:
+    for cls in _types_in(hint):
+        if cls in seen:
+            continue
+        seen.add(cls)
+        for f in fields_of(cls):
+            if not theirs(mapper, f, cls) or _declares(mapper, f.type, seen):
+                return True
+    return False
+
+
+def _has(mapper, value: Any, seen: set, clear: set) -> bool:
+    if value is None or isinstance(value, _PLAIN) or id(value) in seen:
+        return False
+    seen.add(id(value))
+    if isinstance(value, Mapping):
+        return any(_has(mapper, v, seen, clear) for v in value.values())
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(_has(mapper, v, seen, clear) for v in value)
+    cls = type(value)
+    fields = fields_of(cls)
+    if cls not in clear:
+        if _declares(mapper, cls, set()):
+            return True
+        clear.add(cls)
+    return any(_has(mapper, getattr(value, f.name, None), seen, clear) for f in fields)
+
+
+def keeps(mapper, hint: Any, held: Any = None) -> bool:
+    """Whether a value holds, at any depth, something the caller may not read or change: by the classes its
+    type names, or by the real ones of what the server has there."""
+    if action_guard.server_says.get():
+        return False
+    return _declares(mapper, hint, set()) or _has(mapper, held, set(), set())
+
+
+def text_of(value: Any) -> str:
+    """A value as one text whichever side wrote it: typed by the page, or read from the wire."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, Enum):
+        return value.name
+    if isinstance(value, datetime):
+        from .mapper._common import local_date_time_text
+
+        return str(local_date_time_text(value))
+    if isinstance(value, (date, time)):
+        return value.isoformat()
+    if isinstance(value, (int, float, Decimal)) or (isinstance(value, str) and _NUMBER.fullmatch(value)):
+        number = Decimal(str(value))
+        return format(number.normalize(), "f") if number.is_finite() else str(value)
+    if isinstance(value, str):
+        return value
+    if isinstance(value, Mapping):
+        texts = ((str(k), text_of(v)) for k, v in value.items() if not str(k).startswith("_"))
+        return repr(sorted((k, v) for k, v in texts if v))
+    if isinstance(value, (list, tuple)):
+        return repr([text_of(v) for v in value])
+    if isinstance(value, (set, frozenset)):
+        return repr(sorted(text_of(v) for v in value))
+    return repr(sorted((f.name, text_of(getattr(value, f.name, None))) for f in fields_of(type(value)))) or repr(value)
+
+
+def _kept(mapper, value: Any, depth: int = 0) -> Any:
+    """What an object keeps from the caller, at any depth."""
+    if value is None or isinstance(value, _PLAIN) or depth > _DEPTH:
+        return None
+    if isinstance(value, Mapping):
+        return {str(k): kept for k, v in value.items() if (kept := _kept(mapper, v, depth + 1))} or None
+    if isinstance(value, (list, tuple, set, frozenset)):
+        found = [_kept(mapper, v, depth + 1) for v in value]
+        return found if any(found) else None
+    out = {}
+    for f in fields_of(type(value)):
+        now = getattr(value, f.name, None)
+        kept = _kept(mapper, now, depth + 1) if theirs(mapper, f, type(value)) else "=" + text_of(now)
+        if kept:
+            out[f.name] = kept
+    return out or None
+
+
+def _number(raw: Any) -> Decimal | None:
+    """The ``_rowNumber`` of a row; None when it is not one (an added row has another kind of name)."""
+    if isinstance(raw, bool):
+        return None
+    try:
+        number = Decimal(str(raw))
+    except ArithmeticError:
+        return None
+    return number if number.is_finite() else None
+
+
+def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str) -> list:
+    """Which stored row each posted one is, in a list with something the caller may not read or change; None
+    for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as
+    they were; the number they were drawn with, when none is missing and it contradicts nothing; the only one
+    left at its place, or any when they all keep the same. Whatever is still unclear is refused: a wrong guess
+    gives one row what another one hides."""
+    from mateu_ui.uidl import UserFacingException
+
+    over: list[Any] = [None] * len(posted)
+    if not stored:
+        return over
+    free = set(range(len(stored)))
+
+    def take(row: int, one: int) -> None:
+        over[row] = stored[one]
+        free.discard(one)
+
+    def id_of(cls: Any):
+        return next((f for f in fields_of(cls) if f.name in ("id", "Id")), None)
+
+    own_ids = [(id_of(cls), cls) for cls in {row_type, *(type(row) for row in stored)}]
+    if all(f is not None and theirs(mapper, f, cls) for f, cls in own_ids):
+        field = own_ids[0][0].name
+        for row, raw in enumerate(posted):
+            wanted = text_of(raw.get(camel_case(field), raw.get(field)))
+            found = next((i for i in sorted(free) if text_of(getattr(stored[i], field, None)) == wanted), None) if wanted else None
+            if found is not None:
+                take(row, found)
+        return over
+
+    numbers: list[int | None] = [None] * len(posted)
+    added = [False] * len(posted)
+    for row, raw in enumerate(posted):
+        if raw.get("_rowNumber") in (None, ""):
+            continue
+        number = _number(raw["_rowNumber"])
+        if number is None:
+            added[row] = True
+        elif number < 0 or number != number.to_integral_value():
+            raise UserFacingException(rows_unclear(name))
+        else:
+            numbers[row] = int(number)
+    said = [n for n in numbers if n is not None]
+    within = [n for n in said if n < len(stored)]
+    if len(set(within)) != len(within):
+        raise UserFacingException(rows_unclear(name))
+    counts = len(within) == len(said) == len(stored)
+
+    seen, asked = [], []
+    for one in stored:
+        shown = mapper.readable(one)
+        texts = {k: text_of(v) for k, v in shown.items()} if isinstance(shown, dict) else {}
+        seen.append(texts)
+        # a locked value the request changes is not the caller's to say: it does not make the row another one
+        own = {camel_case(f.name) for f in fields_of(type(one)) if theirs(mapper, f, type(one))}
+        asked.append({k: v for k, v in texts.items() if k in own})
+    for row, raw in enumerate(posted):
+        if added[row]:
+            continue
+        known = {k: text_of(v) for k, v in raw.items() if not str(k).startswith("_")}
+        same = _alike(known, seen) or _alike(known, asked)
+        if len(same) != 1 or same[0] not in free:
+            continue
+        take(row, same[0])
+        counts = counts and numbers[row] == same[0]
+    left = [row for row in range(len(posted)) if over[row] is None and not added[row]]
+    if not left or not free:
+        return over
+    if counts:
+        for row in left:
+            number_ = numbers[row]
+            if number_ is not None:
+                if number_ not in free:
+                    raise UserFacingException(rows_unclear(name))
+                take(row, number_)
+        return over
+    if len(left) == 1 and free == {left[0]} and added.count(False) == len(stored):
+        take(left[0], left[0])
+        return over
+    kept = [_kept(mapper, stored[i]) for i in sorted(free)]
+    # one that is not at its place may be new, and what another one hides is not for it: only its defaults are
+    if any(k != kept[0] for k in kept) or (not free <= set(left) and kept[0] != _kept(mapper, made(row_type))):
+        raise UserFacingException(rows_unclear(name))
+    for row in [r for r in left if r in free]:
+        take(row, row)
+    for row in left:
+        if over[row] is None and free:
+            take(row, min(free))
+    return over
+
+
+def _alike(known: dict[str, str], rows: list[dict[str, str]]) -> list[int]:
+    return [
+        i for i, texts in enumerate(rows)
+        if (common := known.keys() & texts.keys()) and all(known[k] == texts[k] for k in common)
+    ]
+
+
+def made(cls: Any) -> Any:
+    """An object of the class as the server makes it; None when it asks for values."""
+    try:
+        return cls()
+    except Exception:  # noqa: BLE001 - nothing to take its defaults from
+        return None
+
+
+def says_nothing(mapper, state: dict, cls: Any) -> bool:
+    """Whether ``state`` is what the form of an object that is not there is drawn with: its class's defaults."""
+    shown = mapper.readable(made(cls))
+    if not isinstance(shown, dict):
+        return False
+    said = {str(k): v for k, v in state.items() if not str(k).startswith("_")}
+
+    def drawn(key: str) -> Any:
+        at: Any = shown
+        for step in key.split("-"):
+            at = at.get(step) if isinstance(at, dict) else None
+        return at
+
+    return bool(said) and all(text_of(value) == text_of(drawn(key)) or not value for key, value in said.items())
+
+
+def shut_in(mapper, stored: list, row_type: Any) -> frozenset:
+    """What the rows there keep from the caller, whatever class a new one is of."""
+    return frozenset(
+        camel_case(f.name) for cls in {row_type, *(type(row) for row in stored)} for f in fields_of(cls)
+        if not theirs(mapper, f, cls)
+    )
+
+
+def laid(mapper, raw: Any, hint: Any, held: Any, name: str, shut: frozenset = frozenset()) -> Any:
+    """``raw`` of a type no form of its own binds (a map, a list in a list, a tuple), in the shape it came, with
+    what the caller may not change as the server has it: in ``held``, or by default in what is new."""
+    from mateu_ui.uidl import UserFacingException
+
+    args = [a for a in get_args(hint) if a is not Ellipsis]
+    origin = get_origin(hint)
+    if origin is not None and type(None) in args:  # an optional one is what it is when it is there
+        rest = [a for a in args if a is not type(None)]
+        return laid(mapper, raw, rest[0], held, name, shut) if len(rest) == 1 else raw
+    if isinstance(raw, dict) and (origin in (dict, Mapping) or hint is dict or isinstance(held, Mapping)):
+        inner = args[1] if len(args) > 1 else None
+        before = {str(k): v for k, v in held.items()} if isinstance(held, Mapping) else {}
+        return {k: laid(mapper, v, inner, before.get(str(k)), name, shut) for k, v in raw.items()}
+    if isinstance(raw, (list, tuple)):
+        inner = args[0] if args else None
+        stored = list(held) if isinstance(held, (list, tuple, set, frozenset)) else []
+        if raw and all(isinstance(r, dict) for r in raw) and not any(isinstance(s, (Mapping, list, tuple)) for s in stored):
+            cls = next(iter(_types_in(inner)), None) or (type(stored[0]) if stored else None)
+            over = rows_over(mapper, list(raw), stored, cls, name)
+            new = shut | shut_in(mapper, stored, cls)
+            return [laid(mapper, r, inner, o, name, shut if o is not None else new) for r, o in zip(raw, over)]
+        if stored and len(raw) != len(stored) and any(isinstance(r, (list, tuple, dict)) for r in raw):
+            # a list in a list has nothing to be told by but its place
+            raise UserFacingException(rows_unclear(name))
+        return [laid(mapper, r, inner, stored[i] if i < len(stored) else None, name, shut) for i, r in enumerate(raw)]
+    if not isinstance(raw, dict):
+        return raw
+    cls = type(held) if held is not None else next(iter(_types_in(hint)), None)
+    mine = held if held is not None else made(cls)
+    out = dict(raw)
+    for f in fields_of(cls):
+        key = camel_case(f.name)
+        now = getattr(mine, f.name, None)
+        if key in shut or not theirs(mapper, f, cls):
+            out.pop(f.name, None)
+            out[key] = copy.deepcopy(now)
+        elif isinstance(out.get(key), (dict, list)):
+            out[key] = laid(mapper, out[key], f.type, now, name)
+    return out

@@ -27,6 +27,7 @@ from mateu_ui.uidl import (
     ValidationSupplier,
 )
 
+from . import action_guard
 from .naming import camel_case, humanize
 from .reflection import view_fields
 
@@ -98,7 +99,7 @@ def editable(mapper, cls, f) -> bool:
     a constraint the user cannot fix would block the submit for ever (conformance cases
     ``validation-locked``, ``validation-unless``, ``validation-read-only-view``). The server never
     WRITES the locked ones either (``action_guard.may_write``)."""
-    from mateu_ui.uidl import DisabledUnless, PlainText, ReadOnly, ReadOnlyUnless
+    from mateu_ui.uidl import PlainText, ReadOnly
 
     from .reflection import class_flag
 
@@ -115,9 +116,8 @@ def editable(mapper, cls, f) -> bool:
     if mapper is None:
         return True
     return (
-        mapper.authorized(f.marker(ReadOnlyUnless))
-        and mapper.authorized(getattr(cls, "__mateu_read_only_unless__", None))
-        and mapper.authorized(f.marker(DisabledUnless))
+        action_guard.left_open(mapper, f, cls) and action_guard.left_enabled(mapper, f)
+        and not action_guard.locked_by_a_file(f, cls)
     )
 
 

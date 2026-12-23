@@ -477,7 +477,7 @@ class WizardMapperMixin(MixinBase):
             if row_type is not None:
                 initial[camel_case(f.name)] = [
                     {camel_case(c.name): self.readable(_row_cell(getattr(item, c.name, None)))
-                     for c in view_fields(row_type) if self._permitted(c)}
+                     for c in view_fields(row_type) if self.permitted_in(type(item), c)}
                     for item in (getattr(instance, f.name, None) or [])
                 ]
             else:

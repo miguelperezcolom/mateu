@@ -8,7 +8,7 @@ from mateu_ui.dtos import FieldActionRecord
 from .. import field_actions
 from .. import multilingual
 from .. import row_editing
-from .. import validation
+from .. import action_guard, validation
 from mateu_ui.uidl.markers import Multilingual
 from mateu_ui.uidl.suppliers import (
     ColspanSupplier,
@@ -68,7 +68,6 @@ from mateu_ui.uidl import (
     PhotoCapture,
     PlainText,
     ReadOnly,
-    ReadOnlyUnless,
     Required,
     RestOptions,
     Searchable,
@@ -562,8 +561,8 @@ class FieldMapperMixin(MixinBase):
             or (current_mode() == "edit" and is_technical_id(f))
             # locked for this request (Java's ReadOnlySupplier)
             or (isinstance(instance, ReadOnlySupplier) and bool(instance.is_read_only(f.name)))
-            or not self.authorized(f.marker(ReadOnlyUnless))
-            or not self.authorized(getattr(instance.__class__, "__mateu_read_only_unless__", None))
+            or not action_guard.left_open(self, f, instance.__class__)
+            or action_guard.locked_by_a_file(f, instance.__class__)
         )
         plain = f.has(PlainText) or bool(class_flag(instance.__class__, "__mateu_plain_text__", False))
         multiline = f.has(Multiline)

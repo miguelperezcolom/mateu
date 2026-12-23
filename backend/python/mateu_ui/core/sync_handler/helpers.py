@@ -31,7 +31,7 @@ from mateu_ui.uidl import (
 
 from .. import row_editing
 
-from .. import action_guard, multilingual, nested_forms
+from .. import action_guard, multilingual, nested_forms, validation
 from ..mapper import ReflectionMapper
 from ..naming import (
     camel_case,
@@ -280,9 +280,10 @@ class ResponseHelpersMixin(MixinBase):
 
         page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
 
-    def _bind_and_hydrate(self, instance, state: dict[str, Any]) -> None:
-        """The values and the hooks of an object NESTED in the one ``bind_state`` binds."""
-        self._bind_state(instance, state)
+    def _bind_and_hydrate(self, instance, state: dict[str, Any], shut: frozenset = frozenset()) -> None:
+        """The values and the hooks of an object NESTED in the one ``bind_state`` binds. ``shut``: what else
+        the list it is in keeps from the caller."""
+        self._bind_state(instance, state, shut)
         self._hydrated(instance)
 
     def under_parent(self, crud, record, rq: RunActionRq) -> None:
@@ -295,7 +296,11 @@ class ResponseHelpersMixin(MixinBase):
         parent.update({camel_case(name): value for name, value in routed_tabs.scope_values_for(type(crud)).items()})
         parent.update(scope_seals.sealed(scope_seals.fixed_scope(self.mapper, type(crud), rq)))
         if parent:
-            self._bind_state(record, parent)
+            # the parent of one that has it already is not to be changed by opening it under another
+            put = frozenset(
+                camel_case(f.name) for f in view_fields(type(record)) if getattr(record, f.name, None) in (None, "", 0)
+            )
+            self._bind_state(record, parent, put=put)
 
     @staticmethod
     def _hydrated(instance) -> None:
@@ -308,7 +313,13 @@ class ResponseHelpersMixin(MixinBase):
         if isinstance(instance, PostHydrationHandler):
             instance.on_hydrated()
 
-    def _bind_state(self, instance, state: dict[str, Any]) -> None:
+    def _bind_state(
+        self, instance, state: dict[str, Any], shut: frozenset = frozenset(), put: frozenset | None = None
+    ) -> None:
+        from .. import held_values, page_scope
+
+        # what the server itself put in the state is written whatever a definition file says of it
+        put = page_scope.put_in(instance) if put is None else put
         # a field a components.yaml business component hides or locks for the caller (the view's
         # own tree may draw it): never written from the wire
         from ..component_registry import without_locked
@@ -327,15 +338,20 @@ class ResponseHelpersMixin(MixinBase):
                 continue
             # Mass-assignment guard: a field hidden (EyesOnly) or locked (ReadOnlyUnless) for this
             # caller is never written from the wire — it keeps its server-side value.
-            if not action_guard.may_write(self.mapper, f, type(instance)):
-                continue
             key = camel_case(f.name)
+            if key in shut or not (
+                action_guard.may_write(self.mapper, f, type(instance))
+                or (key in put and action_guard.opened(self.mapper, f, type(instance)))
+            ):
+                continue
             if nested_forms.is_nested_form_field(f):
                 # a nested data object: rebuilt from its nested map overlaid with the flattened
                 # <field>-* keys its fields edit (Java's ReflectionInstanceFactory.unflatten),
                 # into the object it already holds — its initializers survive
                 incoming = nested_forms.nested_state_of(state, key)
                 if incoming is not None:
+                    if getattr(instance, f.name, None) is None and held_values.says_nothing(self.mapper, incoming, f.type):
+                        continue  # the empty form of an object that is not there: it is still not there
                     target = nested_forms.nested_value(instance, f)
                     if target is not None:
                         # bound into a COPY the instance then owns: the object it holds may be
@@ -359,18 +375,26 @@ class ResponseHelpersMixin(MixinBase):
                 continue
             row_type = ReflectionMapper.grid_row_type(f)
             if row_type is not None and isinstance(state[key], list):
-                # Grid rows arrive as camelCase dicts — rebuild them as typed row objects. When the
-                # row type has a value the caller may not write (or read), each row is laid over
-                # the row it ALREADY holds (matched by id, else by position), so those values
-                # survive the save instead of falling back to the row type's defaults (GA review
-                # 2, Y4: saving a note wiped every line's price).
-                held = self._held_rows(instance, f, row_type)
+                # Grid rows arrive as camelCase dicts — rebuild them as typed row objects. When a row
+                # has a value the caller may not change (or read), each is laid over the one the server
+                # has, so those values survive the save instead of falling back to the row type's
+                # defaults (GA review 2, Y4: saving a note wiped every line's price).
+                import copy as _copy
+
+                held = getattr(instance, f.name, None)
+                incoming_rows = [raw for raw in state[key] if isinstance(raw, dict)]
+                stored = [self._as_row(row, row_type) for row in held] if isinstance(held, (list, tuple)) else []
+                kept = held_values.keeps(self.mapper, row_type, stored)
+                over = (
+                    held_values.rows_over(self.mapper, incoming_rows, stored, row_type, validation._label(f))
+                    if kept else [None] * len(incoming_rows)
+                )
+                new = held_values.shut_in(self.mapper, stored, row_type) if kept else frozenset()
                 rows = []
-                for i, raw in enumerate(state[key]):
-                    if isinstance(raw, dict):
-                        row = held(i, raw)
-                        self._bind_and_hydrate(row, raw)
-                        rows.append(row)
+                for raw, mine in zip(incoming_rows, over):
+                    row = _copy.copy(mine) if mine is not None else row_type()
+                    self._bind_and_hydrate(row, raw, frozenset() if mine is not None else new)
+                    rows.append(row)
                 setattr(instance, f.name, rows)
                 continue
             raw = state[key]
@@ -388,50 +412,24 @@ class ResponseHelpersMixin(MixinBase):
                 continue
             value = self.convert_value(raw, f.type)
             if value is not None:
+                if isinstance(raw, (dict, list)):
+                    now = getattr(instance, f.name, None)
+                    if held_values.keeps(self.mapper, f.type, now):
+                        value = held_values.laid(self.mapper, raw, f.type, now, validation._label(f))
+                        if isinstance(value, list) and get_origin(f.type) in (tuple, set, frozenset):
+                            value = get_origin(f.type)(value)
                 setattr(instance, f.name, value)
 
-    def _protects_anywhere(self, row_type, _depth: int = 0) -> bool:
-        """Whether some field of ``row_type`` — or of a nested object it holds — is one the caller
-        may not write."""
-        if _depth > 8:
-            return False
+    @staticmethod
+    def _as_row(row, row_type):
+        """A stored row as an object of the list's class: one kept as a map says the same."""
+        if not isinstance(row, dict):
+            return row
+        built = row_type()
         for f in view_fields(row_type):
-            if not action_guard.may_write(self.mapper, f, row_type):
-                return True
-            if nested_forms.is_nested_form_field(f) and self._protects_anywhere(f.type, _depth + 1):
-                return True
-            inner = ReflectionMapper.grid_row_type(f)
-            if inner is not None and inner is not row_type and self._protects_anywhere(inner, _depth + 1):
-                return True
-        return False
-
-    def _held_rows(self, instance, f, row_type):
-        """The row object an incoming grid row ``i`` (``raw``) is bound INTO: a copy of the row the
-        instance already holds — the same ``id`` when the row type has one, else the one at that
-        position — or a fresh one (a row the user added, or a type with nothing protected)."""
-        import copy as _copy
-
-        current = getattr(instance, f.name, None)
-        current = list(current) if isinstance(current, (list, tuple)) else []
-        if not current or not self._protects_anywhere(row_type):
-            return lambda i, raw: row_type()
-        id_field = next((g.name for g in view_fields(row_type) if g.name in ("id", "Id")), None)
-        by_id = {}
-        if id_field is not None:
-            for row in current:
-                value = getattr(row, id_field, None)
-                if value is not None and str(value) != "":
-                    by_id.setdefault(str(value), row)
-
-        def held(i, raw):
-            if id_field is not None:
-                wanted = raw.get(camel_case(id_field), raw.get(id_field))
-                match = by_id.get(str(wanted)) if wanted is not None and str(wanted) != "" else None
-            else:
-                match = current[i] if i < len(current) else None
-            return _copy.deepcopy(match) if match is not None else row_type()
-
-        return held
+            if f.name in row or camel_case(f.name) in row:
+                setattr(built, f.name, row.get(f.name, row.get(camel_case(f.name))))
+        return built
 
     def _locked_by_pieces(self, instance) -> dict[str, str]:
         """Field id → the business component locking it, for a view that draws its own tree:

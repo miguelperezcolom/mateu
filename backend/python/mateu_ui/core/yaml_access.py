@@ -78,6 +78,45 @@ def hidden_in(cls: type) -> Any:
     return (hidden_of.get() or {}).get(cls, ())
 
 
+#: Per class, what its definition files keep the caller from changing, and whether they hide it too. Not what a
+#: page hides because of where it took it from: that is the server's to say, not the caller's.
+shut_of: ContextVar[dict | None] = ContextVar("mateu_shut_of", default=None)
+
+
+def shut(cls: type, hidden: Any, locked: Any) -> None:
+    """The definition files of ``cls`` hide ``hidden`` from the caller, and lock ``locked`` for them, for the rest
+    of the request: wherever an object of the class is. One with dashes is of a section it nests."""
+    hide(cls, hidden)
+    taken = shut_of.get()
+    if taken is None:
+        return
+    from .naming import camel_case
+    from .nested_forms import is_nested_form_field
+    from .reflection import view_fields
+
+    names = taken.setdefault(cls, {})
+    names.update({name: True for name in hidden})
+    for name in locked:
+        names.setdefault(name, False)
+    sections: dict[str, tuple[set, set]] = {}
+    for at, group in enumerate((hidden, locked)):
+        for name in group:
+            section, _, inner = name.partition("-")
+            if inner:
+                sections.setdefault(section, (set(), set()))[at].add(inner)
+    for f in view_fields(cls) if sections else ():
+        if camel_case(f.name) in sections and is_nested_form_field(f):
+            shut(f.type, *sections[camel_case(f.name)])
+
+
+def shut_in(cls: type) -> dict:
+    """The wire names of ``cls`` a definition file of it hides from the caller (True) or locks (False)."""
+    ask = elsewhere.get()
+    if ask is not None:
+        ask(cls)
+    return (shut_of.get() or {}).get(cls) or {}
+
+
 def without_yaml_hidden(state: dict) -> dict:
     """``state`` without the fields the request's layout hides from the caller (a nested
     ``<field>-x`` key of a hidden field too)."""

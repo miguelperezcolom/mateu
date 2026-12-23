@@ -418,11 +418,17 @@ class ReflectionMapper(
         """Whether a field is permitted for the current caller/audience — the SECURITY gate only
         (EyesOnly + Audience). A field that fails this must never reach the wire, not even in
         initialData/state; the header-hoist exclusions (KPI/Timestamp/Aside) are separate."""
-        from ..yaml_access import hidden_in
+        from .. import action_guard
 
-        if f.owner is not None and camel_case(f.name) in hidden_in(f.owner):
-            return False  # its value came from something the caller may not read
-        return self.authorized(f.marker(EyesOnly)) and for_current_audience(f.marker(Audience))
+        return action_guard.may_read(self, f) and for_current_audience(f.marker(Audience))
+
+    def permitted_in(self, real: type, f) -> bool:
+        """``f`` of an object that is really a ``real``: its own class counts too, not only the one the list says."""
+        from .. import held_values
+
+        if not self._permitted(f):
+            return False
+        return f.owner is real or all(self._permitted(own) for own in held_values.fields_of(real) if own.name == f.name)
 
     def unreadable(self, cls) -> set[str]:
         """The wire names of a class's own fields the caller may not read: what a page gives the list
@@ -447,7 +453,8 @@ class ReflectionMapper(
             return [self.readable(v, _depth + 1) for v in value]
         if isinstance(value, dict):
             return {k: self.readable(v, _depth + 1) for k, v in value.items()}
-        if nested_forms.is_nested_form_type(type(value)):
+        # a routed view held as data (a row, a value of a map) is one more object: it has no other form on the wire
+        if nested_forms.is_nested_form_type(type(value)) or getattr(type(value), "__mateu_ui__", None) is not None:
             return {
                 camel_case(f.name): self.readable(getattr(value, f.name, None), _depth + 1)
                 for f in view_fields(type(value))

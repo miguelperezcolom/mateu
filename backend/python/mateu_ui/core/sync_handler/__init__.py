@@ -125,7 +125,7 @@ from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
 from ..unreadable import refuse as refuse_unreadable
-from ..yaml_access import elsewhere, hidden_of, hide, note_closing_locks, yaml_hidden, yaml_locked
+from ..yaml_access import elsewhere, hidden_of, note_closing_locks, shut, shut_of, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -679,6 +679,7 @@ class SyncHandler(
         # action answers 403, and fields locked for the caller lose their client-sent values.
         hidden_token = yaml_hidden.set(frozenset())
         taken_token = hidden_of.set({})
+        shut_token = shut_of.set({})
         locked_token = yaml_locked.set(frozenset())
         elsewhere_token = elsewhere.set(None)
         try:
@@ -707,6 +708,7 @@ class SyncHandler(
         finally:
             yaml_hidden.reset(hidden_token)
             hidden_of.reset(taken_token)
+            shut_of.reset(shut_token)
             yaml_locked.reset(locked_token)
             elsewhere.reset(elsewhere_token)
 
@@ -799,6 +801,7 @@ class SyncHandler(
         any_spec = False
         locked: set[str] = set()
         hidden_fields: set[str] = set()
+        pieces: set[str] = set()
         for spec_route in spec_routes:
             spec = self.yaml_specs.load_spec(spec_route)
             if spec is None:
@@ -814,6 +817,7 @@ class SyncHandler(
             if components is not None:
                 kept, unseen = components.of_layout(spec.layout, personal.layout, self.mapper.authorized)
                 by_pieces = {**by_pieces, **kept}
+                pieces |= set(kept)
                 hidden_fields |= unseen
             if personal is spec:
                 continue
@@ -829,6 +833,15 @@ class SyncHandler(
             # ...and what the layout hides from the caller is not SENT in the view model's state
             # either: the layout leaves the field out, its value travelled in the state all the same
             yaml_hidden.set(frozenset(hidden_fields))
+        if hidden_fields or locked or pieces:
+            # of the class that runs, wherever the request or the answer has one of it
+            for name in self._view_model_names(rq):
+                running = self.registry.known_type(name)
+                if running is None and self._bindings_of(name)[0]:
+                    # an authored file binds it: only such a name is ever imported, never one of the request alone
+                    running = self.registry.authored_type(name)
+                if running is not None:
+                    shut(running, hidden_fields, locked | pieces)
         yaml_locked.set(frozenset({*locked, *hidden_fields, *(by_pieces if any_spec else ())}))
         narrowed = self._without_locked(rq, locked)
         return self._without_locked_by_pieces(narrowed, by_pieces) if any_spec else narrowed
@@ -914,6 +927,7 @@ class SyncHandler(
         at = route if self._has_definition(route) else self._deepest_spec_prefix(route)
         components = getattr(self, "components", None)
         hidden: set[str] = set()
+        locked: set[str] = set()
         files = []
         for each in foreign if foreign is not None else [at] if at in every else every:
             if (problem := self.yaml_specs.problem_of(each)) is not None:
@@ -929,15 +943,18 @@ class SyncHandler(
             if personal is None:
                 continue
             here = set(personal.hidden_fields)
+            locked |= set(personal.locked_fields)
             if components is not None:
                 # what the business components it is made of keep from the caller
-                here |= components.of_layout(spec.layout, personal.layout, self.mapper.authorized)[1]
+                kept, unseen = components.of_layout(spec.layout, personal.layout, self.mapper.authorized)
+                here |= unseen
+                locked |= set(kept)
             if here:
                 hidden |= here
                 files.append(each)
+        shut(cls, hidden, locked)
         if not hidden:
             return
-        hide(cls, hidden)
         if name not in self._said_elsewhere:
             self._said_elsewhere.add(name)
             action_guard.log.warning(

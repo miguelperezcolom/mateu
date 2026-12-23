@@ -505,7 +505,11 @@ def bind(
 
     page = Page(current, type(instance), state, record=record, fixed=fixed, silent=silent, server=server)
     before = {key: _at(instance, key) for key in page.guarded}
-    values(instance, page.state)
+    token = _put_in.set((instance, frozenset({*page.written(instance, current.loading), *(k for k, v in (fixed or {}).items() if v is not None)})))
+    try:
+        values(instance, page.state)
+    finally:
+        _put_in.reset(token)
     if not record:
         # as bound: what the page's code does with it from here on is its own
         current.pages.append(Bound(instance, page, before, values, hooks))
@@ -657,6 +661,22 @@ def _at(page: Any, key: str) -> Any:
     return value
 
 
+#: The page being bound, and the names whose value in its state the server put there.
+_put_in: ContextVar[tuple[Any, frozenset]] = ContextVar("mateu_put_in", default=(None, frozenset()))
+
+
+def current() -> Request | None:
+    """The request in flight; None outside one."""
+    return _request.get()
+
+
+def put_in(instance: Any) -> frozenset:
+    """The names of ``instance`` whose value the server put in the state being bound (the address, a seal): it is
+    written whatever a definition file says of it, or a list would lose what it is about."""
+    page, names = _put_in.get()
+    return names if page is instance else frozenset()
+
+
 def bind_list(instance: Any, state: dict[str, Any] | None, fixed: dict[str, Any] | None) -> None:
     """A crud's or a listing's OWN fields: what the page it is embedded in sealed (``fixed``), else what
     the address names, else (a field that is no page's context) the state its page sent."""
@@ -782,6 +802,9 @@ class Page:
         self._said_alone: Any = None
         self._later: bool | None = None
         self._claims: list[tuple[str, Any]] = []
+        #: the names whose value in the state the page signed; and those the address names, that anybody writes
+        self.signed: set[str] = set()
+        self.named: set[str] = set()
         self.state = dict(state or {})
         self.sealed: dict[str, Any] = {}
         #: the fields a request may not decide: those the user cannot edit, and those the address names
@@ -818,7 +841,7 @@ class Page:
         loads = current.loading and embeds(cls)
         for wire, locked in locks.items():
             if wire in address and (loads or locked or current.by_address or wire not in self.state) and not (here and wire in self.sealed):
-                self._put("", wire, address[wire])
+                self._put("", wire, address[wire], self.named)
         # the query string says what the page itself does not, of a field the user cannot edit
         for wire, locked in locks.items():
             if (
@@ -831,6 +854,13 @@ class Page:
         self.guarded = [k for k, locked in locks.items() if (locked or k in address) and k not in self.fixed]
         self.address, self._here = address, here
 
+    def written(self, instance: Any, loading: bool) -> set[str]:
+        """Of a field a definition file keeps from the caller: what the page signed is written, or its lists would
+        lose what they are about. What the address names only says what is shown or what a list is about, and never
+        takes the place of a value the server has."""
+        feeds = feeding(type(instance))
+        return self.signed | {w for w in self.named if (loading or w in feeds) and _at(instance, w) in _NOTHING}
+
     def _feed(self, levels: Any, address: dict[str, Any], here: bool) -> None:
         """What the lists it embeds are about."""
         for level, prefix, own in levels:
@@ -842,9 +872,9 @@ class Page:
                 if self.unsigned and own.get(wire) not in _NOTHING and wire not in address:
                     raise UserFacingException(_RELOAD)
                 if key in self.sealed and (locked or wire in address) and (here or prefix or wire not in address):
-                    self._put(prefix, wire, self.sealed[key])
+                    self._put(prefix, wire, self.sealed[key], self.signed)
                 elif not prefix and wire in address:
-                    self._put(prefix, wire, address[wire])
+                    self._put(prefix, wire, address[wire], self.named)
                 elif locked and not prefix and self._asked(wire) is not None:
                     self._put(prefix, wire, self._asked(wire))
                 elif locked:
@@ -896,7 +926,7 @@ class Page:
             locks[key] = locks[key] or key not in editable or key in barred
             if locks[key] and key not in address and key not in self.fixed:
                 *path, wire = key.split("-")
-                self._put("-".join(path), wire, self._own(key))
+                self._put("-".join(path), wire, self._own(key), self.signed)
 
     def _own(self, key: str) -> Any:
         """What the server signed of ``key``: a long value, as the request says it while it is that one."""
@@ -938,8 +968,10 @@ class Page:
         said = self.address[key] if addressed else self._asked(key)
         return said is not None and _canonical(said) in (held, _canonical(raw))
 
-    def _put(self, prefix: str, wire: str, value: Any) -> None:
+    def _put(self, prefix: str, wire: str, value: Any, by: set[str] | None = None) -> None:
         path = [p for p in prefix.split("-") if p]
+        if not path and by is not None:
+            by.add(wire)
         level = self.state
         for i, step in enumerate(path):
             level.pop("-".join([*path[i:], wire]), None)
