@@ -1,4 +1,4 @@
-import{_ as e,a as t,b as n,c as r,f as i,g as a,h as o,i as s,l as c,m as l,n as u,o as d,p as f,r as p,s as ee,t as te,u as ne,v as re,y as ie}from"./vaadinCanvasRenderer-C1LAXia4.js";import{Ai as m,Hr as ae,Kr as oe}from"./index-Dv0Wbghw.js";o(`Lumo .js mixins are deprecated and will be removed in V26`);var se=m`
+import{_ as e,a as t,b as n,c as r,f as i,g as a,h as o,i as s,l as c,m as l,n as u,o as d,p as f,r as p,s as ee,t as te,u as ne,v as re,y as ie}from"./vaadinCanvasRenderer-cfsxh0cb.js";import{Ai as m,Hr as ae,Kr as oe}from"./index-kYaGmVPN.js";o(`Lumo .js mixins are deprecated and will be removed in V26`);var se=m`
   :host {
     inset: max(env(safe-area-inset-top, 0px), var(--vaadin-overlay-viewport-inset, var(--lumo-space-m)))
       max(env(safe-area-inset-right, 0px), var(--vaadin-overlay-viewport-inset, var(--lumo-space-m)))

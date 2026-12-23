@@ -1,0 +1,2 @@
+"use strict";define(["vb/action/actionChain","resources/js/mateu-bridge"],(ActionChain,bridge)=>{"use strict";return class extends ActionChain{async run(context,{event}){bridge.openRowByItsLink(event)}};});
+//# sourceMappingURL=gridRowOpened.js.map

@@ -1,4 +1,4 @@
-import{Ai as e,At as t,Br as n,Di as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,_r as l,kt as u,qt as d}from"./index-Dv0Wbghw.js";var f=864e5;function p(e){let t=/^(\d{4})-(\d{2})-(\d{2})/.exec(e??``);if(!t)return null;let n=new Date(Number(t[1]),Number(t[2])-1,Number(t[3])).getTime();return isNaN(n)?null:n}function m(e){let t=(e??[]).flatMap(e=>{let t=p(e?.start),n=p(e?.end);return t==null||n==null?[]:[{task:e,start:t,end:Math.max(t,n)}]});if(!t.length)return null;let n=Math.min(...t.map(e=>e.start))-f,r=Math.max(...t.map(e=>e.end))+2*f,i=r-n;return{min:n,max:r,span:i,bars:t.map(e=>({...e,leftPct:(e.start-n)/i*100,widthPct:(e.end+f-e.start)/i*100}))}}function h(e,t){let n=new Date(e),r=new Date(t),i=(r.getFullYear()-n.getFullYear())*12+(r.getMonth()-n.getMonth())+1;return i<=18?`month`:i<=54?`quarter`:i<=360?`year`:`decade`}function g(e,t,n=h(e,t)){if(!(t>e))return[];let r=n===`month`?1:n===`quarter`?3:n===`year`?12:120,i=new Date(e),a=n===`month`?i.getMonth():n===`quarter`?i.getMonth()-i.getMonth()%3:0,o=n===`decade`?i.getFullYear()-i.getFullYear()%10:i.getFullYear(),s=new Date(o,a,1),c=[];for(;s.getTime()<t;){let i=new Date(s.getFullYear(),s.getMonth()+r,1),a=Math.max(s.getTime(),e),o=Math.min(i.getTime(),t);o>a&&c.push({label:_(s,n),from:a,to:o}),s=i}return c}function _(e,t){switch(t){case`month`:return e.toLocaleDateString(void 0,{month:`short`,year:`2-digit`});case`quarter`:return`Q${Math.floor(e.getMonth()/3)+1} '${String(e.getFullYear()).slice(-2)}`;case`year`:return String(e.getFullYear());case`decade`:return`${e.getFullYear()}s`}}var v=class extends i{constructor(...e){super(...e),this.tasks=[],this.onTaskSelectionActionId=``}selectTask(e){this.onTaskSelectionActionId&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:this.onTaskSelectionActionId,parameters:{_clickedTaskId:e.id}},bubbles:!0,composed:!0}))}static{this.styles=e`
+import{Ai as e,At as t,Br as n,Di as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,_r as l,kt as u,qt as d}from"./index-kYaGmVPN.js";var f=864e5;function p(e){let t=/^(\d{4})-(\d{2})-(\d{2})/.exec(e??``);if(!t)return null;let n=new Date(Number(t[1]),Number(t[2])-1,Number(t[3])).getTime();return isNaN(n)?null:n}function m(e){let t=(e??[]).flatMap(e=>{let t=p(e?.start),n=p(e?.end);return t==null||n==null?[]:[{task:e,start:t,end:Math.max(t,n)}]});if(!t.length)return null;let n=Math.min(...t.map(e=>e.start))-f,r=Math.max(...t.map(e=>e.end))+2*f,i=r-n;return{min:n,max:r,span:i,bars:t.map(e=>({...e,leftPct:(e.start-n)/i*100,widthPct:(e.end+f-e.start)/i*100}))}}function h(e,t){let n=new Date(e),r=new Date(t),i=(r.getFullYear()-n.getFullYear())*12+(r.getMonth()-n.getMonth())+1;return i<=18?`month`:i<=54?`quarter`:i<=360?`year`:`decade`}function g(e,t,n=h(e,t)){if(!(t>e))return[];let r=n===`month`?1:n===`quarter`?3:n===`year`?12:120,i=new Date(e),a=n===`month`?i.getMonth():n===`quarter`?i.getMonth()-i.getMonth()%3:0,o=n===`decade`?i.getFullYear()-i.getFullYear()%10:i.getFullYear(),s=new Date(o,a,1),c=[];for(;s.getTime()<t;){let i=new Date(s.getFullYear(),s.getMonth()+r,1),a=Math.max(s.getTime(),e),o=Math.min(i.getTime(),t);o>a&&c.push({label:v(s,n),from:a,to:o}),s=i}return c}var _=(e,t,n)=>n>t&&(e.to-e.from)/(n-t)>=.04;function v(e,t){switch(t){case`month`:return e.toLocaleDateString(void 0,{month:`short`,year:`2-digit`});case`quarter`:return`Q${Math.floor(e.getMonth()/3)+1} '${String(e.getFullYear()).slice(-2)}`;case`year`:return String(e.getFullYear());case`decade`:return`${e.getFullYear()}s`}}var y=class extends i{constructor(...e){super(...e),this.tasks=[],this.onTaskSelectionActionId=``}selectTask(e){this.onTaskSelectionActionId&&this.dispatchEvent(new CustomEvent(`action-requested`,{detail:{actionId:this.onTaskSelectionActionId,parameters:{_clickedTaskId:e.id}},bubbles:!0,composed:!0}))}static{this.styles=e`
         :host {
             display: block;
             width: 100%;
@@ -79,8 +79,8 @@ import{Ai as e,At as t,Br as n,Di as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,_
             <div class="frame">
                 <div class="head">${c(`task`)}</div>
                 <div class="head months">
-                    ${g(e.min,e.max).map(e=>a`
-                        <div class="month" style="width: ${(e.to-e.from)/n*100}%;">${e.label}</div>
+                    ${g(e.min,e.max).map(t=>a`
+                        <div class="month" title="${t.label}" style="width: ${(t.to-t.from)/n*100}%;">${_(t,e.min,e.max)?t.label:s}</div>
                     `)}
                 </div>
                 ${e.bars.map(({task:n,leftPct:o,widthPct:c})=>a`
@@ -92,10 +92,10 @@ import{Ai as e,At as t,Br as n,Di as r,Hr as i,Kr as a,Ni as o,Ur as s,_i as c,_
                                  class="bar ${this.onTaskSelectionActionId?`clickable`:``}"
                                  title="${n.title} · ${n.start} → ${n.end}${n.progress?` · ${n.progress}%`:``}"
                                  @click="${()=>this.selectTask(n)}" @keydown="${u(()=>this.selectTask(n))}"
-                                 style="left: ${o}%; width: ${c}%; ${n.color?`--mateu-gantt-fill: ${n.color};`:``}">
+                                 style="left: ${o}%; width: ${c}%; ${n.color?`--mateu-gantt-fill: ${n.color}; --mateu-gantt-bar: color-mix(in srgb, ${n.color} 28%, var(--lumo-base-color, #fff));`:``}">
                                 <div class="fill" style="width: ${n.progress??0}%;"></div>
                             </div>
                         </div>
                     `)}
             </div>
-        `}};n([r({type:Array})],v.prototype,`tasks`,void 0),n([r()],v.prototype,`onTaskSelectionActionId`,void 0),v=n([o(`mateu-gantt`)],v);export{v as MateuGantt};
+        `}};n([r({type:Array})],y.prototype,`tasks`,void 0),n([r()],y.prototype,`onTaskSelectionActionId`,void 0),y=n([o(`mateu-gantt`)],y);export{y as MateuGantt};
