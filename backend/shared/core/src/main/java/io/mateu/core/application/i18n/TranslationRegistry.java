@@ -305,6 +305,24 @@ public class TranslationRegistry implements io.mateu.core.infra.dev.SpecsCache {
     return out.toString();
   }
 
+  /** {@code text} as each locale of the catalogue says it: as a key, or its expressions. */
+  public Set<String> inEveryLanguage(String text) {
+    var out = new java.util.LinkedHashSet<String>();
+    for (var locale : catalogue().keySet()) {
+      var said =
+          EXPRESSION
+              .matcher(text)
+              .replaceAll(
+                  found -> {
+                    var message = message(found.group(1), locale);
+                    return Matcher.quoteReplacement(message != null ? message : found.group(1));
+                  });
+      var asKey = message(said, locale);
+      out.add(asKey != null ? asKey : said);
+    }
+    return out;
+  }
+
   /** Whether {@code node} mentions an {@code ${i18n.…}} expression anywhere. */
   public static boolean mentionsI18n(JsonNode node) {
     if (node == null) {

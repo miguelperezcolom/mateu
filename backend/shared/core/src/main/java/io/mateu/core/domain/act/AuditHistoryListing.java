@@ -22,7 +22,11 @@ class AuditHistoryListing implements Listing<AuditEntry>, Searchable, Filterable
 
   @Override
   public ListingData<AuditEntry> search(SearchRequest request, HttpRequest httpRequest) {
-    return auditable.history(
-        request.searchText(), filters(request), request.pageable(), httpRequest);
+    // the entries about a field the caller may not see are not theirs either
+    return AuditedFields.visible(
+        page -> auditable.history(request.searchText(), filters(request), page, httpRequest),
+        AuditedFields.keptFrom(auditable, httpRequest),
+        request.pageable(),
+        auditable.getClass());
   }
 }

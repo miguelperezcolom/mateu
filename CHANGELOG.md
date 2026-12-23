@@ -58,12 +58,22 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     another page of yours shows that class, with the rules of all its files and of the business components they use. If you count on that page showing the
     field to someone its file hides it from, give them what the file asks for. The first time it happens to each
     class, the log says `another page shows it, without`, with the fields and the files.
+  - **The four backends, the History of a view (`Auditable`):** entries about a field the user may not see are no longer
+    in it. Mateu recognises them by the entry's `field`: the field's name, its label, or a path such as
+    `address.street` or `lines[2].price`. If your `history()` writes any other text there (`"P-1 price"`), those entries are still shown to
+    everyone who can open the history: write the field's name, or filter them yourself.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
     open the record.
 
 ### Changed
 
+- **The History of a view (`Auditable`) leaves out the entries about a field the user may not see**, in the four
+  backends: `@EyesOnly` on the field, or `eyesOnly:` / `access:` in the view's YAML layout. The whole entry goes, before
+  the pages, the groups and the totals are made, and no search or filter finds it. A field the user may see but not
+  change stays. If your `history()` pages the trail, it is asked for up to 10,000 entries for those users, 500 at a
+  time; for the others nothing changes. See
+  [Audit / Change History](https://mateu.io/java-user-manual/advanced/audit/#fields-the-reader-may-not-see).
 - **The value of a field `@EyesOnly` hides from the caller is left out of more of what the server answers**, in
   the four backends, also when the field is hidden by its page's YAML layout or by an annotation that carries
   `@EyesOnly` through others. A text you write yourself is shown as you wrote it (see the titles below).

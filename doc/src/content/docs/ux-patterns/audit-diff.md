@@ -37,6 +37,9 @@ fields changed — and its rows are the per-field diff (`field`, `oldValue` → 
 `action`). Searching and filtering (by author, by field…) recompute the grouping over the
 filtered trail.
 
+Write in `field` the field's name or its label: that is how Mateu leaves out the entries about
+[fields the reader may not see](/java-user-manual/advanced/audit/#fields-the-reader-may-not-see).
+
 ## Restoring a version
 
 Restoring is a write decision the framework won't take for you (it can't know whether reverting a

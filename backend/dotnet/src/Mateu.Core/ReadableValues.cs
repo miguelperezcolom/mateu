@@ -26,6 +26,11 @@ internal static class ReadableValues
         type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => !MayRead(p)).Select(p => Naming.CamelCase(p.Name)).ToList();
 
+    /// <summary>The same, and the names hidden for this request that are of something inside one of them (a layout's
+    /// <c>address-street</c>).</summary>
+    internal static IEnumerable<string> HiddenNames(Type type) =>
+        Unreadable(type).Concat(HiddenOf.Value?.GetValueOrDefault(type) ?? []);
+
     /// <summary>Whether this caller may read the property ([EyesOnly]).</summary>
     internal static bool MayRead(PropertyInfo p) =>
         ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
@@ -161,7 +166,7 @@ internal static class ReadableValues
     }
 
     /// <summary>The element (and, for a map, value) types of a generic collection type.</summary>
-    private static IEnumerable<Type> ElementTypes(Type t)
+    internal static IEnumerable<Type> ElementTypes(Type t)
     {
         if (t.IsArray) return [t.GetElementType()!];
         var dictionary = t.GetInterfaces().Append(t)

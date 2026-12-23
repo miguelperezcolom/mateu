@@ -30,6 +30,8 @@ import * as scopeSeals from "./scopeSeals.js";
 import { EMBEDDED_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
+import { EditableView } from "../uidl/editableViews.js";
+import { fieldsKeptFrom, KeptFields, visibleTrail } from "./auditedFields.js";
 
 /** The data-type weights of a filter (Java's WeightEstimator.base by wire type). */
 const DATA_TYPE_WEIGHTS: Record<string, number> = { bool: 1.0, boolean: 1.0, status: 1.5, integer: 1.5, number: 2.0, date: 2.0, money: 2.0, dateTime: 2.5, dateRange: 2.5 };
@@ -93,11 +95,12 @@ export function groupValue(value: unknown): string {
 /** The history dialog's listing: searchable, filterable by AuditFilters, over the audited view's
  *  `history(...)` (Java's AuditHistoryListing). */
 export class AuditHistory extends Listing(AuditEntry, { searchable: true, filters: AuditFilters }) {
-  constructor(readonly auditable?: Auditable) {
+  /** `kept`: the fields the caller may not see; the entries about them are not theirs either. */
+  constructor(readonly auditable?: Auditable, private readonly kept: KeptFields = new KeptFields(), private readonly warn: (text: string) => void = () => {}) {
     super();
   }
   search(request: SearchRequest<AuditFilters>) {
-    return this.auditable!.history(request.searchText, request.filters ?? new AuditFilters(), request.pageable);
+    return visibleTrail((...asked) => this.auditable!.history(...asked), this.kept, request.searchText, request.filters ?? new AuditFilters(), request.pageable, this.warn);
   }
 }
 
@@ -896,7 +899,12 @@ export class CrudHandler {
    *  (Java's AuditActionRunner + AuditHistoryListing). */
   async auditAction(cls: Function, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(cls);
-    const listing = new AuditHistory(new (cls as new () => Auditable)());
+    const audited = new (cls as new () => Auditable)();
+    const records: (Function | undefined)[] = [crudElementType(cls), listingTypes(cls)?.row];
+    // an editable view says of what it is only by what it answers
+    if (audited instanceof EditableView) for (const record of [await audited.view(), await audited.editor()]) records.push((record as object | undefined)?.constructor);
+    const kept = fieldsKeptFrom([cls, ...records.filter((c) => c !== undefined)], (f) => this.labelsOf(f));
+    const listing = new AuditHistory(audited, kept, (text) => this.handler.logger.warn(`${typeName(cls)}: ${text}`));
     if (rq.actionId !== HISTORY_ACTION) return this.listingSearch(listing, rq);
     const mapped = this.crudMapper.mapListing(AuditHistory, rq.consumedRoute ?? rq.route ?? "");
     // the listing itself, without the page frame around it (Java's island holds the listing)
@@ -918,6 +926,24 @@ export class CrudHandler {
     // Java's Dialog builder: no close button in the header (the dialog closes on Esc)
     const dialog = client(meta("Dialog", { headerTitle: "History", width: "80vw", height: "70vh", resizable: true, closeButtonOnHeader: false, content: island }), { id: newId() });
     return increment({ fragments: [{ targetComponentId: this.handler.target(rq), component: dialog, action: "Add" }] });
+  }
+
+  private readonly noted = new Set<Function>();
+
+  /** A listing says only the class of its rows: what the History keeps of the fields of another is the application's. */
+  private noteUnknownToTheHistory(cls: Function, record: unknown): void {
+    const type = (record as object | null | undefined)?.constructor;
+    if (!type || type === listingTypes(cls)?.row || this.noted.has(cls) || !isAuditable(cls)) return;
+    const own = viewFields(type).filter((f) => f.has("eyesOnly")).map((f) => f.name);
+    if (!own.length) return;
+    this.noted.add(cls);
+    this.handler.logger.warn(`${typeName(cls)}: its history cannot tell the entries about ${own.join(", ")} of ${typeName(type)}, which the listing does not declare: leave them out in history()`);
+  }
+
+  /** What a field of the audited view may be called on a screen. */
+  private labelsOf(f: FieldInfo): string[] {
+    const own = f.marker<string>("label") ?? humanize(f.name);
+    return [own, this.mapper.T(own)];
   }
 
   assembleFilters(filtersType: Function, state: Json): unknown {
@@ -1278,6 +1304,7 @@ export class CrudHandler {
       if (mode === "view" && caps.navigable && caps.editable && id !== undefined && classMarker<{ editInPlace?: boolean }>(cls, "recordPage")?.editInPlace) {
         // edit in place on a capability listing: the record's page is its editor (Save / Reload)
         const editor = drawnRecord(await view["edit"]!(id)) as object;
+        this.noteUnknownToTheHistory(cls, editor);
         if (!editor) throw new RecordNotFound(id);
         const et = editor.constructor as Function;
         return this.handler.fragmentResponse(
@@ -1288,6 +1315,7 @@ export class CrudHandler {
       }
       if (mode === "view" && caps.navigable && id !== undefined) {
         const detail = drawnRecord(await view["view"]!(id));
+        this.noteUnknownToTheHistory(cls, detail);
         if (detail === null || detail === undefined) throw new RecordNotFound(id);
         if (typeof detail === "string" && (detail.startsWith("/") || detail.includes("://"))) return this.navigate(detail, undefined, rq);
         const dt = (detail as object).constructor as Function;
@@ -1295,6 +1323,7 @@ export class CrudHandler {
       }
       if (mode === "edit" && caps.editable && id !== undefined) {
         const editor = drawnRecord(await view["edit"]!(id)) as object;
+        this.noteUnknownToTheHistory(cls, editor);
         if (!editor) throw new RecordNotFound(id);
         const et = editor.constructor as Function;
         return this.handler.fragmentResponse(this.mapper.T(recordTitle(et, editor)), this.crudMapper.mapEntityForm(cls, et, editor, "edit", `${baseRoute}/${id}/edit`, { canEdit: caps.editable, saveActionId: "save" }), rq);
