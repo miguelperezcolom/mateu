@@ -52,6 +52,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **Primer, UI5 and SLDS: an indeterminate progress bar shows its text**; only a screen reader got it. A
   bar's `theme` (success, warning, error, contrast) colours it, as on Vaadin, and so do a meter's
   thresholds on UI5 and SLDS.
+- **A record route under a menu entry opens the record, not the menu entry's list.** A route an author
+  registered for a record (`runtime/runs/:id` in routes.yaml or a `RouteEntrySupplier`), under a menu
+  entry's route (`runtime/runs`, the runs list), opened the list on Redwood. Redwood's content load names
+  the app by type, and the app's menu matched the route by prefix. The authored record route answers
+  now. The rule is narrow: only an authored entry with a path parameter and a view model other than the
+  app, longer than the app's route. A crud's own sub-routes, embedded levels and the menu entries
+  themselves resolve as before. Java and .NET had the bug; Python and TypeScript already resolved the
+  route. Every backend has a test.
 
 ### Changed
 

@@ -333,6 +333,15 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             return RenderApp(master, masterApp.Title, rq, requestBaseUrl);
         }
 
+        // 0g. A RECORD route an author registered (routes.yaml / IRouteEntrySupplier) under an app the
+        // client names by type — runs/:id under the «Runs» entry: the record's page, not the app
+        // shell again (Java's ActionInstanceCreator.authoredRecordRouteUnderTheApp). Narrow: an
+        // authored entry with a path parameter, a view model that is not the app, longer than the
+        // app's own route; the type is dropped so the route resolves (with its path parameters).
+        if (string.IsNullOrEmpty(rq.ActionId) && !string.IsNullOrEmpty(rq.ServerSideType)
+            && AuthoredRecordRouteUnderTheApp(rq) is { } recordRoute)
+            rq = recordRoute;
+
         // 1. App shell at the root route. NOT for the shell's content slot loading the home of an
         // app that declares none ("_no_home_route" / "_page"): Java renders the app class as a plain
         // page there (ActionInstanceCreator.isTerminalRoute) — answering the shell again nested it
@@ -936,6 +945,22 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     }
 
     // ── Plain views ─────────────────────────────────────────────────────────────
+    /// <summary>The request for an authored record route under the app it names, without the
+    /// app's type (so the route resolves), else null. See step 0g.</summary>
+    private RunActionRqDto? AuthoredRecordRouteUnderTheApp(RunActionRqDto rq)
+    {
+        if (registry.TypeByName(rq.ServerSideType!) is not { } app || app.GetCustomAttribute<AppAttribute>() is null) return null;
+        var route = (rq.Route ?? "").Split('?')[0];
+        if (route.Trim('/').Length == 0 || route.Contains("_level") || route.Contains("/_")) return null;
+        var match = _routes.Match(route.TrimStart('/')) ?? _routes.Match(route);
+        if (match is null || match.PathParams.Count == 0) return null;
+        var pattern = (match.Entry.Route ?? "").Trim('/');
+        var appRoute = (app.GetCustomAttribute<UIAttribute>()?.Route ?? "").Trim('/');
+        if (string.IsNullOrEmpty(match.Entry.ViewModel) || match.Entry.ViewModel == app.FullName
+            || !pattern.Contains(':') || pattern.Length <= appRoute.Length) return null;
+        return rq with { ServerSideType = null };
+    }
+
     private UIIncrementDto RenderApp(Type appType, string title, RunActionRqDto rq, string? requestBaseUrl,
         string? homeRouteOverride = null, string? homeTypeOverride = null)
     {
