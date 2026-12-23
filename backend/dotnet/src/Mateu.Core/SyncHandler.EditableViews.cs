@@ -151,6 +151,7 @@ internal sealed partial class SyncHandler
         var record = CopyOf(GetOrNew(crud, crudType, element, id), element);
         BindState(record, rq.ComponentState);
         if (id is not null) EntityIds.SetId(record, id);
+        ReflectionMapper.OnScreen.Value = (record, true); // what its answer shows is about this record
         var args = method.GetParameters()
             .Select(p => p.ParameterType.IsInstanceOfType(record) ? record : null).ToArray();
         object? result;

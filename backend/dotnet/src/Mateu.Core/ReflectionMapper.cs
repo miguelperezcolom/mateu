@@ -204,6 +204,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     public ServerSideComponentDto MapView(Type type, object instance, string route, IComponent? layoutOverride = null,
         bool embedded = false, bool inline = false)
     {
+        // the page the request is about: a list an EmbeddedView shows takes its parents from it
+        OnScreen.Value ??= (instance, CrudFormMode.Value is not null);
         var crudElement = CrudElementType(type);
         if (crudElement is not null) return MapCrud(type, crudElement, route, instance);
         if (CapabilityProfile.Of(type) is { } capability) return MapCapabilityListing(capability, route);
@@ -646,6 +648,10 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
                 var memberValue = member.GetValue(view);
                 if (memberValue is not null) seeds[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
             }
+            // what is on screen gives the list an empty parent: it shows no rows, its store is not asked
+            if (OnScreen.Value is { } screen && !ReferenceEquals(screen.Instance, view)
+                && NoParent(type, screen.Instance, seeds, [], screen.Record ? "view" : null))
+                seeds[NoParentMarker] = true;
             if (seeds.Count > 0)
             {
                 if (mapped.InitialData is IReadOnlyDictionary<string, object?> existing)

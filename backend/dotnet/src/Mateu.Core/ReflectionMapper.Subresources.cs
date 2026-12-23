@@ -139,22 +139,43 @@ internal sealed partial class ReflectionMapper
     /// list starts with (its context, and what the page's own code set on it).</summary>
     private static bool HasNoParent(PropertyInfo p, object host, IReadOnlyDictionary<string, object?> given)
     {
-        var listing = WireProperties(p.PropertyType);
-        var hostProps = WireProperties(host.GetType());
-        var parents = new Dictionary<string, PropertyInfo?>();
-        foreach (var (wire, hp) in hostProps)
-            if (hp != p && listing.ContainsKey(wire)) parents[wire] = hp;
-        var explicitTargets = new List<string>();
+        var pairs = new List<(string Target, string Source)>();
         foreach (var binding in p.Find<SubresourceAttribute>()?.Context ?? [])
         {
             var parts = binding.Split('=', 2);
             var target = parts[0].Trim();
-            var source = parts.Length > 1 ? parts[1].Trim() : target;
-            parents[target] = hostProps.GetValueOrDefault(source) ?? hostProps.Values.FirstOrDefault(x => x.Name == source);
-            explicitTargets.Add(target);
+            pairs.Add((target, parts.Length > 1 ? parts[1].Trim() : target));
         }
+        return NoParent(p.PropertyType, host, given, pairs, CrudFormMode.Value, p);
+    }
+
+    /// <summary>What is on screen while a request is answered: the page it is about, or the record
+    /// whose button was pressed. A list an EmbeddedView shows takes its parents from it.</summary>
+    internal static readonly AsyncLocal<(object Instance, bool Record)?> OnScreen = new();
+
+    /// <summary>Whether <paramref name="host"/> gives a list of <paramref name="listType"/> its parent
+    /// and that parent is empty, where it cannot be the user's choice still to make. The parents: the
+    /// declared <paramref name="pairs"/> if any, else the host's properties named as one of the list's
+    /// own. They all count on a record the framework draws (<paramref name="mode"/>); on another page
+    /// only those the user cannot edit ([ReadOnly], [PlainText], [Hidden] for good, the whole page
+    /// [ReadOnly], or named by the route). No parent: none of them has a value and one counts; on a
+    /// record not stored yet, also one empty declared source. A value the page's code set only in
+    /// another property of the list is a filter, not a parent.</summary>
+    internal static bool NoParent(Type listType, object? host, IReadOnlyDictionary<string, object?> given,
+        IReadOnlyList<(string Target, string Source)> pairs, string? mode, PropertyInfo? skip = null)
+    {
+        if (host is null) return false;
+        var listing = WireProperties(listType);
+        var hostProps = WireProperties(host.GetType());
+        var parents = new Dictionary<string, PropertyInfo?>();
+        if (pairs.Count > 0)
+            foreach (var (target, source) in pairs)
+                parents[target] = hostProps.GetValueOrDefault(source) ?? hostProps.Values.FirstOrDefault(x => x.Name == source);
+        else
+            // a declared context names the parents; without one, the host's properties of the same name
+            foreach (var (wire, hp) in hostProps)
+                if (hp != skip && listing.ContainsKey(wire)) parents[wire] = hp;
         if (parents.Count == 0) return false; // not a child list: an independent crud embedded in a page
-        var mode = CrudFormMode.Value;
         var path = RoutedTabs.ChainParams();
         bool Locked(PropertyInfo? hp) =>
             host.GetType().Find<ReadOnlyAttribute>() is not null || host.GetType().Find<PlainTextAttribute>() is not null
@@ -165,7 +186,7 @@ internal sealed partial class ReflectionMapper
             : parents.Where(e => path.ContainsKey(e.Key) || Locked(e.Value)).Select(e => e.Key).ToList();
         var loaded = mode is "view" or "edit";
         bool Empty(string w) => !path.ContainsKey(w) && EmptyParent(given.GetValueOrDefault(w), loaded);
-        if (mode == "new" && explicitTargets.Any(Empty)) return true;
+        if (mode == "new" && pairs.Any(e => Empty(e.Target))) return true;
         return counts.Count > 0 && parents.Keys.All(Empty);
     }
 
@@ -261,7 +282,7 @@ internal sealed partial class ReflectionMapper
                 if (SimpleValue(member.Value, value) is { } v)
                     initialData[member.Key] = v;
         // its parent is empty: the list shows no rows and its store is not asked
-        if (marker is not null && HasNoParent(p, instance, initialData))
+        if (HasNoParent(p, instance, initialData))
             initialData[NoParentMarker] = CrudFormMode.Value == "new" ? "new" : true;
         var id = "_" + Naming.CamelCase(p.Name);
         var app = Client(new AppMetadataDto("", "MEDIATOR", [])

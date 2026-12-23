@@ -32,22 +32,34 @@ internal sealed partial class SyncHandler
             .Concat(OwnBaseProperties(type))
             .Where(p => p.CanWrite && p.GetIndexParameters().Length == 0);
 
-    /// <summary>The orchestrator's own properties still empty, given what the page fixes (its
-    /// booking): whose rows it lists.</summary>
-    /// <summary>What a list whose page gave it an empty parent answers instead of asking its store
-    /// (<see cref="ReflectionMapper.NoParentMarker"/>): no rows to a search, a note to any other
-    /// action; null to go on as usual (its own drawing, <c>""</c>, too).</summary>
-    private static UIIncrementDto? WithoutParent(RunActionRqDto rq)
+    /// <summary>No value of its own: null, blank text, a value type at its default, or an empty JSON value.</summary>
+    private static bool IsUnset(object? value) => value switch
     {
-        var mark = GetState(rq.ComponentState, ReflectionMapper.NoParentMarker);
-        var marked = mark switch
+        null => true,
+        string s => string.IsNullOrWhiteSpace(s),
+        JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => true,
+        JsonElement { ValueKind: JsonValueKind.String } e => string.IsNullOrWhiteSpace(e.GetString()),
+        JsonElement => false,
+        _ => value.GetType().IsValueType && value.Equals(Activator.CreateInstance(value.GetType())),
+    };
+
+    /// <summary>Whether the server marked the list as having no parent when it drew it.</summary>
+    private static bool HasNoParentMark(RunActionRqDto rq) =>
+        GetState(rq.ComponentState, ReflectionMapper.NoParentMarker) switch
         {
             null => false,
             bool b => b,
             JsonElement { ValueKind: JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined } => false,
             _ => true,
         };
-        if (!marked || string.IsNullOrEmpty(rq.ActionId)) return null;
+
+    /// <summary>What a list whose page gave it an empty parent answers instead of asking its store
+    /// (<see cref="ReflectionMapper.NoParentMarker"/>): no rows to a search, a note to any other
+    /// action; null to go on as usual (its own drawing, <c>""</c>, too).</summary>
+    private static UIIncrementDto? WithoutParent(RunActionRqDto rq)
+    {
+        var mark = GetState(rq.ComponentState, ReflectionMapper.NoParentMarker);
+        if (!HasNoParentMark(rq) || string.IsNullOrEmpty(rq.ActionId)) return null;
         if (rq.ActionId == "search")
             return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, null, new Dictionary<string, object?>
             {
@@ -56,14 +68,17 @@ internal sealed partial class SyncHandler
                     ["page"] = new { content = Array.Empty<object>(), pageSize = ToInt(GetState(rq.ComponentState, "size"), 10), pageNumber = 0, totalElements = 0L },
                 },
             }, "Replace", null)]);
-        var text = StateString(mark) == "new" ? "Save the record first." : "There is no record to work on here.";
+        var text = StateString(mark) == "new" ? "Save the record first" : "There is no record to work on here.";
         return UIIncrementDto.Of(messages: [new MessageDto("info", "middle", "", text, 5000)]);
     }
 
+    /// <summary>The orchestrator's own properties still empty, given what the page fixes (its
+    /// booking): whose rows it lists.</summary>
     private static void HydrateScope(object orchestrator, RunActionRqDto rq)
     {
         foreach (var p in OwnProperties(orchestrator.GetType()))
-            if (p.GetValue(orchestrator) is null && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw)
+            // an empty default ("", 0) is no value of its own: what the page gives fills it
+            if (IsUnset(p.GetValue(orchestrator)) && GetState(rq.ComponentState, Naming.CamelCase(p.Name)) is { } raw && !IsUnset(raw))
                 SetSimple(p, orchestrator, raw);
     }
 
@@ -138,6 +153,8 @@ internal sealed partial class SyncHandler
         var carried = new Dictionary<string, object?> { [ReflectionMapper.EmbeddedMarker] = true };
         if (hidesTitle) carried[ReflectionMapper.HideTitleMarker] = true;
         if (scope.Count > 0) carried[PageScopeKey] = scope;
+        // what the server said when it drew the list holds for its later requests
+        if (HasNoParentMark(rq)) carried[ReflectionMapper.NoParentMarker] = GetState(rq.ComponentState, ReflectionMapper.NoParentMarker);
         // back on the list: the client keeps one state for the tab, and the record's values left in
         // it would be read as the list's filters
         if (cameFrom.Length > 0 && where.Length == 0)
