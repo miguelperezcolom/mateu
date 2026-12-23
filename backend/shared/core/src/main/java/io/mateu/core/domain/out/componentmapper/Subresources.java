@@ -129,11 +129,14 @@ final class Subresources {
   /** The rows an eager sub-listing has for this parent, or {@code null} when it cannot tell. */
   static Long rows(Field field, Object host, HttpRequest httpRequest) {
     try {
+      var parent = context(field, host, httpRequest);
+      if (ScopeSeals.ofNoRecordYet(host, parent, httpRequest)) {
+        return null; // its parent is not stored yet: there is nothing to count
+      }
       var factory =
           io.mateu.uidl.di.MateuBeanProvider.getSingletonBean(
               io.mateu.uidl.interfaces.InstanceFactory.class);
-      var listing =
-          factory.newInstance(field.getType(), context(field, host, httpRequest), httpRequest);
+      var listing = factory.newInstance(field.getType(), parent, httpRequest);
       if (listing instanceof io.mateu.uidl.interfaces.Listing<?> l) {
         var data =
             l.search(

@@ -15,7 +15,9 @@ public class EditActionHandler implements CrudOrchestratorActionHandler {
     io.mateu.core.infra.declarative.orchestrators.crud.CrudWriteGate.checkEdit(orchestrator);
     var id = CrudIdExtractor.extractId(orchestrator, httpRequest);
     if (orchestrator.editInDrawer()) {
-      var editor = orchestrator.edit(orchestrator.toId(String.valueOf(id)), httpRequest);
+      var editor =
+          io.mateu.core.infra.security.PageScope.fromServer(
+              orchestrator.edit(orchestrator.toId(String.valueOf(id)), httpRequest), httpRequest);
       httpRequest.setAttribute("selectedItem", editor);
       return CrudDrawerBuilder.build(
           false, orchestrator.editLabel(), editor, orchestrator, httpRequest);

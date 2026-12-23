@@ -32,18 +32,20 @@ public abstract class EditableView<V, E> extends MultiView {
     if (participatesInHostSave(httpRequest) && !readOnly()) {
       // an island taking part in its host's save (design A2): always its editor, without Save /
       // Cancel — the host's Save posts its state and saves it (HostSaveIslands)
-      var editor = editor(httpRequest);
+      var editor =
+          io.mateu.core.infra.security.PageScope.fromServer(editor(httpRequest), httpRequest);
       httpRequest.setAttribute("edit", true);
       return new OrchestrationResult(
           "edit", editor, buildEditorComponent(editor, httpRequest, false));
     }
     if (route.endsWith("/edit")) {
       checkEditable();
-      var editor = editor(httpRequest);
+      var editor =
+          io.mateu.core.infra.security.PageScope.fromServer(editor(httpRequest), httpRequest);
       httpRequest.setAttribute("edit", true);
       return new OrchestrationResult("edit", editor, buildEditorComponent(editor, httpRequest));
     }
-    var view = view(httpRequest);
+    var view = io.mateu.core.infra.security.PageScope.fromServer(view(httpRequest), httpRequest);
     httpRequest.setAttribute("view", true);
     return new OrchestrationResult("view", view, buildViewComponent(view, httpRequest));
   }

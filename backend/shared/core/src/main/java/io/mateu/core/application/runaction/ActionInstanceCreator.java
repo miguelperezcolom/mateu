@@ -550,6 +550,10 @@ public class ActionInstanceCreator {
     }
     var entry = match.entry();
     var httpRequest = command.httpRequest();
+    // the page has no object of its own to check: its address still says what it says
+    var address = new java.util.HashMap<String, Object>(match.pathParams());
+    address.putAll(entry.fixedParams());
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.pageAt(null, address, httpRequest);
     var hasQueryParams =
         httpRequest != null && httpRequest.getParameterNames().iterator().hasNext();
     var seeds =

@@ -43,14 +43,30 @@ import java.util.concurrent.ConcurrentHashMap;
  *       the page itself says. When it says nothing and the request claims a value, the request is
  *       refused: a list with no parent may list all.
  * </ul>
+ *
+ * <p>No kind of page can forget it, for it is not theirs to remember:
+ *
+ * <ul>
+ *   <li>the rule is applied by the binder itself ({@link #bind}, behind the instance factory's
+ *       {@code createInstance}), whoever calls it: a plain view, a wizard and its steps, a
+ *       master-detail, an editable view, a list's own fields;
+ *   <li>a list is sealed only for a page object that came through here ({@link #vouched}): bound by
+ *       {@link #bind}, loaded by the application's store ({@link #fromServer}), or built by the
+ *       page ({@link #built}). A page made any other way draws its lists without a seal, and they
+ *       answer 403;
+ *   <li>and only while the page AGREES ({@link Bound}): the page's own code may make a list about
+ *       any of its fields, whatever its name, so nothing the user cannot edit and nothing the
+ *       address names may hold a value of the request that neither the address, nor the page's
+ *       seal, nor the page itself says.
+ * </ul>
  */
 public final class PageScope {
 
   /** The state key a page's seal travels under. */
   public static final String PAGE_SEAL = "_pageSeal";
 
-  /** The request attribute holding the pages it is to check once built, by type. */
-  private static final String PAGES = "_pageScopes";
+  /** The request attribute holding what the binder knows of it. */
+  private static final String REQUEST = "_pageScope#request";
 
   private static final Map<Class<?>, Map<String, Boolean>> FEEDING = new ConcurrentHashMap<>();
 
@@ -59,11 +75,676 @@ public final class PageScope {
   private final Map<String, Object> state;
   private final List<List<String>> claims = new ArrayList<>();
 
+  private final Map<String, Object> sealed = new LinkedHashMap<>();
+  private boolean here;
+
+  /** The fields a request may not decide: those the user cannot edit, those the address names. */
+  private final List<String> guarded = new ArrayList<>();
+
+  private final Set<String> fixed;
+  private final HttpRequest httpRequest;
+
+  /** What the binder knows of a request, and the page objects it vouches for. */
+  private static final class Request {
+    /** What the address says for each type a route was read for, and for the first of them. */
+    final Map<Class<?>, Map<String, Object>> addresses = new java.util.HashMap<>();
+
+    Map<String, Object> address = Map.of();
+
+    /** Page objects bound here, loaded by the store, or built by a page. */
+    final List<Object> known = new ArrayList<>();
+
+    /** The records creation forms start from: not stored yet. */
+    final List<Object> blank = new ArrayList<>();
+
+    /** Records made of the request's state, with what the store holds of each. */
+    final Map<Object, java.util.function.Supplier<Object>> records =
+        new java.util.IdentityHashMap<>();
+
+    /** The pages bound from this request's state (not records). */
+    final List<Bound> pages = new ArrayList<>();
+
+    /** Whether the values of a page are being written: what they nest is part of it. */
+    boolean binding;
+
+    Map<String, Object> addressOf(Class<?> type) {
+      return addresses.getOrDefault(type, address);
+    }
+  }
+
+  private static Request of(HttpRequest httpRequest) {
+    return httpRequest != null && httpRequest.getAttribute(REQUEST) instanceof Request request
+        ? request
+        : null;
+  }
+
+  /** The request whose state is bound from here on. */
+  public static void begin(HttpRequest httpRequest) {
+    if (httpRequest != null) {
+      httpRequest.setAttribute(REQUEST, new Request());
+    }
+  }
+
+  /**
+   * What the page's route says (its path parameters, what the route table fixes), for the instance
+   * of {@code className} the request is about to create.
+   */
+  public static void at(String className, Map<String, Object> address, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    var type = className == null ? null : WireTypes.loadWithoutInit(className);
+    if (request == null) {
+      return;
+    }
+    if (request.addresses.isEmpty() && request.address.isEmpty()) {
+      request.address = address;
+    }
+    if (type != null) {
+      request.addresses.put(type, address);
+    }
+  }
+
+  /**
+   * {@code state} — a request's, with whatever its parameters or its rows laid over it — with every
+   * field the request may not decide as the page says it. What the server does on a page's behalf
+   * (a proxied call, the re-check of an action's {@code enabledWhen}) reads this, never the
+   * request. {@code but}: left as they are.
+   */
+  public static Map<String, Object> checked(
+      Map<String, Object> state, HttpRequest httpRequest, String... but) {
+    var known = new LinkedHashMap<String, Object>(state == null ? Map.of() : state);
+    var request = of(httpRequest);
+    if (request == null) {
+      return known;
+    }
+    var says = new LinkedHashMap<String, Object>();
+    if (request.pages.isEmpty()) {
+      says.putAll(request.address); // a page with no object of its own still has an address
+    }
+    request.pages.forEach(page -> says.putAll(page.checked(request)));
+    request.records.forEach(
+        (record, stored) -> {
+          var original = stored.get();
+          for (var field : said(record.getClass(), "", Set.of(), new ArrayList<>())) {
+            if (field.locked() && original != null) {
+              says.put(field.key(), at(original, field.key()));
+            }
+          }
+        });
+    List.of(but).forEach(says::remove);
+    says.forEach((key, value) -> lay(known, key, onTheWire(value)));
+    return known;
+  }
+
+  private static Object onTheWire(Object value) {
+    if (value == null
+        || value instanceof String
+        || value instanceof Number
+        || value instanceof Boolean
+        || value instanceof Map
+        || value instanceof java.util.Collection) {
+      return value;
+    }
+    return value instanceof Enum<?> e ? e.name() : canonical(value);
+  }
+
+  /**
+   * {@code value} as what {@code state} says of {@code key}, however the request spelled it
+   * (nested, flattened with dashes or with dots).
+   */
+  private static void lay(Map<String, Object> state, String key, Object value) {
+    state.keySet().removeIf(k -> !k.equals(key) && k.replace('.', '-').equals(key));
+    int at = key.indexOf('-');
+    if (at < 0) {
+      state.put(key, value);
+      return;
+    }
+    var inner = nestedState(state, key.substring(0, at));
+    lay(inner, key.substring(at + 1), value);
+    state.put(key.substring(0, at), inner);
+  }
+
+  /**
+   * {@code record}, made of the request's state, is the one {@code stored} answers: what the user
+   * cannot edit of it is that one's to say ({@link #checked}).
+   */
+  public static void ofRecord(
+      Object record, java.util.function.Supplier<Object> stored, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request != null && record != null) {
+      var once = new Object[1];
+      request.records.put(
+          record,
+          () -> {
+            if (once[0] == null) {
+              once[0] = stored.get();
+            }
+            return once[0];
+          });
+    }
+  }
+
+  /**
+   * {@code made}, which the application's store loaded: the lists it embeds may be sealed for what
+   * it says. Never for an object filled from the request.
+   */
+  public static <T> T fromServer(T made, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request != null && made != null) {
+      request.known.add(made);
+    }
+    return made;
+  }
+
+  /**
+   * {@code made}, the record a creation form starts from: the server's own, and not stored yet — a
+   * list it embeds has no parent, so it is empty and its store is never asked ({@link #unborn}).
+   */
+  public static <T> T notStored(T made, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request != null && made != null) {
+      request.blank.add(made);
+    }
+    return fromServer(made, httpRequest);
+  }
+
+  /**
+   * {@code answer}, which a page's own code built (an EmbeddedView, what an action returned):
+   * vouched for as its page is. A component of the framework is no page: what it embeds is checked
+   * where it is drawn.
+   */
+  public static void built(Object answer, HttpRequest httpRequest) {
+    if (answer instanceof java.util.Collection<?> many) {
+      many.forEach(one -> built(one, httpRequest));
+    } else if (answer != null && isApplications(answer.getClass())) {
+      fromServer(answer, httpRequest);
+    }
+  }
+
+  private static boolean isApplications(Class<?> type) {
+    return !type.isArray()
+        && !type.isPrimitive()
+        && !type.isEnum()
+        && !WireTypes.isDeniedPackage(type.getName())
+        && !WireTypes.isFramework(type);
+  }
+
+  /**
+   * Whether what {@code host} says may be sealed: it, or the page object that holds it, came
+   * through here, and the pages of this request agree. Outside a request there is nobody to
+   * distrust.
+   */
+  public static boolean vouched(Object host, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request == null || host == null || host instanceof Class) {
+      return true;
+    }
+    if (request.known.stream().noneMatch(root -> holds(root, host))) {
+      LOG.warn("Not sealing what {} embeds: it was not bound by PageScope", host.getClass());
+      return false;
+    }
+    if (request.pages.stream().anyMatch(page -> page.disagrees(request))) {
+      LOG.warn("Not sealing what {} embeds: only the request says it", host.getClass());
+      return false;
+    }
+    return true;
+  }
+
+  private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(PageScope.class);
+
+  private static boolean holds(Object root, Object wanted) {
+    return holds(
+        root,
+        wanted,
+        java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>()));
+  }
+
+  private static boolean holds(Object root, Object wanted, Set<Object> seen) {
+    if (root == wanted) {
+      return true;
+    }
+    if (root == null || !isApplications(root.getClass()) || !seen.add(root)) {
+      return false;
+    }
+    for (var f : getAllFields(root.getClass())) {
+      if (!Modifier.isStatic(f.getModifiers())
+          && !f.getType().isPrimitive()
+          && holds(read(f, root), wanted, seen)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static Object read(Field f, Object of) {
+    try {
+      f.setAccessible(true);
+      return f.get(of);
+    } catch (IllegalAccessException | RuntimeException unreadable) {
+      return null;
+    }
+  }
+
+  /**
+   * Whether the list {@code host} embeds is about a record that is not stored yet: a creation
+   * form's, when nothing says whose list it is, or only the id the form was just given does.
+   */
+  public static boolean unborn(Object host, java.util.Collection<?> said, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    var record =
+        request == null || host == null
+            ? null
+            : request.blank.stream().filter(made -> holds(made, host)).findFirst().orElse(null);
+    if (record == null) {
+      return false;
+    }
+    var given = new HashSet<String>();
+    for (var f : getAllFields(record.getClass())) {
+      if ("id".equals(f.getName())
+          || MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.PrimaryKey.class)
+          || MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.GeneratedValue.class)) {
+        var value = read(f, record);
+        if (says(value)) {
+          given.add(canonical(value));
+        }
+      }
+    }
+    var parents = said.stream().filter(PageScope::says).map(PageScope::canonical).toList();
+    return parents.isEmpty() || parents.stream().anyMatch(given::contains);
+  }
+
+  /** How the binder reads a state (its flattened keys nested), and makes an object of it. */
+  public record Writer(
+      java.util.function.UnaryOperator<Map<String, Object>> read,
+      java.util.function.Function<Map<String, Object>, Object> values,
+      java.util.function.BiFunction<Object, HttpRequest, Object> hooks) {}
+
+  /** An object of {@code type} made of the request's {@code state}: the ONE way in for a page. */
+  public static Object bind(
+      Class<?> type, Map<String, Object> state, HttpRequest httpRequest, Writer writer) {
+    var request = of(httpRequest);
+    if (request == null || request.binding) {
+      return writer.hooks().apply(writer.values().apply(writer.read().apply(state)), httpRequest);
+    }
+    var fixed = ScopeSeals.fixedNames(type, httpRequest);
+    if (ScopeSeals.isList(type)) {
+      // a list's OWN fields: what its page sealed, else what the address names, else the state
+      var own = new LinkedHashMap<>(state);
+      var address = request.addressOf(type);
+      ScopeSeals.simpleOwnFields(type).stream()
+          .filter(n -> !fixed.contains(n) && address.get(n) != null)
+          .forEach(n -> own.put(n, address.get(n)));
+      var list = made(request, writer, writer.read().apply(own));
+      request.known.add(list);
+      return writer.hooks().apply(list, httpRequest);
+    }
+    var page = new PageScope(type, state, request.addressOf(type), false, fixed, httpRequest);
+    var read = writer.read().apply(page.state);
+    var instance = made(request, writer, read);
+    // as bound: what the page's code does with it from here on is its own
+    request.pages.add(new Bound(instance, page, read, writer));
+    request.known.add(instance);
+    var hydrated = writer.hooks().apply(instance, httpRequest);
+    page.check(hydrated);
+    return hydrated;
+  }
+
+  private static Object made(Request request, Writer writer, Map<String, Object> state) {
+    request.binding = true;
+    try {
+      return writer.values().apply(state);
+    } finally {
+      request.binding = false;
+    }
+  }
+
+  /**
+   * {@code state} as a record, a row or a form's object may be made of it: not the page at the
+   * address, whose parameters are not its own; what the user cannot edit of what its lists are
+   * about is not the request's to say.
+   */
+  public static Map<String, Object> recordState(
+      Class<?> type, Map<String, Object> state, HttpRequest httpRequest) {
+    return of(httpRequest) == null
+        ? state
+        : new PageScope(type, state, Map.of(), true, Set.of(), httpRequest).state;
+  }
+
+  /** A page bound from the request, and what of it only the request says. */
+  private static final class Bound {
+    private record Loose(String key, String held, boolean addressed) {}
+
+    final Object page;
+    final PageScope rule;
+    private final Writer writer;
+    private final Map<String, Object> read;
+    private final List<Loose> loose = new ArrayList<>();
+    private Boolean doubt;
+
+    Bound(Object page, PageScope rule, Map<String, Object> read, Writer writer) {
+      this.page = page;
+      this.rule = rule;
+      this.read = read;
+      this.writer = writer;
+      for (var key : rule.guarded) {
+        // whatever the request says of it counts, even nothing — unless it says just what the
+        // server or the address does
+        if (mentions(read, key)) {
+          var held = canonical(at(page, key));
+          if (!rule.confirmed(key, valueAt(read, key), held)) {
+            loose.add(new Loose(key, held, rule.address.containsKey(key)));
+          }
+        }
+      }
+    }
+
+    /**
+     * What the page says of each field a request may not decide: what the request does when it says
+     * just what the server or the address did, else the address, the page's seal, or the page
+     * itself.
+     */
+    Map<String, Object> checked(Request request) {
+      var says = new LinkedHashMap<String, Object>();
+      Object fresh = null;
+      for (var key : rule.guarded) {
+        Object value;
+        if (loose.stream().noneMatch(l -> l.key().equals(key))) {
+          var said = valueAt(read, key);
+          value = said != null ? said : at(page, key);
+        } else if (rule.address.containsKey(key)) {
+          value = rule.address.get(key);
+        } else if (rule.sealed.containsKey(key)) {
+          var own = rule.sealed.get(key);
+          value = String.valueOf(own).startsWith(DIGEST) ? null : own;
+        } else {
+          fresh = fresh == null ? fresh(request) : fresh;
+          value = at(fresh, key);
+        }
+        says.put(key, value);
+      }
+      return says;
+    }
+
+    /** Whether some field of it holds what only the request says. */
+    boolean disagrees(Request request) {
+      if (doubt == null) {
+        doubt = false; // while it is found out: a page built anew embeds what it embeds
+        doubt = find(request);
+      }
+      return doubt;
+    }
+
+    private boolean find(Request request) {
+      if (loose.isEmpty()) {
+        return false;
+      }
+      if (loose.stream().anyMatch(Loose::addressed)) {
+        return true; // the address says another
+      }
+      var fresh = fresh(request);
+      return fresh == null
+          || loose.stream().anyMatch(l -> !l.held().equals(canonical(at(fresh, l.key()))));
+    }
+
+    /** The page as it is at this address when the request says nothing. */
+    private Object fresh(Request request) {
+      var alone = new Request();
+      alone.address = request.address;
+      alone.addresses.putAll(request.addresses);
+      var httpRequest = rule.httpRequest;
+      httpRequest.setAttribute(REQUEST, alone);
+      try {
+        var silent =
+            io.mateu.core.domain.RequestOverride.withRunActionRq(
+                httpRequest,
+                io.mateu.core.domain.RequestOverride.copy(
+                    httpRequest.runActionRq(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+        var given = new LinkedHashMap<String, Object>();
+        rule.fixed.forEach(
+            n -> {
+              if (rule.state.get(n) != null) {
+                given.put(n, rule.state.get(n));
+              }
+            });
+        return bind(rule.type, given, silent, writer);
+      } catch (RuntimeException | LinkageError cannotSay) {
+        return null; // a page that cannot say vouches for nothing
+      } finally {
+        httpRequest.setAttribute(REQUEST, request);
+      }
+    }
+  }
+
+  /** Whether a (nested) state says anything of the field a dash path names, even null. */
+  private static boolean mentions(Map<String, Object> state, String key) {
+    var path = key.split("-");
+    Object level = state;
+    for (var step : path) {
+      if (!(level instanceof Map<?, ?> map)) {
+        return true; // the section itself was replaced
+      }
+      if (!map.containsKey(step)) {
+        return false;
+      }
+      level = map.get(step);
+    }
+    return true;
+  }
+
+  private static Object valueAt(Map<String, Object> state, String key) {
+    Object level = state;
+    for (var step : key.split("-")) {
+      level = level instanceof Map<?, ?> map ? map.get(step) : null;
+    }
+    return level;
+  }
+
+  /** The value of the field a dash path names ({@code section-parentId}). */
+  private static Object at(Object page, String key) {
+    for (var step : key.split("-")) {
+      page = valueOf(page, step);
+    }
+    return page;
+  }
+
+  /** {@code value} as one text whichever side wrote it: typed by the page, or from the wire. */
+  static String canonical(Object value) {
+    return canonical(value, 0);
+  }
+
+  private static String canonical(Object value, int depth) {
+    if (value == null || depth > 16) {
+      return "";
+    }
+    if (value instanceof java.util.Optional<?> optional) {
+      return canonical(optional.orElse(null), depth + 1);
+    }
+    if (value instanceof Enum<?> e) {
+      return e.name();
+    }
+    if (value instanceof Number number) {
+      try {
+        var decimal = new java.math.BigDecimal(number.toString());
+        return decimal.signum() == 0 ? "0" : decimal.stripTrailingZeros().toPlainString();
+      } catch (NumberFormatException notDecimal) {
+        return number.toString();
+      }
+    }
+    if (value instanceof CharSequence || value instanceof Boolean || value instanceof Character) {
+      return value.toString();
+    }
+    if (value instanceof Map<?, ?> map) {
+      var said = new java.util.TreeMap<String, String>();
+      map.forEach(
+          (k, v) -> {
+            var text = canonical(v, depth + 1);
+            if (!String.valueOf(k).startsWith("_") && !text.isEmpty()) {
+              said.put(String.valueOf(k), text);
+            }
+          });
+      return json(said);
+    }
+    if (value instanceof java.util.Collection<?> many) {
+      return json(many.stream().map(v -> canonical(v, depth + 1)).toList());
+    }
+    if (value.getClass().isArray()) {
+      var many = new ArrayList<String>();
+      for (int i = 0; i < java.lang.reflect.Array.getLength(value); i++) {
+        many.add(canonical(java.lang.reflect.Array.get(value, i), depth + 1));
+      }
+      return json(many);
+    }
+    if (isApplications(value.getClass())) {
+      var fields = new LinkedHashMap<String, Object>();
+      for (var f : getAllFields(value.getClass())) {
+        if (!Modifier.isStatic(f.getModifiers()) && !f.isSynthetic()) {
+          fields.put(f.getName(), read(f, value));
+        }
+      }
+      return canonical(fields, depth + 1);
+    }
+    try {
+      var wire = io.mateu.core.infra.WireMapper.shared().convertValue(value, Object.class);
+      return wire == null || wire.getClass() == value.getClass()
+          ? String.valueOf(value)
+          : canonical(wire, depth + 1);
+    } catch (RuntimeException noWireValue) {
+      return "?" + value.getClass().getName(); // the request cannot say it
+    }
+  }
+
+  private static String json(Object value) {
+    try {
+      return io.mateu.core.infra.WireMapper.shared().writeValueAsString(value);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException impossible) {
+      throw new IllegalStateException(impossible);
+    }
+  }
+
+  /** How a value too long for a seal is said in it. */
+  private static final String DIGEST = "#sha256:";
+
+  /** A value as a seal says it: one too long, by its digest. */
+  private static Object sealedForm(Object value) {
+    if (value == null || value instanceof Number || value instanceof Boolean) {
+      return value;
+    }
+    var text = canonical(value);
+    var plain = !(value instanceof Map) && !(value instanceof java.util.Collection);
+    if (plain && text.length() <= 100) {
+      return text;
+    }
+    try {
+      return DIGEST
+          + java.util.HexFormat.of()
+              .formatHex(
+                  java.security.MessageDigest.getInstance("SHA-256")
+                      .digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+    } catch (java.security.NoSuchAlgorithmException impossible) {
+      throw new IllegalStateException(impossible);
+    }
+  }
+
+  private record Said(String key, boolean locked) {}
+
+  /** Every field of {@code type} and of the sections it nests a request may write. */
+  private static List<Said> said(
+      Class<?> type, String prefix, Set<Class<?>> within, List<Said> out) {
+    var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
+    var inside = new HashSet<>(within);
+    inside.add(type);
+    for (var f : getAllFields(type)) {
+      if (Modifier.isStatic(f.getModifiers())
+          || f.isSynthetic()
+          || f.getName().startsWith("_")
+          || WireTypes.isFramework(f.getDeclaringClass())
+          || ScopeSeals.listOf(f) != null) {
+        continue;
+      }
+      if (nests(f)) {
+        if (!inside.contains(f.getType())) {
+          said(f.getType(), prefix + f.getName() + "-", inside, out);
+        }
+      } else if (!WireTypes.isFramework(f.getType())
+          && !java.util.concurrent.Callable.class.isAssignableFrom(f.getType())
+          && !java.util.function.Supplier.class.isAssignableFrom(f.getType())) {
+        out.add(new Said(prefix + f.getName(), locked(f, readOnly)));
+      }
+    }
+    return out;
+  }
+
+  private static boolean locked(Field f, boolean readOnly) {
+    return readOnly
+        || MetaAnnotations.isPresent(f, ReadOnly.class)
+        || MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.PlainText.class)
+        || !ScopeSeals.isDrawn(f);
+  }
+
+  private static boolean nests(Field f) {
+    var nested = f.getType();
+    return !nested.isPrimitive()
+        && !nested.isArray()
+        && !nested.isEnum()
+        && !nested.isInterface()
+        && !WireTypes.isDeniedPackage(nested.getName())
+        && !WireTypes.isFramework(nested);
+  }
+
+  private static final Map<Class<?>, Boolean> EMBEDS = new ConcurrentHashMap<>();
+
+  /** Whether a page draws a list: one it (or a section of it) declares, or any its code builds. */
+  private static boolean embeds(Class<?> type) {
+    var known = EMBEDS.get(type);
+    if (known == null) {
+      known =
+          io.mateu.uidl.interfaces.ComponentTreeSupplier.class.isAssignableFrom(type)
+              || ScopeSeals.isAboutItself(type)
+              || declaresList(type, Set.of());
+      EMBEDS.put(type, known);
+    }
+    return known;
+  }
+
+  private static boolean declaresList(Class<?> type, Set<Class<?>> within) {
+    var inside = new HashSet<>(within);
+    inside.add(type);
+    for (var f : getAllFields(type)) {
+      if (Modifier.isStatic(f.getModifiers())) {
+        continue;
+      }
+      if (ScopeSeals.listOf(f) != null
+          || java.util.concurrent.Callable.class.isAssignableFrom(f.getType())
+          || java.util.function.Supplier.class.isAssignableFrom(f.getType())
+          || (nests(f) && !inside.contains(f.getType()) && declaresList(f.getType(), inside))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether a page may show a list at all: it embeds one, or has code of its own. */
+  private static boolean opens(Class<?> type) {
+    if (embeds(type)) {
+      return true;
+    }
+    for (Class<?> c = type; c != null && isApplications(c); c = c.getSuperclass()) {
+      for (var method : c.getDeclaredMethods()) {
+        if (!method.isSynthetic()
+            && !Modifier.isStatic(method.getModifiers())
+            && !method.getName().matches("(get|set|is)[A-Z].*|equals|hashCode|toString|canEqual")) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   private record Level(Class<?> type, List<String> path, Map<String, Object> state) {}
 
   /** Forgets what was read from the declarations (dev reload). */
   public static void invalidate() {
     FEEDING.clear();
+    EMBEDS.clear();
   }
 
   /**
@@ -91,6 +772,10 @@ public final class PageScope {
       lists.add(f);
       named.addAll(ScopeSeals.sourcesOf(f, list));
     }
+    if (ScopeSeals.isAboutItself(type)) {
+      // what a master-detail or an editable view is about are its own fields
+      named.addAll(ScopeSeals.simpleFields(type));
+    }
     var out = new LinkedHashMap<String, Boolean>();
     if (!named.isEmpty()) {
       var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
@@ -98,9 +783,7 @@ public final class PageScope {
         if (!lists.contains(f)
             && !Modifier.isStatic(f.getModifiers())
             && named.contains(f.getName())) {
-          out.put(
-              f.getName(),
-              readOnly || MetaAnnotations.isPresent(f, ReadOnly.class) || !ScopeSeals.isDrawn(f));
+          out.put(f.getName(), locked(f, readOnly));
         }
       }
     }
@@ -125,12 +808,7 @@ public final class PageScope {
       var nested = f.getType();
       if (Modifier.isStatic(f.getModifiers())
           || inside.contains(nested)
-          || nested.isPrimitive()
-          || nested.isArray()
-          || nested.isEnum()
-          || nested.isInterface()
-          || WireTypes.isDeniedPackage(nested.getName())
-          || WireTypes.isFramework(nested)
+          || !nests(f)
           || ScopeSeals.listOf(f) != null) {
         continue;
       }
@@ -162,21 +840,38 @@ public final class PageScope {
       Class<?> type,
       Map<String, Object> state,
       Map<String, Object> address,
-      List<Level> levels,
+      boolean record,
+      Set<String> fixed,
       HttpRequest httpRequest) {
     this.type = type;
     this.address = address;
+    this.fixed = fixed;
+    this.httpRequest = httpRequest;
     this.state = new LinkedHashMap<>(state);
-    var seal =
-        state.get(PAGE_SEAL) instanceof String token
-            ? UploadTickets.openSeal(token, httpRequest)
-            : null;
-    if (seal != null
-        && (!type.getName().equals(seal.islandType())
-            || !seal.origin().startsWith(ScopeSeals.PAGE_ORIGIN))) {
-      seal = null;
+    var levels = new ArrayList<Level>();
+    levels(type, state, List.of(), Set.of(), levels);
+    if (!record && state.get(PAGE_SEAL) instanceof String token) {
+      var seal = UploadTickets.openSeal(token, httpRequest);
+      if (seal != null
+          && type.getName().equals(seal.islandType())
+          && seal.origin().startsWith(ScopeSeals.PAGE_ORIGIN)) {
+        sealed.putAll(seal.scope());
+        here = seal.origin().equals(ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest));
+      }
     }
-    var here = seal != null && seal.origin().equals(ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest));
+    var said = record ? List.<Said>of() : said(type, "", Set.of(), new ArrayList<>());
+    var rq = httpRequest.runActionRq();
+    // its code may make the list about any of its fields: the address says the ones it names. An
+    // action keeps what the user typed in one they can edit, and Bound checks it before any seal
+    var loads = (rq == null || NotAnAction.is(rq.actionId())) && embeds(type);
+    for (var field : said) {
+      var name = field.key();
+      if (address.containsKey(name)
+          && (loads || field.locked())
+          && !(here && sealed.containsKey(name))) {
+        put(List.of(), name, address.get(name));
+      }
+    }
     for (var level : levels) {
       for (var entry : feeding(level.type()).entrySet()) {
         var name = entry.getKey();
@@ -184,19 +879,49 @@ public final class PageScope {
         path.add(name);
         var key = String.join("-", path);
         var root = level.path().isEmpty();
+        if (root && fixed.contains(name)) {
+          continue;
+        }
         var addressed = root && address.containsKey(name);
-        if (seal != null && seal.scope().containsKey(key) && (here || !addressed)) {
-          put(level.path(), name, seal.scope().get(key));
+        if (sealed.containsKey(key) && (here || !addressed)) {
+          put(level.path(), name, sealed.get(key));
         } else if (addressed) {
           put(level.path(), name, address.get(name));
         } else if (entry.getValue()) {
-          var asked = root ? asked(httpRequest, name) : null;
+          var asked = root && !record ? asked(httpRequest, name) : null;
           if (asked == null && says(level.state().get(name))) {
             claims.add(path);
           }
           put(level.path(), name, asked);
         }
       }
+    }
+    for (var field : said) {
+      if ((field.locked() || address.containsKey(field.key())) && !fixed.contains(field.key())) {
+        guarded.add(field.key());
+      }
+    }
+  }
+
+  /**
+   * Whether what the request says of {@code key} ({@code held}, once bound) is what the page's
+   * seal, or its address, says.
+   */
+  private boolean confirmed(String key, Object raw, String held) {
+    var addressed = address.containsKey(key);
+    if (sealed.containsKey(key)
+        && (here || !addressed)
+        && canonical(sealedForm(raw)).equals(canonical(sealed.get(key)))) {
+      return true;
+    }
+    var says = addressed ? address.get(key) : asked(httpRequest, key);
+    return says != null && List.of(held, canonical(raw)).contains(canonical(says));
+  }
+
+  /** Whether a request asks for no action: a load. */
+  private static final class NotAnAction {
+    static boolean is(String actionId) {
+      return actionId == null || actionId.isEmpty() || "__load__".equals(actionId);
     }
   }
 
@@ -235,61 +960,10 @@ public final class PageScope {
     return route.split("\\?", 2)[0].replaceAll("^/+|/+$", "");
   }
 
-  /**
-   * {@code state} as a page of {@code className} may be hydrated from it. {@code address}: what the
-   * page's route says (its path parameters, what the route table fixes), or null when the page was
-   * reached with no route of its own to read.
-   */
-  @SuppressWarnings("unchecked")
-  public static Map<String, Object> stateFor(
-      String className,
-      Map<String, Object> state,
-      Map<String, Object> address,
-      HttpRequest httpRequest) {
-    var type = className == null ? null : WireTypes.loadWithoutInit(className);
-    if (type == null || httpRequest == null) {
-      return state;
-    }
-    if (!(httpRequest.getAttribute(PAGES) instanceof Map<?, ?>)) {
-      httpRequest.setAttribute(PAGES, new java.util.HashMap<Class<?>, PageScope>());
-    }
-    var pages = (Map<Class<?>, PageScope>) httpRequest.getAttribute(PAGES);
-    var before = pages.get(type);
-    if (address == null && before != null) {
-      return before.state; // the route was folded into this type's state already
-    }
-    var given = state == null ? Map.<String, Object>of() : state;
-    var levels = new ArrayList<Level>();
-    levels(type, given, List.of(), Set.of(), levels);
-    if (levels.isEmpty()) {
-      return state;
-    }
-    var page =
-        new PageScope(type, given, address == null ? Map.of() : address, levels, httpRequest);
-    pages.put(type, page);
-    return page.state;
-  }
-
-  private static PageScope of(Class<?> type, HttpRequest httpRequest) {
-    return httpRequest != null
-            && httpRequest.getAttribute(PAGES) instanceof Map<?, ?> pages
-            && pages.get(type) instanceof PageScope page
-        ? page
-        : null;
-  }
-
   /** Refuses the request when it claims a value the page itself does not say. */
-  public static void check(Object instance, Class<?> type, HttpRequest httpRequest) {
-    var page = of(type, httpRequest);
-    if (page == null) {
-      return;
-    }
-    for (var claim : page.claims) {
-      Object value = instance;
-      for (var step : claim) {
-        value = valueOf(value, step);
-      }
-      if (!says(value)) {
+  private void check(Object instance) {
+    for (var claim : claims) {
+      if (!says(at(instance, String.join("-", claim)))) {
         throw new MateuForbiddenException(
             "Forbidden: "
                 + type.getName()
@@ -364,38 +1038,85 @@ public final class PageScope {
     return sealed;
   }
 
+  /** The state of a page drawn inside another, with its seal: it answers on the page's route. */
+  @SuppressWarnings("unchecked")
+  public static Object sealedInside(Class<?> type, Object drawn, HttpRequest httpRequest) {
+    if (!(drawn instanceof Map<?, ?>) || httpRequest == null) {
+      return drawn;
+    }
+    var state = (Map<String, Object>) drawn;
+    var seal = sealOf(type.getName(), state, httpRequest);
+    return seal == null ? state : with(state, seal);
+  }
+
   private static String sealOf(
       String className, Map<String, Object> initial, HttpRequest httpRequest) {
     var type = className == null ? null : WireTypes.loadWithoutInit(className);
-    if (type == null) {
+    var request = of(httpRequest);
+    // a page that did not come through here may say whatever the request did
+    if (type == null
+        || request == null
+        || ScopeSeals.isList(type)
+        || !isApplications(type)
+        || request.known.stream().noneMatch(root -> root.getClass() == type)
+        || !opens(type)) {
       return null;
     }
+    var doubtful = request.pages.stream().anyMatch(page -> page.disagrees(request));
+    var before =
+        request.pages.stream()
+            .filter(page -> page.page.getClass() == type)
+            .map(page -> page.rule.sealed)
+            .findFirst()
+            .orElse(Map.of());
+    var address = request.addressOf(type);
     var levels = new ArrayList<Level>();
     levels(type, initial, List.of(), Set.of(), levels);
-    var page = of(type, httpRequest);
-    var address = page == null ? Map.<String, Object>of() : page.address;
-    var scope = new java.util.TreeMap<String, Object>();
+    var feeds = new HashSet<String>();
     for (var level : levels) {
-      for (var entry : feeding(level.type()).entrySet()) {
-        var name = entry.getKey();
-        var value = level.state().get(name);
-        if (!says(value) || value instanceof Map || value instanceof java.util.Collection) {
-          continue;
-        }
-        if (level.path().isEmpty() && address.containsKey(name)
-            ? String.valueOf(address.get(name)).equals(String.valueOf(value))
-            : !entry.getValue()) {
-          continue;
-        }
+      for (var name : feeding(level.type()).keySet()) {
         var path = new ArrayList<>(level.path());
         path.add(name);
-        scope.put(String.join("-", path), value instanceof Enum<?> e ? e.name() : value);
+        feeds.add(String.join("-", path));
       }
     }
-    return scope.isEmpty()
+    var scope = new java.util.TreeMap<String, Object>();
+    for (var field : said(type, "", Set.of(), new ArrayList<>())) {
+      var key = field.key();
+      var value = stateAt(initial, key);
+      if (value == NOTHING_SAID
+          || (address.containsKey(key)
+              ? canonical(address.get(key)).equals(canonical(value))
+              : !field.locked())) {
+        continue;
+      }
+      // nothing to say: the list has no parent, and a request that claims one is refused
+      if (feeds.contains(key) && !says(value)) {
+        continue;
+      }
+      var form = feeds.contains(key) && value instanceof Enum<?> e ? e.name() : value;
+      form = feeds.contains(key) ? form : sealedForm(value);
+      // in doubt, what the page says may have been made of what only the request said: nothing new
+      if (!doubtful
+          || (before.containsKey(key) && canonical(before.get(key)).equals(canonical(form)))) {
+        scope.put(key, form);
+      }
+    }
+    return scope.values().stream().allMatch(v -> canonical(v).isEmpty())
         ? null
         : UploadTickets.issueSeal(
             type.getName(), ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest), scope, httpRequest);
+  }
+
+  private static final Object NOTHING_SAID = new Object();
+
+  private static Object stateAt(Map<String, Object> state, String key) {
+    var path = key.split("-");
+    for (int i = 0; i < path.length - 1; i++) {
+      state = nestedState(state, path[i]);
+    }
+    var name = path[path.length - 1];
+    return state.containsKey(name) ? state.get(name) : NOTHING_SAID;
   }
 
   /**

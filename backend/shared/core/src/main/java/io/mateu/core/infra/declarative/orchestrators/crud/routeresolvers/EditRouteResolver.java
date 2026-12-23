@@ -19,7 +19,9 @@ public class EditRouteResolver implements CrudOrchestratorRouteResolver {
     io.mateu.core.infra.observability.RequestObservation.recordSegment(httpRequest, id);
     httpRequest.setAttribute(
         io.mateu.core.infra.declarative.orchestrators.RoutedPage.RECORD_ATTRIBUTE, id);
-    var editor = orchestrator.edit(orchestrator.toId(id), httpRequest);
+    var editor =
+        io.mateu.core.infra.security.PageScope.fromServer(
+            orchestrator.edit(orchestrator.toId(id), httpRequest), httpRequest);
     httpRequest.setAttribute("selectedItem", editor);
     return new OrchestrationResult(
         "edit", editor, CrudFormComponentBuilder.build(false, httpRequest, editor, orchestrator));

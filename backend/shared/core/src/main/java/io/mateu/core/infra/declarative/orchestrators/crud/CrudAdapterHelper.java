@@ -17,7 +17,13 @@ public class CrudAdapterHelper {
   public static <T> T toView(HttpRequest httpRequest, Class<T> viewClass) {
     var map = viewState(httpRequest);
     reduce("", map, viewClass);
-    return getInstance(map, viewClass, httpRequest);
+    // a record of the request's state: whose lists it embeds is not the request's to say
+    return io.mateu.core.infra.security.PageScope.fromServer(
+        getInstance(
+            io.mateu.core.infra.security.PageScope.recordState(viewClass, map, httpRequest),
+            viewClass,
+            httpRequest),
+        httpRequest);
   }
 
   /** The values of the page an action came from: its own state when it bubbled, else the crud's. */

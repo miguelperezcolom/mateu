@@ -118,6 +118,7 @@ public final class ClientWritableFields {
       merged.putAll(baseline);
     }
     merged.putAll(restricted);
+    merged.putAll(parentOf(entityClass, httpRequest));
     T entity =
         FieldAccess.asServer(
             () ->
@@ -125,6 +126,15 @@ public final class ClientWritableFields {
                     io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(
                         entityClass, merged, httpRequest));
     return keepUntravelled(entity, baselineInstance);
+  }
+
+  /** The parent the list's page fixes, for the fields the record has of the same names. */
+  private static Map<String, Object> parentOf(Class<?> record, HttpRequest httpRequest) {
+    var parent =
+        new LinkedHashMap<>(
+            io.mateu.core.domain.out.componentmapper.ScopeSeals.parentOfRecords(httpRequest));
+    parent.keySet().retainAll(getAllFields(record).stream().map(f -> f.getName()).toList());
+    return parent;
   }
 
   /**
@@ -171,6 +181,7 @@ public final class ClientWritableFields {
       merged.putAll(baseline);
     }
     merged.putAll(restricted);
+    merged.putAll(parentOf(formClass, httpRequest));
     io.mateu.dtos.RunActionRqDto copy;
     if (bubbled != null) {
       var newParameters = new LinkedHashMap<String, Object>(parameters);

@@ -47,12 +47,9 @@ final class RouteSegmentUtils {
       ResolvedRoute matchingRoute,
       HttpRequest httpRequest) {
     // of a page that embeds a list, what says whose list it is comes from the address (PageScope)
-    var folded =
-        io.mateu.core.domain.out.componentmapper.ScopeSeals.pageState(
-            className,
-            addParameterValues(data, route, matchingRoute, httpRequest),
-            addressOf(route, matchingRoute),
-            httpRequest);
+    io.mateu.core.domain.out.componentmapper.ScopeSeals.pageAt(
+        className, addressOf(route, matchingRoute), httpRequest);
+    var folded = addParameterValues(data, route, matchingRoute, httpRequest);
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
     if (guard == null) {
       return folded;
@@ -64,11 +61,8 @@ final class RouteSegmentUtils {
   /** The state an instance of {@code className} is hydrated from, with no route of its own. */
   static Map<String, Object> hydrationState(
       String className, Map<String, Object> data, HttpRequest httpRequest) {
-    var page =
-        io.mateu.core.domain.out.componentmapper.ScopeSeals.pageState(
-            className, data, null, httpRequest);
     var guard = io.mateu.core.domain.out.componentmapper.ScopeSeals.guardOf(httpRequest);
-    return guard == null ? page : guard.stateFor(className, page);
+    return guard == null ? data : guard.stateFor(className, data);
   }
 
   /** What the address itself says: the path's parameters, and what the route table fixes. */

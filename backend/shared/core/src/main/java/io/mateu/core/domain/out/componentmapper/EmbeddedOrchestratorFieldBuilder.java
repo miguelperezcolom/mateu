@@ -376,9 +376,16 @@ public final class EmbeddedOrchestratorFieldBuilder {
     // are checked against it (ScopeSeals)
     var seal =
         ScopeSeals.issue(
-            type, ScopeSeals.originOf(field), subresource != null, initialData, httpRequest);
-    markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
-    initialData.put(ScopeSeals.SEAL_MARKER, seal);
+            type,
+            ScopeSeals.originOf(field),
+            subresource != null,
+            initialData,
+            hostInstance,
+            httpRequest);
+    if (seal != null) {
+      markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
+      initialData.put(ScopeSeals.SEAL_MARKER, seal);
+    }
     var app =
         AppShell.builder()
             .clientSideComponentId(componentId + "_app")
@@ -448,9 +455,16 @@ public final class EmbeddedOrchestratorFieldBuilder {
     seedValueState(orchestrator, initialData);
     var seal =
         ScopeSeals.issue(
-            type, "_embedded." + type.getSimpleName(), false, initialData, httpRequest);
-    markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
-    initialData.put(ScopeSeals.SEAL_MARKER, seal);
+            type,
+            "_embedded." + type.getSimpleName(),
+            false,
+            initialData,
+            orchestrator,
+            httpRequest);
+    if (seal != null) {
+      markedRoute += "&" + ScopeSeals.SEAL_MARKER + "=" + seal;
+      initialData.put(ScopeSeals.SEAL_MARKER, seal);
+    }
     return mediator(type, route, markedRoute, componentId, initialData, httpRequest);
   }
 
@@ -695,6 +709,12 @@ public final class EmbeddedOrchestratorFieldBuilder {
     var constructor = type.getDeclaredConstructor();
     constructor.setAccessible(true);
     return constructor.newInstance();
+  }
+
+  /** The route a list has of its own, with no slash around it, or "". */
+  static String homeOf(Class<?> type) {
+    var route = routeOf(type);
+    return (route.isEmpty() ? registryRouteOf(type) : route).replaceAll("^/+|/+$", "");
   }
 
   private static String routeOf(Class<?> type) {

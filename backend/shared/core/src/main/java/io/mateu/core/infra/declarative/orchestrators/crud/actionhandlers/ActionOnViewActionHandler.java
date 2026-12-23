@@ -35,6 +35,10 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       throw new RuntimeException(e);
     }
 
+    io.mateu.core.infra.security.PageScope.ofRecord(
+        item,
+        () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
+        httpRequest);
     // whose lists the record page embeds: the stored record's to say, not the request's
     io.mateu.core.infra.security.PageScope.keepStored(
         item, () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest));
@@ -60,7 +64,10 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
       // The button acted on the record (a "Return loan" changed it in the store) and only has
       // something to SAY: show the record again RELOADED, with the message. Answering just the
       // message left the view on the values it had before the action.
-      var reloaded = orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest);
+      var reloaded =
+          io.mateu.core.infra.security.PageScope.fromServer(
+              orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
+              httpRequest);
       var refreshed =
           CrudActionResult.of(actionId)
               .withRoute("/" + savedId)

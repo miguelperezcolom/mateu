@@ -165,7 +165,9 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
     if (nextId == null) {
       return null;
     }
-    var editor = orchestrator.edit(orchestrator.toId(String.valueOf(nextId)), httpRequest);
+    var editor =
+        io.mateu.core.infra.security.PageScope.fromServer(
+            orchestrator.edit(orchestrator.toId(String.valueOf(nextId)), httpRequest), httpRequest);
     httpRequest.setAttribute("selectedItem", editor);
     return CrudDrawerBuilder.build(
         false, orchestrator.editLabel(), editor, orchestrator, httpRequest);
@@ -182,10 +184,13 @@ public class PersistActionHandler implements CrudOrchestratorActionHandler {
       var creation = "create".equals(persistAction);
       var editor =
           creation
-              ? orchestrator.creationForm(httpRequest)
-              : orchestrator.edit(
-                  orchestrator.toId(
-                      String.valueOf(CrudIdExtractor.extractId(orchestrator, httpRequest))),
+              ? io.mateu.core.infra.security.PageScope.notStored(
+                  orchestrator.creationForm(httpRequest), httpRequest)
+              : io.mateu.core.infra.security.PageScope.fromServer(
+                  orchestrator.edit(
+                      orchestrator.toId(
+                          String.valueOf(CrudIdExtractor.extractId(orchestrator, httpRequest))),
+                      httpRequest),
                   httpRequest);
       Map<String, Object> typed =
           new LinkedHashMap<>(io.mateu.core.infra.declarative.FormViewModel.toMap(editor));

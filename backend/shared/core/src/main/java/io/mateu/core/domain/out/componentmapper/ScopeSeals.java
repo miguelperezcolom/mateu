@@ -114,6 +114,7 @@ public final class ScopeSeals {
       String origin,
       boolean subresource,
       Map<String, Object> initialData,
+      Object host,
       HttpRequest httpRequest) {
     var scope = new java.util.TreeMap<String, Object>();
     initialData.forEach(
@@ -129,8 +130,23 @@ public final class ScopeSeals {
     } else {
       drawn.addAll(seedable(island));
     }
+    // whatever filled a page that did not come through PageScope may have been the request: no
+    // seal,
+    // and the list answers 403
+    if (!io.mateu.core.infra.security.PageScope.vouched(host, httpRequest)) {
+      return null;
+    }
+    var guard = guardOf(httpRequest);
+    if (isList(island)
+        && !contextNames(island, guard == null ? List::of : guard.hostNames).isEmpty()
+        && io.mateu.core.infra.security.PageScope.unborn(host, scope.values(), httpRequest)) {
+      scope.put(UNBORN, true);
+    }
     return UploadTickets.issueSeal(island.getName(), origin, scope, httpRequest);
   }
+
+  /** What a seal says of a list whose parent is not stored yet (a creation form's). */
+  private static final String UNBORN = "_unborn";
 
   /**
    * Whether {@code type} is drawn as an island whose own fields say what it is about: a crud, a
@@ -163,10 +179,11 @@ public final class ScopeSeals {
   }
 
   /** The own fields a page can seed (EmbeddedOrchestratorFieldBuilder.seedValueState's rule). */
-  private static Set<String> simpleOwnFields(Class<?> type) {
-    if (!scoped(type)) {
-      return Set.of();
-    }
+  public static Set<String> simpleOwnFields(Class<?> type) {
+    return scoped(type) ? simpleFields(type) : Set.of();
+  }
+
+  public static Set<String> simpleFields(Class<?> type) {
     var names = new HashSet<String>();
     for (var f : getAllFields(type)) {
       var t = f.getType();
@@ -229,18 +246,68 @@ public final class ScopeSeals {
     return FormFieldFilter.rendersInAnyForm(field);
   }
 
-  /** {@link io.mateu.core.infra.security.PageScope#stateFor}. */
-  public static Map<String, Object> pageState(
-      String className,
-      Map<String, Object> state,
-      Map<String, Object> address,
-      HttpRequest httpRequest) {
-    return io.mateu.core.infra.security.PageScope.stateFor(className, state, address, httpRequest);
+  /** {@link io.mateu.core.infra.security.PageScope#at}. */
+  public static void pageAt(
+      String className, Map<String, Object> address, HttpRequest httpRequest) {
+    io.mateu.core.infra.security.PageScope.at(className, address, httpRequest);
   }
 
-  /** {@link io.mateu.core.infra.security.PageScope#check}. */
-  public static void checkPage(Object instance, Class<?> type, HttpRequest httpRequest) {
-    io.mateu.core.infra.security.PageScope.check(instance, type, httpRequest);
+  /** {@link io.mateu.core.infra.security.PageScope#checked}. */
+  public static Map<String, Object> checked(
+      Map<String, Object> state, HttpRequest httpRequest, String... but) {
+    return io.mateu.core.infra.security.PageScope.checked(state, httpRequest, but);
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#built}. */
+  public static void built(Object answer, HttpRequest httpRequest) {
+    io.mateu.core.infra.security.PageScope.built(answer, httpRequest);
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#sealedInside}. */
+  public static Object sealedInside(Class<?> type, Object state, HttpRequest httpRequest) {
+    return io.mateu.core.infra.security.PageScope.sealedInside(type, state, httpRequest);
+  }
+
+  /** {@link io.mateu.core.infra.security.PageScope#unborn}. */
+  static boolean ofNoRecordYet(Object host, Map<String, Object> parent, HttpRequest httpRequest) {
+    return io.mateu.core.infra.security.PageScope.unborn(host, parent.values(), httpRequest);
+  }
+
+  /** Whether {@code type} is a list (a crud, a listing): not a page whose fields the user edits. */
+  public static boolean isList(Class<?> type) {
+    return io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type)
+        || io.mateu.uidl.interfaces.ReactiveListing.class.isAssignableFrom(type)
+        || io.mateu.core.infra.declarative.orchestrators.crud.Crud.class.isAssignableFrom(type);
+  }
+
+  /** Whether the own fields of a page are what it is about, whatever it shows. */
+  public static boolean isAboutItself(Class<?> type) {
+    return io.mateu.core.infra.declarative.orchestrators.masterdetail.MasterDetailView.class
+            .isAssignableFrom(type)
+        || (io.mateu.core.infra.declarative.orchestrators.editableview.EditableView.class
+                .isAssignableFrom(type)
+            && scoped(type));
+  }
+
+  /**
+   * What the page a list is embedded in fixes of it, for the records it saves: a child belongs to
+   * the parent of the page it is edited in, whatever its form says. Empty for a list on a page of
+   * its own.
+   */
+  public static Map<String, Object> parentOfRecords(HttpRequest httpRequest) {
+    return httpRequest != null
+            && httpRequest.getAttribute(ENFORCED) instanceof Enforced enforced
+            && enforced.seal() != null
+            && isList(enforced.type())
+        ? enforced.before()
+        : Map.of();
+  }
+
+  /** The names the page {@code type} is embedded in fixed for this request, once decided. */
+  public static Set<String> fixedNames(Class<?> type, HttpRequest httpRequest) {
+    var guard = guardOf(httpRequest);
+    var fixed = guard == null ? null : guard.decided.get(type);
+    return fixed == null || fixed.isEmpty() ? Set.of() : fixed.get().values().keySet();
   }
 
   /** {@link io.mateu.core.infra.security.PageScope#seal}. */
@@ -546,6 +613,12 @@ public final class ScopeSeals {
             || (embedded && seal.origin().startsWith(OWN_ORIGIN))) {
           continue;
         }
+        if (Boolean.TRUE.equals(seal.scope().get(UNBORN)) && asksForMore(type)) {
+          // its parent is a record still being created (its seal says so, whatever else the request
+          // carries): no rows, and nothing to do in it until there is a record. Its store is not
+          // asked
+          throw new NoRecordYet();
+        }
         var values = new LinkedHashMap<String, Object>();
         names.forEach(n -> values.put(n, null));
         // whatever is known of the pages that embed it: what the seal says is fixed, is
@@ -572,6 +645,28 @@ public final class ScopeSeals {
       var values = new LinkedHashMap<String, Object>();
       names.forEach(n -> values.put(n, null));
       return new Fixed(values, null, OWN_ORIGIN + type.getSimpleName(), Map.of());
+    }
+
+    /** Whether the request wants anything of the list but to be drawn. */
+    private boolean asksForMore(Class<?> type) {
+      var rq = httpRequest == null ? null : httpRequest.runActionRq();
+      var action = rq == null ? null : rq.actionId();
+      if (action != null && !action.isEmpty() && !"__load__".equals(action)) {
+        return true;
+      }
+      var path = (route == null ? "" : route).split("[?#]", 2)[0].replaceAll("^/+|/+$", "");
+      var segments = path.split("/");
+      if (path.startsWith("_subresource/")) {
+        return segments.length > 3;
+      }
+      if (path.startsWith("_embedded/")) {
+        return segments.length > 2;
+      }
+      // inside the list: /new, /{id}, /{id}/edit below its own route
+      var home = EmbeddedOrchestratorFieldBuilder.homeOf(type);
+      return home.isEmpty()
+          ? !path.isEmpty()
+          : ("/" + path + "/").contains("/" + home + "/") && !("/" + path).endsWith("/" + home);
     }
 
     private static boolean marked(String route) {
@@ -713,6 +808,22 @@ public final class ScopeSeals {
                 valuesOf(instance, type, fixed.values().keySet())));
       }
       return instance;
+    }
+  }
+
+  /** The answer of a list whose parent is not stored yet, on its way to the caller. */
+  public static final class NoRecordYet extends RuntimeException {
+    NoRecordYet() {
+      super("its parent is not stored yet", null, false, false);
+    }
+
+    public static boolean in(Throwable error) {
+      for (var cause = error; cause != null; cause = cause.getCause()) {
+        if (cause instanceof NoRecordYet) {
+          return true;
+        }
+      }
+      return false;
     }
   }
 

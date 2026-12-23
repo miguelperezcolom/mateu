@@ -3943,6 +3943,9 @@ class WireConformanceTest {
             && !(name.equals("id") && (inActions || Boolean.getBoolean("conformance.keepIds")))) {
           continue;
         }
+        if (name.equals("_pageSeal")) {
+          continue; // a token of this server's own: its tests say when a page carries one
+        }
         // a page's seal (ScopeSeals): a per-run secret and an expiry, so its value is masked
         if (name.equals(SEAL_KEY) && node.get(name).isTextual()) {
           out.put(name, SEAL_PLACEHOLDER);
