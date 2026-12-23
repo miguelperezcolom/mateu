@@ -1086,6 +1086,7 @@ Mateu.Uidl.FormField property System.Boolean ReadOnly { get;init; }
 Mateu.Uidl.FormField property System.Boolean Required { get;init; }
 Mateu.Uidl.FormField property System.Boolean StepButtonsVisible { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Attributes { get;init; }
+Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyDictionary<System.String,System.String> Tones { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.FieldButton> FieldActions { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.GridColumn> Columns { get;init; }
 Mateu.Uidl.FormField property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Option> Options { get;init; }

@@ -540,6 +540,7 @@ class ComponentMapperMixin(MixinBase):
                     field_actions=[FieldActionRecord(action_id=a.action_id, label=a.label or "", icon=a.icon)
                                    for a in c.field_actions] or None,
                     columns=[self.map_component(x) for x in c.columns] or None,
+                    tones=dict(c.tones) if c.tones else None,
                 ),
                 c,
             )

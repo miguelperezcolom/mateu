@@ -80,6 +80,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   delta used to be a green ▲). Every renderer follows one rule, held to
   `conformance/client/kpi-trend.json`: Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and
   IntelliJ (which now also draws MetricCard's arrow).
+- **A `@Status` field in a read-only form is a badge, as in its listing.** A read-only form showed the
+  raw constant as plain text ("Failed") beside a listing that drew the same value as a red badge.
+  The read-only field is now `dataType: status` and carries its `tones`, so every renderer paints the
+  badge in the tone `@Status` maps the value to. Before this, the renderers guessed the tone from the
+  word, so `QUEUED` had none and `CANCELLED` was red even when mapped to neutral. Editable `@Status`
+  fields do not change. Java, .NET, Python and TypeScript backends; Vaadin, Aura, Redwood, Primer,
+  SLDS, UI5, React Native and IntelliJ (conformance case `status-field`).
 
 ### Changed
 

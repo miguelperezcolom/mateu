@@ -4,6 +4,9 @@ import io.mateu.uidl.annotations.Aggregate;
 import io.mateu.uidl.annotations.GroupBy;
 import io.mateu.uidl.annotations.GroupDisplay;
 import io.mateu.uidl.annotations.IconFor;
+import io.mateu.uidl.annotations.ReadOnly;
+import io.mateu.uidl.annotations.Status;
+import io.mateu.uidl.annotations.StatusMapping;
 import io.mateu.uidl.annotations.Stereotype;
 import io.mateu.uidl.annotations.Summary;
 import io.mateu.uidl.annotations.Title;
@@ -13,6 +16,7 @@ import io.mateu.uidl.data.AggregateFunction;
 import io.mateu.uidl.data.FieldStereotype;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.SearchRequest;
+import io.mateu.uidl.data.StatusType;
 import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Listing;
 import java.util.List;
@@ -87,5 +91,40 @@ final class BackofficeConformanceFixtures {
               new Payment("P-2", "USD", 4, null),
               new Payment("P-3", "EUR", 2, "F-3")));
     }
+  }
+
+  // ── status-field (3.5): a read-only @Status field reads as its badge ──────────────────────────
+
+  public enum ShipmentState {
+    OPEN,
+    SHIPPED,
+    LOST
+  }
+
+  /**
+   * A read-only {@code @Status} field is a {@code status} field carrying its tones (every constant:
+   * its mapping's, else the default's); the editable one next to it stays the select it was.
+   */
+  @UI("/conformance/status-field")
+  @Title("Shipment")
+  public static class ShipmentStatusForm {
+    public String ref = "S-1";
+
+    @ReadOnly
+    @Status(
+        mappings = {
+          @StatusMapping(from = "SHIPPED", to = StatusType.SUCCESS),
+          @StatusMapping(from = "LOST", to = StatusType.DANGER)
+        },
+        defaultStatus = StatusType.WARNING)
+    public ShipmentState state = ShipmentState.SHIPPED;
+
+    @Status(
+        mappings = {
+          @StatusMapping(from = "SHIPPED", to = StatusType.SUCCESS),
+          @StatusMapping(from = "LOST", to = StatusType.DANGER)
+        },
+        defaultStatus = StatusType.WARNING)
+    public ShipmentState next = ShipmentState.OPEN;
   }
 }

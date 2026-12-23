@@ -455,6 +455,7 @@ public class WireConformanceTests
         { "cell-icons-tones", typeof(Wire.Backoffice.ShipmentsListing) },
         { "group-span", typeof(Wire.Backoffice.OrderItemsListing) },
         { "summary-band", typeof(Wire.Backoffice.PaymentsListing) },
+        { "status-field", typeof(Wire.Backoffice.ShipmentStatusForm) },
         { "crud-generated-new", typeof(Wire.CasesCrud) },
         { "crud-generated-edit", typeof(Wire.CasesCrud) },
         { "wizard-labels", typeof(Wire.LabelledWizard) },

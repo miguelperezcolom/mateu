@@ -400,9 +400,12 @@ export class Mapper {
       attributes.push(...(this.uploads ?? new Uploads()).fieldAttributes(fileUpload, fieldId, multiple, ro, currentRequest().identity));
     }
     const style = suppliedStyle || f.marker<string>("fieldStyle") || f.marker<string>("style");
+    // a READ-ONLY @status field reads as its badge, in the tones its mappings give each value
+    // (Java's StandardFormFieldBuilder + StatusTones); an editable one stays the select it is
+    const statusBadge = ro && f.has("status");
     const md = meta("FormField", {
       fieldId,
-      dataType: this.inferDataType(f.type, f, plain),
+      dataType: statusBadge ? "status" : this.inferDataType(f.type, f, plain),
       label,
       stereotype,
       required: required || undefined,
@@ -423,6 +426,7 @@ export class Mapper {
       autocomplete: this.inputPurpose(f.marker<string>("autocomplete"), stereotype, ro),
       fieldActions: this.fieldButtons(f),
       optionsSource: this.restOptionsOf(f),
+      tones: statusBadge ? statusTonesOf(f) : undefined,
     });
     return client(md, { id: fieldId, style });
   }
@@ -2172,4 +2176,17 @@ function fluentToneRules(raw: unknown): Json[] | undefined {
     .map((r) => ({ expression: String(r["expression"] ?? r["expr"] ?? "").trim(), tone: String(r["tone"] ?? "").trim() }))
     .filter((r) => r.expression && r.tone);
   return out.length ? out : undefined;
+}
+
+const STATUS_TONES: Record<string, string> = { SUCCESS: "success", WARNING: "warning", DANGER: "danger", INFO: "info" };
+
+/** The tones of a @status field as the wire says them: for an enum every member in the default
+ *  tone, then each mapping's (Java's StatusTones; NONE → neutral). */
+function statusTonesOf(f: FieldInfo): Json {
+  const status = f.marker<{ mappings: Record<string, string>; default: string }>("status")!;
+  const tone = (kind: string | undefined) => STATUS_TONES[String(kind ?? "").toUpperCase()] ?? "neutral";
+  const tones: Json = {};
+  if (f.type.kind === "enum") for (const m of enumMembers(f.type.enum)) tones[m.name] = tone(status.default);
+  for (const [raw, kind] of Object.entries(status.mappings ?? {})) tones[raw] = tone(kind);
+  return tones;
 }

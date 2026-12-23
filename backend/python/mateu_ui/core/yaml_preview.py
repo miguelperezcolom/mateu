@@ -299,6 +299,8 @@ def _build(node: Any, partials: PartialRegistry, chain: list[str]) -> fluent.Com
             property_row=bool(node.get("propertyRow", False)),
             style=node.get("style"),
             css_classes=node.get("cssClasses"),
+            # a status field's tones (its field type's; Java's FormField.tones)
+            tones={str(k): str(v) for k, v in node["tones"].items()} if isinstance(node.get("tones"), dict) else None,
             # Java's FormField record read from YAML: an absent number is 0 (the code builder's
             # defaults — 100, 1 — do not apply)
             slider_min=_int(node.get("sliderMin")),

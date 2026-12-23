@@ -65,3 +65,19 @@ public class PaymentsListing : IListing<Payment>
         new() { Ref = "P-3", Currency = "EUR", Amount = 2, Invoice = "F-3" },
     });
 }
+
+// ── status-field (3.5): a read-only [Status] property reads as its badge ───────────────────────
+
+public enum ShipmentState { OPEN, SHIPPED, LOST }
+
+[UI("conformance/status-field"), Title("Shipment")]
+public class ShipmentStatusForm
+{
+    public string Ref { get; set; } = "S-1";
+
+    [ReadOnly, Status(StatusType.Warning), StatusMapping("SHIPPED", StatusType.Success), StatusMapping("LOST", StatusType.Danger)]
+    public ShipmentState State { get; set; } = ShipmentState.SHIPPED;
+
+    [Status(StatusType.Warning), StatusMapping("SHIPPED", StatusType.Success), StatusMapping("LOST", StatusType.Danger)]
+    public ShipmentState Next { get; set; } = ShipmentState.OPEN;
+}

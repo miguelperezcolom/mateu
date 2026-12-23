@@ -57,9 +57,12 @@ object ReadOnlyFieldDisplay {
         if (raw.isObject) return raw.path("message").asText(raw.path("value").asText("")) to StatusTones.statusType(raw)
         val value = raw.asText("")
         if (value.isEmpty()) return null
+        val label = optionLabel(metadata, value) ?: humanizeConstant(value)
+        // the tone the field declares for the value (@Status's mappings → `tones`) wins over the word's
+        val tones = StatusTones.tonesOf(metadata)
+        StatusTones.typeOfTone(tones[value] ?: tones[value.trim().uppercase()])?.let { return label to it }
         // camel case splits first (InProgress → IN_PROGRESS) so the word sets read it
         val word = value.replace(Regex("([a-z0-9])([A-Z])"), "$1_$2")
-        return (optionLabel(metadata, value) ?: humanizeConstant(value)) to
-            StatusTones.statusType(com.fasterxml.jackson.databind.node.TextNode(word))
+        return label to StatusTones.statusType(com.fasterxml.jackson.databind.node.TextNode(word))
     }
 }

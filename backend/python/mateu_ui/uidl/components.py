@@ -1073,6 +1073,9 @@ class FormField(Component):
     field_actions: tuple = ()
     #: A grid field's columns (``GridColumn`` components).
     columns: tuple = ()
+    #: A status field's tones: value → success | warning | danger | info | neutral, what its badge
+    #: is painted in (Java's FormField.tones). Experimental.
+    tones: dict | None = None
 
 
 @dataclass(frozen=True)

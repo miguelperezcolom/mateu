@@ -1,7 +1,7 @@
 // Corpus fixtures of the wave-1 back-office cases (§2 cell rendering, §3 summary band):
 // cell-icons-tones, group-span and summary-band — same semantics and class names as Java's
 // BackofficeConformanceFixtures and the .NET/Python fixtures.
-import { aggregate, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui } from "../../src/index.js";
+import { aggregate, enumOf, readOnly, status, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui } from "../../src/index.js";
 
 // ── cell-icons-tones ────────────────────────────────────────────────────────
 
@@ -75,7 +75,26 @@ class PaymentsListing extends Listing(Payment) {
   }
 }
 
+// ── status-field (3.5): a read-only @status field reads as its badge ────────
+
+enum ShipmentState {
+  OPEN = "OPEN",
+  SHIPPED = "SHIPPED",
+  LOST = "LOST",
+}
+
+const SHIPMENT_TONES = { SHIPPED: "SUCCESS", LOST: "DANGER" };
+
+@ui("/conformance/status-field")
+@title("Shipment")
+class ShipmentStatusForm {
+  ref = "S-1";
+  @readOnly() @status(SHIPMENT_TONES, "WARNING") @enumOf(ShipmentState) state = ShipmentState.SHIPPED;
+  @status(SHIPMENT_TONES, "WARNING") @enumOf(ShipmentState) next = ShipmentState.OPEN;
+}
+
 export const backofficeCases: Record<string, Function> = {
+  "status-field": ShipmentStatusForm,
   "cell-icons-tones": Shipments_Listing,
   "group-span": OrderItemsListing,
   "summary-band": PaymentsListing,

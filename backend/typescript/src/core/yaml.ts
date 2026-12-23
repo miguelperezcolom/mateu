@@ -353,10 +353,10 @@ const TRIGGER_TYPES: Record<string, string> = {
   AutoSaveTrigger: "AutoSave",
 };
 
-/** What a field type may supply to each target (a GridColumn has no options, a FormField no tones). */
+/** What a field type may supply to each target (a GridColumn has no options; a FormField takes the tones of a status badge since 3.5). */
 const FIELD_TYPE_ATTRIBUTES: Record<string, string[]> = {
   GridColumn: ["label", "dataType", "stereotype", "style", "cssClasses", "align", "width", "autoWidth", "tones"],
-  FormField: ["label", "dataType", "stereotype", "placeholder", "description", "required", "readOnly", "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses"],
+  FormField: ["label", "dataType", "stereotype", "placeholder", "description", "required", "readOnly", "options", "optionsSource", "min", "max", "step", "colspan", "style", "cssClasses", "tones"],
 };
 const ALL_FIELD_TYPE_ATTRIBUTES = [...new Set(Object.values(FIELD_TYPE_ATTRIBUTES).flat())];
 

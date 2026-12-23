@@ -10,6 +10,7 @@ from .. import multilingual
 from .. import row_editing
 from .. import validation
 from mateu_ui.uidl.markers import Multilingual
+from mateu_ui.uidl.markers import Status as StatusMarker
 from mateu_ui.uidl.suppliers import (
     ColspanSupplier,
     DescriptionSupplier,
@@ -639,6 +640,10 @@ class FieldMapperMixin(MixinBase):
             # FieldAction(): the field's own buttons (Java's FieldActionsReader.buttonsOf)
             field_actions=self.field_buttons(f),
         )
+        # a READ-ONLY Status() field reads as its badge, in the tones its mappings give each value
+        # (Java's StandardFormFieldBuilder + StatusTones); an editable one stays the select it is
+        if read_only and f.has(StatusMarker):
+            meta = meta.model_copy(update={"data_type": "status", "tones": status_tones(f.marker(StatusMarker), t)})
         out = self.client(meta, field_id, [])
         if meta.style:
             out = out.model_copy(update={"style": meta.style})
@@ -1454,3 +1459,21 @@ def section_of(cls, target) -> SectionMarker | None:
         if f.name == target.name:
             return current
     return current
+
+
+_STATUS_TONES = {"SUCCESS": "success", "WARNING": "warning", "DANGER": "danger", "INFO": "info"}
+
+
+def status_tones(marker, t) -> dict:
+    """The tones of a Status() field as the wire says them: for an enum every member in the default
+    tone, then each mapping's (Java's StatusTones; NONE → neutral)."""
+    import enum
+
+    tone = lambda kind: _STATUS_TONES.get(str(getattr(kind, "name", kind)).upper(), "neutral")  # noqa: E731
+    tones: dict = {}
+    if isinstance(t, type) and issubclass(t, enum.Enum):
+        for member in t:
+            tones[member.name] = tone(marker.default)
+    for raw, kind in (marker.mappings or {}).items():
+        tones[str(getattr(raw, "name", raw))] = tone(kind)
+    return tones

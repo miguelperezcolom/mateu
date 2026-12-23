@@ -99,6 +99,9 @@ public sealed record FormField : ComponentBase
     public IReadOnlyList<FieldButton>? FieldActions { get; init; }
     /// <summary>The columns of a grid field.</summary>
     public IReadOnlyList<GridColumn>? Columns { get; init; }
+    /// <summary>A status field's tones: value → success | warning | danger | info | neutral, what its
+    /// badge is painted in (Java's FormField.tones). Experimental.</summary>
+    public IReadOnlyDictionary<string, string>? Tones { get; init; }
 }
 
 /// <summary>A link drawn with a <see cref="FormField"/> (Java's NavLink).</summary>

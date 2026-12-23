@@ -39,6 +39,7 @@ import { onLoadTriggers } from './core/reducer.mjs'
 import { metricOf as kpiMetricOf, scoreboardTrendOf as kpiScoreboardTrendOf } from './core/atoms.mjs'
 import { statAtomOf as kpiStatAtomOf, comparisonAtomOf as kpiComparisonAtomOf } from './core/display.mjs'
 import { fieldHelpOf, fieldWidgetOf, nestedListWidgetOf, readOnlyDisplayOf } from './core/rowEditor.mjs'
+import { STATUS_BADGE as BADGE } from './core/listing.mjs'
 import { flatAtoms, CELL_ATOM_FLAGS } from './reduceContexts.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -1378,6 +1379,15 @@ test('KPIs: an arrow and a colour only for a real trend; lower is better swaps t
   assert.match(kpiStatAtomOf({ label: 'Runs', value: '9', delta: '-5', lowerIsBetter: true }).deltaClass, /oj-text-color-success/)
   // a ComparisonCard takes lowerIsBetter too
   assert.match(kpiComparisonAtomOf({ delta: '+2', trend: 'up', lowerIsBetter: true }).deltaClass, /oj-text-color-danger/)
+})
+
+test('a read-only @Status field is a badge in the tone it declares for the value (3.5)', () => {
+  const field = { fieldId: 'state', dataType: 'status', tones: { SHIPPED: 'success', LOST: 'danger', OPEN: 'warning', QUEUED: 'info' },
+    options: [{ value: 'SHIPPED', label: 'Shipped' }] }
+  assert.deepEqual(readOnlyDisplayOf(field, 'SHIPPED'), { text: 'Shipped', badgeClass: BADGE.SUCCESS })
+  assert.deepEqual(readOnlyDisplayOf(field, 'LOST'), { text: 'Lost', badgeClass: BADGE.DANGER })
+  // QUEUED has no tone of its own as a word: declared, it is info
+  assert.equal(readOnlyDisplayOf(field, 'QUEUED').badgeClass, BADGE.INFO)
 })
 
 console.log(`\n${passed} display tests OK`)

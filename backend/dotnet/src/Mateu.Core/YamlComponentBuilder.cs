@@ -331,6 +331,10 @@ internal static class YamlComponentBuilder
                 OptionsSource = SourceOf(map, "optionsSource"),
                 Style = Str(map, "style"),
                 CssClasses = Str(map, "cssClasses"),
+                // a status field's tones (its field type's, Java's FormField.tones)
+                Tones = map.TryGetValue("tones", out var tonesNode) && tonesNode is IDictionary<object, object> tonesMap
+                    ? tonesMap.ToDictionary(kv => kv.Key.ToString()!, kv => kv.Value?.ToString() ?? "")
+                    : null,
             },
             "Button" => ContentYamlButton(map),
             // a group: a dropdown, or a SPLIT button when it has a `primary:` (Java's ButtonGroup)

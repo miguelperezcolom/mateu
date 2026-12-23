@@ -2890,6 +2890,12 @@
         "style" : {
           "type" : "string"
         },
+        "tones" : {
+          "type" : "object",
+          "additionalProperties" : {
+            "type" : "string"
+          }
+        },
         "treeLeavesOnly" : {
           "type" : "boolean"
         },

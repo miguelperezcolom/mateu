@@ -114,6 +114,10 @@ class FormFieldMetadata(Wire):
     #: actions on its selected rows, drawn above the grid while rows are selected; None when it
     #: has none. Experimental.
     bulk_actions: "list[Button] | None" = None
+    #: A STATUS field's tones: value → success | warning | danger | info | neutral, what its badge
+    #: is painted in (a read-only ``Status()`` field; Java's FormFieldDto.tones); None when it
+    #: declares none. Experimental.
+    tones: "dict[str, str] | None" = None
 
 
 class FieldActionRecord(Wire):

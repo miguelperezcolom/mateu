@@ -95,6 +95,7 @@ internal static class ComponentMapper
             StepButtonsVisible = ff.StepButtonsVisible,
             Style = ff.Style,
             CssClasses = ff.CssClasses,
+            Tones = ff.Tones is { Count: > 0 } tones ? tones : null,
             Attributes = FieldAttributes(ff),
             Link = ff.Link is { } link ? new NavLinkDto(link.Href, link.Icon, link.Title, link.Target) : null,
             FieldActions = ff.FieldActions is { Count: > 0 } actions

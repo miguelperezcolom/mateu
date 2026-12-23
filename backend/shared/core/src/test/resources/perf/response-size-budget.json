@@ -1,6 +1,6 @@
 {
   "note" : "Ceiling per corpus screen = raw wire JSON bytes measured + 10%. Raise one only as a reviewed change, saying why in 'reason'. Regenerate with -Dresponse.size.write=true.",
-  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter)",
+  "reason" : "baseline 2026-11; subresource-* raised 2026-12: an embedded crud's wrapper now claims its actions; dashboard: a third KPI (lowerIsBetter); status-field added 2026-12 (3.5)",
   "ceilings" : {
     "access-annotations" : 6571,
     "action-effects" : 684,
@@ -146,6 +146,7 @@
     "separator-text" : 11021,
     "simple-form" : 9464,
     "small-enum-radio" : 4430,
+    "status-field" : 7362,
     "static-view" : 4090,
     "status-list" : 1898,
     "stereotypes" : 7848,
@@ -335,6 +336,7 @@
     "separator-text" : 10019,
     "simple-form" : 8603,
     "small-enum-radio" : 4027,
+    "status-field" : 6693,
     "static-view" : 3718,
     "status-list" : 1725,
     "stereotypes" : 7134,

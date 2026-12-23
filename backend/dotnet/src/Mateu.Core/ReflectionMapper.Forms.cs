@@ -776,6 +776,10 @@ internal sealed partial class ReflectionMapper
             // [FieldAction]: the buttons drawn with the field (Java's FieldActionsReader.buttonsOf)
             FieldActions = FieldActionIds.ButtonsOf(p, FieldPrefix, T),
         };
+        // a READ-ONLY [Status] property reads as its badge, in the tones its mappings give each value
+        // (Java's StandardFormFieldBuilder + StatusTones); an editable one stays the select it is
+        if (meta.ReadOnly && p.Find<StatusAttribute>() is { } statusAttr)
+            meta = meta with { DataType = "status", Tones = StatusTonesOf(p, t, statusAttr) };
         // [Autocomplete]: the input's purpose (WCAG 1.3.5); an editable email field infers "email"
         meta = meta with { Autocomplete = InputPurpose.Of(p.Find<AutocompleteAttribute>()?.Value, meta.Stereotype, meta.ReadOnly) };
         // an upload field of a registered IFileStorage, editable: where and how it uploads
@@ -784,6 +788,25 @@ internal sealed partial class ReflectionMapper
         if (stereotype == "multilingual")
             meta = meta with { Attributes = MultilingualAttributes(p, fieldId, meta.Attributes, meta.ReadOnly) };
         return Client(meta, fieldId, []) with { Style = style };
+    }
+
+    /// <summary>The tones of a [Status] property as the wire says them: for an enum every constant in
+    /// the default tone, then each [StatusMapping]'s. (Java's StatusTones.)</summary>
+    private static Dictionary<string, string> StatusTonesOf(PropertyInfo p, Type t, StatusAttribute status)
+    {
+        static string Tone(StatusType type) => type switch
+        {
+            StatusType.Success => "success",
+            StatusType.Warning => "warning",
+            StatusType.Danger => "danger",
+            StatusType.Info => "info",
+            _ => "neutral",
+        };
+        var tones = new Dictionary<string, string>();
+        if (t.IsEnum)
+            foreach (var name in Enum.GetNames(t)) tones[name] = Tone(status.DefaultStatus);
+        foreach (var mapping in p.FindAll<StatusMappingAttribute>()) tones[mapping.From] = Tone(mapping.To);
+        return tones;
     }
 
     /// <summary>The upload options of a fileUpload field (design/uploads/file-uploads-contract.md §1):

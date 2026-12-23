@@ -100,6 +100,8 @@ public class FieldMapper {
                         .map(FormMapper::mapToButtonDto)
                         .filter(java.util.Objects::nonNull)
                         .toList())
+            .tones(
+                formField.tones() == null || formField.tones().isEmpty() ? null : formField.tones())
             .build(),
         formField.id(),
         List.of(),
