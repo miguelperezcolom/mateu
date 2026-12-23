@@ -217,6 +217,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   In Python, when the user can't see the ids of the objects a `Lookup()` field offers, the one they pick is looked for among
   those the list offers, by what they see of it, and stored whole with its own id. If none is the same, or two are, nothing is
   saved and no action runs: "… could not be found. Nothing was saved." If there was no object there, it is saved as it came.
+  In Java, on a page, an object chosen from a list is the one the list offers, also when what was typed for the one before is
+  sent with it, for users who may not see or change all of it. When nothing says which one it is, the action is not run and the
+  user is told.
 - **Changing only the id of a record inside a form is refused, instead of being ignored**, or saved with the data of the one
   before, in the four backends: "can't be changed by its id alone". The id of an object that is no record of its own (the
   number of a passport) is saved as one more field.
