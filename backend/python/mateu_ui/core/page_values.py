@@ -30,12 +30,15 @@ _TTL = 8 * 3600
 _NOTHING = (None, "")
 _RELOAD = "This page is out of date. Reload it and try again."
 _current: ContextVar[Any] = ContextVar("mateu_page_values", default=None)
+#: the stored record this request is of (a loader), and whether nothing of it can be edited there
+_record: ContextVar[Any] = ContextVar("mateu_page_values_record", default=None)
 _log = logging.getLogger("mateu.security")
 
 
 def begin(handler: Any, rq: Any) -> None:
     """The request in flight: its handler (the routes, the binder, the caller) and itself."""
     _current.set((handler, rq))
+    _record.set(None)
 
 
 def checked(state: dict[str, Any], but: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -48,7 +51,34 @@ def checked(state: dict[str, Any], but: tuple[str, ...] = ()) -> dict[str, Any]:
     for key, value in _page_says(*current).items():
         if key not in but:
             _lay(out, key, value)
+    if (record := record_of()) is not None:
+        for key, locked in _fields(type(record)):
+            if locked or _record.get()[1]:
+                _lay(out, key, _at(record, key))
     return out
+
+
+def of_record(load: Any, *, whole: bool = False) -> None:
+    """This request is of the record ``load()`` answers from the store: what the user cannot edit of it
+    (``whole``: anything, on a page that edits nothing) is that one's to say. It is loaded once, and only when
+    something asks."""
+    found: list[Any] = []
+
+    def once() -> Any:
+        if not found:
+            found.append(load())
+        return found[0]
+
+    _record.set((once, whole))
+
+
+def record_of() -> Any:
+    """The stored record this request is of; None when it is of none, or the store has it no more."""
+    return _record.get()[0]() if _record.get() is not None else None
+
+
+def record_gone() -> bool:
+    return _record.get() is not None and record_of() is None
 
 
 def signed(component: Any) -> Any:

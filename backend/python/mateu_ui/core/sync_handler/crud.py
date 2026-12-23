@@ -300,7 +300,12 @@ class CrudHandlerMixin(MixinBase):
             # nothing.
             import copy
 
-            entity = copy.deepcopy(self.get_or_new(crud, element, id_)) if id_ is not None else element()
+            from .. import page_values
+
+            stored = self.get_or_new(crud, element, id_) if id_ is not None else None
+            entity = copy.deepcopy(stored) if stored is not None else element()
+            if id_ is not None:
+                page_values.of_record(lambda: stored)
             self.bind_state(
                 entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None)
             )
@@ -320,10 +325,19 @@ class CrudHandlerMixin(MixinBase):
         fn = action_guard.resolve_view_action(crud_type, (rq.action_id or "")[len("action-on-view-"):])
         if fn is None:
             action_guard.no_such_action(crud_type, rq.action_id)
+        from .. import page_values
+
+        record_id = id_ if id_ is not None else self._row_id(rq)
+        may_edit = not class_flag(crud_type, "__mateu_read_only__", False) and _capable(crud, "can_edit")
+        if record_id is not None:
+            # whether the button is enabled is the stored record's to say; the record page edits nothing
+            # unless the crud edits in place
+            page_values.of_record(
+                lambda: self._stored_record(crud, record_id), whole=not self.record_page_edits(crud, may_edit)
+            )
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
         self.bind_state(record, rq.component_state or {})
-        record_id = id_ if id_ is not None else self._row_id(rq)
         if record_id is not None and hasattr(record, "id"):
             setattr(record, "id", record_id)
         method = fn.__get__(crud, crud_type)
@@ -357,6 +371,13 @@ class CrudHandlerMixin(MixinBase):
                 "messages": [*page.messages, *self.map_result(messages, rq).messages]
             })
         return page
+
+    @staticmethod
+    def _stored_record(crud, record_id):
+        try:
+            return awaited(crud.get(record_id))
+        except (ValueError, LookupError):
+            return None  # an id this crud rejects is a record it does not have
 
     def export_listing(self, crud, crud_type, element, action_id: str, rq: RunActionRq) -> UIIncrement:
         """export-csv / export-excel / export-pdf on an exportable crud: the WHOLE filtered result
@@ -409,8 +430,8 @@ class CrudHandlerMixin(MixinBase):
         if fn is None:
             action_guard.no_such_action(crud_type, rq.action_id)
         # the selection is the STORED rows it names, for the rule's re-check and for the method alike
-        rq = self._with_stored_selection(crud, element, rq)
-        action_enablement.begin(rq)
+        posted, rq = rq, self._with_stored_selection(crud, element, rq)
+        action_enablement.begin(rq, posted)
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         method = fn.__get__(crud, crud_type)
         result = method(*self._build_bulk_arguments(method, element, rq))

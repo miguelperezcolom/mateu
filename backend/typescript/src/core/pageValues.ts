@@ -37,8 +37,20 @@ export function checked(state: Json, but: string[] = []): Json {
   if (!says) return state;
   const out = { ...state };
   for (const [key, value] of Object.entries(says)) if (!but.includes(key)) lay(out, key, value);
+  const { stored, whole } = recordOf() ?? {};
+  if (stored) for (const [key, locked] of fieldsOf(stored.constructor as Function)) if (locked || whole) lay(out, key, at(stored, key));
   return out;
 }
+
+/** This request is of the record `stored`, as the store has it now: what the user cannot edit of it (`whole`:
+ *  anything, on a page that edits nothing) is that one's to say. */
+export function ofRecord(stored: object | null | undefined, whole = false): void {
+  const values = currentRequest().pageValues;
+  if (values) values.record = { stored: stored ?? undefined, whole };
+}
+
+/** The record this request is of, when it is of one. */
+export const recordOf = (): PageValues["record"] => currentRequest().pageValues?.record;
 
 /** `component`, a page, carrying the signature of what it says of the fields its user cannot edit. */
 export const signed = (component: Json): Json => currentRequest().pageValues?.sign(component) ?? component;
@@ -46,6 +58,8 @@ export const signed = (component: Json): Json => currentRequest().pageValues?.si
 /** The request in flight: its handler (the routes, the binder, the secret) and itself. */
 export class PageValues {
   private known: Json | undefined;
+  /** undefined in it: the store has it no more. */
+  record?: { stored: object | undefined; whole: boolean };
 
   constructor(private readonly handler: SyncHandler, private readonly rq: RunActionRq) {}
 
