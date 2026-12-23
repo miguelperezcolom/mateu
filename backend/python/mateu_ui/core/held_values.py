@@ -568,12 +568,12 @@ def _unnamed(mapper, f, cls: Any, sent: Any) -> Callable[[Any], bool] | None:
     return same if any(text_of(v) != "" for v in said.values()) else None
 
 
-def _found(mapper, cls: Any, same: Callable[[Any], bool]) -> Any:
-    """The only one of those offered that is the ``same``, as the server has it; None when none is, or several."""
+def _found(mapper, cls: Any, same: Callable[[Any], bool]) -> list:
+    """Those offered that are the ``same``, as the server has them: only when it is one, that is the one that was picked."""
     for options in _offered(mapper):
         if found := [one for one in options if isinstance(one, cls) and same(one)]:
-            return found[0] if len(found) == 1 else None
-    return None
+            return found
+    return []
 
 
 def _has_something(held: Any) -> bool:
@@ -597,7 +597,8 @@ def picked_rows(mapper, f, row_type: Any, posted: list[dict], stored: list) -> l
         same = _unnamed(mapper, f, row_type, raw) if raw.get("_rowNumber") in (None, "") else None
         if same is None or any(same(one) for one in stored):
             continue
-        out[row] = _found(mapper, row_type, same)
+        found = _found(mapper, row_type, same)
+        out[row] = found[0] if len(found) == 1 else None
         if out[row] is None and stored and keeps_from_them(mapper, row_type, stored):
             raise UserFacingException(not_found(_label(f)))
     return out
@@ -625,9 +626,16 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     # without its id, an object is the one there was; but for one picked from a list whose ids the user can't see
     same_as = _unnamed(mapper, f, of, state.get(key))
     if same_as is not None and not (held is not None and same_as(held)):
-        if (one := _found(mapper, f.type, same_as)) is not None:
-            return (one, {k: v for k, v in beside.items() if text_of(v) != "" and not _says(v, _inside(shown, k))}), "picked"
-        if held is not None and _has_something(held) and keeps_from_them(mapper, f.type, held):
+        if len(found := _found(mapper, f.type, same_as)) == 1:
+            changed = {k: v for k, v in beside.items() if text_of(v) != "" and not _says(v, _inside(shown, k))}
+            if creating.get() is None:
+                # a page draws the object and its inputs with the same: what differs was typed, but when they all are still
+                # those of the one there was
+                left = all(_says(v, _inside(shown, k)) for k, v in beside.items())
+                changed = {} if left else {k: v for k, v in beside.items() if not _says(v, _inside(state[key], k))}
+            return (found[0], changed), "picked"
+        # the state of a page may say of none that it was edited, and drawn again
+        if (found or creating.get() is not None) and held is not None and _has_something(held) and keeps_from_them(mapper, f.type, held):
             return None, "not found"
 
     def same(incoming: dict | None) -> tuple[dict | None, str]:

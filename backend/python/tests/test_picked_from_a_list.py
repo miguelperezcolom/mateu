@@ -167,15 +167,14 @@ UNSAVED = ("page", "wizard step", "action of the object in a record's form")
 def test_the_one_that_was_picked_is_the_one_the_list_offered(way):
     view, full, empty, action, field = WAYS[way]
     wrong = []
-    for there, sent, beside, expected in PICKS:
+    for there, sent, beside, saved, given in PICKS:
+        expected = given if way in UNSAVED else saved
         cls = view if there or view is PkOrders else {PkPage: PkEmptyPage, PkWizard: PkEmptyWizard}[view]
         ran = done = act(cls, full if there else empty, action, state_of(field or "chosen", sent, beside))
         for name in field.split("-") if ran and field else ():
             done = getattr(done, name)
             if done is None:
                 break
-        if not there and way in UNSAVED and set(beside.values()) == {""} and expected[:2] in ("/L", "/Z", "/B", "//"):
-            continue  # outside a save, and where nothing was and nothing was found, what stands beside counts, blank too
         if (stored := said(done) if ran else "refused") != expected:
             wrong.append(f"{there} {sent} beside {beside}: {stored}, not {expected}")
     assert len(PICKS) > 100 and not wrong, f"{len(wrong)} wrong\n" + "\n".join(wrong)

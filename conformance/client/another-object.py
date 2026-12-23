@@ -116,15 +116,20 @@ rows = [
     for object in objects(forged) for beside in besides({"edit": STORED, "page": STORED, "edit no id": {**STORED, "id": ""}}.get(mode, NEW), forged)
 ]
 # One picked from a list by somebody who can't see the ids (nor `credit`): what they were offered says no id. It is the only
-# one offered that says the same, whole; and where nothing says which one it is, nothing is saved and no action runs.
+# one offered that says the same, whole; where two do, nothing is saved and no action runs. Where none does, nothing is saved
+# either, but an action runs on the one there was: it may have been edited, and drawn again.
 OFFERED = [{"id": id, "name": name, "city": city, "code": "c" + id, "credit": "of " + id}
            for id, name, city in (("1", "Ana", "Palma"), ("2", "Bea", "Inca"), ("3", "Leo", "Inca"), ("4", "Leo", "Inca"))]
 SEEN = ("name", "city", "code")
 
 
-def picked(there, sent, beside):
+def picked(there, sent, beside, saves):
     held = OFFERED[0] if there else {**NEW, "code": "new", "credit": "none"}
-    changed = {k: v for k, v in beside.items() if v and v != held[k]}
+    if saves:
+        changed = {k: v for k, v in beside.items() if v and v != held[k]}
+    else:  # on a page, they are those of the object they come with, and what differs was typed; or all those of the one before
+        left = all((v or "") == held[k] for k, v in beside.items())
+        changed = {} if left else {k: v for k, v in beside.items() if (v or "") != sent.get(k, "")}
 
     def write(one):
         return "/".join(one[k] for k in ("id", "name", "city", "code", "credit")) if one["id"] or one["name"] or one["city"] else "none"
@@ -134,20 +139,31 @@ def picked(there, sent, beside):
         found = [one for one in OFFERED if said and all(one[k] == v for k, v in said.items())]
         if len(found) == 1:
             return write({**found[0], **changed})
-        if said and there:
+        if said and there and (found or saves):
             return "refused"
+        if not saves and sent.get("id") == "2":  # an id they can't see, made up: another, and nothing is known of it
+            beside = {k: v for k, v in beside.items() if v != held[k]}
+            held = {**NEW, "code": "new", "credit": "none"}
+    if saves:  # its form can be emptied; and the read-only field of a new one is not theirs to say
+        changed = {k: v for k, v in beside.items() if v != held[k]}
+        said = {k: v for k, v in said.items() if there or k != "code"}
+    else:
+        changed = beside
     return write({**held, **said, **changed})  # the one there was; or, where there was none, a new one
 
 
 picks = [
-    [there, sent, beside, picked(there, sent, beside)]
+    [there, sent, beside, picked(there, sent, beside, True), picked(there, sent, beside, False)]
     for there in (True, False)
     for sent in (
         {}, *({k: one[k] for k in keys} for one in OFFERED[:3] for keys in (("name",), ("city",), ("name", "city"), SEEN)),
+        {"name": "Eve", "city": "Palma", "code": "c1"}, {"name": "Cid", "city": "Soller", "code": "c7"},  # edited, and loaded
         {"name": "Zoe"}, {"name": "Bea", "city": "Palma"}, {"id": "1", "name": "Bea"}, {"id": "", "name": "Bea"},
         {"name": "Bea", "city": "Inca", "credit": "x"}, {"id": "2", "name": "Zoe"},
     )
-    for beside in ({}, {k: (OFFERED[0] if there else NEW)[k] for k in ("name", "city")}, {"name": "Eve"})
+    for beside in ({}, {k: (OFFERED[0] if there else NEW)[k] for k in ("name", "city")}, {"name": "Eve"},
+                   {k: sent[k] for k in ("name", "city") if k in sent},  # as a form that was drawn with it
+                   *({"name": sent["name"], "city": city} for city in ("Soller", "Palma", "") if "name" in sent and sent.get("id") != "2"))  # and its city typed
 ]
 about = "What a save stores of the one object a field holds: [field, create or edit (none: the record has no object there; no id: it has one without id) or page (an action of a page that has the object), the object, the fields of its form beside it, what is stored for somebody without the role, and with it]. Written by another-object.py."
 path = pathlib.Path(__file__).with_suffix(".json")
