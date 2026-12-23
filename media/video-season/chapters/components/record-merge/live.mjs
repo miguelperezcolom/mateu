@@ -12,9 +12,9 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('RecordMerge', 'mateu-record-merge')).nth(0), { dur: 1.0, pad: 30, zmax: 1.5 });
-    await s.moveTo(page.locator(mt('RecordMerge', 'mateu-record-merge')).nth(0).getByText('Record A-104', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('RecordMerge', 'mateu-record-merge')).nth(0).getByText(/^\s*Record A-104/).filter({ visible: true }).first(), 0.9);
     await s.hold(0.2);
-    await s.moveTo(page.locator(mt('RecordMerge', 'mateu-record-merge')).nth(0).getByText('Record A-871', { exact: true }).first(), 0.7);
+    await s.moveTo(page.locator(mt('RecordMerge', 'mateu-record-merge')).nth(0).getByText(/^\s*Record A-871/).filter({ visible: true }).first(), 0.7);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.locator(mt('RecordMerge', 'mateu-record-merge')).nth(0).getByText('Zundert, Netherlands', { exact: true }).first(), 0.9);
     await s.untilCue(2, -0.4);

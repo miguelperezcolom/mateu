@@ -18,7 +18,7 @@ export async function run(c) {
     await s.untilCue(1, -0.4);
     await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(0).getByText('Current room', { exact: true }).first(), 1.0);
     await s.hold(0.6);
-    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(2).getByText('Added', { exact: true }).first(), 1.1);
+    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(2).getByText(/^\s*Added\b/).filter({ visible: true }).first(), 1.1);
     await s.hold(1.5);
     await s.park(0.6);
   }, VIEW);

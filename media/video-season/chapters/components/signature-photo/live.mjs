@@ -43,7 +43,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Sign again' }).first(), 0.8);
     await s.untilCue(3, -0.6);
     await s.camera(photo, { dur: 0.9, pad: 110, zmax: 1.6 });
-    await s.moveTo(page.getByRole('button', { name: 'Take photo' }).first(), 0.9);
+    await s.moveTo(page.getByRole('button', { name: /Take (a )?photo/ }).first(), 0.9);
     await s.hold(1.2);
     await s.camera('full', { dur: 1.0 });
     await s.park(0.8);

@@ -14,7 +14,7 @@ export async function run(c) {
     await s.camera(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
     await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText('Channel manager sync', { exact: true }).first(), 0.9);
     await s.hold(0.2);
-    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText('1204 OK').first(), 0.9);
+    await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText(/^\s*1204\b/).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(0).getByText('Invoice export', { exact: true }).first(), 1.0);
     await s.hold(0.2);

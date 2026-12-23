@@ -14,7 +14,7 @@ export async function run(c) {
     await s.camera(page.locator(mt('Scoreboard', '.mateu-scoreboard')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
     await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(0).getByText('42', { exact: true }).first(), 0.9);
     await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(1).getByText('38', { exact: true }).first(), 0.8);
-    await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(2).getByText('196', { exact: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(2).getByText(/^\s*196\b/).filter({ visible: true }).first(), 0.8);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(3).getByText('2', { exact: true }).first(), 0.8);
     await s.hold(1.8);
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.camera(page.locator(mt('Scoreboard', '.mateu-scoreboard')).nth(1), { dur: 1.0, pad: 130, zmax: 1.9 });
     await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(4).getByText('42', { exact: true }).first(), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(5).getByText('196', { exact: true }).first(), 0.8);
+    await s.moveTo(page.locator(mt('MetricCard', '.mateu-metric-card')).nth(5).getByText(/^\s*196\b/).filter({ visible: true }).first(), 0.8);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
