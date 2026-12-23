@@ -197,24 +197,20 @@ public class DataMapper {
     return map;
   }
 
+  /** The request attribute holding the listing a search ran on (SearchActionHandler). */
+  public static final String SEARCHED_LISTING = "_mateuSearchedListing";
+
   /**
    * A row of a listing with its {@code @Lookup} fields' LABELS beside their ids ({@code
    * <field>-label}): the column reads it (GridColumn.labelPath), so "t-3" is drawn "Platform", and
    * the id stays the row's value (selection, actions, editing). The label is the field's
    * LookupLabelSupplier's — {@code @Lookup(label=…)}, else the listing when it is one — as on a
-   * form; with none, nothing is added and the cell shows the id as before.
+   * form; with none, nothing is added and the cell shows the id as before. A field the row does not
+   * carry (the caller may not read it) has no label either.
    */
-  /** The request attribute holding the listing a search ran on (SearchActionHandler). */
-  public static final String SEARCHED_LISTING = "_mateuSearchedListing";
-
   @SuppressWarnings("unchecked")
   static Object withLookupLabels(
       Object row, Object item, Object componentSupplier, HttpRequest httpRequest) {
-    System.err.println(
-        "DBG-LOOKUP "
-            + (componentSupplier == null ? null : componentSupplier.getClass().getName())
-            + " item="
-            + (item == null ? null : item.getClass().getName()));
     if (!(row instanceof Map<?, ?> map) || item == null || isBasic(item) || item instanceof Map) {
       return row;
     }
@@ -225,7 +221,8 @@ public class DataMapper {
             : httpRequest == null ? null : httpRequest.getAttribute(SEARCHED_LISTING);
     Map<String, Object> out = null;
     for (Field field : getAllFields(item.getClass())) {
-      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)) {
+      if (!MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)
+          || !map.containsKey(field.getName())) {
         continue;
       }
       var supplier =

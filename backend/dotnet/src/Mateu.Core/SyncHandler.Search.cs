@@ -356,8 +356,6 @@ internal sealed partial class SyncHandler
             .Where(p => ActionGuard.Authorized(p.Find<EyesOnlyAttribute>()))
             .ToList();
 
-    /// <summary>A row as a camelCase dict; a self-referential children list (tree layouts)
-    /// recurses so every level of the hierarchy rides in the same payload.</summary>
     /// <summary>A listing row with its [Lookup] properties' LABELS beside their ids
     /// (&lt;field&gt;-label): the column reads it (GridColumn.labelPath), so "t-3" is drawn "Platform",
     /// and the id stays the row's value. The label is the listing's, when it is an
@@ -378,6 +376,8 @@ internal sealed partial class SyncHandler
         return row;
     }
 
+    /// <summary>A row as a camelCase dict; a self-referential children list (tree layouts)
+    /// recurses so every level of the hierarchy rides in the same payload.</summary>
     private static Dictionary<string, object?> RowDict(object item, List<PropertyInfo> props) =>
         props.ToDictionary(p => Naming.CamelCase(p.Name), p =>
         {
