@@ -45,8 +45,8 @@ Older minors get no fixes: upgrade to the latest minor.
 
 **This shortens what we had published.** Until 2026-12-23 this file promised critical and high severity
 fixes for the previous minor for 6 months, and for 3.0 and 3.1 until June 2027. We withdrew that on
-2026-12-23: 3.0.29 and 3.1.3 are the last releases of their lines. Moving to 3.3 is a version bump, plus
-the settings listed in [Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/).
+2026-12-23: 3.0.29 and 3.1.3 are the last releases of their lines. Moving to 3.3 is, for most
+applications, a version bump plus the settings listed in [Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/).
 The full policy, with the supported Java, .NET, Python and IDE versions, is the
 [Support policy](https://mateu.io/reference/support-policy/). Every release attaches CycloneDX
 SBOMs and a `SHA256SUMS` to its GitHub release, and every file it distributes has a build provenance

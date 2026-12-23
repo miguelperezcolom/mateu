@@ -149,7 +149,7 @@
           "How does that compare with a standard? We map it against NIST's Secure Software Development Framework, and say what is missing.",
           "Prepare and protect are in place: the policy, the threat model, and releases that are signed, with provenance and SBOMs. Next: security notes for the coding agents that help write Mateu.",
           "Producing secure code: CodeQL and adversarial test campaigns today. Next: more static analysis, fuzzing the wire protocol, and an active DAST scan.",
-          "Responding: private reports, advisories, and fixes backported to supported versions. Next: a written runbook for incidents."
+          "Responding: private reports, advisories, and fixes in the next patch release of the latest minor. Next: a written runbook for incidents."
         ]
       }
     },

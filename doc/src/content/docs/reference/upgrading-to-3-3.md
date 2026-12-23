@@ -6,8 +6,8 @@ description: "What an application on Mateu 3.0 or 3.1 has to change, and what it
 3.0 and 3.1 are no longer supported: 3.0.29 and 3.1.3 are the last releases of those lines (see the
 [Support policy](/reference/support-policy/)). This page says what changes when an application moves
 from either of them to the latest 3.3 release. A minor never breaks the public API or the wire
-([Stability & versioning](/reference/stability-and-versioning/)), so the upgrade is a version bump; what
-follows is what to set, and what to check, after it.
+([Stability & versioning](/reference/stability-and-versioning/)), so for most applications the upgrade
+is a version bump; what follows is what to set, and what to check, after it.
 
 :::caution[Running more than one instance?]
 Since 3.3.1 every instance must have the **same `mateu.uploads.secret`** (`MATEU_UPLOADS_SECRET`; .NET
