@@ -121,10 +121,14 @@ button opens. We have seen both work in a crud with Java.
 
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
-If a relation has no cascade, the fields of the related record can be edited in the form, but the change isn't saved,
+If a relation has no cascade, the related record's own fields can be edited in the form, but the change isn't saved,
 although Mateu says it is. It was the same in 3.3.1.
 
-**Workaround:** add `cascade = CascadeType.MERGE` to the relation if you want the change saved.
+**Workaround:** if the relation is only to be shown, mark it `@ReadOnly`; it can't then be chosen in that form. We have
+checked this with the Vaadin renderer.
+
+From 3.3.2, with the cascade `MERGE`, the change is saved to the related record, so editing a customer's name inside one
+order changes it for every order.
 
 ### A related record sent with only part of its fields is emptied of the rest
 
