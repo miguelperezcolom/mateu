@@ -371,7 +371,7 @@ class ResponseHelpersMixin(MixinBase):
                     raise UserFacingException(
                         f"{validation._label(f)} can't be changed by its id alone: what the form shows of it is of another one."
                     )
-                if which == "not theirs":
+                if which == "half":
                     self._refuse_half(f)
                 if which == "none":
                     setattr(instance, f.name, None)

@@ -451,7 +451,7 @@ export class SyncHandler {
         const another = which === "another" ? made(f.type.cls) : null;
         if (which === "only its id")
           throw new UserFacingException(`${nameOf(f)} can't be changed by its id alone: what the form shows of it is of another one.`);
-        if (which === "not theirs") refuseHalf(this.mapper, f, current, nameOf(f));
+        if (which === "half") refuseHalf(this.mapper, f, current, nameOf(f));
         if (which === "none") target[f.name] = null;
         else if (another && incoming) {
           refuseHalf(this.mapper, f, current, nameOf(f));
