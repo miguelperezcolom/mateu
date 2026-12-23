@@ -27,6 +27,8 @@ export function normalise(node: J, inActions = false): J {
     const out: Record<string, J> = {};
     for (const key of Object.keys(node).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
       if (VOLATILE.has(key) && !(key === "id" && inActions)) continue;
+      // a token of this server's own: its tests say when a page carries one
+      if (key === "_pageSeal") continue;
       const value = normalise((node as Record<string, J>)[key], key === "actions");
       if (isDefault(value) && !(MEANINGFUL_ZERO.has(key) && isZero(value))) continue;
       out[key] = value;

@@ -207,6 +207,11 @@ export class Uploads {
     return !wanted && this.storages.length === 1 ? this.storages[0] : undefined;
   }
 
+  /** The signature of something that is no upload ticket (its text says what it is). */
+  signatureOf(text: string): string {
+    return b64(createHmac("sha256", this.secret).update(text, "utf8").digest());
+  }
+
   private sign(payloadB64: string): string {
     return b64(createHmac("sha256", this.secret).update(payloadB64, "ascii").digest());
   }

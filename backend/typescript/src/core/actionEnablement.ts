@@ -10,6 +10,7 @@
 // the interpolated reason, else NOT_AVAILABLE, and the method never runs. An expression naming a
 // client-only root (`data`, `appData`) or that cannot be parsed is not checked (the client decides
 // it alone). The TypeScript twin of Java's ActionEnablement, .NET's and Python's action_enablement.
+import { checked } from "./pageValues.js";
 import type { Json } from "../dtos/build.js";
 import { Component } from "../uidl/components.js";
 import { UserFacingException } from "../uidl/messages.js";
@@ -97,7 +98,8 @@ interface Scope {
 }
 
 function scopeOf(rq: RunActionRq, listingId?: string): Scope {
-  const state = (rq.componentState ?? {}) as Record<string, unknown>;
+  // as the page says it: a read-only status is not the request's to say
+  const state = checked({ ...(rq.componentState ?? {}) });
   const selection = selectionOf(state, listingId);
   return { vars: { state, appState: rq.appState ?? {}, selection, selectionCount: selection.length } };
 }
