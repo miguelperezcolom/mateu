@@ -517,10 +517,10 @@ internal sealed class ProxyExpression
             case "toLowerCase": return s.ToLowerInvariant();
             case "toUpperCase": return s.ToUpperInvariant();
             case "trim": return s.Trim();
-            case "includes": return s.Contains(Text(a0), StringComparison.Ordinal);
-            case "startsWith": return s.StartsWith(Text(a0), StringComparison.Ordinal);
-            case "endsWith": return s.EndsWith(Text(a0), StringComparison.Ordinal);
-            case "indexOf": return (double)s.IndexOf(Text(a0), StringComparison.Ordinal);
+            case "includes": return s.Contains(Sought(a0), StringComparison.Ordinal);
+            case "startsWith": return s.StartsWith(Sought(a0), StringComparison.Ordinal);
+            case "endsWith": return s.EndsWith(Sought(a0), StringComparison.Ordinal);
+            case "indexOf": return (double)s.IndexOf(Sought(a0), StringComparison.Ordinal);
             case "slice":
             {
                 var (from, to) = SliceRange(s.Length, a0, a1);
@@ -753,13 +753,22 @@ internal sealed class ProxyExpression
         };
     }
 
-    private static int Compare(object? l, object? r)
+    /// <summary>Null when one of them is no number: then no comparison holds, as in JavaScript.</summary>
+    private static int? Compare(object? l, object? r)
     {
-        l = Norm(l);
-        r = Norm(r);
+        l = Primitive(Norm(l));
+        r = Primitive(Norm(r));
         if (l is string a && r is string b) return string.CompareOrdinal(a, b);
-        return ToNumber(l).CompareTo(ToNumber(r));
+        var (left, right) = (ToNumber(l), ToNumber(r));
+        return double.IsNaN(left) || double.IsNaN(right) ? null : left.CompareTo(right);
     }
+
+    /// <summary>A list or an object is compared as its text.</summary>
+    private static object? Primitive(object? v) => v is null or string or bool or double || IsAbsent(v) ? v : Text(v);
+
+    /// <summary>What a text is searched for: an absent value is found in none (JavaScript looks for its
+    /// name).</summary>
+    private static string Sought(object? v) => ReferenceEquals(v, Undefined) ? "undefined" : IsAbsent(v) ? "null" : Text(v);
 
     /// <summary>A value as JavaScript's <c>String(v)</c> — what a template literal puts in the text:
     /// null and undefined as nothing (Mateu's rule, on every leg), a list as <c>a,b</c>, a whole number

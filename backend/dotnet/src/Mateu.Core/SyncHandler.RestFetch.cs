@@ -69,6 +69,13 @@ internal sealed partial class SyncHandler
                 // the pin wins over the action's parameters too, and over each selected row below
                 var pinned = _routes.Match(rq.Route)?.Entry.FixedParams;
                 var state = PageValues.Checked(WithPinned(CallState(rq), pinned));
+                // what a definition's access keys hide or lock for the caller is what the route says of it: not the
+                // request's state, nor a parameter of its action
+                if (type is null && LockedForRequest.Value is { Count: > 0 } locked)
+                {
+                    var says = _routes.Match(rq.Route)?.Params(new Dictionary<string, object?>());
+                    foreach (var name in locked) state[name] = says?.GetValueOrDefault(name);
+                }
                 // Bulk (forEachSelectedRow): the loop runs HERE, once per selected listing row, each
                 // row merged over the state so `.../people/${state.id}` resolves to that row's id —
                 // one round trip, the secret stays server-side (Java's RestProxyCalls.forEachSelectedRow)
@@ -170,7 +177,7 @@ internal sealed partial class SyncHandler
     }
 
     /// <summary>What the page of this request says, for the calls and the checks made on its behalf.</summary>
-    private void BeginPageValues(RunActionRqDto rq)
+    private RunActionRqDto BeginPageValues(RunActionRqDto rq)
     {
         var address = new Dictionary<string, object?>();
         if (_routes.Match(RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) ?? rq.Route) is { } match)
@@ -181,11 +188,12 @@ internal sealed partial class SyncHandler
         Type? page;
         try { page = registry.Resolve(rq.ServerSideType, rq.Route); }
         catch (Exception) { page = null; } // the request answers for that itself
-        PageValues.Begin(new PageValues(rq, page is { IsAbstract: false } && page.GetConstructor(Type.EmptyTypes) is not null ? page : null,
+        return PageValues.Begin(new PageValues(rq, page is { IsAbstract: false } && page.GetConstructor(Type.EmptyTypes) is not null ? page : null,
             address, RequestQuery?.Invoke(), registry.TypeByName, BindState,
             // a signer of its own when the host gives none (a bare handler)
             Uploads ?? (_pageSigner ??= new FileUploads([], null,
-                () => FileUploads.CallerHash(identity?.Invoke()?.Name ?? Principal?.Invoke(), identity?.Invoke())))));
+                () => FileUploads.CallerHash(identity?.Invoke()?.Name ?? Principal?.Invoke(), identity?.Invoke()))),
+            LockedForRequest.Value ?? []));
     }
 
     private FileUploads? _pageSigner;

@@ -1274,9 +1274,9 @@ internal sealed partial class ReflectionMapper
         };
     }
 
-    private static bool SameSection(SectionAttribute a, SectionAttribute b) =>
+    internal static bool SameSection(SectionAttribute a, SectionAttribute b) =>
         a.Caption == b.Caption && a.Zone == b.Zone
-        && a.PropertyList == b.PropertyList && a.Frameless == b.Frameless
+        && a.PropertyList == b.PropertyList && a.Dense == b.Dense && a.Frameless == b.Frameless
         && a.EditAction == b.EditAction && a.AddAction == b.AddAction
         && a.ViewMoreAction == b.ViewMoreAction
         && a.Sticky == b.Sticky && a.Columns == b.Columns && a.Style == b.Style

@@ -67,8 +67,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     /// <summary>[EyesOnly]: the member is visible only to authorized callers; an unmatched
     /// [Audience] projects it out as well.</summary>
-    private bool Visible(MemberInfo member) =>
-        Authorized(member.Find<EyesOnlyAttribute>()) && ForCurrentAudience(member)
+    private bool Visible(MemberInfo member) => Authorized(member.Find<EyesOnlyAttribute>()) && IsField(member);
+
+    /// <summary>Whether the member is one of the form's fields, whoever may see it.</summary>
+    internal static bool IsField(MemberInfo member) =>
+        ForCurrentAudience(member)
         // a MasterDetailView's non-selected detail parts (ReflectionMapper.EditableViews.cs)
         && !HiddenParts(member)
         // [Timestamp] properties render as the header "last updated" text, never as form fields.

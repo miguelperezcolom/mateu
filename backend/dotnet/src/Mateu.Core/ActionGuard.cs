@@ -74,7 +74,9 @@ internal static class ActionGuard
     /// or a [ReadOnlyUnless]/[DisabledUnless] field (or class) the caller cannot edit is dropped, keeping the
     /// server-side value (mirrors Java's Hydrater).</summary>
     internal static bool MayWrite(PropertyInfo p) =>
-        Authorized(p.Find<EyesOnlyAttribute>())
+        // what the server said itself is not the caller's to be refused
+        PageValues.ServerSays
+        || Authorized(p.Find<EyesOnlyAttribute>())
         && Authorized(p.Find<ReadOnlyUnlessAttribute>())
         && Authorized(p.Find<DisabledUnlessAttribute>())
         && (p.DeclaringType is not { } owner || Authorized(owner.Find<ReadOnlyUnlessAttribute>()));

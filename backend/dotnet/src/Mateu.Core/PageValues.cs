@@ -14,14 +14,22 @@ namespace Mateu.Core;
 /// page's address names, that state is not the request's to say: <see cref="Checked"/> answers it as the page
 /// does — its address, else what this server signed when it drew the page (<see cref="Signed{T}"/>), else the
 /// page built anew with nothing from the request. A page that says something else with no signature (one
-/// opened before this version, or a made-up request) is refused: the user reloads it.</summary>
+/// opened before this version, or a made-up request) is refused: the user reloads it.
+///
+/// Which properties those are is what the page is drawn with (<see cref="EditableNow"/>). When its code decides,
+/// the server's page (its address, the caller, what is signed) says what can be edited; that is taken from the
+/// request, and it is asked again with it, until nothing changes. A value stays only if its property can be edited
+/// in the end; what does not settle, or fails, is locked.</summary>
 internal sealed class PageValues(
     RunActionRqDto rq, Type? page, IReadOnlyDictionary<string, object?> address,
     IReadOnlyDictionary<string, string>? query, Func<string?, Type?> typeNamed, Action<object, IDictionary<string, object?>> bind,
-    FileUploads signer)
+    FileUploads signer, IReadOnlySet<string> lockedElsewhere)
 {
     /// <summary>The state key a page's signature travels under.</summary>
     public const string PageSeal = "_pageSeal";
+    /// <summary>How many times a page is asked what can be edited of it before what still changes counts as
+    /// locked.</summary>
+    private const int Rounds = 5;
     private const string Digest = "#sha256:";
     private const string Reload = "This page is out of date. Reload it and try again.";
     private static readonly AsyncLocal<PageValues?> Current = new();
@@ -33,8 +41,146 @@ internal sealed class PageValues(
 
     private Dictionary<string, object?>? _says;
 
-    /// <summary>The request in flight.</summary>
-    public static void Begin(PageValues values) => Current.Value = values;
+    private RunActionRqDto _rq = rq;
+
+    /// <summary>While the server lays over a page what it said itself: that is not the caller's to be
+    /// refused.</summary>
+    public static bool ServerSays => Trusted.Value;
+    private static readonly AsyncLocal<bool> Trusted = new();
+
+    /// <summary>The request in flight, with what the server signed in the properties the page's code has locked
+    /// since: what was typed in one while it could be edited is not of the page any more.</summary>
+    public static RunActionRqDto Begin(PageValues values)
+    {
+        Current.Value = values;
+        return values.Settled();
+    }
+
+    private RunActionRqDto Settled()
+    {
+        if (page is null || IsHost(page) || !EditableNow.ByCode(page) || Open(page) is not { } opened) return _rq;
+        var declared = Declared(page);
+        var state = new Dictionary<string, object?>(_rq.ComponentState ?? []);
+        foreach (var (key, locked) in Asked(page, opened.Values, declared))
+            if (locked && !declared[key] && !address.ContainsKey(key) && Canonical(StateAt(state, key)).Length > 0) Lay(state, key, Own(opened.Values, key));
+        return _rq = _rq with { ComponentState = state };
+    }
+
+    /// <summary><paramref name="state"/> without what this request's caller may not see: for a text they are
+    /// shown.</summary>
+    public static IReadOnlyDictionary<string, object?> Seen(IReadOnlyDictionary<string, object?> state)
+    {
+        if (Current.Value is not { } values) return state;
+        var seen = new Dictionary<string, object?>(state);
+        foreach (var type in new[] { values.PageType, Record?.Stored?.GetType() })
+            if (type is not null) foreach (var key in EditableNow.Unseen(type)) Lay(seen, key, null);
+        return seen;
+    }
+
+    private Type? PageType => page;
+
+    /// <summary>For the tests: what is declared of every property of <paramref name="type"/> for this request's
+    /// caller, and whether the address names one.</summary>
+    internal static (Dictionary<string, bool> Locks, Func<string, bool> Named)? Of(Type type) =>
+        Current.Value is { } values ? (values.Declared(type), values.IsNamed) : null;
+    private bool IsNamed(string key) => address.ContainsKey(key);
+
+    /// <summary>Every property of <paramref name="type"/>, and whether the caller cannot edit it, as it is
+    /// declared: in it, in the page's YAML layout or in a business component its own tree may draw.</summary>
+    private Dictionary<string, bool> Declared(Type type)
+    {
+        var locks = EditableNow.Locks(type);
+        var elsewhere = typeof(IComponentTreeSupplier).IsAssignableFrom(type)
+            ? lockedElsewhere.Concat(MateuCatalogs.AppWideLockedBy().Keys).ToHashSet() : lockedElsewhere;
+        foreach (var key in locks.Keys.Where(k => elsewhere.Contains(k.Split('-')[0])).ToList()) locks[key] = true;
+        return locks;
+    }
+
+    /// <summary>What the server signed of <paramref name="key"/>: a long value, as the request says it while it is
+    /// that one.</summary>
+    private object? Own(Dictionary<string, object?> values, string key)
+    {
+        var value = values.GetValueOrDefault(key);
+        if (!Canonical(value).StartsWith(Digest, StringComparison.Ordinal)) return Canonical(value).Length == 0 ? null : value;
+        var raw = StateAt(_rq.ComponentState, key);
+        return Canonical(Short(raw)) == Canonical(value) ? raw : null;
+    }
+
+    /// <summary>What can be edited NOW, of a page whose code decides it: see the class.</summary>
+    private Dictionary<string, bool> Asked(Type type, Dictionary<string, object?> values, Dictionary<string, bool> declared)
+    {
+        var says = new Dictionary<string, object?>();
+        foreach (var key in declared.Keys)
+            if ((address.TryGetValue(key, out var named) ? named : Own(values, key)) is { } value) says[key] = value;
+        var claims = declared.Where(l => !l.Value && !address.ContainsKey(l.Key))
+            .Select(l => (l.Key, Value: StateAt(_rq.ComponentState, l.Key)))
+            .Where(c => c.Value is not null and not JsonElement { ValueKind: JsonValueKind.Null } && Canonical(c.Value) != Canonical(says.GetValueOrDefault(c.Key)))
+            .ToDictionary(c => c.Key, c => c.Value);
+        HashSet<string> Can(IEnumerable<string> accepted)
+        {
+            var with = new Dictionary<string, object?>(says);
+            foreach (var key in accepted) with[key] = claims[key];
+            if (ServersPage(type, with) is not { } made) return [];
+            var asked = EditableNow.Locks(type, made);
+            return declared.Where(l => !l.Value && !asked.GetValueOrDefault(l.Key, true)).Select(l => l.Key).ToHashSet();
+        }
+        var (before, taken, barred) = (new HashSet<string>(), new HashSet<string>(), new HashSet<string>());
+        var editable = Can(taken);
+        var settled = false;
+        for (var round = 0; round < Rounds; round++)
+        {
+            var now = editable.Where(claims.ContainsKey).ToHashSet();
+            if (settled = now.SetEquals(taken)) break;
+            (before, taken) = (taken, now);
+            editable = Can(taken);
+        }
+        if (!settled)
+        {
+            barred.UnionWith(before);
+            barred.SymmetricExceptWith(taken);
+            for (var round = 0; round < Rounds && !settled; round++)
+            {
+                taken.ExceptWith(barred);
+                editable = Can(taken);
+                var shut = taken.Where(key => !editable.Contains(key)).ToList();
+                barred.UnionWith(shut);
+                settled = shut.Count == 0;
+            }
+            if (!settled) editable = [];
+        }
+        return declared.ToDictionary(l => l.Key, l => l.Value || !editable.Contains(l.Key) || barred.Contains(l.Key));
+    }
+
+    /// <summary>The page as the server builds it when it says <paramref name="says"/> itself; null when it
+    /// cannot.</summary>
+    private object? ServersPage(Type type, Dictionary<string, object?> says)
+    {
+        var before = Trusted.Value;
+        Trusted.Value = true;
+        try
+        {
+            var made = Activator.CreateInstance(type)!;
+            var state = new Dictionary<string, object?>();
+            foreach (var (key, value) in says) Lay(state, key, value is null or JsonElement ? value : JsonSerializer.SerializeToElement(value, value.GetType(), Wire));
+            bind(made, state);
+            return made;
+        }
+        catch (Exception e)
+        {
+            EditableNow.Warn($"{type.FullName} could not be built to ask what can be edited of it: {e.Message}");
+            return null; // whoever cannot say does not unlock
+        }
+        finally { Trusted.Value = before; }
+    }
+
+    internal static bool IsList(PropertyInfo p) =>
+        p.GetCustomAttribute<SubresourceAttribute>(true) is not null || ReflectionMapper.IsOrchestratorType(p.PropertyType);
+
+    internal static object? ValueOf(PropertyInfo p, object of)
+    {
+        try { return p.CanRead && p.GetIndexParameters().Length == 0 ? p.GetValue(of) : null; }
+        catch (TargetInvocationException) { return null; }
+    }
 
     private (object? Stored, bool Whole)? _record;
 
@@ -59,7 +205,7 @@ internal sealed class PageValues(
         foreach (var (key, value) in Current.Value?.Says() ?? [])
             if (key != but) Lay(known, key, value);
         if (Record is { Stored: { } stored } record)
-            foreach (var (key, locked) in Said(stored.GetType(), "", []))
+            foreach (var (key, locked) in ReflectionMapper.InCrudForm("edit", () => EditableNow.Locks(stored.GetType(), stored)))
                 if ((locked || record.Whole) && key != but) Lay(known, key, OnTheWire(At(stored, key)));
         return known;
     }
@@ -77,9 +223,17 @@ internal sealed class PageValues(
         var opened = Open(page);
         var says = new Dictionary<string, object?>();
         object? silent = null;
-        foreach (var (key, locked) in Said(page, "", []))
+        var locks = Declared(page);
+        if (EditableNow.ByCode(page))
         {
-            var raw = StateAt(rq.ComponentState, key);
+            if (opened is not null) locks = Asked(page, opened.Value.Values, locks);
+            else if (locks.Any(l => !l.Value && !address.ContainsKey(l.Key) && StateAt(_rq.ComponentState, l.Key) is not null and not JsonElement { ValueKind: JsonValueKind.Null }))
+                throw new UserFacingException(Reload);
+            else locks = locks.ToDictionary(l => l.Key, _ => true);
+        }
+        foreach (var (key, locked) in locks)
+        {
+            var raw = StateAt(_rq.ComponentState, key);
             if (opened is not null && opened.Value.Values.TryGetValue(key, out var own) && (opened.Value.Here || !address.ContainsKey(key))
                 && Canonical(Short(raw)) == Canonical(own)) says[key] = raw;
             else if (address.TryGetValue(key, out var named)) says[key] = named;
@@ -118,16 +272,23 @@ internal sealed class PageValues(
         // what the request said and the page does not: nothing the page answers with is new then, for its code
         // may have made it of that
         bool doubtful;
-        try { doubtful = Says().Any(e => StateAt(rq.ComponentState, e.Key) is { } sent && Canonical(sent).Length > 0 && Canonical(sent) != Canonical(e.Value)); }
+        try { doubtful = Says().Any(e => StateAt(_rq.ComponentState, e.Key) is { } sent && Canonical(sent).Length > 0 && Canonical(sent) != Canonical(e.Value)); }
         catch (UserFacingException) { doubtful = true; }
         var before = Open(type)?.Values;
+        // one whose code decides what can be edited says all it was drawn with: any of it may be locked next, and
+        // a request of a page nobody signed says nothing new
+        var code = EditableNow.ByCode(type);
+        if (code && doubtful && before is null && type == page) return component;
+        // what the caller may not see is not in the state, and is not to be read in its signature either
+        var unseen = EditableNow.Unseen(type).ToList();
         var values = new Dictionary<string, object?>();
-        foreach (var (key, locked) in Said(type, "", []))
+        foreach (var (key, locked) in Declared(type))
         {
+            if (unseen.Any(u => key == u || key.StartsWith(u + "-", StringComparison.Ordinal))) continue;
             var value = Short(StateAt(initial, key));
-            if (locked && (!doubtful || (before is not null && before.TryGetValue(key, out var own) && Canonical(own) == Canonical(value)))) values[key] = value;
+            if ((locked || code) && (!doubtful || (before is not null && before.TryGetValue(key, out var own) && Canonical(own) == Canonical(value)))) values[key] = value;
         }
-        if (values.Count == 0) return component;
+        if (values.Count == 0 && !code) return component;
         var payload = JsonSerializer.Serialize(new object?[] { type.FullName, Path, signer.Caller(), DateTimeOffset.UtcNow.AddHours(8).ToUnixTimeSeconds(), values }, Wire);
         return component with
         {
@@ -137,7 +298,7 @@ internal sealed class PageValues(
 
     private (Dictionary<string, object?> Values, bool Here)? Open(Type type)
     {
-        if (rq.ComponentState?.GetValueOrDefault(PageSeal) is not { } sent || Canonical(sent).Split('.') is not [var body, var signature]) return null;
+        if (_rq.ComponentState?.GetValueOrDefault(PageSeal) is not { } sent || Canonical(sent).Split('.') is not [var body, var signature]) return null;
         try
         {
             var payload = Encoding.UTF8.GetString(Convert.FromHexString(body));
@@ -149,7 +310,7 @@ internal sealed class PageValues(
         catch (FormatException) { return null; }
     }
 
-    private string Path => MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
+    private string Path => MateuRegistry.Normalize((_rq.Route ?? "").Split('?')[0]);
 
     /// <summary>Whether <paramref name="type"/> hosts something else's fields (a list, an editable view). A
     /// master-detail is a page of its own, though it is built as those are.</summary>
@@ -158,25 +319,9 @@ internal sealed class PageValues(
 
     /// <summary>Whether the server does anything for this page that reads its state.</summary>
     private static bool IsAskedFor(Type type, ServerSideComponentDto component) =>
-        component.Actions.Any(a => a.Id == "__restfetch__")
+        EditableNow.ByCode(type) || component.Actions.Any(a => a.Id == "__restfetch__")
         || typeof(IComponentTreeSupplier).IsAssignableFrom(type) || typeof(IAppActionsSupplier).IsAssignableFrom(type)
         || type.GetMethods(BindingFlags.Public | BindingFlags.Instance).Any(m => ActionEnablement.DeclaresIt(m));
-
-    /// <summary>Every property of <paramref name="type"/> and of the sections it nests: its key, and whether the
-    /// user cannot edit it.</summary>
-    private static IEnumerable<(string Key, bool Locked)> Said(Type type, string prefix, Type[] within)
-    {
-        var whole = type.GetCustomAttribute<ReadOnlyAttribute>() is not null;
-        foreach (var p in ReflectionMapper.EditableProperties(type))
-        {
-            var key = prefix + Naming.CamelCase(p.Name);
-            if (ReflectionMapper.IsOrchestratorType(p.PropertyType) || p.GetCustomAttribute<SubresourceAttribute>(true) is not null) continue;
-            if (!ReflectionMapper.IsNestedFormPropertyType(p))
-                yield return (key, whole || p.Find<ReadOnlyAttribute>() is not null || p.Find<PlainTextAttribute>() is not null || p.Find<HiddenAttribute>() is { Value: "" });
-            else if (p.PropertyType != type && !within.Contains(p.PropertyType))
-                foreach (var inner in Said(p.PropertyType, key + "-", [.. within, type])) yield return inner;
-        }
-    }
 
     private static object? StateAt(IReadOnlyDictionary<string, object?>? state, string key)
     {
