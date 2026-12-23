@@ -46,10 +46,14 @@ Built from 3.0.28 plus these fixes and dependency updates only. On 3.2.x or 3.3.
   - A disabled or role-locked field whose value the **browser** fills (a client-side rule, a REST source it
     loads itself) no longer reaches those two from the browser. Compute the value on the server, or leave the
     field editable and check it.
-  - A page whose code decides what is locked, opened before the upgrade, asks to be reloaded once.
+  - A page whose code decides what is locked asks to be reloaded once when it was opened before the upgrade,
+    before signing in, more than 8 hours ago, or before the user's roles changed. Text typed on it has to be
+    copied first.
   - A call built on a field hidden by role goes out with the server's value; it went out empty.
-  - `ReadOnlySupplier`, `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier` and the page's hooks can
-    run several times in a request: keep them free of side effects.
+  - The page's constructor, `onHydrated` and the methods that lock its fields (`ReadOnlySupplier`,
+    `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier`) can run more than once in a request. Keep
+    them cheap and free of side effects: a counter or an audit entry written there would be written more than
+    once. A page with one of those suppliers and slow code in them answers its buttons more slowly.
 - **A condition the server cannot evaluate no longer lets an action run** (Python and Java; .NET and TypeScript
   refused it already). `state.name.length > 0` fails while `name` is missing; the server refuses the action and
   logs a warning with the page, the action and the expression. Write it so that it works on a missing value:

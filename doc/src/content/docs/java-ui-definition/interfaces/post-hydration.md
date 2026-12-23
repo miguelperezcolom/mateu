@@ -69,3 +69,11 @@ Mateu injects `id` from the route, then calls `onHydrated()` — the rest of the
 3. **`onHydrated()` called** ← here
 4. Action executed (if the request is an action call)
 5. UI rendered and sent to the client
+
+:::caution[It can run more than once per request]
+On a page whose code decides what can be edited (`ReadOnlySupplier`, `DisabledSupplier`, `VisibilitySupplier`,
+`StereotypeSupplier`), or when a request disagrees with what the page says, the server builds the page again to
+know what is the user's to say. Its constructor, `hydrate()`, `onHydrated()` and those suppliers then run again
+in the same request. Keep them cheap, and free of side effects: a counter or an audit entry written there would
+be written more than once. Write those in the action's method.
+:::

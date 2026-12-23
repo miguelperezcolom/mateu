@@ -707,6 +707,10 @@ public class OrderForm implements ReadOnlySupplier {
 | Condition | Always read-only | Any Java logic |
 | Scope | Per field or class | Per ViewModel, all fields |
 
+`isReadOnly()` can be called more than once per field in a request, on a page built again for it: keep it cheap
+and free of side effects (see [It can run more than once per
+request](/java-ui-definition/interfaces/post-hydration/)).
+
 ---
 
 ## DisabledSupplier
