@@ -1,6 +1,6 @@
 // C100 Task queue — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Listings & data → TaskQueue: the visits of its YAML panel, then the Java queue,
 // picking a card (it only returns a message; the card in use is state of this view).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/listings-and-data/task-queue';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -32,7 +32,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).getByText('Condition report', { exact: true }).first(), 0.9);
     await s.untilCue(1, -0.1);
     await s.click(page.locator(mt('TaskQueue', 'mateu-task-queue')).nth(1).getByText('Reframe', { exact: true }).first());
-    await page.getByText(/Loaded task w3/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Loaded task w3/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

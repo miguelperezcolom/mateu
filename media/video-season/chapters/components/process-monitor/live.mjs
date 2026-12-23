@@ -1,6 +1,6 @@
 // C72 Process monitor — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Status, KPIs & cards → Status lists,
 // ledger & process monitor: the three processes of its YAML panel, then the Java one, pressing Retry (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/status-lists';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -32,7 +32,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(1).getByText('Invoice export', { exact: true }).first(), 0.9);
     await s.untilCue(1, 0.2);
     await s.click(page.locator(mt('ProcessMonitor', 'mateu-process-monitor')).nth(1).getByText('Retry').first());
-    await page.getByText(/Invoice export re-queued/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Invoice export re-queued/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

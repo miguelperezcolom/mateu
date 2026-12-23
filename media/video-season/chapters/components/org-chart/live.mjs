@@ -1,6 +1,6 @@
 // C80 Org chart — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Charts & visualisation → OrgChart: the tree of its YAML panel, the same
 // tree in focus, moving to another person, then the Java one, pressing a node (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/visualisation/org-chart';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -44,7 +44,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('OrgChart', 'mateu-org-chart')).nth(2).getByText('Elena Ruiz', { exact: true }).first(), 0.9);
     await s.untilCue(1, 0.2);
     await s.click(page.locator(mt('OrgChart', 'mateu-org-chart')).nth(2).getByText('Ana Costa', { exact: true }).first());
-    await page.getByText(/Opening the profile of Ana Costa/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Opening the profile of Ana Costa/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(2.8);
     await s.park(0.6);
   }, VIEW);

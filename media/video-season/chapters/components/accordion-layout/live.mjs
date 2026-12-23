@@ -19,12 +19,14 @@ export async function run(c) {
     await s.moveTo(heading('Breakfast'), 0.8);
     await s.untilCue(1, -0.5);
     await s.click(heading('Parking'), { dur: 0.7 });
-    await waitOn(s, async () => await panel('Parking').evaluate((e) => e.opened) && !(await panel('Breakfast').evaluate((e) => e.opened)), 'Parking open, Breakfast closed');
+    // open, as each renderer says it: Vaadin `opened`, <details> `open`, UI5 `!collapsed`, JET `expanded`, SLDS a class
+    const isOpen = (t) => panel(t).evaluate((e) => !!(e.opened ?? e.open ?? (e.collapsed === undefined ? undefined : !e.collapsed) ?? e.expanded ?? e.classList.contains('slds-is-open')));
+    await waitOn(s, async () => await isOpen('Parking') && !(await isOpen('Breakfast')), 'Parking open, Breakfast closed');
     await s.hold(0.6);
     await s.untilCue(2, -0.4);
     await s.click(heading('Spa'), { dur: 0.8 });
     await s.hold(0.4);
-    if (await panel('Spa').evaluate((e) => e.opened)) throw new Error('the disabled Spa panel opened');
+    if (await isOpen('Spa')) throw new Error('the disabled Spa panel opened');
     await s.hold(1.0);
     await s.camera('full', { dur: 1.0 });
     await s.park(0.8);

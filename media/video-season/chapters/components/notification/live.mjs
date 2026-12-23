@@ -12,7 +12,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Notify'));
-    await page.locator('vaadin-notification-card, [role=alert], [role=status]').filter({ hasText: 'Catalogue exported' }).first().waitFor({ timeout: 5000 });
+    await page.locator('vaadin-notification-card, [role=alert], [role=status]').filter({ hasText: 'Catalogue exported' }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(0.8);
     await s.untilCue(1, -0.4);
     await s.moveTo(t(page, 'A Message, for comparison'), 0.8);
@@ -27,7 +27,7 @@ export async function run(c) {
     await s.moveTo({ x: 1300, y: 760 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'A Message, for comparison'));
-    await page.locator('vaadin-notification-card, [role=alert], [role=status]').filter({ hasText: 'A Message has a severity' }).first().waitFor({ timeout: 5000 });
+    await page.locator('vaadin-notification-card, [role=alert], [role=status]').filter({ hasText: 'A Message has a severity' }).filter({ visible: true }).first().waitFor({ timeout: 5000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

@@ -7,11 +7,18 @@ const SLIDE = ['Slide 1 — Welcome drink at the lobby bar.', 'Slide 2 — 20% o
 
 export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Tabs, accordions & carousel'), async (s, page) => {
-    const slide = (i) => page.getByText(SLIDE[i], { exact: true }).first();
-    const shown = async (i) => { const b = await slide(i).boundingBox(); const p = await page.getByRole('button', { name: 'Previous' }).first().boundingBox(); return b && p && b.x > p.x && b.x < p.x + 1200 && await slide(i).isVisible(); };
-    const next = page.getByRole('button', { name: 'Next' }).first();
-    const prev = page.getByRole('button', { name: 'Previous' }).first();
-    const dot = (i) => page.getByRole('button', { name: `${i} / 3` }).first();
+    const slide = (i) => page.getByText(SLIDE[i], { exact: true }).filter({ visible: true }).first();
+    // the slide really on screen: what is drawn at its centre is the slide (a slide scrolled out of the carousel's
+    // window, or hidden, is not)
+    const shown = async (i) => (await slide(i).count()) > 0 && slide(i).evaluate((e) => {
+      const r = e.getBoundingClientRect(); if (!r.width) return false;
+      const hit = e.getRootNode().elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!hit && (e === hit || e.contains(hit) || hit.contains(e));
+    });
+    // the controls' names: Vaadin "Previous" / "Next" / "3 / 3", the React kits "Previous slide" / "Next slide" / "Slide 3"
+    const next = page.getByRole('button', { name: /^Next( slide)?$/ }).first();
+    const prev = page.getByRole('button', { name: /^Previous( slide)?$/ }).first();
+    const dot = (i) => page.getByRole('button', { name: new RegExp(`^(${i} / 3|Slide ${i})$`) }).first();
     await scrollNow(page, page.locator('vaadin-accordion-panel, oj-collapsible, details, ui5-panel, .slds-accordion__section').filter({ hasText: 'Spa' }).first(), 200);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);

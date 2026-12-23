@@ -1,6 +1,6 @@
 // C52 Feature grid — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → FAQ, features, testimonials
 // & cookies: the grid of its YAML panel, then the Java one, pressing Spa (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 // the page's cookie notice was closed before (its cookie is set): it would cover the corner of the picture
 const OPTS = { ...VIEW, cookies: [{ name: 'explorer-cookie-demo', value: 'dismiss' }] };
@@ -32,7 +32,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(1).getByText('Spa', { exact: true }).first(), 0.9);
     await s.untilCue(1, 0.6);
     await s.click(page.locator(mt('FeatureGrid', 'mateu-feature-grid')).nth(1).getByText('Spa', { exact: true }).first());
-    await page.getByText(/Spa: open 9:00/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Spa: open 9:00/).filter({ visible: true }).first()), 'page.getByText(/Spa: open 9:00/).filter({ visible: true }).first()');
     await s.hold(3.0);
     await s.park(0.6);
   }, OPTS);

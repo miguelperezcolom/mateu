@@ -1,6 +1,6 @@
 // C64 Offer card — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Status, KPIs & cards → Offers & pricing:
 // the three cards of its YAML panel, then the Java ones, pressing Upgrade (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/offers-and-pricing';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -32,7 +32,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(4).getByText('Upgrade', { exact: true }).first(), 0.9);
     await s.untilCue(1, 0.6);
     await s.click(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(4).getByText('Upgrade', { exact: true }).first());
-    await page.getByText(/Upgraded to the junior suite/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Upgraded to the junior suite/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(3.0);
     await s.park(0.6);
   }, VIEW);

@@ -29,7 +29,8 @@ export async function waitOn(s, cond, what, max = 300) {
   for (let i = 0; i < max; i++) { if (await cond()) return; await s.settleFrames(1); }
   throw new Error(`${s.scene.id}: never saw ${what}`);
 }
-export const visible = (loc) => () => loc.first().isVisible().catch(() => false);
+// any VISIBLE match: a renderer may keep hidden copies of the same text (Primer keeps every code tab in the DOM)
+export const visible = (loc) => () => loc.filter({ visible: true }).first().isVisible().catch(() => false);
 
 /** The page's main scroller (the Explorer scrolls a container, not the window). */
 const SCROLLER = () => {

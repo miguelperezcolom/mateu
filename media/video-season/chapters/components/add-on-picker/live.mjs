@@ -1,6 +1,6 @@
 // C104 Add-on picker — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Interactive widgets → AddOnPicker & PaymentPicker: the ticket extras of its Java
 // panel, adding two (each one only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/interactive-widgets/pickers';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -26,12 +26,12 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 800 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.click(page.locator(mt('AddOnPicker', 'mateu-addon-picker')).locator('.toggle').nth(0));
-    await page.locator(mt('AddOnPicker', 'mateu-addon-picker')).getByText(/13.50/).first().waitFor({ timeout: 5000 });
+    await s.click(page.locator(mt('AddOnPicker', 'mateu-addon-picker')).first().getByRole('button').nth(0));
+    await waitOn(s, visible(page.locator(mt('AddOnPicker', 'mateu-addon-picker')).getByText(/13.50/).filter({ visible: true }).first()), 'AddOnPicker, mateu-addon-picker)).getByText(/13.50/).filter({ visible: true }).first()');
     await s.hold(1.4);
     await s.untilCue(1, -0.2);
-    await s.click(page.locator(mt('AddOnPicker', 'mateu-addon-picker')).locator('.toggle').nth(2));
-    await page.locator(mt('AddOnPicker', 'mateu-addon-picker')).getByText(/19.50/).first().waitFor({ timeout: 5000 });
+    await s.click(page.locator(mt('AddOnPicker', 'mateu-addon-picker')).first().getByRole('button').nth(2));
+    await waitOn(s, visible(page.locator(mt('AddOnPicker', 'mateu-addon-picker')).getByText(/19.50/).filter({ visible: true }).first()), 'AddOnPicker, mateu-addon-picker)).getByText(/19.50/).filter({ visible: true }).first()');
     await s.hold(2.4);
     await s.park(0.6);
   }, VIEW);

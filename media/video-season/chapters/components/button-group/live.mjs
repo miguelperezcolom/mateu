@@ -1,6 +1,6 @@
 // C86 Button group — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → Button, ButtonGroup & split buttons:
 // the two groups of its YAML panel, opened, then the Java ones, choosing one (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/button';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -8,7 +8,8 @@ const t = (page, text) => page.getByText(text, { exact: true }).first();
 // every renderer is filmed alike; a group's parts by role (Vaadin draws them as menu items, the React kits
 // as buttons) and an entry of the open menu by role
 const group = (page, text, k) => page.locator(mt('Button', 'vaadin-menu-bar')).filter({ hasText: text }).nth(k);
-const part = (g, i) => g.locator('[role=menuitem], button').nth(i);
+// (a group that is a single dropdown is itself the button on some renderers: descendant-or-self)
+const part = (g, i) => g.locator('xpath=descendant-or-self::*[self::button or @role="menuitem"]').nth(i);
 const entry = (page, label) => page.getByRole('menuitem', { name: label }).last();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
@@ -43,7 +44,7 @@ export async function run(c) {
     await s.hold(0.5);
     await s.untilCue(1, 0.0);
     await s.click(entry(page, 'Save as draft'));
-    await page.getByText(/Saved as a draft/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Saved as a draft/).filter({ visible: true }).first()), 'page.getByText(/Saved as a draft/).filter({ visible: true }).first()');
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

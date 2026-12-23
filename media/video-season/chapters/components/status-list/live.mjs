@@ -1,6 +1,6 @@
 // C70 Status list — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Status, KPIs & cards → Status lists,
 // ledger & process monitor: the two lists of its YAML panel, then the Java one, pressing Assign (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/status-lists';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -50,7 +50,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('StatusList', 'mateu-status-list')).nth(2).getByText('Open', { exact: true }).first(), 0.9);
     await s.untilCue(1, 0.2);
     await s.click(page.locator(mt('StatusList', 'mateu-status-list')).nth(2).getByText('Assign').first());
-    await page.getByText(/Room 305 assigned/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Room 305 assigned/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

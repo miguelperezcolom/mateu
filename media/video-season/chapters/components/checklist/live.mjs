@@ -1,6 +1,6 @@
 // C69 Checklist — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Status, KPIs & cards → Progress &
 // checklists: ticking an item of its YAML panel, then one of the Java list, which runs on the server.
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/status-and-kpis/progress';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -16,7 +16,7 @@ export async function run(c) {
     await s.untilCue(1, -0.2);
     await s.click(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).getByText('Minibar restocked', { exact: true }).first());
     await s.hold(0.4);
-    await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).getByText('/ 4').first(), 1.0);
+    await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(0).getByText(/\/\s*4\b/).filter({ visible: true }).first(), 1.0);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
@@ -31,7 +31,7 @@ export async function run(c) {
     await s.moveTo(page.locator(mt('Checklist', 'mateu-checklist')).nth(1).getByText('Minibar restocked', { exact: true }).first(), 0.9);
     await s.untilCue(1, -0.2);
     await s.click(page.locator(mt('Checklist', 'mateu-checklist')).nth(1).getByText('Minibar restocked', { exact: true }).first());
-    await page.getByText(/3 of 3 tasks done/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/3 of 3 tasks done/).filter({ visible: true }).first()), 'page.getByText(/3 of 3 tasks done/).filter({ visible: true }).first()');
     await s.hold(0.4);
     await s.moveTo(t(page, '3 of 3 tasks done'), 1.0);
     await s.hold(1.8);

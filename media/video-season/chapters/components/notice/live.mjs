@@ -1,6 +1,6 @@
 // C40 Notice — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Notices, callouts & empty
 // states, its YAML panel, then the Java one, pressing Review (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -47,7 +47,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Review', exact: true }).first(), 0.9);
     await s.untilCue(1, 0.5);
     await s.click(page.getByRole('button', { name: 'Review', exact: true }).first());
-    await page.getByText(/^Opening the 2 complaints/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/^Opening the 2 complaints/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(3.4);
     await s.park(0.6);
   }, VIEW);

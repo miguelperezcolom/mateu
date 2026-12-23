@@ -1,6 +1,6 @@
 // C105 Payment picker — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Interactive widgets → AddOnPicker & PaymentPicker: the payment of its Java panel,
 // choosing cash and charging (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/interactive-widgets/pickers';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -30,7 +30,7 @@ export async function run(c) {
     await s.hold(0.8);
     await s.untilCue(1, -0.2);
     await s.click(page.locator(mt('PaymentPicker', 'mateu-payment-picker')).nth(0).getByText('Charge', { exact: true }).first());
-    await page.getByText(/Charged by cash/).first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText(/Charged by cash/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

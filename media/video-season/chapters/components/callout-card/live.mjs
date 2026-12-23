@@ -1,6 +1,6 @@
 // C41 Callout card — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Notices, callouts &
 // empty states, its YAML panel, then the Java one, pressing Offer the upgrade (it only returns a message).
-import { VIEW, scrollNow, setOrigin, mt } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/notices';
 const t = (page, text) => page.getByText(text, { exact: true }).first();
@@ -28,7 +28,7 @@ export async function run(c) {
     await s.moveTo(page.getByRole('button', { name: 'Offer the upgrade', exact: true }).first(), 0.9);
     await s.untilCue(1, 1.4);
     await s.click(page.getByRole('button', { name: 'Offer the upgrade', exact: true }).first());
-    await page.getByText('Upgrade offered to Lucía Fernández').first().waitFor({ timeout: 5000 });
+    await waitOn(s, visible(page.getByText('Upgrade offered to Lucía Fernández').filter({ visible: true }).first()), 'page.getByText(Upgrade offered to Lucía Fernández).first()');
     await s.moveTo({ x: 1180, y: 700 }, 0.8);
     await s.hold(2.8);
     await s.park(0.6);

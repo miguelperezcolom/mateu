@@ -12,10 +12,10 @@ export async function run(c) {
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
     await s.camera(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0), { dur: 1.0, pad: 40, zmax: 1.35 });
-    await s.moveTo(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Borrowing museum', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Borrowing museum').first(), 0.9);
     await s.hold(0.3);
     await s.untilCue(1, -0.3);
-    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Insured value', { exact: true }).first());
+    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Insured value').first());
     await s.hold(2.2);
     await s.park(0.6);
   }, VIEW);
@@ -28,8 +28,10 @@ export async function run(c) {
     await s.untilCue(0, 0.4);
     await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0).getByText('Add Field').first());
     await s.hold(0.6);
-    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).getByText('Field Properties', { exact: true }), { dur: 0.6 });
-    await s.click(page.locator(mt('FormEditor', 'mateu-form-editor')).locator('input[type="text"], input:not([type])').nth(1), { dur: 0.5 });
+    // the new field's properties: a panel inside the editor (Vaadin) or a dialog over the page (the React kits)
+    const props = (await page.getByRole('dialog').count()) ? page.getByRole('dialog').first() : page.locator(mt('FormEditor', 'mateu-form-editor')).nth(0);
+    await s.click(props.getByText(/^\s*Field properties\s*$/i).first(), { dur: 0.6 });
+    await s.click(props.getByRole('textbox').nth(1), { dur: 0.5 });   // ID, then Label
     await s.press('ControlOrMeta+a');
     await s.type('Contact');
     await s.hold(2.0);
