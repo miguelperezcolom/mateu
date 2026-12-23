@@ -66,6 +66,33 @@ the groups. None of the design systems' grids has real row spans, so this is how
 it. The blank cells keep their row: selection, row click and editing act on the row as before.
 `@GroupBy` without `display` keeps the group heading rows of [Totals & row grouping](/ux-patterns/aggregates/).
 
+### Bars on a shared axis — `Bar`
+
+A row field typed `Bar` is drawn as a block on a track: from `start` to `start + length` on a scale
+from 0 to `scale`, in a tone. Every row uses the same scale, so the column reads as a waterfall: a
+trace's spans on its time axis, a share of a total, a progress.
+
+```java
+record SpanRow(String span, String service, Bar timeline) {}
+
+// the trace took 6300 ms; this span started 2593 ms in and lasted 3717 ms, and it failed
+new SpanRow("charge-payment", "payments",
+    new Bar(2593, 3717, 6300, "danger", "+2593 ms · 3.7 s"));
+
+// a progress: from 0 to 40 on a scale of 100
+new SpanRow("import", "batch", Bar.percent(40));
+```
+
+`tone` is success, warning, danger, info or neutral (`null` uses the accent colour). `label` is the
+text alternative: the cell's tooltip and its name for screen readers. Without one, the renderers
+write `start – end / scale` (`2593 – 6310 / 6300`). A block that runs past the track is cut at its
+edges, and a zero-length span is still drawn as a thin line. Bar columns are not sortable. Vaadin,
+Aura, Redwood, Primer, SLDS, UI5, React Native and the IntelliJ plugin draw it.
+
+![A run's trace on Vaadin: each span's bar starts at its offset on the run's time axis, red when it failed](/images/docs/listing-cells/bar-cells-vaadin.png)
+
+![The same trace on Redwood](/images/docs/listing-cells/bar-cells-redwood.png)
+
 ## In the other backends and in YAML
 
 | | Java | .NET | Python | TypeScript |
@@ -74,15 +101,19 @@ it. The blank cells keep their row: selection, row click and editing act on the 
 | Cell rule | `@ToneWhen(expr, tone)` on the field | `[ToneWhen(Expr, Tone)]` on the property | `ToneWhen(expr, tone)` marker | `@toneWhen({ expr, tone })` |
 | Row rule | `@ToneWhen` on the row class | `[ToneWhen]` on the row class | `@tone_when(expr, tone)` on the class | `@toneWhen` on the class |
 | Parent rows | `@GroupBy(display = SPAN, columns)` | `[GroupBy(Display = GroupDisplay.Span, Columns)]` | `GroupBy(display="span", columns=[…])` | `@groupBy({ display: "span", columns })` |
+| Bar | a `Bar` field (`new Bar(start, length, scale, tone, label)`, `Bar.percent(p)`) | a `Bar` property (`new Bar(Start, Length, Scale, Tone, Label)`, `Bar.Percent(p)`) | a `Bar` field (`Bar(start, length, scale, tone, label)`, `Bar.percent(p)`) | `@type(Bar)` (`new Bar(start, length, scale, tone, label)`, `Bar.percent(p)`) |
 
 YAML: a `GridColumn` takes `icons:` (value → `{icon, tone, label}`) and `toneWhen:` (a list of
-`{expression, tone}`); a `Listing` takes `rowToneWhen:`, `groupDisplay: SPAN`, `groupColumns:`.
+`{expression, tone}`) and `dataType: bar` (the row value is `{start, length, scale, tone, label}`);
+a `Listing` takes `rowToneWhen:`, `groupDisplay: SPAN`, `groupColumns:`.
 
 ## Wire
 
 `GridColumn.icons`, `GridColumn.toneWhen`, `Crud.rowToneWhen`, `Crud.groupDisplay` (`"span"`),
 `Crud.groupColumns` — all absent unless declared (conformance cases `cell-icons-tones`, `group-span`;
-how a renderer applies them: `conformance/client/tone-rules.json`, `group-span.json`).
+how a renderer applies them: `conformance/client/tone-rules.json`, `group-span.json`). A bar column is
+`GridColumn.dataType: "bar"`, its row value `{start, length, scale, tone, label}` with the empty parts
+left out (cases `bar-cells`, `bar-cells-search`; where the block goes: `conformance/client/bar-cells.json`).
 
 ## Related
 

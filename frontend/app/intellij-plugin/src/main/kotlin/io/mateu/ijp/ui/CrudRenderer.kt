@@ -86,6 +86,7 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
         val text = cm.text("text")
         val kind = when {
             dataType == "status" -> ColKind.STATUS
+            dataType == "bar" -> ColKind.BAR
             dataType == "actionGroup" || dataType == "menu" || dataType == "action" -> ColKind.ACTIONS
             actionId.isNotBlank() -> ColKind.LINK
             else -> ColKind.TEXT
@@ -328,6 +329,8 @@ fun renderCrud(r: ComponentRenderer, component: JsonNode, metadata: JsonNode, st
                 // a toned status column keeps its badge, in the tone its rules give (toneWhen)
                 model.rowAt(table.convertRowIndexToModel(viewRow))?.let { ListingTones.cellTone(spec.meta, spec.id, it) }
             }
+            // a Bar: the block on its track, in its tone (a trace's waterfall, a share, a progress)
+            ColKind.BAR -> column.cellRenderer = BarCellRenderer()
             ColKind.LINK -> column.cellRenderer = LinkCellRenderer(spec.text, io.mateu.ijp.offline.OfflineTexts(io.mateu.ijp.ui.MoneyValues.uiLocale())["notSynced"])
             else -> if (spec.stereotype == "image" && !spec.editable) {
                 // an image column shows the picture, not its url (the museums' works listed the
@@ -1049,7 +1052,7 @@ private fun restEnvelope(mapper: com.fasterxml.jackson.databind.ObjectMapper, ro
 private fun rowAsParams(ctx: io.mateu.ijp.state.AppContext, row: JsonNode): Map<String, Any?> =
     ctx.mapper.convertValue(row, Map::class.java) as Map<String, Any?>
 
-private enum class ColKind { TEXT, STATUS, LINK, ACTIONS }
+private enum class ColKind { TEXT, STATUS, LINK, ACTIONS, BAR }
 
 private val NUMERIC_TYPES = setOf("integer", "int", "long", "number", "double", "float", "decimal", "BigDecimal", "money")
 
@@ -1427,7 +1430,7 @@ private class CrudTableModel(
     override fun getColumnClass(columnIndex: Int): Class<*> {
         val spec = specs.getOrNull(columnIndex) ?: return Any::class.java
         return when {
-            spec.kind == ColKind.STATUS || spec.kind == ColKind.LINK -> JsonNode::class.java
+            spec.kind == ColKind.STATUS || spec.kind == ColKind.LINK || spec.kind == ColKind.BAR -> JsonNode::class.java
             spec.dataType == "bool" || spec.editorType == "boolean" -> java.lang.Boolean::class.java
             else -> String::class.java
         }
@@ -1440,7 +1443,7 @@ private class CrudTableModel(
         val row = (entry as DataRow).node
         val node = row.path(spec.id)
         return when {
-            spec.kind == ColKind.STATUS || spec.kind == ColKind.LINK -> node
+            spec.kind == ColKind.STATUS || spec.kind == ColKind.LINK || spec.kind == ColKind.BAR -> node
             spec.dataType == "bool" || spec.editorType == "boolean" -> node.asBoolean(false)
             // an Amount (a money column) reads in its own locale and currency — it showed blank
             !spec.editable && (spec.dataType == "money" || spec.stereotype == "money") && MoneyValues.isAmount(node) ->

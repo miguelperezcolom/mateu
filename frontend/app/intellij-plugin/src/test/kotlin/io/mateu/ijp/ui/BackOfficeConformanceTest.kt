@@ -41,6 +41,19 @@ class BackOfficeConformanceTest : TestCase() {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
+    fun testTheBarCellsCorpus() {
+        val failures = ArrayList<String>()
+        val cases = corpus("bar-cells.json").path("cases")
+        for (c in cases) {
+            val got = BarCell.geometry(c.path("value"))
+            val e = c.path("expected")
+            val want = if (e.isNull) null else BarCell.Geometry(e.path("left").asDouble(), e.path("width").asDouble(), textOrNull(e.path("tone")), e.path("label").asText())
+            if (got != want) failures += "${c.path("name").asText()}: expected $want, got $got"
+        }
+        assertTrue("the corpus is not empty", cases.size() > 10)
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
     fun testTheDensityCorpus() {
         val failures = ArrayList<String>()
         val cases = corpus("density.json").path("cases")

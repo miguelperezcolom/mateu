@@ -890,6 +890,9 @@
                         <template slot="noData">
                           <oj-sp-empty-state primary-text="[[ $application.translations.appBundle.noData ]]" secondary-text=""></oj-sp-empty-state>
                         </template>
+                        <template slot="cellBar">
+                          <span class="mateu-bar-cell" role="img" :aria-label="[[ ($current.data && $current.data.label) || '' ]]" :title="[[ ($current.data && $current.data.label) || '' ]]"><span :class="[[ ($current.data && $current.data.cls) || 'mateu-bar-block' ]]" :style="[[ ($current.data && $current.data.style) || {} ]]"></span></span>
+                        </template>
                         <template slot="cellStatusBadge">
                           <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
                         </template>
@@ -2117,6 +2120,11 @@
       <!-- STATUS as a badge (@Status): the value brings message + precomputed badgeClass -->
       <template slot="cellStatusBadge">
         <span :class="[[ ($current.data && $current.data.badgeClass) || '' ]]"><oj-bind-text value="[[ ($current.data && $current.data.message) || $current.data ]]"></oj-bind-text></span>
+      </template>
+      <!-- a BAR (GridColumn dataType bar): a track with the block at its offset, in its tone, named by
+           its label; {label, cls, style} precomputed in core/barCell.mjs barCellRows -->
+      <template slot="cellBar">
+        <span class="mateu-bar-cell" role="img" :aria-label="[[ ($current.data && $current.data.label) || '' ]]" :title="[[ ($current.data && $current.data.label) || '' ]]"><span :class="[[ ($current.data && $current.data.cls) || 'mateu-bar-block' ]]" :style="[[ ($current.data && $current.data.style) || {} ]]"></span></span>
       </template>
       <!-- ICON BY VALUE / CELL TONE BY RULE (GridColumn.icons / toneWhen, listing.mjs cellRuleRows):
            {text, title, cls, hasIcon, iconCls, label} precomputed. An icon is drawn in its tone with

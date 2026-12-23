@@ -95,3 +95,15 @@ public sealed record ToneRule(string Expression, string Tone);
 
 /// <summary>The icon a fluent column's value is drawn as. (C# mirror of Java's IconSpec.)</summary>
 public sealed record IconSpec(string Icon, string? Tone = null, string? Label = null);
+
+/// <summary>A bar drawn in a listing cell, on a scale from 0 to <c>Scale</c>: a block from
+/// <c>Start</c> to <c>Start + Length</c>, in a tone — one row's span on a shared time axis (a trace's
+/// waterfall), a share of a total, a progress. A row property typed <c>Bar</c> is a <c>bar</c>
+/// column. <c>Scale</c> 0 or less = 100; <c>Tone</c> success | warning | danger | info | neutral
+/// (null = the accent colour); <c>Label</c> = the text alternative. (C# analogue of Java's Bar.)</summary>
+public sealed record Bar(double Start, double Length, double Scale, string? Tone = null, string? Label = null)
+{
+    /// <summary>A progress or a share: a block from 0 to <paramref name="percent"/>, on a scale of 100.</summary>
+    public static Bar Percent(double percent) => new(0, percent, 100);
+}
+

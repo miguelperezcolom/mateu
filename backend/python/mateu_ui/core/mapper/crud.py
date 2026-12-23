@@ -1007,9 +1007,14 @@ def listing_data_type(t) -> str:
     UI's locale, and everything else — text, enums — is "string"."""
     import datetime as _dt
 
+    from mateu_ui.uidl.listing import Bar
+
     t = _unwrap_optional(t)
     if t is bool:
         return "bool"
+    # a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
+    if t is Bar:
+        return "bar"
     if t is int:
         return "integer"
     if t in (float, Decimal):

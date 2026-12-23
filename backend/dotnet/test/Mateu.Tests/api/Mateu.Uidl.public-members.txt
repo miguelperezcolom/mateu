@@ -354,6 +354,13 @@ Mateu.Uidl.BannerTheme enum Danger
 Mateu.Uidl.BannerTheme enum Info
 Mateu.Uidl.BannerTheme enum Success
 Mateu.Uidl.BannerTheme enum Warning
+Mateu.Uidl.Bar ctor(System.Double, System.Double, System.Double, System.String = null, System.String = null)
+Mateu.Uidl.Bar property System.Double Length { get;init; }
+Mateu.Uidl.Bar property System.Double Scale { get;init; }
+Mateu.Uidl.Bar property System.Double Start { get;init; }
+Mateu.Uidl.Bar property System.String Label { get;init; }
+Mateu.Uidl.Bar property System.String Tone { get;init; }
+Mateu.Uidl.Bar static method Mateu.Uidl.Bar Percent(System.Double)
 Mateu.Uidl.BoardLayout ctor()
 Mateu.Uidl.BoardLayout property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.BoardLayoutRow> Rows { get;init; }
 Mateu.Uidl.BoardLayoutItem ctor()

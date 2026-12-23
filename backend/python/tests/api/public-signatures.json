@@ -870,6 +870,44 @@
     "WARNING"
    ]
   },
+  "Bar": {
+   "class": [
+    [
+     "start",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "length",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "scale",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "tone",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ],
+   "members": {
+    "percent": [
+     [
+      "percent",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
+  },
   "BreadcrumbsSupplier": {
    "class": [],
    "members": {

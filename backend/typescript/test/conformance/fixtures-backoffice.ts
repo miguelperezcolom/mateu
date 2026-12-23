@@ -1,7 +1,7 @@
 // Corpus fixtures of the wave-1 back-office cases (§2 cell rendering, §3 summary band):
 // cell-icons-tones, group-span and summary-band — same semantics and class names as Java's
 // BackofficeConformanceFixtures and the .NET/Python fixtures.
-import { aggregate, enumOf, readOnly, status, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui, lookup } from "../../src/index.js";
+import { aggregate, enumOf, readOnly, status, decimal, groupBy, iconFor, Listing, ListingData, money, summary, text, title, toneWhen, ui, lookup, Bar, type as typed } from "../../src/index.js";
 
 // ── cell-icons-tones ────────────────────────────────────────────────────────
 
@@ -117,10 +117,35 @@ class MembersListing extends Listing(Member) {
   }
 }
 
+// ── bar-cells ───────────────────────────────────────────────────────────────
+
+class TraceSpan {
+  span = "";
+  @typed(Bar) timeline: Bar | null = null;
+  static of(span: string, timeline: Bar): TraceSpan {
+    return Object.assign(new TraceSpan(), { span, timeline });
+  }
+}
+
+@ui("/conformance/bar-cells")
+@title("Trace")
+class TraceListing extends Listing(TraceSpan) {
+  search(): ListingData<TraceSpan> {
+    const rows = [
+      TraceSpan.of("checkout", new Bar(0, 6300, 6300)),
+      TraceSpan.of("charge-payment", new Bar(2593, 3717, 6300, "danger", "+2593 ms · 3.7 s")),
+      TraceSpan.of("progress", Bar.percent(40)),
+    ];
+    return new ListingData(rows, rows.length, rows.length);
+  }
+}
+
 export const backofficeCases: Record<string, Function> = {
   "status-field": ShipmentStatusForm,
   "lookup-column": MembersListing,
   "lookup-column-search": MembersListing,
+  "bar-cells": TraceListing,
+  "bar-cells-search": TraceListing,
   "cell-icons-tones": Shipments_Listing,
   "group-span": OrderItemsListing,
   "summary-band": PaymentsListing,

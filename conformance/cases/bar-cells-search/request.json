@@ -1,0 +1,10 @@
+{
+  "route": "/conformance/bar-cells",
+  "consumedRoute": "/conformance/bar-cells",
+  "actionId": "search",
+  "componentState": {
+    "searchText": "",
+    "page": 0,
+    "size": 10
+  }
+}

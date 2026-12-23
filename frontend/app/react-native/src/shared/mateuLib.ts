@@ -83,5 +83,9 @@ export {
   type TrendLook,
   type TrendTone,
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/trendLook.ts';
-
 export { lookupCellValue } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/lookupLabel.ts';
+export {
+  barGeometry,
+  type BarGeometry,
+  type BarTone,
+} from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/barCell.ts';

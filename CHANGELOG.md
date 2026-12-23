@@ -27,6 +27,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **`*.ui.yaml` opens in the visual editor anywhere.** The VS Code extension and the IntelliJ plugin opened, and
   validated, only the YAML under `specs/ui`; a page kept next to another tool's files (`approval.ui.yaml` beside
   EventConductor's `approval.form.yaml`) is now recognised by its name.
+- **Bar cells: a block on a track, for waterfalls, shares and progress (experimental).** A row field
+  typed `Bar` (`new Bar(start, length, scale, tone, label)`, `Bar.percent(p)`) is drawn as a block from
+  `start` to `start + length` on a scale from 0 to `scale`, in its tone, with its label as tooltip and
+  accessible name. A trace's spans line up on one time axis, where they used to be drawn with block
+  characters that were cut off with "…". Java, .NET, Python and TypeScript backends; Vaadin, Aura,
+  Redwood, Primer, SLDS, UI5, React Native and IntelliJ. Wire: `GridColumn.dataType: "bar"`
+  (conformance cases `bar-cells`, `bar-cells-search`; client corpus `conformance/client/bar-cells.json`).
 
 ### Fixed
 

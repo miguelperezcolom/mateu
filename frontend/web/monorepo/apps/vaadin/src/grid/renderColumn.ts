@@ -23,6 +23,7 @@ import { renderValueIcon, withCellTone } from "@infra/ui/renderers/columnRendere
 import { renderPrimaryCell } from "@infra/ui/renderers/columnRenderers/primaryColumnRenderer.ts";
 import { renderBooleanCell } from "@infra/ui/renderers/columnRenderers/booleanColumnRenderer.ts";
 import { lookupCellValue } from "@infra/ui/lookupLabel.ts";
+import { renderBarCell } from "@infra/ui/renderers/columnRenderers/barColumnRenderer.ts";
 import { renderMoneyCell } from "@infra/ui/renderers/columnRenderers/moneyColumnRenderer.ts";
 import { renderLinkCell } from "@infra/ui/renderers/columnRenderers/linkColumnRenderer.ts";
 import { renderIconCell } from "@infra/ui/renderers/columnRenderers/iconColumnRenderer.ts";
@@ -528,6 +529,10 @@ const cellContent = (item: any,
     }
     if ('primary' == stereotype) {
         return renderPrimaryCell(item, column, vaadinColumn)
+    }
+    // a Bar: a block on a track at its offset (a trace's waterfall, a share, a progress)
+    if ('bar' == type) {
+        return renderBarCell(item[vaadinColumn.path!])
     }
     if ('bool' == type) {
         return renderBooleanCell(item, model, vaadinColumn)

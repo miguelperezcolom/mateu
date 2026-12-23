@@ -54,6 +54,7 @@ Mateu.Uidl.BackLink
 Mateu.Uidl.Badge
 Mateu.Uidl.BannerAttribute
 Mateu.Uidl.BannerTheme
+Mateu.Uidl.Bar
 Mateu.Uidl.BoardLayout
 Mateu.Uidl.BoardLayoutItem
 Mateu.Uidl.BoardLayoutRow

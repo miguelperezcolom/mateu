@@ -1281,6 +1281,27 @@ test('a @Lookup column draws the row\'s label, the id stays the value (3.5)', ()
   assert.equal(l.rows[1].teamId__labelCell, 't-9', 'no label: the id is drawn')
 })
 
+test('a bar column (Bar): the block on its track, in its tone, named by its label — in a listing and a record grid', async () => {
+  const cols = [{ id: 'span', label: 'Span' }, { id: 'timeline', label: 'Timeline', dataType: 'bar' }]
+  const rows = [
+    { id: 1, span: 'checkout', timeline: { length: 6300, scale: 6300 } },
+    { id: 2, span: 'charge-payment', timeline: { start: 2593, length: 3717, scale: 6300, tone: 'danger', label: '+2593 ms · 3.7 s' } },
+  ]
+  const l = listingOf(controlsCtx({ columns: cols }, { content: rows, pageNumber: 0, pageSize: 10, totalElements: 2 }))
+  const col = l.columns.find((c) => c.id === 'timeline')
+  assert.equal(col.template, 'cellBar')
+  assert.equal(col.field, 'timeline__barCell')
+  assert.equal(col.sortable, 'disabled')
+  assert.deepEqual(l.rows[0].timeline__barCell, { label: '0 – 6300 / 6300', cls: 'mateu-bar-block', style: { left: '0%', width: '100%' } })
+  assert.deepEqual(l.rows[1].timeline__barCell, { label: '+2593 ms · 3.7 s', cls: 'mateu-bar-block mateu-bar-tone-danger', style: { left: '41.16%', width: '58.84%' } })
+  assert.deepEqual(l.rows[1].timeline, rows[1].timeline, 'the row keeps its value')
+  const { barCellRows } = await import('./core/barCell.mjs')
+  assert.equal(barCellRows([{ x: 1 }], [{ id: 'x' }])[0].x__barCell, undefined, 'no bar column, rows as they were')
+  assert.equal(barCellRows([{ t: 'oops' }], cols.map((c) => ({ ...c, id: c.id === 'timeline' ? 't' : c.id })))[0].t__barCell.style.display, 'none')
+  const html = readPageFile(new URL('./templates/listing-body.html', import.meta.url), 'utf8') + readPageFile(new URL('./templates/atoms.html', import.meta.url), 'utf8')
+  assert.equal(html.split('slot="cellBar"').length - 1, 3, 'the listing, the record grid and the atoms grid draw it')
+})
+
 for (const { name, fn } of queue) {
   try {
     await fn()

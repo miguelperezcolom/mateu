@@ -1067,6 +1067,8 @@ internal sealed partial class ReflectionMapper
         if (t == typeof(DateOnly)) return "date";
         if (t == typeof(DateTime) || t == typeof(DateTimeOffset)) return "dateTime";
         if (t == typeof(TimeOnly)) return "time";
+        // a Bar is drawn as a block on its scale (Java's ColumnTypeMapper)
+        if (t == typeof(Bar)) return "bar";
         return ListingDataType(c) ?? "string";
     }
 
