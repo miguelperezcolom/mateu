@@ -20,6 +20,15 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.3.1] - 2026-12-23
 
+**This is a security release. Upgrade.** It fixes three High advisories:
+[GHSA-533r-jjpv-pcv2](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-533r-jjpv-pcv2)
+(lists embedded in a page could show, and let users change, the rows of every parent),
+[GHSA-gh4x-cmjg-4gfg](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-gh4x-cmjg-4gfg)
+(the parent of an embedded list or view was taken from the request) and
+[GHSA-778v-xr3j-68fv](https://github.com/miguelperezcolom/mateu/security/advisories/GHSA-778v-xr3j-68fv)
+(server-side REST calls and `enabledWhen` could use values the user is not allowed to set).
+3.1.3 and 3.0.29 fix the first and the third.
+
 **Before you upgrade:**
 
 - **Several instances:** set the same `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET` on every one, even
