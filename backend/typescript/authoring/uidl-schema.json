@@ -6466,6 +6466,15 @@
         },
         "icon" : {
           "type" : "string"
+        },
+        "parameters" : {
+          "type" : "object"
+        },
+        "group" : {
+          "type" : "string"
+        },
+        "confirmation" : {
+          "$ref" : "#/$defs/ConfirmationTexts"
         }
       }
     },

@@ -482,7 +482,22 @@ export function installMatrixGrids(doc = typeof document !== 'undefined' ? docum
     const rt = matrixRuntimeOf(grid)
     if (!rt) return
     if (btn.hasAttribute('data-mx-clear')) { clearMatrixSelection(grid, rt); return }
-    if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+    const declared = (rt.spec.selectionActions || [])[Number(btn.getAttribute('data-mx-sel-index'))]
+    const extra = declared && declared.parameters ? declared.parameters : {}
+    if (matrixSink) matrixSink(btn.getAttribute('data-mx-sel-action'), { ...extra, _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
+  }, true)
+
+  // a group's menu (it may be drawn in JET's popup layer, away from its grid): '<grid>|<index>'
+  doc.addEventListener('ojMenuAction', (e) => {
+    const menu = e.target && e.target.closest ? e.target.closest('[data-mx-sel-menu]') : null
+    const value = e.detail && e.detail.selectedValue
+    if (!menu || typeof value !== 'string' || value.indexOf('|') < 0) return
+    const at = value.lastIndexOf('|')
+    const grid = doc.getElementById(value.slice(0, at))
+    const rt = matrixRuntimeOf(grid)
+    const declared = rt && (rt.spec.selectionActions || [])[Number(value.slice(at + 1))]
+    if (!declared || !matrixSink) return
+    matrixSink(declared.actionId, { ...(declared.parameters || {}), _selection: matrixEntriesOf(rt) }, surfaceAtomOf(grid))
   }, true)
 
   doc.addEventListener('click', (e) => {

@@ -107,11 +107,22 @@ public sealed record MatrixLegendItem(string Label, string? Tone, MatrixLegendKi
 
 /// <summary>A bulk action over the selected cells of a <see cref="MatrixGrid"/>, shown (with the
 /// selection's size) while something is selected. It runs ActionId with <c>_selection</c> as a
-/// parameter — read it with <see cref="MatrixSelection.From"/>. Experimental (since 3.0).</summary>
+/// parameter — read it with <see cref="MatrixSelection.From"/>. <see cref="Parameters"/> travel
+/// with it (read them with <see cref="MatrixSelection.Parameter"/>), so one method serves several
+/// entries; actions with the same <see cref="Group"/> are one menu named by it; a
+/// <see cref="Confirmation"/> asks first (<c>{count}</c> in its message is the number of cells
+/// selected). Experimental (since 3.0).</summary>
 public sealed record MatrixSelectionAction(string ActionId, string Label)
 {
     public string? Icon { get; init; }
+    public IReadOnlyDictionary<string, object?>? Parameters { get; init; }
+    public string? Group { get; init; }
+    public ConfirmationTexts? Confirmation { get; init; }
 }
+
+/// <summary>The texts of a confirmation question: a title, the message, and what the two buttons
+/// say. What is left null takes the client's default.</summary>
+public sealed record ConfirmationTexts(string? Title = null, string? Message = null, string? ConfirmationText = null, string? DenialText = null);
 
 /// <summary>A tone a <see cref="MatrixGrid"/> cell takes when an expression holds, evaluated in the
 /// browser as the user types (<c>value</c> — a number when it reads as one —, <c>row</c>,
@@ -144,6 +155,13 @@ public static class MatrixSelection
         if (raw is null && rq.ComponentState is { } state) raw = MatrixValues.Get(state, StateKey(gridId));
         return CellsOf(raw);
     }
+
+    /// <summary>A parameter the selection action declared (<see cref="MatrixSelectionAction.Parameters"/>),
+    /// as text; null when the request does not carry it.</summary>
+    public static string? Parameter(RunActionRqDto? rq, string name) =>
+        rq?.Parameters is { } parameters && MatrixValues.Get(parameters, name) is { } value
+            ? Convert.ToString(value, CultureInfo.InvariantCulture)
+            : null;
 
     /// <summary>Reads a selection value (<c>[{rowId, columnIds: [...]}]</c>) into cells.</summary>
     public static IReadOnlyList<Cell> CellsOf(object? raw)

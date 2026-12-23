@@ -66,6 +66,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   Python and TypeScript, with the conformance cases `matrix-layers`, `matrix-layers-save` and
   `matrix-layers-window` and the client corpus `conformance/client/matrix-layers.json`. The IntelliJ
   plugin shows the first layer only. Docs: [Matrix grid](https://mateu.io/ux-patterns/matrix-grid/).
+- **Matrix grid selection actions take parameters, a group and a confirmation.** A
+  `MatrixSelectionAction` can carry fixed `parameters`, so one method serves several entries ("Move to
+  season" → High, Low) and reads them with `MatrixSelection.parameter`. Actions that share a `group`
+  are one menu in the Selection bar. A `confirmation` asks before running, with `{count}` as the number
+  of cells selected. This works in Java, .NET, Python and TypeScript, on every renderer; on React
+  Native a group's actions are buttons that name the group. Conformance case
+  `matrix-selection-action-parameters`.
 
 ### Fixed
 

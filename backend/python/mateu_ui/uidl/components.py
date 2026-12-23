@@ -1937,13 +1937,31 @@ class MatrixLegendItem:
 
 
 @dataclass(frozen=True)
+class ConfirmationTexts:
+    """The texts of a confirmation question: a title, the message, and what the two buttons say.
+    What is left None takes the client's default."""
+
+    title: str | None = None
+    message: str | None = None
+    confirmation_text: str | None = None
+    denial_text: str | None = None
+
+
+@dataclass(frozen=True)
 class MatrixSelectionAction:
     """An action of the bar shown while cells of a :class:`MatrixGrid` are selected; it runs with
-    ``parameters["_selection"]`` (read it with :meth:`MatrixSelection.from_request`) (@Experimental)."""
+    ``parameters["_selection"]`` (read it with :meth:`MatrixSelection.from_request`) (@Experimental).
+
+    ``parameters`` travel with it (read them with :meth:`MatrixSelection.parameter`), so one method
+    serves several entries; actions with the same ``group`` are one menu named by it; a
+    ``confirmation`` asks first (``{count}`` in its message is the number of cells selected)."""
 
     action_id: str | None = None
     label: str | None = None
     icon: str | None = None
+    parameters: dict[str, Any] | None = None
+    group: str | None = None
+    confirmation: ConfirmationTexts | None = None
 
 
 @dataclass(frozen=True)
@@ -2217,6 +2235,14 @@ class MatrixSelection:
         if raw is None:
             raw = state.get(MatrixSelection.state_key(grid_id))
         return MatrixSelection.cells_of(raw)
+
+    @staticmethod
+    def parameter(request, name: str) -> str | None:
+        """A parameter the selection action declared (:attr:`MatrixSelectionAction.parameters`), as
+        text; None when the request does not carry it."""
+        parameters, _ = _request_parts(request)
+        value = parameters.get(name)
+        return None if value is None else str(value)
 
     @staticmethod
     def cells_of(raw) -> list["MatrixSelection.Cell"]:
@@ -3131,6 +3157,7 @@ __all__ = [
     "MatrixSelectionAction",
     "MatrixLayer",
     "MatrixWindow",
+    "ConfirmationTexts",
     "MatrixColumn",
     "MatrixCell",
     "MatrixRow",

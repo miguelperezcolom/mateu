@@ -1,6 +1,7 @@
 package io.mateu.core.domain.out.fragmentmapper.mappers;
 
 import io.mateu.dtos.ClientSideComponentDto;
+import io.mateu.dtos.ConfirmationTextsDto;
 import io.mateu.dtos.MatrixCellDto;
 import io.mateu.dtos.MatrixColumnDto;
 import io.mateu.dtos.MatrixEditorDto;
@@ -19,6 +20,7 @@ import io.mateu.uidl.data.MatrixGrid;
 import io.mateu.uidl.data.MatrixLayer;
 import io.mateu.uidl.data.MatrixRow;
 import io.mateu.uidl.data.MatrixSection;
+import io.mateu.uidl.data.MatrixSelectionAction;
 import io.mateu.uidl.data.MatrixSelectionMode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -54,7 +56,7 @@ public class MatrixGridMapper {
                     ? List.of()
                     : grid.selectionActions().stream()
                         .filter(Objects::nonNull)
-                        .map(a -> new MatrixSelectionActionDto(a.actionId(), a.label(), a.icon()))
+                        .map(MatrixGridMapper::selectionAction)
                         .toList())
             .selectionActionId(blankToNull(grid.selectionActionId()))
             .editMode(
@@ -228,5 +230,23 @@ public class MatrixGridMapper {
         row.collapsed(),
         editor(row.editor()),
         attributes);
+  }
+
+  /** A selection action on the wire: what it does not say travels as absent. */
+  private static MatrixSelectionActionDto selectionAction(MatrixSelectionAction a) {
+    var confirmation = a.confirmation();
+    return new MatrixSelectionActionDto(
+        a.actionId(),
+        a.label(),
+        a.icon(),
+        a.parameters() == null || a.parameters().isEmpty() ? null : a.parameters(),
+        blankToNull(a.group()),
+        confirmation == null
+            ? null
+            : new ConfirmationTextsDto(
+                confirmation.title(),
+                confirmation.message(),
+                confirmation.confirmationText(),
+                confirmation.denialText()));
   }
 }

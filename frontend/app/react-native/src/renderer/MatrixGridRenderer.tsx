@@ -7,12 +7,14 @@ import { materialIconOf } from '../ui/wireIcons';
 import { useViewController } from './MateuViewHost';
 import { theme, themed } from '../theme';
 import { buttonA11y, fieldA11y } from '../a11y/a11y';
+import { confirmationOf } from '../core/actionConfirmation';
 import {
   addColumnLabelOf, attributeValue, cellA11yLabel, cellAtPoint, cellEditor, cellParameters, cellTone, editsOf,
   editsStateKey, effectiveTone, glyphOf, groupHeaders, initialCollapsed, isActionableLink, isBatch, isCellEditable,
   isEdited, isGreyed, isNumericEditor, legendItems, markTone, matrixLines, nextEditableBelow,
   layerToggles, rowHeading, selectedText, selectionShapeOf, selectionStateKey, selects, shouldCommit, shownValue, toggleSection,
-  type MatrixColumnMeta, type MatrixGridMeta, type MatrixLine, type MatrixRowMeta, type Tone,
+  selectionActionParameters, selectionBarItems, selectionConfirmationMessage, type MatrixColumnMeta, type MatrixGridMeta,
+  type MatrixLine, type MatrixRowMeta, type Tone, type MatrixSelectionActionMeta,
 } from './matrixGrid';
 import {
   acceptValue, cellKey, emptySelection, normalisedMode, selectClick, selectDrag, selectedCount, selectExtend,
@@ -142,6 +144,16 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
   const travelling = (drawnEntries: ReturnType<typeof selectionEntries>) => layered ? selectionOfRows(refs, drawnEntries) : drawnEntries;
   const entries = travelling(selectionEntries(shape, selection));
   const count = selectedCount(entries);
+  /** A selection action: its parameters with the selection, after its question if it asks one. */
+  const runSelectionAction = async (a: MatrixSelectionActionMeta) => {
+    if (a.confirmation) {
+      const texts = confirmationOf(
+        { id: a.actionId, confirmationRequired: true, confirmationTexts: { ...a.confirmation, message: selectionConfirmationMessage(a.confirmation.message, count) } },
+        { label: a.label ?? undefined, count });
+      if (texts && !(await controller.session.confirmAction(texts))) return;
+    }
+    await controller.runAction(String(a.actionId), selectionActionParameters(a, entries));
+  };
   const headerLines = groups.length > 0 ? 2 : 1;
   const localKey = (row: MatrixRowMeta, column: MatrixColumnMeta) => `${row.id ?? ''}::${column.id ?? ''}`;
 
@@ -318,14 +330,15 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
       {count > 0 && (
         <View accessible={false} accessibilityRole="toolbar" accessibilityLabel="Selection" style={styles.selectionBar}>
           <Text accessibilityLiveRegion="polite" style={styles.selectionText}>{selectedText(count)}</Text>
-          {(meta.selectionActions ?? []).filter((a) => (a.actionId ?? '').trim()).map((a) => (
+          {/* a group has no menu on a phone: its actions are buttons that say the group */}
+          {selectionBarItems(meta.selectionActions).flatMap((item) => item.kind === 'action' ? [item.action] : item.actions).map((a, i) => (
             <MateuButton
-              key={a.actionId!}
-              label={a.label || a.actionId!}
+              key={`${a.actionId}-${i}`}
+              label={(a.group ?? '').trim() ? `${a.group!.trim()} · ${a.label || a.actionId!}` : a.label || a.actionId!}
               icon={materialIconOf(a.icon)}
               compact
               buttonStyle="secondary"
-              onPress={() => void controller.runAction(a.actionId!, { _selection: entries })}
+              onPress={() => void runSelectionAction(a)}
             />
           ))}
           <MateuButton label="Clear selection" compact buttonStyle="tertiary" onPress={() => applySelection(emptySelection())} />

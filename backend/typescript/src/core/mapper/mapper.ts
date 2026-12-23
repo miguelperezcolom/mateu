@@ -1918,7 +1918,14 @@ function matrixGridMetadata(props: Json): Json {
     editActionId: props["editActionId"],
     // the defaults travel as absent: "absent == default" (none / immediate)
     selection: props["selection"] && props["selection"] !== "none" ? props["selection"] : undefined,
-    selectionActions: list(props["selectionActions"]).map((a) => ({ actionId: a["actionId"], label: a["label"], icon: a["icon"] })),
+    selectionActions: list(props["selectionActions"]).map((a) => ({
+      actionId: a["actionId"],
+      label: a["label"],
+      icon: a["icon"],
+      parameters: a["parameters"] && Object.keys(a["parameters"]).length ? a["parameters"] : undefined,
+      group: blankToNull(a["group"]),
+      confirmation: selectionConfirmationOf(a["confirmation"]),
+    })),
     selectionActionId: blankToNull(props["selectionActionId"]),
     editMode: props["editMode"] && props["editMode"] !== "immediate" ? props["editMode"] : undefined,
     toneRules: list(props["toneRules"])
@@ -2223,4 +2230,11 @@ function statusTonesOf(f: FieldInfo): Json {
   if (f.type.kind === "enum") for (const m of enumMembers(f.type.enum)) tones[m.name] = tone(status.default);
   for (const [raw, kind] of Object.entries(status.mappings ?? {})) tones[raw] = tone(kind);
   return tones;
+}
+
+/** A matrix selection action's question on the wire (absent: it runs at once). */
+function selectionConfirmationOf(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const c = raw as Record<string, unknown>;
+  return { title: c["title"], message: c["message"], confirmationText: c["confirmationText"], denialText: c["denialText"] };
 }

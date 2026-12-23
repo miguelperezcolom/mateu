@@ -250,3 +250,45 @@ export const rowsMatchingFilter = (rows: FilterableRow[], text: string | null | 
     rows.forEach(visit)
     return out
 }
+
+// ── the selection bar's actions ──────────────────────────────────────────────────────────────
+
+/** A selection action as the wire carries it (MatrixSelectionActionDto). */
+export interface SelectionBarAction {
+    actionId: string
+    label?: string | null
+    icon?: string | null
+    parameters?: Record<string, unknown> | null
+    group?: string | null
+    confirmation?: { title?: string | null, message?: string | null, confirmationText?: string | null, denialText?: string | null } | null
+}
+
+/** What the bar shows: an action of its own, or a menu of the actions that share a group. */
+export type SelectionBarItem =
+    | { kind: 'action', action: SelectionBarAction }
+    | { kind: 'group', label: string, actions: SelectionBarAction[] }
+
+/** The bar's items in declaration order; a group stands where its first action was declared. */
+export const selectionBarItems = (actions: (SelectionBarAction | null | undefined)[] | null | undefined): SelectionBarItem[] => {
+    const items: SelectionBarItem[] = []
+    const groups = new Map<string, SelectionBarAction[]>()
+    for (const action of actions ?? []) {
+        if (!action) continue
+        const group = action.group?.trim()
+        if (!group) { items.push({ kind: 'action', action }); continue }
+        const members = groups.get(group)
+        if (members) { members.push(action); continue }
+        const created = [action]
+        groups.set(group, created)
+        items.push({ kind: 'group', label: group, actions: created })
+    }
+    return items
+}
+
+/** What a selection action sends: its own parameters, and the selection (which always wins). */
+export const selectionActionParameters = (action: SelectionBarAction, entries: SelectionEntry[]): Record<string, unknown> =>
+    ({ ...(action.parameters ?? {}), _selection: entries })
+
+/** A selection action's question with `{count}` as the number of cells selected. */
+export const selectionConfirmationMessage = (message: string | null | undefined, count: number): string | undefined =>
+    message == null ? undefined : message.split('{count}').join(String(count))

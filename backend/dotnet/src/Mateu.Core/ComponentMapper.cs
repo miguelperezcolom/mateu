@@ -800,7 +800,14 @@ internal static class ComponentMapper
                 _ => null,
             },
             SelectionActions = (mg.SelectionActions ?? []).Where(a => a is not null)
-                .Select(a => new MatrixSelectionActionDto(a.ActionId, a.Label, a.Icon)).ToList(),
+                .Select(a => new MatrixSelectionActionDto(a.ActionId, a.Label, a.Icon)
+                {
+                    Parameters = a.Parameters is { Count: > 0 } ? a.Parameters : null,
+                    Group = BlankToNull(a.Group),
+                    Confirmation = a.Confirmation is { } c
+                        ? new ConfirmationTextsDto(c.Title, c.Message, c.ConfirmationText, c.DenialText)
+                        : null,
+                }).ToList(),
             SelectionActionId = BlankToNull(mg.SelectionActionId),
             EditMode = mg.EditMode == MatrixEditMode.Batch ? "batch" : null,
             ToneRules = (mg.ToneRules ?? []).Where(r => r is not null && !string.IsNullOrWhiteSpace(r.When))

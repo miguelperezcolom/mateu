@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import (
+    TYPE_CHECKING,
     Any,
     Literal,
 )
@@ -10,6 +11,9 @@ from typing import (
 from pydantic import Field, model_serializer
 
 from .base import Wire
+
+if TYPE_CHECKING:  # resolved when the package rebuilds its models (dtos/__init__.py)
+    from .records import ConfirmationTextsRecord
 
 
 class ChipRecord(Wire):
@@ -243,6 +247,12 @@ class MatrixSelectionActionRecord(Wire):
     action_id: str | None = None
     label: str | None = None
     icon: str | None = None
+    #: fixed parameters sent with the selection; None when there are none
+    parameters: dict[str, Any] | None = None
+    #: the menu it is an item of; None for a button of its own
+    group: str | None = None
+    #: the question asked before it runs; None to run at once
+    confirmation: ConfirmationTextsRecord | None = None
 
 
 class MatrixToneRuleRecord(Wire):

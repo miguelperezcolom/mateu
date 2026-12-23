@@ -485,6 +485,7 @@ public class WireConformanceTests
         // wave 2 (date matrices), MatrixConformanceFixtures in Java
         { "matrix-selection", typeof(Wire.InventoryStripPage) },
         { "matrix-selection-action", typeof(Wire.InventoryStripPage) },
+        { "matrix-selection-action-parameters", typeof(Wire.InventoryStripPage) },
         { "matrix-editor", typeof(Wire.AllotmentPage) },
         { "matrix-editor-save", typeof(Wire.AllotmentPage) },
         { "matrix-spreadsheet", typeof(Wire.RatesSheetPage) },

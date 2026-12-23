@@ -1319,8 +1319,11 @@ export interface MatrixSectionDto {
 
 export interface MatrixSelectionActionDto {
   actionId?: string;
+  confirmation?: ConfirmationTextsDto;
+  group?: string;
   icon?: string;
   label?: string;
+  parameters?: Record<string, unknown>;
 }
 
 export interface MatrixToneRuleDto {

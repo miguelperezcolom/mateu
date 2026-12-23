@@ -15,6 +15,8 @@ import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf }
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
 import { actionPanelAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
+import { matrixBarItemsOf } from './core/atoms.mjs'
+import { matrixSelectionActionOf } from './core/rowEditor.mjs'
 import { matrixSpecOf, matrixAtomOf, matrixSectionKey, matrixDisplayRows, matrixFilteredData } from './reduceContexts.mjs'
 import { matrixCellParams, matrixEditChanged, matrixSelectionFromRanges, matrixStateWriteOf, matrixLayerEditWrites } from './matrix.mjs'
 import { matrixCellActionParameters, matrixWindowParameters, matrixToggleLayer, matrixReadLayerChoice, matrixWriteLayerChoice, matrixBrowserStorage, matrixSelectionOfRows, MATRIX_LAYER_SEP } from './matrixLayers.mjs'
@@ -1161,6 +1163,7 @@ test('MatrixGrid wave 2: batch edits from state are shown changed; the selection
   assert.deepEqual(a.initialSelection, [{ startIndex: { row: 3, column: 0 }, endIndex: { row: 3, column: 1 },
     startKey: { row: 'year/feb', column: 'c0' }, endKey: { row: 'year/feb', column: 'c1' } }])
   assert.deepEqual(a.selectionActions.map((x) => [x.actionId, x.label, x.iconClass]), [['block', 'Block', 'oj-ux-ico-lock']])
+  assert.deepEqual(a.spec.selectionActions, [{ actionId: 'block', parameters: null }])
   assert.equal(a.hasFilter, true)
   assert.equal(a.filterLabel, 'Filter rows')
   assert.equal(a.addColumnLabel, 'Add column')
@@ -4033,3 +4036,27 @@ test('MatrixGrid layers: per-layer edit keys, `_layer` on an edit, the selection
   assert.ok(counted.selectionCountText, 'the bar counts cells, not sub-rows')
 })
 
+test('MatrixGrid selection actions: a group is one menu, each entry carries its parameters and may ask first', () => {
+  const items = matrixBarItemsOf([
+    { actionId: 'close', label: 'Close', confirmation: { message: 'Close {count} days?' } },
+    { actionId: 'season', label: 'High', group: 'Season', parameters: { season: 'high' } },
+    { actionId: 'open', label: 'Open' },
+    { actionId: 'season', label: 'Low', group: 'Season', parameters: { season: 'low' } },
+  ], 'mateuMatrix-g')
+  assert.deepEqual(items.map((i) => i.isGroup ? i.label + ':' + i.options.map((o) => o.label + '@' + o.value).join(',') : i.actionId + '#' + i.index),
+    ['close#0', 'Season:High@mateuMatrix-g|1,Low@mateuMatrix-g|3', 'open#2'])
+  const tree = { metadata: { type: 'Form' }, children: [{ metadata: { type: 'MatrixGrid', selectionActions: [
+    { actionId: 'close', label: 'Close sales', confirmation: { message: 'Close {count} days?', confirmationText: 'Close' } },
+    { actionId: 'season', label: 'High', parameters: { season: 'high' } },
+    { actionId: 'season', label: 'Low', parameters: { season: 'low' }, confirmation: { message: 'Low for {count}?' } },
+  ] } }] }
+  const selection = [{ rowId: 'r', columnIds: ['a', 'b', 'c'] }]
+  assert.equal(matrixSelectionActionOf(tree, 'season', { season: 'high', _selection: selection }).label, 'High')
+  assert.equal(matrixSelectionActionOf(tree, 'season', { season: 'low', _selection: selection }).label, 'Low')
+  assert.equal(matrixSelectionActionOf(tree, 'season', { season: 'high' }), null)
+  const asked = bbConfirmation({ tree, state: {} }, 'close', 'en', {}, { _selection: selection })
+  assert.equal(asked.message, 'Close 3 days?')
+  assert.equal(asked.confirmText, 'Close')
+  assert.equal(bbConfirmation({ tree, state: {} }, 'season', 'en', {}, { season: 'high', _selection: selection }), null)
+  assert.equal(bbConfirmation({ tree, state: {} }, 'season', 'en', {}, { season: 'low', _selection: selection }).message, 'Low for 3?')
+})

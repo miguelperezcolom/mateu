@@ -264,7 +264,8 @@ def test_strip_with_replace_keeps_the_strip_shape():
         selection_actions=[fluent.MatrixSelectionAction("stopSell", "Stop sell", "lock")],
     )
     w = wire(grid)
-    assert w["selectionActions"] == [{"actionId": "stopSell", "label": "Stop sell", "icon": "lock"}]
+    assert w["selectionActions"] == [{"actionId": "stopSell", "label": "Stop sell", "icon": "lock",
+                                      "parameters": None, "group": None, "confirmation": None}]
     assert w["selection"] == "rowRange"
 
 

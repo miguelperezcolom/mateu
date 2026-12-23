@@ -10102,6 +10102,30 @@
     ]
    ]
   },
+  "ConfirmationTexts": {
+   "class": [
+    [
+     "title",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "message",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirmation_text",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "denial_text",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
   "Container": {
    "class": [
     [
@@ -13484,6 +13508,18 @@
       false
      ]
     ],
+    "parameter": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
     "state_key": [
      [
       "grid_id",
@@ -13507,6 +13543,21 @@
     ],
     [
      "icon",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "parameters",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "group",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "confirmation",
      "POSITIONAL_OR_KEYWORD",
      true
     ]

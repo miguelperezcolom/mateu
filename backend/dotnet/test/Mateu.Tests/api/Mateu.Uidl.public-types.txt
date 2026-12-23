@@ -106,6 +106,7 @@ Mateu.Uidl.ComponentEntry
 Mateu.Uidl.ComponentRef
 Mateu.Uidl.ConfirmDialog
 Mateu.Uidl.ConfirmOnNavigationIfDirtyAttribute
+Mateu.Uidl.ConfirmationTexts
 Mateu.Uidl.ConflictPolicy
 Mateu.Uidl.Container
 Mateu.Uidl.ContentSlot

@@ -636,6 +636,11 @@ Mateu.Uidl.ConfirmDialog property System.String OpenedCondition { get;init; }
 Mateu.Uidl.ConfirmDialog property System.String RejectActionId { get;init; }
 Mateu.Uidl.ConfirmDialog property System.String RejectText { get;init; }
 Mateu.Uidl.ConfirmOnNavigationIfDirtyAttribute ctor()
+Mateu.Uidl.ConfirmationTexts ctor(System.String = null, System.String = null, System.String = null, System.String = null)
+Mateu.Uidl.ConfirmationTexts property System.String ConfirmationText { get;init; }
+Mateu.Uidl.ConfirmationTexts property System.String DenialText { get;init; }
+Mateu.Uidl.ConfirmationTexts property System.String Message { get;init; }
+Mateu.Uidl.ConfirmationTexts property System.String Title { get;init; }
 Mateu.Uidl.ConflictPolicy enum Ask
 Mateu.Uidl.ConflictPolicy enum ClientWins
 Mateu.Uidl.ConflictPolicy enum MergeFields
@@ -1935,12 +1940,16 @@ Mateu.Uidl.MatrixSection property System.String Title { get;init; }
 Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelection+Cell> CellsOf(System.Object)
 Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<Mateu.Uidl.MatrixSelection+Cell> From(Mateu.Dtos.RunActionRqDto, System.String)
 Mateu.Uidl.MatrixSelection static method System.Collections.Generic.IReadOnlyList<System.DateOnly> Dates(Mateu.Dtos.RunActionRqDto, System.String)
+Mateu.Uidl.MatrixSelection static method System.String Parameter(Mateu.Dtos.RunActionRqDto, System.String)
 Mateu.Uidl.MatrixSelection static method System.String StateKey(System.String)
 Mateu.Uidl.MatrixSelection+Cell ctor(System.String, System.String)
 Mateu.Uidl.MatrixSelection+Cell property System.String ColumnId { get;init; }
 Mateu.Uidl.MatrixSelection+Cell property System.String RowId { get;init; }
 Mateu.Uidl.MatrixSelectionAction ctor(System.String, System.String)
+Mateu.Uidl.MatrixSelectionAction property Mateu.Uidl.ConfirmationTexts Confirmation { get;init; }
+Mateu.Uidl.MatrixSelectionAction property System.Collections.Generic.IReadOnlyDictionary<System.String,System.Object> Parameters { get;init; }
 Mateu.Uidl.MatrixSelectionAction property System.String ActionId { get;init; }
+Mateu.Uidl.MatrixSelectionAction property System.String Group { get;init; }
 Mateu.Uidl.MatrixSelectionAction property System.String Icon { get;init; }
 Mateu.Uidl.MatrixSelectionAction property System.String Label { get;init; }
 Mateu.Uidl.MatrixSelectionMode enum Cell

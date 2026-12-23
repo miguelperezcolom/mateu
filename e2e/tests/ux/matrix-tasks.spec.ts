@@ -32,7 +32,23 @@ test.describe('ux tasks: date matrices (any renderer)', () => {
     const bar = page.getByRole('toolbar', { name: 'Selection' });
     await expect(bar).toContainText('5 selected');
     await bar.getByRole('button', { name: 'Stop sell' }).click();
+    // it asks first, saying how many days
+    // (UI5's dialog role sits in its shadow root, with the text and buttons slotted into the host)
+    const question = page.locator('ui5-dialog, [role="alertdialog"], [role="dialog"]').filter({ hasText: 'Close sales on 5 days?' }).first();
+    await expect(question).toBeVisible({ timeout: 10000 });
+    await question.getByRole('button', { name: 'Stop sell' }).click();
     await toast(page, 'Stop sell: 5 days, 2026-05-10 to 2026-05-14');
+  });
+
+  test('move days to a season from the Season menu of the selection bar', async ({ page }) => {
+    await open(page, '/matrix-strip');
+    await (await cell(page, /^May 2026, 10\b/)).click();
+    await (await cell(page, /^May 2026, 12\b/)).click({ modifiers: ['Shift'] });
+    const bar = page.getByRole('toolbar', { name: 'Selection' });
+    await expect(bar).toContainText('3 selected');
+    await bar.getByRole('button', { name: /^Season/ }).click();
+    await page.getByRole('menuitem', { name: 'Low season' }).click();
+    await toast(page, 'Season low: 3 days');
   });
 
   test('a day on request shows its tooltip and a day a month lacks cannot be picked', async ({ page }) => {

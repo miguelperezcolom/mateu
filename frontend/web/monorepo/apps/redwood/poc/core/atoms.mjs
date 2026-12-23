@@ -186,7 +186,34 @@ export function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
     wire: wireGrid, state: state || {},
     windowActionId: matrixHasWindow(wireGrid) ? wireGrid.windowActionId : '', windowStart: wireGrid.windowStart || '',
     editActionId: m.editActionId || '', cellActionId: m.cellActionId || '',
-    selectionActionId: m.selectionActionId || '' }
+    selectionActionId: m.selectionActionId || '',
+    // what each selection action sends besides `_selection` (the bar's `data-mx-sel-index`)
+    selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId)
+      .map((a) => ({ actionId: a.actionId, parameters: a.parameters || null })) }
+}
+
+/** The selection bar's items: `{isGroup: false, actionId, label, icon…, index}` for an action of
+ *  its own, `{isGroup: true, label, options: [{value: '<grid>|<index>', label}]}` for a group. */
+export function matrixBarItemsOf(actions, gridDomId, interp = (x) => x) {
+  const items = []
+  const groups = new Map()
+  ;(actions || []).filter((a) => a && a.actionId).forEach((a, index) => {
+    const label = interp(a.label || a.actionId)
+    const group = String(a.group || '').trim()
+    if (!group) {
+      items.push({
+        key: String(index), isGroup: false, actionId: a.actionId, label, index: String(index),
+        iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
+      })
+      return
+    }
+    const option = { key: String(index), value: gridDomId + '|' + index, actionId: a.actionId, label }
+    if (groups.has(group)) { groups.get(group).options.push(option); return }
+    const item = { key: 'g' + index, isGroup: true, label: interp(group), options: [option], actionId: '', iconClass: '', hasIcon: false }
+    groups.set(group, item)
+    items.push(item)
+  })
+  return items
 }
 
 /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -334,10 +361,9 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     selectionBarHidden: count === 0,
     selectionBarLabel: chromeText('matrixSelection'),
     selectionCountText: chromeText('matrixSelected', { count }),
-    selectionActions: (m.selectionActions || []).filter((a) => a && a.actionId).map((a, i) => ({
-      key: String(i), actionId: a.actionId, label: interp(a.label || a.actionId),
-      iconClass: a.icon ? (matrixIconOf(a.icon).iconClass || '') : '', hasIcon: !!(a.icon && matrixIconOf(a.icon).iconClass),
-    })),
+    // the bar's actions: a button each, and one menu for the actions that share a group (where its
+    // first one was declared); `index` points into spec.selectionActions (their parameters)
+    selectionActions: matrixBarItemsOf(m.selectionActions, 'mateuMatrix-' + spec.gridId, interp),
     clearSelectionLabel: chromeText('matrixClearSelection'),
     // above the grid (3.4): the layer toggles (remembered per grid) and the « / » of the date window
     hasLayerBar: spec.layers.length >= 2 || !!spec.windowActionId,

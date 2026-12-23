@@ -44,6 +44,19 @@ public final class MatrixSelection {
     return cellsOf(raw);
   }
 
+  /**
+   * A parameter the selection action declared ({@link MatrixSelectionAction#parameters}), as text;
+   * null when the request does not carry it.
+   */
+  public static String parameter(HttpRequest httpRequest, String name) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    if (rq == null || rq.parameters() == null) {
+      return null;
+    }
+    var value = rq.parameters().get(name);
+    return value == null ? null : String.valueOf(value);
+  }
+
   /** Reads a selection value ({@code [{rowId, columnIds: [...]}]}) into cells. */
   public static List<Cell> cellsOf(Object raw) {
     var out = new ArrayList<Cell>();
