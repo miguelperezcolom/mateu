@@ -76,12 +76,10 @@ public class LayeredSettings
   @FieldAction(method = "reset", label = "Reset")
   String retentionDays;
 
-  @Section("Code and reviews")
   @FieldAction(method = "override", label = "Override")
   @FieldAction(method = "reset", label = "Reset")
   String defaultBranch;
 
-  @Section("Code and reviews")
   @Label("Approvals before merging")
   @FieldAction(method = "override", label = "Override")
   @FieldAction(method = "reset", label = "Reset")
@@ -92,7 +90,6 @@ public class LayeredSettings
   @FieldAction(method = "reset", label = "Reset")
   String timeZone;
 
-  @Section("Notifications")
   @Label("Email digest")
   @FieldAction(method = "override", label = "Override")
   @FieldAction(method = "reset", label = "Reset")

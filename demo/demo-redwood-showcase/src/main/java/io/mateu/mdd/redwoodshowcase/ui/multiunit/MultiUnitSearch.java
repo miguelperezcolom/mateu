@@ -94,16 +94,13 @@ public class MultiUnitSearch {
   @Section("Request")
   Area area = Area.ANY;
 
-  @Section("Request")
   @NotNull
   LocalDate arrival = LocalDate.of(2027, 3, 12);
 
-  @Section("Request")
   @Min(1)
   @Max(14)
   int nights = 3;
 
-  @Section("Request")
   @Min(1)
   @Max(5)
   int guests = 2;

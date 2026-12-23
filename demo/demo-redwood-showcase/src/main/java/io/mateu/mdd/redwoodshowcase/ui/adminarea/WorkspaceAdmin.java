@@ -70,10 +70,8 @@ public class WorkspaceAdmin {
   @NotEmpty
   String name = "Storefront";
 
-  @Section("General")
   String description = "The web shop, its checkout and the order API";
 
-  @Section("General")
   Visibility visibility = Visibility.INTERNAL;
 
   @Section("Members")
@@ -90,13 +88,11 @@ public class WorkspaceAdmin {
   @Label("Require two-step sign-in")
   boolean twoStep = true;
 
-  @Section("Security")
   @Label("Sign out after (minutes idle)")
   @Min(5)
   @Max(720)
   int idleMinutes = 60;
 
-  @Section("Security")
   @Label("Allowed IP ranges")
   String allowedRanges = "10.0.0.0/8, 192.168.10.0/24";
 
