@@ -11,7 +11,9 @@ const at = async (box, dx, dy) => { const b = await box.boundingBox(); return { 
 // a booking block by its accessible name ("<name> · <dates>" on Vaadin, "<name>, <dates>" on the React kits)
 const block = (board, name) => board.getByRole('button', { name: new RegExp(`^${name}`) }).first();
 // a point in the row of `rowMate` (a block already in that row), straight below/above the centre of `what`
-const inRowOf = async (what, rowMate) => { const a = await what.boundingBox(), b = await rowMate.boundingBox(); return { x: a.x + a.width / 2, y: b.y + b.height / 2 }; };
+// the drop point: onto the block that is already in the target row (Primer takes a drop on a block, not on the
+// empty part of a lane: GAPS.md); Lumo takes it anywhere in the row
+const inRowOf = async (what, rowMate) => { const b = await rowMate.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 
 export async function run(c) {
   await c.shot('vans', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
