@@ -180,7 +180,7 @@ final class FlattenedNames {
         }
         continue;
       }
-      if (record && gone && names.stream().noneMatch((prefix + id)::equals)) {
+      if (gone && (!record || names.stream().noneMatch((prefix + id)::equals))) {
         // taken away: what was typed of it went with it
         out = out == null ? new LinkedHashMap<>(state) : out;
         out.keySet().removeAll(names);

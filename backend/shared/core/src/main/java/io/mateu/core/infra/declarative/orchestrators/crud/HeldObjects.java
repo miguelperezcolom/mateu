@@ -65,12 +65,24 @@ public final class HeldObjects {
       Object holder,
       boolean creation,
       HttpRequest httpRequest) {
+    return of(field, field.getName(), posted, said, holder, creation, httpRequest);
+  }
+
+  /** {@code name}: the one the field has in the form. */
+  private static Object of(
+      Field field,
+      String name,
+      Object posted,
+      Object said,
+      Object holder,
+      boolean creation,
+      HttpRequest httpRequest) {
     var objects = new HeldObjects(httpRequest);
     objects.creation = creation;
     // with nothing stored to compare with, whoever has it does this (an offline edit)
     objects.fixes = holder != null || creation;
-    objects.choice = objects.choiceOf(field, field.getName());
-    objects.path = field.getName();
+    objects.choice = objects.choiceOf(field, name, holder);
+    objects.path = name;
     objects.label =
         io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel(
             field, holder, httpRequest);
@@ -85,18 +97,147 @@ public final class HeldObjects {
    * same keep what is theirs: none is refused. {@code posted} itself when there is nothing to keep.
    */
   public static Object ofPage(Field field, Object posted, Object page, HttpRequest httpRequest) {
-    return ofPage(field.getGenericType(), posted, FieldAccess.valueIn(field, page), httpRequest);
+    var held = FieldAccess.valueIn(field, page);
+    var objects = new HeldObjects(httpRequest);
+    objects.surely = true;
+    objects.path = field.getName();
+    var chosen = objects.choiceOf(field, field.getName(), page);
+    if (posted instanceof Map<?, ?> map && objects.isToBeFound(chosen, field.getType(), held)) {
+      return objects.referenceOf(chosen, map, held);
+    }
+    return objects.inPage(field.getGenericType(), posted, held);
+  }
+
+  /** Whether it is a reference to one with something the user may not write, that can be known. */
+  private boolean isToBeFound(Choice chosen, Class<?> declared, Object held) {
+    return chosen != null
+        && FieldAccess.isApplicationType(declared)
+        && (held != null || chosen.offered())
+        && FieldAccess.protectsFrom(classOf(declared, held), httpRequest);
+  }
+
+  /**
+   * Which one a field of a page refers to: the one a save would take. What the page has there may
+   * be another by now, so one that says which it is and is not found stays as it came, with nothing
+   * of the one the page has; one whose user is not told its id says nothing of that, and is
+   * refused.
+   */
+  @SuppressWarnings("unchecked")
+  private Object referenceOf(Choice chosen, Map<?, ?> posted, Object held) {
+    // a page may be filled more than once in a request (a wizard's step is): the second time it
+    // already has the one that was found, and what was sent says nothing of that one
+    var found = (Map<Object, Object>) httpRequest.getAttribute(FOUND);
+    if (found == null) {
+      found = new java.util.HashMap<>();
+      httpRequest.setAttribute(FOUND, found);
+    }
+    var asked =
+        List.of(chosen.field().getDeclaringClass(), chosen.name(), new LinkedHashMap<>(posted));
+    if (!found.containsKey(asked)) {
+      found.put(asked, foundFor(chosen, posted, held));
+    }
+    return found.get(asked) instanceof Map<?, ?> one
+        ? new LinkedHashMap<Object, Object>(one)
+        : found.get(asked);
+  }
+
+  private static final String FOUND = HeldObjects.class.getName() + ".found";
+
+  private Object foundFor(Choice chosen, Map<?, ?> posted, Object held) {
+    var name = chosen.field().getName();
+    var stored = saidOf(held);
+    var was = new LinkedHashMap<String, Object>();
+    if (stored != null) {
+      was.put(name, stored);
+    }
+    var owner = chosen.owner();
+    try {
+      var said =
+          FlattenedNames.within(
+                  owner == null
+                      ? chosen.field().getDeclaringClass()
+                      : io.mateu.core.domain.MadeClasses.real(owner.getClass()),
+                  asSent(name, chosen.name(), posted),
+                  owner,
+                  was,
+                  httpRequest)
+              .get(name);
+      return said == null
+          ? null
+          : of(chosen.field(), chosen.name(), said, stored, owner, false, httpRequest);
+    } catch (NotSaved refused) {
+      if (held != null && !isToldIts(classOf(chosen.field().getType(), held))) {
+        throw refused;
+      }
+      return posted;
+    }
+  }
+
+  /**
+   * {@code posted} as the request says it: the object, and apart what was typed in its inputs.
+   * {@code path}: the name the field has in the form.
+   */
+  private Map<String, Object> asSent(String name, String path, Map<?, ?> posted) {
+    var action = httpRequest.runActionRq();
+    var states = new ArrayList<Map<?, ?>>();
+    if (action != null && action.componentState() != null) {
+      states.add(action.componentState());
+    }
+    if (action != null
+        && action.parameters() != null
+        && action.parameters().get("initiatorState") instanceof Map<?, ?> form) {
+      states.add(form);
+    }
+    for (var state : states) {
+      var out = new LinkedHashMap<String, Object>();
+      sentIn(state, name, path, posted, out);
+      var whole = io.mateu.core.infra.reflection.ReflectionInstanceFactory.unflatten(out).get(name);
+      if (posted.equals(whole) || (posted.isEmpty() && whole == null && out.containsKey(name))) {
+        return out;
+      }
+    }
+    // not all of it is the user's to say
+    var out = new LinkedHashMap<String, Object>();
+    out.put(name, posted);
+    return out;
+  }
+
+  private static void sentIn(
+      Map<?, ?> state, String name, String path, Map<?, ?> posted, Map<String, Object> out) {
+    state.forEach(
+        (one, value) -> {
+          var key = String.valueOf(one);
+          if (key.equals(path)) {
+            var object =
+                value instanceof Map<?, ?> map ? new LinkedHashMap<Object, Object>(map) : null;
+            if (object != null) {
+              object.keySet().removeIf(inside -> !posted.containsKey(inside));
+            }
+            out.put(name, object);
+          } else if (key.startsWith(path + "-")) {
+            var rest = key.substring(path.length() + 1);
+            if (posted.containsKey(rest.split("-", 2)[0])) {
+              out.put(name + "-" + rest, value);
+            }
+          } else if (path.startsWith(key + "-") && value instanceof Map<?, ?> around) {
+            sentIn(around, name, path.substring(key.length() + 1), posted, out);
+          }
+        });
   }
 
   /** As the one above, for what is {@code held} there. */
   public static Object ofPage(Type type, Object posted, Object held, HttpRequest httpRequest) {
+    var objects = new HeldObjects(httpRequest);
+    objects.surely = true;
+    return objects.inPage(type, posted, held);
+  }
+
+  private Object inPage(Type type, Object posted, Object held) {
     if (held == null || !(posted instanceof Map<?, ?> || posted instanceof List<?>)) {
       return posted;
     }
-    var objects = new HeldObjects(httpRequest);
-    objects.surely = true;
     var stored = new Stored(saidOf(held), held);
-    return objects.protects(type, stored) ? objects.value(type, posted, stored, 0) : posted;
+    return protects(type, stored) ? value(type, posted, stored, 0) : posted;
   }
 
   private static Object saidOf(Object held) {
@@ -146,7 +287,12 @@ public final class HeldObjects {
               : stored;
       var declared = Optional.class.equals(raw) ? rawOf(argumentOf(type, 0)) : raw;
       if (surely) {
-        return isAnother(declared, map, object)
+        var reference = choice;
+        choice = null;
+        if (!Optional.class.equals(raw) && isToBeFound(reference, declared, object.object())) {
+          return referenceOf(reference, map, object.object());
+        }
+        return idIn(declared, map) != null && isAnother(declared, map, object)
             ? object(declared, map, Stored.NONE, false, depth)
             : object(declared, withItsId(declared, map, object, null), object, false, depth);
       }
@@ -155,6 +301,7 @@ public final class HeldObjects {
       if (fixes
           && map instanceof FlattenedNames.Unnamed sent
           && !saysTheSame(declared, sent.asSent, object)) {
+
         return another(chosen, declared, sent.asSent, true, depth);
       }
       if (!fixes
@@ -229,9 +376,10 @@ public final class HeldObjects {
 
   /**
    * A field that says which object, among those there are, and its full name. {@code offered}: the
-   * user chooses it from a list ({@code @Lookup}); else it is a relation of the database's.
+   * user chooses it from a list ({@code @Lookup}); else it is a relation of the database's. {@code
+   * owner}: the object that has it, when it is at hand.
    */
-  private record Choice(Field field, String name, boolean offered) {}
+  private record Choice(Field field, String name, boolean offered, Object owner) {}
 
   /** Of the field whose value is being looked at, until its object is. */
   private Choice choice;
@@ -239,10 +387,10 @@ public final class HeldObjects {
   /** The name of that field in the form. */
   private String path = "";
 
-  private Choice choiceOf(Field field, String name) {
+  private Choice choiceOf(Field field, String name, Object owner) {
     return MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class)
-        ? new Choice(field, name, true)
-        : isRelation(field) ? new Choice(field, name, false) : null;
+        ? new Choice(field, name, true, owner)
+        : isRelation(field) ? new Choice(field, name, false, owner) : null;
   }
 
   /** By name: Mateu does not depend on the persistence API. The lines of a list are its owner's. */
@@ -497,7 +645,10 @@ public final class HeldObjects {
   private Stored offered(Choice chosen, Class<?> declared, Map<?, ?> posted) {
     var supplier =
         LookupSupplierResolver.getLookupOptionsSupplier(
-            httpRequest.getAttribute(io.mateu.core.domain.RoutedView.ATTRIBUTE), chosen.field());
+            chosen.owner() instanceof io.mateu.uidl.interfaces.LookupOptionsSupplier page
+                ? page
+                : httpRequest.getAttribute(io.mateu.core.domain.RoutedView.ATTRIBUTE),
+            chosen.field());
     if (supplier == null) {
       return null;
     }
@@ -645,8 +796,8 @@ public final class HeldObjects {
         out.keySet().removeIf(key -> key.startsWith(name + "-"));
       } else if (posted.get(name) != null) {
         var before = path;
-        path = before + "-" + name;
-        choice = choiceOf(field, path);
+        path = before.isEmpty() ? name : before + "-" + name;
+        choice = choiceOf(field, path, stored.object());
         out.put(
             name,
             value(

@@ -122,6 +122,13 @@ class UntoldIdSyncTest {
     @ManyToOne(cascade = CascadeType.MERGE)
     public N hiddenChosen;
 
+    @io.mateu.uidl.annotations.Button
+    @io.mateu.uidl.annotations.Action
+    public Object press() {
+      saved = this;
+      return this;
+    }
+
     @Override
     public String id() {
       return id;
@@ -178,6 +185,243 @@ class UntoldIdSyncTest {
                 .parameters(more)
                 .build(),
             TestIdentities.headersWithRoles("staff")));
+  }
+
+  @UI("/untold-page")
+  public static class Page extends Order {
+    public Page() {
+      var there = stored();
+      relation = there.relation;
+      merged = there.merged;
+      chosen = there.chosen;
+      chosenMerged = there.chosenMerged;
+    }
+
+    @io.mateu.uidl.annotations.Button
+    public void take() {
+      saved = this;
+    }
+  }
+
+  public static class Step
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    @Lookup(search = Rs.class)
+    public R chosen = r(1);
+
+    @ManyToOne public R relation = r(1);
+
+    @EyesOnly(roles = "boss")
+    public String own = "HUSH9";
+  }
+
+  public static class Last
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    public String note = "";
+  }
+
+  @UI("/untold-steps")
+  public static class Steps extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public Step first = new Step();
+    public Last last = new Last();
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    public Object finish() {
+      saved = new Order();
+      saved.chosen = first.chosen;
+      saved.relation = first.relation;
+      return new io.mateu.uidl.data.Message("finished");
+    }
+  }
+
+  public static class Trip {
+    public String place = "p";
+
+    @Lookup(search = Rs.class)
+    public R chosen = r(1);
+
+    @ManyToOne public R relation = r(1);
+
+    @EyesOnly(roles = "boss")
+    public String own = "HUSH9";
+  }
+
+  @UI("/untold-trip")
+  public static class Around {
+    public Trip trip = new Trip();
+
+    @io.mateu.uidl.annotations.Button
+    public void take() {
+      saved = new Order();
+      saved.chosen = trip.chosen;
+      saved.relation = trip.relation;
+    }
+  }
+
+  /** The button of a record's form reads its inputs: they say which one, or a new one. */
+  @ParameterizedTest
+  @CsvSource({
+    "chosen,Bea,Soller,2/Bea/Soller/HUSH2", "chosen,Ana,Palma,1/Ana/Palma/HUSH1",
+    "chosen,Zoe,Palma,null/Zoe/Palma/none", "relation,Bea,Soller,null/Bea/Soller/none",
+    "relation,Ana,Palma,null/Ana/Palma/none",
+  })
+  void andInTheFormOfARecord(String field, String name, String city, String is) throws Exception {
+    var state =
+        new java.util.HashMap<String, Object>(
+            Map.of("id", "1", field + "-name", name, field + "-city", city));
+    saved = null;
+    try (var m = TestMateu.withUis(Orders.class)) {
+      var answer =
+          JSON.valueToTree(
+              m.run(
+                  RunActionRqDto.builder()
+                      .route("/untold/1/edit")
+                      .consumedRoute("_empty")
+                      .serverSideType(Orders.class.getName())
+                      .actionId("action-on-editor-press")
+                      .initiatorComponentId("x")
+                      .componentState(Map.of("_route", "/1/edit", "_componentRoute", "/untold"))
+                      .parameters(Map.of("initiatorState", state))
+                      .build(),
+                  TestIdentities.headersWithRoles("staff")));
+      assertTrue(!answer.toString().contains("HUSH"), "" + answer);
+      assertEquals(is, saved == null ? "" + answer : "" + Order.class.getField(field).get(saved));
+    }
+  }
+
+  /** And in a step of a wizard, and inside an object of the page. */
+  @ParameterizedTest(name = "{0} {1} {2}")
+  @CsvSource({
+    "steps,chosen,untouched,1/Ana/Palma/HUSH1", "steps,chosen,typed,1/Zoe/Palma/HUSH1",
+    "steps,chosen,picked,2/Bea/Soller/HUSH2", "steps,chosen,beside,2/Bea/Soller/HUSH2",
+    "steps,chosen,stranger,", "steps,relation,untouched,1/Ana/Palma/HUSH1",
+    "steps,relation,typed,1/Zoe/Palma/HUSH1", "steps,relation,picked,",
+    "trip,chosen,untouched,1/Ana/Palma/HUSH1", "trip,chosen,typed,1/Zoe/Palma/HUSH1",
+    "trip,chosen,picked,2/Bea/Soller/HUSH2", "trip,chosen,beside,2/Bea/Soller/HUSH2",
+    "trip,chosen,stranger,", "trip,relation,untouched,1/Ana/Palma/HUSH1",
+    "trip,relation,typed,1/Zoe/Palma/HUSH1", "trip,relation,picked,",
+  })
+  void andWhereverAPageHasIt(String where, String field, String how, String is) throws Exception {
+    var ana = Map.of("name", "Ana", "city", "Palma");
+    var sent =
+        switch (how) {
+          case "picked", "beside" -> Map.of("name", "Bea", "city", "Soller");
+          case "stranger" -> Map.of("name", "Eve", "city", "Inca");
+          default -> ana;
+        };
+    var state = new java.util.HashMap<String, Object>();
+    var trip = where.equals("trip");
+    var fields = new java.util.HashMap<String, Object>(Map.of("chosen", ana, "relation", ana));
+    fields.put(field, sent);
+    if (trip) {
+      fields.put("place", "p");
+      state.put("trip", fields);
+    } else {
+      state.putAll(fields);
+      state.put("position", 0);
+    }
+    var name = (trip ? "trip-" : "") + field;
+    if (how.equals("beside")) {
+      state.put(name + "-name", "Ana");
+      state.put(name + "-city", "Palma");
+    } else if (how.equals("typed")) {
+      state.put(name + "-name", "Zoe");
+    }
+    var ui = trip ? Around.class : Steps.class;
+    var route = ui.getAnnotation(UI.class).value();
+    saved = null;
+    try (var mateu = TestMateu.withUis(ui)) {
+      var answer = "";
+      for (var action : trip ? List.of("take") : List.of("finish")) {
+        answer =
+            JSON.valueToTree(
+                    mateu.run(
+                        RunActionRqDto.builder()
+                            .route(route)
+                            .consumedRoute(route)
+                            .serverSideType(ui.getName())
+                            .actionId(action)
+                            .initiatorComponentId("x")
+                            .componentState(state)
+                            .parameters(Map.of())
+                            .build(),
+                        TestIdentities.headersWithRoles("staff")))
+                .toString();
+      }
+      assertTrue(!answer.contains("HUSH"), answer);
+      if (is == null) {
+        assertNull(saved, () -> "" + saved.chosen + saved.relation);
+        assertTrue(answer.contains("can't") || answer.contains("could not be found"), answer);
+      } else {
+        assertEquals(is, saved == null ? answer : "" + Order.class.getField(field).get(saved));
+      }
+    }
+  }
+
+  /** The one a save would take, in the action of a page too; and with none it does not run. */
+  @ParameterizedTest(name = "{0} {1}")
+  @CsvSource({
+    "relation,untouched,1/Ana/Palma/HUSH1",
+    "relation,typed,1/Zoe/Palma/HUSH1",
+    "relation,picked,",
+    "relation,beside,",
+    "relation,removed,null",
+    "merged,picked,",
+    "merged,typed,1/Zoe/Palma/HUSH1",
+    "chosen,untouched,1/Ana/Palma/HUSH1",
+    "chosen,typed,1/Zoe/Palma/HUSH1",
+    "chosen,picked,2/Bea/Soller/HUSH2",
+    "chosen,pickedId,2/Bea/Soller/HUSH2",
+    "chosen,beside,2/Bea/Soller/HUSH2",
+    "chosen,stranger,",
+    "chosen,removed,null",
+    "chosenMerged,picked,2/Bea/Soller/HUSH2",
+    "chosenMerged,beside,2/Bea/Soller/HUSH2",
+    "chosenMerged,stranger,",
+  })
+  void soIsItInAPage(String field, String how, String is) throws Exception {
+    var ana = Map.of("name", "Ana", "city", "Palma");
+    var bea = Map.of("name", "Bea", "city", "Soller");
+    var state = new java.util.HashMap<String, Object>();
+    for (var one : java.util.List.of("relation", "merged", "chosen", "chosenMerged")) {
+      state.put(one, ana);
+    }
+    switch (how) {
+      case "typed" -> state.put(field + "-name", "Zoe");
+      case "picked" -> state.put(field, bea);
+      case "pickedId" -> state.put(field, Map.of("id", 2, "name", "Bea", "city", "Soller"));
+      case "beside" -> {
+        state.put(field, bea);
+        state.put(field + "-name", "Ana");
+        state.put(field + "-city", "Palma");
+      }
+      case "stranger" -> state.put(field, Map.of("name", "Eve", "city", "Inca"));
+      case "removed" -> state.put(field, null);
+      default -> {}
+    }
+    saved = null;
+    try (var mateu = TestMateu.withUis(Page.class)) {
+      var answer =
+          JSON.valueToTree(
+                  mateu.run(
+                      RunActionRqDto.builder()
+                          .route("/untold-page")
+                          .consumedRoute("/untold-page")
+                          .serverSideType(Page.class.getName())
+                          .actionId("take")
+                          .initiatorComponentId("x")
+                          .componentState(state)
+                          .parameters(Map.of())
+                          .build(),
+                      TestIdentities.headersWithRoles("staff")))
+              .toString();
+      assertTrue(!answer.contains("HUSH"), answer);
+      if (is == null) {
+        assertNull(saved, answer);
+        assertTrue(answer.contains("can't") || answer.contains("could not be found"), answer);
+      } else {
+        assertEquals(is, saved == null ? answer : "" + Order.class.getField(field).get(saved));
+      }
+    }
   }
 
   @ParameterizedTest(name = "{0} {1} {2}")

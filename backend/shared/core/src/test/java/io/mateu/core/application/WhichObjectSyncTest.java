@@ -9,6 +9,7 @@ import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
 import io.mateu.core.testutil.TestIdentities;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
+import io.mateu.uidl.annotations.Button;
 import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Hidden;
 import io.mateu.uidl.annotations.Lookup;
@@ -375,6 +376,81 @@ class WhichObjectSyncTest {
     }
   }
 
+  @UI("/which-page")
+  public static class Page extends Order {
+    public Page() {
+      var there = Order.stored();
+      relation = there.relation;
+      merged = there.merged;
+      chosen = there.chosen;
+      chosenMerged = there.chosenMerged;
+      part = there.part;
+    }
+
+    @Button
+    public void take() {
+      saved = this;
+    }
+  }
+
+  @UI("/which-empty-page")
+  public static class EmptyPage extends Order {
+    @Button
+    public void take() {
+      saved = this;
+    }
+  }
+
+  @UI("/which-page-read")
+  public static class ReadPage extends ReadOrder {
+    public ReadPage() {
+      var there = ReadOrder.stored();
+      relation = there.relation;
+      merged = there.merged;
+      chosen = there.chosen;
+      chosenMerged = there.chosenMerged;
+      part = there.part;
+    }
+
+    @Button
+    public void take() {
+      saved = this;
+    }
+  }
+
+  @UI("/which-empty-page-read")
+  public static class EmptyReadPage extends ReadOrder {
+    @Button
+    public void take() {
+      saved = this;
+    }
+  }
+
+  @UI("/which-page-open")
+  public static class OpenPage extends OpenOrder {
+    public OpenPage() {
+      var there = OpenOrder.stored();
+      relation = there.relation;
+      merged = there.merged;
+      chosen = there.chosen;
+      chosenMerged = there.chosenMerged;
+      part = there.part;
+    }
+
+    @Button
+    public void take() {
+      saved = this;
+    }
+  }
+
+  @UI("/which-empty-page-open")
+  public static class EmptyOpenPage extends OpenOrder {
+    @Button
+    public void take() {
+      saved = this;
+    }
+  }
+
   static final List<String> FIELDS =
       List.of("relation", "merged", "chosen", "chosenMerged", "part");
 
@@ -433,6 +509,31 @@ class WhichObjectSyncTest {
             TestIdentities.headersWithRoles(user.equals("boss") ? "boss" : "staff")));
   }
 
+  /** The same, posted to a page that has them: its button is pressed. */
+  private static JsonNode press(TestMateu mateu, String user, boolean empty, Object state) {
+    Class<?> page =
+        user.equals("open")
+            ? empty ? EmptyOpenPage.class : OpenPage.class
+            : user.equals("reader")
+                ? empty ? EmptyReadPage.class : ReadPage.class
+                : empty ? EmptyPage.class : Page.class;
+    var route = page.getAnnotation(UI.class).value();
+    @SuppressWarnings("unchecked")
+    var said = (Map<String, Object>) state;
+    return JSON.valueToTree(
+        mateu.run(
+            RunActionRqDto.builder()
+                .route(route)
+                .consumedRoute(route)
+                .serverSideType(page.getName())
+                .actionId("take")
+                .initiatorComponentId("x")
+                .componentState(said)
+                .parameters(Map.of())
+                .build(),
+            TestIdentities.headersWithRoles(user.equals("boss") ? "boss" : "staff")));
+  }
+
   private static ObjectNode form(TestMateu mateu, String user, String route) {
     for (var one : ask(mateu, user, route, "", null).findValues("initialData")) {
       if (one.has("relation") || one.has("relation-name")) {
@@ -446,6 +547,7 @@ class WhichObjectSyncTest {
     switch (id) {
       case "null" -> node.putNull(key);
       case "blank" -> node.put(key, "");
+
       case "zero" -> node.put(key, 0);
       case "same" -> node.put(key, 1);
       case "offered" -> node.put(key, 2);
@@ -646,10 +748,7 @@ class WhichObjectSyncTest {
         // the one there was is gone, whatever its inputs still say
         var typed = none || n == 1;
         if (part) {
-          return staff && !typed
-              ? UNSEEN
-              : one(user, none && !user.equals("open") ? "1" : number, "Zoe", "Palma", 1)
-                  .replace("HUSH1", staff ? "HUSH1" : "none");
+          return "saved null";
         }
         if (typed) {
           return "saved null";
@@ -702,6 +801,33 @@ class WhichObjectSyncTest {
         : is.equals(expected);
   }
 
+  /**
+   * In a page it is the one a save would take. What the page has may be another by now, so where a
+   * save is refused it goes as it came: with nothing that is not the user's, nor of another one.
+   */
+  private static boolean isAsInAPage(
+      String is, String expected, String user, String field, String how, boolean empty) {
+    var restricted = List.of("staff", "reader").contains(user);
+    if (!is.startsWith("saved") || (restricted && is.contains("/F"))) {
+      return false;
+    }
+    if (!restricted) {
+      return true;
+    }
+    var secret = java.util.regex.Pattern.compile("saved ([^/]+)/.*/HUSH(.)").matcher(is);
+    if (secret.find() && !secret.group(1).equals(secret.group(2))) {
+      return false;
+    }
+    return field.equals("part")
+        // with no object, and its inputs before it, nothing of it was ever read
+        || (how.startsWith("nullTyped") && is.startsWith("saved null |"))
+        || (expected.startsWith("refused")
+            ? !is.contains("HUSH")
+            : (empty && is.startsWith("saved null |"))
+                || (empty && !field.startsWith("chosen"))
+                || is.startsWith(expected + " | "));
+  }
+
   @ParameterizedTest(name = "{0} {1}")
   @CsvSource({
     "save,staff",
@@ -712,13 +838,32 @@ class WhichObjectSyncTest {
     "create,open",
     "save,reader",
     "create,reader",
+    "page,staff",
+    "page,reader",
+    "page,boss",
+    "page,open",
+    "empty,staff",
+    "empty,reader",
+    "empty,boss",
+    "empty,open",
   })
   void eachIsTheOneTheRequestSays(String action, String user) throws Exception {
-    var creating = action.equals("create");
+    var creating = List.of("create", "empty").contains(action);
+    var paged = List.of("page", "empty").contains(action);
     var route = creating ? "/new" : "/1/edit";
     var out = new ArrayList<String>();
     var wrong = new ArrayList<String>();
-    try (var mateu = TestMateu.withUis(Orders.class, OpenOrders.class, ReadOrders.class)) {
+    try (var mateu =
+        TestMateu.withUis(
+            Orders.class,
+            OpenOrders.class,
+            ReadOrders.class,
+            Page.class,
+            ReadPage.class,
+            OpenPage.class,
+            EmptyPage.class,
+            EmptyReadPage.class,
+            EmptyOpenPage.class)) {
       var form = form(mateu, user, route);
       for (var field : FIELDS) {
         var asks = new java.util.LinkedHashMap<String, ObjectNode>();
@@ -740,7 +885,9 @@ class WhichObjectSyncTest {
                     outcome(
                         user,
                         field,
-                        ask(mateu, user, route, action, JSON.convertValue(state, Map.class)));
+                        paged
+                            ? press(mateu, user, creating, JSON.convertValue(state, Map.class))
+                            : ask(mateu, user, route, action, JSON.convertValue(state, Map.class)));
               } catch (RuntimeException | AssertionError failed) {
                 is = "error: " + failed;
               }
@@ -750,11 +897,14 @@ class WhichObjectSyncTest {
                       ? "saved null"
                       : how.startsWith("untouched")
                           ? one(user, "1", "Ana", "Palma", 1)
-                          : expected(action, user, field, of[0], of[1]);
+                          : expected(creating ? "create" : "save", user, field, of[0], of[1]);
               var row = String.join(",", action, user, field, how) + " = " + is;
               out.add(row + " = " + expected);
               var others = saved == null ? "" : creating ? " | others none" : " | others kept";
-              if (!isAsExpected(is, expected.startsWith("saved") ? expected + others : expected)) {
+              if (paged
+                  ? !isAsInAPage(is, expected, user, field, how, creating)
+                  : !isAsExpected(
+                      is, expected.startsWith("saved") ? expected + others : expected)) {
                 wrong.add(row + " and not " + expected);
               }
             });

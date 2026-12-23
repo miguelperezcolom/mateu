@@ -99,6 +99,10 @@ public class Hydrater {
                           : io.mateu.core.infra.declarative.orchestrators.crud.HeldObjects.ofPage(
                               field, entry.getValue(), object, httpRequest);
                   if (kept != entry.getValue()) {
+                    if (kept == null) {
+                      setValue(entry.getKey(), object, null);
+                      return;
+                    }
                     // what the user may not write of it is the server's: written as such
                     var whole = Map.entry(entry.getKey(), kept);
                     setValue(
@@ -110,6 +114,8 @@ public class Hydrater {
                   }
                   Object actualValue = getActualValue(entry, object, instanceFactory, httpRequest);
                   setValue(entry.getKey(), object, actualValue);
+                } catch (io.mateu.core.infra.declarative.orchestrators.crud.NotSaved refused) {
+                  throw refused; // nothing says which object it is: the action does not run
                 } catch (Exception ex) {
                   warnOnce(object.getClass(), entry.getKey(), ex);
                 }
