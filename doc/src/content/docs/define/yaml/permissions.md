@@ -8,8 +8,9 @@ A YAML-only app restricts what each user sees and does with the same rules the a
 matching, **same evaluator**: the YAML keys are read by the very `Authorizer` that reads the
 annotations. There is one rule, written two ways.
 
-If a page or an action has a class or a method behind it, declare the role there: it then holds however the
-screen is reached. Use the keys in the file for pages that are only YAML.
+If a page or an action has a class or a method behind it, declare the role there: it then holds whatever address is
+used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that
+field or button too. Use the keys in the file for pages that are only YAML.
 
 Mateu is the UI. It helps with security; [your application is responsible for it](/deploy/who-secures-what/).
 
@@ -76,8 +77,9 @@ authenticated — Mateu does not authenticate, and never reads a Bearer token it
 one of those routes: put the role on that class and on the button. A key on a menu item does not protect the page it
 opens: put it on the route.
 
-If a page or an action has a class or a method behind it, declare the role there: it then holds however the
-screen is reached. Use the keys in the file for pages that are only YAML.
+If a page or an action has a class or a method behind it, declare the role there: it then holds whatever address is
+used to open it. If another page shows that class inside it, in a field, a dialog or a drawer, put the role on that
+field or button too. Use the keys in the file for pages that are only YAML.
 
 :::caution[TypeScript backend]
 It applies `access:` only to a route that has a `layout` of its own. It does not apply it yet to a route bound to a
