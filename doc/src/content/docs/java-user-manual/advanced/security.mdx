@@ -92,6 +92,9 @@ restricted element asks *who is the caller?* and gets its answer, first match wi
 3. otherwise the caller is **anonymous**: every `@EyesOnly`, `@ReadOnlyUnless`, `@DisabledUnless`
    and YAML `access:` element is hidden or denied.
 
+**Authorize pages with a role on the page** (`@EyesOnly`, `access:`) or in its code. Do not rely on a rule on
+the URL path to decide who may use a page or a UI.
+
 Mateu never decodes the `Authorization` header itself: a token's payload is the client's to write,
 so on its own it grants nothing. When no security module is on the classpath (and no
 `PrincipalResolver` is registered) the server logs one WARN at startup saying restricted UI will be
