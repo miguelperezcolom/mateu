@@ -24,7 +24,7 @@ import { rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
-import { EMBEDDED_MARKER, NO_PARENT_MARKER } from "./subresources.js";
+import { EMBEDDED_MARKER, isEmpty, NO_PARENT_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
 
@@ -939,7 +939,7 @@ export class CrudHandler {
     const aid = rq.actionId ?? "";
     if (!mark || aid === "") return undefined;
     if (aid === "search") return "search";
-    const text = mark === "new" ? "Save the record first." : "There is no record to work on here.";
+    const text = mark === "new" ? "Save the record first" : "There is no record to work on here.";
     return { commands: [], fragments: [], messages: [{ variant: "info", position: "middle", title: "", text, duration: 5000 }] } as unknown as Increment;
   }
 
@@ -952,7 +952,8 @@ export class CrudHandler {
     const own = crud as unknown as Json;
     for (const f of viewFields(crudType)) {
       const value = rq.componentState?.[f.name];
-      if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
+      // an empty default ("", 0) is no value of its own: what the page gives fills it
+      if (!isEmpty(value) && isEmpty(own[f.name], false)) own[f.name] = value;
     }
     const orphan = this.withoutParent(rq);
     if (orphan === "search") crud.fetch = () => []; // no parent: nothing to ask its store
@@ -1114,6 +1115,7 @@ export class CrudHandler {
     // stored instance, and an action persists nothing by itself
     const entity = structuredCloneObject(await this.getOrNew(crud, element, id));
     this.handler.bindState(entity, rq.componentState ?? {});
+    currentRequest().onScreen = { instance: entity, record: true }; // what its answer shows is about this record
     const result = await m.fn.call(crud, entity, this.handler.actionRequest(rq));
     return this.handler.mapResult(result, rq);
   }
@@ -1169,7 +1171,8 @@ export class CrudHandler {
     const ownFields = view as unknown as Json;
     for (const f of viewFields(cls)) {
       const value = rq.componentState?.[f.name];
-      if (value !== undefined && value !== null && (ownFields[f.name] === null || ownFields[f.name] === undefined)) ownFields[f.name] = value;
+      // an empty default ("", 0) is no value of its own: what the page gives fills it
+      if (!isEmpty(value) && isEmpty(ownFields[f.name], false)) ownFields[f.name] = value;
     }
     const orphanList = this.withoutParent(rq);
     if (orphanList === "search") view.search = () => []; // no parent: nothing to ask its store
