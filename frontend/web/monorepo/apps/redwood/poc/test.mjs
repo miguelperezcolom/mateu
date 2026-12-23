@@ -11,6 +11,7 @@ import { ORACLE_CDN, oracleCdnBase, oracleCdnUrl } from './oracleCdn.mjs'
 import { autoTrail, parentCrumb } from './breadcrumbs.mjs'
 import { createClientErrorReporter, endpointIsMissing, clientLogSender, clientLogEndpointOf, clientErrors, redactUrl, routeOfRequestUrl } from './clientLog.mjs'
 import { foldoutElementAtomsOf } from './elements.mjs'
+import { reprojectedContentOf } from './reproject.mjs'
 import { foldoutHeaderOf, foldoutIconClassOf, foldoutPageHeaderOf, foldoutToolbarHeaderOf } from './core/archetypes.mjs'
 import { styledTextOf } from './core/content.mjs'
 import { styleObjectOf } from './richtext.mjs'
@@ -339,6 +340,22 @@ test('summarizeHost proyecta form y cae al caption del menú en un listado', () 
   const summary = summarizeHost(reg, '/products')
   assert.equal(summary.title, 'Products') // Page without a title → menu caption
   assert.equal(summary.formMetadata, null) // pageType collection: its FormFields are columns
+})
+
+// a page that is a listing: a re-projection (the reader's text spacing changed) measures its columns
+// again and swaps in only the widths; the same widths → nothing to assign
+test('re-projection: a page listing gets its columns measured again, its rows and filters kept', () => {
+  const content = fx('load-listing-content')
+  content.fragments[0].targetComponentId = ''
+  const reg = reduceContexts(empty(), content)
+  const fresh = listingOf(reg.contexts[HOST_ID])
+  assert.ok(fresh.columnFit, 'the listing is fitted by its content')
+  const shown = { ...fresh, columnFit: { stale: true }, rows: [{ id: 'kept' }], filters: ['kept'] }
+  const next = reprojectedContentOf({ mateuRegistry: reg, mateuListing: shown })
+  assert.deepEqual(next.listing.columnFit, fresh.columnFit)
+  assert.deepEqual([next.listing.rows, next.listing.filters], [[{ id: 'kept' }], ['kept']])
+  assert.equal(reprojectedContentOf({ mateuRegistry: reg, mateuListing: fresh }).listing, null)
+  assert.equal(reprojectedContentOf({ mateuRegistry: reg }).listing, null, 'no listing on screen')
 })
 
 // 14) Listing (Phase 4): the OnLoad trigger asks for 'search'; the response is a

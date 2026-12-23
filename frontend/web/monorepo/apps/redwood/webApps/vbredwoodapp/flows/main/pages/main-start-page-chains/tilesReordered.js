@@ -28,6 +28,7 @@ define([
         bridge.mountElementsSoon(bridge.elementAtomsOf(next.hostContent));
       }
       if (next.island) $application.variables.mateuIsland = next.island;
+      if (next.listing) $application.variables.mateuListing = next.listing;
     }
   }
 

@@ -532,6 +532,7 @@
                     <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                     <div slot="value">
                       <mateu-capture-field
+                          :aria-label="[[ $current.data.label ]]"
                           :mode="[[ $current.data.captureMode ]]"
                           :accept="[[ $current.data.accept ]]"
                           :data-upload="[[ $current.data.upload || null ]]"
@@ -659,9 +660,11 @@
                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                   <div
                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                         (dense) the layout would draw no label for them and they would have no name -->
                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                       <template>
-                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             value="[[ $current.data.value ]]"
@@ -1134,6 +1137,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -1461,7 +1466,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -2566,6 +2571,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -2810,6 +2816,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -2937,9 +2944,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -3976,6 +3985,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
               <div slot="value">
                 <mateu-capture-field
+                    :aria-label="[[ $current.data.label ]]"
                     :mode="[[ $current.data.captureMode ]]"
                     :accept="[[ $current.data.accept ]]"
                     :data-upload="[[ $current.data.upload || null ]]"
@@ -4103,9 +4113,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
           <oj-bind-if test="[[ $current.data.isDateRange ]]">
             <div
                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+              <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                   (dense) the layout would draw no label for them and they would have no name -->
               <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                 <template>
-                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                       label-hint="[[ $current.data.label ]]"
                       help.instruction="[[ $current.data.help ]]"
                       value="[[ $current.data.value ]]"
@@ -4740,6 +4752,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -5067,7 +5081,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -6172,6 +6186,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -6416,6 +6431,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -6543,9 +6559,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -7635,6 +7653,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -7962,7 +7982,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -9067,6 +9087,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -9311,6 +9332,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -9438,9 +9460,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -10563,6 +10587,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -10890,7 +10916,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -11995,6 +12021,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -12239,6 +12266,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -12366,9 +12394,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -13458,6 +13488,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -13785,7 +13817,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -14890,6 +14922,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -15134,6 +15167,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -15261,9 +15295,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -16414,6 +16450,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -16741,7 +16779,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -17846,6 +17884,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -18090,6 +18129,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -18217,9 +18257,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -19363,6 +19405,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -19690,7 +19734,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -20795,6 +20839,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -21039,6 +21084,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -21166,9 +21212,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -22264,6 +22312,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -22591,7 +22641,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -23696,6 +23746,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -23940,6 +23991,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -24067,9 +24119,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -25176,6 +25230,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -25503,7 +25559,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -26608,6 +26664,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -26852,6 +26909,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -26979,9 +27037,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -28110,6 +28170,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -28437,7 +28499,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -29542,6 +29604,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -29786,6 +29849,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -29913,9 +29977,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -31016,6 +31082,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                           major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                           row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                          viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                          minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                           gridlines.horizontal="visible" gridlines.vertical="visible"
                           selection-mode="single"
                           dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -31343,7 +31411,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             cell.class-name="[[ $current.data.cellClassName ]]"
                             cell.editable="[[ $current.data.cellEditable ]]"
                             header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                            header.row.style="width:14rem" header.column.style="width:6.5rem"
+                            header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                             header.row.class-name="oj-helper-justify-content-flex-start">
                             <template slot="cellTemplate" data-oj-as="cell">
                               <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -32448,6 +32516,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                         <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                           label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                          user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                           readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                           <oj-bind-for-each data="[[ $current.data.fields ]]">
                             <template>
@@ -32692,6 +32761,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                   <div slot="value">
                                     <mateu-capture-field
+                                        :aria-label="[[ $current.data.label ]]"
                                         :mode="[[ $current.data.captureMode ]]"
                                         :accept="[[ $current.data.accept ]]"
                                         :data-upload="[[ $current.data.upload || null ]]"
@@ -32819,9 +32889,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                 <div
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                  <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                       (dense) the layout would draw no label for them and they would have no name -->
                                   <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                     <template>
-                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           value="[[ $current.data.value ]]"
@@ -33940,6 +34012,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                           major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                           row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                          viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                          minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                           gridlines.horizontal="visible" gridlines.vertical="visible"
                           selection-mode="single"
                           dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -34267,7 +34341,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             cell.class-name="[[ $current.data.cellClassName ]]"
                             cell.editable="[[ $current.data.cellEditable ]]"
                             header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                            header.row.style="width:14rem" header.column.style="width:6.5rem"
+                            header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                             header.row.class-name="oj-helper-justify-content-flex-start">
                             <template slot="cellTemplate" data-oj-as="cell">
                               <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -35372,6 +35446,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                         <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                           label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                          user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                           readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                           <oj-bind-for-each data="[[ $current.data.fields ]]">
                             <template>
@@ -35616,6 +35691,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                   <div slot="value">
                                     <mateu-capture-field
+                                        :aria-label="[[ $current.data.label ]]"
                                         :mode="[[ $current.data.captureMode ]]"
                                         :accept="[[ $current.data.accept ]]"
                                         :data-upload="[[ $current.data.upload || null ]]"
@@ -35743,9 +35819,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                 <div
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                  <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                       (dense) the layout would draw no label for them and they would have no name -->
                                   <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                     <template>
-                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           value="[[ $current.data.value ]]"
@@ -36851,6 +36929,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                               major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                               row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                              viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                              minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                               gridlines.horizontal="visible" gridlines.vertical="visible"
                               selection-mode="single"
                               dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -37178,7 +37258,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 cell.class-name="[[ $current.data.cellClassName ]]"
                                 cell.editable="[[ $current.data.cellEditable ]]"
                                 header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                                header.row.style="width:14rem" header.column.style="width:6.5rem"
+                                header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                                 header.row.class-name="oj-helper-justify-content-flex-start">
                                 <template slot="cellTemplate" data-oj-as="cell">
                                   <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -38283,6 +38363,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                             <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                               label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                              user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                               readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                               <oj-bind-for-each data="[[ $current.data.fields ]]">
                                 <template>
@@ -38527,6 +38608,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                       <div slot="value">
                                         <mateu-capture-field
+                                            :aria-label="[[ $current.data.label ]]"
                                             :mode="[[ $current.data.captureMode ]]"
                                             :accept="[[ $current.data.accept ]]"
                                             :data-upload="[[ $current.data.upload || null ]]"
@@ -38654,9 +38736,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                     <div
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                           (dense) the layout would draw no label for them and they would have no name -->
                                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                         <template>
-                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                               label-hint="[[ $current.data.label ]]"
                                               help.instruction="[[ $current.data.help ]]"
                                               value="[[ $current.data.value ]]"
@@ -40227,6 +40311,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                                 major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                                 row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                                viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                                minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                                 gridlines.horizontal="visible" gridlines.vertical="visible"
                                 selection-mode="single"
                                 dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -40554,7 +40640,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   cell.class-name="[[ $current.data.cellClassName ]]"
                                   cell.editable="[[ $current.data.cellEditable ]]"
                                   header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                                  header.row.style="width:14rem" header.column.style="width:6.5rem"
+                                  header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                                   header.row.class-name="oj-helper-justify-content-flex-start">
                                   <template slot="cellTemplate" data-oj-as="cell">
                                     <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -41659,6 +41745,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                               <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                                 label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                                user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                                 readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                                   <template>
@@ -41903,6 +41990,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                         <div slot="value">
                                           <mateu-capture-field
+                                              :aria-label="[[ $current.data.label ]]"
                                               :mode="[[ $current.data.captureMode ]]"
                                               :accept="[[ $current.data.accept ]]"
                                               :data-upload="[[ $current.data.upload || null ]]"
@@ -42030,9 +42118,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                       <div
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                             (dense) the layout would draw no label for them and they would have no name -->
                                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                           <template>
-                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                                 label-hint="[[ $current.data.label ]]"
                                                 help.instruction="[[ $current.data.help ]]"
                                                 value="[[ $current.data.value ]]"
@@ -43138,6 +43228,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                                 major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                                 row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                                viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                                minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                                 gridlines.horizontal="visible" gridlines.vertical="visible"
                                 selection-mode="single"
                                 dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -43465,7 +43557,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   cell.class-name="[[ $current.data.cellClassName ]]"
                                   cell.editable="[[ $current.data.cellEditable ]]"
                                   header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                                  header.row.style="width:14rem" header.column.style="width:6.5rem"
+                                  header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                                   header.row.class-name="oj-helper-justify-content-flex-start">
                                   <template slot="cellTemplate" data-oj-as="cell">
                                     <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -44570,6 +44662,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                               <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                                 label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                                user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                                 readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                                   <template>
@@ -44814,6 +44907,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                         <div slot="value">
                                           <mateu-capture-field
+                                              :aria-label="[[ $current.data.label ]]"
                                               :mode="[[ $current.data.captureMode ]]"
                                               :accept="[[ $current.data.accept ]]"
                                               :data-upload="[[ $current.data.upload || null ]]"
@@ -44941,9 +45035,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                       <div
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                             (dense) the layout would draw no label for them and they would have no name -->
                                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                           <template>
-                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                                 label-hint="[[ $current.data.label ]]"
                                                 help.instruction="[[ $current.data.help ]]"
                                                 value="[[ $current.data.value ]]"
@@ -46059,6 +46155,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -46386,7 +46484,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -47491,6 +47589,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -47735,6 +47834,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -47862,9 +47962,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -48975,6 +49077,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                                 major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                                 row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                                viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                                minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                                 gridlines.horizontal="visible" gridlines.vertical="visible"
                                 selection-mode="single"
                                 dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -49302,7 +49406,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   cell.class-name="[[ $current.data.cellClassName ]]"
                                   cell.editable="[[ $current.data.cellEditable ]]"
                                   header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                                  header.row.style="width:14rem" header.column.style="width:6.5rem"
+                                  header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                                   header.row.class-name="oj-helper-justify-content-flex-start">
                                   <template slot="cellTemplate" data-oj-as="cell">
                                     <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -50407,6 +50511,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                               <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                                 label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                                user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                                 readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                                 <oj-bind-for-each data="[[ $current.data.fields ]]">
                                   <template>
@@ -50651,6 +50756,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                         <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                         <div slot="value">
                                           <mateu-capture-field
+                                              :aria-label="[[ $current.data.label ]]"
                                               :mode="[[ $current.data.captureMode ]]"
                                               :accept="[[ $current.data.accept ]]"
                                               :data-upload="[[ $current.data.upload || null ]]"
@@ -50778,9 +50884,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                       <div
                                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                             (dense) the layout would draw no label for them and they would have no name -->
                                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                           <template>
-                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                                 label-hint="[[ $current.data.label ]]"
                                                 help.instruction="[[ $current.data.help ]]"
                                                 value="[[ $current.data.value ]]"
@@ -52346,6 +52454,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                           major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                           row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                          viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                          minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                           gridlines.horizontal="visible" gridlines.vertical="visible"
                           selection-mode="single"
                           dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -52673,7 +52783,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             cell.class-name="[[ $current.data.cellClassName ]]"
                             cell.editable="[[ $current.data.cellEditable ]]"
                             header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                            header.row.style="width:14rem" header.column.style="width:6.5rem"
+                            header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                             header.row.class-name="oj-helper-justify-content-flex-start">
                             <template slot="cellTemplate" data-oj-as="cell">
                               <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -53778,6 +53888,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                         <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                           label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                          user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                           readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                           <oj-bind-for-each data="[[ $current.data.fields ]]">
                             <template>
@@ -54022,6 +54133,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                   <div slot="value">
                                     <mateu-capture-field
+                                        :aria-label="[[ $current.data.label ]]"
                                         :mode="[[ $current.data.captureMode ]]"
                                         :accept="[[ $current.data.accept ]]"
                                         :data-upload="[[ $current.data.upload || null ]]"
@@ -54149,9 +54261,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                 <div
                                     :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                  <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                       (dense) the layout would draw no label for them and they would have no name -->
                                   <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                     <template>
-                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                      <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                           label-hint="[[ $current.data.label ]]"
                                           help.instruction="[[ $current.data.help ]]"
                                           value="[[ $current.data.value ]]"
@@ -55246,6 +55360,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -55573,7 +55689,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -56678,6 +56794,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -56922,6 +57039,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -57049,9 +57167,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -58169,6 +58289,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                   major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                   row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                  viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                  minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                   gridlines.horizontal="visible" gridlines.vertical="visible"
                   selection-mode="single"
                   dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -58496,7 +58618,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     cell.class-name="[[ $current.data.cellClassName ]]"
                     cell.editable="[[ $current.data.cellEditable ]]"
                     header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                    header.row.style="width:14rem" header.column.style="width:6.5rem"
+                    header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                     header.row.class-name="oj-helper-justify-content-flex-start">
                     <template slot="cellTemplate" data-oj-as="cell">
                       <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -59601,6 +59723,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                 <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                   label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                  user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                   readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                   <oj-bind-for-each data="[[ $current.data.fields ]]">
                     <template>
@@ -59845,6 +59968,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                           <div slot="value">
                             <mateu-capture-field
+                                :aria-label="[[ $current.data.label ]]"
                                 :mode="[[ $current.data.captureMode ]]"
                                 :accept="[[ $current.data.accept ]]"
                                 :data-upload="[[ $current.data.upload || null ]]"
@@ -59972,9 +60096,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isDateRange ]]">
                         <div
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                          <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                               (dense) the layout would draw no label for them and they would have no name -->
                           <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                             <template>
-                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   value="[[ $current.data.value ]]"
@@ -61080,6 +61206,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                   major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                   row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                  viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                  minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                   gridlines.horizontal="visible" gridlines.vertical="visible"
                   selection-mode="single"
                   dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -61407,7 +61535,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     cell.class-name="[[ $current.data.cellClassName ]]"
                     cell.editable="[[ $current.data.cellEditable ]]"
                     header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                    header.row.style="width:14rem" header.column.style="width:6.5rem"
+                    header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                     header.row.class-name="oj-helper-justify-content-flex-start">
                     <template slot="cellTemplate" data-oj-as="cell">
                       <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -62512,6 +62640,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                 <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                   label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                  user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                   readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                   <oj-bind-for-each data="[[ $current.data.fields ]]">
                     <template>
@@ -62756,6 +62885,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                           <div slot="value">
                             <mateu-capture-field
+                                :aria-label="[[ $current.data.label ]]"
                                 :mode="[[ $current.data.captureMode ]]"
                                 :accept="[[ $current.data.accept ]]"
                                 :data-upload="[[ $current.data.upload || null ]]"
@@ -62883,9 +63013,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-bind-if test="[[ $current.data.isDateRange ]]">
                         <div
                             :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                          <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                               (dense) the layout would draw no label for them and they would have no name -->
                           <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                             <template>
-                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                              <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                   label-hint="[[ $current.data.label ]]"
                                   help.instruction="[[ $current.data.help ]]"
                                   value="[[ $current.data.value ]]"
@@ -64005,6 +64137,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -64332,7 +64466,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -65437,6 +65571,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -65681,6 +65816,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -65808,9 +65944,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -67472,6 +67610,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                             major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                             row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                            viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                            minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                             gridlines.horizontal="visible" gridlines.vertical="visible"
                             selection-mode="single"
                             dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -67799,7 +67939,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               cell.class-name="[[ $current.data.cellClassName ]]"
                               cell.editable="[[ $current.data.cellEditable ]]"
                               header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                              header.row.style="width:14rem" header.column.style="width:6.5rem"
+                              header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                               header.row.class-name="oj-helper-justify-content-flex-start">
                               <template slot="cellTemplate" data-oj-as="cell">
                                 <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -68904,6 +69044,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                           <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                             label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                            user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                             readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                             <oj-bind-for-each data="[[ $current.data.fields ]]">
                               <template>
@@ -69148,6 +69289,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                     <div slot="value">
                                       <mateu-capture-field
+                                          :aria-label="[[ $current.data.label ]]"
                                           :mode="[[ $current.data.captureMode ]]"
                                           :accept="[[ $current.data.accept ]]"
                                           :data-upload="[[ $current.data.upload || null ]]"
@@ -69275,9 +69417,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                   <div
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                         (dense) the layout would draw no label for them and they would have no name -->
                                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                       <template>
-                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                             label-hint="[[ $current.data.label ]]"
                                             help.instruction="[[ $current.data.help ]]"
                                             value="[[ $current.data.value ]]"
@@ -70129,6 +70273,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                         <div slot="value">
                           <mateu-capture-field
+                              :aria-label="[[ $current.data.label ]]"
                               :mode="[[ $current.data.captureMode ]]"
                               :accept="[[ $current.data.accept ]]"
                               :data-upload="[[ $current.data.upload || null ]]"
@@ -70256,9 +70401,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                       <div
                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                             (dense) the layout would draw no label for them and they would have no name -->
                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                           <template>
-                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 value="[[ $current.data.value ]]"
@@ -70832,6 +70979,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                             major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                             row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                            viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                            minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                             gridlines.horizontal="visible" gridlines.vertical="visible"
                             selection-mode="single"
                             dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -71159,7 +71308,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               cell.class-name="[[ $current.data.cellClassName ]]"
                               cell.editable="[[ $current.data.cellEditable ]]"
                               header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                              header.row.style="width:14rem" header.column.style="width:6.5rem"
+                              header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                               header.row.class-name="oj-helper-justify-content-flex-start">
                               <template slot="cellTemplate" data-oj-as="cell">
                                 <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -72264,6 +72413,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                           <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                             label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                            user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                             readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                             <oj-bind-for-each data="[[ $current.data.fields ]]">
                               <template>
@@ -72508,6 +72658,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                     <div slot="value">
                                       <mateu-capture-field
+                                          :aria-label="[[ $current.data.label ]]"
                                           :mode="[[ $current.data.captureMode ]]"
                                           :accept="[[ $current.data.accept ]]"
                                           :data-upload="[[ $current.data.upload || null ]]"
@@ -72635,9 +72786,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                   <div
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                         (dense) the layout would draw no label for them and they would have no name -->
                                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                       <template>
-                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                             label-hint="[[ $current.data.label ]]"
                                             help.instruction="[[ $current.data.help ]]"
                                             value="[[ $current.data.value ]]"
@@ -73489,6 +73642,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                         <div slot="value">
                           <mateu-capture-field
+                              :aria-label="[[ $current.data.label ]]"
                               :mode="[[ $current.data.captureMode ]]"
                               :accept="[[ $current.data.accept ]]"
                               :data-upload="[[ $current.data.upload || null ]]"
@@ -73616,9 +73770,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                       <div
                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                             (dense) the layout would draw no label for them and they would have no name -->
                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                           <template>
-                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 value="[[ $current.data.value ]]"
@@ -74178,6 +74334,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                             major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                             row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                            viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                            minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                             gridlines.horizontal="visible" gridlines.vertical="visible"
                             selection-mode="single"
                             dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -74505,7 +74663,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               cell.class-name="[[ $current.data.cellClassName ]]"
                               cell.editable="[[ $current.data.cellEditable ]]"
                               header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                              header.row.style="width:14rem" header.column.style="width:6.5rem"
+                              header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                               header.row.class-name="oj-helper-justify-content-flex-start">
                               <template slot="cellTemplate" data-oj-as="cell">
                                 <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -75610,6 +75768,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                           <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                             label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                            user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                             readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                             <oj-bind-for-each data="[[ $current.data.fields ]]">
                               <template>
@@ -75854,6 +76013,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                     <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                     <div slot="value">
                                       <mateu-capture-field
+                                          :aria-label="[[ $current.data.label ]]"
                                           :mode="[[ $current.data.captureMode ]]"
                                           :accept="[[ $current.data.accept ]]"
                                           :data-upload="[[ $current.data.upload || null ]]"
@@ -75981,9 +76141,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                   <div
                                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                         (dense) the layout would draw no label for them and they would have no name -->
                                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                       <template>
-                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                             label-hint="[[ $current.data.label ]]"
                                             help.instruction="[[ $current.data.help ]]"
                                             value="[[ $current.data.value ]]"
@@ -76835,6 +76997,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                         <div slot="value">
                           <mateu-capture-field
+                              :aria-label="[[ $current.data.label ]]"
                               :mode="[[ $current.data.captureMode ]]"
                               :accept="[[ $current.data.accept ]]"
                               :data-upload="[[ $current.data.upload || null ]]"
@@ -76962,9 +77125,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isDateRange ]]">
                       <div
                           :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                        <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                             (dense) the layout would draw no label for them and they would have no name -->
                         <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                           <template>
-                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                            <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                 label-hint="[[ $current.data.label ]]"
                                 help.instruction="[[ $current.data.help ]]"
                                 value="[[ $current.data.value ]]"
@@ -77503,6 +77668,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -77830,7 +77997,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -78935,6 +79102,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -79179,6 +79347,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -79306,9 +79475,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -80396,6 +80567,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -80723,7 +80896,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -81828,6 +82001,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -82072,6 +82246,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -82199,9 +82374,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -82862,7 +83039,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row">
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+              label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
                   <oj-bind-if test="[[ $current.data.isText ]]">
@@ -83090,6 +83268,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                       <div slot="value">
                         <mateu-capture-field
+                            :aria-label="[[ $current.data.label ]]"
                             :mode="[[ $current.data.captureMode ]]"
                             :accept="[[ $current.data.accept ]]"
                             :data-upload="[[ $current.data.upload || null ]]"
@@ -83217,9 +83396,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                     <div
                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                           (dense) the layout would draw no label for them and they would have no name -->
                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                         <template>
-                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                               label-hint="[[ $current.data.label ]]"
                               help.instruction="[[ $current.data.help ]]"
                               value="[[ $current.data.value ]]"
@@ -83298,7 +83479,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 </oj-bind-for-each>
               </div>
             </oj-bind-if>
-            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row">
+            <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+              label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
               <oj-bind-for-each data="[[ $current.data.fields ]]">
                 <template>
                   <oj-bind-if test="[[ $current.data.isText ]]">
@@ -83526,6 +83708,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                       <div slot="value">
                         <mateu-capture-field
+                            :aria-label="[[ $current.data.label ]]"
                             :mode="[[ $current.data.captureMode ]]"
                             :accept="[[ $current.data.accept ]]"
                             :data-upload="[[ $current.data.upload || null ]]"
@@ -83653,9 +83836,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                     <div
                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                           (dense) the layout would draw no label for them and they would have no name -->
                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                         <template>
-                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                               label-hint="[[ $current.data.label ]]"
                               help.instruction="[[ $current.data.help ]]"
                               value="[[ $current.data.value ]]"
@@ -84203,6 +84388,8 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -84530,7 +84717,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -85635,6 +85822,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -85879,6 +86067,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -86006,9 +86195,11 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -87096,6 +87287,8 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -87423,7 +87616,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -88528,6 +88721,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -88772,6 +88966,7 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -88899,9 +89094,11 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -90068,6 +90265,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -90395,7 +90594,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -91500,6 +91699,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -91744,6 +91944,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -91871,9 +92072,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -92963,6 +93166,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -93290,7 +93495,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -94395,6 +94600,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -94639,6 +94845,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -94766,9 +94973,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -95872,6 +96081,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -96199,7 +96410,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -97304,6 +97515,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -97548,6 +97760,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -97675,9 +97888,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -98767,6 +98982,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -99094,7 +99311,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -100199,6 +100416,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -100443,6 +100661,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -100570,9 +100789,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -101734,6 +101955,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                               major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                               row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                              viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                              minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                               gridlines.horizontal="visible" gridlines.vertical="visible"
                               selection-mode="single"
                               dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -102061,7 +102284,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 cell.class-name="[[ $current.data.cellClassName ]]"
                                 cell.editable="[[ $current.data.cellEditable ]]"
                                 header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                                header.row.style="width:14rem" header.column.style="width:6.5rem"
+                                header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                                 header.row.class-name="oj-helper-justify-content-flex-start">
                                 <template slot="cellTemplate" data-oj-as="cell">
                                   <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -103166,6 +103389,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                             <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                               label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                              user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                               readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                               <oj-bind-for-each data="[[ $current.data.fields ]]">
                                 <template>
@@ -103410,6 +103634,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                       <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                       <div slot="value">
                                         <mateu-capture-field
+                                            :aria-label="[[ $current.data.label ]]"
                                             :mode="[[ $current.data.captureMode ]]"
                                             :accept="[[ $current.data.accept ]]"
                                             :data-upload="[[ $current.data.upload || null ]]"
@@ -103537,9 +103762,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                                     <div
                                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                           (dense) the layout would draw no label for them and they would have no name -->
                                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                         <template>
-                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                               label-hint="[[ $current.data.label ]]"
                                               help.instruction="[[ $current.data.help ]]"
                                               value="[[ $current.data.value ]]"
@@ -105119,6 +105346,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                       major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                       row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                      viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                      minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                       gridlines.horizontal="visible" gridlines.vertical="visible"
                       selection-mode="single"
                       dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -105446,7 +105675,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         cell.class-name="[[ $current.data.cellClassName ]]"
                         cell.editable="[[ $current.data.cellEditable ]]"
                         header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                        header.row.style="width:14rem" header.column.style="width:6.5rem"
+                        header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                         header.row.class-name="oj-helper-justify-content-flex-start">
                         <template slot="cellTemplate" data-oj-as="cell">
                           <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -106551,6 +106780,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                     <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                       label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                      user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                       readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                       <oj-bind-for-each data="[[ $current.data.fields ]]">
                         <template>
@@ -106795,6 +107025,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                               <div slot="value">
                                 <mateu-capture-field
+                                    :aria-label="[[ $current.data.label ]]"
                                     :mode="[[ $current.data.captureMode ]]"
                                     :accept="[[ $current.data.accept ]]"
                                     :data-upload="[[ $current.data.upload || null ]]"
@@ -106922,9 +107153,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isDateRange ]]">
                             <div
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                              <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                   (dense) the layout would draw no label for them and they would have no name -->
                               <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                 <template>
-                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       value="[[ $current.data.value ]]"
@@ -108032,6 +108265,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                       major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                       row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                      viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                      minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                       gridlines.horizontal="visible" gridlines.vertical="visible"
                       selection-mode="single"
                       dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -108359,7 +108594,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         cell.class-name="[[ $current.data.cellClassName ]]"
                         cell.editable="[[ $current.data.cellEditable ]]"
                         header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                        header.row.style="width:14rem" header.column.style="width:6.5rem"
+                        header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                         header.row.class-name="oj-helper-justify-content-flex-start">
                         <template slot="cellTemplate" data-oj-as="cell">
                           <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -109464,6 +109699,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                     <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                       label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                      user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                       readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                       <oj-bind-for-each data="[[ $current.data.fields ]]">
                         <template>
@@ -109708,6 +109944,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                               <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                               <div slot="value">
                                 <mateu-capture-field
+                                    :aria-label="[[ $current.data.label ]]"
                                     :mode="[[ $current.data.captureMode ]]"
                                     :accept="[[ $current.data.accept ]]"
                                     :data-upload="[[ $current.data.upload || null ]]"
@@ -109835,9 +110072,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           <oj-bind-if test="[[ $current.data.isDateRange ]]">
                             <div
                                 :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                              <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                   (dense) the layout would draw no label for them and they would have no name -->
                               <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                 <template>
-                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                  <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                       label-hint="[[ $current.data.label ]]"
                                       help.instruction="[[ $current.data.help ]]"
                                       value="[[ $current.data.value ]]"
@@ -110927,6 +111166,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -111254,7 +111495,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -112359,6 +112600,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -112603,6 +112845,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -112730,9 +112973,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -113822,6 +114067,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -114149,7 +114396,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -115254,6 +115501,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -115498,6 +115746,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -115625,9 +115874,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -116730,6 +116981,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                         start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                         major-axis.scale="[[ $current.data.majorScale ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                         row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                        viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                        minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                         gridlines.horizontal="visible" gridlines.vertical="visible"
                         selection-mode="single"
                         dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -117057,7 +117310,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                           cell.class-name="[[ $current.data.cellClassName ]]"
                           cell.editable="[[ $current.data.cellEditable ]]"
                           header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                          header.row.style="width:14rem" header.column.style="width:6.5rem"
+                          header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                           header.row.class-name="oj-helper-justify-content-flex-start">
                           <template slot="cellTemplate" data-oj-as="cell">
                             <oj-bind-if test="[[ cell.mode === 'edit' && cell.item.data.data.numeric ]]">
@@ -118162,6 +118415,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                       <oj-form-layout class="oj-formlayout-full-width" :class="[[ $current.data.densityClass ]]" max-columns="[[ $current.data.columns ]]" direction="row"
                         label-edge="[[ $current.data.labelEdge || 'inside' ]]" label-width="[[ $current.data.labelWidth || '33%' ]]"
+                        user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                         readonly="[[ $current.data.readonly ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
                         <oj-bind-for-each data="[[ $current.data.fields ]]">
                           <template>
@@ -118406,6 +118660,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                 <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                                 <div slot="value">
                                   <mateu-capture-field
+                                      :aria-label="[[ $current.data.label ]]"
                                       :mode="[[ $current.data.captureMode ]]"
                                       :accept="[[ $current.data.accept ]]"
                                       :data-upload="[[ $current.data.upload || null ]]"
@@ -118533,9 +118788,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                             <oj-bind-if test="[[ $current.data.isDateRange ]]">
                               <div
                                   :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                                <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                                     (dense) the layout would draw no label for them and they would have no name -->
                                 <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                                   <template>
-                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                                    <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                                         label-hint="[[ $current.data.label ]]"
                                         help.instruction="[[ $current.data.help ]]"
                                         value="[[ $current.data.value ]]"
@@ -119210,7 +119467,8 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
               </oj-bind-for-each>
             </div>
           </oj-bind-if>
-          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row">
+          <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.wideColumns ]]" direction="row"
+              label-edge="[[ $current.data.labelEdge || 'inside' ]]" user-assistance-density="[[ $current.data.assistance || 'efficient' ]]">
             <oj-bind-for-each data="[[ $current.data.fields ]]">
               <template>
                 <oj-bind-if test="[[ $current.data.isText ]]">
@@ -119438,6 +119696,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                     <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                     <div slot="value">
                       <mateu-capture-field
+                          :aria-label="[[ $current.data.label ]]"
                           :mode="[[ $current.data.captureMode ]]"
                           :accept="[[ $current.data.accept ]]"
                           :data-upload="[[ $current.data.upload || null ]]"
@@ -119565,9 +119824,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                 <oj-bind-if test="[[ $current.data.isDateRange ]]">
                   <div
                       :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                    <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                         (dense) the layout would draw no label for them and they would have no name -->
                     <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                       <template>
-                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                        <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                             label-hint="[[ $current.data.label ]]"
                             help.instruction="[[ $current.data.help ]]"
                             value="[[ $current.data.value ]]"
@@ -119820,6 +120081,7 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                       <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                       <div slot="value">
                         <mateu-capture-field
+                            :aria-label="[[ $current.data.label ]]"
                             :mode="[[ $current.data.captureMode ]]"
                             :accept="[[ $current.data.accept ]]"
                             :data-upload="[[ $current.data.upload || null ]]"
@@ -119947,9 +120209,11 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                   <oj-bind-if test="[[ $current.data.isDateRange ]]">
                     <div
                         :data-mateu-span="[[ $current.data.colspanAttr || null ]]" class="oj-flex oj-sm-flex-wrap-nowrap mateu-date-range">
+                      <!-- label-edge="inside": the two ends are not the form layout's own children, so with labels on top
+                           (dense) the layout would draw no label for them and they would have no name -->
                       <oj-bind-for-each data="[[ $current.data.rangeParts ]]">
                         <template>
-                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end"
+                          <oj-input-date class="oj-flex-item oj-sm-margin-2x-end" label-edge="inside"
                               label-hint="[[ $current.data.label ]]"
                               help.instruction="[[ $current.data.help ]]"
                               value="[[ $current.data.value ]]"

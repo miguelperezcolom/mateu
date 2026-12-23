@@ -745,7 +745,7 @@ export function listingBaseOf(ctx, opts = {}) {
     // rows instead of the airy 'list' ones.
     // And the APP-WIDE compact density (@App(density) / the user's "Compact view", density.mjs) too;
     // baseDisplay = the listing's own, what the switch goes back to (the table's data-base-display).
-    display: appDensity() === 'compact' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
+    display: appDensity() !== 'default' || md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
     baseDisplay: md.compact === true || (md.columns || []).some((col) => (col.metadata || col).editable) ? 'grid' : 'list',
     // WORK table: a row click does NOT navigate (cells are edited in place)
     editable: (md.columns || []).some((col) => (col.metadata || col).editable),

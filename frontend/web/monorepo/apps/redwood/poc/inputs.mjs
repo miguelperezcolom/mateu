@@ -138,7 +138,7 @@ export function defineCaptureField(win = typeof window !== 'undefined' ? window 
   }
 
   class MateuCaptureField extends win.HTMLElement {
-    static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept'] }
+    static get observedAttributes() { return ['value', 'readonly', 'mode', 'accept', 'aria-label'] }
     connectedCallback() { this.render() }
     disconnectedCallback() { this.stopCamera(); for (const u of this.uploads || []) u.controller.abort() }
     attributeChangedCallback() { if (this.isConnected && !this.busy) this.render() }
@@ -381,8 +381,8 @@ export function defineCaptureField(win = typeof window !== 'undefined' ? window 
       input.type = 'url'
       input.className = 'oj-text-field-input mateu-capture-url'
       input.value = value
-      const label = this.getAttribute('aria-label')
-      if (label) input.setAttribute('aria-label', label)
+      // the field's label (the template binds it), else what the box is for: never a nameless input
+      input.setAttribute('aria-label', this.getAttribute('aria-label') || t.imageUrl)
       const img = doc.createElement('img')
       img.alt = ''
       img.className = 'mateu-capture-preview'

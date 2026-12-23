@@ -2190,6 +2190,81 @@ html[data-mateu-density="compact"] {
   --oj-collection-list-cell-padding-vertical: var(--oj-core-spacing-1x);
 }
 
+/* DENSE (@App(density = DENSE), experimental, design/dense-mode.md): JET's own size tokens, smaller.
+   Nothing that is clicked goes under 24px; text stays in rem, so it follows the browser's zoom. */
+html[data-mateu-density="dense"] {
+  --oj-typography-body-md-font-size: 0.8125rem;
+  --oj-typography-body-sm-font-size: 0.75rem;
+  --oj-typography-body-xs-font-size: 0.6875rem;
+  --oj-text-field-height: 1.625rem;
+  --oj-text-field-text-to-edge-padding: 0.5rem;
+  --oj-text-field-icon-to-edge-padding: 0.25rem;
+  --oj-text-field-icon-to-text-padding: 0.25rem;
+  --oj-text-field-inside-edge-height: 2.25rem;
+  --oj-text-field-inside-edge-padding-top: 0.75rem;
+  --oj-label-inside-edge-position-top: 0.125rem;
+  --oj-label-font-size: 0.6875rem;
+  --oj-form-layout-top-edge-label-to-value-padding: 0.125rem;
+  --oj-form-layout-margin-bottom: 0.375rem;
+  --oj-form-layout-column-gutter: 1rem;
+  --oj-button-height: 1.625rem;
+  --oj-button-sm-height: 1.625rem;
+  --oj-button-font-size: 0.8125rem;
+  --oj-button-sm-font-size: 0.8125rem;
+  --oj-radio-checkbox-row-height: 1.5rem;
+  --oj-collection-grid-row-height: 1.5rem;
+  --oj-collection-grid-header-height: 1.625rem;
+  --oj-collection-grid-cell-padding: 0.375rem;
+  --oj-collection-grid-cell-padding-vertical: 0.0625rem;
+  --oj-collection-list-row-height: 1.5rem;
+  --oj-collection-list-cell-padding-vertical: 0.125rem;
+  --oj-table-header-row-height: 1.75rem;
+}
+html[data-mateu-density="dense"] .mateu-rows-in-place-number { font-size: 0.8125rem; }
+/* the menu is as tall as its row: pulled in as in a taller row, the cell cut its dots */
+html[data-mateu-density="dense"] td .mateu-row-menu { margin-block: 0; --oj-button-sm-height: 1.5rem; }
+/* JET sizes these by their icon: 21 and 23px */
+html[data-mateu-density="dense"] :is(input.oj-radio, input.oj-checkbox, input.oj-selectorbox) { min-height: 1.5rem; min-width: 1.5rem; }
+html[data-mateu-density="dense"] .mateu-planning .oj-gantt-row { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+html[data-mateu-density="dense"] .mateu-planning :is(.oj-gantt-row-label, .oj-gantt-minor-axis-label, .oj-gantt-major-axis-label, .oj-gantt-task-label) { font-size: 0.75rem; }
+
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-header-cell { font-size: 0.75rem; padding-inline: 0.125rem; }
+/* one line, its start in view: a value that wraps shows half of each of its lines */
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell { font-size: 0.71875rem; padding-inline: 1px; white-space: nowrap; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-cell.oj-helper-justify-content-right { justify-content: safe flex-end; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-row-header-cell { white-space: nowrap; }
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-column-header-cell { white-space: normal; text-align: center; line-height: 1.1; }
+
+/* one word per line where the column is a day wide: "Thu 24" broke by its length, "Fri 25" did not */
+html[data-mateu-density="dense"] .mateu-matrix .mateu-matrix-narrow-day { word-spacing: 3rem; }
+/* JET indents a child row by 64px, more than half its label's column */
+html[data-mateu-density="dense"] .mateu-matrix .oj-datagrid-tree-spacer[style*="width"] { margin-inline-end: -2.25rem; }
+/* the core pack's buttons (oj-c-button) have sizes of their own */
+html[data-mateu-density="dense"] oj-c-button > button { height: 1.625rem; font-size: 0.8125rem; }
+/* a section title drawn alone above its form leaves an empty body between them */
+html[data-mateu-density="dense"] .mateu-sp-section-header + oj-form-layout { margin-top: -1.25rem; }
+html[data-mateu-density="dense"] .oj-table-data-cell { font-size: 0.8125rem; vertical-align: middle; }
+
+/* step 2: the rest of the page. Menu entries and tab bars by JET's own min-height tokens (set on the
+   component, so they are set there too); the page and section templates by their paddings */
+html[data-mateu-density="dense"] :is(oj-navigation-list, oj-tab-bar) { --oj-navigation-list-item-min-height: 1.75rem; --oj-tab-bar-item-min-height: 1.75rem; }
+html[data-mateu-density="dense"] .oj-navigationlist-item-element { min-height: 1.75rem; }
+/* a record's section menu beside its form */
+html[data-mateu-density="dense"] .oj-sp-navigator-list-item { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+/* the page header: less air above and below the title, and the title one step down */
+html[data-mateu-density="dense"] oj-sp-header-general-overview .oj-sp-header-general-overview-outer-padding-vertical { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+html[data-mateu-density="dense"] oj-sp-header-general-overview :is(h1, .oj-sp-header-general-overview-title) { font-size: var(--oj-typography-heading-sm-font-size); line-height: var(--oj-typography-heading-sm-line-height); }
+/* a form's sections: their title band, the empty footer under each and the gap between them */
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-header { padding-top: 0.25rem; padding-bottom: 0.375rem; }
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-title-wrapper { margin-top: 0; }
+html[data-mateu-density="dense"] oj-sp-section .oj-sp-section-footer-empty { padding-bottom: 0.5rem; }
+html[data-mateu-density="dense"] .mateu-form-section + .mateu-form-section { margin-top: 0.5rem; }
+/* the filter bar's chips, as tall as a field */
+html[data-mateu-density="dense"] .oj-sp-filter-chip-chrome { height: 1.625rem; }
+/* a to-do list's cards */
+html[data-mateu-density="dense"] oj-action-card.oj-sm-margin-2x-bottom { margin-bottom: 0.25rem !important; }
+html[data-mateu-density="dense"] oj-action-card > .oj-sm-padding-3x { padding: 0.375rem 0.75rem !important; }
+
 /* @Fab: stacked above the shell FAB (72px at 24px from the edge), same column */
 .mateu-fabs { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column-reverse; gap: 12px; align-items: center; }
 .mateu-fab { --oj-button-height: 56px; --oj-button-border-radius: 50%; box-shadow: var(--oj-core-box-shadow-md, 0 4px 12px rgba(0,0,0,.2)); border-radius: 50%; }
@@ -2741,6 +2816,10 @@ oj-radioset.mateu-listbox .oj-radiocheckbox-container, oj-radioset.mateu-listbox
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -1.5rem; }
 /* …and after a form, whose last row keeps 28px of its own under the field's help line */
 .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: -3.25rem; }
+/* dense already closes a section with 8px and keeps no help line under a form's last row: pulling the next
+   section up would draw it over the one before */
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]),
+html[data-mateu-density="dense"] .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]):has(.oj-lg-padding-0-top > oj-form-layout:last-child) + .mateu-sp-section.oj-sm-12:not([class*="oj-md-"]):not([class*="oj-lg-"]) { margin-top: 0; }
 /* the working context in the header (shellNav.mjs contextSummaryOf) */
 .mateu-context-text { display: inline-block; max-width: 28rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 @media (max-width: 1023px) { .mateu-context-text { max-width: 14rem; } }
@@ -2934,6 +3013,9 @@ mateu-sync-indicator, mateu-sync-panel {
   gap: var(--oj-core-spacing-1x, 4px);
   margin-block-start: calc(-1 * var(--oj-core-spacing-2x, 8px));
 }
+/* dense keeps no help line under a field, so there is nothing to pull up into: the row would cover the
+   field's bottom edge and its buttons would be under 24px (WCAG 2.5.8) */
+html[data-mateu-density="dense"] .mateu-field-actions { margin-block-start: 0; }
 
 /* @Multilingual (poc/multilingual.mjs): a text per language — Redwood tokens only */
 .mateu-multilingual-field { display: block; }

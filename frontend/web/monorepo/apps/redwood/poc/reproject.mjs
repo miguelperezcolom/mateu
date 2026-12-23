@@ -1,4 +1,4 @@
-import { HOST_ID, hostContentOf, entityHeaderOf, withSubresources, islandContentOf, mergeNestedContent, wizardOf, activeTabsRevealing } from './reduceContexts.mjs'
+import { HOST_ID, hostContentOf, entityHeaderOf, withSubresources, islandContentOf, mergeNestedContent, wizardOf, activeTabsRevealing, listingOf } from './reduceContexts.mjs'
 
 // RE-PROJECTION after a change of CLIENT state (a panel folded, a tab, a carousel slide, a Grid
 // page, tiles reordered): the content is projected again from the registry already in memory —
@@ -58,7 +58,15 @@ export function reprojectedContentOf(vars, islandDraft, draft) {
     if (content && nested) content = mergeNestedContent(content, nested)
     island = { ...vars.mateuIsland, content }
   }
-  return { hostContent, island }
+  // a page that IS a listing: its columns measured again (the reader's text spacing, dense in or out);
+  // only the widths are swapped in, so its rows, filters and selection stay as they are
+  let listing = null
+  if (host && vars.mateuListing) {
+    const fresh = listingOf(host)
+    const columnFit = fresh ? fresh.columnFit : null
+    if (JSON.stringify(columnFit) !== JSON.stringify(vars.mateuListing.columnFit || null)) listing = { ...vars.mateuListing, columnFit }
+  }
+  return { hostContent, island, listing }
 }
 
 /**

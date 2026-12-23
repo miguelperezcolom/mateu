@@ -1,6 +1,8 @@
 // How wide a listing's texts paint: measured with the font the page paints them with, or estimated
 // where there is none to ask (the tests, a font still on its way).
 
+import { currentTextSpacing } from '../density.mjs'
+
 // Redwood's table font (Oracle Sans 16px): approximate advance per character, in px
 const charPx = (ch) => {
   const code = ch.codePointAt(0)
@@ -28,6 +30,8 @@ const FONTS = {
   cell: { font: '400 16px', scale: 1 }, header: { font: '600 16px', scale: 1.06 },
   badge: { font: '600 13.75px', scale: 0.86 }, button: { font: '600 14px', scale: 0.875 },
 }
+/** The size of the text density.mjs reads the reader's spacing on. */
+const PROBE_PX = 10
 const FAMILY = '"Oracle Sans", -apple-system, system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif'
 
 let canvas = null
@@ -45,9 +49,16 @@ export function textPx(text, kind) {
   if (text == null) return 0
   const { font, scale } = FONTS[kind]
   const context = measuring()
-  if (!context) return estimateTextPx(text, scale)
+  // the reader's own letter and word spacing (WCAG 1.4.12) widen the text: a column sized without
+  // them cut a one-word header that cannot wrap. The probe reads it on 10px text and it is given in
+  // ems as a rule, so it grows with this text's size (given in px, this errs on the wide side)
+  const { letter, word } = currentTextSpacing()
+  const em = parseFloat(font.split(' ')[1]) / PROBE_PX
+  const s = String(text)
+  const spaced = (letter * s.length + word * (s.split(' ').length - 1)) * em
+  if (!context) return estimateTextPx(text, scale) + spaced
   context.font = font + ' ' + FAMILY
-  return context.measureText(String(text)).width
+  return context.measureText(s).width + spaced
 }
 
 /** A content's width as a column's: the estimate's error, or only the rounding and the cell's border. */

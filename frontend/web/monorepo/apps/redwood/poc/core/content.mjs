@@ -1,3 +1,4 @@
+import { appDensity } from '../density.mjs'
 import { calendarAtomOf, calendarPageToolbarOf } from '../calendar.mjs'
 import { evaluateExpression } from '../rules.mjs'
 import { actionMenuItemsOf, actionState, bulkBarOf, hasVisibleAction, menuEntries, selectionOf } from '../actionTree.mjs'
@@ -1430,6 +1431,10 @@ export function islandContentOf(ctx, opts = {}) {
       // labelsAside (a declared single column of short labels, LabelsAsideInference): the labels go
       // to the START of each field, in a 10rem column — Redwood's own label-edge="start"
       for (const l of layouts) { l.labelEdge = m.labelsAside ? 'start' : 'inside'; l.labelWidth = m.labelsAside ? '10rem' : '33%' }
+      // a DENSE app: the label above a short field, and a help line only where it says something
+      if (appDensity() === 'dense') {
+        for (const l of layouts) { if (l.labelEdge === 'inside') l.labelEdge = 'top'; l.assistance = 'reflow' }
+      }
       // a dense header (@Section(dense = true)): property CELLS, the label above each value
       for (const l of layouts) if (l.fields.length && l.fields.every((f) => f.propertyCell)) { l.labelEdge = 'top'; l.denseCells = true }
       // @Compact on an ISLAND (the page's own density class is the host container's: an embedded

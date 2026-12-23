@@ -774,6 +774,7 @@ Mateu.Uidl.DeclaredRestSource property Mateu.Uidl.RestSourceKind Kind { get;init
 Mateu.Uidl.DeclaredRestSource property System.String Id { get;init; }
 Mateu.Uidl.Density enum Compact
 Mateu.Uidl.Density enum Default
+Mateu.Uidl.Density enum Dense
 Mateu.Uidl.DetailFormAttribute ctor()
 Mateu.Uidl.DetailFormAttribute property System.Int32 Columns { get;set; }
 Mateu.Uidl.DetailFormAttribute property System.String MinHeightWhenDetailVisible { get;set; }

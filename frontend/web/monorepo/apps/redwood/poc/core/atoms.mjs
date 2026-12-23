@@ -1,3 +1,4 @@
+import { appDensity, readerTextSpacing } from '../density.mjs'
 import { elementModuleUrl } from '../elements.mjs'
 import { sanitizeHtml, markdownToHtml } from '../richtext.mjs'
 import { formSectionsOf } from './tree.mjs'
@@ -179,6 +180,7 @@ export function matrixSpecOf(wireGrid, id, state = {}, options = {}) {
     rowHeaderLabels: rowHeaderLabels.some(Boolean) ? rowHeaderLabels : null,
     columns: columns.map((c) => ({ id: c.id, label: c.label || c.id, past: !!c.past, editor: c.editor || null })),
     rows, keyOfRow, filterRows,
+    sectionLabels: (m.sections || []).map((s) => (s.header ? s.title + ' — ' + s.header : s.title || '')),
     selection, batch, editsKey, selectionKey, edits, toneRules,
     initialSelection: matrixSelectionFromEntries(layered ? matrixSelectionOnDrawnRows(refs, state && state[selectionKey]) : state && state[selectionKey]),
     // layers (3.4): what is shown, the drawn rows' (row, layer), the wire to draw again from on a toggle
@@ -214,6 +216,35 @@ export function matrixBarItemsOf(actions, gridDomId, interp = (x) => x) {
     items.push(item)
   })
   return items
+}
+
+/** The content's width on a full page: the window less the page's margins and paddings. */
+const DENSE_PAGE_GUTTERS = 146
+/** A character of a dense cell (11.5px), and what a cell adds to its text. */
+const DENSE_CHAR = 5.7
+const DENSE_CELL_PAD = 2
+
+/**
+ * A dense matrix's widths, in px: the row header as wide as its longest label, the columns sharing
+ * what is left while each still holds its widest value — so a month of days fits a laptop — and never
+ * wider than the ordinary 104px. Text the reader spaces out (WCAG 1.4.12) counts with that spacing. Where they do not fit they keep their values whole and it scrolls.
+ */
+export function denseMatrixWidths(spec, windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1440, spacing = readerTextSpacing()) {
+  const char = DENSE_CHAR + spacing.letter
+  const longest = (texts) => texts.reduce((n, t) => Math.max(n, String(t == null ? '' : t).length), 0)
+  const depth = spec.rows.reduce((n, r) => Math.max(n, r.depth || 0), 0)
+  // the labels are bold; a section's follows its arrow (24px), a row's the indent under it (28px a level)
+  const labelled = (texts, before) => longest(texts) * (char + 0.4) + spacing.word * 2 + (spacing.letter ? 8 : 0) + before
+  const header = Math.min(224, Math.max(96, Math.round(Math.max(labelled((spec.sectionLabels || []), 30),
+    labelled(spec.rows.map((r) => r.label), 34 + depth * 40)))))
+  const word = longest(spec.columns.flatMap((c) => String(c.label || '').split(' ')))
+  const value = longest(spec.rows.flatMap((r) => (r.cells || []).map((c) => c && c.value)))
+  const least = Math.max(28, Math.ceil(Math.max(word, value) * char + spacing.word + DENSE_CELL_PAD))
+  const headers = spec.rowHeaderKeys.length
+  const share = Math.floor((windowWidth - DENSE_PAGE_GUTTERS - header * headers) / Math.max(1, spec.columns.length))
+  return { header: header + 'px', column: Math.min(104, Math.max(least, share)) + 'px',
+    // two lines of a day's header at the reader's line height; '' = the ordinary one
+    lines: spacing.line > 1.3 ? Math.ceil(2 * 12 * spacing.line + 4) + 'px' : '' }
 }
 
 /** The data tree the row filter keeps (sections only while one of their rows is kept). */
@@ -337,6 +368,8 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
   const spec = matrixSpecOf({ ...m, rowHeaderLabel: interp(m.rowHeaderLabel || '') }, id, state)
   const expanded = new Set(spec.expanded)
   const displayRows = matrixDisplayRows(spec.data, (k) => expanded.has(k))
+  const dense = appDensity() === 'dense'
+  const denseWidths = dense ? denseMatrixWidths(spec) : null
   const shape = matrixShapeOf(spec, displayRows)
   const drawnEntries = matrixSelectionEntries(shape, spec.initialSelection)
   // a layered grid's sub-rows count once per cell (the selection names cells, not layers)
@@ -399,7 +432,11 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     })),
     // height to fit (header(s) + visible rows), with a ceiling: the grid scrolls inside
     // (an OBJECT: JET's :style does not accept the CSS string)
-    gridStyle: { width: '100%', height: Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+    gridStyle: { width: '100%', height: dense
+      ? Math.min(40, 2.5 + (spec.columnHeaders.some((h) => h && h.children) ? 1.5 : 0) + displayRows.length * 1.5) + 'rem'
+      : Math.min(36, 3 + (spec.columnHeaders.some((h) => h && h.children) ? 2.25 : 0) + displayRows.length * 2.375) + 'rem' },
+    rowHeaderWidth: 'width:' + (dense ? denseWidths.header : '14rem'),
+    columnWidth: 'width:' + (dense ? denseWidths.column + (denseWidths.lines ? ';height:' + denseWidths.lines : '') : '6.5rem'),
     provider: matrixProviderFactory ? matrixProviderFactory(spec) : null,
     // the tone goes on the grid CELL (not on the text): JET asks for the class per context
     cellClassName: (ctx) => {
@@ -415,7 +452,8 @@ export function matrixAtomOf(m, id, interp = (x) => x, state = {}) {
     columnHeaderClassName: (ctx) => {
       if (ctx && ctx.level === 0 && (m.columns || []).some((c) => c.group)) return ''
       const col = (m.columns || [])[ctx && ctx.index]
-      return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : ''].filter(Boolean).join(' ')
+      return [toneClass(col && col.tone), col && col.past ? 'mateu-matrix-past' : '',
+        dense && parseInt(denseWidths.column, 10) < 48 ? 'mateu-matrix-narrow-day' : ''].filter(Boolean).join(' ')
     },
     spec,
   }

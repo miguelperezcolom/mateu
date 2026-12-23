@@ -48,12 +48,21 @@ internal sealed partial class ReflectionMapper
     };
 
     /// <summary>A density's wire name: "compact", else null (Java's AppMapper.getDensity).</summary>
-    internal static string? DensityWireName(Density? density) => density == Density.Compact ? "compact" : null;
+    internal static string? DensityWireName(Density? density) => density switch
+    {
+        Density.Compact => "compact",
+        Density.Dense => "dense",
+        _ => null,
+    };
 
-    /// <summary>A YAML shell's <c>density:</c> — "compact" in any case is compact, anything else
+    /// <summary>A YAML shell's <c>density:</c> — "compact" or "dense" in any case, anything else
     /// the ordinary density (Java's YamlAppLoader.densityOf).</summary>
-    internal static string? DensityFromText(string? raw) =>
-        string.Equals(raw?.Trim(), "compact", StringComparison.OrdinalIgnoreCase) ? "compact" : null;
+    internal static string? DensityFromText(string? raw) => raw?.Trim().ToLowerInvariant() switch
+    {
+        "compact" => "compact",
+        "dense" => "dense",
+        _ => null,
+    };
 
     private static string? AppText(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 

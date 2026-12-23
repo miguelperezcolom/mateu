@@ -25,8 +25,9 @@ export interface AppOptions {
    *  declared page > app default > inferred (Java's `@App(pageWidth)`, since 3.0.22). */
   pageWidth?: "fixed" | "fullWidth" | "edgeToEdge";
   /** The density of the whole app: "compact" condenses the shell, forms and listings (the
-   *  per-page `@compact` app-wide); unset = the ordinary density. Java's `@App(density)`, 3.0.23. */
-  density?: "compact" | "default";
+   *  per-page `@compact` app-wide); "dense" (experimental, 3.4) is denser still — Redwood draws it, the
+   *  other renderers draw it compact; unset = the ordinary density. Java's `@App(density)`, 3.0.23. */
+  density?: "compact" | "dense" | "default";
   /** Offers the user a "Compact view" switch next to the theme toggle (stored per browser).
    *  Java's `@App(densityToggle)`, 3.0.23. */
   densityToggle?: boolean;

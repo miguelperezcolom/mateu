@@ -98,6 +98,8 @@
                       start="[[ $current.data.start ]]" end="[[ $current.data.end ]]"
                       major-axis.scale="[[ $current.data.majorScale || 'weeks' ]]" minor-axis.scale="[[ $current.data.minorScale || 'days' ]]"
                       row-axis.rendered="on" row-axis.max-width="[[ $application.variables.mateuNarrow ? '50%' : '30%' ]]"
+                      viewport-start="[[ $current.data.viewportStart ]]" viewport-end="[[ $current.data.viewportEnd ]]"
+                      minor-axis.converter="[[ $current.data.minorConverter ]]" task-defaults.height="[[ $current.data.taskHeight ]]"
                       gridlines.horizontal="visible" gridlines.vertical="visible"
                       selection-mode="single"
                       dnd.move.tasks="[[ $current.data.dndMove ]]"
@@ -326,7 +328,7 @@
                       cell.class-name="[[ $current.data.cellClassName ]]"
                       cell.editable="[[ $current.data.cellEditable ]]"
                       header.column.class-name="[[ $current.data.columnHeaderClassName ]]"
-                      header.row.style="width:14rem" header.column.style="width:6.5rem"
+                      header.row.style="[[ $current.data.rowHeaderWidth ]]" header.column.style="[[ $current.data.columnWidth ]]"
                       header.row.class-name="oj-helper-justify-content-flex-start">
                       <template slot="cellTemplate" data-oj-as="cell">
                         <oj-bind-if test="[[ cell.mode === 'edit' ]]">
@@ -1026,6 +1028,7 @@
                        oj-label-value with colspan misaligns its siblings — it needs oj-c-form-layout (core pack). -->
                   <oj-bind-if test="[[ $current.data.isFormLayout ]]">
                     <oj-form-layout class="oj-formlayout-full-width" max-columns="[[ $current.data.columns ]]" direction="row"
+                      user-assistance-density="[[ $current.data.assistance || 'efficient' ]]"
                       readonly="[[ $current.data.readonly ]]">
                       <oj-bind-for-each data="[[ $current.data.fields ]]">
                         <template>
@@ -1229,6 +1232,7 @@
                               <oj-label slot="label" show-required="[[ $current.data.required ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-label>
                               <div slot="value">
                                 <mateu-capture-field
+                                    :aria-label="[[ $current.data.label ]]"
                                     :mode="[[ $current.data.captureMode ]]"
                                     :accept="[[ $current.data.accept ]]"
                                     :data-upload="[[ $current.data.upload || null ]]"
