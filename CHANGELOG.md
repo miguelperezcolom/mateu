@@ -48,7 +48,7 @@ Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0
     field editable and check it.
   - A page whose code decides what is locked asks to be reloaded once when it was opened before the upgrade,
     before signing in, more than 8 hours ago, or before the user's roles changed. Text typed on it has to be
-    copied first.
+    copied first. So does a page where an action had changed a value the user cannot edit.
   - A call built on a field hidden by role goes out with the server's value; it went out empty.
   - The page's constructor, `onHydrated` and the methods that lock its fields (`ReadOnlySupplier`,
     `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier`) can run more than once in a request. Keep
