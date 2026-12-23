@@ -305,8 +305,49 @@ class ReferencesSyncTest {
     var answer = save("/references/1/edit", "save", state);
     assertNull(saved);
     assertEquals("error", answer.at("/messages/0/variant").asText(), "" + answer);
+    assertTrue(answer.toString().contains("it has data that you can't see"), "" + answer);
     state.putNull("restricted");
     save("/references/1/edit", "save", state);
     assertNull(saved.restricted);
+  }
+
+  /** What the inputs show is of the one before: it is never saved as another's. */
+  @ParameterizedTest
+  @ValueSource(strings = {"customer", "deposit", "plain", "hidden", "readOnly"})
+  void anotherIdWrittenInItsInputIsNotSaved(String field) {
+    for (var more : List.of(Map.<String, String>of(), Map.of("-name", "Bo"))) {
+      for (var whole : List.of(true, false)) {
+        saved = null;
+        var state = form("/references/1/edit");
+        state.put(field + "-id", 2);
+        more.forEach((name, value) -> state.put(field + name, value));
+        if (!whole) {
+          state.remove(field);
+        }
+        var answer = save("/references/1/edit", "save", state);
+        assertNull(saved, "" + answer);
+        assertTrue(answer.toString().contains("can't be changed by its id alone"), "" + answer);
+      }
+    }
+  }
+
+  @Test
+  void aRelationThatOnlySaysItsIdIsNotSavedWithNothingInIt() {
+    var state = form("/references/new");
+    state.put("customer-id", 2);
+    save("/references/new", "create", state);
+    assertNull(saved);
+    state.put("customer-name", "Bo");
+    save("/references/new", "create", state);
+    assertEquals("Bo", saved.customer.name);
+  }
+
+  @Test
+  void theOneThatIsSentWholeIsSavedWhateverItsInputsSay() {
+    var state = form("/references/1/edit");
+    state.set("customer", bo());
+    state.put("customer-id", 2);
+    save("/references/1/edit", "save", state);
+    assertEquals("2/Bo/Inca/c2", "" + saved.customer);
   }
 }

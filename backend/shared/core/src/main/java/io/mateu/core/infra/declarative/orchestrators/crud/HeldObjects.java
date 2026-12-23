@@ -4,7 +4,6 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 
 import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.infra.reflection.MetaAnnotations;
-import io.mateu.uidl.UserFacingException;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -201,7 +200,7 @@ public final class HeldObjects {
   }
 
   /** By name: Mateu does not depend on the persistence API. The lines of a list are its owner's. */
-  private static boolean isRelation(Field field) {
+  static boolean isRelation(Field field) {
     return java.util.Arrays.stream(field.getAnnotations())
         .map(one -> one.annotationType().getName())
         .anyMatch(
@@ -270,16 +269,30 @@ public final class HeldObjects {
   private Object another(
       Choice chosen, Class<?> declared, Map<?, ?> posted, boolean instead, int depth) {
     var kept = FieldAccess.protectsFrom(declared, httpRequest);
-    if (!kept && !fixesSome(declared)) {
+    // only its id (see FlattenedNames): the rest is not the user's to say
+    var bare =
+        chosen != null
+            && chosen.offered()
+            && posted.size() == 1
+            && idIn(declared, posted) != null
+            && fieldsOf(declared).size() > 1;
+    if (!kept && !bare && !fixesSome(declared)) {
       return object(declared, posted, Stored.NONE, false, depth);
     }
     var offered = chosen == null || !chosen.offered() ? null : offered(chosen, declared, posted);
     if (offered != null) {
-      return object(declared, posted, offered, true, depth);
+      return object(
+          declared,
+          bare && offered.said() instanceof Map<?, ?> said ? said : posted,
+          offered,
+          true,
+          depth);
     }
-    if (kept && (instead || chosen != null)) {
-      throw new UserFacingException(
-          label + " could not be read again. Choose it again from the list.");
+    if (bare || (kept && (instead || chosen != null))) {
+      throw new NotSaved(
+          chosen != null && chosen.offered()
+              ? label + " could not be read again. Choose it again from the list."
+              : label + " can't be changed here, because it has data that you can't see.");
     }
     var before = fixes;
     fixes = false; // as it came: nothing here knows what it says
@@ -685,8 +698,8 @@ public final class HeldObjects {
     return out;
   }
 
-  private UserFacingException untold() {
-    return new UserFacingException(
+  private NotSaved untold() {
+    return new NotSaved(
         "The rows of "
             + label
             + " can't be told apart. Reload the page and change them one at a time.");
@@ -701,7 +714,7 @@ public final class HeldObjects {
   private Stored[] toldOfPage(Class<?> type, List<?> posted, List<Stored> stored) {
     try {
       return new Rows(type, posted, stored).told();
-    } catch (UserFacingException untold) {
+    } catch (NotSaved untold) {
       if (UNTOLD.add(type.getName())) {
         log.warn(
             "A list of {} in a page says no id, and its rows can't be told apart: what the user may"

@@ -233,4 +233,17 @@ class ChosenObjectsSyncTest {
     save("boss", "/chosen/1/edit", "save", state);
     assertEquals("2/name2/changed/code2", saved.customer.toString());
   }
+
+  /** By its id alone: what it says is what the list says of it. */
+  @Test
+  void theIdWrittenInItsInputIsLookedFor() {
+    var state = form("staff", "/chosen/1/edit");
+    state.put("customer-id", "2").put("customer-name", "name1");
+    var answer = save("staff", "/chosen/1/edit", "save", state);
+    assertEquals("2/name2/HUSH2/code2", saved == null ? "" + answer : saved.customer.toString());
+    saved = null;
+    state.put("customer-id", "999");
+    save("staff", "/chosen/1/edit", "save", state);
+    assertNull(saved);
+  }
 }

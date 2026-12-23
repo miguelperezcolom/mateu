@@ -85,7 +85,18 @@ public final class LastLook {
       }
       return changed == null ? value : Records.with(value, changed);
     }
-    var seen = DataMapper.readableValue(value, httpRequest);
+    if (value instanceof java.util.Optional<?> optional) {
+      var seen = look(optional.orElse(null), httpRequest);
+      return seen == optional.orElse(null) ? value : java.util.Optional.ofNullable(seen);
+    }
+    Object seen;
+    try {
+      seen = DataMapper.readableValue(value, httpRequest);
+    } catch (RuntimeException unreadable) {
+      // an answer that was fine is still one, and what cannot be told is not sent
+      log.warn("An object of {} of an answer was left out", value.getClass().getName(), unreadable);
+      return null;
+    }
     if (seen != value && SAID.add(value.getClass().getName())) {
       log.warn(
           "An answer had an object of {} with something its user may not read, and it was taken"

@@ -300,8 +300,22 @@ public class OfflineActionRunner implements ActionRunner {
 
   // ---------------------------------------------------------------------------- push
 
-  @SuppressWarnings("unchecked")
   Map<String, Object> push(
+      OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
+    try {
+      return pushed(resolved, parameters, httpRequest);
+    } catch (io.mateu.core.infra.declarative.orchestrators.crud.NotSaved refusal) {
+      // the user's to solve, as a value that is not valid: sending it again would not help
+      var answer = new LinkedHashMap<String, Object>();
+      answer.put("result", "rejected");
+      answer.put("message", refusal.getMessage());
+      answer.put("fieldErrors", new TreeMap<String, Object>());
+      return answer;
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> pushed(
       OfflineManifests.Resolved resolved, Map<String, Object> parameters, HttpRequest httpRequest) {
     var dataset = datasetFor(resolved, parameters, httpRequest);
     if (!dataset.pushes()) {

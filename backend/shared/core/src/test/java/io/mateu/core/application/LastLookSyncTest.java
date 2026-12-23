@@ -190,4 +190,62 @@ class LastLookSyncTest {
             .build();
     assertSame(answer, LastLook.at(answer, null));
   }
+
+  @UI("/last-optional")
+  public static class Optionals {
+    public String name = "";
+    public Optional<Deep> maybe = Optional.of(new Deep());
+    public Optional<Deep> none = Optional.empty();
+    public Holder holder = new Holder();
+  }
+
+  public static class Holder {
+    public String title = "t";
+    public Optional<Deep> maybe = Optional.of(new Deep());
+    public Optional<java.time.LocalDate> day = Optional.of(java.time.LocalDate.of(2026, 1, 2));
+  }
+
+  /** The application's own, that knows nothing of an Optional. */
+  public static class Plain extends ObjectMapper {}
+
+  @ParameterizedTest
+  @CsvSource({"staff,true", "boss,true", "staff,false", "boss,false"})
+  void aPageWithAnOptionalOpens(String role, boolean plain) {
+    try (var mateu =
+        TestMateu.withUisAndBeans(plain ? List.of(new Plain()) : List.of(), Optionals.class)) {
+      var said =
+          JSON.valueToTree(
+                  mateu.run(
+                      RunActionRqDto.builder()
+                          .route("/last-optional")
+                          .consumedRoute("")
+                          .serverSideType(Optionals.class.getName())
+                          .actionId("")
+                          .initiatorComponentId("x")
+                          .componentState(Map.of())
+                          .parameters(Map.of())
+                          .build(),
+                      TestIdentities.headersWithRoles(role)))
+              .toString();
+      assertTrue(said.contains("\"open\":\"deep\""), said);
+      assertEquals(role.equals("boss"), said.contains("HUSH-deep"), said);
+    }
+  }
+
+  public static class Throwing {
+    @EyesOnly(roles = "boss")
+    public String own = "HUSH";
+
+    public String getBroken() {
+      throw new IllegalStateException("not now");
+    }
+  }
+
+  @Test
+  void whatCannotBeReadIsLeftOutAndTheRestIsAnswered() {
+    var answer =
+        UIIncrementDto.builder().appData(Map.of("fine", "yes", "one", new Throwing())).build();
+    var said = JSON.valueToTree(LastLook.at(answer, null)).toString();
+    assertTrue(said.contains("yes") && !said.contains("HUSH"), said);
+  }
 }

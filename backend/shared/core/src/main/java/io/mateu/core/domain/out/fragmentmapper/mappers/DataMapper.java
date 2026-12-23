@@ -390,10 +390,17 @@ public class DataMapper {
     } catch (RuntimeException noBean) {
       // no ObjectMapper in the container: Mateu's own
     }
-    var serialised =
-        asMap(
-            mapper != null ? mapper : FALLBACK_MAPPER,
-            io.mateu.core.domain.MadeClasses.behind(value));
+    var real = io.mateu.core.domain.MadeClasses.behind(value);
+    Object serialised;
+    try {
+      serialised = asMap(mapper != null ? mapper : FALLBACK_MAPPER, real);
+    } catch (IllegalArgumentException refused) {
+      if (mapper == null) {
+        throw refused;
+      }
+      // the application's knows no Optional, for one: an answer did not ask it for this before
+      serialised = asMap(FALLBACK_MAPPER, real);
+    }
     return FieldAccess.readable(value, (Map<String, Object>) serialised, httpRequest);
   }
 }

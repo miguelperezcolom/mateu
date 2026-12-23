@@ -55,7 +55,11 @@ public final class ClientWritableFields {
     var restricted =
         new LinkedHashMap<>(
             FlattenedNames.within(
-                entityClass, FieldAccess.withoutDottedKeys(state), baselineInstance, baseline));
+                entityClass,
+                FieldAccess.withoutDottedKeys(state),
+                baselineInstance,
+                baseline,
+                httpRequest));
     for (Field field : getAllFields(entityClass)) {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
