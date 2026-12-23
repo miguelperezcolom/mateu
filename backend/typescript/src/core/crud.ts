@@ -21,6 +21,8 @@ import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { increment, type Increment, type SyncHandler } from "./sync.js";
 import { clientValidations, editable, rowViolations, violations } from "./validation.js";
 import { isoDate, rowCell } from "./values.js";
+import { mayReadIn } from "./fieldAccess.js";
+import { readable } from "./heldValues.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
@@ -714,7 +716,8 @@ export function matchesFilters(item: Json, props: FieldInfo[], state: Json): boo
   for (const p of props) {
     const key = p.name;
     const t = p.type;
-    const value = item[p.name];
+    // nobody finds a row by what it does not show them
+    const value = mayReadIn(item.constructor, p) ? item[p.name] : undefined;
     if (!inRange(value, t, state[key + "_from"], state[key + "_to"])) return false;
     if (!(key in state)) continue;
     const raw = state[key];
@@ -741,7 +744,7 @@ export function matchesFilters(item: Json, props: FieldInfo[], state: Json): boo
 function matchesText(item: Json, props: FieldInfo[], text: string): boolean {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return true;
-  const haystack = props.map((p) => String(rowCell(p.type, item[p.name]) ?? "").toLowerCase()).join(" ");
+  const haystack = props.filter((p) => mayReadIn(item.constructor, p)).map((p) => String(rowCell(p.type, item[p.name]) ?? "").toLowerCase()).join(" ");
   return words.every((w) => haystack.includes(w));
 }
 
@@ -795,11 +798,12 @@ export class CrudHandler {
   rowDict(item: unknown, props: FieldInfo[]): Json {
     const row: Json = {};
     for (const p of props) {
+      if (!mayReadIn((item as object | null)?.constructor, p)) continue;
       const value = (item as Json | null)?.[p.name];
       const child = this.mapper.gridRowType(p);
       if (child) row[p.name] = ((value as unknown[]) ?? []).map((c) => this.rowDict(c, this.rowProps(child)));
       else if (p.type.kind === "class" && value) row[p.name] = this.mapper.formInitialData(p.type.cls, value as object);
-      else row[p.name] = mappedValue(p, rowCell(p.type, value, p.marker("type") === "dateTime"));
+      else row[p.name] = mappedValue(p, readable(this.mapper, p.type, value, (v) => rowCell(p.type, v, p.marker("type") === "dateTime")));
     }
     return row;
   }
@@ -1228,7 +1232,7 @@ export class CrudHandler {
     });
     if (missing.length) return this.handler.error("Please fill: " + missing.join(", "));
     if (broken.length) return this.handler.error(broken.join("; "));
-    this.handler.underParent(crud.constructor, entity, rq);
+    this.handler.underParent(crud.constructor, entity, rq, id !== undefined);
     await crud.save(entity);
     observability.recordId(id ?? crud.idOf(entity));
     if (id === undefined && crud.display().create !== "off" && crud.display().create !== "disabled") return this.navigateAfterCreate(baseRoute, rq);

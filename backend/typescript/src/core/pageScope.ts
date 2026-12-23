@@ -272,7 +272,8 @@ function holds(root: unknown, wanted: object, seen: Set<object>): boolean {
 
 /** How the binder writes an object's values, and runs its hook. */
 export interface Writer {
-  values(instance: object, state: Json): void;
+  /** `put`: the fields whose value in `state` the server put there, none of them the request's. */
+  values(instance: object, state: Json, put?: Set<string>): void;
   hook(instance: object): void;
 }
 
@@ -322,7 +323,7 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
   };
   const page = new Page(binding, instance.constructor, state, how.record === true, how.fixed ?? {}, silent, server);
   const before = new Map(page.guarded.map((key) => [key, at(instance, key)]));
-  writer.values(instance, page.state);
+  writer.values(instance, page.state, page.written(instance));
   // as bound: what the page's code does with it from here on is its own
   if (!how.record) binding.pages.push(new Bound(instance, page, before, writer));
   binding.known.push(instance);
@@ -407,7 +408,7 @@ export class Bound {
 }
 
 /** `value` as one text whichever side wrote it: typed by the page, or read from the wire. */
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (value === null || value === undefined || value === "") return "";
   if (value instanceof Date) return value.toISOString();
   if (Array.isArray(value)) return JSON.stringify(value.map(canonical));
@@ -512,6 +513,9 @@ function levels(cls: Function, state: Json, path: string[] = [], within: Functio
   return out;
 }
 
+/** Of a page just made, whose fields have what the class declares: a parent is often declared as an empty text or a
+ *  zero. A stored record is not asked this: what it has is what it has. */
+export const declaresNothing = (v: unknown): boolean => v === null || v === undefined || v === "" || v === 0;
 const says = (v: unknown): boolean => v !== null && v !== undefined && v !== "" && v !== 0;
 const pathOf = (route: string | null | undefined): string => normalizeRoute((route ?? "").split("?")[0]);
 
@@ -564,7 +568,7 @@ export class Page {
     // its code may make the list about any of its fields: the address says the ones it names. An action
     // keeps what the user typed in one they can edit, and `Bound` checks it before any seal
     const loads = binding.loading && embeds(cls);
-    for (const [name, locked] of fields) if (name in address && (loads || locked || binding.byAddress || !(name in this.state)) && !(this.here && name in this.sealed)) this.put([], name, address[name]);
+    for (const [name, locked] of fields) if (name in address && (loads || locked || binding.byAddress || !(name in this.state)) && !(this.here && name in this.sealed)) this.put([], name, address[name], this.named);
     // the query string says what the page itself does not, of a field the user cannot edit
     for (const [name, locked] of fields) {
       if (!locked || name.includes("-") || name in address || name in fixed || !says(this.query[name])) continue;
@@ -586,8 +590,8 @@ export class Page {
         const locked = this.locks.get(key) ?? true;
         const addressed = root && name in address;
         if (this.unsigned && says(level.state[name]) && !addressed) throw new UserFacingException(RELOAD);
-        if (key in this.sealed && (locked || addressed) && (this.here || !addressed)) this.put(level.path, name, this.sealed[key]);
-        else if (addressed) this.put(level.path, name, address[name]);
+        if (key in this.sealed && (locked || addressed) && (this.here || !addressed)) this.put(level.path, name, this.sealed[key], this.signed);
+        else if (addressed) this.put(level.path, name, address[name], this.named);
         else if (locked && root && this.asked(name) !== undefined) this.put(level.path, name, this.asked(name));
         else if (locked) {
           if (says(level.state[name])) this.claims.push([...level.path, name]);
@@ -641,7 +645,7 @@ export class Page {
       this.locks.set(key, shut);
       if (!shut || key in this.address || key in this.fixed) continue;
       const path = key.split("-");
-      this.put(path.slice(0, -1), path.at(-1)!, this.own(key));
+      this.put(path.slice(0, -1), path.at(-1)!, this.own(key), this.signed);
     }
   }
 
@@ -676,7 +680,8 @@ export class Page {
     return said !== undefined && said !== null && [held, canonical(raw)].includes(canonical(said));
   }
 
-  private put(path: string[], name: string, value: unknown): void {
+  private put(path: string[], name: string, value: unknown, by?: Set<string>): void {
+    if (!path.length) by?.add(name);
     let level = this.state;
     for (const [i, step] of path.entries()) {
       delete level[[...path.slice(i), name].join("-")];
@@ -687,6 +692,19 @@ export class Page {
     }
     delete level[name];
     if (value !== undefined && value !== null) level[name] = value;
+  }
+
+  /** What it signed itself; what the address names, that anybody writes; and nothing of the query. */
+  private readonly signed = new Set<string>();
+  private readonly named = new Set<string>();
+
+  /** Of a field a definition file keeps from the caller: what the page signed is written, or its lists would lose
+   *  what they are about. What the address names only says what is shown or what a list is about, and never takes the
+   *  place of a value the server has. */
+  written(instance: object): Set<string> {
+    const feeds = new Set(feeding(this.cls));
+    const fixed = Object.keys(this.fixed).filter((name) => this.fixed[name] !== undefined && this.fixed[name] !== null);
+    return new Set([...this.signed, ...fixed, ...[...this.named].filter((name) => (this.binding.loading || feeds.has(name)) && declaresNothing((instance as Json)[name]))]);
   }
 
   /** Refuses the request when it claims a value the page itself does not say. */

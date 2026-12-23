@@ -1,5 +1,5 @@
 // Builds the sync handler with every request kind wired in.
-import { hide, lock } from "./fieldAccess.js";
+import { hide, lock, mayReadField } from "./fieldAccess.js";
 import { accessElsewhere, withLayoutAccess } from "./layoutAccess.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { checked } from "./pageScope.js";
@@ -321,7 +321,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       handler.ensureClassAccess(cls);
       const f = viewFields(cls).find((x) => x.name === id && x.has("restOptions"));
       if (f) {
-        if (!handler.mapper.authorized(f.marker("eyesOnly"))) throw new MateuForbiddenException(`field ${id} denied`);
+        if (!mayReadField(f)) throw new MateuForbiddenException(`field ${id} denied`);
         const declared = handler.mapper.restOptionsOf(f) as RestDataSource | undefined;
         const spec = f.marker<Json>("restOptions") ?? {};
         const full = declared?.ref ? declared : ({ ...declared, headers: spec["headers"], proxy: spec["proxy"] === true } as RestDataSource);

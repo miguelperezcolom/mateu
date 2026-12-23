@@ -1,7 +1,8 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
-import { callerHolds, isLocked, mayReadField, readableState } from "../fieldAccess.js";
+import { callerHolds, isLocked, leftEnabled, leftOpen, mayReadField, mayReadIn, readableState } from "../fieldAccess.js";
+import { gridRows, readable } from "../heldValues.js";
 import { shuts } from "../editableNow.js";
 import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
 import type { ContentSlotOptions } from "../../uidl/decorators.js";
@@ -323,8 +324,7 @@ export class Mapper {
       // locked for this request (Java's ReadOnlySupplier)
       Boolean(supplier<(n: string) => boolean>(instance, "isReadOnly")?.(f.name)) ||
       isLocked(f) ||
-      !this.authorized(f.marker<AccessGate>("readOnlyUnless")) ||
-      !this.authorized(classMarker<AccessGate>(instance.constructor, "readOnlyUnless"))
+      !leftOpen(f, instance.constructor)
     );
   }
 
@@ -1257,11 +1257,11 @@ export class Mapper {
   formInitialData(cls: Function, instance: object): Json {
     const out: Json = {};
     for (const f of viewFields(cls)) {
-      if (!this.permitted(f)) continue;
+      if (!mayReadIn(instance.constructor, f)) continue;
       const value = (instance as Json)[f.name];
       const rowType = this.gridRowType(f);
       if (rowType) {
-        out[f.name] = ((value as unknown[]) ?? []).map((item) => this.rowMap(rowType, item));
+        out[f.name] = gridRows(this, f, value);
         continue;
       }
       if (f.type.kind === "component") continue;
@@ -1278,10 +1278,10 @@ export class Mapper {
         if (f.has("multilingual")) {
           // a text per language travels whole, never flattened (Java leaves an empty one out)
           if (Object.keys(value as object).length) out[f.name] = Object.assign(Object.create(MultilingualTexts.prototype), value);
-        } else out[f.name] = value;
+        } else out[f.name] = readable(this, f.type, value, (v) => v);
         continue;
       }
-      out[f.name] = toWire(f.type, value);
+      out[f.name] = readable(this, f.type, value, (v) => toWire(f.type, v));
     }
     return out;
   }
@@ -1289,9 +1289,9 @@ export class Mapper {
   rowMap(rowType: Function, item: unknown): Json {
     const out: Json = {};
     for (const c of viewFields(rowType)) {
-      if (!this.permitted(c)) continue;
+      if (!mayReadIn((item as object | null)?.constructor, c)) continue;
       const v = (item as Json | null)?.[c.name];
-      out[c.name] = c.type.kind === "class" && v ? this.formInitialData(c.type.cls, v as object) : rowCell(c.type, v);
+      out[c.name] = c.type.kind === "class" && v ? this.formInitialData(c.type.cls, v as object) : readable(this, c.type, v, (w) => rowCell(c.type, w));
     }
     return out;
   }
@@ -1404,7 +1404,7 @@ export class Mapper {
     const rules: Json[] = [...(classMarker<Json[]>(cls, "rules") ?? [])];
     for (const f of viewFields(cls)) {
       const disabled = f.marker("disabled");
-      if (disabled !== undefined || !this.authorized(f.marker<AccessGate>("disabledUnless"))) {
+      if (disabled !== undefined || !leftEnabled(f)) {
         rules.push({ filter: "true", action: "SetDataValue", fieldName: f.name, fieldAttribute: "disabled", expression: "true", result: "Continue" });
       }
       const hidden = f.marker("hidden");

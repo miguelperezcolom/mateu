@@ -1,6 +1,7 @@
 // Who may read a field, asked by whatever draws one: the mapper, and the archetypes that compose
 // their component fields into tiles.
 import type { AccessGate } from "../uidl/decorators.js";
+import { classMarker } from "../uidl/meta.js";
 import { viewFields, type FieldInfo } from "./reflection.js";
 import { currentRequest } from "./request.js";
 import { fieldClass } from "./subresources.js";
@@ -30,6 +31,33 @@ function opened(cls: Function | undefined): boolean {
 export const mayReadField = (f: FieldInfo): boolean =>
   opened(f.owner) &&
   callerHolds(f.marker<AccessGate>("eyesOnly")) && !(f.owner && currentRequest().hiddenOf?.get(f.owner)?.has(f.name));
+
+/** The same of an object that is really a `real`: its own class counts too, not only the one the list or the field
+ *  that holds it declares. */
+export const mayReadIn = (real: Function | undefined, f: FieldInfo): boolean =>
+  mayReadField(f) && (!real || real === f.owner || viewFields(real).every((own) => own.name !== f.name || mayReadField(own)));
+
+/** `readOnlyUnless`, of the field or its class. */
+export const leftOpen = (f: FieldInfo, owner: Function | undefined = f.owner): boolean =>
+  callerHolds(f.marker<AccessGate>("readOnlyUnless")) && callerHolds(owner && classMarker<AccessGate>(owner, "readOnlyUnless"));
+
+/** `disabledUnless` of the field. */
+export const leftEnabled = (f: FieldInfo): boolean => callerHolds(f.marker<AccessGate>("disabledUnless"));
+
+/** What the class itself says of writing a field. */
+export const openedByItsClass = (f: FieldInfo, owner?: Function): boolean => callerHolds(f.marker<AccessGate>("eyesOnly")) && leftOpen(f, owner) && leftEnabled(f);
+
+/** Whether the current caller may change a field: what its class says, and every definition file that is of it,
+ *  wherever the object is. What the server says itself is not the caller's to be refused. */
+export const mayWriteField = (f: FieldInfo, owner?: Function): boolean =>
+  currentRequest().binding?.serverSays === true || (openedByItsClass(f, owner) && !isLocked(f) && mayReadField(f));
+
+/** What the files of `parent` keep from the caller, they keep of the `cls` that is one too. */
+export function inherit(cls: Function, parent: Function): void {
+  opened(parent);
+  hide(cls, [...(currentRequest().hiddenOf?.get(parent) ?? [])]);
+  lock(cls, [...(currentRequest().lockedOf?.get(parent) ?? [])]);
+}
 
 /** Hides `names` of `cls` from the caller for the rest of the request. */
 export function hide(cls: Function, names: string[] | undefined): void {

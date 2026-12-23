@@ -1,5 +1,6 @@
 // Wizards: steps, progress, navigation (Java's Wizard orchestrator, the ports' map_wizard /
 // handle_wizard).
+import { gridRows, readable } from "./heldValues.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
 import { classMarker } from "../uidl/meta.js";
@@ -169,9 +170,8 @@ export function mapWizard(mapper: Mapper, cls: Function, wizard: Wizard, route: 
   const initial: Json = { __step: current };
   for (const [f] of stepFields) {
     if (!mapper.permitted(f)) continue;
-    const rowType = mapper.gridRowType(f);
     const value = (wizard as unknown as Json)[f.name];
-    initial[f.name] = rowType ? ((value as unknown[]) ?? []).map((item) => mapper.rowMap(rowType, item)) : toWire(f.type, value);
+    initial[f.name] = mapper.gridRowType(f) ? gridRows(mapper, f, value) : readable(mapper, f.type, value, (v) => toWire(f.type, v));
   }
   const actions: Json[] = [];
   if (!resultStep) actions.push({ id: "next", validationRequired: true });

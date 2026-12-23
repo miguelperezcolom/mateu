@@ -4,8 +4,8 @@
 // round: a field is the user's only when the answer is yes; every other one, of a kind known here or not,
 // keeps the server's value. A lock nobody can answer for (its code fails) is a lock. The shared table is
 // conformance/lists-in-tabs/editable-now.json.
-import type { AccessGate } from "../uidl/decorators.js";
 import { supplier } from "../uidl/suppliers.js";
+import { mayReadField } from "./fieldAccess.js";
 import type { Mapper } from "./mapper/mapper.js";
 import { isTechnicalId } from "./mapper/mapper.js";
 import { methodsWith, viewFields, type FieldInfo } from "./reflection.js";
@@ -38,7 +38,7 @@ function declared(mapper: Mapper, cls: Function, f: FieldInfo): boolean {
     (mode !== "new" && f.has("editableOnlyWhenCreating")) ||
     ((mode === "edit" || mode === "new") && isTechnicalId(f)) ||
     !mapper.visible(f) ||
-    !mapper.authorized(f.marker<AccessGate>("eyesOnly"))
+    !mayReadField(f)
   );
 }
 
