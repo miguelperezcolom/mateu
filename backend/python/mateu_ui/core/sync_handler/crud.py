@@ -375,7 +375,7 @@ class CrudHandlerMixin(MixinBase):
     @staticmethod
     def _stored_record(crud, record_id):
         try:
-            return awaited(crud.get(record_id))
+            return crud.get(record_id)
         except (ValueError, LookupError):
             return None  # an id this crud rejects is a record it does not have
 
