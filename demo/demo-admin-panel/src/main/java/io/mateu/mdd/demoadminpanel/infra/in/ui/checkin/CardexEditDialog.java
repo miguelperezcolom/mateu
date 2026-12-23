@@ -55,7 +55,7 @@ public class CardexEditDialog implements ComponentTreeSupplier, ActionHandler {
                         text("natLang", "Nac. / Idioma", cardex.getNatLang()),
                         text("dobSex", "F. nacimiento", cardex.getDobSex()),
                         text("docInfo", "Documento", cardex.getDocInfo()),
-                        text("riuClassNo", "Nº Riu Class", cardex.getRiuClassNo()),
+                        text("clubClassNo", "Nº Club Class", cardex.getClubClassNo()),
                         text("acceptsAds", "Acepta publicidad", cardex.getAcceptsAds()),
                         bool("companion", "Acompañante", cardex.isCompanion()),
                         bool("provisionalCardex", "Cardex provisional", cardex.isProvisionalCardex()),

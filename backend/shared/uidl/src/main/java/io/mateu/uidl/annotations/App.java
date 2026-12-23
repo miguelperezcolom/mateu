@@ -102,7 +102,7 @@ public @interface App {
    * The label of the shell's own "ask" button — the always-present button that opens the
    * destination search (on Redwood, in the header). It is the button's accessible name, its tooltip
    * and the title of the palette it opens. Blank (the default): "Search". Set it to put the app's
-   * brand there instead, e.g. {@code askLabel = "Ask RIU"}.
+   * brand there instead, e.g. {@code askLabel = "Ask MIRADOR"}.
    */
   String askLabel() default "";
 
@@ -112,8 +112,8 @@ public @interface App {
    *
    * <ul>
    *   <li>an initial — one or two characters, e.g. {@code "R"} — drawn as a letter on the button;
-   *   <li>an image — a path relative to the app (like {@link Logo}, e.g. {@code "/images/riu.svg"})
-   *       or an absolute/data url;
+   *   <li>an image — a path relative to the app (like {@link Logo}, e.g. {@code
+   *       "/images/hotel-brand.svg"}) or an absolute/data url;
    *   <li>an icon — a Redwood icon-font class ({@code "oj-ux-ico-…"}) or a Mateu icon name ({@code
    *       "vaadin:…"}).
    * </ul>

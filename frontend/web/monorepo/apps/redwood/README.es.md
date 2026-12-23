@@ -147,8 +147,8 @@ título de la paleta).
 Una app que no quiera la marca Oracle pone la suya en su `@App`:
 
 ```java
-@App(askLabel = "Ask RIU", askIcon = "R")            // la inicial, en blanco sobre el FAB
-@App(askLabel = "Ask RIU", askIcon = "/images/riu.svg") // su logo (ruta del backend, como @Logo), en un círculo blanco
+@App(askLabel = "Ask Mirador", askIcon = "M")            // la inicial, en blanco sobre el FAB
+@App(askLabel = "Ask MIRADOR", askIcon = "/images/hotel-brand.svg") // su logo (ruta del backend, como @Logo), en un círculo blanco
 ```
 
 `askIcon` admite una o dos letras (la inicial), una imagen (ruta relativa al backend o url

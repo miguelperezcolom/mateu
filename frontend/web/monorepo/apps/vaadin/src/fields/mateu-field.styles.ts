@@ -79,7 +79,7 @@ export const mateuFieldStyles = css`
            slotted span: as an inline box it ignored its overflow, and the field's input wrapper (a
            grid item under Aura, a flex item under Lumo) grew to the text's width — a long value
            ran on over the next column of a two-column form (the check-in's "Documento" over
-           "N.º Riu Class"). */
+           "N.º Club Class"). */
         vaadin-custom-field.mateu-plain-text::part(input-fields) {
             min-width: 0;
             max-width: 100%;

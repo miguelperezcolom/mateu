@@ -13,7 +13,7 @@ import java.util.Map;
  * <p>This is the native (Java) twin of the sidecar's {@code projection.mjs}. Both walk the SAME
  * serialized wire, so they produce the SAME projection — parity by construction. The derivation
  * rules are normative and specified in {@code doc/.../reference/wire-specification.md} (§ Agent
- * operability). Part of the agent-operability plane ({@code design/riu-agent-operability-plan.md}).
+ * operability). Part of the agent-operability plane ({@code design/agent-operability-plan.md}).
  *
  * <p>Pure: no I/O, so it is fully unit-testable against the conformance corpus.
  */

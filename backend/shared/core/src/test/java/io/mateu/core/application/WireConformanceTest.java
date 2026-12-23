@@ -357,9 +357,9 @@ class WireConformanceTest {
 
     static final List<Hotel> HOTELS =
         List.of(
-            new Hotel("h1", "Riu Palace", "Palma", 350),
-            new Hotel("h2", "Riu Plaza", "Madrid", 500),
-            new Hotel("h3", "Riu Playa", "Cancún", 420));
+            new Hotel("h1", "Mirador Palace", "Palma", 350),
+            new Hotel("h2", "Mirador Plaza", "Madrid", 500),
+            new Hotel("h3", "Mirador Playa", "Cancún", 420));
 
     @Override
     protected List<Hotel> rows(String searchText, io.mateu.uidl.interfaces.HttpRequest rq) {

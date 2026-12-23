@@ -7,7 +7,7 @@ namespace Mateu.Core.Mcp;
 /// twin of the sidecar's projection.mjs and the Java McpProjection. All hosts walk the SAME
 /// serialized wire, so they produce the SAME projection (parity by construction). The derivation
 /// rules are normative (doc/.../reference/wire-specification.md § Agent operability). Part of the
-/// agent-operability plane (design/riu-agent-operability-plan.md, P4).
+/// agent-operability plane (design/agent-operability-plan.md, P4).
 ///
 /// <para>Pure (no I/O). A System.Text.Json.Nodes node has a single parent, so any node copied from
 /// the source into the output is <c>DeepClone()</c>d.</para>

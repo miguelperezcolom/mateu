@@ -49,7 +49,7 @@ public class ReservationLine {
     boolean multiple;
     String requiere;
     boolean vip;
-    String riuClass;            // e.g. "Oro"
+    String clubClass;            // e.g. "Oro"
 
     // --- Check-in / room assignment ---
     String roomTypePhysical;    // tipo habitación física
@@ -85,7 +85,7 @@ public class ReservationLine {
     BigDecimal deposit;
 
     // --- Client history ---
-    String riuClassType;
+    String clubClassType;
     String lastHotel;
     String preferences;
     boolean rpc;
@@ -115,7 +115,7 @@ public class ReservationLine {
     String leadCity;
     String leadCp;
     String leadProvince;
-    String leadRiuClassNo;
+    String leadClubClassNo;
     LocalDate leadDob;
     Sex leadSex;
     String leadBirthCity;

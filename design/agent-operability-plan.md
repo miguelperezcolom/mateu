@@ -1,7 +1,7 @@
-# Plan — Plano de operabilidad por agentes (MCP + IA in-app) para la AR de Riu
+# Plan — Plano de operabilidad por agentes (MCP + IA in-app) para una arquitectura de referencia
 
-> **Origen:** conversación mantenedor 2026-09-20. Extiende `design/riu-reference-architecture-defense.md`
-> (§2.14 IA-en-desarrollo, §2.4 IA-native runtime, GAP‑4/R4 MCP) y `design/riu-gap-closure-plan.md` (Tier C).
+> **Origen:** conversación mantenedor 2026-09-20. Extiende una defensa de Mateu como arquitectura de referencia
+> (§2.14 IA-en-desarrollo, §2.4 IA-native runtime, GAP‑4/R4 MCP) y su plan de cierre de gaps (Tier C), documentos privados.
 > **Propósito:** convertir GAP‑4 (hoy "investigar") en un **elemento propio de la arquitectura de
 > referencia** — el *plano de operabilidad por agentes* — y ejecutarlo hasta el máximo alcance.
 > **Decisión de alcance (mantenedor):** ir **directamente a por lo máximo** y **cubrir los dos casos
@@ -18,7 +18,7 @@
 
 El wire de Mateu (`UIIncrementDto`: árbol de componentes + campos con tipo/validación + acciones +
 comandos `navigateTo`/`dispatchEvent`…) **ya es un protocolo autodescriptivo**. Por tanto no solo sirve
-para *pintar* (renderers): sirve para *operar* (agentes). La AR de Riu se defiende como **dos planos
+para *pintar* (renderers): sirve para *operar* (agentes). La arquitectura de referencia se defiende como **dos planos
 sobre un mismo contrato** (el wire, ya spec pública versionada por R2):
 
 1. **Plano de definición/render** = Mateu (definir-no-construir, multi-DS, multidispositivo).
@@ -47,7 +47,7 @@ helidon envuelven el mismo core). Los dos hosts son adaptadores delgados: (a) cl
 
 | Fase | Entregable | Estado | Rama / rutas | Nota de retome |
 |---|---|:--:|---|---|
-| **P0** | Folding en ADR/deck (§2.15 pilar + GAP‑4/R4 + matriz A6) | ✅ HECHO | `design/riu-*.md` | ADR §2.15 + GAP‑4 + §7.2/§7.4 + nota A6; deck titular 4 + pilar 4 |
+| **P0** | Folding en ADR/deck (§2.15 pilar + GAP‑4/R4 + matriz A6) | ✅ HECHO | (documentos privados) | ADR §2.15 + GAP‑4 + §7.2/§7.4 + nota A6; deck titular 4 + pilar 4 |
 | **P1** | Proyección + **sidecar MCP** (Node, cero-dep) contra cualquier backend | ✅ HECHO | `frontend/mcp-server/` + `e2e/mcp-probe.mjs` | 14 unit (corpus real + protocolo) + e2e 7/7 vs mvc-app1 vivo |
 | **P2** | Semántica de proyección como **spec versionada** | ✅ HECHO | `doc/.../reference/wire-specification.md` + `reference/agent-operability.md` | Sección normativa "Agent operability" + doc usuario + sidebar |
 | **P3** | **Endpoint MCP nativo** en backend Java (+ RBAC nativo) | ✅ HECHO | `backend/shared/core/.../mcp` + `mvc-core/.../mcp` | 12 tests core + e2e vivo `/mateu/mcp` |
@@ -216,7 +216,7 @@ Poner la posición por escrito primero, porque la ejecución se va a parar/retom
   cubre los 2 hosts. Actualizar §6.5, §7.2 y el cuadro §7.4.
 - **Matriz A6**: mantener el reframe (a)/(b) de §2.14 pero anotar que el **runtime operability** sube (a)
   sobre terreno demostrable. No poner ✅ hasta tener la demo (P1).
-- **Deck** `riu-presentation.md`: encaje en el titular 4 "IA bajo control" (añadir "…y operable").
+- **Deck** de la defensa: encaje en el titular 4 "IA bajo control" (añadir "…y operable").
 - **Aceptación:** las 3 referencias cruzadas (§2.15 ↔ GAP‑4 ↔ A6) coherentes; deck actualizado.
 - **Retome:** si P0 ✅ pero P1 no, el relato ya se puede defender aunque el código no exista.
 
@@ -290,8 +290,8 @@ Plano runtime (§2.4), distinto del MCP externo. Reusa `mateu-chat` + `sseUrl`.
 - Auth del sidecar: ¿bearer passthrough por env, o flujo de login delegado?
 
 ## 8. Relación con otros planes
-- `riu-reference-architecture-defense.md` — §2.14/§2.4, GAP‑4/R4, matriz A6 (destino del folding P0).
-- `riu-gap-closure-plan.md` — Tier C GAP‑4 (este plan lo desarrolla).
+- La defensa de arquitectura de referencia (privada) — §2.14/§2.4, GAP‑4/R4, matriz A6 (destino del folding P0).
+- Su plan de cierre de gaps (privado) — Tier C GAP‑4 (este plan lo desarrolla).
 - `ga-plan.md` / `coherence-plan.md` — freeze/estado GA (gobiernan §6).
 - `doc/.../reference/wire-specification.md` — spec del wire (destino de P2).
 - `doc/.../mateu-about/governance-and-continuity.md` — R3 (política de uso autónomo).

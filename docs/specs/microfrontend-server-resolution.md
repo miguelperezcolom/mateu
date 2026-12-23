@@ -2,7 +2,7 @@
 
 ## Contexto y objetivo
 
-Mateu gana un modo de resolución en servidor para el componente microfrontend y una anotación `@ContentSlot` construida sobre él. El primer consumidor es el servicio de contenido de RIU (intranet de comunicación interna y contenido editorial dentro de cualquier UI).
+Mateu gana un modo de resolución en servidor para el componente microfrontend y una anotación `@ContentSlot` construida sobre él. El primer consumidor es el servicio de contenido de un cliente (intranet de comunicación interna y contenido editorial dentro de cualquier UI).
 
 Hoy el microfrontend se resuelve en el cliente: el renderer recibe una referencia, pide al remoto un JSON de UI independiente del renderer y lo pinta con sus componentes nativos. Eso es correcto para fragmentos grandes o con vida propia, pero penaliza el caso de varios fragmentos pequeños por pantalla: una petición extra por fragmento, salto de layout, token del usuario viajando desde el cliente y fallback gestionado por cada renderer.
 

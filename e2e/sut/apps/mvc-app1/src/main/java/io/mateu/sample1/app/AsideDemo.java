@@ -24,7 +24,7 @@ public class AsideDemo {
   public String lastName = "Lovelace";
 
   @Section("Stay")
-  public String hotel = "Riu Palace";
+  public String hotel = "Mirador Palace";
 
   public String nights = "3";
 
