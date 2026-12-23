@@ -71,8 +71,12 @@ public final class PageValues {
 
   private record Opened(Map<String, Object> values, boolean here) {}
 
-  /** A request's state, and what is left of it once what the page's code locks is the page's. */
-  private record Settled(Map<String, Object> sent, Map<String, Object> state) {}
+  /**
+   * A request's state, what is left of it once what the page's code locks is the page's, and what
+   * can be edited then: its code is not run again for it.
+   */
+  private record Settled(
+      Map<String, Object> sent, Map<String, Object> state, Map<String, Boolean> now) {}
 
   private static final EditableNow.Shape SHAPE =
       new EditableNow.Shape() {
@@ -229,17 +233,18 @@ public final class PageValues {
     var address = address(httpRequest);
     var declared = locksOf(type, null, false, httpRequest);
     var out = new LinkedHashMap<>(state);
-    asked(type, address, opened.values(), declared, httpRequest)
-        .forEach(
-            (key, locked) -> {
-              if (locked
-                  && !declared.get(key)
-                  && !address.containsKey(key)
-                  && stateAt(state, key) != null) {
-                lay(out, key, own(opened.values(), key, state));
-              }
-            });
-    httpRequest.setAttribute(SETTLED, new Settled(httpRequest.runActionRq().componentState(), out));
+    var now = asked(type, address, opened.values(), declared, httpRequest);
+    now.forEach(
+        (key, locked) -> {
+          if (locked
+              && !declared.get(key)
+              && !address.containsKey(key)
+              && stateAt(state, key) != null) {
+            lay(out, key, own(opened.values(), key, state));
+          }
+        });
+    httpRequest.setAttribute(
+        SETTLED, new Settled(httpRequest.runActionRq().componentState(), out, now));
     return out;
   }
 
@@ -465,7 +470,10 @@ public final class PageValues {
     var locks = locksOf(type, null, false, httpRequest);
     if (decidesByCode(type)) {
       if (opened != null) {
-        locks = asked(type, address, opened.values(), locks, httpRequest);
+        locks =
+            httpRequest.getAttribute(SETTLED) instanceof Settled settled && settled.state() == state
+                ? settled.now()
+                : asked(type, address, opened.values(), locks, httpRequest);
       } else {
         for (var lock : locks.entrySet()) {
           if (!lock.getValue()
