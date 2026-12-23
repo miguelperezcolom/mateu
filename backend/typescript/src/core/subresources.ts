@@ -112,6 +112,53 @@ export function context(f: FieldInfo, host: object | null | undefined): Json {
   return out;
 }
 
+/** In an embedded list's state: its page gave it a parent and that parent is empty, so it shows no
+ * rows and its store is not asked, to read or to write ("new" on a record not stored yet). */
+export const NO_PARENT_MARKER = "_noParent";
+
+/** No parent: nothing, or blank text. 0 and false are values. */
+export function isEmpty(value: unknown): boolean {
+  return value === undefined || value === null || (typeof value === "string" && value.trim() === "");
+}
+
+/** Whether the page gives the embedded list `f` its parent and leaves it empty where that cannot be
+ * the user's choice still to make. The parents a page gives: its fields named as one of the list's
+ * own, and the sub-resource's `context` pairs. They count on a record the framework draws (a crud's
+ * form, a new row); on another page only those the user cannot edit (read-only, plain text, hidden
+ * for good, the whole page read-only, or named by the route). No parent: none of them has a value
+ * and one counts; on a record not stored yet, also one empty explicit `context` source. `given`:
+ * what the list starts with (its context, and what the page's own code set on it). */
+export function hasNoParent(f: FieldInfo, host: object | null | undefined, given: Json, crudMode: string | null | undefined): boolean {
+  const cls = fieldClass(f);
+  if (!host || !cls) return false;
+  const listingFields = new Set(viewFields(cls).map((x) => x.name));
+  const hostFields = viewFields(host.constructor as Function);
+  const parents = new Map<string, string>();
+  for (const h of hostFields) if (h.name !== f.name && listingFields.has(h.name)) parents.set(h.name, h.name);
+  const explicit: string[] = [];
+  for (const binding of markerOf(f)?.context ?? []) {
+    const eq = binding.indexOf("=");
+    const target = (eq < 0 ? binding : binding.slice(0, eq)).trim();
+    parents.set(target, (eq < 0 ? target : binding.slice(eq + 1)).trim() || target);
+    explicit.push(target);
+  }
+  if (parents.size === 0) return false; // not a child list: an independent crud embedded in a page
+  let counts: string[];
+  if (crudMode) counts = [...parents.keys()];
+  else {
+    const whole = classMarker<boolean>(host.constructor, "readOnly") === true || classMarker<boolean>(host.constructor, "plainText") === true;
+    const path = new Set(Object.keys(chainParams()));
+    const locked = new Set(
+      hostFields
+        .filter((h) => h.has("readOnly") || h.has("plainText") || (h.marker("hidden") !== undefined && !(typeof h.marker("hidden") === "string" && h.marker("hidden"))))
+        .map((h) => h.name),
+    );
+    counts = [...parents.entries()].filter(([w, source]) => whole || locked.has(source) || path.has(w)).map(([w]) => w);
+  }
+  if (crudMode === "new" && explicit.some((w) => isEmpty(given[w]))) return true;
+  return counts.length > 0 && [...parents.keys()].every((w) => isEmpty(given[w]));
+}
+
 /** The rows an eager sub-listing has for this parent, or undefined when it cannot tell (an
  * asynchronous source is not counted: the page is mapped synchronously). */
 function rows(f: FieldInfo, host: object): number | undefined {

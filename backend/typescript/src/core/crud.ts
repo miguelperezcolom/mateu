@@ -5,7 +5,7 @@ import { ensureEnabled, lookMembers, lookOf } from "./actionEnablement.js";
 import * as observability from "./observability.js";
 import * as idempotency from "./idempotency.js";
 import { client, meta, newId, stripUndefined, type ComponentDto, type Json } from "../dtos/build.js";
-import type { Component } from "../uidl/components.js";
+import { NotFound, type Component } from "../uidl/components.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
@@ -24,7 +24,7 @@ import { rowCell } from "./values.js";
 import { enumName } from "./reflection.js";
 import { trimSlashes, trimTrailingSlashes } from "./paths.js";
 import { dedupeTitle, hidesListingTitle, routeScope, scopeValuesFor } from "./routedTabs.js";
-import { EMBEDDED_MARKER } from "./subresources.js";
+import { EMBEDDED_MARKER, NO_PARENT_MARKER } from "./subresources.js";
 import { AUDIT_ISLAND_MARKER, AuditEntry, AuditFilters, HISTORY_ACTION, historyLabel, isAuditable, type Auditable } from "../uidl/auditTrail.js";
 import { Listing } from "../uidl/crud.js";
 
@@ -931,6 +931,18 @@ export class CrudHandler {
     return this.handler.fragmentResponse(this.mapper.T(recordTitle(element, entity)), form, rq);
   }
 
+  /** A list whose page gave it an empty parent (NO_PARENT_MARKER): "search" when it is to answer no
+   * rows without asking its store, a note for any other action, undefined to go on as usual (its own
+   * drawing, "", too). */
+  private withoutParent(rq: RunActionRq): "search" | Increment | undefined {
+    const mark = rq.componentState?.[NO_PARENT_MARKER];
+    const aid = rq.actionId ?? "";
+    if (!mark || aid === "") return undefined;
+    if (aid === "search") return "search";
+    const text = mark === "new" ? "Save the record first." : "There is no record to work on here.";
+    return { commands: [], fragments: [], messages: [{ variant: "info", position: "middle", title: "", text, duration: 5000 }] } as unknown as Increment;
+  }
+
   async handleCrud(crudType: Function, element: Function, baseRoute: string, rq: RunActionRq): Promise<Increment> {
     this.handler.ensureClassAccess(crudType);
     const crud = new (crudType as new () => CrudBase<unknown>)();
@@ -942,6 +954,9 @@ export class CrudHandler {
       const value = rq.componentState?.[f.name];
       if (value !== undefined && value !== null && (own[f.name] === null || own[f.name] === undefined)) own[f.name] = value;
     }
+    const orphan = this.withoutParent(rq);
+    if (orphan === "search") crud.fetch = () => []; // no parent: nothing to ask its store
+    else if (orphan) return orphan;
     const [mode, id] = parseCrudRoute(baseRoute, rq.route);
     const aid = rq.actionId ?? "";
     if (aid === "search") return this.crudSearch(crud, element, rq);
@@ -988,6 +1003,14 @@ export class CrudHandler {
     if (aid === "edit" && id !== undefined) return this.navigate(`${base}/${id}/edit`, undefined, rq);
     if (aid === "cancel-new" || aid === "cancel-view") return this.navigate(baseRoute, undefined, rq);
     if (aid === "cancel-edit") return this.navigate(id === undefined ? baseRoute : `${base}/${id}`, undefined, rq);
+    if (aid === "" && (mode === "view" || mode === "edit") && id !== undefined && !(await crud.get(id))) {
+      // a stale link, a deleted or mistyped id: a not-found page, no form (a blank one would draw
+      // its lists with no parent)
+      const title = `Not found: ${id}`;
+      return this.handler.fragmentResponse(title, this.mapper.mapComponent(new NotFound({
+        id: "not-found", title, message: "It may have been deleted, or the link is wrong.", backRoute: baseRoute, backLabel: "Go back",
+      })), rq);
+    }
     if (aid === "") {
       const canEdit = crud.canEdit() && !readOnlyCrud;
       if (mode === "new") return this.renderEntity(crudType, element, newChild(element), "new", `${baseRoute}/new`, rq);
@@ -1148,6 +1171,9 @@ export class CrudHandler {
       const value = rq.componentState?.[f.name];
       if (value !== undefined && value !== null && (ownFields[f.name] === null || ownFields[f.name] === undefined)) ownFields[f.name] = value;
     }
+    const orphanList = this.withoutParent(rq);
+    if (orphanList === "search") view.search = () => []; // no parent: nothing to ask its store
+    else if (orphanList) return orphanList;
     const lt = listingTypes(cls)!;
     const caps = capabilities(cls);
     const aid = rq.actionId ?? "";

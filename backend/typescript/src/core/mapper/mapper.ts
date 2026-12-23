@@ -7,6 +7,8 @@ import { lookMembers, lookOf } from "../actionEnablement.js";
 import {
   badge as subresourceBadge,
   context as subresourceContext,
+  hasNoParent,
+  NO_PARENT_MARKER,
   EMBEDDED_MARKER,
   fieldClass,
   HIDE_TITLE_MARKER,
@@ -513,6 +515,9 @@ export class Mapper {
     if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
     const value = (instance as Json)[f.name];
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
+    // its parent is empty: the list shows no rows and its store is not asked
+    const crudMode = currentRequest().crudMode;
+    if (marker && hasNoParent(f, instance, initial, crudMode)) initial[NO_PARENT_MARKER] = crudMode === "new" ? "new" : true;
     const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: initial, actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {
