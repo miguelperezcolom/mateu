@@ -90,6 +90,7 @@ from mateu_ui.dtos import (
     MatrixColumnRecord,
     MatrixEditorRecord,
     MatrixGridMetadata,
+    MatrixLayerRecord,
     MatrixLegendItemRecord,
     MatrixRowRecord,
     MatrixSectionRecord,
@@ -1872,7 +1873,29 @@ def _matrix_columns(columns):
     ]
 
 
-def _matrix_row(row, n_cols):
+def _matrix_layers(layers) -> list:
+    """The layers with an id, in declaration order (a repeated id keeps its first declaration)."""
+    out, seen = [], set()
+    for layer in layers or ():
+        if layer is None or not layer.id or not str(layer.id).strip() or layer.id in seen:
+            continue
+        seen.add(layer.id)
+        out.append(MatrixLayerRecord(
+            id=layer.id,
+            label=layer.label if layer.label and str(layer.label).strip() else layer.id,
+            editable=layer.editable,
+            hidden=layer.hidden,
+            editor=_matrix_editor(layer.editor),
+        ))
+    return out
+
+
+def _matrix_values(values):
+    out = {str(k): str(v) for k, v in (values or {}).items() if k is not None and v is not None}
+    return out or None
+
+
+def _matrix_row(row, n_cols, first_layer=None):
     # one cell per column, always: a short row is padded with blanks, a long one cut
     cells = []
     for i in range(n_cols):
@@ -1880,8 +1903,13 @@ def _matrix_row(row, n_cols):
         if cell is None:
             cells.append(MatrixCellRecord(value="", tone=None, link=False))
         else:
+            values = _matrix_values(cell.values)
+            value = "" if cell.value is None else cell.value
+            # in a layered grid a blank value travels as the first layer's (for clients that know no layers)
+            if value == "" and first_layer is not None and values and first_layer in values:
+                value = values[first_layer]
             cells.append(MatrixCellRecord(
-                value="" if cell.value is None else cell.value,
+                value=value,
                 tone=cell.tone,
                 link=cell.link,
                 mark=_blank_to_null(cell.mark),
@@ -1889,6 +1917,7 @@ def _matrix_row(row, n_cols):
                 tooltip=_blank_to_null(cell.tooltip),
                 disabled=cell.disabled,
                 past=cell.past,
+                values=values,
             ))
     return MatrixRowRecord(
         id=row.id,
@@ -1896,7 +1925,7 @@ def _matrix_row(row, n_cols):
         cells=cells,
         editable=row.editable,
         emphasis=row.emphasis,
-        children=[_matrix_row(child, n_cols) for child in (row.children or ()) if child is not None],
+        children=[_matrix_row(child, n_cols, first_layer) for child in (row.children or ()) if child is not None],
         collapsed=row.collapsed,
         editor=_matrix_editor(row.editor),
         attributes={
@@ -1910,6 +1939,8 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
     n_cols = len(columns)
     selection = _enum_name(c.selection)
     edit_mode = _enum_name(c.edit_mode)
+    layers = _matrix_layers(c.layers)
+    first_layer = layers[0].id if layers else None
     return MatrixGridMetadata(
         row_header_label=c.row_header_label,
         columns=columns,
@@ -1918,7 +1949,7 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
                 id=sec.id if sec.id and sec.id.strip() else f"section{i}",
                 title=sec.title,
                 collapsed=sec.collapsed,
-                rows=[_matrix_row(r, n_cols) for r in sec.rows if r is not None],
+                rows=[_matrix_row(r, n_cols, first_layer) for r in sec.rows if r is not None],
                 header=_blank_to_null(sec.header),
             )
             for i, sec in enumerate(c.sections)
@@ -1948,6 +1979,10 @@ def _matrix_grid_metadata(c) -> MatrixGridMetadata:
         attribute_columns=_matrix_columns(c.attribute_columns),
         add_column_action_id=_blank_to_null(c.add_column_action_id),
         add_column_label=_blank_to_null(c.add_column_label),
+        layers=layers,
+        window_action_id=_blank_to_null(c.window_action_id),
+        window_start=_blank_to_null(c.window_start),
+        window_label=_blank_to_null(c.window_label),
     )
 
 def _rule_pairs(rules) -> list:

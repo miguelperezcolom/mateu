@@ -11,11 +11,13 @@ import {
   MatrixGrid,
   MatrixLegendItem,
   MatrixSelection,
+  MatrixWindow,
   Message,
   title,
   ui,
   type ActionRequest,
   type ComponentTreeSupplier,
+  type MatrixEdit,
   type MatrixRow,
 } from "../../src/index.js";
 
@@ -187,10 +189,81 @@ class RatesSheetPage implements ComponentTreeSupplier {
   }
 }
 
+function stockCell(allotment: number, sold: number, rate: string): MatrixCell {
+  return MatrixCell.ofLayers({ allotment, sold, available: allotment - sold, rate });
+}
+
+/**
+ * Layers and window paging (3.4): every cell holds four values; the user picks the layers shown.
+ * Allotment and Rate are editable, Available and Rate start hidden; « / » page the date window.
+ */
+@ui("/conformance/matrix-layers")
+@title("Stock")
+class StockLayersPage implements ComponentTreeSupplier {
+  style(): null {
+    return null;
+  }
+
+  component() {
+    const grid = new MatrixGrid({
+      id: "stock",
+      rowHeaderLabel: "Room type",
+      editMode: "batch",
+      layers: [
+        { id: "allotment", label: "Allotment", editable: true, editor: MatrixEditor.integer(0, null) },
+        { id: "sold", label: "Sold" },
+        { id: "available", label: "Available", hidden: true },
+        { id: "rate", label: "Rate", editable: true, hidden: true, editor: { type: "number", min: 0 } },
+      ],
+      windowActionId: "moveWindow",
+      windowStart: "2026-05-11",
+      windowLabel: "11–13 May 2026",
+      columns: [
+        { id: "2026-05-11", label: "Mon 11", group: "May 2026" },
+        { id: "2026-05-12", label: "Tue 12", group: "May 2026" },
+        { id: "2026-05-13", label: "Wed 13", group: "May 2026" },
+      ],
+      sections: [
+        {
+          rows: [
+            { id: "dbl", label: "Double room", editable: true, cells: [stockCell(10, 6, "120.00"), stockCell(10, 8, "120.00"), stockCell(8, 8, "135.00")] },
+            {
+              id: "sgl",
+              label: "Single room",
+              editable: true,
+              cells: [
+                // the plain value is the first layer's (allotment)
+                { value: "4", values: { sold: "2", available: "2", rate: "80.00" } },
+                stockCell(4, 1, "80.00"),
+                stockCell(4, 0, "80.00"),
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    return new Form({ title: "Stock", toolbar: [new Button({ label: "Save", actionId: "save" })], content: [grid] });
+  }
+
+  @action()
+  save(rq: ActionRequest): Message {
+    const edits = (list: MatrixEdit[]) => list.map((e) => `${e.rowId}@${e.columnId}=${e.value}`).join(", ");
+    return new Message(`Saved allotment: ${edits(MatrixEdits.from(rq, "stock", "allotment"))}; rate: ${edits(MatrixEdits.from(rq, "stock", "rate"))}`);
+  }
+
+  @action()
+  moveWindow(rq: ActionRequest): Message {
+    return new Message(`Window ${MatrixWindow.step(rq)} from ${MatrixWindow.start(rq) ?? "null"}`);
+  }
+}
+
 export const matrixCases: Record<string, Function> = {
   "matrix-selection": InventoryStripPage,
   "matrix-selection-action": InventoryStripPage,
   "matrix-editor": AllotmentPage,
   "matrix-editor-save": AllotmentPage,
   "matrix-spreadsheet": RatesSheetPage,
+  "matrix-layers": StockLayersPage,
+  "matrix-layers-save": StockLayersPage,
+  "matrix-layers-window": StockLayersPage,
 };

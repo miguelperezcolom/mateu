@@ -520,7 +520,17 @@ public record MatrixGridMetadataDto(
     public IReadOnlyList<MatrixColumnDto> AttributeColumns { get; init; } = [];
     public string? AddColumnActionId { get; init; }
     public string? AddColumnLabel { get; init; }
+    /// <summary>The layers a cell's values are in (3.4); empty: one value per cell.</summary>
+    public IReadOnlyList<MatrixLayerDto> Layers { get; init; } = [];
+    /// <summary>The action « / » run to page the date window (3.4); null: no paging.</summary>
+    public string? WindowActionId { get; init; }
+    public string? WindowStart { get; init; }
+    public string? WindowLabel { get; init; }
 }
+
+/// <summary>A layer of a matrix grid: one of the values each cell holds (<c>MatrixCellDto.Values</c>,
+/// by Id); the user picks the layers shown. Hidden starts it unticked (mirrors Java's MatrixLayerDto).</summary>
+public record MatrixLayerDto(string Id, string? Label, bool Editable, bool Hidden, MatrixEditorDto? Editor);
 
 public record MatrixColumnDto(string? Id, string? Label, string? Group, string? Tone)
 {
@@ -548,6 +558,8 @@ public record MatrixCellDto(string Value, string? Tone, bool Link)
     public string? Tooltip { get; init; }
     public bool Disabled { get; init; }
     public bool Past { get; init; }
+    /// <summary>The value in each layer, by layer id (3.4); null for a grid without layers.</summary>
+    public IReadOnlyDictionary<string, string>? Values { get; init; }
 }
 
 /// <summary>How a matrix cell is edited: <c>integer</c> | <c>number</c> | <c>text</c>, bounds and

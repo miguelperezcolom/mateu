@@ -488,6 +488,9 @@ public class WireConformanceTests
         { "matrix-editor", typeof(Wire.AllotmentPage) },
         { "matrix-editor-save", typeof(Wire.AllotmentPage) },
         { "matrix-spreadsheet", typeof(Wire.RatesSheetPage) },
+        { "matrix-layers", typeof(Wire.StockLayersPage) },
+        { "matrix-layers-save", typeof(Wire.StockLayersPage) },
+        { "matrix-layers-window", typeof(Wire.StockLayersPage) },
     };
 
     /// <summary>Stands for "no fixture type": the case is a <c>specs/ui/</c> directory of its own.</summary>

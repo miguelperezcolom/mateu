@@ -38,9 +38,11 @@ export const MODULES = [
   'matrixModel.mjs',
   // a KPI trend's look (1:1 with libs/mateu trendLook.ts), before the core pieces that draw it
   'core/trendLook.mjs',
-
   // a bar cell's geometry (1:1 with libs/mateu barCell.ts), before the core pieces that draw it
   'core/barCell.mjs',
+
+  // its layers + date-window paging (pure, 1:1 with libs/mateu matrixLayers.ts)
+  'matrixLayers.mjs',
   ...CORE_PIECES,
   // navigation in depth: the sideways rule (1:1 with libs/mateu sideways.ts), the level switcher's
   // rule (1:1 with levelSwitcher.ts) and the collection memory

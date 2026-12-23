@@ -1714,6 +1714,16 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-matrix .mateu-matrix-icon { margin-inline-end: 0.25rem; }
 .mateu-matrix-box .mateu-matrix-topbar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
 .mateu-matrix-box .mateu-matrix-filter { max-width: 18rem; }
+.mateu-matrix-box .mateu-matrix-layerbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.mateu-matrix-box .mateu-matrix-layers, .mateu-matrix-box .mateu-matrix-window { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.375rem; }
+.mateu-matrix-box .mateu-matrix-layers-label, .mateu-matrix-box .mateu-matrix-window-label { font-weight: 600; margin-inline: 0.25rem; }
+.mateu-matrix-box .mateu-matrix-layer, .mateu-matrix-box .mateu-matrix-window-btn { font: inherit; cursor: pointer; min-height: 1.75rem; padding: 0.125rem 0.75rem; border-radius: 999px;
+  border: 1px solid var(--oj-core-border-color, rgba(0, 0, 0, 0.3)); background: var(--oj-core-bg-color-content, #fff); color: inherit; }
+.mateu-matrix-box .mateu-matrix-window-btn { border-radius: var(--oj-core-border-radius-md, 6px); min-width: 2rem; }
+.mateu-matrix-box .mateu-matrix-layer-on { font-weight: 600; border-color: var(--oj-core-focus-border-color, rgb(0, 110, 200)); background: var(--oj-core-bg-color-selected, rgba(0, 110, 200, 0.1)); }
+.mateu-matrix-box .mateu-matrix-layer-on::before { content: "\2713\00a0"; }
+.mateu-matrix-box .mateu-matrix-layer[aria-disabled="true"] { cursor: default; }
+.mateu-matrix-box .mateu-matrix-layer:focus-visible, .mateu-matrix-box .mateu-matrix-window-btn:focus-visible { outline: 2px solid var(--oj-core-focus-border-color, rgb(0, 110, 200)); outline-offset: 1px; }
 .mateu-matrix-box .mateu-matrix-selbar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
 .mateu-matrix-box .mateu-matrix-selbar[hidden] { display: none; }
 .mateu-matrix-box .mateu-matrix-selcount { font-weight: 600; margin-inline-end: 0.5rem; }

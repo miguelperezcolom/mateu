@@ -2177,6 +2177,89 @@ public class RatesSheetPage : IComponentTreeSupplier
     public Message AddRatePlan(RunActionRqDto rq) => new("Add rate plan");
 }
 
+// Layers and window paging (3.4): every cell holds four values; the user picks the layers shown.
+// Allotment and Rate are editable, Available and Rate start hidden; « / » page the date window.
+[UI("conformance/matrix-layers"), Title("Stock")]
+public class StockLayersPage : IComponentTreeSupplier
+{
+    private static MatrixCell StockCell(int allotment, int sold, string rate) => MatrixCell.OfLayers(
+    [
+        new("allotment", allotment), new("sold", sold), new("available", allotment - sold), new("rate", rate),
+    ]);
+
+    public IComponent Component() => new Form
+    {
+        Title = "Stock",
+        Toolbar = [new Button("Save", "save")],
+        Content =
+        [
+            new MatrixGrid
+            {
+                Id = "stock",
+                RowHeaderLabel = "Room type",
+                EditMode = MatrixEditMode.Batch,
+                Layers =
+                [
+                    new MatrixLayer("allotment", "Allotment") { Editable = true, Editor = MatrixEditor.Integer(0, null) },
+                    new MatrixLayer("sold", "Sold"),
+                    new MatrixLayer("available", "Available") { Hidden = true },
+                    new MatrixLayer("rate", "Rate") { Editable = true, Hidden = true, Editor = new MatrixEditor("number") { Min = 0 } },
+                ],
+                WindowActionId = "moveWindow",
+                WindowStart = "2026-05-11",
+                WindowLabel = "11–13 May 2026",
+                Columns =
+                [
+                    new MatrixColumn("2026-05-11", "Mon 11") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-12", "Tue 12") { Group = "May 2026" },
+                    new MatrixColumn("2026-05-13", "Wed 13") { Group = "May 2026" },
+                ],
+                Sections =
+                [
+                    new MatrixSection
+                    {
+                        Rows =
+                        [
+                            new MatrixRow("dbl", "Double room")
+                            {
+                                Editable = true,
+                                Cells = [StockCell(10, 6, "120.00"), StockCell(10, 8, "120.00"), StockCell(8, 8, "135.00")],
+                            },
+                            new MatrixRow("sgl", "Single room")
+                            {
+                                Editable = true,
+                                Cells =
+                                [
+                                    // the plain value is the first layer's (allotment)
+                                    new MatrixCell("4")
+                                    {
+                                        Values = new OrderedDictionary<string, string> { ["sold"] = "2", ["available"] = "2", ["rate"] = "80.00" },
+                                    },
+                                    StockCell(4, 1, "80.00"),
+                                    StockCell(4, 0, "80.00"),
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    };
+
+    public string? Style => null;
+
+    private static string Edits(IReadOnlyList<MatrixEdits.Edit> edits) =>
+        string.Join(", ", edits.Select(e => $"{e.RowId}@{e.ColumnId}={e.Value}"));
+
+    [Action]
+    public Message Save(RunActionRqDto rq) =>
+        new($"Saved allotment: {Edits(MatrixEdits.From(rq, "stock", "allotment"))}; rate: {Edits(MatrixEdits.From(rq, "stock", "rate"))}");
+
+    [Action]
+    public Message MoveWindow(RunActionRqDto rq) =>
+        new($"Window {MatrixWindow.Step(rq)} from {MatrixWindow.Start(rq) ?? "null"}");
+}
+
 // A master–detail record (design/backoffice-components.md §4): a DENSE read-only header (four
 // property cells per row, label above value) over a read-only grid of lines whose
 // [Button(ForGrid)] methods form its bulk bar — plain, one asking for confirmation, and a menu

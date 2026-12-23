@@ -53,6 +53,19 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   switching re-draws the rows already fetched, with no request, and the choice is remembered per
   listing (route + listing id) and kept in a saved view (`_gridLayout`). Vaadin, Aura, Redwood (where
   `list` now draws list items), Primer, SLDS, UI5 and the phone app. Wire: `CrudlDto.gridLayouts`; conformance case `grid-layouts`.
+- **Matrix grid layers and a paged date window** (experimental). A `MatrixGrid` can declare `layers`
+  (`MatrixLayer`: id, label, `editable`, `hidden`, `editor`), and each cell carries its `values` by
+  layer id (`MatrixCell.ofLayers`). A cell's plain `value` is still the first layer's. The user picks the
+  layers shown from toggles in the grid's toolbar, in the browser and without a round trip, and the
+  choice is remembered per grid. One layer: the cells show it. Several: each row becomes one sub-row
+  per layer. Edits say which layer changed: `_layer` on an immediate edit, and in batch mode each layer
+  under `<gridId>_edits_<layerId>`, read with `MatrixEdits.from(rq, gridId, layerId)`.
+  `windowActionId` (with `windowStart` and `windowLabel`) draws « / ». They run the action with
+  `_direction` and `_windowStart`, read with `MatrixWindow.step` / `start`, and the action answers with
+  the page for the new window. Vaadin, Aura, Primer, SLDS, UI5, Redwood and React Native. Java, .NET,
+  Python and TypeScript, with the conformance cases `matrix-layers`, `matrix-layers-save` and
+  `matrix-layers-window` and the client corpus `conformance/client/matrix-layers.json`. The IntelliJ
+  plugin shows the first layer only. Docs: [Matrix grid](https://mateu.io/ux-patterns/matrix-grid/).
 
 ### Fixed
 

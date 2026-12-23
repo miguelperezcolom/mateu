@@ -1834,15 +1834,40 @@ function matrixColumns(cols: unknown): Json[] {
   }));
 }
 
-function matrixRow(row: Json, columnCount: number): Json {
+/** The layers with an id, in declaration order (a repeated id keeps its first declaration). */
+function matrixLayers(raw: unknown): Json[] {
+  const seen = new Set<string>();
+  const out: Json[] = [];
+  for (const l of Array.isArray(raw) ? raw : []) {
+    if (!isObj(l)) continue;
+    const id = blankToNull(l["id"]);
+    if (id === undefined || seen.has(String(id))) continue;
+    seen.add(String(id));
+    out.push({ id, label: blankToNull(l["label"]) ?? id, editable: l["editable"] === true, hidden: l["hidden"] === true, editor: matrixEditor(l["editor"]) });
+  }
+  return out;
+}
+
+function matrixValues(raw: unknown): Record<string, string> | undefined {
+  if (!isObj(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(raw)) if (v !== null && v !== undefined) out[k] = String(v);
+  return Object.keys(out).length ? out : undefined;
+}
+
+function matrixRow(row: Json, columnCount: number, firstLayer?: string): Json {
   const given = Array.isArray(row["cells"]) ? (row["cells"] as unknown[]) : [];
   const cells: Json[] = [];
   for (let i = 0; i < columnCount; i++) {
     const cell = i < given.length ? given[i] : null;
+    const values = isObj(cell) ? matrixValues(cell["values"]) : undefined;
+    let value = isObj(cell) && cell["value"] !== null && cell["value"] !== undefined ? String(cell["value"]) : "";
+    // in a layered grid a blank value travels as the first layer's (for clients that know no layers)
+    if (value === "" && firstLayer !== undefined && values && firstLayer in values) value = values[firstLayer]!;
     cells.push(
       isObj(cell)
         ? {
-            value: cell["value"] === null || cell["value"] === undefined ? "" : String(cell["value"]),
+            value,
             tone: cell["tone"],
             link: cell["link"] === true,
             mark: blankToNull(cell["mark"]),
@@ -1850,6 +1875,7 @@ function matrixRow(row: Json, columnCount: number): Json {
             tooltip: blankToNull(cell["tooltip"]),
             disabled: cell["disabled"] === true,
             past: cell["past"] === true,
+            values,
           }
         : { value: "", link: false },
     );
@@ -1862,7 +1888,7 @@ function matrixRow(row: Json, columnCount: number): Json {
     cells,
     editable: row["editable"] === true,
     emphasis: row["emphasis"] === true,
-    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount)),
+    children: (Array.isArray(row["children"]) ? row["children"] : []).filter(isObj).map((c) => matrixRow(c, columnCount, firstLayer)),
     collapsed: row["collapsed"] === true,
     editor: matrixEditor(row["editor"]),
     attributes,
@@ -1871,13 +1897,15 @@ function matrixRow(row: Json, columnCount: number): Json {
 
 function matrixGridMetadata(props: Json): Json {
   const columns = matrixColumns(props["columns"]);
+  const layers = matrixLayers(props["layers"]);
+  const firstLayer = layers.length ? String(layers[0]!["id"]) : undefined;
   const sections = (Array.isArray(props["sections"]) ? props["sections"] : []).map((s, i) => {
     const section = isObj(s) ? s : {};
     return {
       id: blankToNull(section["id"]) ?? "section" + i,
       title: section["title"],
       collapsed: section["collapsed"] === true,
-      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length)),
+      rows: (Array.isArray(section["rows"]) ? section["rows"] : []).filter(isObj).map((r) => matrixRow(r, columns.length, firstLayer)),
       header: blankToNull(section["header"]),
     };
   });
@@ -1901,6 +1929,10 @@ function matrixGridMetadata(props: Json): Json {
     attributeColumns: matrixColumns(props["attributeColumns"]),
     addColumnActionId: blankToNull(props["addColumnActionId"]),
     addColumnLabel: blankToNull(props["addColumnLabel"]),
+    layers: layers.length ? layers : undefined,
+    windowActionId: blankToNull(props["windowActionId"]),
+    windowStart: blankToNull(props["windowStart"]),
+    windowLabel: blankToNull(props["windowLabel"]),
   };
 }
 

@@ -12984,6 +12984,11 @@
      "past",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "values",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -12991,6 +12996,13 @@
     "of": [
      [
       "value",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "of_layers": [
+     [
+      "values",
       "POSITIONAL_OR_KEYWORD",
       false
      ]
@@ -13097,6 +13109,11 @@
       "grid_id",
       "POSITIONAL_OR_KEYWORD",
       false
+     ],
+     [
+      "layer_id",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ],
     "state_key": [
@@ -13104,6 +13121,11 @@
       "grid_id",
       "POSITIONAL_OR_KEYWORD",
       false
+     ],
+     [
+      "layer_id",
+      "POSITIONAL_OR_KEYWORD",
+      true
      ]
     ]
    }
@@ -13199,6 +13221,26 @@
      "add_column_label",
      "POSITIONAL_OR_KEYWORD",
      true
+    ],
+    [
+     "layers",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "window_action_id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "window_start",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "window_label",
+     "POSITIONAL_OR_KEYWORD",
+     true
     ]
    ],
    "members": {
@@ -13249,6 +13291,35 @@
      ]
     ]
    }
+  },
+  "MatrixLayer": {
+   "class": [
+    [
+     "id",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "label",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editable",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "hidden",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ],
+    [
+     "editor",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
   },
   "MatrixLegendItem": {
    "class": [
@@ -13462,6 +13533,25 @@
      true
     ]
    ]
+  },
+  "MatrixWindow": {
+   "class": [],
+   "members": {
+    "start": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ],
+    "step": [
+     [
+      "request",
+      "POSITIONAL_OR_KEYWORD",
+      false
+     ]
+    ]
+   }
   },
   "MenuBar": {
    "class": [

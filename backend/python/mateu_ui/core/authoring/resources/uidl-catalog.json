@@ -2097,6 +2097,18 @@
     }, {
       "name" : "addColumnLabel",
       "type" : "string"
+    }, {
+      "name" : "layers",
+      "type" : "list of MatrixLayer"
+    }, {
+      "name" : "windowActionId",
+      "type" : "string"
+    }, {
+      "name" : "windowStart",
+      "type" : "string"
+    }, {
+      "name" : "windowLabel",
+      "type" : "string"
     } ]
   }, {
     "type" : "MenuBar",

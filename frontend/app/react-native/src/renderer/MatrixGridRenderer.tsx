@@ -11,13 +11,17 @@ import {
   addColumnLabelOf, attributeValue, cellA11yLabel, cellAtPoint, cellEditor, cellParameters, cellTone, editsOf,
   editsStateKey, effectiveTone, glyphOf, groupHeaders, initialCollapsed, isActionableLink, isBatch, isCellEditable,
   isEdited, isGreyed, isNumericEditor, legendItems, markTone, matrixLines, nextEditableBelow,
-  selectedText, selectionShapeOf, selectionStateKey, selects, shouldCommit, shownValue, toggleSection,
+  layerToggles, rowHeading, selectedText, selectionShapeOf, selectionStateKey, selects, shouldCommit, shownValue, toggleSection,
   type MatrixColumnMeta, type MatrixGridMeta, type MatrixLine, type MatrixRowMeta, type Tone,
 } from './matrixGrid';
 import {
   acceptValue, cellKey, emptySelection, normalisedMode, selectClick, selectDrag, selectedCount, selectExtend,
   selectionEntries, selectionFromEntries, selectToggle, withEdit, type CellRef, type MatrixEdits, type MatrixSelection,
 } from './matrixModel';
+import {
+  cellActionParameters, drawnEdits, hasWindow, layeredGrid, layerEditWrites, layersOf, selectionOfRows, selectionOnDrawnRows,
+  toggleLayer, visibleLayers, windowParameters, type LayerRef, type WindowDirection,
+} from './matrixLayers';
 
 const CELL_W = 72;
 const LABEL_W = 140;
@@ -54,7 +58,11 @@ interface Editing { lineIndex: number; columnIndex: number; text: string; invali
  *  - editing: a tap opens the editor (numeric keyboard for integer/number); submit commits and moves
  *    down, a refused value keeps it open and marked invalid; immediate mode runs `editActionId`,
  *    batch mode writes `<gridId>_edits` (an ordinary edit: dirty when the page tracks it);
- *  - row filter "Filter rows", legend, attribute columns, the add-column header button.
+ *  - row filter "Filter rows", legend, attribute columns, the add-column header button;
+ *  - layers (3.4): a "Layers" group of toggles (checked state; the last one shown stays on), the
+ *    grid drawn is `layeredGrid`'s (one sub-row per layer shown, mapped back to (row, layer)), each
+ *    layer's batch edits under `<gridId>_edits_<layerId>`, `_layer` with an edit; the choice is kept
+ *    per grid on the device (`session.matrixLayers`); « / » run `windowActionId` (`_direction`, `_windowStart`).
  * Paste (TSV) is a keyboard gesture of the web renderers and is not offered here.
  */
 export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metadata: Record<string, unknown>; state?: Json | null }) {
@@ -67,11 +75,30 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
   const mode = normalisedMode(meta.selection);
   const hostState = (): Json => ({ ...(state ?? {}), ...controller.currentComponentState });
 
-  const [collapsed, setCollapsed] = React.useState<Set<string>>(() => initialCollapsed(meta));
+  // layers: the user's choice (kept per grid on the device), the grid as drawn for it
+  const layerPrefs = controller.session?.matrixLayers;
+  const layers = layersOf(meta);
+  const [visible, setVisible] = React.useState<string[]>(() => visibleLayers(layers, layerPrefs?.get(gridId)));
+  React.useEffect(() => layerPrefs?.subscribe(() => {
+    const stored = layerPrefs.get(gridId);
+    if (stored) setVisible(visibleLayers(layersOf(meta), stored));
+  }), [layerPrefs, gridId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const view = React.useMemo(() => layeredGrid(meta, visible), [metadata, visible]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawn = view.grid;
+  const refs: Record<string, LayerRef> = view.refs;
+  const layered = Object.keys(refs).length > 0;
+  const readEdits = (r: Record<string, LayerRef> = refs): MatrixEdits =>
+    Object.keys(r).length ? drawnEdits(r, (k) => hostState()[k], gridId) : editsOf(hostState(), gridId);
+  const readSelection = (r: Record<string, LayerRef> = refs): MatrixSelection => {
+    const stored = hostState()[selectionStateKey(gridId)];
+    return selectionFromEntries(Object.keys(r).length ? selectionOnDrawnRows(r, stored) : stored);
+  };
+
+  const [collapsed, setCollapsed] = React.useState<Set<string>>(() => initialCollapsed(drawn));
   const [overrides, setOverrides] = React.useState<Record<string, string>>({});
   const [editing, setEditing] = React.useState<Editing | null>(null);
-  const [edits, setEdits] = React.useState<MatrixEdits>(() => editsOf(hostState(), gridId));
-  const [selection, setSelection] = React.useState<MatrixSelection>(() => selectionFromEntries(hostState()[selectionStateKey(gridId)]));
+  const [edits, setEdits] = React.useState<MatrixEdits>(() => readEdits());
+  const [selection, setSelection] = React.useState<MatrixSelection>(() => readSelection());
   const [selecting, setSelecting] = React.useState(false);
   const [filter, setFilter] = React.useState('');
   const [info, setInfo] = React.useState('');
@@ -79,20 +106,41 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
 
   // A new grid from the server is the truth again: drop the local overrides and the open editor,
   // and read the selection and the edits back from the host state.
+  const firstRun = React.useRef(true);
   React.useEffect(() => {
-    setCollapsed(initialCollapsed(meta));
+    if (firstRun.current) { firstRun.current = false; return; }
+    // a new grid (a paged window) keeps the user's layers, only those it still declares
+    const nextVisible = visibleLayers(layersOf(meta), visible);
+    const nextRefs = layeredGrid(meta, nextVisible).refs;
+    if (nextVisible.join('\u0000') !== visible.join('\u0000')) setVisible(nextVisible);
+    setCollapsed(initialCollapsed(layeredGrid(meta, nextVisible).grid));
     setOverrides({});
     setEditing(null);
-    setEdits(editsOf(hostState(), gridId));
-    const kept = selectionFromEntries(hostState()[selectionStateKey(gridId)]);
+    setEdits(readEdits(nextRefs));
+    const kept = readSelection(nextRefs);
     setSelection(kept);
     setSelecting(kept.cells.size > 0);
   }, [metadata]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const showLayers = (next: string[]) => {
+    if (next === visible) return;
+    const nextRefs = layeredGrid(meta, next).refs;
+    setVisible(next);
+    setEditing(null);
+    setEdits(readEdits(nextRefs));
+    setSelection(readSelection(nextRefs));
+    if (gridId) layerPrefs?.set(gridId, next);
+  };
+  const page = (direction: WindowDirection) => {
+    if ((meta.windowActionId ?? '').trim()) void controller.runAction(meta.windowActionId!, windowParameters(meta, direction));
+  };
+
   const groups = groupHeaders(columns);
-  const lines = matrixLines(meta, collapsed, meta.rowFilter ? filter : '');
+  const lines = matrixLines(drawn, collapsed, meta.rowFilter ? filter : '');
   const shape = selectionShapeOf(meta, lines);
-  const entries = selectionEntries(shape, selection);
+  /** The selection as it travels: real row ids (a layered grid's sub-rows merge into their row). */
+  const travelling = (drawnEntries: ReturnType<typeof selectionEntries>) => layered ? selectionOfRows(refs, drawnEntries) : drawnEntries;
+  const entries = travelling(selectionEntries(shape, selection));
   const count = selectedCount(entries);
   const headerLines = groups.length > 0 ? 2 : 1;
   const localKey = (row: MatrixRowMeta, column: MatrixColumnMeta) => `${row.id ?? ''}::${column.id ?? ''}`;
@@ -100,7 +148,7 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
   // ── selection ─────────────────────────────────────────────────────────────────────────────────
   const applySelection = (next: MatrixSelection) => {
     setSelection(next);
-    const nextEntries = selectionEntries(shape, next);
+    const nextEntries = travelling(selectionEntries(shape, next));
     setSelecting(nextEntries.length > 0);
     // a SEED: travels with every action of the host, never makes the page dirty
     if (gridId) controller.currentComponentState[selectionStateKey(gridId)] = nextEntries;
@@ -160,12 +208,17 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
     if (batch) {
       const next = withEdit(edits, row.id ?? '', column.id ?? '', accepted.value, cell?.value ?? '');
       setEdits(next);
-      if (gridId) controller.putState(editsStateKey(gridId), next);
+      if (gridId && layered) {
+        // each layer's edits travel under a key of their own: <gridId>_edits_<layerId>
+        for (const w of layerEditWrites(refs, (k) => hostState()[k], gridId, next)) controller.putState(w.key, w.value);
+      } else if (gridId) controller.putState(editsStateKey(gridId), next);
     } else {
       const previous = overrides[localKey(row, column)] ?? cell?.value ?? '';
       if (shouldCommit(meta, previous, accepted.value)) {
         setOverrides((prev) => ({ ...prev, [localKey(row, column)]: accepted.value }));
-        void controller.runAction(meta.editActionId!, { ...cellParameters(row, column, accepted.value) });
+        void controller.runAction(meta.editActionId!, layered
+          ? cellActionParameters(refs, row.id ?? '', column.id ?? '', accepted.value)
+          : { ...cellParameters(row, column, accepted.value) });
       }
     }
     const below = moveDown ? nextEditableBelow(meta, lines, lineIndex, columnIndex) : -1;
@@ -195,11 +248,62 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
       : <Text style={[styles.glyph, { color }]}>{glyphOf(token)}</Text>;
   };
 
+  /** A row's heading: a layer sub-row names its row on the first sub-row and its layer on each. */
+  const heading = (row: MatrixRowMeta, labelStyle: unknown) => {
+    const h = rowHeading(row);
+    return (
+      <Text numberOfLines={1} style={labelStyle as never}>
+        {h.name}
+        {h.layer ? <Text style={styles.layerLabel}>{h.name ? ` ${h.layer}` : h.layer}</Text> : null}
+      </Text>
+    );
+  };
+
   const legend = legendItems(meta);
   const addLabel = addColumnLabelOf(meta);
 
+  const toggles = layerToggles(layers, visible);
+  const paging = hasWindow(meta);
+  const windowLabel = (meta.windowLabel ?? '').trim();
+
   return (
     <View style={styles.wrapper}>
+      {(toggles.length > 1 || paging) && (
+        <View style={styles.toolbar}>
+          {toggles.length > 1 && (
+            <View accessibilityRole={'group' as never} accessibilityLabel="Layers" style={styles.layers}>
+              <Text style={styles.toolbarLabel} importantForAccessibility="no">Layers</Text>
+              {toggles.map((t) => (
+                <TouchableOpacity
+                  key={t.id}
+                  accessible
+                  accessibilityRole={'togglebutton' as never}
+                  accessibilityLabel={t.label}
+                  accessibilityState={{ checked: t.on, disabled: t.locked }}
+                  aria-checked={t.on}
+                  aria-pressed={t.on}
+                  style={[styles.layerToggle, t.on && styles.layerToggleOn]}
+                  onPress={() => showLayers(toggleLayer(layers, visible, t.id))}
+                >
+                  <MIcon name={t.on ? 'checkbox-marked' : 'checkbox-blank-outline'} size={16} color={t.on ? theme.primary : theme.muted} />
+                  <Text style={[styles.layerText, t.on && styles.bold]}>{t.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+          {paging && (
+            <View accessibilityRole={'group' as never} accessibilityLabel={windowLabel || 'Period'} style={styles.layers}>
+              <TouchableOpacity {...buttonA11y({ label: 'Previous period' })} style={styles.windowButton} onPress={() => page('previous')}>
+                <Text style={styles.windowArrow}>«</Text>
+              </TouchableOpacity>
+              {!!windowLabel && <Text accessibilityLiveRegion="polite" style={styles.windowLabel}>{windowLabel}</Text>}
+              <TouchableOpacity {...buttonA11y({ label: 'Next period' })} style={styles.windowButton} onPress={() => page('next')}>
+                <Text style={styles.windowArrow}>»</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      )}
       {meta.rowFilter && (
         <OutlinedInput
           label="Filter rows"
@@ -265,12 +369,13 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
                   >
                     <View style={styles.sectionHead}>
                       <MIcon name={line.expanded ? 'chevron-down' : 'chevron-right'} size={16} />
-                      <Text numberOfLines={1} style={labelStyle}>{line.row.label ?? ''}</Text>
+                      {heading(line.row, labelStyle)}
                     </View>
                   </TouchableOpacity>
                 ) : (
-                  <View style={[styles.line, styles.label, { width: LABEL_W, paddingLeft: 8 + depth * INDENT }]}>
-                    <Text numberOfLines={1} style={labelStyle}>{line.row.label ?? ''}</Text>
+                  <View accessible={!!line.row.layerLabel} accessibilityLabel={line.row.layerLabel ? line.row.label ?? '' : undefined}
+                    style={[styles.line, styles.label, { width: LABEL_W, paddingLeft: 8 + depth * INDENT }]}>
+                    {heading(line.row, labelStyle)}
                   </View>
                 )}
                 {attributeColumns.map((c, i) => (
@@ -371,7 +476,9 @@ export function MatrixGridRenderer({ id, metadata, state }: { id?: string; metad
                     const canSelect = mode !== 'none' && !cell?.disabled;
                     const edit = editable ? () => setEditing({ lineIndex, columnIndex: ci, text: valueOf(row, ci), invalid: false }) : undefined;
                     const press = selecting && canSelect ? () => tapWhileSelecting(ref0)
-                      : link ? () => void controller.runAction(meta.cellActionId!, { ...cellParameters(row, column, value) })
+                      : link ? () => void controller.runAction(meta.cellActionId!, layered
+                        ? cellActionParameters(refs, row.id ?? '', column.id ?? '', value)
+                        : { ...cellParameters(row, column, value) })
                         : edit ?? (cell?.tooltip ? () => setInfo(`${row.label ?? ''}, ${column.label ?? ''}: ${cell.tooltip}`) : undefined);
                     const longPress = canSelect ? () => startSelecting(ref0) : link ? edit : undefined;
                     const cellStyle = [styles.line, styles.cell, toneStyle, markStyle];
@@ -445,6 +552,22 @@ const styles = themed(() => StyleSheet.create({
     overflow: 'hidden', backgroundColor: theme.white,
   },
   filter: { maxWidth: 320 },
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  layers: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  toolbarLabel: { fontSize: 14, fontWeight: '700', color: theme.ink, marginRight: 2 },
+  layerToggle: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: 10, borderRadius: 16,
+    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.white,
+  },
+  layerToggleOn: { borderColor: theme.primary, backgroundColor: theme.primaryContainer },
+  layerText: { fontSize: 14, color: theme.ink },
+  layerLabel: { color: theme.muted, fontWeight: '400' },
+  windowButton: {
+    minWidth: 40, minHeight: 32, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radiusSm,
+    borderWidth: 1, borderColor: theme.border, backgroundColor: theme.white,
+  },
+  windowArrow: { fontSize: 16, color: theme.ink },
+  windowLabel: { fontSize: 14, fontWeight: '700', color: theme.ink, paddingHorizontal: 4 },
   selectionBar: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6,
     backgroundColor: theme.primaryContainer, borderRadius: theme.radiusSm,

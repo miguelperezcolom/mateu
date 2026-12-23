@@ -209,7 +209,7 @@ def test_the_wave_2_defaults_travel_as_absent():
     # a child row is padded to the grid's columns too
     assert row["children"][0]["cells"] == [
         {"value": "", "tone": None, "link": False, "mark": None, "icon": None, "tooltip": None,
-         "disabled": False, "past": False}
+         "disabled": False, "past": False, "values": None}
     ]
 
 
@@ -266,3 +266,49 @@ def test_strip_with_replace_keeps_the_strip_shape():
     w = wire(grid)
     assert w["selectionActions"] == [{"actionId": "stopSell", "label": "Stop sell", "icon": "lock"}]
     assert w["selection"] == "rowRange"
+
+
+def test_layers_and_window_travel():
+    w = wire(fluent.MatrixGrid(
+        id="stock", columns=(fluent.MatrixColumn("c1", "C1"),),
+        layers=(
+            fluent.MatrixLayer("allotment", "Allotment", editable=True, editor=fluent.MatrixEditor.integer(0, None)),
+            fluent.MatrixLayer("sold"),
+            fluent.MatrixLayer("allotment", "Again"),
+            fluent.MatrixLayer(" ", "No id"),
+        ),
+        window_action_id="move", window_start=" ", window_label="May",
+        sections=(fluent.MatrixSection(rows=(fluent.MatrixRow(
+            id="r", cells=(fluent.MatrixCell.of_layers({"allotment": 10, "sold": None}),),
+        ),)),),
+    ))
+    assert [l["id"] for l in w["layers"]] == ["allotment", "sold"]
+    assert w["layers"][1]["label"] == "sold"
+    assert w["layers"][0]["editor"]["type"] == "integer"
+    assert (w["windowActionId"], w["windowStart"], w["windowLabel"]) == ("move", None, "May")
+    cell = w["sections"][0]["rows"][0]["cells"][0]
+    assert cell["values"] == {"allotment": "10"}
+    # a blank plain value travels as the first layer's, for clients that know no layers
+    assert cell["value"] == "10"
+
+
+def test_a_grid_without_layers_sends_no_values():
+    w = wire(fluent.MatrixGrid(id="g", columns=(fluent.MatrixColumn("a", "A"),),
+                               sections=(fluent.MatrixSection(rows=(fluent.MatrixRow(id="r", cells=(fluent.MatrixCell.of(3),)),)),)))
+    assert w["layers"] == [] and w["sections"][0]["rows"][0]["cells"][0]["values"] is None
+
+
+def test_each_layer_is_read_from_its_own_state_key():
+    rq = _Rq(component_state={"stock_edits_rate": {"dbl": {"c1": "99.5"}}, "stock_edits": {"dbl": {"c1": "1"}}})
+    assert fluent.MatrixEdits.from_request(rq, "stock", "rate") == [fluent.MatrixEdits.Edit("dbl", "c1", "99.5")]
+    assert fluent.MatrixEdits.from_request(rq, "stock") == [fluent.MatrixEdits.Edit("dbl", "c1", "1")]
+    assert fluent.MatrixEdits.state_key("stock", "sold") == "stock_edits_sold"
+    assert fluent.MatrixEdits.state_key("stock", "") == "stock_edits"
+
+
+def test_the_window_action_reads_its_direction_and_start():
+    rq = _Rq({"_direction": "previous", "_windowStart": "2026-05-11"})
+    assert fluent.MatrixWindow.step(rq) == -1
+    assert fluent.MatrixWindow.start(rq) == "2026-05-11"
+    assert fluent.MatrixWindow.step(_Rq({"_direction": "next"})) == 1
+    assert fluent.MatrixWindow.step(None) == 0 and fluent.MatrixWindow.start(None) is None

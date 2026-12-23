@@ -1,0 +1,132 @@
+{
+  "commands" : [ {
+    "data" : "Stock",
+    "type" : "SetWindowTitle"
+  } ],
+  "fragments" : [ {
+    "action" : "Replace",
+    "component" : {
+      "actions" : [ {
+        "id" : "save"
+      }, {
+        "id" : "moveWindow"
+      } ],
+      "children" : [ {
+        "children" : [ {
+          "metadata" : {
+            "columns" : [ {
+              "group" : "May 2026",
+              "label" : "Mon 11"
+            }, {
+              "group" : "May 2026",
+              "label" : "Tue 12"
+            }, {
+              "group" : "May 2026",
+              "label" : "Wed 13"
+            } ],
+            "editMode" : "batch",
+            "layers" : [ {
+              "editable" : true,
+              "editor" : {
+                "step" : 1.0,
+                "type" : "integer"
+              },
+              "label" : "Allotment"
+            }, {
+              "label" : "Sold"
+            }, {
+              "hidden" : true,
+              "label" : "Available"
+            }, {
+              "editable" : true,
+              "editor" : {
+                "type" : "number"
+              },
+              "hidden" : true,
+              "label" : "Rate"
+            } ],
+            "rowHeaderLabel" : "Room type",
+            "sections" : [ {
+              "rows" : [ {
+                "cells" : [ {
+                  "value" : "10",
+                  "values" : {
+                    "allotment" : "10",
+                    "available" : "4",
+                    "rate" : "120.00",
+                    "sold" : "6"
+                  }
+                }, {
+                  "value" : "10",
+                  "values" : {
+                    "allotment" : "10",
+                    "available" : "2",
+                    "rate" : "120.00",
+                    "sold" : "8"
+                  }
+                }, {
+                  "value" : "8",
+                  "values" : {
+                    "allotment" : "8",
+                    "available" : "0",
+                    "rate" : "135.00",
+                    "sold" : "8"
+                  }
+                } ],
+                "editable" : true,
+                "label" : "Double room"
+              }, {
+                "cells" : [ {
+                  "value" : "4",
+                  "values" : {
+                    "available" : "2",
+                    "rate" : "80.00",
+                    "sold" : "2"
+                  }
+                }, {
+                  "value" : "4",
+                  "values" : {
+                    "allotment" : "4",
+                    "available" : "3",
+                    "rate" : "80.00",
+                    "sold" : "1"
+                  }
+                }, {
+                  "value" : "4",
+                  "values" : {
+                    "allotment" : "4",
+                    "available" : "4",
+                    "rate" : "80.00",
+                    "sold" : "0"
+                  }
+                } ],
+                "editable" : true,
+                "label" : "Single room"
+              } ]
+            } ],
+            "type" : "MatrixGrid",
+            "windowActionId" : "moveWindow",
+            "windowLabel" : "11–13 May 2026",
+            "windowStart" : "2026-05-11"
+          },
+          "type" : "ClientSide"
+        } ],
+        "metadata" : {
+          "title" : "Stock",
+          "toolbar" : [ {
+            "actionId" : "save",
+            "buttonStyle" : "primary",
+            "label" : "Save",
+            "type" : "Button"
+          } ],
+          "type" : "Form"
+        },
+        "type" : "ClientSide"
+      } ],
+      "pageType" : "form",
+      "route" : "_empty",
+      "type" : "ServerSide"
+    }
+  } ],
+  "wireVersion" : "3.0"
+}

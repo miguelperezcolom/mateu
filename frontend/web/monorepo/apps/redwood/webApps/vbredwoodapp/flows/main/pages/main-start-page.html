@@ -1381,6 +1381,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -4876,6 +4906,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -7660,6 +7720,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -10477,6 +10567,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -13261,6 +13381,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -16106,6 +16256,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -18944,6 +19124,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -21734,6 +21944,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -24535,6 +24775,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -27358,6 +27628,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -30153,6 +30453,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                              selection, editing, paste, the row filter and the bars are handled by
                              installMatrixGrids (poc/matrix.mjs) -->
                         <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                            <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                 grid, no round trip); « / » page the date window (windowActionId) -->
+                            <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                              <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                  <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                  <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                    <template>
+                                      <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                        :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </div>
+                              </oj-bind-if>
+                              <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                  <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                    :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                    :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                  <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                    <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                  </oj-bind-if>
+                                  <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                    :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                    :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                </div>
+                              </oj-bind-if>
+                            </div>
+                          </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                             <div class="mateu-matrix-topbar">
                               <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -32966,6 +33296,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                              selection, editing, paste, the row filter and the bars are handled by
                              installMatrixGrids (poc/matrix.mjs) -->
                         <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                            <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                 grid, no round trip); « / » page the date window (windowActionId) -->
+                            <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                              <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                  <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                  <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                    <template>
+                                      <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                        :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </div>
+                              </oj-bind-if>
+                              <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                  <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                    :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                    :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                  <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                    <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                  </oj-bind-if>
+                                  <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                    :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                    :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                </div>
+                              </oj-bind-if>
+                            </div>
+                          </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                             <div class="mateu-matrix-topbar">
                               <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -35766,6 +36126,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                  selection, editing, paste, the row filter and the bars are handled by
                                  installMatrixGrids (poc/matrix.mjs) -->
                             <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                                <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                     grid, no round trip); « / » page the date window (windowActionId) -->
+                                <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                  <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                    <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                      <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                      <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                        <template>
+                                          <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                            :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                        </template>
+                                      </oj-bind-for-each>
+                                    </div>
+                                  </oj-bind-if>
+                                  <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                    <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                      <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                        :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                        :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                      <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                        <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                      </oj-bind-if>
+                                      <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                        :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                        :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                    </div>
+                                  </oj-bind-if>
+                                </div>
+                              </oj-bind-if>
                               <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                                 <div class="mateu-matrix-topbar">
                                   <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -39029,6 +39419,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                    selection, editing, paste, the row filter and the bars are handled by
                                    installMatrixGrids (poc/matrix.mjs) -->
                               <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                                <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                                  <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                       grid, no round trip); « / » page the date window (windowActionId) -->
+                                  <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                    <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                      <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                        <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                        <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                          <template>
+                                            <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                              :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                          </template>
+                                        </oj-bind-for-each>
+                                      </div>
+                                    </oj-bind-if>
+                                    <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                      <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                        <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                          :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                          :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                        <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                          <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                        </oj-bind-if>
+                                        <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                          :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                          :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                      </div>
+                                    </oj-bind-if>
+                                  </div>
+                                </oj-bind-if>
                                 <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                                   <div class="mateu-matrix-topbar">
                                     <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -41829,6 +42249,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                    selection, editing, paste, the row filter and the bars are handled by
                                    installMatrixGrids (poc/matrix.mjs) -->
                               <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                                <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                                  <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                       grid, no round trip); « / » page the date window (windowActionId) -->
+                                  <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                    <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                      <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                        <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                        <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                          <template>
+                                            <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                              :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                          </template>
+                                        </oj-bind-for-each>
+                                      </div>
+                                    </oj-bind-if>
+                                    <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                      <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                        <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                          :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                          :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                        <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                          <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                        </oj-bind-if>
+                                        <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                          :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                          :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                      </div>
+                                    </oj-bind-if>
+                                  </div>
+                                </oj-bind-if>
                                 <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                                   <div class="mateu-matrix-topbar">
                                     <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -44639,6 +45089,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -47444,6 +47924,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                    selection, editing, paste, the row filter and the bars are handled by
                                    installMatrixGrids (poc/matrix.mjs) -->
                               <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                                <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                                  <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                       grid, no round trip); « / » page the date window (windowActionId) -->
+                                  <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                    <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                      <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                        <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                        <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                          <template>
+                                            <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                              :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                          </template>
+                                        </oj-bind-for-each>
+                                      </div>
+                                    </oj-bind-if>
+                                    <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                      <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                        <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                          :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                          :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                        <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                          <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                        </oj-bind-if>
+                                        <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                          :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                          :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                      </div>
+                                    </oj-bind-if>
+                                  </div>
+                                </oj-bind-if>
                                 <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                                   <div class="mateu-matrix-topbar">
                                     <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -50702,6 +51212,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                              selection, editing, paste, the row filter and the bars are handled by
                              installMatrixGrids (poc/matrix.mjs) -->
                         <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                          <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                            <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                 grid, no round trip); « / » page the date window (windowActionId) -->
+                            <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                              <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                  <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                  <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                    <template>
+                                      <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                        :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                    </template>
+                                  </oj-bind-for-each>
+                                </div>
+                              </oj-bind-if>
+                              <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                  <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                    :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                    :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                  <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                    <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                  </oj-bind-if>
+                                  <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                    :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                    :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                </div>
+                              </oj-bind-if>
+                            </div>
+                          </oj-bind-if>
                           <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                             <div class="mateu-matrix-topbar">
                               <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -53491,6 +54031,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -56303,6 +56873,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                      selection, editing, paste, the row filter and the bars are handled by
                      installMatrixGrids (poc/matrix.mjs) -->
                 <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                  <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                    <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                         grid, no round trip); « / » page the date window (windowActionId) -->
+                    <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                      <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                        <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                          <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                          <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                            <template>
+                              <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                        <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                          <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                            :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                            :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                          <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                            <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                          </oj-bind-if>
+                          <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                            :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                            :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                        </div>
+                      </oj-bind-if>
+                    </div>
+                  </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                     <div class="mateu-matrix-topbar">
                       <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -59103,6 +59703,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                      selection, editing, paste, the row filter and the bars are handled by
                      installMatrixGrids (poc/matrix.mjs) -->
                 <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                  <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                    <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                         grid, no round trip); « / » page the date window (windowActionId) -->
+                    <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                      <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                        <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                          <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                          <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                            <template>
+                              <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                            </template>
+                          </oj-bind-for-each>
+                        </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                        <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                          <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                            :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                            :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                          <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                            <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                          </oj-bind-if>
+                          <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                            :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                            :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                        </div>
+                      </oj-bind-if>
+                    </div>
+                  </oj-bind-if>
                   <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                     <div class="mateu-matrix-topbar">
                       <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -61917,6 +62547,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -65271,6 +65931,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                selection, editing, paste, the row filter and the bars are handled by
                                installMatrixGrids (poc/matrix.mjs) -->
                           <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                              <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                   grid, no round trip); « / » page the date window (windowActionId) -->
+                              <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                  <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                    <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                    <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                      <template>
+                                        <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                          :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                      </template>
+                                    </oj-bind-for-each>
+                                  </div>
+                                </oj-bind-if>
+                                <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                  <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                    <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                      :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                      :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                    <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                      <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                    </oj-bind-if>
+                                    <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                      :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                      :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                  </div>
+                                </oj-bind-if>
+                              </div>
+                            </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                               <div class="mateu-matrix-topbar">
                                 <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -68520,6 +69210,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                selection, editing, paste, the row filter and the bars are handled by
                                installMatrixGrids (poc/matrix.mjs) -->
                           <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                              <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                   grid, no round trip); « / » page the date window (windowActionId) -->
+                              <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                  <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                    <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                    <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                      <template>
+                                        <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                          :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                      </template>
+                                    </oj-bind-for-each>
+                                  </div>
+                                </oj-bind-if>
+                                <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                  <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                    <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                      :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                      :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                    <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                      <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                    </oj-bind-if>
+                                    <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                      :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                      :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                  </div>
+                                </oj-bind-if>
+                              </div>
+                            </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                               <div class="mateu-matrix-topbar">
                                 <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -71755,6 +72475,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                selection, editing, paste, the row filter and the bars are handled by
                                installMatrixGrids (poc/matrix.mjs) -->
                           <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                              <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                   grid, no round trip); « / » page the date window (windowActionId) -->
+                              <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                  <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                    <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                    <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                      <template>
+                                        <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                          :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                      </template>
+                                    </oj-bind-for-each>
+                                  </div>
+                                </oj-bind-if>
+                                <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                  <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                    <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                      :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                      :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                    <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                      <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                    </oj-bind-if>
+                                    <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                      :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                      :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                  </div>
+                                </oj-bind-if>
+                              </div>
+                            </oj-bind-if>
                             <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                               <div class="mateu-matrix-topbar">
                                 <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -74969,6 +75719,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -77751,6 +78531,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -81447,6 +82257,36 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -84229,6 +85069,36 @@ on-sp-primary-action="[[ $listeners.islandBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -87090,6 +87960,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -89874,6 +90774,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -92672,6 +93602,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -95456,6 +96416,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -98312,6 +99302,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                                  selection, editing, paste, the row filter and the bars are handled by
                                  installMatrixGrids (poc/matrix.mjs) -->
                             <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                              <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                                <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                                     grid, no round trip); « / » page the date window (windowActionId) -->
+                                <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                                  <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                                    <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                      <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                      <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                        <template>
+                                          <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                            :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                        </template>
+                                      </oj-bind-for-each>
+                                    </div>
+                                  </oj-bind-if>
+                                  <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                                    <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                      <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                        :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                        :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                      <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                        <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                      </oj-bind-if>
+                                      <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                        :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                        :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                                    </div>
+                                  </oj-bind-if>
+                                </div>
+                              </oj-bind-if>
                               <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                                 <div class="mateu-matrix-topbar">
                                   <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -101584,6 +102604,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                          selection, editing, paste, the row filter and the bars are handled by
                          installMatrixGrids (poc/matrix.mjs) -->
                     <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                        <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                             grid, no round trip); « / » page the date window (windowActionId) -->
+                        <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                          <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                            <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                              <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                              <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                <template>
+                                  <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                    :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                </template>
+                              </oj-bind-for-each>
+                            </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                            <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                              <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                              <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                              </oj-bind-if>
+                              <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                            </div>
+                          </oj-bind-if>
+                        </div>
+                      </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                         <div class="mateu-matrix-topbar">
                           <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -104386,6 +105436,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                          selection, editing, paste, the row filter and the bars are handled by
                          installMatrixGrids (poc/matrix.mjs) -->
                     <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                      <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                        <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                             grid, no round trip); « / » page the date window (windowActionId) -->
+                        <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                          <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                            <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                              <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                              <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                <template>
+                                  <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                    :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                </template>
+                              </oj-bind-for-each>
+                            </div>
+                          </oj-bind-if>
+                          <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                            <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                              <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                              <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                              </oj-bind-if>
+                              <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                            </div>
+                          </oj-bind-if>
+                        </div>
+                      </oj-bind-if>
                       <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                         <div class="mateu-matrix-topbar">
                           <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -107170,6 +108250,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -109954,6 +111064,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
@@ -112751,6 +113891,36 @@ on-sp-primary-action="[[ $listeners.hostBlockAction ]]"></oj-sp-empty-state>
                            selection, editing, paste, the row filter and the bars are handled by
                            installMatrixGrids (poc/matrix.mjs) -->
                       <div class="mateu-matrix-box oj-sm-margin-2x-bottom" :data-matrix-box="[[ $current.data.matrixId ]]" :data-mateu-surface-id="[[ $current.data.surfaceId ]]">
+                        <oj-bind-if test="[[ $current.data.hasLayerBar ]]">
+                          <!-- layers (3.4): which of the cells' values are shown, chosen here (remembered per
+                               grid, no round trip); « / » page the date window (windowActionId) -->
+                          <div class="mateu-matrix-layerbar" :data-mx-window-start="[[ $current.data.windowStart ]]">
+                            <oj-bind-if test="[[ $current.data.hasLayers ]]">
+                              <div class="mateu-matrix-layers" role="group" :aria-label="[[ $current.data.layersLabel ]]">
+                                <span class="mateu-matrix-layers-label" aria-hidden="true"><oj-bind-text value="[[ $current.data.layersLabel ]]"></oj-bind-text></span>
+                                <oj-bind-for-each data="[[ $current.data.layerToggles ]]">
+                                  <template>
+                                    <button type="button" :class="[[ $current.data.cls ]]" :data-mx-layer="[[ $current.data.layerId ]]"
+                                      :aria-pressed="[[ $current.data.pressed ]]" :aria-disabled="[[ $current.data.lastShown ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></button>
+                                  </template>
+                                </oj-bind-for-each>
+                              </div>
+                            </oj-bind-if>
+                            <oj-bind-if test="[[ $current.data.hasWindow ]]">
+                              <div class="mateu-matrix-window" role="group" :aria-label="[[ $current.data.windowGroupLabel ]]">
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="previous"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.previousWindowLabel ]]" :title="[[ $current.data.previousWindowLabel ]]">«</button>
+                                <oj-bind-if test="[[ $current.data.hasWindowLabel ]]">
+                                  <span class="mateu-matrix-window-label" aria-live="polite"><oj-bind-text value="[[ $current.data.windowLabel ]]"></oj-bind-text></span>
+                                </oj-bind-if>
+                                <button type="button" class="mateu-matrix-window-btn" data-mx-window="next"
+                                  :data-mx-window-action="[[ $current.data.windowActionId ]]"
+                                  :aria-label="[[ $current.data.nextWindowLabel ]]" :title="[[ $current.data.nextWindowLabel ]]">»</button>
+                              </div>
+                            </oj-bind-if>
+                          </div>
+                        </oj-bind-if>
                         <oj-bind-if test="[[ $current.data.hasTopBar ]]">
                           <div class="mateu-matrix-topbar">
                             <oj-bind-if test="[[ $current.data.hasFilter ]]">
