@@ -175,6 +175,7 @@ public sealed class WhoSeesWhatTests
             ["{holds-list}"] = typeof(PlacesHoldsList).FullName!,
             ["{holds-nested}"] = typeof(PlacesHoldsNested).FullName!,
             ["{holds-lists}"] = typeof(PlacesHoldsLists).FullName!,
+            ["{below}"] = typeof(PlacesOwnRoutedPage).FullName!,
         };
         PlacesHostPage.Opened = $"{g["class"]}" == "page" ? () => new PlacesPage() : () => new PlacesOwnPage();
         var dir = Directory.CreateTempSubdirectory("places-").FullName;
@@ -208,6 +209,17 @@ public sealed class WhoSeesWhatTests
                  where Ask("staff", route, consumed, type, action).Contains("HUSH")
                  select $"{(action == "" ? "read" : action)} at '{route}', consumed '{consumed}', type '{type}'").ToList();
             Assert.Empty(seen);
+            // a class below it, at a route of its own
+            if (g["hosted"]?.GetValue<bool>() ?? true)
+            {
+                string Below(string role, string action, Dictionary<string, object?>? state = null) => Ask(role, "/own-sub-page", "", "{below}", action, state);
+                Assert.DoesNotContain("HUSH", Below("staff", ""));
+                Assert.Contains("OPENVAL", Below("staff", ""));
+                Assert.Contains("fixed=server", Below("staff", "tell", new() { ["fixed"] = "forged" }));
+                Assert.Contains("fixed=forged", Below("boss", "tell", new() { ["fixed"] = "forged" }));
+                Assert.DoesNotContain("HUSH", Below("staff", "act"));
+                Assert.Contains("HUSH-acted", Below("boss", "act"));
+            }
             var at = $"{g["at"]}";
             Assert.Contains("HUSH-own", Ask("boss", at, "", "", ""));
             Assert.Contains("HUSH-acted", Ask("boss", at, "", "{class}", "act"));

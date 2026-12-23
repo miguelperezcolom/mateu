@@ -228,8 +228,12 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   noteIgnoredPages(specsDirectory, (text) => handler.logger.warn(text));
   handler.routes = routes;
   handler.hasDefinition = (route) => specs.deepest(route) === route;
+  const extendedBy = (type: Function): Function[] => {
+    const above = Object.getPrototypeOf(type) as Function | null;
+    return above && above !== Function.prototype && above.name ? [above, ...extendedBy(above)] : [];
+  };
   handler.layoutAccess = (rq, types) => {
-    const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
+    const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), above: extendedBy(type).map((above) => ({ type: above, routes: registry.routesOf(above) })), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
     return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
   };
   const said = new Set<Function>();

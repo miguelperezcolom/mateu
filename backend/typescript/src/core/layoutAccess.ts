@@ -10,7 +10,7 @@ import type { RouteRegistry, YamlSpecs } from "./yaml.js";
  *  lock. An action one of them refuses the caller is refused. `types`: each class, and the ones its rows are of. */
 export function withLayoutAccess(
   rq: RunActionRq,
-  types: { type: Function; rows: Function[]; routes: string[] }[],
+  types: { type: Function; rows: Function[]; routes: string[]; above: { type: Function; routes: string[] }[] }[],
   named: (viewModel: string) => Function | undefined,
   routes: RouteRegistry,
   specs: YamlSpecs,
@@ -21,6 +21,10 @@ export function withLayoutAccess(
   const at = new Set(types.flatMap(({ type, routes: own }) => routes.foreignBindingsOf((viewModel) => named(viewModel) === type, rq.route, authorized, own, (at) => specs.deepest(at) === at) ?? []));
   const own = specs.deepest(rq.route);
   if (own !== undefined) at.add(own);
+  // what is said of a class is said of the ones that extend it, at any route; whose routes may be opened is not
+  for (const { above } of types)
+    for (const { type, routes: declared } of above)
+      for (const route of routes.bindingsOf((viewModel) => named(viewModel) === type, declared.filter((r) => specs.deepest(r) === r))) at.add(route);
   for (const route of at) {
     const problem = specs.problemOf(route, unreadable.sources);
     if (problem) unreadable.refuse(problem);

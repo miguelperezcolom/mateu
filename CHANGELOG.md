@@ -97,13 +97,23 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - "Previous answers" of a wizard (`accumulative` layout) leaves out a hidden field.
   - An object with something hidden inside, whose class does not write its own text (`toString()`, `ToString()`,
     `__str__`), shows no text: in a header badge, a key figure, the page's timestamp, a status, the label of a lookup, the
-    key of a group and an exported file. In an exported file, Java leaves the column out, and Python and .NET leave the
-    cell empty. A list is not sorted or filtered by it for that user.
+    key of a group and an exported file, where its cell is empty. It counts at any depth: in a list, a map (also as a
+    key), a tuple or an optional.
+  - A list is not sorted or filtered by it for that user. In Java, a column declared as `Object` or as an interface is
+    not sorted or filtered by for anybody, and the log says so.
 - **An object you give to a component or to a command leaves out what the user may not see inside it**, in the four
   backends: the rows of a `Grid` you fill by hand, the props of a custom component, the initial value of a field, the
   data of a menu entry, the app state of a micro frontend, and the data of a command or an event that an action returns.
 - **If you write your own exporter** (Excel, PDF): the rows it is given are still your whole objects. Write each cell
-  with the column's `textOf` / `TextOf` / `text_of`, never the object itself.
+  with the column's `textOf` / `TextOf` / `text_of` or `valueOf` / `ValueOf` / `value_of`, never the object itself.
+- **A page or a wizard with a list whose rows have no visible `id` is not refused** when its rows can't be told apart, as
+  saving a record is: the rows left as they were keep what the user is not shown, the others get what the class says, and
+  the log asks for an `id`.
+- **An action that the YAML file of a class refuses is refused in its subclasses too**, in the four backends, also
+  at a subclass's own route. What the file hides or locks was already kept there. Which routes may be opened is not
+  inherited: write `access:` on the subclass's route.
+- **.NET: a file that names a class with `viewModel:` also counts at the class's own `[UI]` route** when that route
+  has no file. It was ignored there.
 - **A page may still give a list or a view it embeds a value its caller may not read.** It works with
   it, and the value is kept sealed inside the page (with a key from the uploads secret). Python needs the `seals` extra for this
   (see above).

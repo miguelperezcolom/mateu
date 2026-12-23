@@ -38,12 +38,13 @@ def _neutralized(value: str) -> str:
 
 @dataclass(frozen=True)
 class CallersColumn(ExportColumn):
-    """A column whose text is empty for a value with something in it the user may not read."""
+    """A column that is empty for a value with something in it the user may not read."""
 
     readable: Callable[[Any], bool] = field(repr=False, compare=False)
 
-    def text_of(self, row: Any) -> str:
-        return super().text_of(row) if self.readable(self.value_of(row)) else ""
+    def value_of(self, row: Any) -> Any:
+        value = super().value_of(row)
+        return value if self.readable(value) else None
 
 
 class BuiltInCsvExporter(ListingExporter):

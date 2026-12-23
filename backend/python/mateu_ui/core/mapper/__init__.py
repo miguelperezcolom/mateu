@@ -4,7 +4,7 @@ The Python port of C#'s ReflectionMapper.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from ._common import (  # noqa: F401 - the public import path of every helper
     AccordionLayoutMetadata,
@@ -476,8 +476,10 @@ class ReflectionMapper(
                     if isinstance(row, dict):
                         row["_rowNumber"] = at
             return rows
-        if isinstance(value, dict):
-            return {k: self.readable(v, _depth + 1, hint) for k, v in value.items()}
+        if isinstance(value, Mapping):
+            return {
+                k: self.readable(v, _depth + 1, hint) for k, v in value.items() if held_values.said(self, k) is not None or k is None
+            }
         # a routed view held as data (a row, a value of a map) is one more object: it has no other form on the wire
         if nested_forms.is_nested_form_type(type(value)) or getattr(type(value), "__mateu_ui__", None) is not None:
             return {
@@ -485,6 +487,8 @@ class ReflectionMapper(
                 for f in view_fields(type(value))
                 if self._permitted(f)
             }
+        if held_values.of_many(value):
+            return [self.readable(v, _depth + 1, hint) for v in value]
         from ._common import _row_cell
 
         return _row_cell(value)  # dates ISO, enums by name, anything else as it is

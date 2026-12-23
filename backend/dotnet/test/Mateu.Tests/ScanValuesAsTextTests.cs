@@ -24,7 +24,7 @@ public sealed class ScanValuesAsTextTests
         ["compares or copies what the server has: nothing of it is sent"] =
         [
             "PageScope.cs:ValueOf", "SyncHandler.Crud.cs:SavedWithoutId", "SyncHandler.Crud.cs:CopyOf", "SyncHandler.Held.cs:OfOtherClass",
-            "SyncHandler.Held.cs:HoldsNow", "SyncHandler.IslandLists.cs:ApplyScope", "SyncHandler.State.cs:BindNested",
+            "SyncHandler.Held.cs:HoldsNow", "SyncHandler.Held.cs:In", "SyncHandler.IslandLists.cs:ApplyScope", "SyncHandler.State.cs:BindNested",
         ],
         ["is what the server seals and takes out before it answers"] =
             ["ReflectionMapper.Subresources.cs:SimpleValue", "ReflectionMapper.Subresources.cs:MapOrchestratorField"],
@@ -32,7 +32,7 @@ public sealed class ScanValuesAsTextTests
         [
             "ReflectionMapper.Forms.cs:FoldoutEmpty", "ReflectionMapper.Forms.cs:MapFields", "ReflectionMapper.Islands.cs:MapIslandField",
             "ReflectionMapper.NestedForms.cs:NestedValue", "SyncHandler.Search.cs:PageRows", "SyncHandler.Search.cs:RowDict",
-            "SyncHandler.Search.cs:CrudSearch", "SyncHandler.Search.cs:MatchesFilters", "ReadableValues.cs:Of",
+            "SyncHandler.Search.cs:CrudSearch", "SyncHandler.Search.cs:MatchesFilters",
             "Archetypes.cs:Component", "Archetypes.cs:ComposeDashboard", "Archetypes.cs:ComposeWelcome",
         ],
         ["says what is wrong in what the caller has just sent"] =

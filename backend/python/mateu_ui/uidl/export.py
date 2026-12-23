@@ -77,15 +77,14 @@ class ExportColumn:
     label: str
 
     def value_of(self, row: Any) -> Any:
-        """The raw cell value (a dict key or an attribute); None when the row has none. An object is
-        given whole, also what the user may not read of it: write :meth:`text_of` in the file."""
+        """The raw cell value (a dict key or an attribute); None when the row has none. None too, in an export Mateu
+        makes, for an object with something the user may not read, unless its class writes its own ``__str__``."""
         if isinstance(row, dict):
             return row.get(self.name)
         return getattr(row, self.name, None)
 
     def text_of(self, row: Any) -> str:
-        """The cell as text: enums by name, dates ISO, None empty, everything else ``str()``. Empty too, in
-        an export Mateu makes, for an object with something the user may not read, unless its class writes its own ``__str__``."""
+        """The cell as text: enums by name, dates ISO, None empty, everything else ``str()``."""
         value = self.value_of(row)
         if value is None:
             return ""

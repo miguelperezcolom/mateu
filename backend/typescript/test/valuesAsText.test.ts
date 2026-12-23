@@ -37,13 +37,22 @@ class TextParts {
   }
 }
 
+@ui("/text-blocks")
+class TextBlocks {
+  held = new TextHeld();
+  avatar() { return new TextHeld(); }
+  header() { return [new TextHeld(), custom({ it: new TextHeld() })]; }
+  footer() { return [new TextHeld()]; }
+}
+
 test.each([
+  ["TextBlocks", "/text-blocks", "", {}, ["SAID", "x-part"]],
   ["TextParts", "/text-parts", "", {}, ["SAID", "x-part"]],
   ["TextParts", "/text-parts", "tell", {}, ["SAID", "told", "x-part"]],
   ["TextWizard", "/text-wizard", "next", { __step: 1, name: "NAME" }, ["NAME", "Previous answers"]],
   ["TextPage", "/text-page", "", {}, ["SAID"]],
 ] as const)("a text does not say what is hidden: %s", async (type, route, action, state, shown) => {
-  const ask = serve([TextWizard, TextPage, TextParts, TextHeld], {}, {}, type);
+  const ask = serve([TextWizard, TextPage, TextParts, TextBlocks, TextHeld], {}, {}, type);
   const [staff, boss] = [JSON.stringify(await ask("staff", route, action, state)), JSON.stringify(await ask("boss", route, action, state))];
   expect(staff).not.toContain("HUSH");
   expect(boss).toContain("HUSH");

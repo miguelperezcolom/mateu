@@ -381,17 +381,20 @@ function declaredBreadcrumbs(cls: Function, instance: object): Json[] | undefine
   return classMarker<Json[]>(cls, "breadcrumbs");
 }
 
+/** A component, also one written as it travels; any other object is none to draw. */
+const isDrawn = (value: unknown): boolean => isComponent(value) || typeof (value as { wireType?: unknown } | null | undefined)?.wireType === "string";
+
 function blocksOf(cls: Function, instance: object, marker: string): unknown[] {
   return viewFields(cls)
     .filter((f) => f.has(marker) && mayReadField(f))
     .map((f) => (instance as Record<string, unknown>)[f.name])
-    .filter((v) => isComponent(v)); // anything else is no component to draw
+    .filter(isDrawn);
 }
 
 function pageAvatarOf(mapper: Mapper, cls: Function, instance: object): Json | undefined {
   const supplier = instance as { avatar?: () => unknown };
   const value = typeof supplier.avatar === "function" ? supplier.avatar() : blocksOf(cls, instance, "pageAvatar")[0];
-  if (value === null || value === undefined) return undefined;
+  if (!isDrawn(value)) return undefined;
   const mapped = mapper.mapComponent(value as never);
   return { ...mapped, style: `${(mapped["style"] as string) ?? ""};width: 4rem;height: 4rem;` };
 }
@@ -399,7 +402,7 @@ function pageAvatarOf(mapper: Mapper, cls: Function, instance: object): Json | u
 function pageBlocksOf(mapper: Mapper, cls: Function, instance: object, marker: string, supplierMethod: string): Json[] | undefined {
   const supplier = (instance as Record<string, unknown>)[supplierMethod];
   const blocks = typeof supplier === "function" ? (((supplier as () => unknown[]).call(instance) ?? []) as unknown[]) : blocksOf(cls, instance, marker);
-  const out = blocks.map((b) => mapper.mapComponent(b as never));
+  const out = blocks.filter(isDrawn).map((b) => mapper.mapComponent(b as never));
   return out.length ? out : undefined;
 }
 

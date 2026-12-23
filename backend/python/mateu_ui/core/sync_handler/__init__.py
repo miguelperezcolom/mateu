@@ -807,10 +807,11 @@ class SyncHandler(
         if foreign is not None:
             # the route's own definition still applies: its entry may bind the type that runs
             spec_routes = list(foreign) + ([own] if own is not None and own not in foreign else [])
-        elif rq.route is None:
-            return rq
         else:
             spec_routes = [own] if own is not None else []
+        spec_routes += [r for r in self._files_above(rq) if r not in spec_routes]
+        if rq.route is None and not spec_routes:
+            return rq
         for spec_route in spec_routes:
             if (problem := self.yaml_specs.problem_of(spec_route)) is not None:
                 refuse_unreadable(problem)
@@ -909,6 +910,18 @@ class SyncHandler(
             if match is not None:
                 break  # the deepest entry answering a prefix is another type's: foreign
         return bound or None
+
+    def _files_above(self, rq: RunActionRq) -> list[str]:
+        """The routes whose files say something of the classes that what runs extends: what is said of a class is
+        said of the ones below it, at any route. Whose routes may be opened is not (Java's filesOf)."""
+        out: list[str] = []
+        for name in self._view_model_names(rq):
+            running = self.registry.known_type(name)
+            if running is None and self._bindings_of(name)[0]:
+                running = self.registry.authored_type(name)
+            for above in running.__mro__[1:] if running is not None else ():
+                out += [r for r in self._bindings_of(type_name(above))[0] if r not in out]
+        return out
 
     def _bindings_of(self, name: str) -> tuple[list[str], list[str], list[str]]:
         """Every route that opens view model ``name``: all of them; of those, its own that say what

@@ -402,7 +402,7 @@ export class SyncHandler {
   /** Binds the request's state to `instance`: through `pageScope.bind`, where what a page says its lists
    *  are about is decided. `record`, `fixed`: see there. */
   bindState(instance: object, state: Record<string, unknown> | null | undefined, how: { record?: boolean; fixed?: Json } = {}): void {
-    bind(this.writer, instance, state, how);
+    withOverride({ bindsPage: !how.record, logger: this.logger }, () => bind(this.writer, instance, state, how));
   }
 
   private readonly writer: Writer = {

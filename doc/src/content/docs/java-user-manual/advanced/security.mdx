@@ -315,7 +315,8 @@ One rule decides what a caller may read and write of a field, on every path:
   The same holds for an object inside the record, at any depth: a nested object, a map, the rows of
   a list, a list in a list.
 - **A subclass keeps what its parents keep.** What a class or its YAML files hide or lock is hidden
-  or locked in its subclasses too. A subclass's own file can only add to it.
+  or locked in its subclasses too, and an action they refuse is refused there. A subclass's own file can
+  only add to it. Which routes may be opened is not inherited: write `access:` on the subclass's route.
 - **The rows of a list need to be told apart.** See
   [lists whose rows hide something](#lists-whose-rows-hide-something).
 - **A locked field and the address.** On a page that was just made, a parameter of the **route**
@@ -336,6 +337,10 @@ Without a visible `id`, the server goes by the rows that did not change and by t
 drawn at. When that is not enough, nothing is saved and the user reads *"The rows of Lines can't be
 told apart. Reload the page and change them one at a time."* It can happen when they remove a row and
 change another in the same save.
+
+A list of a **page** or a **wizard**, outside a record that is saved, is never refused. The rows the user left as they
+were keep what is hidden from them. The ones that can't be told get what their class says by default, and the log
+warns about it once per class. Give those rows a visible `id` too.
 
 The same goes for a list that has rows of a **subclass** of the class it declares, for every user: the
 request can't say which class a row is, so the server keeps the one it has stored. A list whose rows are

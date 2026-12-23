@@ -74,6 +74,61 @@ public class TextRows : Crud<TextRow>
             .Select(r => new TextRow { Id = r.Item1, Held = new() { Own = r.Item2 }, Plain = new() { Own = r.Item2 } });
 }
 
+public interface ITextHeld;
+public record struct TextStruct(string Open, [property: EyesOnly(Roles = ["boss"])] string Own);
+public record TextShared(string Open, [property: EyesOnly(Roles = ["boss"])] string Own) : ITextHeld;
+
+/// <summary>The same object, held in each of the ways a property can hold one.</summary>
+public class TextShape
+{
+    public string Id { get; set; } = "";
+    public object Any { get; set; } = "";
+    public ITextHeld? Shared { get; set; }
+    public TextStruct? Maybe { get; set; }
+    [GroupBy] public (string, TextShared) Pair { get; set; }
+    public Tuple<string, TextShared>? Old { get; set; }
+    public KeyValuePair<string, TextShared> Entry { get; set; }
+    public (string, (int, List<TextShared>, TextShared)) Deep { get; set; }
+    public TextWorked Worked { get; set; } = new(1);
+    public TextNamed Named { get; set; } = new();
+}
+
+/// <summary>What is hidden is worked out: there is nothing to write.</summary>
+public record TextWorked(int From)
+{
+    [EyesOnly(Roles = ["boss"])] public string Own => $"HUSH-{From}";
+}
+
+[UI("text-keys")]
+public class TextKeys
+{
+    internal static string? Text = "-";
+    internal static string[] Keys = [];
+
+    [Button] public void Look()
+    {
+        var map = new Dictionary<object, int> { [new TextShared("SAID", "HUSH")] = 1, ["open"] = 2 };
+        Text = SyncHandler.Said(map);
+        Keys = [.. ((Dictionary<string, object?>)ReadableValues.Of(map)!).Keys];
+    }
+}
+
+[UI("text-shapes")]
+public class TextShapes : Crud<TextShape>
+{
+    public override bool CsvExportable => true;
+    public override bool ExcelExportable => true;
+    public override IEnumerable<TextShape> Fetch(string? search) => new[] { ("r1", "HUSH-b"), ("r2", "HUSH-a"), ("r3", "HUSH-c") }.Select(r =>
+    {
+        var held = new TextShared("SAID", r.Item2);
+        return new TextShape
+        {
+            Id = r.Item1, Any = held, Shared = held, Maybe = new("SAID", r.Item2), Pair = ("k", held), Old = Tuple.Create("k", held),
+            Entry = new("k", held), Deep = ("k", (1, [held], held)),
+        };
+    });
+}
+
 [UI("text-pieces")]
 public class TextPieces
 {
@@ -129,6 +184,49 @@ public sealed class ValuesAsTextTests
             Assert.Equal(expected, string.Join(',', ids));
         }
     }
+
+    [Theory]
+    [InlineData("any"), InlineData("shared"), InlineData("maybe"), InlineData("pair"), InlineData("old"), InlineData("entry"), InlineData("deep")]
+    public void The_order_of_a_list_by_each_way_to_hold_it(string field)
+    {
+        var state = new Dictionary<string, object?> { ["sort"] = new[] { new { fieldId = field, direction = "ascending" } } };
+        string Order(string role) => string.Join(',', System.Text.RegularExpressions.Regex
+            .Matches(Ask(role, typeof(TextShapes), "/text-shapes", "search", state), "\"id\":\"(r\\d)\"").Select(m => m.Groups[1].Value));
+        Assert.Equal("r1,r2,r3", Order("staff"));
+        Assert.DoesNotContain("HUSH", Ask("staff", typeof(TextShapes), "/text-shapes", "search", state));
+        if (field is "any" or "shared" or "maybe") Assert.Equal("r2,r1,r3", Order("boss"));
+    }
+
+    [Fact]
+    public void A_key_of_a_map_that_hides_something_is_no_text_and_names_no_entry()
+    {
+        new SyncHandler(new MateuRegistry(typeof(TextPage).Assembly), identity: () => new Identity(Roles: ["staff"])).Handle(new RunActionRqDto
+        {
+            Route = "/text-keys", ConsumedRoute = "/text-keys", InitiatorComponentId = "x", ServerSideType = typeof(TextKeys).FullName,
+            ActionId = "look", ComponentState = [], Parameters = [],
+        });
+        Assert.Null(TextKeys.Text);
+        Assert.Equal(["open"], TextKeys.Keys);
+    }
+
+    [Theory]
+    [InlineData("export-csv")]
+    [InlineData("export-excel")]
+    public void An_exported_file_with_each_way_to_hold_it(string action) => WithFile(handler =>
+    {
+        string File(string role)
+        {
+            var answer = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(handler(role).Handle(new RunActionRqDto
+            {
+                Route = "/text-shapes", ConsumedRoute = "/text-shapes", InitiatorComponentId = "x", ServerSideType = typeof(TextShapes).FullName,
+                ActionId = action, ComponentState = [], Parameters = [],
+            }), new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
+            return Encoding.UTF8.GetString(Convert.FromBase64String($"{answer["commands"]![0]!["data"]!["base64Content"]}"));
+        }
+        Assert.DoesNotContain("HUSH", File("staff"));
+        Assert.Contains("NAMED", File("staff"));
+        Assert.Contains("HUSH", File("boss"));
+    });
 
     private static void Check(Type type, string route, string action, Dictionary<string, object?> state, params string[] shown)
     {

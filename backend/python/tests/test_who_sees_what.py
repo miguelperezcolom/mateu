@@ -233,6 +233,7 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
         "{page}": f"{__name__}.PlacesPage",
         "{class}": f"{__name__}.{Opened.cls.__name__}",
         "{other}": f"{__name__}.PlacesOtherPage",
+        "{below}": f"{__name__}.PlacesOwnRoutedPage",
     }
     for name, text in guard["files"].items():
         (tmp_path / name).write_text(text.replace("{page}", names["{page}"]).replace("{class}", names["{class}"]))
@@ -271,6 +272,14 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
         if "HUSH" in ask("staff", route, consumed, type_, action)
     ]
     assert seen == []
+    # a class below it, at a route of its own
+    if guard.get("hosted", True):
+        assert "HUSH" not in ask("staff", "/own-sub-page", "", "{below}", "")
+        assert "OPENVAL" in ask("staff", "/own-sub-page", "", "{below}", "")
+        assert "fixed=server" in ask("staff", "/own-sub-page", "", "{below}", "tell", {"fixed": "forged"})
+        assert "fixed=forged" in ask("boss", "/own-sub-page", "", "{below}", "tell", {"fixed": "forged"})
+        assert "HUSH" not in ask("staff", "/own-sub-page", "", "{below}", "act")
+        assert "HUSH-acted" in ask("boss", "/own-sub-page", "", "{below}", "act")
     assert "HUSH-own" in ask("boss", guard["at"], "", "", "")
     assert "HUSH-acted" in ask("boss", guard["at"], "", "{class}", "act")
     for action in ANY["hostActions"]:

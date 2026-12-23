@@ -6,6 +6,7 @@ import base64
 import dataclasses
 import json
 import sys
+from collections import deque
 from typing import Annotated
 
 import pytest
@@ -14,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from mateu_ui.dtos import UICommand
 from mateu_ui.fastapi import add_mateu
-from mateu_ui.uidl import Crud, EyesOnly, HeaderBadge, Identity, Lookup, Status, Step, Timestamp, Wizard, button, kpi, ui, wizard_layout
+from mateu_ui.uidl import Crud, EyesOnly, GroupBy, HeaderBadge, Identity, Lookup, Status, Step, Timestamp, Wizard, button, kpi, ui, wizard_layout
 from mateu_ui.uidl import components as fluent
 from mateu_ui.uidl import more_components as mc
 from mateu_ui.uidl.export import ExportedFile, ExportFormat, ListingExport, ListingExporter
@@ -224,3 +225,63 @@ def test_the_order_and_the_filters_of_a_list(tmp_path, monkeypatch, state, staff
         answer = ask(role, "/text-rows", "search", state)
         rows = answer["fragments"][0]["data"]["crud"]["page"]["content"]
         assert [r["id"] for r in rows] == expected, role
+
+
+@dataclasses.dataclass(frozen=True)
+class TextKey:
+    own: Annotated[str, EyesOnly(roles="boss")] = "HUSH-key"
+
+
+HOLDERS = {
+    "optional": lambda held: held, "list": lambda held: [held], "tuple": lambda held: ("k", held), "map": lambda held: {"k": held},
+    "deep": lambda held: ("k", {"a": [1, (held,)]}), "set": lambda held: frozenset({TextKey(held.own)}), "deque": lambda held: deque([held]),
+    "key": lambda held: {TextKey(held.own): 1}, "values": lambda held: {"k": held}.values(),
+}
+
+
+@dataclasses.dataclass
+class TextShape:
+    id: str
+    held: Annotated[object, GroupBy()]
+    named: TextNamed
+
+
+class Shape:
+    holder = "optional"
+
+
+@ui("text-shapes")
+class TextShapes(Crud[TextShape]):
+    def csv_exportable(self) -> bool:
+        return True
+
+    def excel_exportable(self) -> bool:
+        return True
+
+    def fetch(self, search):
+        return [
+            TextShape(i, HOLDERS[Shape.holder](TextHeld(own=own)), TextNamed())
+            for i, own in (("r1", "HUSH-b"), ("r2", "HUSH-a"), ("r3", "HUSH-c"))
+        ]
+
+
+@pytest.mark.parametrize("holder", HOLDERS)
+def test_each_way_to_hold_it(tmp_path, monkeypatch, holder):
+    monkeypatch.setattr(Shape, "holder", holder)
+    client = _client(tmp_path, monkeypatch)
+
+    def ask(role, action, state):
+        return client.post("/mateu/v3/sync/text-shapes", headers={"x-role": role}, json={
+            "route": "/text-shapes", "consumedRoute": "/text-shapes", "serverSideType": f"{__name__}.TextShapes",
+            "actionId": action, "initiatorComponentId": "x", "componentState": state, "appState": {}, "parameters": {},
+        }).json()
+
+    for action in ("export-csv", "export-excel"):
+        texts = [base64.b64decode(ask(role, action, {})["commands"][0]["data"]["base64Content"]).decode() for role in ("staff", "boss")]
+        assert "HUSH" not in texts[0]
+        assert "NAMED" in texts[0]
+        assert "HUSH" in texts[1]
+    answer = ask("staff", "search", {"sort": [{"fieldId": "held", "direction": "ascending"}]})
+    crud = answer["fragments"][0]["data"]["crud"]
+    assert [r["id"] for r in crud["page"]["content"]] == ["r1", "r2", "r3"]
+    assert "HUSH" not in json.dumps(answer)

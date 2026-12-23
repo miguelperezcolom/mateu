@@ -276,9 +276,13 @@ class ResponseHelpersMixin(MixinBase):
     def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, fixed: dict[str, Any] | None = None) -> None:
         """Binds the request's state to ``instance``: through ``page_scope.bind``, where what a page says
         its lists are about is decided. ``record``, ``fixed``: see there."""
-        from .. import page_scope
+        from .. import held_values, page_scope
 
-        page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
+        saving = held_values.saving.set(record)
+        try:
+            page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
+        finally:
+            held_values.saving.reset(saving)
 
     def _bind_and_hydrate(self, instance, state: dict[str, Any], shut: frozenset = frozenset()) -> None:
         """The values and the hooks of an object NESTED in the one ``bind_state`` binds. ``shut``: what else

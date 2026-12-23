@@ -608,7 +608,10 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     internal static bool NamesItself(object instance)
     {
         var toString = instance.GetType().GetMethod("ToString", Type.EmptyTypes);
-        return instance is not System.Collections.IEnumerable && toString?.DeclaringType != typeof(object) && toString?.DeclaringType != typeof(ValueType)
+        // what the platform writes of a pair, a tuple or a Lazy is what they hold, and the compiler of a record its properties
+        if (toString is null || toString.DeclaringType?.Assembly == typeof(object).Assembly
+            || toString.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false)) return false;
+        return instance is not System.Collections.IEnumerable
                && instance.ToString() is { Length: > 0 } text && !IsGeneratedRecordToString(instance.GetType(), text);
     }
 

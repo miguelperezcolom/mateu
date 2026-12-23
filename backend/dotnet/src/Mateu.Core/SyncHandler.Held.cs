@@ -62,25 +62,56 @@ internal sealed partial class SyncHandler
                || typeof(IComponent).IsAssignableFrom(type) || typeof(Delegate).IsAssignableFrom(type);
     }
 
+    /// <summary>What the platform makes to hold others (a pair, a tuple, a Lazy): what is written of one is what it holds.</summary>
+    private static bool IsHolder(Type type) =>
+        type.IsGenericType && !typeof(Delegate).IsAssignableFrom(type) && !typeof(IComponent).IsAssignableFrom(type) && IsPlain(type)
+        && Nullable.GetUnderlyingType(type) is null;
+
+    /// <summary>The properties to judge: those a request can write or, to read, all of them.</summary>
+    private static IEnumerable<PropertyInfo> Judged(Type type, bool toRead) => !toRead ? ReflectionMapper.EditableProperties(type)
+        : type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanRead && p.GetIndexParameters().Length == 0);
+
+    /// <summary>Whether something of the type, at any depth, is not the caller's. With <paramref name="own"/>, which says
+    /// so, it is about what they read.</summary>
     private static bool Holds(Type type, HashSet<Type> seen, Func<PropertyInfo, bool>? own = null)
     {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        if (own is not null && IsHolder(type)) return type.GetGenericArguments().Any(t => Holds(t, seen, own));
         if (IsPlain(type) || !seen.Add(type)) return false;
         if (typeof(IEnumerable).IsAssignableFrom(type)) return ReadableValues.ElementTypes(type).Any(e => Holds(e, seen, own));
-        return ReflectionMapper.EditableProperties(type).Any(p => !(own ?? Theirs)(p) || Holds(p.PropertyType, seen, own));
+        return Judged(type, own is not null).Any(p => !(own ?? Theirs)(p) || Holds(p.PropertyType, seen, own));
+    }
+
+    /// <summary>What a property has now; nothing when it can't be worked out.</summary>
+    private static object? In(PropertyInfo p, object value)
+    {
+        try { return p.GetValue(value); }
+        catch (TargetInvocationException) { return null; }
     }
 
     private static bool HoldsNow(object? value, HashSet<object> seen, HashSet<Type> clear, Func<PropertyInfo, bool>? own = null)
     {
-        if (value is null || IsPlain(value.GetType()) || !seen.Add(value)) return false;
-        if (value is IDictionary map) return map.Values.Cast<object?>().Any(v => HoldsNow(v, seen, clear, own));
-        if (value is IEnumerable items) return items.Cast<object?>().Any(v => HoldsNow(v, seen, clear, own));
+        if (value is null) return false;
         var type = value.GetType();
+        if (own is not null && IsHolder(type))
+        {
+            if (Holds(type, [], own)) return true;
+            // what is really in it; one that is not made yet (a Lazy, a Task) is not made to look
+            if (value is System.Runtime.CompilerServices.ITuple tuple)
+                return Enumerable.Range(0, tuple.Length).Any(i => HoldsNow(tuple[i], seen, clear, own));
+            return type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>)
+                   && Judged(type, true).Any(p => HoldsNow(p.GetValue(value), seen, clear, own));
+        }
+        if (IsPlain(type) || !seen.Add(value)) return false;
+        if (value is IDictionary map) return map.Keys.Cast<object?>().Concat(map.Values.Cast<object?>()).Any(v => HoldsNow(v, seen, clear, own));
+        if (value is IEnumerable items) return items.Cast<object?>().Any(v => HoldsNow(v, seen, clear, own));
         if (!clear.Contains(type))
         {
             if (Holds(type, [], own)) return true;
             clear.Add(type);
         }
-        return ReflectionMapper.EditableProperties(type).Any(p => p.CanRead && !IsPlain(p.PropertyType) && HoldsNow(p.GetValue(value), seen, clear, own));
+        return Judged(type, own is not null).Any(p => (!IsPlain(p.PropertyType) || (own is not null && IsHolder(p.PropertyType)) || p.PropertyType == typeof(object))
+                                                      && HoldsNow(In(p, value), seen, clear, own));
     }
 
     /// <summary>The text a page writes a value as (<paramref name="plain"/>, or its ToString()). Null when something
@@ -116,7 +147,12 @@ internal sealed partial class SyncHandler
         if (typeof(IEnumerable).IsAssignableFrom(element) || posted.Any(r => r.ValueKind == JsonValueKind.Array))
         {
             // a list in a list has nothing to be told by but its place
-            if (stored.Count > 0 && posted.Count != stored.Count && (Keeps(held) || Holds(declared, []) || OfSeveralClasses(declared, held))) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+            if (stored.Count > 0 && posted.Count != stored.Count && (Keeps(held) || Holds(declared, []) || OfSeveralClasses(declared, held)))
+            {
+                if (!BindsPage.Value) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+                UnclearInAPage(element);
+                stored = LeftAsTheyWere(posted, stored);
+            }
             for (var i = 0; i < posted.Count; i++)
                 if (Laid(posted[i], element, stored.ElementAtOrDefault(i), of, shut) is { } inner) bound.Add(inner);
         }
@@ -204,12 +240,33 @@ internal sealed partial class SyncHandler
         return RuntimeHelpers.GetUninitializedObject(type);
     }
 
+    /// <summary>Whether what is bound is the state of a page, and not a record (or a row) to save.</summary>
+    private static readonly AsyncLocal<bool> BindsPage = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> SaidUnclear = new();
+
+    private static void UnclearInAPage(Type type)
+    {
+        while (typeof(IEnumerable).IsAssignableFrom(type) && ReadableValues.ElementTypes(type).FirstOrDefault() is { } inner) type = inner;
+        if (SaidUnclear.TryAdd(type, true))
+            ActionGuard.Warn($"A list of {type.Name} in a page says no id, and its rows can't be told apart: what the user may not change "
+                + "of the ones they changed is what the class says. Give the rows a visible id. (Said once per class.)");
+    }
+
+    /// <summary>The stored list each posted one still is, when it says the same as only that one; null for the others.</summary>
+    private static List<object?> LeftAsTheyWere(List<JsonElement> posted, List<object?> stored)
+    {
+        var said = stored.Select(one => PageScope.Canonical(ReadableValues.Of(one))).ToList();
+        var asked = posted.Select(one => PageScope.Canonical((object?)one)).ToList();
+        return asked.Select(text => said.Count(s => s == text) == 1 && asked.Count(s => s == text) == 1 ? stored[said.IndexOf(text)] : null).ToList();
+    }
+
     /// <summary>Which stored row each posted one is, in a list with something the caller may not read or change,
     /// or with rows of another class than it declares; null for a new one. In this order, the same in the four
     /// backends: by an id the caller has; the ones they left as they were; the number they were drawn with, when none
     /// is missing and it contradicts nothing; the only one left at its place, or any when they all keep the same.
     /// Whatever is still unclear is refused: a wrong guess gives one row what another one hides. Rows of one class that
-    /// keep nothing from the caller are never refused: one that nothing tells is a new one.</summary>
+    /// keep nothing from the caller are never refused: one that nothing tells is a new one. Nor is the state of a page: only
+    /// the rows left as they were are told then, and the others are new ones.</summary>
     private static object?[] Rows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, PropertyInfo of)
     {
         var over = new object?[posted.Count];
@@ -220,7 +277,13 @@ internal sealed partial class SyncHandler
         catch (UnclearException)
         {
             // rows of one class that keep nothing from the caller are never refused: one that nothing tells is a new one
-            if (types.Any(t => Holds(t, [])) || types.Count > 1) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+            if (types.Any(t => Holds(t, [])) || types.Count > 1)
+            {
+                if (!BindsPage.Value) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+                UnclearInAPage(element);
+                Array.Clear(over);
+                TellRows(posted, stored, element, types, over, unchanged: true);
+            }
         }
         return over;
     }
@@ -243,7 +306,7 @@ internal sealed partial class SyncHandler
         return classes.Count > 1;
     }
 
-    private static void TellRows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, object?[] over)
+    private static void TellRows(List<Dictionary<string, object?>> posted, List<object> stored, Type element, List<Type> types, object?[] over, bool unchanged = false)
     {
         var free = new HashSet<int>(Enumerable.Range(0, stored.Count));
         void Take(int row, int one)
@@ -273,17 +336,23 @@ internal sealed partial class SyncHandler
         }
 
         var numbers = new int?[posted.Count];
+        var broken = false;
         var added = new bool[posted.Count];
         for (var row = 0; row < posted.Count; row++)
         {
             var text = PageScope.Canonical(posted[row].GetValueOrDefault("_rowNumber"));
             if (text.Length == 0) continue;
             if (!decimal.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var number)) added[row] = true;
-            else if (number < 0 || number != decimal.Truncate(number)) throw Unclear();
+            else if (number < 0 || number != decimal.Truncate(number)) broken = true;
             else numbers[row] = number < int.MaxValue ? (int)number : int.MaxValue;
         }
         var said = numbers.OfType<int>().ToList();
-        if (said.Where(n => n < stored.Count).GroupBy(n => n).Any(g => g.Count() > 1)) throw Unclear();
+        if (said.Where(n => n < stored.Count).GroupBy(n => n).Any(g => g.Count() > 1)) broken = true;
+        if (broken)
+        {
+            if (!unchanged) throw Unclear();
+            Array.Clear(numbers);
+        }
         var counts = said.Count == stored.Count && said.All(n => n < stored.Count);
 
         var seen = stored.Select(r => ReflectionMapper.GridRow(r.GetType(), r).ToDictionary(e => e.Key, e => PageScope.Canonical(e.Value))).ToList();
@@ -300,7 +369,7 @@ internal sealed partial class SyncHandler
                 && !seen[i].Any(e => !asked[i].ContainsKey(e.Key) && posted[row].TryGetValue(e.Key, out var said) && said is not null
                     && PageScope.Canonical(said) != e.Value && seen.Any(other => other.GetValueOrDefault(e.Key) == PageScope.Canonical(said)))).ToList();
             // they look the same, and nothing says that they are not where they were
-            if (same.Count > 1 && said.Count == 0 && !added.Any(a => a) && posted.Count == stored.Count && same.Contains(row) && free.Contains(row)) same = [row];
+            if (same.Count > 1 && said.Count == 0 && !broken && !added.Any(a => a) && posted.Count == stored.Count && same.Contains(row) && free.Contains(row)) same = [row];
             if (same.Count > 1)
             {
                 var ones = string.Join(",", same);
@@ -314,10 +383,11 @@ internal sealed partial class SyncHandler
         // the ones that look the same are all there still, and nothing says that they are others
         foreach (var (ones, rows) in twins.Values)
         {
-            if (rows.Count != ones.Count || !ones.All(free.Contains)) continue;
+            if (broken || rows.Count != ones.Count || !ones.All(free.Contains)) continue;
             if (rows.All(row => numbers[row] is null)) for (var i = 0; i < rows.Count; i++) Take(rows[i], ones[i]);
             else if (ones.All(one => rows.Any(row => numbers[row] == one))) foreach (var row in rows) Take(row, numbers[row]!.Value);
         }
+        if (unchanged) return;
         var left = Enumerable.Range(0, posted.Count).Where(row => over[row] is null && !added[row]).ToList();
         if (left.Count == 0 || free.Count == 0) return;
         if (counts)

@@ -64,8 +64,13 @@ internal sealed partial class SyncHandler
     /// where what a page says its lists are about is decided. <paramref name="record"/>,
     /// <paramref name="fixedScope"/>: see there.</summary>
     private static void BindState(object instance, IDictionary<string, object?> state, bool record = false,
-        IReadOnlyDictionary<string, object?>? fixedScope = null) =>
-        PageScope.Bind(StateWriter, instance, state, record, fixedScope);
+        IReadOnlyDictionary<string, object?>? fixedScope = null)
+    {
+        var before = BindsPage.Value;
+        BindsPage.Value = !record;
+        try { PageScope.Bind(StateWriter, instance, state, record, fixedScope); }
+        finally { BindsPage.Value = before; }
+    }
 
     private static readonly PageScope.Writer StateWriter = new(BindStateValues, Hydrated);
 

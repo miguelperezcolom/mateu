@@ -16,6 +16,17 @@ import { fromWire, toWire } from "./values.js";
 /** The refusal when the rows of a list say too little to know which stored one each is. */
 export const rowsUnclear = (name: string): string => `The rows of ${name} can't be told apart. Reload the page and change them one at a time.`;
 
+const saidUnclear = new Set<unknown>();
+
+/** The state of a page is never refused: said once per class. */
+function unclearInAPage(cls: Function | undefined): void {
+  if (saidUnclear.has(cls)) return;
+  saidUnclear.add(cls);
+  currentRequest().logger?.warn(
+    `A list of ${cls?.name ?? "objects"} in a page says no id, and its rows can't be told apart: what the user may not change of the ones they changed is what the class says. Give the rows a visible id. (Said once per class.)`,
+  );
+}
+
 type Ask = (f: FieldInfo, owner: Function) => boolean;
 
 /** Whether the field is the caller's: to see and to change. */
@@ -153,7 +164,8 @@ function textOf(value: unknown): string {
  *  another class than it declares; undefined for a new one. In this order, the same in the four backends: by an id the caller has; the ones they left as they were;
  *  the number they were drawn with, when none is missing and it contradicts nothing; the only one left at its place,
  *  or any when they all keep the same. Whatever is still unclear is refused: a wrong guess gives one row what
- *  another one hides. */
+ *  another one hides. The state of a page is not refused: only the rows left as they were are told then, and the
+ *  others are new ones. */
 export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowType: Function, name: string): (object | undefined)[] {
   const over: (object | undefined)[] = posted.map(() => undefined);
   try {
@@ -161,7 +173,12 @@ export function rowsOver(mapper: Mapper, posted: Json[], stored: object[], rowTy
   } catch (unclear) {
     if (!(unclear instanceof Unclear)) throw unclear;
     // rows of one class that keep nothing from the caller are never refused: one that nothing tells is a new one
-    if (keeps(mapper, listOf(rowType), stored) || ofSeveralClasses(listOf(rowType), stored)) throw new UserFacingException(rowsUnclear(name));
+    if (keeps(mapper, listOf(rowType), stored) || ofSeveralClasses(listOf(rowType), stored)) {
+      if (!currentRequest().bindsPage) throw new UserFacingException(rowsUnclear(name));
+      unclearInAPage(rowType);
+      over.fill(undefined);
+      tellRows(mapper, posted, stored, rowType, over, true);
+    }
   }
   return over;
 }
@@ -184,7 +201,7 @@ function ofSeveralClasses(type: FieldType | undefined, held: unknown): boolean {
   return classes.size > 1;
 }
 
-function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Function, over: (object | undefined)[]): void {
+function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Function, over: (object | undefined)[], unchanged = false): void {
   const free = new Set(stored.map((_, i) => i));
   const take = (row: number, one: number): void => {
     over[row] = stored[one];
@@ -206,18 +223,23 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
   }
 
   const numbers: (number | undefined)[] = posted.map(() => undefined);
+  let broken = false;
   const added = posted.map(() => false);
   for (const [row, raw] of posted.entries()) {
     const said = raw["_rowNumber"];
     if (said === undefined || said === null || said === "") continue;
     const number = typeof said === "number" ? said : typeof said === "string" && said.trim() ? Number(said) : NaN;
     if (!Number.isFinite(number)) added[row] = true;
-    else if (number < 0 || !Number.isInteger(number)) unclear();
+    else if (number < 0 || !Number.isInteger(number)) broken = true;
     else numbers[row] = number;
   }
   const said = numbers.filter((n): n is number => n !== undefined);
   const within = said.filter((n) => n < stored.length);
-  if (new Set(within).size !== within.length) unclear();
+  if (broken || new Set(within).size !== within.length) {
+    if (!unchanged) unclear();
+    broken = true;
+    numbers.fill(undefined);
+  }
   let counts = within.length === said.length && said.length === stored.length;
 
   const seen = stored.map((one) => new Map(Object.entries(mapper.rowMap(one.constructor, one)).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, canonical(v)])));
@@ -238,7 +260,7 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
         (i) => ![...seen[i]!].some(([k, v]) => !asked[i]!.has(k) && known.has(k) && raw[k] !== null && known.get(k) !== v && seen.some((other) => other.get(k) === known.get(k))),
       );
     // they look the same, and nothing says that they are not where they were
-    if (same.length > 1 && !said.length && posted.length === stored.length && same.includes(row) && free.has(row)) same = [row];
+    if (same.length > 1 && !said.length && !broken && posted.length === stored.length && same.includes(row) && free.has(row)) same = [row];
     if (same.length > 1) twins.set(same.join(), [...(twins.get(same.join()) ?? []), row]);
     if (same.length !== 1 || !free.has(same[0]!)) continue;
     take(row, same[0]!);
@@ -248,10 +270,11 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
   for (const [ones, rows] of twins) {
     const each = ones.split(",").map(Number);
     const at = rows.map((row) => numbers[row]);
-    if (rows.length !== each.length || !each.every((i) => free.has(i))) continue;
+    if (broken || rows.length !== each.length || !each.every((i) => free.has(i))) continue;
     if (at.every((n) => n === undefined)) rows.forEach((row, i) => take(row, each[i]!));
     else if (each.every((i) => at.includes(i))) rows.forEach((row, i) => take(row, at[i]!));
   }
+  if (unchanged) return;
   const left = posted.map((_, row) => row).filter((row) => !over[row] && !added[row]);
   if (!left.length || !free.size) return;
   if (counts) {
@@ -309,15 +332,28 @@ export function laidRows(mapper: Mapper, posted: Json[], held: unknown, type: Fi
 /** A copy the page then owns: the object may be shared. */
 export const copyOf = <T extends object>(one: T): T => Object.assign(Object.create(Object.getPrototypeOf(one) as object) as T, one);
 
+/** The stored list each one of `raw` still is, when it says the same as only that one. */
+function leftAsTheyWere(mapper: Mapper, raw: unknown[], type: FieldType | undefined, stored: unknown[]): unknown[] {
+  const bare = (value: unknown): unknown =>
+    Array.isArray(value) ? value.map(bare) : isPlainMap(value) ? Object.fromEntries(Object.entries(value).filter(([k]) => !k.startsWith("_")).map(([k, v]) => [k, bare(v)])) : value;
+  const said = stored.map((one) => textOf(bare(readable(mapper, type, one, (v) => v))));
+  const asked = raw.map((one) => textOf(bare(one)));
+  return asked.map((text) => (said.indexOf(text) >= 0 && said.indexOf(text) === said.lastIndexOf(text) && asked.indexOf(text) === asked.lastIndexOf(text) ? stored[said.indexOf(text)] : undefined));
+}
+
 /** `raw` of a type no form of its own binds (a map, a list in a list), over what the server has there. */
 export function laid(mapper: Mapper, raw: unknown, type: FieldType | undefined, held: unknown, name: string, into: Into): unknown {
   const of = type?.kind === "list" ? type.of : undefined;
   if (Array.isArray(raw)) {
-    const stored = Array.isArray(held) ? held : [];
+    let stored: unknown[] = Array.isArray(held) ? held : [];
     const rowType = of?.kind === "class" ? of.cls : classOf(stored[0]);
     if (rowType && raw.length && raw.every(isPlainMap) && !stored.some((s) => Array.isArray(s) || isPlainMap(s))) return laidRows(mapper, raw, stored, { kind: "list", of: { kind: "class", cls: rowType as never } }, rowType, name, into);
     // a list in a list has nothing to be told by but its place
-    if (stored.length && raw.length !== stored.length && raw.some((r) => typeof r === "object" && r !== null) && (keeps(mapper, type, held) || ofSeveralClasses(type, held))) throw new UserFacingException(rowsUnclear(name));
+    if (stored.length && raw.length !== stored.length && raw.some((r) => typeof r === "object" && r !== null) && (keeps(mapper, type, held) || ofSeveralClasses(type, held))) {
+      if (!currentRequest().bindsPage) throw new UserFacingException(rowsUnclear(name));
+      unclearInAPage(classOf(stored.flat(32)[0]));
+      stored = leftAsTheyWere(mapper, raw, of, stored);
+    }
     return raw.map((r, i) => laid(mapper, r, of, stored[i], name, into));
   }
   if (!isPlainMap(raw)) return type ? fromWire(type, raw, held) : raw;

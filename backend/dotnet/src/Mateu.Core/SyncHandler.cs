@@ -530,6 +530,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (Unreadable.Routes() is { } unknown) UnreadableFiles.Refuse(unknown);
         RefuseUnreadable(DefinedAt(rq.Route));
         rq = GuardBoundType(rq);
+        rq = WithKeysOfAbove(rq);
         if (_routes.RefusingEntry(rq.Route, ActionGuard.Authorized) is { } refusing)
             ActionGuard.Deny($"route '{refusing.Route}' denied by access:");
         // ...and a route's access: holds for its DEFINITION FILE, whatever spelling reaches it (the
@@ -601,7 +602,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             && (registry.ResolveByPrefix(rq.Route)?.Type == declared
                 || (MateuRegistry.Normalize(rq.Route) == "" && registry.AppType == declared)))
         {
-            binding = [.. binding.Except(inline)];
+            binding = [.. binding.Except(registry.RoutesOf(name))];
             if (binding.Count == 0) return rq;
         }
         // allowed only when one of the type's OWN routes is reachable for the caller (Java's rule);
@@ -619,6 +620,24 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
                 ActionGuard.Deny($"view {name} denied by access: of route '{route}'");
             return WithRouteKeys(rq with { ServerSideType = name }, route) with { ServerSideType = rq.ServerSideType };
         }
+    }
+
+    /// <summary>What is said of a class is said of the ones that extend it, at any route: the keys of every file that
+    /// binds a class above the one that runs. Whose routes may be opened is not (Java's filesOf).</summary>
+    private RunActionRqDto WithKeysOfAbove(RunActionRqDto rq)
+    {
+        string?[] running =
+        [
+            rq.ServerSideType, _routes.Match(rq.Route)?.Entry.ViewModel, _yaml.LoadSpec(rq.Route)?.ModelView,
+            registry.Resolve(rq.ServerSideType, rq.Route)?.FullName, registry.ResolveByPrefix(rq.Route)?.Type.FullName,
+        ];
+        var asked = rq.ServerSideType;
+        foreach (var name in running.Where(n => !string.IsNullOrEmpty(n)).Distinct())
+            for (var above = registry.TypeByName(name)?.BaseType; above is not null && above != typeof(object); above = above.BaseType)
+                if (above.FullName is { } of)
+                    foreach (var route in BindingsOf(of).Every)
+                        rq = WithRouteKeys(rq with { ServerSideType = name }, route);
+        return rq with { ServerSideType = asked };
     }
 
     /// <summary>The convention route among <paramref name="inline"/> that <paramref name="route"/>
@@ -671,6 +690,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (_yaml.LoadSpec(route, ActionGuard.Authorized, _i18n.Locale) is not { } personal) return rq;
         if (rq.ActionId is { Length: > 0 } actionId && personal.RefusedActions.Contains(actionId))
             ActionGuard.Deny($"action '{actionId}' denied by access: of route '{route}'");
+        if (rq.ActionId == "__restfetch__" && StateString(GetState(rq.Parameters, "_sourceId")) is { } sourceId
+            && personal.RefusedActions.Contains(sourceId))
+            ActionGuard.Deny($"action '{sourceId}' denied by access: of route '{route}'");
         HideInAnswer(rq.ServerSideType, personal.HiddenFields, personal.LockedFields);
         return WithoutLockedByPieces(WithoutLocked(rq, personal.LockedFields.ToHashSet()), ByPiecesOf(rq, spec, personal, none));
     }

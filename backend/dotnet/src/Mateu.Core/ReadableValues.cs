@@ -170,9 +170,10 @@ internal static class ReadableValues
 
     private static object? Of(object? value, int depth, HashSet<object> path, bool numbered = false)
     {
-        if (value is null || depth > MaxDepth) return value;
+        if (value is null) return value;
         var type = value.GetType();
         if (IsScalar(type)) return value;
+        if (depth > MaxDepth) return null; // a structure no screen draws
         if (!path.Add(value)) return null; // a cycle: the object is already on the way down
         try
         {
@@ -181,7 +182,9 @@ internal static class ReadableValues
                 case IDictionary map:
                 {
                     var copy = new Dictionary<string, object?>();
-                    foreach (DictionaryEntry e in map) copy[e.Key.ToString() ?? ""] = Of(e.Value, depth + 1, path, numbered);
+                    foreach (DictionaryEntry e in map)
+                        if (SyncHandler.Said(e.Key) is { } key) // one that hides something names no entry
+                            copy[key] = Of(e.Value, depth + 1, path, numbered);
                     return copy;
                 }
                 case IEnumerable items:

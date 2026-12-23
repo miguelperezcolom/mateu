@@ -158,7 +158,7 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
   const dir = mkdtempSync(join(tmpdir(), "places-"));
   try {
     opened = guard.class === "page" ? PlacesPage : PlacesOwnPage;
-    const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage", "{holds-field}": "PlacesHoldsField", "{holds-list}": "PlacesHoldsList", "{holds-nested}": "PlacesHoldsNested", "{holds-lists}": "PlacesHoldsLists" };
+    const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage", "{below}": "PlacesOwnRoutedPage", "{holds-field}": "PlacesHoldsField", "{holds-list}": "PlacesHoldsList", "{holds-nested}": "PlacesHoldsNested", "{holds-lists}": "PlacesHoldsLists" };
     for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage").replaceAll("{class}", opened.name));
     const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOwnSubPage, PlacesOwnSiblingPage, PlacesOwnRoutedPage, PlacesOtherPage, PlacesHostPage, PlacesHoldsField, PlacesHoldsList, PlacesHoldsNested, PlacesHoldsLists] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
     const ask = async (role: string, route: string, consumedRoute: string, type: string, actionId: string, componentState: Record<string, unknown> = {}) => {
@@ -173,6 +173,16 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
           for (const action of ["", "act"])
             if ((await ask("staff", route, consumed, type, action)).includes("HUSH")) seen.push(`${action || "read"} at '${route}', consumed '${consumed}', type '${type}'`);
     expect(seen).toEqual([]);
+    // a class below it, at a route of its own
+    if (guard.hosted ?? true) {
+      const below = (role: string, action: string, state = {}) => ask(role, "/own-sub-page", "", "{below}", action, state);
+      expect(await below("staff", "")).not.toContain("HUSH");
+      expect(await below("staff", "")).toContain("OPENVAL");
+      expect(await below("staff", "tell", { fixed: "forged" })).toContain("fixed=server");
+      expect(await below("boss", "tell", { fixed: "forged" })).toContain("fixed=forged");
+      expect(await below("staff", "act")).not.toContain("HUSH");
+      expect(await below("boss", "act")).toContain("HUSH-acted");
+    }
     // here a file the class's own route is called after is drawn by itself, without the class's values, and one that
     // names its class is served only through a route that names the file
     if (guard.files["routes.yaml"]) expect(await ask("boss", guard.at, "", "", "")).toContain("HUSH-own");

@@ -37,6 +37,9 @@ export interface RequestContext {
   /** The crud record form being built: "new" | "edit" | "view". */
   crudMode?: string | null;
   environment?: string | null;
+  /** The state of a page is being bound, and not a record to save (core/heldValues.ts). */
+  bindsPage?: boolean;
+  logger?: import("./errors.js").Logger;
   /** The request route, flags and route table the routed tabs read (core/routedTabs.ts). */
   routing?: import("./routedTabs.js").RoutingContext;
   /** What binds this request's state to its pages (core/pageScope.ts). */
