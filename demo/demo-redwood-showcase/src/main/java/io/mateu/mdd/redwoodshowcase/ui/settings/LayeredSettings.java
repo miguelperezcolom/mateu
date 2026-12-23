@@ -111,6 +111,7 @@ public class LayeredSettings
 
   @Override
   public Object switchTo(String value, HttpRequest httpRequest) {
+    // a real application also asks here whether this user may see and change that level
     level = value;
     load();
     return this;
@@ -123,7 +124,7 @@ public class LayeredSettings
     if (!SETTINGS.contains(memberName)) {
       return null;
     }
-    var here = STORE.get(level).get(memberName);
+    var here = own().get(memberName);
     var above = inheritedFrom(memberName, level);
     if (here != null) {
       return above == null
@@ -135,27 +136,33 @@ public class LayeredSettings
 
   @Override
   public boolean isReadOnly(String memberName, HttpRequest httpRequest) {
-    return SETTINGS.contains(memberName) && !STORE.get(level).containsKey(memberName);
+    return SETTINGS.contains(memberName) && !own().containsKey(memberName);
   }
 
   // ── override, reset, save ───────────────────────────────────────────────────────────────
 
   public Object override(FieldActionEvent event) {
     var setting = event.fieldId();
-    if (STORE.get(level).containsKey(setting)) {
+    if (!SETTINGS.contains(setting)) {
+      return Message.error("No such setting");
+    }
+    if (own().containsKey(setting)) {
       return Message.warning("Already set at this level — edit it and save");
     }
-    STORE.get(level).put(setting, effective(setting, level));
+    own().put(setting, effective(setting, level));
     load();
     return List.of(this, Message.success("Now set at " + labelOf(level)));
   }
 
   public Object reset(FieldActionEvent event) {
     var setting = event.fieldId();
+    if (!SETTINGS.contains(setting)) {
+      return Message.error("No such setting");
+    }
     if ("instance".equals(level)) {
       return Message.warning("The instance level has nothing to inherit from");
     }
-    if (STORE.get(level).remove(setting) == null) {
+    if (own().remove(setting) == null) {
       return Message.warning("Nothing to reset: the value is inherited");
     }
     load();
@@ -169,8 +176,8 @@ public class LayeredSettings
     var values = values();
     values.forEach(
         (setting, value) -> {
-          if (STORE.get(level).containsKey(setting) && value != null) {
-            STORE.get(level).put(setting, value);
+          if (own().containsKey(setting) && value != null) {
+            own().put(setting, value);
           }
         });
     load();
@@ -178,6 +185,15 @@ public class LayeredSettings
   }
 
   // ── the inheritance rule ────────────────────────────────────────────────────────────────
+
+  /** What this level sets. The level is page state, so it comes back from the browser. */
+  Map<String, String> own() {
+    var values = STORE.get(level);
+    if (values == null) {
+      throw new IllegalArgumentException("No such level");
+    }
+    return values;
+  }
 
   void load() {
     retentionDays = effective("retentionDays", level);

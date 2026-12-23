@@ -151,10 +151,25 @@ public class ShipmentSearch
   }
 
   public Message reschedule(ShipmentRow row) {
+    if (delivered(row)) {
+      return Message.error("Already delivered");
+    }
     return Message.success(row.id() + " moved to the next delivery slot");
   }
 
   public Message cancelShipment(ShipmentRow row) {
+    if (delivered(row)) {
+      return Message.error("Already delivered");
+    }
     return Message.success(row.id() + " cancelled");
+  }
+
+  /**
+   * The row comes back from the browser and a disabled entry is only drawn disabled: the action
+   * looks the shipment up and decides on what the store says. An unknown one counts as done.
+   */
+  static boolean delivered(ShipmentRow row) {
+    return SHIPMENTS.stream()
+        .noneMatch(s -> s.id().equals(row.id()) && s.state() != State.DELIVERED);
   }
 }

@@ -289,8 +289,9 @@ public class TaskInbox {
 
   @Action
   public Object complete() {
-    var t = TASKS.get(selected);
-    if (t == null || t.done()) {
+    var t = selected == null ? null : TASKS.get(selected);
+    // which task is selected comes back from the browser: only one's own can be completed
+    if (t == null || t.done() || !ME.equals(t.assignee())) {
       return Message.warning("Nothing to complete");
     }
     TASKS.put(selected, t.completed());
@@ -308,8 +309,8 @@ public class TaskInbox {
 
   @Action
   public Object release() {
-    var t = TASKS.get(selected);
-    if (t == null || t.done() || t.assignee() == null) {
+    var t = selected == null ? null : TASKS.get(selected);
+    if (t == null || t.done() || !ME.equals(t.assignee())) {
       return Message.warning("Nothing to release");
     }
     TASKS.put(selected, t.withAssignee(null));

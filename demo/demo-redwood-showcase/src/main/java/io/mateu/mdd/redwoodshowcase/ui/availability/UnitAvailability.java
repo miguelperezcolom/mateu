@@ -183,9 +183,14 @@ public class UnitAvailability {
   @Action
   Object setMinStay(HttpRequest httpRequest) {
     var p = httpRequest.runActionRq().parameters();
-    var type = String.valueOf(p.get("_rowId")).substring("min:".length());
-    var nights = Integer.parseInt(String.valueOf(p.get("_value")));
-    MIN_STAY.put(type + "@" + p.get("_columnId"), nights);
+    var key = String.valueOf(p.get("_rowId")).replaceFirst("^min:", "") + "@" + p.get("_columnId");
+    var value = String.valueOf(p.get("_value"));
+    // the editor's limits are the browser's: the action checks the cell and the number again
+    if (!MIN_STAY.containsKey(key) || !value.matches("[1-9]|1[0-4]")) {
+      return List.of(new State(this), Message.error("A minimum stay is 1 to 14 nights"));
+    }
+    var nights = Integer.parseInt(value);
+    MIN_STAY.put(key, nights);
     return List.of(new State(this), Message.success("Minimum stay set to " + nights + " nights"));
   }
 
@@ -202,7 +207,8 @@ public class UnitAvailability {
   Object toggleSale(HttpRequest httpRequest, boolean stop) {
     var cells =
         MatrixSelection.from(httpRequest, "availability").stream()
-            .filter(c -> TYPES.stream().anyMatch(t -> t.id().equals(c.rowId())))
+            // only cells of the availability rows, on days the calendar has
+            .filter(c -> MIN_STAY.containsKey(c.rowId() + "@" + c.columnId()))
             .toList();
     if (cells.isEmpty()) {
       return Message.warning("Select days in the «Units left to sell» rows");
@@ -227,6 +233,9 @@ public class UnitAvailability {
         TYPES.stream().filter(t -> t.id().equals(p.get("_rowId"))).findFirst().orElse(null);
     if (type == null) {
       return Message.warning("Pick a figure in the «Units left to sell» rows");
+    }
+    if (!MIN_STAY.containsKey(type.id() + "@" + p.get("_columnId"))) {
+      return Message.warning("Pick a day of the calendar");
     }
     var date = LocalDate.parse(String.valueOf(p.get("_columnId")));
     return new Message(

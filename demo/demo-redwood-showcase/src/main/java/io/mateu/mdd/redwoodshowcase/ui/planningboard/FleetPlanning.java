@@ -135,6 +135,9 @@ public class FleetPlanning {
     var van = String.valueOf(p.get("_resourceId"));
     var start = LocalDate.parse(String.valueOf(p.get("_start")));
     var end = LocalDate.parse(String.valueOf(p.get("_end")));
+    if (!bookable(van, start, end)) {
+      return List.of(new State(this), Message.error("Pick a van and days on the board"));
+    }
     if (overlaps(booking.id, van, start, end)) {
       // the model is unchanged: the re-render snaps the bar back
       return List.of(new State(this), Message.error("Van " + van + " is taken on those days"));
@@ -154,6 +157,9 @@ public class FleetPlanning {
     var van = String.valueOf(p.get("_resourceId"));
     var start = LocalDate.parse(String.valueOf(p.get("_start")));
     var end = LocalDate.parse(String.valueOf(p.get("_end")));
+    if (!bookable(van, start, end)) {
+      return Message.error("Pick a van and days on the board");
+    }
     if (overlaps(null, van, start, end)) {
       return Message.error("Van " + van + " is taken on those days");
     }
@@ -216,6 +222,14 @@ public class FleetPlanning {
 
   static Booking find(String id) {
     return BOOKINGS.stream().filter(b -> Objects.equals(b.id, id)).findFirst().orElse(null);
+  }
+
+  /** The board only sends vans and days it shows; a request can say anything. */
+  static boolean bookable(String van, LocalDate start, LocalDate end) {
+    return VANS.stream().anyMatch(v -> v.id().equals(van))
+        && !end.isBefore(start)
+        && !end.isBefore(FROM)
+        && !start.isAfter(TO);
   }
 
   static boolean overlaps(String exceptId, String van, LocalDate start, LocalDate end) {

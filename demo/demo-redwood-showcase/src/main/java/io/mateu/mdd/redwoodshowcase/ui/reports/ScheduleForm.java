@@ -62,6 +62,10 @@ public class ScheduleForm {
 
   @Toolbar(buttonStyle = ButtonStyle.primary)
   public List<Object> save() {
+    // the report's id is hidden page state: it comes back from the browser
+    if (ReportCatalogue.REPORTS.stream().noneMatch(r -> r.id().equals(reportId))) {
+      return List.of(Message.error("No such report"));
+    }
     var count = recipients == null ? 0 : recipients.split(",").length;
     var when =
         switch (frequency) {

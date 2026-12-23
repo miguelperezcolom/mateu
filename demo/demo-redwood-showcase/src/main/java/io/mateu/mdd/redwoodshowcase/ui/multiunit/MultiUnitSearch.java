@@ -312,6 +312,10 @@ public class MultiUnitSearch {
             .findFirst()
             .orElseThrow();
     var type = UnitType.valueOf(String.valueOf(params.get("type")));
+    // the button was drawn a while ago, and a request can name any unit: is it still on offer?
+    if (offers(property).stream().noneMatch(o -> o.type() == type)) {
+      return Message.error(type.label + " is no longer available at " + property.name());
+    }
     holds.add(
         property.code()
             + " · "
