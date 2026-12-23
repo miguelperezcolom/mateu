@@ -13,7 +13,7 @@ the Mateu wire (`POST /mateu/v3/sync/{route}`) and any Mateu renderer renders it
 ## Layout
 
 ```
-package.json            the Mateu package (@mateu/server on npm) + TypeScript
+package.json            the Mateu package (@mateu/server, built from the Mateu repository) + TypeScript
 src/main.ts             the node:http server: new MateuHttp([...views]) + mateuNodeServer
 src/views.ts            the UI: the app shell (@app Shell — menu Home, Products), the home page
                         (@ui("/home")) and the model (Product) with its Crud(Product) at /products
@@ -36,8 +36,8 @@ renderer: the `io.mateu:mateu-vaadin` jar of your Mateu version from Maven Centr
 or its extracted `static/` folder. Without it the server answers the sync API only.
 
 Inside the Mateu repository `@mateu/server` resolves to `backend/typescript` (a `file:` dependency):
-build it first (`cd ../../backend/typescript && npm ci && npm run build`). Copied out, replace it
-with the published version (`npm install @mateu/server`).
+build it first (`cd ../../backend/typescript && npm ci && npm run build`). The TypeScript server isn't
+on npm yet: don't install a package with this name from npm. It will be published as `@mateu-io/server`.
 
 ## Rules to respect
 

@@ -100,12 +100,13 @@
       "renames": [{"from": "gitignore", "to": ".gitignore"}, {"from": "claude/settings.json", "to": ".claude/settings.json"}]
     },
     "typescript": {
-      "$comment": "The starter resolves @mateu/server to the repository's backend/typescript (a file: dependency, its lockfile excluded above); a generated project names the npm release of the chosen version (scripts/npm-version.sh: the NuGet spelling).",
+      "$comment": "The starter resolves @mateu/server to the repository's backend/typescript (a file: dependency, its lockfile excluded above). The TypeScript server is not on npm (it will be published as @mateu-io/server), so a generated project takes it from a clone of Mateu at the chosen version next to it (../mateu), and its README/AGENTS say how to clone and build it before npm install. Never pin it to a registry version.",
       "sampleFiles": [],
       "replacements": [
-        {"regex": "\"@mateu/server\": \"[^\"]*\"", "to": "\"@mateu/server\": \"${npmVersion}\""},
+        {"regex": "\"@mateu/server\": \"[^\"]*\"", "to": "\"@mateu/server\": \"file:../mateu/backend/typescript\""},
+        {"from": "\"scripts\": {", "to": "\"scripts\": {\n    \"preinstall\": \"node -e \\\"require('fs').existsSync('../mateu/backend/typescript/dist/index.js')||(console.error('@mateu/server is not on npm: clone Mateu next to this project and build it first (README.md, Before npm install). Do not install a package with that name from npm.'),process.exit(1))\\\"\","},
         {"from": "mateu-starter-${starter}", "to": "${artifactId}"},
-        {"regex": "Inside the Mateu repository `@mateu/server`[\\s\\S]*?\\(`npm install @mateu/server`\\)\\.", "to": "`@mateu/server` is pinned to the npm release of Mateu ${npmVersion}."},
+        {"regex": "Inside the Mateu repository `@mateu/server`[\\s\\S]*?will be published as `@mateu-io/server`\\.", "to": "**Before `npm install`:** this project takes `@mateu/server` from a clone of Mateu ${version} next to it (`file:../mateu/backend/typescript`). Clone and build it first, from this project's folder: `git clone --depth 1 --branch v${version} https://github.com/miguelperezcolom/mateu.git ../mateu && (cd ../mateu/backend/typescript && npm ci && npm run build)`. Without it, `npm install` stops and says so. The TypeScript server isn't on npm yet: don't install a package with this name from npm. It will be published as `@mateu-io/server`."},
         {"from": "\"My app\"", "to": "\"${appTitle}\""}
       ],
       "renames": [{"from": "gitignore", "to": ".gitignore"}, {"from": "claude/settings.json", "to": ".claude/settings.json"}]

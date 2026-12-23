@@ -1305,7 +1305,9 @@
       "contains": {
         "package.json": [
           "\"name\": \"my-shop\"",
-          "\"@mateu/server\": \"3.0.0-alpha.999\""
+          "\"@mateu/server\": \"file:../mateu/backend/typescript\"",
+          "\"preinstall\": ",
+          "is not on npm: clone Mateu next to this project"
         ],
         "src/views.ts": [
           "@app(\"My shop\")",
@@ -1315,7 +1317,12 @@
           "{ title: \"My shop\" }"
         ],
         "AGENTS.md": [
-          "`@mateu/server` is pinned to the npm release of Mateu 3.0.0-alpha.999."
+          "**Before `npm install`:** this project takes `@mateu/server` from a clone of Mateu 3.0-alpha.999 next to it",
+          "--branch v3.0-alpha.999"
+        ],
+        "README.md": [
+          "**Before `npm install`:**",
+          "don't install a package with this name from npm"
         ],
         ".gitignore": [
           "node_modules/",
@@ -1328,11 +1335,14 @@
       },
       "lacks": {
         "package.json": [
-          "file:",
           "../../backend",
-          "mateu-starter-typescript"
+          "mateu-starter-typescript",
+          "alpha.999"
         ],
         "AGENTS.md": [
+          "Inside the Mateu repository"
+        ],
+        "README.md": [
           "Inside the Mateu repository"
         ]
       }

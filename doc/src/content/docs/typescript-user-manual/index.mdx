@@ -42,9 +42,29 @@ Fields appear in declaration order (ES2022 class fields). Methods are actions.
 
 ## Install
 
+:::caution[Not on npm yet]
+The TypeScript server isn't on npm yet; don't install a package with this name from npm. Build it from
+the repository, as below. It will be published as `@mateu-io/server`.
+:::
+
+Build it from a clone of the repository at the release you want, next to your project:
+
 ```bash
-npm install @mateu/server
+git clone --depth 1 --branch vMATEU_VERSION https://github.com/miguelperezcolom/mateu.git
+cd mateu/backend/typescript
+npm ci && npm run build
 ```
+
+and point your project at that folder (your project next to `mateu/`):
+
+```json
+"dependencies": {
+  "@mateu/server": "file:../mateu/backend/typescript"
+}
+```
+
+`npm install` then links the folder you built; nothing comes from the npm registry. The imports in
+this manual (`from "@mateu/server"`) work as written.
 
 ESM only, Node ≥ 22. Versions move in lockstep with the Java artifacts. The framework adapters
 (Express, Fastify, Hono) are optional peer dependencies: install only your own.
@@ -54,7 +74,8 @@ ESM only, Node ≥ 22. Versions move in lockstep with the Java artifacts. The fr
 The [`starters/typescript`](https://github.com/miguelperezcolom/mateu/tree/master/starters/typescript)
 folder is the smallest complete app (an app shell, a home page and a Product CRUD); the IDE wizards —
 IntelliJ **File › New › Project… › Mateu**, VS Code **Mateu: New Project…**, runtime **Node (TypeScript)** —
-generate it as a project of your own, with `@mateu/server` pinned to your Mateu version:
+generate it as a project of your own. Build the server from the repository first, as in
+[Install](#install):
 
 ```ts
 // views.ts
