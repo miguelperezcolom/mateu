@@ -45,7 +45,7 @@ test.describe('page archetypes, on any renderer', () => {
 
   test('CollectionDetail: picking an item shows its detail', async ({ page }) => {
     await page.goto('/arch/collection-detail');
-    await page.getByText('Riu Plaza España').first().click({ timeout: T });
+    await page.getByText('Mirador Plaza España').first().click({ timeout: T });
     await expect(page.getByText('Ciudad: Madrid')).toBeVisible({ timeout: T });
   });
 

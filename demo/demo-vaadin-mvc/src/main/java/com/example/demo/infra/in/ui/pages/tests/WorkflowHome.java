@@ -10,9 +10,9 @@ import io.mateu.uidl.fluent.Component;
 import java.util.List;
 
 @UI("/_workflow")
-@FavIcon("/images/riu.svg")
+@FavIcon("/images/hotel-brand.svg")
 @PageTitle("Workflow")
-@Logo("/images/riu.svg")
+@Logo("/images/hotel-brand.svg")
 @Title("Workflow Engine")
 @Style(StyleConstants.CONTAINER)
 public class WorkflowHome {

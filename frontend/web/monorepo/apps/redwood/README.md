@@ -207,7 +207,7 @@ VB instance): `doc/src/content/docs/design-systems/oracle-redwood.md`.
 - **The "Ask" FAB** (the shell's own, `oj-sp-simple-ui-shell`) opens the destinations palette:
   every menu entry, the quick views of the listing on screen and — with a `GlobalSearchSupplier`
   on the App — the app's entities (`_globalsearch`, debounced). Neutral by default; an App brands
-  it with `@App(askLabel = "Ask RIU", askIcon = "R" | "/images/riu.svg" | "oj-ux-ico-…")`.
+  it with `@App(askLabel = "Ask Mirador", askIcon = "M" | "/images/hotel-brand.svg" | "oj-ux-ico-…")`.
 - **The AI assistant** (`@AI(sse = …)`): a header button opens the chat drawer — streaming, tool
   steps, attachments (`@AI(upload)`), mcpUrl, menu and screen context, dictation, local agent.
 - **Light only**: dark mode makes no sense in Redwood. `@App(themeToggle = true)` is ignored (no

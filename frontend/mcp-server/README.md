@@ -5,8 +5,8 @@ so any agent (Claude, Antigravity, an internal copilot) can **discover and opera
 
 It is the **"agent renderer"**: the same self-describing wire model the web renderers turn into pixels,
 turned here into *tools*. It speaks only the public sync contract, so it works against a **Java, .NET or
-Python** backend with **no backend change**. Part of the Riu *agent-operability plane*
-(`design/riu-agent-operability-plan.md`).
+Python** backend with **no backend change**. Part of the *agent-operability plane*
+(`design/agent-operability-plan.md`).
 
 **Zero external dependencies** — like `frontend/reference-renderer/`. The MCP protocol is JSON-RPC 2.0
 over newline-delimited JSON on stdio, implemented by hand. Needs Node ≥ 18 (for global `fetch`).

@@ -354,3 +354,12 @@ export function dataTransfer(data = {}) {
 
 /** Advance real timers without blocking (setTimeout of 0..N ms). */
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+// Waits for a condition, not for a time: polls `pred` each macrotask until it holds, failing after
+// `ms` with `what`. A fixed sleep passes on an idle machine and fails on a loaded CI runner.
+export async function waitFor(pred, what = 'condition', ms = 5000) {
+  const end = Date.now() + ms
+  while (!pred()) {
+    if (Date.now() > end) throw new Error(`timed out after ${ms} ms waiting for ${what}`)
+    await sleep(1)
+  }
+}

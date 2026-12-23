@@ -1,0 +1,62 @@
+name: Self-hosted runner setup
+description: >-
+  No-op on GitHub-hosted runners. On the self-hosted (Hetzner) runners, which have no preinstalled
+  Maven and share one host between several runners: installs Maven (checksum-verified, cached per
+  host), points Maven at a local repository of THIS runner (two jobs never write the same
+  ~/.m2/repository, nor read each other's 0.0.1-MATEU snapshots) and gives .NET a per-runner,
+  user-writable install directory.
+runs:
+  using: composite
+  steps:
+    - name: Maven, per-runner Maven repository and .NET directory (self-hosted only)
+      if: runner.environment == 'self-hosted'
+      shell: bash
+      env:
+        MAVEN_VERSION: 3.9.16
+        MAVEN_SHA512: 831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6
+      run: |
+        set -euo pipefail
+        home="$HOME/.local/share/maven/apache-maven-$MAVEN_VERSION"
+        if [ ! -x "$home/bin/mvn" ]; then
+          tmp=$(mktemp -d)
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 5 -o "$tmp/maven.tar.gz" \
+            "https://archive.apache.org/dist/maven/maven-3/$MAVEN_VERSION/binaries/apache-maven-$MAVEN_VERSION-bin.tar.gz"
+          echo "$MAVEN_SHA512  $tmp/maven.tar.gz" | sha512sum -c -
+          tar -xzf "$tmp/maven.tar.gz" -C "$tmp"
+          mkdir -p "$(dirname "$home")"
+          # atomic: another runner of this host may be installing the same version right now
+          mv -T "$tmp/apache-maven-$MAVEN_VERSION" "$home" 2>/dev/null || true
+          rm -rf "$tmp"
+        fi
+        echo "$home/bin" >> "$GITHUB_PATH"
+        # MAVEN_OPTS, not MAVEN_ARGS: some workflows set MAVEN_ARGS in their own env, which would win
+        echo "MAVEN_OPTS=${MAVEN_OPTS:-} -Dmaven.repo.local=$HOME/.m2/repository-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # for scripts that look jars up in the local repository themselves (mateu's conformance/matrix/run.sh)
+        echo "MAVEN_REPO=$HOME/.m2/repository-$RUNNER_NAME" >> "$GITHUB_ENV"
+        echo "DOTNET_INSTALL_DIR=$HOME/.dotnet-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # All runners on the VM share one user: give each its own npm/pip caches and Playwright browsers,
+        # so parallel jobs never extract into the same directory.
+        echo "npm_config_cache=$HOME/.npm-$RUNNER_NAME" >> "$GITHUB_ENV"
+        echo "PIP_CACHE_DIR=$HOME/.cache/pip-$RUNNER_NAME" >> "$GITHUB_ENV"
+        echo "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # and its own Docker client config: docker/login-action logs out in its post step
+        echo "DOCKER_CONFIG=$HOME/.docker-$RUNNER_NAME" >> "$GITHUB_ENV"
+        # Gradle: its own user home per runner, whose mavenLocal() is this runner's Maven repository
+        gh_home="$HOME/.gradle-$RUNNER_NAME"; mkdir -p "$gh_home"
+        echo "systemProp.maven.repo.local=$HOME/.m2/repository-$RUNNER_NAME" > "$gh_home/gradle.properties"
+        echo "GRADLE_USER_HOME=$gh_home" >> "$GITHUB_ENV"
+        # About 4 CPUs' worth per job. Several runners share a 16-vCPU VM with no CPU quota, and every tool
+        # sizes itself for all 16: vitest started 15 workers per job, each JVM 16 GC and ForkJoin threads.
+        echo "VITEST_MAX_WORKERS=3" >> "$GITHUB_ENV"
+        echo "JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:-} -XX:ActiveProcessorCount=4" >> "$GITHUB_ENV"
+        echo "org.gradle.workers.max=4" >> "$gh_home/gradle.properties"
+        # No searchable-options index here: building it starts a headless IDE next to the Gradle daemon, which
+        # took the intellij-plugin job past its runner's 6 GB memory limit (the daemon was OOM-killed). Neither
+        # the tests nor the plugin verifier read it; hosted runners still build it.
+        mkdir -p "$gh_home/init.d"
+        cat > "$gh_home/init.d/self-hosted.gradle" <<'GRADLE'
+        allprojects {
+            tasks.matching { it.name in ['buildSearchableOptions', 'prepareJarSearchableOptions', 'jarSearchableOptions'] }
+                .configureEach { enabled = false }
+        }
+        GRADLE

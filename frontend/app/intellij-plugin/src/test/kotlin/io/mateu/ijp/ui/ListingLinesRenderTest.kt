@@ -25,8 +25,8 @@ class ListingLinesRenderTest : RenderTestCase() {
 
     fun testTheExtraLinesAreNotColumnsAndMakeTheirRowTaller() {
         val t = table(crudContext(), columns, """{"page":{"content":[
-            {"hotel":"Riu Plaza","holder":"Ana","agency":"Viajes Sol","iata":null,"version":4},
-            {"hotel":"Riu Palace","holder":"Luis"}],"totalElements":2}}""")
+            {"hotel":"Mirador Plaza","holder":"Ana","agency":"Viajes Sol","iata":null,"version":4},
+            {"hotel":"Mirador Palace","holder":"Luis"}],"totalElements":2}}""")
         assertEquals("only line 1 is a column", listOf("Hotel", "Holder"), (0 until t.columnCount).map { t.getColumnName(it) })
         assertTrue("a row with extra lines is taller", t.getRowHeight(0) > t.rowHeight)
         assertEquals("a row whose extra pairs are all blank keeps its height", t.rowHeight, t.getRowHeight(1))
@@ -49,7 +49,7 @@ class ListingLinesRenderTest : RenderTestCase() {
 
     fun testWithoutLinesNothingChanges() {
         val t = table(crudContext(), """{"type":"Crud","columns":[{"metadata":{"id":"hotel","label":"Hotel"}},{"metadata":{"id":"holder","label":"Holder","line":1}}]}""",
-            """{"page":{"content":[{"hotel":"Riu Plaza","holder":"Ana"}],"totalElements":1}}""")
+            """{"page":{"content":[{"hotel":"Mirador Plaza","holder":"Ana"}],"totalElements":1}}""")
         assertEquals(2, t.columnCount)
         assertEquals(t.rowHeight, t.getRowHeight(0))
         assertFalse((t as LinesTable).drawsLines)

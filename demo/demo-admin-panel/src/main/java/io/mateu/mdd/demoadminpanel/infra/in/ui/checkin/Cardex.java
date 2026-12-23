@@ -40,7 +40,7 @@ public class Cardex {
     @Label("Nac. / Idioma")       String natLang;
     @Label("F. nacimiento")       String dobSex;
     @Label("Documento")           String docInfo;
-    @Label("Nº Riu Class")        String riuClassNo;
+    @Label("Nº Club Class")        String clubClassNo;
     @Label("Acepta publicidad")   String acceptsAds;
     @Stereotype(FieldStereotype.badge) @Label("Acompañante")        boolean companion;
     @Stereotype(FieldStereotype.badge) @Label("Cardex provisional") boolean provisionalCardex;

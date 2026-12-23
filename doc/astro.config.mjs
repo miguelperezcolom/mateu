@@ -621,6 +621,7 @@ export default defineConfig({
 							label: 'Guides',
 							items: [
 								{ slug: 'deploy/netlify', label: 'Netlify' },
+								{ slug: 'deploy/single-vm-docker-compose', label: 'One VM: docker compose + Caddy' },
 								{ slug: 'deploy/kubernetes-hetzner-cloudfleet', label: 'Kubernetes on Hetzner (Cloudfleet)' },
 								{ slug: 'deploy/install-as-app', label: 'Install as a desktop or phone app' },
 								{ slug: 'deploy/mobile-app-stores', label: 'App Store & Google Play' },

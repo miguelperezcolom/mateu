@@ -8,7 +8,7 @@
 // Usage: node test-dom.mjs
 import './test-locale.mjs' // first: off English the suite reruns in English (see the module)
 import assert from 'node:assert/strict'
-import { makeDom, dataTransfer, sleep, FakeEvent } from './test-harness-dom.mjs'
+import { makeDom, dataTransfer, sleep, waitFor, FakeEvent } from './test-harness-dom.mjs'
 import { installFieldActions, applyFieldActions, setFieldActionContexts, setFieldActionSink, fieldActionsOfField, fieldActionRequestOf, currentFieldActions, refreshFieldActionsSoon } from './fieldActions.mjs'
 import { installKeys, setShortcutContext, setKeysActionSink, setAccessKeysEnabled } from './keys.mjs'
 import { shortcutMatches, installActionPanels } from './actionPanels.mjs'
@@ -2061,8 +2061,14 @@ test('tables: la cabecera de ficha se compacta al hacer scroll', () => {
     ]
     let i = 0
     let statusMidStream = ''
+    let streamEnded = false
     globalThis.fetch = async () => ({ ok: true, body: { getReader: () => ({ read: async () => {
-      if (i === 3) { await sleep(5); statusMidStream = box.querySelector('.mateu-chat-status').textContent }
+      // before the last chunk, the status the first chunk set must be painted: wait for it (bounded), then read it
+      if (i === 3) {
+        await waitFor(() => box.querySelector('.mateu-chat-status').textContent !== '', 'the mid-stream status').catch(() => {})
+        statusMidStream = box.querySelector('.mateu-chat-status').textContent
+      }
+      if (i >= chunks.length) streamEnded = true
       return i < chunks.length ? { done: false, value: enc.encode(chunks[i++]) } : { done: true }
     } }) } })
     const seen = []
@@ -2076,7 +2082,9 @@ test('tables: la cabecera de ficha se compacta al hacer scroll', () => {
       const input = box.querySelector('textarea')
       input.value = 'take me to orders'
       f(input, 'keydown', { key: 'Enter' })
-      await sleep(30)
+      // the whole answer consumed and painted (the final turn shows it), not a fixed sleep
+      await waitFor(() => streamEnded && /Done/.test(box.querySelectorAll('.mateu-chat-turn')[1]?.textContent ?? '')
+        && box.querySelector('.mateu-chat-status').textContent === '', 'the streamed answer')
       assert.deepEqual(seen[0][0], { route: '/orders', serverSideType: 'a.B' })
       assert.ok(seen[0][1] < chunks.length, 'handled before the stream ended')
       assert.equal(statusMidStream, 'Looking it up')

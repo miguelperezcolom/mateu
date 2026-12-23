@@ -4,7 +4,7 @@
 // the public wire, so it works against a Java, .NET or Python backend with no backend change.
 //
 // This is the "agent renderer": same self-describing model as the web renderers, tools instead of
-// pixels. Part of the Riu agent-operability plane (design/riu-agent-operability-plan.md, P1).
+// pixels. Part of the agent-operability plane (design/agent-operability-plan.md, P1).
 //
 // Zero external dependencies (same philosophy as frontend/reference-renderer/): the MCP protocol is
 // JSON-RPC 2.0 over newline-delimited JSON on stdio, implemented here by hand.

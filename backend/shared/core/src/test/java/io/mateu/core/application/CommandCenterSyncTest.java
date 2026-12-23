@@ -47,7 +47,7 @@ class CommandCenterSyncTest {
   @SuppressWarnings("unused")
   @UI("/cc-branded")
   @Title("Branded")
-  @App(askLabel = "Ask RIU", askIcon = " R ", accentColor = " #D2232A ")
+  @App(askLabel = "Ask MIRADOR", askIcon = " R ", accentColor = " #D2232A ")
   public static class BrandedAskApp {
     @Menu String home = "/";
   }
@@ -119,7 +119,7 @@ class CommandCenterSyncTest {
     assertThat(plain.askLabel()).isNull();
     assertThat(plain.askIcon()).isNull();
     var branded = app("/cc-branded");
-    assertThat(branded.askLabel()).isEqualTo("Ask RIU");
+    assertThat(branded.askLabel()).isEqualTo("Ask MIRADOR");
     assertThat(branded.askIcon()).isEqualTo("R");
   }
 

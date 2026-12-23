@@ -54,6 +54,10 @@ function isShipped(p: string): boolean {
     return /\/specs\/ui\/.*\.ya?ml$/.test(f) && !f.includes('/src/test/') && !f.includes('/backend/python/tests/') && !f.includes('/backend/dotnet/test/')
 }
 
+// These two walk every file of the repository: their time grows with it and with the machine (7 s on a busy
+// CI runner), so vitest's 5 s default is a guess about the hardware, not a check.
+const WHOLE_REPO_SCAN_MS = 60_000
+
 describe('specs-schema.json accepts what the loader accepts', () => {
     it('every specs/ui file the repo ships', () => {
         const failures: string[] = []
@@ -67,7 +71,7 @@ describe('specs-schema.json accepts what the loader accepts', () => {
         }
         expect(checked).toBeGreaterThan(50)
         expect(failures).toEqual([])
-    })
+    }, WHOLE_REPO_SCAN_MS)
 
     it('every shipped file that names its own schema ($schema: / yaml-language-server) validates against it', () => {
         // a starter's routes.yaml points editors at routes-schema.json, a page at uidl-schema.json…:
@@ -87,7 +91,7 @@ describe('specs-schema.json accepts what the loader accepts', () => {
         }
         expect(checked).toBeGreaterThan(20)
         expect(failures).toEqual([])
-    })
+    }, WHOLE_REPO_SCAN_MS)
 
     it('every file the New › Mateu wizards write', () => {
         const roots = templatesRoot(join(__dirname, '..'))

@@ -10,7 +10,7 @@ const switcher: RecordSwitcher = {
   options: [
     { value: 'h1', label: 'Hotel Málaga', description: 'Costa del Sol' },
     { value: 'h2', label: 'Hotel Palma', description: 'Mallorca' },
-    { value: 'h3', label: 'Riu Plaza', description: 'Madrid centro' },
+    { value: 'h3', label: 'Mirador Plaza', description: 'Madrid centro' },
   ],
   value: 'h2',
   type: 'context',
@@ -36,10 +36,10 @@ test('the closed selector shows the current value label, falling back to the raw
 
 test('filtering is case/accent-insensitive, over label and description, every word must match', () => {
   const labels = (q: string) => filterSwitcherOptions(switcher.options!, q).map((o) => o.label);
-  assert.deepEqual(labels(''), ['Hotel Málaga', 'Hotel Palma', 'Riu Plaza']);
+  assert.deepEqual(labels(''), ['Hotel Málaga', 'Hotel Palma', 'Mirador Plaza']);
   assert.deepEqual(labels('malaga'), ['Hotel Málaga']);
   assert.deepEqual(labels('HOTEL mallorca'), ['Hotel Palma']);
-  assert.deepEqual(labels('madrid'), ['Riu Plaza']);
+  assert.deepEqual(labels('madrid'), ['Mirador Plaza']);
   assert.deepEqual(labels('nowhere'), []);
 });
 

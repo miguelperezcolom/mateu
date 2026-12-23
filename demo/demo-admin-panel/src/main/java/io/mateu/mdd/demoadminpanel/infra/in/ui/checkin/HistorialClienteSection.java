@@ -11,7 +11,7 @@ import io.mateu.uidl.annotations.PlainText;
 @io.mateu.uidl.annotations.Title("")
 public class HistorialClienteSection {
 
-    @Label("Tipo Riu Class")    String riuClassType;
+    @Label("Tipo Club Class")    String clubClassType;
     @Label("Último hotel")      String lastHotel;
     @Label("RPC")               boolean rpc;
     @Label("Repetido")          int repeated;
@@ -21,7 +21,7 @@ public class HistorialClienteSection {
     @Colspan(4) @Multiline @Label("Preferencias") String historialPreferences;
 
     void populate(ReservationLine line) {
-        riuClassType         = line.getRiuClassType();
+        clubClassType         = line.getClubClassType();
         lastHotel            = line.getLastHotel();
         rpc                  = line.isRpc();
         repeated             = line.getRepeated();

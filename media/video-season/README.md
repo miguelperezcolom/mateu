@@ -28,8 +28,9 @@ RENDERER=lumo ./render.sh components/text-fields en
 | `scripts/record-live.mjs` → `scripts/render-video.mjs` → `scripts/mix.py`, `srt.mjs`, `assemble.sh` | record, composite, mix, mux |
 | `scripts/upload-size.sh` | the ≤ 10 MB upload copy |
 | `scripts/check-frames.sh` | the frame-check sheets |
+| `scripts/import-clip.sh` | a hand-made screen recording (a cloud console the recorder cannot log in to) as the frames of one live scene — see `chapters/deploy/README.md` |
 
-Env: `RENDERER` (lumo), `PORT` (8640), `OUT`, `TOOLS` (the Kokoro venv; any existing one works, e.g. the
+Env: `RENDERER` (lumo), `PORT` (8640), `NO_EXPLORER=1` (a video that films no Explorer, e.g. the deploy series), `OUT`, `TOOLS` (the Kokoro venv; any existing one works, e.g. the
 EventConductor pipeline's), `SKIP_RECORD=1` + `KEEP=1` (re-render without re-filming), `ONLY=scene,…`,
 `COLOR_SCHEME` (light). By default the intermediate frames and WAVs are deleted after each video (disk).
 

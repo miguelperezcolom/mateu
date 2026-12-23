@@ -71,3 +71,34 @@ This REPLACES the list (so `e2e` drops out); during the transition add
 `-f 'checks[][context]=e2e' -F 'checks[][app_id]=15368'` to keep it.
 (or Settings → Branches → master → "Require status checks to pass", search for the three names —
 they only appear in the picker after they have run once on a PR.)
+
+## Self-hosted runners (temporary, 2026-12)
+
+For this sprint the Linux jobs run on self-hosted Hetzner runners, because the account's GitHub-hosted
+concurrency is saturated. It is switched by repository variables, with no workflow edits:
+
+| Variable | Value | Effect |
+|---|---|---|
+| `SELF_HOSTED` | `true` | Every Linux job of Tests, Docs, Examples, Conformance matrix, Native image, Explorer, CodeQL and Dependency review asks for `[self-hosted, hetzner]` |
+| `SELF_HOSTED` | unset / anything else | Everything on `ubuntu-latest`, as before |
+| `SELF_HOSTED_TMP` | `true` | backend-tests asks for `[self-hosted, hetzner-tmp]` (14 GB runners) instead of `hetzner` (6 GB) |
+
+**Switching back to GitHub-hosted:** delete `SELF_HOSTED` (Settings › Secrets and variables › Actions ›
+Variables, or `gh variable delete SELF_HOSTED -R miguelperezcolom/mateu`). Clear `SELF_HOSTED_TMP` when the
+hetzner-tmp machines are deleted: a job asking for a label no runner has queues forever.
+
+What never runs self-hosted, whatever the variables say:
+- Fork pull requests (the expression checks `head.repo.full_name == github.repository`).
+- Jobs with publishing or deploy secrets: release/publish workflows, the scheduled Netlify deploy of
+  Docs `build` (self-hosted only on pull_request/push), and Android/OTA.
+- macOS and Windows jobs, the ZAP baseline (its Docker container uses the host network) and Scorecard.
+- `intellij-plugin` and `renderer-vb`, for now: on the shared VMs one completion test (`MateuSchemaProviderTest`)
+  failed, and the same Redwood catalogue pages ran past their 30 s test timeout, where hosted runners pass both.
+  Fixing them and moving the jobs back is a follow-up.
+
+On a self-hosted runner, `.github/actions/self-hosted-setup` (a no-op on GitHub-hosted runners) installs
+Maven and gives the runner its own Maven repository, npm/pip caches, Playwright browsers and .NET
+directory. The shared Maven-repository and Playwright cache restores are skipped, and `playwright install`
+drops `--with-deps` (the runner has no sudo, so the VM has the system packages instead). Each runner also
+has its own network namespace and /tmp, so fixed ports (8091, ...) and paths (/tmp/dist, ...) don't
+collide. VM setup: the ci-runners repo (`vm-tools.sh`, `runner-netns.sh`).

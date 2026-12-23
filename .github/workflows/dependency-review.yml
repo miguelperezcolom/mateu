@@ -2,7 +2,7 @@ name: Dependency review
 
 # Every pull request: refuse a new or changed dependency with a known vulnerability of high or
 # critical severity, or with a licence outside the allow-list below. Part of the secure development
-# lifecycle (doc/src/content/docs/reference/secure-development-lifecycle.md, "Verification").
+# lifecycle (doc/src/content/docs/reference/secure-development-lifecycle.mdx, "Verification").
 #
 # The allow-list is what the repository already ships with (GitHub's dependency graph, 2026-12-17),
 # compatible with Mateu's Apache-2.0 licence: permissive licences, the weak copylefts of libraries used
@@ -22,7 +22,7 @@ permissions:
 jobs:
   dependency-review:
     name: Dependency review
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.SELF_HOSTED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","hetzner"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
