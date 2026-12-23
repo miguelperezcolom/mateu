@@ -111,7 +111,7 @@ export class MateuLinkCloud extends LitElement {
     }
 
     static styles = css`
-        :host { display: block; }
+        :host { display: block; width: 100%; }
         nav { container-type: inline-size; }
         .head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
         h2 { margin: 0; font-size: var(--lumo-font-size-l, 1.125rem); }
@@ -138,7 +138,7 @@ export class MateuLinkCloud extends LitElement {
         }
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         button { font: inherit; cursor: pointer; }
-        .toggle {
+        .toggle { white-space: nowrap;
             padding: 0.2rem 0.7rem; border-radius: var(--lumo-border-radius-m, 6px); font-size: var(--lumo-font-size-s, 0.875rem);
             border: 1px solid var(--lumo-contrast-30pct, rgba(0,0,0,.3)); background: var(--lumo-base-color, #fff);
             color: var(--lumo-body-text-color, #1a1a1a);

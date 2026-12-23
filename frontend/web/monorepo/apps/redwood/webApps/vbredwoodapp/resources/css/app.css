@@ -1702,7 +1702,7 @@ body:not(.mateu-scrolled) .mateu-sticky-header ~ .oj-sp-public-primary-content-c
 .mateu-lc-empty .mateu-lc-button { opacity: 0.7; }
 .mateu-lc-count {
   display: inline-block; min-width: 1.25em; padding: 0 0.35em; margin-inline-start: 0.35em; border-radius: 999px;
-  font-size: 0.8em; text-align: center; background: var(--oj-core-neutral-3, rgba(0,0,0,.08));
+  font-size: 0.8em; text-align: center; background: rgb(var(--oj-palette-neutral-rgb-30, 228 225 221));
 }
 .mateu-lc-block:not(.mateu-lc-showall) .mateu-lc-extra { display: none; }
 .mateu-lc-block.mateu-lc-showall .mateu-lc-more { display: none; }

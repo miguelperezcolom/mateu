@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path'
 import { planningAtomOf, planningActionOf, overlayOf, panelExpanded, setPanelExpanded } from './reduceContexts.mjs'
 import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf } from './tables.mjs'
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
-import { actionPanelAtomOf, linkCloudAtomOf, shortcutHintOf } from './reduceContexts.mjs'
+import { actionPanelAtomOf, collectActions, linkCloudAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
 import { matrixBarItemsOf } from './core/atoms.mjs'
 import { matrixSelectionActionOf } from './core/rowEditor.mjs'
@@ -1046,6 +1046,12 @@ test('link cloud: a nav of category blocks, populated first with their count, th
   assert.equal(bare.hasHead, false)
   assert.equal(bare.ariaLabel, 'Related')
   assert.equal(bare.columnsStyle, '--mateu-link-cloud-columns: 3')
+})
+
+test('link cloud: its links are not drawn again as buttons of the page', () => {
+  const button = { type: 'Button', label: 'Notes', actionId: 'notes' }
+  const tree = { children: [{ metadata: { type: 'ActionPanel', ...lcWire } }, { metadata: button }] }
+  assert.deepEqual(collectActions(tree), [button])
 })
 
 test('link cloud: the template is a nav with a heading per block, the links go out through blockAction', () => {

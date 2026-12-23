@@ -93,7 +93,12 @@ export function collectFormFields(node) {
 
 /** RENDER helper: collects the surface's buttons/actions (without crossing islands). */
 export function collectActions(node, out = []) {
-  walkWithinSurface(node, (n) => { if (n.actionId && n.label && !n.fieldId) out.push(n) })
+  // an action panel draws its own entries: they are not buttons of the page
+  const entries = new Set()
+  walkWithinSurface(node, (n) => {
+    if (n.type === 'ActionPanel') for (const c of n.categories || []) for (const a of (c && c.actions) || []) entries.add(a)
+    if (n.actionId && n.label && !n.fieldId && !entries.has(n)) out.push(n)
+  })
   return out
 }
 
