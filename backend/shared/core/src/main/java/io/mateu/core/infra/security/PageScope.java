@@ -124,6 +124,9 @@ public final class PageScope {
     /** Whether the query string is left out: what the page says without it. */
     boolean silent;
 
+    /** A page built with nothing from the request: all it has is its address. */
+    boolean byAddress;
+
     /** Whether the values of a page are being written: what they nest is part of it. */
     boolean binding;
 
@@ -658,6 +661,7 @@ public final class PageScope {
       Object before) {
     var alone = new Request();
     alone.silent = true;
+    alone.byAddress = true;
     alone.address = request.address;
     alone.addresses.putAll(request.addresses);
     var made = new Object[] {before};
@@ -762,9 +766,15 @@ public final class PageScope {
       Object fresh = null;
       for (var key : rule.guarded) {
         Object value;
-        if (loose.stream().noneMatch(l -> l.key().equals(key))) {
-          var said = valueAt(read, key);
+        var said = valueAt(read, key);
+        if ("".equals(said) && !rule.sealed.containsKey(key)) {
+          said = null; // emptied says nothing, unless the page itself was signed so
+        }
+        if (loose.stream().noneMatch(l -> l.key().equals(key))
+            && (said != null || loose.isEmpty())) {
           value = said != null ? said : at(page, key);
+          // ...and what the page's code made of a request that says what the page does not is not
+          // the page's
         } else if (rule.address.containsKey(key)) {
           value = rule.address.get(key);
         } else if (rule.sealed.containsKey(key)) {
@@ -772,6 +782,10 @@ public final class PageScope {
           value = String.valueOf(own).startsWith(DIGEST) ? null : own;
         } else {
           fresh = fresh == null ? fresh(request) : fresh;
+          if (fresh == null) {
+            throw new io.mateu.uidl.UserFacingException(
+                "This page is out of date. Reload it and try again.");
+          }
           value = at(fresh, key);
         }
         says.put(key, value);
@@ -803,6 +817,7 @@ public final class PageScope {
     /** The page as it is at this address when the request says nothing. */
     private Object fresh(Request request) {
       var alone = new Request();
+      alone.byAddress = true;
       alone.address = request.address;
       alone.addresses.putAll(request.addresses);
       var httpRequest = rule.httpRequest;
@@ -1182,11 +1197,13 @@ public final class PageScope {
     var rq = httpRequest.runActionRq();
     // its code may make the list about any of its fields: the address says the ones it names. An
     // action keeps what the user typed in one they can edit, and Bound checks it before any seal
+    var request = of(httpRequest);
+    var byAddress = request != null && request.byAddress;
     var loads = (rq == null || NotAnAction.is(rq.actionId())) && embeds(type);
     for (var field : said) {
       var name = field.key();
       if (address.containsKey(name)
-          && (loads || field.locked())
+          && (loads || field.locked() || byAddress || !this.state.containsKey(name))
           && !(here && sealed.containsKey(name))) {
         put(List.of(), name, address.get(name));
       }

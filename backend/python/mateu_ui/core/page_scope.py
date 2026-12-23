@@ -45,6 +45,11 @@ from .naming import camel_case
 from .reflection import view_fields
 from .registry import normalize, type_name
 
+from mateu_ui.uidl.messages import UserFacingException
+
+#: The refusal when nobody can say what the page says.
+_RELOAD = "This page is out of date. Reload it and try again."
+
 #: The state key a page's seal travels under.
 PAGE_SEAL = "_pageSeal"
 
@@ -61,6 +66,8 @@ class Request:
         self.route = rq.route
         self.sent = dict(rq.component_state or {})
         self.loading = not rq.action_id
+        #: a page built with nothing from the request: all it has is its address
+        self.by_address = False
         self.address = address
         self.query = query
         #: page objects bound here, or made by the server
@@ -85,6 +92,7 @@ class Request:
         made.mapper, made.route, made.address, made.query = other.mapper, other.route, other.address, other.query
         made.sent, made.loading, made.known, made.pages, made.blank = {}, True, [], [], []
         made.records, made.rebuilt = [], []
+        made.by_address = True
         made.record, made.whole = None, False
         return made
 
@@ -449,8 +457,11 @@ class Bound:
         fresh: Any = None
         for key in self._rule.guarded:
             raw = _from(self._rule.state, key)
-            if key not in self._loose:
+            if raw == "" and key not in self.sealed:
+                raw = None  # emptied says nothing, unless the page itself was signed so
+            if key not in self._loose and (raw is not None or not self._loose):
                 out[key] = raw if raw is not None else _wire(_at(self.page, key))
+            # ...and what the page's code made of a request that says what the page does not is not the page's
             elif key in self._rule.address:
                 out[key] = self._rule.address[key]
             elif key in self.sealed:
@@ -458,6 +469,8 @@ class Bound:
                 out[key] = None if str(value).startswith(_DIGEST) else value
             else:
                 fresh = fresh or self._fresh(current)
+                if fresh is None:
+                    raise UserFacingException(_RELOAD)
                 out[key] = _wire(_at(fresh, key))
         return out
 
@@ -714,7 +727,7 @@ class Page:
             # action keeps what the user typed in one they can edit, and `Bound` checks it before any seal
             loads = current.loading and embeds(cls)
             for wire, locked in said.items():
-                if wire in address and (loads or locked) and not (here and wire in self.sealed):
+                if wire in address and (loads or locked or current.by_address or wire not in self.state) and not (here and wire in self.sealed):
                     self._put("", wire, address[wire])
             # the query string says what the page itself does not, of a field the user cannot edit
             for wire, locked in said.items():

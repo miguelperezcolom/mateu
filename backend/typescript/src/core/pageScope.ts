@@ -27,7 +27,7 @@
 //   whatever its name, so nothing the user cannot edit and nothing the address names may hold a value of
 //   the request that neither the address, nor the page's seal, nor the page itself says.
 import type { Json } from "../dtos/build.js";
-import { MateuForbiddenException } from "../uidl/messages.js";
+import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
 import { classMarker } from "../uidl/meta.js";
 import { nestedStateOf } from "./nestedState.js";
 import { viewFields } from "./reflection.js";
@@ -50,6 +50,8 @@ export interface PageBinding {
   route: string | null | undefined;
   sent: Json;
   loading: boolean;
+  /** A page built with nothing from the request: all it has is its address. */
+  byAddress?: boolean;
   address: Json;
   /** What an address says, for a page of a type that answers on it. */
   addressAt: (route: string | null | undefined, type: string | null | undefined) => Json;
@@ -272,7 +274,7 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
       }
       made = new (instance.constructor as new () => object)();
       const quiet = made;
-      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
+      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, byAddress: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
     } catch {
       // what it says until then is what it says
     }
@@ -289,6 +291,9 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
 }
 
 /** A page bound from the request, and what of it only the request says. */
+/** The refusal when nobody can say what the page says. */
+const RELOAD = "This page is out of date. Reload it and try again.";
+
 export class Bound {
   readonly sealed: Json;
   /** What the request changed of what the user cannot edit or the address names — emptying it, or
@@ -313,10 +318,15 @@ export class Bound {
     const loose = new Set(this.loose.map((l) => l.key));
     let fresh: object | undefined;
     const says = (key: string): unknown => {
-      if (!loose.has(key)) return stateAt(this.rule.state, key) ?? at(this.page, key);
+      const sent = stateAt(this.rule.state, key) ?? undefined;
+      const raw = sent === "" && !(key in this.sealed) ? undefined : sent; // emptied says nothing, unless the page was signed so
+      if (!loose.has(key) && (raw !== undefined || !loose.size)) return raw ?? at(this.page, key);
+      // ...and what the page's code made of a request that says what the page does not is not the page's
       if (key in this.rule.address) return this.rule.address[key];
       if (key in this.sealed) return String(this.sealed[key]).startsWith(DIGEST) ? undefined : this.sealed[key];
-      return at((fresh ??= this.fresh(binding)), key);
+      fresh ??= this.fresh(binding);
+      if (!fresh) throw new UserFacingException(RELOAD);
+      return at(fresh, key);
     };
     return Object.fromEntries(this.rule.guarded.map((key) => [key, says(key)]));
   }
@@ -337,7 +347,7 @@ export class Bound {
   private fresh(binding: PageBinding): object | undefined {
     try {
       const page = new (this.page.constructor as new () => object)();
-      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
+      withOverride({ binding: { ...binding, sent: {}, loading: true, byAddress: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
       return page;
     } catch {
       return undefined; // a page that cannot say vouches for nothing
@@ -495,7 +505,7 @@ export class Page {
     // its code may make the list about any of its fields: the address says the ones it names. An action
     // keeps what the user typed in one they can edit, and `Bound` checks it before any seal
     const loads = binding.loading && embeds(cls);
-    for (const [name, locked] of fields) if (name in address && (loads || locked) && !(this.here && name in this.sealed)) this.put([], name, address[name]);
+    for (const [name, locked] of fields) if (name in address && (loads || locked || binding.byAddress || !(name in this.state)) && !(this.here && name in this.sealed)) this.put([], name, address[name]);
     // the query string says what the page itself does not, of a field the user cannot edit
     for (const [name, locked] of fields) {
       if (!locked || name.includes("-") || name in address || name in fixed || !says(this.query[name])) continue;

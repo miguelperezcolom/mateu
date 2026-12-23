@@ -46,6 +46,8 @@ internal sealed class PageScope
     {
         public required string? Route { get; init; }
         public required bool Loading { get; init; }
+        /// <summary>A page built with nothing from the request: all it has is its address.</summary>
+        public bool ByAddress { get; init; }
         public required IReadOnlyDictionary<string, object?> Address { get; init; }
         public required IReadOnlyDictionary<string, string>? Query { get; init; }
         /// <summary>Page objects bound here, loaded by the store, or built by a page.</summary>
@@ -315,7 +317,7 @@ internal sealed class PageScope
     /// run what fills a page after its hooks on this one.</summary>
     private static object? Silent(Writer writer, Type type, Request current, IReadOnlyDictionary<string, object?>? fixedScope, object? made)
     {
-        using var alone = Resume(new Request { Route = current.Route, Loading = true, Address = current.Address, Query = null });
+        using var alone = Resume(new Request { Route = current.Route, Loading = true, ByAddress = true, Address = current.Address, Query = null });
         try
         {
             if (made is not null)
@@ -372,10 +374,13 @@ internal sealed class PageScope
             foreach (var key in _rule.Guarded)
             {
                 object? value;
-                if (_loose.All(l => l.Key != key)) value = StateAt(_rule.State, key) ?? OnTheWire(At(Page, key));
+                var raw = StateAt(_rule.State, key);
+                if (Canonical(raw).Length == 0 && !_rule._sealed.ContainsKey(key)) raw = null; // emptied says nothing, unless the page was signed so
+                if (_loose.All(l => l.Key != key) && (raw is not null || _loose.Count == 0)) value = raw ?? OnTheWire(At(Page, key));
+                // ...and what the page's code made of a request that says what the page does not is not the page's
                 else if (_rule._address.TryGetValue(key, out var named)) value = named;
                 else if (_rule._sealed.TryGetValue(key, out var own)) value = Canonical(own).StartsWith(Digest, StringComparison.Ordinal) ? null : own;
-                else value = OnTheWire(At(fresh ??= Fresh(current), key));
+                else value = OnTheWire(At(fresh ??= Fresh(current) ?? throw new UserFacingException("This page is out of date. Reload it and try again."), key));
                 yield return new(key, value);
             }
         }
@@ -396,7 +401,7 @@ internal sealed class PageScope
         {
             using var alone = Resume(new Request
             {
-                Route = current.Route, Loading = true, Address = current.Address, Query = current.Query,
+                Route = current.Route, Loading = true, ByAddress = true, Address = current.Address, Query = current.Query,
             });
             try
             {
@@ -651,7 +656,7 @@ internal sealed class PageScope
         // action keeps what the user typed in one they can edit, and Bound checks it before any seal
         var loads = current.Loading && !record && Embeds(type);
         foreach (var (name, locked) in said)
-            if (address.ContainsKey(name) && (loads || locked) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
+            if (address.ContainsKey(name) && (loads || locked || current.ByAddress || !State.ContainsKey(name)) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
         // the query string says what the page itself does not, of a property the user cannot edit
         foreach (var (name, locked) in said)
         {

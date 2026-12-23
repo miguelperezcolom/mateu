@@ -420,7 +420,7 @@ cannot tell a parent your code sets from a filter it sets, so it looks only at t
 the list. Here the page's empty `status` is the only one it sees:
 
 ```java
-public class Trip implements PostHydrationHandler {
+public class Trip {
   @ReadOnly String ref;                       // whose guests these are
   @ReadOnly String status;                    // empty, and the list has a `status` too
   @Subresource(context = "bookingId=ref")     // names the parent

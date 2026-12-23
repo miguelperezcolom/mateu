@@ -15,7 +15,7 @@ from mateu_ui.core.request_context import MateuRequest, bound_request
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
 from mateu_ui.core.sync_handler import RunActionRq, SyncHandler
 from mateu_ui.core.sync_handler import proxy
-from mateu_ui.uidl import ReadOnly, RestOptions, button, rest_action, rest_data, ui
+from mateu_ui.uidl import PostHydrationHandler, ReadOnly, RestOptions, button, rest_action, rest_data, ui
 from mateu_ui.uidl.messages import UserFacingException
 
 SPEC = json.loads(
@@ -58,15 +58,41 @@ class Calls:
         Calls.ran += 1
 
 
+class Trip:
+    def __init__(self, slot):
+        self.id = {"1": "T1", "2": "T2"}.get(slot)
+
+
+@ui("/calls/derived")
+@rest_data(url="http://up.test/derived/${state.bookingId}/${state.tripId}", proxy=True)
+class Derived(PostHydrationHandler):
+    slot: str = ""
+    booking_id: Annotated[str | None, ReadOnly()] = None
+    trip_id: Annotated[str | None, ReadOnly()] = None
+    ran = 0
+
+    def on_hydrated(self):
+        if not self.booking_id:
+            self.booking_id = {"1": "A", "2": "B"}.get(self.slot)
+            self.trip_id = Trip(self.slot).id
+
+    @button(enabled_when=SPEC["derived"]["enabledWhen"], disabled_reason="closed")
+    def pay(self):
+        Derived.ran += 1
+
+
 class Routes(RouteEntrySupplier):
     def routes(self):
-        return [RouteEntry(route="calls/page/:parentId", view_model=type_name(Calls))]
+        return [
+            RouteEntry(route="calls/page/:parentId", view_model=type_name(Calls)),
+            RouteEntry(route="calls/slot/:slot", view_model=type_name(Derived)),
+        ]
 
 
 @pytest.fixture()
 def handler():
     Calls.ran = 0
-    return SyncHandler(MateuRegistry(Calls, Section, Routes))
+    return SyncHandler(MateuRegistry(Calls, Section, Derived, Routes))
 
 
 @pytest.fixture()
@@ -118,3 +144,24 @@ def test_a_button_is_enabled_by_what_the_page_says(handler):
     assert reopened["status"] == "open"
     _send(handler, "pay", reopened)
     assert Calls.ran == 1
+
+
+@pytest.mark.parametrize("case", SPEC["derived"]["requests"], ids=lambda c: c["name"])
+def test_what_a_pages_code_derives_from_its_address_is_of_that_address(handler, asked, case):
+    def send(action="", state=None, parameters=None):
+        return _send(handler, action, state, parameters, route="/calls/slot/1", cls=Derived)
+
+    Derived.ran = 0
+    state = send()["fragments"][0]["state"] if case["drawn"] else {}
+    if not case["token"]:
+        state.pop("_pageSeal", None)
+    state.update(case["state"])
+    try:
+        send("__restfetch__", state, {"_sourceKind": "data"})
+        assert asked == [SPEC["derived"]["asks"]]
+    except UserFacingException as reload:
+        assert "Reload" in str(reload)
+        assert asked == []
+    with pytest.raises(UserFacingException):
+        send("pay", state)
+    assert Derived.ran == 0
