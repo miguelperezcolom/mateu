@@ -46,7 +46,7 @@ final class YamlPartials {
     return composeNode(root.deepCopy(), new ArrayDeque<>());
   }
 
-  private static boolean mentionsYamlPartial(JsonNode node) {
+  static boolean mentionsYamlPartial(JsonNode node) {
     if (isYamlPartial(node)) {
       return true;
     }

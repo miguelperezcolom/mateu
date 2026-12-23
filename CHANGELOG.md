@@ -46,13 +46,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     look for `closes it to whoever does not meet it`.
   - **The four backends, one class with several YAML files:** every YAML file that applies to a class now counts for
     it, not only the file of the route that opens it. At one of the class's own routes, that route's file decides. If
-    it has no file, the routes that name the class decide, now in .NET too. Anywhere else, all the files do. Where two
-    files say different things of one field or action, a user needs what both ask for. The log says `Refused request`,
-    or `denied`, with the route or the action.
+    that route has no file, the routes that name the class decide, with their `access:` and their files (now in .NET
+    too). Anywhere else, all the files do. Where two files say different things of one field or action, a user needs
+    what both ask for. The log says `Refused request`, or `denied`, with the route or the action.
   - **Java, a file named after a menu entry:** its access keys now count for the class the entry opens, at every route.
-    A file with access keys must name its class with `viewModel:`, unless the class has a route of its own: a menu may
-    leave an entry out for some users, or build its content in code, and then nothing else ties the file to the class.
-    The log names each file that needs it, and the line to add: `add this line to the file`.
+    A file with access keys must name its class with `viewModel:`, unless the class has a route of its own. The log
+    names each file that needs it, and the line to add: `add this line to the file`.
   - **The four backends, a class another page shows:** what a class's YAML files hide from a user is now left out also where
     another page of yours shows that class, with the rules of all its files and of the business components they use. If you count on that page showing the
     field to someone its file hides it from, give them what the file asks for. The first time it happens to each

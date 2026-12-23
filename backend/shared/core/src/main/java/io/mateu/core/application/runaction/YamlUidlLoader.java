@@ -213,6 +213,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     menuApps = null;
     filesNoRouteNames = null;
     saidNamesNoClass.clear();
+    restrictingFiles = null;
     specProblems.reset();
   }
 
@@ -642,11 +643,10 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       java.util.Map<String, java.util.Set<String>> declared,
       java.util.Map<String, java.util.Set<String>> asked) {
     java.util.Set<String> homes = null;
-    for (var file : filesNoRouteNames()) {
+    for (var file : restrictingFilesNoRouteNames()) {
       if (saidNamesNoClass.contains(file)
           || declared.values().stream().anyMatch(paths -> paths.contains(file))
-          || bindings().values().stream().anyMatch(routes -> routes.contains(file))
-          || !restricts(file)) {
+          || bindings().values().stream().anyMatch(routes -> routes.contains(file))) {
         continue;
       }
       var classes =
@@ -672,15 +672,53 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
   }
 
+  /** Read once, not in every request. */
+  private volatile java.util.Set<String> restrictingFiles;
+
+  private java.util.Set<String> restrictingFilesNoRouteNames() {
+    var known = restrictingFiles;
+    if (known == null) {
+      known =
+          filesNoRouteNames().stream()
+              .filter(this::restricts)
+              .collect(java.util.stream.Collectors.toUnmodifiableSet());
+      restrictingFiles = known;
+    }
+    return known;
+  }
+
   private boolean restricts(String file) {
-    if (problemOf(file) != null) {
-      return false; // refused, and said, as an unreadable file
+    if (!mayRestrict(file) || problemOf(file) != null) {
+      return false; // one that cannot be read is refused, and said, as such
     }
     var spec = loadSpec(file);
     return spec != null
         && spec.source() != null
         && (io.mateu.core.application.security.YamlAccess.declaresAccess(spec.source())
             || referencesRestrictedCatalogueAction(spec.source()));
+  }
+
+  /**
+   * Whether {@code file} is a page that says, itself or in a partial, who sees or runs something:
+   * only those are read as pages before anybody asks for them. The files of routes, of sources or
+   * of partials are none, and to read one as a page would report it as broken.
+   */
+  private static boolean mayRestrict(String file) {
+    if (file.startsWith("partials/")) {
+      return false;
+    }
+    try {
+      var root =
+          SpecsIndex.treeOf(SpecsIndex.classLoader(), SpecsIndex.ROOT + "/" + file + ".yaml");
+      return root != null
+          && root.isObject()
+          && !UnreadableFiles.isNoPage(file, root)
+          && (io.mateu.core.application.security.YamlAccess.declaresAccess(root)
+              || YamlPartials.mentionsYamlPartial(root)
+              || referencesRestrictedCatalogueAction(root));
+    } catch (java.io.IOException e) {
+      return false;
+    }
   }
 
   /** What classes say, so asked of the container once. */

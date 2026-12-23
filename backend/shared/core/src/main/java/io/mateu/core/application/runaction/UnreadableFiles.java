@@ -83,6 +83,14 @@ final class UnreadableFiles {
     }
   }
 
+  /** Whether the file of a route's name holds routes, sources, actions… and not a page. */
+  static boolean isNoPage(String file, com.fasterxml.jackson.databind.JsonNode root) {
+    var type = root.path("type").asText("");
+    return "UI".equals(type)
+        || NAMED.containsValue(type)
+        || type.isEmpty() && NAMED.containsKey(file) && !root.has("layout");
+  }
+
   /** The view class a definition names, also when the rest of it cannot be read. */
   static String viewModelIn(String path) {
     var text = textOf(SpecsIndex.classLoader(), path);

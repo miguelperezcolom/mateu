@@ -405,7 +405,19 @@ class WhoSeesWhatSyncTest {
             .asText();
     io.mateu.core.application.runaction.PartialRegistry.instance().reset();
     io.mateu.core.infra.security.ClientLockedFields.reset();
-    SpecsDir.write(dir, Map.of("left/" + entry + ".yaml", layout));
+    SpecsDir.write(
+        dir,
+        Map.of(
+            "left/" + entry + ".yaml",
+            layout,
+            "routes.yaml",
+            "routes: [{route: /elsewhere, layout: else.yaml, access: {roles: [boss]}}]",
+            "else.yaml",
+            "layout: {type: Text, text: x}",
+            "sources.yaml",
+            "sources: {}",
+            "partials/part.yaml",
+            "- {type: Text, text: x, eyesOnly: {roles: [boss]}}"));
     var logger =
         (ch.qos.logback.classic.Logger)
             org.slf4j.LoggerFactory.getLogger(
@@ -442,6 +454,13 @@ class WhoSeesWhatSyncTest {
             .filter(m -> m.contains("left/" + entry + ".yaml") && m.contains("viewModel: "))
             .toList();
     assertEquals(1, said.size(), said.toString());
+    // looking for it reads as pages none of the files that are not
+    assertEquals(
+        List.of(),
+        log.list.stream()
+            .map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+            .filter(m -> m.startsWith("Could not read"))
+            .toList());
   }
 
   private static String ask(

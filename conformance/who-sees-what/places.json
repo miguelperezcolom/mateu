@@ -787,6 +787,18 @@
         }
       },
       {
+        "guard": "the layout of another route, the class's own one with an open file",
+        "class": "own",
+        "at": "/p",
+        "open": "/own-page",
+        "skip": [],
+        "files": {
+          "routes.yaml": "type: Routes\nroutes:\n  - {route: p, viewModel: '{class}', layout: page.yaml}\n",
+          "page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string, eyesOnly: {roles: [boss]}}\n    - {type: FormField, id: fixed, dataType: string, readOnlyUnless: {roles: [boss]}}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act, access: {roles: [boss]}}\n",
+          "own-page.yaml": "layout:\n  type: VerticalLayout\n  content:\n    - {type: FormField, id: open, dataType: string}\n    - {type: FormField, id: own, dataType: string}\n    - {type: FormField, id: fixed, dataType: string}\n    - {type: Button, label: Act, actionId: act}\nactions:\n  - {id: act}\n"
+        }
+      },
+      {
         "guard": "the access of another route, at the class's own one too",
         "class": "own",
         "at": "/p",
