@@ -24,6 +24,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 - **`ComparisonCard.lowerIsBetter` (experimental).** "Higher is worse" now works on every trend-bearing
   KPI: `MetricCard` and `Stat` already had it. The delta keeps its arrow and swaps its colour. Java,
   .NET and Python.
+- **`*.ui.yaml` opens in the visual editor anywhere.** The VS Code extension and the IntelliJ plugin opened, and
+  validated, only the YAML under `specs/ui`; a page kept next to another tool's files (`approval.ui.yaml` beside
+  EventConductor's `approval.form.yaml`) is now recognised by its name.
 
 ### Fixed
 

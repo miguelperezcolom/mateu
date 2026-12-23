@@ -38,6 +38,12 @@
           },
           {
             "filenamePattern": "**/specs/ui/*.yml"
+          },
+          {
+            "filenamePattern": "*.ui.yaml"
+          },
+          {
+            "filenamePattern": "*.ui.yml"
           }
         ],
         "priority": "option"
@@ -101,6 +107,13 @@
       },
       {
         "fileMatch": "**/specs/ui/**/*.yml",
+        "url": "./schema/specs-schema.json"
+      },
+      {
+        "fileMatch": [
+          "*.ui.yaml",
+          "*.ui.yml"
+        ],
         "url": "./schema/specs-schema.json"
       }
     ],
