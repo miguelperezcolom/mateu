@@ -653,6 +653,12 @@ public final class EmbeddedOrchestratorFieldBuilder {
 
   private EmbeddedOrchestratorFieldBuilder() {}
 
+  /** {@link Subresources#stillWithNoParent}. */
+  public static io.mateu.dtos.UIIncrementDto stillWithNoParent(
+      io.mateu.dtos.UIIncrementDto increment, HttpRequest httpRequest) {
+    return Subresources.stillWithNoParent(increment, httpRequest);
+  }
+
   /** {@link Subresources#saidWithNoParent}. */
   public static String saidWithNoParent(Map<String, Object> state, String actionId) {
     return Subresources.saidWithNoParent(state, actionId);

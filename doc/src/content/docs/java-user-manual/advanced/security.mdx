@@ -297,6 +297,8 @@ Anything else â€” a library class, a service or repository bean, an interface â€
 - an id a `ComponentAdapter` declares in its `AdaptedView`;
 - a field marked as an action, or holding a function (`Runnable`, `Callable`, `Supplier`, `Function`, `Consumer`).
 
+A button's method receives the page's fields as the request sent them: load again what the method decides on.
+
 **Writes.** A save takes from the posted state only what the form let the user change. On a CRUD
 edit, the record saved is the one the route names: its id, and every field the editor showed
 read-only for this request (`@ReadOnly`, `@EditableOnlyWhenCreating`, a `ReadOnlySupplier`, a

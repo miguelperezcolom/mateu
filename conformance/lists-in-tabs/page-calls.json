@@ -10,6 +10,21 @@
     { "name": "what the user typed, and a parameter the page says nothing of", "state": { "note": "hi" }, "parameters": { "extra": "x" }, "asks": "/A/closed/hi/in/x" },
     { "name": "once per selected row, which the page does not declare", "state": { "crud_selected_items": [{ "id": "9", "parentId": "B", "status": "open" }] }, "parameters": { "_forEachSelectedRow": true }, "asks": "/A/closed//in/" }
   ],
+  "derived": {
+    "about": "A page at calls/slot/:slot, asked for at /calls/slot/1. `slot` is a plain field, that the address names; its code derives two read-only ones from it: `bookingId` (1 is A, 2 is B) and `tripId`, the id of the record it loads (T1, T2). Its proxied source calls /derived/<state.bookingId>/<state.tripId>, and a button is enabled only for booking B. The call is made for what the page at that address says, or refused (Reload), never for another and never with an empty value; and the button never runs. `drawn`: over the state the page was answered with; `token`: with its signature.",
+    "asks": "/derived/A/T1",
+    "enabledWhen": "state.bookingId == 'B'",
+    "requests": [
+      { "name": "as drawn", "drawn": true, "token": true, "state": {} },
+      { "name": "as drawn, with no token", "drawn": true, "token": false, "state": {} },
+      { "name": "with no state", "drawn": false, "token": false, "state": {} },
+      { "name": "another slot, and nothing else", "drawn": false, "token": false, "state": { "slot": "2" } },
+      { "name": "another slot", "drawn": true, "token": true, "state": { "slot": "2" } },
+      { "name": "another slot, with no token", "drawn": true, "token": false, "state": { "slot": "2" } },
+      { "name": "another slot, and what its code derives from it", "drawn": true, "token": false, "state": { "slot": "2", "bookingId": "B", "tripId": "T2" } },
+      { "name": "what its code derives, emptied", "drawn": true, "token": false, "state": { "bookingId": "", "tripId": null } }
+    ]
+  },
   "enabledWhen": {
     "about": "a button enabled only while state.status is 'open': the page says 'closed' until its action `reopen` sets it",
     "expression": "state.status == 'open'"

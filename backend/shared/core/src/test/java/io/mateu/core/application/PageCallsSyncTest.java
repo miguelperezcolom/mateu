@@ -18,7 +18,9 @@ import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.annotations.ViewToolbarButton;
 import io.mateu.uidl.data.RouteEntry;
 import io.mateu.uidl.interfaces.CrudStore;
+import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.Identifiable;
+import io.mateu.uidl.interfaces.PostHydrationHandler;
 import io.mateu.uidl.interfaces.RouteEntrySupplier;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -135,10 +137,41 @@ class PageCallsSyncTest {
     }
   }
 
+  record Trip(String id) {
+    static Trip load(String slot) {
+      return new Trip("T" + slot);
+    }
+  }
+
+  @UI("/calls/derived")
+  @RestData(
+      url = "http://127.0.0.1:" + PORT + "/derived/${state.bookingId}/${state.tripId}",
+      proxy = true)
+  public static class Derived implements PostHydrationHandler {
+    public String slot;
+    @ReadOnly public String bookingId;
+    @ReadOnly public String tripId;
+
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      if ((bookingId == null || bookingId.isEmpty()) && slot != null) {
+        bookingId = Map.of("1", "A", "2", "B").get(slot);
+        tripId = Trip.load(slot).id();
+      }
+    }
+
+    @Button(enabledWhen = "state.bookingId == 'B'", disabledReason = "closed")
+    public void pay() {
+      RAN.add("derived");
+    }
+  }
+
   public static class Routes implements RouteEntrySupplier {
     @Override
     public List<RouteEntry> routes() {
-      return List.of(RouteEntry.of("calls/page/:parentId", Calls.class.getName()));
+      return List.of(
+          RouteEntry.of("calls/page/:parentId", Calls.class.getName()),
+          RouteEntry.of("calls/slot/:slot", Derived.class.getName()));
     }
   }
 
@@ -160,7 +193,8 @@ class PageCallsSyncTest {
           exchange.close();
         });
     upstream.start();
-    mateu = TestMateu.withUisAndBeans(List.of(new Routes()), Calls.class, Records.class);
+    mateu =
+        TestMateu.withUisAndBeans(List.of(new Routes()), Calls.class, Records.class, Derived.class);
   }
 
   @AfterAll
@@ -282,6 +316,41 @@ class PageCallsSyncTest {
     }
     assertThat(ASKED).isEmpty();
     assertThat(RAN).isEmpty();
+  }
+
+  static Stream<JsonNode> derived() throws IOException {
+    var requests = JSON.readTree(SPEC.toFile()).path("derived").path("requests");
+    return java.util.stream.StreamSupport.stream(requests.spliterator(), false);
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("derived")
+  void whatAPagesCodeDerivesFromItsAddressIsOfThatAddress(JsonNode c) throws IOException {
+    var state = c.path("drawn").asBoolean() ? stateOf(slot("", null, null)) : null;
+    state = state == null ? JSON.createObjectNode() : state;
+    if (!c.path("token").asBoolean()) {
+      state.remove("_pageSeal");
+    }
+    state.setAll((ObjectNode) c.path("state"));
+    var answer = slot("__restfetch__", state, JSON.createObjectNode().put("_sourceKind", "data"));
+    if (ASKED.isEmpty()) {
+      assertThat(answer.path("messages").path(0).path("text").asText()).contains("Reload");
+    } else {
+      assertThat(ASKED)
+          .containsExactly(JSON.readTree(SPEC.toFile()).path("derived").path("asks").asText());
+    }
+    slot("pay", state, null);
+    assertThat(RAN).isEmpty();
+  }
+
+  private static JsonNode slot(String action, ObjectNode state, ObjectNode parameters) {
+    return send(
+        "/calls/slot/1",
+        null,
+        Derived.class,
+        action,
+        state == null ? JSON.createObjectNode() : state,
+        parameters == null ? JSON.createObjectNode() : parameters);
   }
 
   private static ObjectNode drawn() {

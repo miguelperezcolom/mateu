@@ -340,6 +340,45 @@ final class Subresources {
   }
 
   /**
+   * The answer of a list with no parent, saying so again: what the server said when it drew the
+   * list holds for its later requests, and the client keeps the state of the last answer.
+   */
+  @SuppressWarnings("unchecked")
+  static io.mateu.dtos.UIIncrementDto stillWithNoParent(
+      io.mateu.dtos.UIIncrementDto increment, HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    var mark =
+        rq == null || rq.componentState() == null
+            ? null
+            : rq.componentState().get(NO_PARENT_MARKER);
+    if (mark == null
+        || "false".equals(String.valueOf(mark))
+        || increment == null
+        || increment.fragments() == null) {
+      return increment;
+    }
+    var fragments = new java.util.ArrayList<io.mateu.dtos.UIFragmentDto>();
+    for (var fragment : increment.fragments()) {
+      if (fragment != null
+          && fragment.component() instanceof io.mateu.dtos.ServerSideComponentDto list
+          && java.util.Objects.equals(list.serverSideType(), rq.serverSideType())) {
+        var state = fragment.state() instanceof Map<?, ?> sent ? sent : list.initialData();
+        var marked = new LinkedHashMap<String, Object>();
+        if (state instanceof Map<?, ?> values) {
+          marked.putAll((Map<String, Object>) values);
+        }
+        marked.put(NO_PARENT_MARKER, mark);
+        fragment =
+            fragment.state() instanceof Map<?, ?>
+                ? fragment.withState(marked)
+                : fragment.withComponent(list.withInitialData(marked));
+      }
+      fragments.add(fragment);
+    }
+    return increment.withFragments(fragments);
+  }
+
+  /**
    * The parent, as the sub-listing's context: the host route's path parameters, the host's simple
    * field values whose names the listing also has, and the explicit {@code context} bindings.
    */
