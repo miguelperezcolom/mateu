@@ -43,9 +43,28 @@ public sealed class PageCallsTests
         [Button(EnabledWhen = IsOpen, DisabledReason = "closed")] public void Pay() => Ran.Value![0]++;
     }
 
+    [UI("/calls/derived")]
+    [RestData("http://up.test/derived/${state.bookingId}/${state.tripId}", Proxy = true)]
+    public class Derived : IPostHydrationHandler
+    {
+        public string? Slot { get; set; }
+        [ReadOnly] public string? BookingId { get; set; }
+        [ReadOnly] public string? TripId { get; set; }
+        public void OnHydrated()
+        {
+            if (!string.IsNullOrEmpty(BookingId)) return;
+            BookingId = Slot switch { "1" => "A", "2" => "B", _ => null };
+            TripId = Load(Slot)?.Id;
+        }
+        private static Trip? Load(string? slot) => slot is "1" or "2" ? new Trip("T" + slot) : null;
+        [Button(EnabledWhen = "state.bookingId == 'B'", DisabledReason = "closed")] public void Pay() => Ran.Value![0]++;
+    }
+
+    private sealed record Trip(string Id);
+
     public class Routes : IRouteEntrySupplier
     {
-        IReadOnlyList<RouteEntry> IRouteEntrySupplier.Routes() => [RouteEntry.Of("calls/page/:parentId", typeof(Calls).FullName!)];
+        IReadOnlyList<RouteEntry> IRouteEntrySupplier.Routes() => [RouteEntry.Of("calls/page/:parentId", typeof(Calls).FullName!), RouteEntry.Of("calls/slot/:slot", typeof(Derived).FullName!)];
     }
 
     private sealed class Upstream : HttpMessageHandler
@@ -129,6 +148,36 @@ public sealed class PageCallsTests
         Assert.Equal("open", $"{reopened["status"]}");
         await Send("pay", reopened);
         Assert.Equal(1, Ran.Value![0]);
+    }
+
+    public static IEnumerable<object[]> DerivedCases() => Spec["derived"]!["requests"]!.AsArray().Select(c => new object[] { (string)c!["name"]! });
+
+    [Theory]
+    [MemberData(nameof(DerivedCases))]
+    public async Task What_a_pages_code_derives_from_its_address_is_of_that_address(string name)
+    {
+        var c = Spec["derived"]!["requests"]!.AsArray().Single(x => (string)x!["name"]! == name)!;
+        async Task<JsonNode> To(string action = "", Dictionary<string, object?>? held = null, Dictionary<string, object?>? parameters = null) =>
+            JsonSerializer.SerializeToNode(await Handler.HandleAsync(new RunActionRqDto
+            {
+                Route = "/calls/slot/1", ConsumedRoute = "/calls/slot/1", ServerSideType = typeof(Derived).FullName, ActionId = action,
+                ComponentState = held ?? [], Parameters = parameters ?? [],
+            }), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var state = (bool)c["drawn"]! ? StateOf(await To()) : [];
+        if (!(bool)c["token"]!) state.Remove("_pageSeal");
+        foreach (var (key, value) in Map(c["state"])) state[key] = value;
+        try
+        {
+            await To("__restfetch__", state, new() { ["_sourceKind"] = "data" });
+            Assert.Equal([(string)Spec["derived"]!["asks"]!], _upstream.Asked);
+        }
+        catch (UserFacingException reload)
+        {
+            Assert.Contains("Reload", reload.Message);
+            Assert.Empty(_upstream.Asked);
+        }
+        await Assert.ThrowsAsync<UserFacingException>(() => To("pay", state));
+        Assert.Equal(0, Ran.Value![0]);
     }
 
     [Fact]

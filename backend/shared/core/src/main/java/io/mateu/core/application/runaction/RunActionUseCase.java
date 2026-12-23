@@ -669,6 +669,10 @@ public class RunActionUseCase {
         .map(
             increment ->
                 io.mateu.core.infra.security.PageValues.signed(increment, command.httpRequest()))
+        .map(
+            increment ->
+                io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder
+                    .stillWithNoParent(increment, command.httpRequest()))
         .map(increment -> StructureHashPostProcessor.apply(increment, knownStructureHash(command)))
         .doOnNext(RunActionUseCase::recordEmittedTypes);
   }

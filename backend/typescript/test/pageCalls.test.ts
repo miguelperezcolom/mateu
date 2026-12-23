@@ -33,9 +33,24 @@ class Calls {
     ran++;
   }
 }
+let derivedRan = 0;
+const load = (slot: string): { id?: string } => ({ id: ({ "1": "T1", "2": "T2" } as J)[slot] as string | undefined });
+class Derived {
+  slot = "";
+  @readOnly() bookingId = "";
+  @readOnly() tripId = "";
+  onHydrated(): void {
+    if (this.bookingId) return;
+    this.bookingId = (({ "1": "A", "2": "B" }) as J)[this.slot] ?? "";
+    this.tripId = load(this.slot).id ?? "";
+  }
+  @button("Pay", { enabledWhen: SPEC["derived"]["enabledWhen"] as string, disabledReason: "closed" }) pay(): void {
+    derivedRan++;
+  }
+}
 class Routes extends RouteEntrySupplier {
   routes(): RouteEntry[] {
-    return [{ route: "calls/page/:parentId", viewModel: typeName(Calls), data: { url, proxy: true } } as RouteEntry];
+    return [{ route: "calls/page/:parentId", viewModel: typeName(Calls), data: { url, proxy: true } } as RouteEntry, { route: "calls/slot/:slot", viewModel: typeName(Derived), data: { url: "http://up.test/derived/${state.bookingId}/${state.tripId}", proxy: true } } as RouteEntry];
   }
 }
 const asked: string[] = [];
@@ -48,7 +63,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const make = () => createSyncHandler(new MateuRegistry([Calls, Section, Routes]), {});
+const make = () => createSyncHandler(new MateuRegistry([Calls, Section, Derived, Routes]), {});
 const send = async (handler: ReturnType<typeof make>, actionId = "", componentState: J = {}, parameters: J = {}, query: Record<string, string> = {}): Promise<J> =>
   JSON.parse(JSON.stringify(await withRequest({ query }, () => handler.handle(structuredClone({ route: "/calls/page/A", consumedRoute: "/calls/page/A", serverSideType: typeName(Calls), actionId, componentState, parameters }) as never)))) as J;
 const drawn = (answer: J): J => answer["fragments"][0]["component"]["initialData"] as J;
@@ -95,4 +110,22 @@ test("a signature is of one user", async () => {
   await as("ana", "pay", reopened);
   await expect(as("leo", "pay", reopened)).rejects.toThrow("Reload");
   expect(ran).toBe(1);
+});
+
+test.each((SPEC["derived"]["requests"] as J[]).map((c) => [c["name"], c] as [string, J]))("what a page's code derives from its address is of that address: %s", async (_name, c) => {
+  const handler = make();
+  const to = async (actionId = "", componentState: J = {}, parameters: J = {}): Promise<J> =>
+    JSON.parse(JSON.stringify(await withRequest({}, () => handler.handle({ route: "/calls/slot/1", consumedRoute: "/calls/slot/1", serverSideType: typeName(Derived), actionId, componentState, parameters } as never)))) as J;
+  derivedRan = 0;
+  const state: J = c["drawn"] ? { ...drawn(await to()) } : {};
+  if (!c["token"]) delete state["_pageSeal"];
+  Object.assign(state, c["state"]);
+  const reload = await to("__restfetch__", state, { _sourceKind: "data" }).then(() => undefined, (e: unknown) => String(e));
+  if (reload === undefined) expect(asked).toEqual([SPEC["derived"]["asks"]]);
+  else {
+    expect(reload).toContain("Reload");
+    expect(asked).toEqual([]);
+  }
+  await expect(to("pay", state)).rejects.toThrow();
+  expect(derivedRan).toBe(0);
 });

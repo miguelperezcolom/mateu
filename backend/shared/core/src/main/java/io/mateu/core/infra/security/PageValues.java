@@ -46,7 +46,8 @@ public final class PageValues {
   private static final long TTL_SECONDS = 8 * 3600;
   private static final String RELOAD = "This page is out of date. Reload it and try again.";
 
-  private record Said(String key, boolean locked) {}
+  /** {@code from}: where the page object holds it. */
+  private record Said(String key, boolean locked, String from) {}
 
   private record Opened(Map<String, Object> values, boolean here) {}
 
@@ -150,7 +151,7 @@ public final class PageValues {
     says.clear();
     var opened = open(type, httpRequest);
     Object silent = null;
-    for (var field : said(type, "", Set.of(), new ArrayList<>())) {
+    for (var field : saidOf(type, opened == null ? Map.of() : opened.values())) {
       var key = field.key();
       var raw = stateAt(rq.componentState(), key);
       if (onlySent && canonical(raw).isEmpty()) {
@@ -168,7 +169,7 @@ public final class PageValues {
         says.put(key, String.valueOf(own).startsWith(DIGEST) ? null : own);
       } else if (field.locked()) {
         silent = silent == null ? silent(type, address, httpRequest) : silent;
-        var said = onTheWire(at(silent, key));
+        var said = onTheWire(at(silent, field.from()));
         says.put(key, canonical(said).isEmpty() ? httpRequest.getParameterValue(key) : said);
         if (opened == null
             && !canonical(raw).isEmpty()
@@ -255,7 +256,7 @@ public final class PageValues {
     }
     var opened = open(type, httpRequest);
     var values = new LinkedHashMap<String, Object>();
-    for (var field : said(type, "", Set.of(), new ArrayList<>())) {
+    for (var field : saidOf(type, state)) {
       var value = brief(onTheWire(stateAt(state, field.key())));
       if (field.locked()
           && (!doubtful
@@ -318,17 +319,41 @@ public final class PageValues {
   private static boolean isAskedFor(Class<?> type, ServerSideComponentDto page) {
     return (page.actions() != null
             && page.actions().stream().anyMatch(a -> "__restfetch__".equals(a.id())))
-        || io.mateu.uidl.interfaces.ComponentTreeSupplier.class.isAssignableFrom(type)
+        || (io.mateu.uidl.interfaces.ComponentTreeSupplier.class.isAssignableFrom(type)
+            // the framework draws a wizard, and its buttons are its methods and its steps'
+            && !isWizard(type))
         || io.mateu.uidl.interfaces.AppActionsSupplier.class.isAssignableFrom(type)
-        || java.util.Arrays.stream(type.getMethods())
-            .anyMatch(m -> !io.mateu.core.domain.ActionEnablement.declared(m).isNone());
+        || declaresACondition(type)
+        || (isWizard(type)
+            && stepsOf(type).stream().anyMatch(step -> declaresACondition(step.getType())));
+  }
+
+  private static boolean declaresACondition(Class<?> type) {
+    return java.util.Arrays.stream(type.getMethods())
+        .anyMatch(m -> !io.mateu.core.domain.ActionEnablement.declared(m).isNone());
+  }
+
+  private static boolean isWizard(Class<?> type) {
+    return io.mateu.core.infra.declarative.orchestrators.wizard.Wizard.class.isAssignableFrom(type);
+  }
+
+  private static List<Field> stepsOf(Class<?> wizard) {
+    return getAllFields(wizard).stream()
+        .filter(
+            f ->
+                io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep.class
+                    .isAssignableFrom(f.getType()))
+        .toList();
   }
 
   private static boolean isPage(Class<?> type) {
     return isApplications(type)
         && !io.mateu.uidl.interfaces.Listing.class.isAssignableFrom(type)
         && !io.mateu.uidl.interfaces.ReactiveListing.class.isAssignableFrom(type)
-        && !io.mateu.core.infra.declarative.orchestrators.MultiView.class.isAssignableFrom(type);
+        && (!io.mateu.core.infra.declarative.orchestrators.MultiView.class.isAssignableFrom(type)
+            // a page of its own, though it is built as the hosts of lists are
+            || io.mateu.core.infra.declarative.orchestrators.masterdetail.MasterDetailView.class
+                .isAssignableFrom(type));
   }
 
   private static boolean isApplications(Class<?> type) {
@@ -338,6 +363,39 @@ public final class PageValues {
         && !type.isInterface()
         && !WireTypes.isDeniedPackage(type.getName())
         && !WireTypes.isFramework(type);
+  }
+
+  /**
+   * The same for a page that says {@code state}. A wizard's holds its steps' fields twice: in each
+   * step and flat, where the current step's win, then the wizard's own, then the last step's.
+   */
+  private static List<Said> saidOf(Class<?> type, Map<String, Object> state) {
+    var own = said(type, "", Set.of(), new ArrayList<>());
+    if (!isWizard(type)) {
+      return own;
+    }
+    var steps = stepsOf(type);
+    var position = state == null ? "" : canonical(state.get("position"));
+    var flat = new LinkedHashMap<String, Said>();
+    for (var step : steps) {
+      flatten(type, step, flat);
+    }
+    own.forEach(field -> flat.put(field.key(), field));
+    for (int i = 0; i < steps.size(); i++) {
+      if (String.valueOf(i).equals(position.isEmpty() ? "0" : position)) {
+        flatten(type, steps.get(i), flat);
+      }
+    }
+    // which step it is on is the wizard's to say too: it decides whose those are
+    flat.put("position", new Said("position", true, "position"));
+    return List.copyOf(flat.values());
+  }
+
+  private static void flatten(Class<?> wizard, Field step, Map<String, Said> flat) {
+    for (var field : said(step.getType(), "", Set.of(wizard), new ArrayList<>())) {
+      flat.put(
+          field.key(), new Said(field.key(), field.locked(), step.getName() + "-" + field.from()));
+    }
   }
 
   /** Every field of {@code type} and of the sections it nests, and whether the user can edit it. */
@@ -353,7 +411,7 @@ public final class PageValues {
         continue;
       }
       if (!isApplications(f.getType())) {
-        out.add(new Said(prefix + f.getName(), whole || isLocked(f)));
+        out.add(new Said(prefix + f.getName(), whole || isLocked(f), prefix + f.getName()));
       } else if (isPage(f.getType()) && !inside.contains(f.getType())) {
         said(f.getType(), prefix + f.getName() + "-", inside, out);
       }

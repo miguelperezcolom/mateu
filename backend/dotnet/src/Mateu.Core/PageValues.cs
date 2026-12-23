@@ -73,7 +73,7 @@ internal sealed class PageValues(
 
     private Dictionary<string, object?> PageSays()
     {
-        if (page is null || ReflectionMapper.IsOrchestratorType(page)) return new(address);
+        if (page is null || IsHost(page)) return new(address);
         var opened = Open(page);
         var says = new Dictionary<string, object?>();
         object? silent = null;
@@ -114,7 +114,7 @@ internal sealed class PageValues(
     private ServerSideComponentDto Sign(ServerSideComponentDto component)
     {
         if (component.InitialData is not IReadOnlyDictionary<string, object?> initial || typeNamed(component.ServerSideType) is not { } type
-            || ReflectionMapper.IsOrchestratorType(type) || !IsAskedFor(type, component)) return component;
+            || IsHost(type) || !IsAskedFor(type, component)) return component;
         // what the request said and the page does not: nothing the page answers with is new then, for its code
         // may have made it of that
         bool doubtful;
@@ -150,6 +150,11 @@ internal sealed class PageValues(
     }
 
     private string Path => MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
+
+    /// <summary>Whether <paramref name="type"/> hosts something else's fields (a list, an editable view). A
+    /// master-detail is a page of its own, though it is built as those are.</summary>
+    private static bool IsHost(Type type) =>
+        ReflectionMapper.IsOrchestratorType(type) && !typeof(IMasterDetailView).IsAssignableFrom(type);
 
     /// <summary>Whether the server does anything for this page that reads its state.</summary>
     private static bool IsAskedFor(Type type, ServerSideComponentDto component) =>

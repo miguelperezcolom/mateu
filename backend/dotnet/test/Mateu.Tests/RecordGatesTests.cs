@@ -104,4 +104,44 @@ public sealed class RecordGatesTests
         Assert.Equal("closed", refused.Message);
         Assert.Empty(Ran.Value!);
     }
+
+    [UI("/gates/master")]
+    public class Master : MasterDetailView
+    {
+        [ReadOnly] public string Status { get; set; } = "closed";
+        [DetailPart] public string Note { get; set; } = "";
+        protected override void Load() { }
+        [Toolbar("Pay", EnabledWhen = Open, DisabledReason = "closed")] public void Pay() => Ran.Value!.Add("pay");
+        [Toolbar("Reopen")] public Master Reopen()
+        {
+            Status = "open";
+            return this;
+        }
+    }
+
+    /// <summary>A page built as the hosts of lists are is a page all the same: what its user cannot edit is not the
+    /// request's to say.</summary>
+    [Fact]
+    public async Task A_master_detail_is_a_page()
+    {
+        var handler = new SyncHandler(new MateuRegistry(typeof(RecordGatesTests).Assembly));
+        async Task<JsonNode> Send(string action, Dictionary<string, object?> state) => JsonSerializer.SerializeToNode(await handler.HandleAsync(new RunActionRqDto
+        {
+            Route = "/gates/master", ConsumedRoute = "/gates/master", ServerSideType = typeof(Master).FullName, ActionId = action, ComponentState = state, Parameters = [],
+        }), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        var drawn = (await Send("", []))["fragments"]![0]!["component"]!["initialData"].Deserialize<Dictionary<string, object?>>()!;
+        var open = JsonSerializer.SerializeToElement("open");
+        foreach (var state in new[]
+                 {
+                     drawn, new(drawn) { ["status"] = open }, drawn.Where(e => e.Key != "_pageSeal").Append(new("status", open)).GroupBy(e => e.Key).ToDictionary(g => g.Key, g => g.Last().Value),
+                     new() { ["status"] = open },
+                 })
+        {
+            await Assert.ThrowsAsync<UserFacingException>(() => Send("pay", state));
+            Assert.Empty(Ran.Value!);
+        }
+        var reopened = (await Send("reopen", drawn))["fragments"]![0]!["component"]!["initialData"].Deserialize<Dictionary<string, object?>>()!;
+        await Send("pay", reopened);
+        Assert.Equal(["pay"], Ran.Value!);
+    }
 }

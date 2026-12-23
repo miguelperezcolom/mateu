@@ -199,6 +199,144 @@ class RecordGatesSyncTest {
     }
   }
 
+  public static class Ask
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    public String status = "";
+  }
+
+  public static class Closed
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    @ReadOnly public String status = "closed";
+    public String note = "";
+  }
+
+  public static class Ready
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    @ReadOnly public String status = "open";
+  }
+
+  public static class Done
+      implements io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep {
+    public String text = "";
+  }
+
+  @UI("/gates/guided")
+  public static class Guided extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public Ask ask = new Ask();
+    public Closed closed = new Closed();
+    public Done done = new Done();
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    @io.mateu.uidl.annotations.Toolbar(enabledWhen = "state.status == 'open'")
+    public void pay() {
+      RAN.add("closed");
+    }
+  }
+
+  @UI("/gates/guided-open")
+  public static class Open extends io.mateu.core.infra.declarative.orchestrators.wizard.Wizard {
+    public Ask ask = new Ask();
+    public Ready ready = new Ready();
+    public Done done = new Done();
+
+    @io.mateu.uidl.annotations.WizardCompletionAction
+    @io.mateu.uidl.annotations.Toolbar(enabledWhen = "state.status == 'open'")
+    public void pay() {
+      RAN.add("open");
+    }
+  }
+
+  @UI("/gates/master")
+  public static class Master
+      extends io.mateu.core.infra.declarative.orchestrators.masterdetail.MasterDetailView {
+    @ReadOnly public String status = "closed";
+
+    @io.mateu.uidl.annotations.DetailPart public String note = "";
+
+    @Override
+    protected void load(io.mateu.uidl.interfaces.HttpRequest httpRequest) {}
+
+    @io.mateu.uidl.annotations.Toolbar(enabledWhen = OPEN, disabledReason = "closed")
+    public void pay() {
+      RAN.add("pay");
+    }
+
+    @io.mateu.uidl.annotations.Toolbar
+    public Object reopen() {
+      status = "open";
+      return this;
+    }
+  }
+
+  /**
+   * A page built as the hosts of lists are is a page all the same: what its user cannot edit is not
+   * the request's to say.
+   */
+  @org.junit.jupiter.api.Test
+  void aMasterDetailIsAPage() {
+    var mateu = TestMateu.withUis(Master.class);
+    var drawn = stateOf(run(mateu, "/gates/master", Master.class.getName(), "", empty()));
+    var bare = drawn.deepCopy();
+    bare.remove("_pageSeal");
+    for (var state :
+        List.of(
+            drawn,
+            drawn.deepCopy().put("status", "open"),
+            bare.put("status", "open"),
+            empty().put("status", "open"))) {
+      run(mateu, "/gates/master", Master.class.getName(), "pay", state);
+      assertThat(RAN).as(state.toString()).isEmpty();
+    }
+    var reopened = stateOf(run(mateu, "/gates/master", Master.class.getName(), "reopen", drawn));
+    run(mateu, "/gates/master", Master.class.getName(), "pay", reopened);
+    assertThat(RAN).containsExactly("pay");
+  }
+
+  /** So does a wizard's completion: its step's fields travel flat, beside the wizard's own. */
+  @org.junit.jupiter.api.Test
+  void aWizardsStepIsOfItsPage() {
+    var mateu = TestMateu.withUis(Guided.class, Open.class);
+    for (var type : List.of(Guided.class, Open.class)) {
+      var route = type.getAnnotation(UI.class).value();
+      var first = stateOf(run(mateu, route, type.getName(), "", empty()));
+      var second = stateOf(run(mateu, route, type.getName(), "next", first));
+      assertThat(second.path("position").asInt()).isEqualTo(1);
+      if (type == Open.class) {
+        run(mateu, route, type.getName(), "pay", second);
+        assertThat(RAN).containsExactly("open");
+        continue;
+      }
+      var bare = second.deepCopy();
+      bare.remove("_pageSeal");
+      for (var state :
+          List.of(
+              second,
+              second.deepCopy().put("status", "open"),
+              second.deepCopy().put("status", "open").put("position", 0),
+              bare.put("status", "open"),
+              empty().put("status", "open").put("position", 1))) {
+        run(mateu, route, type.getName(), "pay", state);
+        assertThat(RAN).as(state.toString()).isEmpty();
+      }
+    }
+  }
+
+  private static ObjectNode empty() {
+    return JSON.createObjectNode();
+  }
+
+  /** What a browser holds: what the page was drawn with, and its state over it. */
+  private static ObjectNode stateOf(JsonNode answer) {
+    var first = answer.path("fragments").path(0);
+    var state = empty();
+    for (var part : List.of(first.path("component").path("initialData"), first.path("state"))) {
+      if (part instanceof ObjectNode values) {
+        state.setAll(values);
+      }
+    }
+    return state;
+  }
+
   @SuppressWarnings("unchecked")
   private static JsonNode run(
       TestMateu mateu, String route, String type, String action, ObjectNode state) {
@@ -206,7 +344,7 @@ class RecordGatesSyncTest {
         mateu.run(
             RunActionRqDto.builder()
                 .route(route)
-                .consumedRoute("/gates/records")
+                .consumedRoute(route.startsWith("/gates/records") ? "/gates/records" : route)
                 .serverSideType(type)
                 .actionId(action)
                 .initiatorComponentId("t")

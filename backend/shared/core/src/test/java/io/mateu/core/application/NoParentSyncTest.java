@@ -546,8 +546,27 @@ class NoParentSyncTest {
       return;
     }
     assertThat(answer.path("fragments").path(0).at("/data/crud/page/content")).isEmpty();
+    // ...and once the list was drawn: what the client holds then is what that answer says
+    // as a browser asks: its own address, without what it was drawn with
+    var itself = at.split("\\?", 2)[0];
+    var drawn =
+        run(mateu, at, itself, Rows.class, "", (ObjectNode) island.path("initialData"))
+            .path("fragments")
+            .path(0);
+    assertThat(drawn.path("component").path("serverSideType").asText())
+        .isEqualTo(Rows.class.getName());
+    state = JSON.createObjectNode();
+    for (var part : List.of(drawn.path("component").path("initialData"), drawn.path("state"))) {
+      if (part instanceof ObjectNode values) {
+        state.setAll(values);
+      }
+    }
+    state.putArray("crud_selected_items").addObject().put("id", "x");
+    ASKED.clear();
+    answer = run(mateu, at, itself, Rows.class, "search", state);
+    assertThat(answer.path("fragments").path(0).at("/data/crud/page/content")).isEmpty();
     assertThat(
-            run(mateu, at, at, Rows.class, "delete", state)
+            run(mateu, at, itself, Rows.class, "delete", state)
                 .path("messages")
                 .path(0)
                 .path("text")
