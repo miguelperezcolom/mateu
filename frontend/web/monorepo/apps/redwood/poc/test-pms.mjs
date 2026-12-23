@@ -15,6 +15,7 @@ import { installStickyHeader, treeRowMarksOf, treeKeyMoveOf, currentRowIndexOf }
 import { planningNudged, planningNudgeOf, planningPendingOf, planningPendingChanged, planningApplyOf, planningPendingText, planningBlockAtContext, planningKeyNudge } from './planning.mjs'
 import { actionPanelAtomOf, collectActions, linkCloudAtomOf, shortcutHintOf } from './reduceContexts.mjs'
 import { shortcutMatches, parseShortcut } from './actionPanels.mjs'
+import { actionsOf } from './core/tree.mjs'
 import { matrixBarItemsOf } from './core/atoms.mjs'
 import { matrixSelectionActionOf } from './core/rowEditor.mjs'
 import { matrixSpecOf, matrixAtomOf, matrixSectionKey, matrixDisplayRows, matrixFilteredData } from './reduceContexts.mjs'
@@ -1467,6 +1468,8 @@ const calPageToolbar = node({ type: 'HorizontalLayout' }, [
   node({ type: 'Button', label: '+ Create', actionId: 'createCalendarEvent' }),
 ])
 test('calendario Spectra: la barra de un CalendarPage pasa a la barra de oj-sp-calendar (y no se pinta dos veces)', () => {
+  const page = node({ type: 'VerticalLayout' }, [calPageToolbar, node({ type: 'Calendar', month: '2026-07-01', events: [] }), node({ type: 'Button', label: 'Print', actionId: 'print' })])
+  assert.deepEqual(actionsOf(page).map((b) => b.actionId), ['print'], 'the page has only its own buttons')
   const nav = calendarPageToolbarOf(calPageToolbar)
   assert.equal(nav.prev, 'previousCalendarMonth')
   assert.equal(nav.today, 'goCalendarToday')

@@ -1,3 +1,4 @@
+import { calendarPageToolbarOf } from '../calendar.mjs'
 import { islandContentOf, subresourceIslandOf, inlineIslandOf, editorNodeIds, interpolate } from './content.mjs'
 import { fieldWidgetOf, isExtraLayoutField, isListingOverlay, plainValueOf } from './rowEditor.mjs'
 import { findFirst } from './listing.mjs'
@@ -98,6 +99,8 @@ export function collectActions(node, out = []) {
   const entries = new Set()
   walkWithinSurface(node, (n) => {
     if (n.type === 'ActionPanel') for (const c of n.categories || []) for (const a of (c && c.actions) || []) entries.add(a)
+    // …and so does a calendar page's toolbar (‹ Today › and the views), drawn with the calendar
+    if (n.metadata && n.metadata.type === 'HorizontalLayout' && calendarPageToolbarOf(n)) for (const c of n.children) entries.add(c.metadata)
     if (n.actionId && n.label && !n.fieldId && !entries.has(n)) out.push(n)
   })
   return out

@@ -394,7 +394,7 @@ class CalendarPage(ComponentTreeSupplier):
             spacing=True,
             content=(
                 fluent.HorizontalLayout(
-                    spacing=True, style="align-items: center;", content=tuple(buttons)
+                    spacing=True, wrap=True, style="align-items: center;", content=tuple(buttons)
                 ),
                 fluent.Calendar(
                     month=anchor,

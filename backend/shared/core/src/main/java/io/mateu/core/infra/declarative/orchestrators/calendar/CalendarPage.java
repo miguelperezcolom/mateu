@@ -237,6 +237,7 @@ public abstract class CalendarPage implements io.mateu.core.domain.RequestBound,
     var toolbar =
         HorizontalLayout.builder()
             .spacing(true)
+            .wrap(true)
             .style("align-items: center;")
             .content(toolbarButtons)
             .build();

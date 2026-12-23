@@ -530,7 +530,7 @@ export abstract class CalendarPage<Event extends CalendarEvent = CalendarEvent> 
     return new VerticalLayout({
       spacing: true,
       content: [
-        new HorizontalLayout({ spacing: true, style: "align-items: center;", content: buttons }),
+        new HorizontalLayout({ spacing: true, wrap: true, style: "align-items: center;", content: buttons }),
         new Calendar({ month: isoDateOf(anchor), events, view, days: days.length ? days.map((d) => ({ ...d, date: isoDateOf(parseIsoDate(d.date) ?? anchor) })) : undefined, dayActionId: this.daysClickable() ? "openCalendarDay" : undefined, rollingDays: windows.rollingDays, pastDays: windows.pastDays, viewActionId: views.length > 1 ? "switchCalendarView" : undefined }),
       ],
     });

@@ -1013,7 +1013,7 @@ public abstract class CalendarPage : IComponentTreeSupplier, ICalendarPage
             [
                 new HorizontalLayout
                 {
-                    Spacing = true, Style = "align-items: center;", Content = buttons,
+                    Spacing = true, Wrap = true, Style = "align-items: center;", Content = buttons,
                 },
                 new Calendar
                 {
