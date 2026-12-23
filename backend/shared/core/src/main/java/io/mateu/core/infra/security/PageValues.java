@@ -39,6 +39,7 @@ public final class PageValues {
   /** The state key a page's signature travels under. */
   public static final String PAGE_SEAL = "_pageSeal";
 
+  private static final String POSITION = "position";
   private static final String SAYS = "_pageValues";
   private static final String RECORD = "_pageValues#record";
   private static final String WHOLE = "_pageValues#whole";
@@ -168,8 +169,11 @@ public final class PageValues {
         var own = opened.values().get(key);
         says.put(key, String.valueOf(own).startsWith(DIGEST) ? null : own);
       } else if (field.locked()) {
-        silent = silent == null ? silent(type, address, httpRequest) : silent;
-        var said = onTheWire(at(silent, field.from()));
+        Object said = 0; // where every wizard starts: no need to build one to know it
+        if (!isWizard(type) || !POSITION.equals(key)) {
+          silent = silent == null ? silent(type, address, httpRequest) : silent;
+          said = onTheWire(at(silent, field.from()));
+        }
         says.put(key, canonical(said).isEmpty() ? httpRequest.getParameterValue(key) : said);
         if (opened == null
             && !canonical(raw).isEmpty()
@@ -319,18 +323,10 @@ public final class PageValues {
   private static boolean isAskedFor(Class<?> type, ServerSideComponentDto page) {
     return (page.actions() != null
             && page.actions().stream().anyMatch(a -> "__restfetch__".equals(a.id())))
-        || (io.mateu.uidl.interfaces.ComponentTreeSupplier.class.isAssignableFrom(type)
-            // the framework draws a wizard, and its buttons are its methods and its steps'
-            && !isWizard(type))
+        || io.mateu.uidl.interfaces.ComponentTreeSupplier.class.isAssignableFrom(type)
         || io.mateu.uidl.interfaces.AppActionsSupplier.class.isAssignableFrom(type)
-        || declaresACondition(type)
-        || (isWizard(type)
-            && stepsOf(type).stream().anyMatch(step -> declaresACondition(step.getType())));
-  }
-
-  private static boolean declaresACondition(Class<?> type) {
-    return java.util.Arrays.stream(type.getMethods())
-        .anyMatch(m -> !io.mateu.core.domain.ActionEnablement.declared(m).isNone());
+        || java.util.Arrays.stream(type.getMethods())
+            .anyMatch(m -> !io.mateu.core.domain.ActionEnablement.declared(m).isNone());
   }
 
   private static boolean isWizard(Class<?> type) {
@@ -375,7 +371,7 @@ public final class PageValues {
       return own;
     }
     var steps = stepsOf(type);
-    var position = state == null ? "" : canonical(state.get("position"));
+    var position = state == null ? "" : canonical(state.get(POSITION));
     var flat = new LinkedHashMap<String, Said>();
     for (var step : steps) {
       flatten(type, step, flat);
@@ -387,7 +383,7 @@ public final class PageValues {
       }
     }
     // which step it is on is the wizard's to say too: it decides whose those are
-    flat.put("position", new Said("position", true, "position"));
+    flat.put(POSITION, new Said(POSITION, true, POSITION));
     return List.copyOf(flat.values());
   }
 
