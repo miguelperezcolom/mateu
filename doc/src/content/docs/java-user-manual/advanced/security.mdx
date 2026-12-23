@@ -365,6 +365,9 @@ A list of a **page** or a **wizard**, outside a record that is saved, is never r
 were keep what is hidden from them. The ones that can't be told get what their class says by default, and the log
 warns about it once per class. Give those rows a visible `id` too.
 
+If your own code replaces a row of a list with another one, show the rows' `id`: without it, the new row can end up with the
+hidden values of the one it replaced. See the [known issue](/reference/known-issues/#a-save-can-give-a-replaced-row-the-hidden-values-of-the-row-it-replaced).
+
 The same goes for a list that has rows of a **subclass** of the class it declares, for every user: the
 request can't say which class a row is, so the server keeps the one it has stored. A list whose rows are
 all of the class it declares, with nothing hidden or locked for the user, is never refused.

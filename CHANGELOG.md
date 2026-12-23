@@ -69,6 +69,17 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     told apart. Reload the page and change them one at a time.", for example when a user removes a row and changes
     another in the same save. Without it, too, a row can end up with the hidden value of another one when two people
     edit the same list at once. See [lists whose rows hide something](https://mateu.io/java-user-manual/advanced/security/#lists-whose-rows-hide-something).
+  - **Mobile apps (React Native):** build and publish yours again with 3.3.2. In a list whose rows have no `id` the user can
+    see, an app built with 3.3.1 or earlier can give an added row the hidden values of the one that was removed. If you wrote
+    your own client, give each added row a text of its own as its `_rowNumber`, and don't number the others again.
+  - **A record form whose own code replaces a row of a list**, new in TypeScript, and in .NET and Python if the row's class
+    has an `id` the user can't see: if some of the row's fields are hidden from the user or locked, their save can store the
+    new row with those values of the row it replaced. Show the row's `id`, or set those fields again in the code that saves. See
+    [the known issue](https://mateu.io/reference/known-issues/#a-save-can-give-a-replaced-row-the-hidden-values-of-the-row-it-replaced),
+    also for the cases that aren't new.
+  - **.NET and TypeScript, a list declared as `object` (`Object` in TypeScript):** the browser doesn't get the fields of its
+    rows, so a save that removes or moves one of them is now refused. 3.3.1 stored them empty. Declare the list with the
+    class of its rows.
   - **The four backends, subclasses:** what a class's YAML files hide or lock now counts for its subclasses too. A
     subclass's own file can only add to it.
   - **The four backends, lists with rows of a subclass:** if a list has a row of a subclass of the class it declares and

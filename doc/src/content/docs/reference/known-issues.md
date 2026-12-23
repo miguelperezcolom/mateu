@@ -109,6 +109,14 @@ editing opens an empty dialog. Lists in a crud work. A fix is planned for 3.4.
 
 **Workaround:** edit those rows in a crud, or use the Vaadin renderer for that page.
 
+### Primer, SLDS and UI5: ticking one added row ticks all the added ones
+
+With the Primer, SLDS and UI5 renderers, in an editable list whose rows open in a form, ticking a row that was added and not
+saved yet ticks all the added ones. Removing or moving it then removes or moves them all. It was the same in 3.3.1. A fix is
+planned for 3.4.
+
+**Workaround:** save after adding the rows, and remove or move them afterwards.
+
 ### Java and .NET: a change to an object inside an existing row is lost
 
 In the form of an existing row, in a crud and on an ordinary page, the fields of an object inside the row are shown
@@ -150,13 +158,19 @@ number, for example). Set it when you load the record, and in the later action l
 use the object that the page sends in that same request. The user can change that field, also if it is read-only, so your
 application must check that this user may act on the record it loads.
 
-### Java: a row edited in a page's list loses the values its user can't see
+### A row edited in a page's list loses the values its user can't see
 
-On an ordinary page, a row edited in place in a list loses the values its user can't see or change on the page's next
-action, when the user can't see the row's id or its class has none. Rows that look the same to the user but hide different
-values lose them too, even untouched. The same happened on 3.3.1. Saving a record in a crud isn't affected.
+On an ordinary page, a row that the user edits in place, or that the page's code changes, loses the values its user can't
+see or change on the page's next action. It happens in these cases:
 
-**Workaround:** give the rows an id the user can see, or set those values on the server in the action.
+- **Java and TypeScript:** the user can't see the row's `id`, or its class has none.
+- **.NET and Python:** the row has an `id` that the user can't see. If its class has none, the row keeps those values.
+
+Rows that look the same to the user but hide different values lose them too, even untouched. The same happened on 3.3.1,
+where in .NET, Python and TypeScript every row of such a list lost them, also the untouched ones. Saving a record in a crud
+isn't affected.
+
+**Workaround:** give the rows an `id` the user can see, or set those values on the server in the action.
 
 ### Java: a wizard step that replaces an object whose class has no id
 
@@ -167,6 +181,32 @@ steps that start blank, aren't affected. An object or a row without an id that i
 **Workaround:** in a wizard, if a step's own code replaces an object whose class has no id, set all its hidden and locked
 fields again on the server in the final action, before you save it. If you look them up by something the user can edit, check
 that this user may act on that record. Giving the class an id also avoids it.
+
+### A save can give a replaced row the hidden values of the row it replaced
+
+This happens when all of these are true: the code of a record form replaces a row of a list with another one, the user can't
+see an `id` for the row, and the user, who has some of the row's fields hidden or locked, then saves. The new row is stored
+with the hidden and locked values of the row it replaced, including its `id` if that's hidden.
+
+- **In Java this isn't new:** 3.3.1 mixed the rows whenever the form's code replaced, removed or moved them, even with an
+  `id` the user could see. 3.3.2 fixes that except for this case.
+- **In .NET and Python** it already happened with rows whose class has no `id`, and there removing or moving rows mixed them
+  too, which 3.3.2 fixes.
+- **It's new in 3.3.2** in .NET and Python when the class has an `id` that the user can't see, and in TypeScript whether it
+  has one or not: before, every row of the list lost its hidden values.
+
+The same happens when two rows look the same to that user and the form's code swaps them, or replaces one with another that
+looks the same. Users who can see and change every field of the row aren't affected. Neither are rows that the code adds at
+the end, removes or changes in place.
+
+In .NET and Python it also happens on an ordinary page, with rows whose class has no `id`: the page's next action receives
+the replaced row like that. It was the same in 3.3.1.
+
+A fix is planned for 3.4.
+
+**Workaround:** show the row's `id` in the list; if the class has none, give it one. The new row's other hidden fields then
+arrive empty, so set them in the save. If you can't show it, set all the hidden and locked fields of the replaced rows again
+in the code that saves, the `id` included. Don't use the `id` that arrives to find the row: it can be the replaced row's.
 
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
@@ -190,12 +230,44 @@ In an action of an ordinary page, an object inside it that comes with a blank id
 user can't see goes back to the class's default. An action that stores that object would lose the value. It was the same in
 3.3.1. Saving a record in a crud isn't affected. In .NET, Python and TypeScript the object keeps its id and the value.
 
-### Java: rows of different classes in a list of `Object` or of an interface can't be added or removed
+### Lists whose rows are of different classes, when the list doesn't declare a class they share
 
-In a save, a list declared as `Object` or as an interface can't have rows added or removed if its rows are of different
-classes.
+- **Java, a list declared as `Object` or as an interface:** in a save, if the rows are of different classes, only an edit of one row is
+  accepted; adding, removing, moving or editing several at once is refused. On an ordinary page nothing is refused: a list
+  declared as `Object` gives the action the rows as they were sent, and one declared as an interface arrives empty. In 3.3.1
+  it was the same on a page.
+- **.NET, a list declared as an interface or an abstract class:** a new row that a user adds isn't stored, and there is no
+  message, if the rows already there are of different classes or there are none: Mateu can't tell which class to create.
+  Moving, editing and removing rows works. In 3.3.1 those changes weren't stored either.
+- **.NET and TypeScript, a list declared as `object` (`Object` in TypeScript):** the browser doesn't get the fields of the
+  rows, so Mateu can't know which one was removed. This happens with rows of one class too.
+  - Saving the record after removing or moving a row is refused with "The rows of … can't be told apart", and nothing is
+    stored. It can also be refused after adding one. In 3.3.1 those rows were stored empty on every save.
+  - In TypeScript, a new row that is accepted is stored without what was typed in it.
+  - On an ordinary page nothing is refused. After a row is removed, the page's action doesn't receive the right rows: in .NET,
+    if they are all of one class, it can receive the list without its last row instead of the one removed; otherwise the rows
+    come without their data. Don't store that list from the action.
 
-**Workaround:** declare a parent class with the fields they share.
+**Workaround:** declare the list with the class of its rows, or with a parent class that has the fields they share.
+
+### An added row can take the hidden values of a removed one, with a client that isn't updated
+
+In a list whose rows have no `id` the user can see, a client that gives an added row the number (`_rowNumber`) of a removed
+one, or no number, can make the server take it for the removed one. The added row is then saved with the values of the
+removed one that the user can't see or change. The mobile apps built with 3.3.1 or earlier can do it, when a user removes
+the last row and adds another in the same edit. The web renderers and the mobile apps built with 3.3.2 don't.
+
+**Workaround:** publish your mobile app again with 3.3.2, or give the rows an `id` the user can see. If you wrote your own
+client, give each added row a text of its own as its `_rowNumber` (`new-` and something random), and don't number the others
+again after a removal.
+
+### An added row can keep what the first row had in fields that no form shows
+
+If a user removes all the rows of a list and adds one, in the same edit, the added row can keep values of the old first row
+in fields that the request doesn't send. With the web renderers and the mobile apps built with 3.3.2, they are never values
+hidden from that user. A fix is planned for 3.4.
+
+**Workaround:** save after removing the rows, and add the new one afterwards.
 
 ### An application shell restricted only in the routes file is drawn at an open page beside it
 
