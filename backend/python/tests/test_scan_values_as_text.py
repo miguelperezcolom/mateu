@@ -24,7 +24,7 @@ ALLOWED = {
     },
     "is given the fields the caller may read": {
         "mapper/fields.py:map_field", "mapper/fields.py:map_holder_field", "mapper/fields.py:_nested_form_actions",
-        "mapper/layout.py:_foldout_empty", "nested_forms.py:nested_value", "sync_handler/search.py:_matches_filters",
+        "mapper/layout.py:_foldout_empty", "nested_forms.py:nested_value",
         "mapper/more_components.py:_jsonable",
     },
     "says what is wrong in what the caller has just sent": {

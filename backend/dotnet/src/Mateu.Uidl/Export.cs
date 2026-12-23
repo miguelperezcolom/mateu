@@ -7,15 +7,21 @@ namespace Mateu.Uidl;
 /// (C# analogue of Java's io.mateu.uidl.data.ExportColumn.)</summary>
 public sealed record ExportColumn(string Field, string Label)
 {
+    /// <summary>Whether the user may read all there is in a value (set by the core).</summary>
+    internal Func<object, bool>? Readable { get; init; }
+
     /// <summary>The raw value of this column on <paramref name="row"/> (null when the row has no
-    /// such property).</summary>
+    /// such property). An object is given whole, also what the user may not read of it: write
+    /// <see cref="TextOf"/> in the file.</summary>
     public object? ValueOf(object? row) =>
         row?.GetType().GetProperty(Field, BindingFlags.Public | BindingFlags.Instance)?.GetValue(row);
 
-    /// <summary>The value as export text: invariant culture, ISO dates, enum names.</summary>
+    /// <summary>The value as export text: invariant culture, ISO dates, enum names. Empty for an
+    /// object with something the user may not read, unless its class writes its own ToString().</summary>
     public string TextOf(object? row) => ValueOf(row) switch
     {
         null => "",
+        { } hides when Readable is { } readable && !readable(hides) => "",
         DateOnly d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         DateTime dt => dt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
         bool b => b ? "true" : "false",

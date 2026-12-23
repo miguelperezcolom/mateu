@@ -56,7 +56,7 @@ internal sealed partial class SyncHandler
         var props = RowProperties(element);
         var rows = FilteredRows(crud, rq, props);
         var columns = _mapper.ExportColumns(element)
-            .Select(c => new ExportColumn(c.Property.Name, c.Label))
+            .Select(c => new ExportColumn(c.Property.Name, c.Label) { Readable = value => Said(value) is not null })
             .ToList();
         return Download(kind, Title(crud.GetType()), rows, columns, rq);
     }
@@ -69,7 +69,7 @@ internal sealed partial class SyncHandler
             ? content.Cast<object>().ToList()
             : [];
         var columns = _mapper.ExportColumns(rowType)
-            .Select(c => new ExportColumn(c.Property.Name, c.Label))
+            .Select(c => new ExportColumn(c.Property.Name, c.Label) { Readable = value => Said(value) is not null })
             .ToList();
         return Download(kind, Title(listingType), rows, columns, rq);
     }

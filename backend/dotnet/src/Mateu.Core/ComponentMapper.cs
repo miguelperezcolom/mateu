@@ -79,7 +79,7 @@ internal static class ComponentMapper
             Stereotype = ff.Stereotype,
             Required = ff.Required,
             ReadOnly = ff.ReadOnly || MateuCatalogs.DrawnReadOnly,
-            InitialValue = ff.InitialValue,
+            InitialValue = ReadableValues.Of(ff.InitialValue),
             Options = ff.Options.Select(OptionOf).ToList(),
             Placeholder = ff.Placeholder,
             Description = ff.Description,
@@ -200,7 +200,7 @@ internal static class ComponentMapper
         DropZone dz => Dto(dz, new DropZoneMetadataDto(dz.Accept, dz.ActionId, dz.Parameters, dz.Title, dz.Subtitle),
             dz.Content.Select(Map)),
         Notice n => Dto(n, new NoticeMetadataDto(n.Text, n.Theme, n.Icon, n.ActionLabel, n.ActionId, n.Slim, n.FullWidth, n.NoIcon, n.Status, n.InlineContent), n.Content.Select(Map)),
-        CustomComponent cc => Dto(cc, new CustomComponentMetadataDto(cc.Name, cc.Props), cc.Content.Select(Map)),
+        CustomComponent cc => Dto(cc, new CustomComponentMetadataDto(cc.Name, ReadableValues.Within(cc.Props)), cc.Content.Select(Map)),
 
         TaskQueue tq => Dto(tq, new TaskQueueMetadataDto(tq.ActionId, tq.Groups.Select(g =>
             new QueueGroupDto(g.Label, g.Items.Select(i => new QueueItemDto(
@@ -553,7 +553,7 @@ internal static class ComponentMapper
         if (b.Color == "") return WithTree(new ButtonMetadataDto(b.Label, b.ActionId) { IconOnLeft = b.IconOnLeft, IconOnRight = b.IconOnRight }, b);
         return WithTree(new ButtonMetadataDto(b.Label, b.ActionId)
         {
-            ButtonStyle = b.ButtonStyle ?? (b.Primary ? "primary" : null), Disabled = b.Disabled, Parameters = b.Parameters,
+            ButtonStyle = b.ButtonStyle ?? (b.Primary ? "primary" : null), Disabled = b.Disabled, Parameters = ReadableValues.Within(b.Parameters),
             Route = b.Route,
             Color = b.Color ?? "normal",
             Children = children,

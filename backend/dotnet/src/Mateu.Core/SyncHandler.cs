@@ -146,7 +146,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     {
         try
         {
-            return HandleUnresolvedCore(rq, requestBaseUrl);
+            return ReadableValues.Of(HandleUnresolvedCore(rq, requestBaseUrl));
         }
         catch (Exception e) when (StepUpRequiredException.Find(e) is { } stepUp)
         {

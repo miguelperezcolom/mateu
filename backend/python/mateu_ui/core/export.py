@@ -12,8 +12,10 @@ import csv
 import io
 import re
 from collections.abc import Iterable
+from dataclasses import dataclass, field
+from typing import Any, Callable
 
-from mateu_ui.uidl.export import ExportedFile, ExportFormat, ListingExport, ListingExporter
+from mateu_ui.uidl.export import ExportColumn, ExportedFile, ExportFormat, ListingExport, ListingExporter
 
 #: action id → the crud hook that opts into it, in Java's toolbar order (CSV, Excel, PDF)
 FORMATS: dict[str, tuple[str, ExportFormat]] = {
@@ -32,6 +34,16 @@ def _neutralized(value: str) -> str:
     if not value or value[0] not in "=+-@\t\r" or _PLAIN_NUMBER.fullmatch(value):
         return value
     return "'" + value
+
+
+@dataclass(frozen=True)
+class CallersColumn(ExportColumn):
+    """A column whose text is empty for a value with something in it the user may not read."""
+
+    readable: Callable[[Any], bool] = field(repr=False, compare=False)
+
+    def text_of(self, row: Any) -> str:
+        return super().text_of(row) if self.readable(self.value_of(row)) else ""
 
 
 class BuiltInCsvExporter(ListingExporter):
@@ -65,4 +77,4 @@ class Exporters:
         return self.for_format(fmt) is not None
 
 
-__all__ = ["FORMATS", "BuiltInCsvExporter", "Exporters"]
+__all__ = ["FORMATS", "BuiltInCsvExporter", "CallersColumn", "Exporters"]

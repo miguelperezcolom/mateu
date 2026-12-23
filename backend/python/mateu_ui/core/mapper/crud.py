@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .. import action_enablement
+from .. import action_enablement, held_values
 
 from typing import Any
 
@@ -83,7 +83,7 @@ from .. import action_guard
 from ..validation import client_validations
 from mateu_ui.uidl.export import ExportColumn
 
-from ..export import FORMATS
+from ..export import FORMATS, CallersColumn
 from ..titles import record_title, titled_by_data
 from ._base import MixinBase
 from .crud_modes import crud_form_mode, editable_in_a_row
@@ -392,7 +392,10 @@ class CrudMapperMixin(MixinBase):
         """The columns of a crud export: (field name, column label) for every visible entity field
         (mirrors Java's ExportActionRunner.buildExportColumns)."""
         return [
-            ExportColumn(f.name, f.marker(Label).value if f.has(Label) else humanize(f.name))
+            CallersColumn(
+                f.name, f.marker(Label).value if f.has(Label) else humanize(f.name),
+                lambda value: held_values.said(self, value) is not None,
+            )
             for f in view_fields(element)
             if self.visible(f) and not f.has(HiddenInList)
         ]

@@ -31,7 +31,7 @@ from mateu_ui.uidl import (
 
 from .. import row_editing
 
-from .. import action_guard, multilingual, nested_forms, validation
+from .. import action_guard, held_values, multilingual, nested_forms, validation
 from ..mapper import ReflectionMapper
 from ..naming import (
     camel_case,
@@ -180,7 +180,7 @@ class ResponseHelpersMixin(MixinBase):
             if not self.mapper._permitted(f) or camel_case(f.name) in yaml_hidden.get():
                 continue
             value = getattr(instance, f.name, None)
-            if value is None or str(value) == "":
+            if value is None or held_values.said(self.mapper, value) in (None, ""):
                 continue
             field_id = camel_case(f.name)
             label = None

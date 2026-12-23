@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json.Serialization;
+using Mateu.Dtos;
 using Mateu.Uidl;
 
 namespace Mateu.Core;
@@ -17,6 +18,21 @@ internal static class ReadableValues
 
     /// <summary><paramref name="value"/> without what the caller may not read.</summary>
     internal static object? Of(object? value) => SyncHandler.Hides(value) ? Of(value, 0, new HashSet<object>(ReferenceEqualityComparer.Instance)) : value;
+
+    /// <summary>The same for each value of a map the application gives to be sent as it is.</summary>
+    internal static IReadOnlyDictionary<string, T>? Within<T>(IReadOnlyDictionary<string, T>? map) =>
+        SyncHandler.Hides(map) ? map!.ToDictionary(e => e.Key, e => (T)Of(e.Value)!) : map;
+
+    /// <summary>What the application's own code answers to be sent as it is (the data of a command, of a fragment, of
+    /// the app), without what is not for the caller to read.</summary>
+    internal static UIIncrementDto Of(UIIncrementDto answer) => answer with
+    {
+        AppData = Of(answer.AppData),
+        AppState = Of(answer.AppState),
+        Commands = answer.Commands?.Select(c => c.Data is CustomEventDto { Detail: { } detail } said
+            ? c with { Data = said with { Detail = Of(detail) } } : c with { Data = Of(c.Data) }).ToList()!,
+        Fragments = answer.Fragments?.Select(f => f is null ? f! : f with { State = Of(f.State), Data = Of(f.Data) }).ToList()!,
+    };
 
     /// <summary>The same for the state of a form: in a list that keeps something from the caller, or has something of a
     /// subclass, each row says the place it has, so that it is known again when it comes back.</summary>

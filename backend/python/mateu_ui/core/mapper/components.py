@@ -7,7 +7,7 @@ from typing import Any
 
 import dataclasses
 
-from .. import bound_overlays, page_templates, routed_tabs
+from .. import bound_overlays, held_values, page_templates, routed_tabs
 from ..input_purpose import input_purpose
 from ..naming import camelcasize
 
@@ -521,7 +521,7 @@ class ComponentMapperMixin(MixinBase):
                     stereotype=c.stereotype,
                     required=c.required,
                     read_only=c.read_only,
-                    initial_value=c.initial_value,
+                    initial_value=held_values.shown(self, c.initial_value),
                     options=[_option(o) for o in c.options],
                     placeholder=self.T(c.placeholder) if c.placeholder else c.placeholder,
                     description=self.T(c.description) if c.description else c.description,
@@ -1129,7 +1129,7 @@ class ComponentMapperMixin(MixinBase):
             )
         if isinstance(c, fluent.CustomComponent):
             return self._fluent_client(
-                CustomComponentMetadata(name=c.name, props=dict(c.props)),
+                CustomComponentMetadata(name=c.name, props=held_values.shown(self, dict(c.props))),
                 c,
                 [self.map_component(child) for child in c.content],
             )
@@ -1149,7 +1149,7 @@ class ComponentMapperMixin(MixinBase):
             }
             meta = MicroFrontendMetadata(
                 base_url=c.base_url, route=c.route, style=c.style,
-                css_classes=c.css_classes, app_state=c.app_state, **extra,
+                css_classes=c.css_classes, app_state=held_values.shown(self, c.app_state), **extra,
             )
             if c.resolved_by_server():
                 # resolved by the host while it builds the response (mateu_ui.core.microfrontends)
@@ -1443,7 +1443,7 @@ class ComponentMapperMixin(MixinBase):
         grouped = in_group or children is not None
         return ButtonMetadata(
             label=self.T(c.label), action_id=c.action_id, disabled=c.disabled,
-            button_style=c.button_style, parameters=c.parameters, route=c.route,
+            button_style=c.button_style, parameters=held_values.shown(self, c.parameters), route=c.route,
             color=(c.color or "normal") if grouped else c.color,
             children=children, split=children is not None, **action_extras(c),
         )

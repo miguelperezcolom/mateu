@@ -114,15 +114,6 @@ def _whole(value, default: int) -> int:
     return number or default
 
 
-def _by_attr(name: str):
-    """A sort key reading attribute ``name`` of each item (None-safe, mixed-type-safe)."""
-
-    def key(item):
-        return _sort_key(getattr(item, name, None))
-
-    return key
-
-
 def _sort_key(value):
     """None-safe, type-stable sort key: (is_none, coerced) so None sorts first and mixed
     numeric/string columns never raise a TypeError."""

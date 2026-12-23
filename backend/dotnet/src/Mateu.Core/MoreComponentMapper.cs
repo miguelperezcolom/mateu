@@ -177,7 +177,7 @@ internal static class MoreComponentMapper
             Disabled = o.Disabled,
             DisabledOnClick = o.DisabledOnClick,
             ClassName = o.ClassName,
-            ItemData = o.ItemData,
+            ItemData = ReadableValues.Of(o.ItemData),
             Submenus = Menu(o.Submenu),
             Separator = o.Separator,
             // a leaf says what picking it does: an action, else where it goes (Java's buildMenu)

@@ -81,6 +81,33 @@ def _has(mapper, value: Any, seen: set, clear: set, ask: Any = None) -> bool:
     return any(_has(mapper, getattr(value, f.name, None), seen, clear, ask) for f in fields)
 
 
+def _may_read(mapper, f: Any, _owner: Any) -> bool:
+    return mapper._permitted(f)
+
+
+def shown(mapper, value: Any) -> Any:
+    """A value the application gives to be sent as it is (the props of a component, the data of a command), without what
+    is inside it, at any depth, that is not for the caller to read. One with nothing hidden is the same object."""
+    return _shown(mapper, value, 0) if _has(mapper, value, set(), set(), _may_read) else value
+
+
+def _shown(mapper, value: Any, depth: int) -> Any:
+    if value is None or isinstance(value, _PLAIN):
+        return value
+    if depth > 32:
+        return None  # a cycle, or a structure no screen draws
+    if isinstance(value, Mapping):
+        return {k: _shown(mapper, v, depth + 1) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_shown(mapper, v, depth + 1) for v in value]
+    if not (fields := fields_of(type(value))):
+        return value
+    if type(value).__module__.startswith("mateu_ui.") and hasattr(value, "model_copy"):  # an event of a command
+        return value.model_copy(update={f.name: _shown(mapper, getattr(value, f.name, None), depth + 1) for f in fields})
+    # by the names it has: those it is sent with when nothing in it is hidden
+    return {f.name: _shown(mapper, getattr(value, f.name, None), depth + 1) for f in fields if mapper._permitted(f)}
+
+
 def said(mapper, value: Any, plain: Any = str) -> str | None:
     """The text a page writes a value as (``plain``). None when something inside it, at any depth, is not for the
     caller to read, unless its class says its own name: what a library writes of an object is all its fields."""
@@ -88,7 +115,7 @@ def said(mapper, value: Any, plain: Any = str) -> str | None:
 
     if value is None:
         return None
-    if _has(mapper, value, set(), set(), lambda m, f, owner: m._permitted(f)):
+    if _has(mapper, value, set(), set(), _may_read):
         cls = type(value)
         if not fields_of(cls) or not names_itself(cls, value):
             return None

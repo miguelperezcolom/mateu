@@ -69,7 +69,7 @@ internal static class MicroFrontendMapping
         {
             Style = mf.Style,
             CssClasses = mf.CssClasses,
-            AppState = mf.AppState,
+            AppState = ReadableValues.Of(mf.AppState),
             Server = server,
         };
         // set only when declared: a micro frontend without them keeps its JSON byte for byte

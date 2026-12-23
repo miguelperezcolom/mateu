@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
-import { copyOf, keeps, laid, laidRows, made, ofOtherClass, saysNothing } from "./heldValues.js";
+import { copyOf, keeps, laid, laidRows, made, ofOtherClass, readable, saysNothing } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
@@ -261,7 +261,7 @@ export class SyncHandler {
     }
     // an EMBEDDED micro frontend is a block of another page: the window is that page's
     if (rq.embeddedChrome && rq.embeddedChrome.trim()) answer = withoutWindowCommands(answer) as Increment;
-    return aimedAtTheInitiator(answer, rq.initiatorComponentId ?? "");
+    return aimedAtTheInitiator(this.asTheCallerReads(answer), rq.initiatorComponentId ?? "");
   }
 
   /** The routed view declaring a fragment cache policy: an instance for a method, the class for the decorator. */
@@ -926,12 +926,22 @@ export class SyncHandler {
     return [owner, named].every((t) => !t || this.mapper.authorized(classMarker<AccessGate>(t, "eyesOnly")));
   }
 
+  /** What the application's own code answers to be sent as it is (the data of a command, of a fragment, of the app),
+   *  without what is not for the caller to read. */
+  private asTheCallerReads(answer: Increment): Increment {
+    const shown = (of: Json, ...names: string[]): Json => ({ ...of, ...Object.fromEntries(names.filter((n) => of[n]).map((n) => [n, readable(this.mapper, undefined, of[n], (same) => same)])) });
+    const out = shown(answer, "appData", "appState");
+    if (Array.isArray(out["commands"])) out["commands"] = (out["commands"] as Json[]).map((c) => shown(c, "data"));
+    if (Array.isArray(out["fragments"])) out["fragments"] = (out["fragments"] as Json[]).map((f) => shown(f, "state", "data"));
+    return out;
+  }
+
   /** What `handle` does to every answer (wire messages, the initiator) — for streamed ones too. */
   finishIncrement(answer: Increment, rq?: RunActionRq): Increment {
     const out = { ...increment(), ...answer };
     const messages = out["messages"] as Json[] | undefined;
     if (messages) out["messages"] = messages.map(wireMessage);
-    return aimedAtTheInitiator(out, rq?.initiatorComponentId ?? "");
+    return aimedAtTheInitiator(this.asTheCallerReads(out), rq?.initiatorComponentId ?? "");
   }
 
   async mapResult(result: unknown, rq?: RunActionRq): Promise<Increment> {

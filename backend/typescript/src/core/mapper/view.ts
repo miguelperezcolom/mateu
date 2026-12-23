@@ -7,7 +7,7 @@ import type { AccessGate } from "../../uidl/decorators.js";
 import { supplier } from "../../uidl/suppliers.js";
 import { classMarker } from "../../uidl/meta.js";
 import { camelCase, humanizeTypeName } from "../naming.js";
-import { methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
+import { isComponent, methodsWith, viewFields, type FieldInfo, type MethodInfo } from "../reflection.js";
 import { Component } from "../../uidl/components.js";
 import { typeName } from "../registry.js";
 import { busyLabelOf, currentRequest } from "../request.js";
@@ -385,7 +385,7 @@ function blocksOf(cls: Function, instance: object, marker: string): unknown[] {
   return viewFields(cls)
     .filter((f) => f.has(marker) && mayReadField(f))
     .map((f) => (instance as Record<string, unknown>)[f.name])
-    .filter((v) => v !== null && v !== undefined);
+    .filter((v) => isComponent(v)); // anything else is no component to draw
 }
 
 function pageAvatarOf(mapper: Mapper, cls: Function, instance: object): Json | undefined {

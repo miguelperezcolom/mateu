@@ -44,6 +44,7 @@ from mateu_ui.dtos import (
 )
 from mateu_ui.uidl import more_components as mc
 
+from .. import held_values
 from ._base import MixinBase
 
 
@@ -200,7 +201,7 @@ class MoreComponentsMapperMixin(MixinBase):
                 disabled=e.disabled,
                 disabled_on_click=e.disabled_on_click,
                 class_name=e.class_name,
-                item_data=e.item_data,
+                item_data=held_values.shown(self, e.item_data),
                 submenus=self._menu(e.submenu),
                 separator=e.separator,
                 # a leaf says what picking it does: a MethodLink its action, a RouteLink its route

@@ -57,7 +57,6 @@ from ._base import MixinBase
 from .record_not_found import RecordNotFound
 from ._common import (
     _whole,
-    _by_attr,
     _sort_key,
     RunActionRq,
 )
@@ -249,7 +248,7 @@ class SearchHandlerMixin(MixinBase):
             if not field:
                 continue
             reverse = spec.get("direction", "ascending") == "descending"
-            items.sort(key=_by_attr(field), reverse=reverse)
+            items.sort(key=self._by_attr(field), reverse=reverse)
         total = len(items)
         page = _whole(state.get("page"), 0)
         size = _whole(state.get("size"), 10)
@@ -279,7 +278,7 @@ class SearchHandlerMixin(MixinBase):
                 row[camel_case(p.name)] = multilingual.preferred(value, locale_of(self.mapper))
             else:
                 # a nested object / list of them as the caller may read it (GA review 2, Y5)
-                row[camel_case(p.name)] = self.cell_value(self.mapper.readable(_mapped_value(p, value)))
+                row[camel_case(p.name)] = self.cell_value(self.mapper.readable(_mapped_value(self.mapper, p, value)))
         return row
 
     def guarded_query(self, rq: RunActionRq, row_type) -> RunActionRq:
@@ -424,7 +423,7 @@ class SearchHandlerMixin(MixinBase):
             if not field:
                 continue
             reverse = sort_spec.get("direction", "ascending") == "descending"
-            items.sort(key=_by_attr(field), reverse=reverse)
+            items.sort(key=self._by_attr(field), reverse=reverse)
         total = len(items)
         # paginate in memory
         page = _whole(state.get("page"), 0)
@@ -628,8 +627,11 @@ class SearchHandlerMixin(MixinBase):
                 totals[key] = max(numbers)
         return totals
 
-    @staticmethod
-    def _matches_filters(item, props, state: dict) -> bool:
+    def _by_attr(self, name: str):
+        """Rows in the order of an attribute, never in that of something in it the caller may not read."""
+        return lambda item: _sort_key(held_values.said(self.mapper, value := getattr(item, name, None)) and value)
+
+    def _matches_filters(self, item, props, state: dict) -> bool:
         """Applies the smart search bar's filter values (component state) over the fetched rows,
         mirroring the Java defaults: strings by case-insensitive containment, bools/numbers by
         equality, enums as IN over the multi-select values (a list, or comma-joined after a URL
@@ -639,6 +641,8 @@ class SearchHandlerMixin(MixinBase):
             key = camel_case(p.name)
             t = p.type
             value = getattr(item, p.name, None)
+            if held_values.said(self.mapper, value) is None:
+                value = None  # nobody finds out by a filter what they may not read
 
             if not SearchHandlerMixin._in_range(value, t, state.get(key + "_from"), state.get(key + "_to")):
                 return False
@@ -829,7 +833,7 @@ def _numbered(rows: list[dict], page: int, size: int) -> list[dict]:
     return rows
 
 
-def _mapped_value(p, value):
+def _mapped_value(mapper, p, value):
     """A row value as it travels: a ``Status(mappings)`` field becomes a status object (its type
     from the mapping, else the default; its message the value humanised), a ``MappedValue`` field
     the mapped text (else the default) — Java's StatusFieldMapper / MappedValueFieldMapper."""
@@ -838,10 +842,10 @@ def _mapped_value(p, value):
 
     status = p.marker(Status)
     if status is not None:
-        if value is None:
-            return None
         raw = value.value if hasattr(value, "value") and not isinstance(value, str) else value
-        text = str(raw)
+        text = held_values.said(mapper, raw)
+        if text is None:
+            return None
         return {
             "type": str(status.mappings.get(text, status.default)),
             "message": humanize_constant(text),
@@ -850,7 +854,7 @@ def _mapped_value(p, value):
     mapped = p.marker(MappedValue)
     if mapped is not None:
         raw = value.value if hasattr(value, "value") and not isinstance(value, str) else value
-        return mapped.mappings.get(str(raw), mapped.default)
+        return mapped.mappings.get(held_values.said(mapper, raw), mapped.default)
     return value
 
 

@@ -1,5 +1,9 @@
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Mateu.Core;
+using Mateu.Core.Export;
+using Mateu.Core.Mcp;
 using Mateu.Dtos;
 using Mateu.Uidl;
 using Xunit;
@@ -29,8 +33,65 @@ public class TextPage
     public Grid Grid { get; set; } = new() { Rows = [new TextHeld()] };
 }
 
+public class TextStay
+{
+    public string Id { get; set; } = "1";
+    public string Name { get; set; } = "SAID";
+    [EyesOnly(Roles = ["boss"])] public string Own { get; set; } = "HUSH-9";
+    public string Filed { get; set; } = "HUSH-file";
+    public TextHeld Held { get; set; } = new();
+}
+
+[UI("text-stays")]
+public class TextStays : Crud<TextStay>
+{
+    public override bool CsvExportable => true;
+    public override bool ExcelExportable => true;
+    public override bool PdfExportable => true;
+    public override IEnumerable<TextStay> Fetch(string? search) => [new()];
+    public override TextStay? Get(string id) => new();
+}
+
+public sealed class TextExporter(ExportFormat format) : IListingExporter
+{
+    public ExportFormat Format => format;
+    public ExportedFile Export(ListingExport export) => new(Encoding.UTF8.GetBytes(
+        string.Join('\n', export.Rows.SelectMany(r => export.Columns.Select(c => c.Label + "=" + c.TextOf(r))))));
+}
+
+public class TextRow
+{
+    public string Id { get; set; } = "";
+    [Status] public TextHeld Held { get; set; } = new();
+    public TextHeld Plain { get; set; } = new();
+}
+
+[UI("text-rows")]
+public class TextRows : Crud<TextRow>
+{
+    public override IEnumerable<TextRow> Fetch(string? search) =>
+        new[] { ("r1", "HUSH-b"), ("r2", "HUSH-a"), ("r3", "HUSH-c") }
+            .Select(r => new TextRow { Id = r.Item1, Held = new() { Own = r.Item2 }, Plain = new() { Own = r.Item2 } });
+}
+
+[UI("text-pieces")]
+public class TextPieces
+{
+    public CustomComponent Custom { get; set; } = new("x-part") { Props = new Dictionary<string, object> { ["it"] = new TextHeld() } };
+    public FormField Field { get; set; } = new() { FieldId = "f", Label = "F", InitialValue = new TextHeld() };
+    public MicroFrontend Remote { get; set; } = new("/r", "/x") { AppState = new Dictionary<string, object?> { ["it"] = new TextHeld() } };
+    public ContextMenu Menu { get; set; } = new() { Wrapped = new Text("t"), Menu = [new MenuOption("M") { ItemData = new TextHeld() }] };
+
+    [Button] public object Tell() => new object[]
+    {
+        UICommandDto.DispatchEvent("told", new Dictionary<string, object?> { ["it"] = new TextHeld() }),
+        new Dialog { HeaderTitle = "D", Content = new CustomComponent("x-part") { Props = new Dictionary<string, object> { ["it"] = new[] { new TextHeld() } } } },
+    };
+}
+
 /// <summary>What the caller may not read is not in a text either: the recap of a wizard, a badge, a key figure, the
-/// timestamp of a page, a grid a page fills by hand.</summary>
+/// timestamp of a page, a grid a page fills by hand, an object given to a component or to a command, a cell with a
+/// status, the order and the filters of a list, an exported file, what the MCP tools answer.</summary>
 public sealed class ValuesAsTextTests
 {
     private static string Ask(string role, Type type, string route, string action, Dictionary<string, object?> state) =>
@@ -47,6 +108,28 @@ public sealed class ValuesAsTextTests
     [Fact]
     public void The_header_of_a_page_and_a_grid_filled_by_hand() => Check(typeof(TextPage), "/text-page", "", [], "SAID");
 
+    [Fact]
+    public void An_object_given_to_a_component() => Check(typeof(TextPieces), "/text-pieces", "", [], "SAID", "x-part");
+
+    [Fact]
+    public void An_object_given_to_a_command() => Check(typeof(TextPieces), "/text-pieces", "tell", [], "SAID", "told", "x-part");
+
+    [Fact]
+    public void A_cell_with_a_status() => Check(typeof(TextRows), "/text-rows", "search", [], "SAID", "r1");
+
+    [Theory]
+    [InlineData("""{"sort":[{"fieldId":"plain","direction":"ascending"}]}""", "r1,r2,r3", "r2,r1,r3")]
+    [InlineData("""{"plain":"TextHeld { Open = SAID, Own = HUSH-a }"}""", "", "r2")]
+    public void The_order_and_the_filters_of_a_list(string state, string staff, string boss)
+    {
+        foreach (var (role, expected) in new[] { ("staff", staff), ("boss", boss) })
+        {
+            var answer = Ask(role, typeof(TextRows), "/text-rows", "search", JsonSerializer.Deserialize<Dictionary<string, object?>>(state)!);
+            var ids = System.Text.RegularExpressions.Regex.Matches(answer, "\"id\":\"(r\\d)\"").Select(m => m.Groups[1].Value);
+            Assert.Equal(expected, string.Join(',', ids));
+        }
+    }
+
     private static void Check(Type type, string route, string action, Dictionary<string, object?> state, params string[] shown)
     {
         var (staff, boss) = (Ask("staff", type, route, action, state), Ask("boss", type, route, action, state));
@@ -54,4 +137,71 @@ public sealed class ValuesAsTextTests
         Assert.Contains("HUSH", boss);
         foreach (var text in shown) Assert.Contains(text, staff);
     }
+
+    private const string File = """
+        viewModel: Mateu.Tests.TextStay
+        layout:
+          type: VerticalLayout
+          content:
+            - {type: FormField, id: name, dataType: string}
+            - {type: FormField, id: filed, dataType: string, eyesOnly: {roles: [boss]}}
+        """;
+
+    private static void WithFile(Action<Func<string, SyncHandler>> test)
+    {
+        var dir = Directory.CreateTempSubdirectory("text-").FullName;
+        try
+        {
+            System.IO.File.WriteAllText(Path.Combine(dir, "text-stay.yaml"), File);
+            test(role => new SyncHandler(new MateuRegistry(typeof(TextPage).Assembly), specsDir: dir, identity: () => new Identity(Roles: [role]))
+            {
+                Exporters = new MateuExporters([new TextExporter(ExportFormat.Excel), new TextExporter(ExportFormat.Pdf)]),
+            });
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Theory]
+    [InlineData("mateu_describe_screen", """{"route":"text-stays/1"}""")]
+    [InlineData("mateu_describe_screen", """{"route":"text-stays/1/edit"}""")]
+    [InlineData("mateu_search", """{"route":"text-stays"}""")]
+    [InlineData("mateu_search", """{"route":"text-stays","searchText":"SAID"}""")]
+    [InlineData("mateu_run_action", """{"route":"text-wizard","actionId":"next","componentState":{"__step":1,"name":"NAME"}}""")]
+    public void The_mcp_tools(string tool, string arguments) => WithFile(handler =>
+    {
+        string Tool(string role) => McpJsonRpc.HandleAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "tools/call",
+            ["params"] = new JsonObject { ["name"] = tool, ["arguments"] = JsonNode.Parse(arguments) },
+        }, new McpService(handler(role), new JsonSerializerOptions(JsonSerializerDefaults.Web))).GetAwaiter().GetResult()!.ToJsonString();
+        var (staff, boss) = (Tool("staff"), Tool("boss"));
+        Assert.DoesNotContain("HUSH", staff);
+        Assert.DoesNotContain("isError\":true", staff);
+        Assert.Contains("HUSH", boss);
+    });
+
+    [Theory]
+    [InlineData("export-csv")]
+    [InlineData("export-excel")]
+    [InlineData("export-pdf")]
+    public void An_exported_file(string action) => WithFile(handler =>
+    {
+        string Written(string role)
+        {
+            var answer = handler(role).Handle(new RunActionRqDto
+            {
+                Route = "/text-stays", ConsumedRoute = "/text-stays", InitiatorComponentId = "x", ServerSideType = typeof(TextStays).FullName,
+                ActionId = action, ComponentState = [], Parameters = [],
+            });
+            var data = JsonSerializer.SerializeToElement(Assert.Single(answer.Commands).Data, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+            return Encoding.UTF8.GetString(Convert.FromBase64String(data.GetProperty("base64Content").GetString()!));
+        }
+        var (staff, boss) = (Written("staff"), Written("boss"));
+        Assert.DoesNotContain("HUSH", staff);
+        Assert.Contains("SAID", staff);
+        foreach (var hush in (string[])["HUSH-9", "HUSH-file", "HUSH-in"]) Assert.Contains(hush, boss);
+    });
 }

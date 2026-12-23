@@ -489,13 +489,28 @@ class SyncHandler(
             # step-up authentication's confirmation: answers for the action that asked for it
             return step_up.verify(rq)
         try:
-            return self._handle_guarded(rq, request_base_url)
+            return self._as_the_caller_reads(self._handle_guarded(rq, request_base_url))
         except Exception as error:  # noqa: BLE001 - only a held @step_up action is answered here
             required = step_up.find_required(error)
             if required is None:
                 raise
             # a @step_up action without its proof: it did not run, the renderer asks the user
             return step_up.answer(required, rq)
+
+    def _as_the_caller_reads(self, increment: UIIncrement) -> UIIncrement:
+        """What the application's own code answers to be sent as it is (the data of a command, of a fragment, of the
+        app), without what is not for the caller to read."""
+        from .. import held_values
+
+        def shown(node, *names: str):
+            changed = {n: new for n in names if (new := held_values.shown(self.mapper, old := getattr(node, n))) is not old}
+            return node.model_copy(update=changed) if changed else node
+
+        if increment is None:
+            return increment
+        commands = [shown(c, "data") for c in increment.commands or []]
+        fragments = [shown(f, "state", "data") if f is not None else f for f in increment.fragments or []]
+        return shown(increment, "app_data", "app_state").model_copy(update={"commands": commands, "fragments": fragments})
 
     #: The step-up providers (``add_mateu(step_up_providers=…, totp_secrets=…)``).
     step_up_providers: list = []
