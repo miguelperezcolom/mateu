@@ -35,14 +35,25 @@ export interface Renderer {
  * custom elements are still undefined (Vaadin loads optional elements lazily — the text can be
  * stable while a date picker has not upgraded and laid out yet) and whether something says it is
  * busy. Open shadow roots included.
+ *
+ * Only a busy marker that is on screen counts. Redwood leaves a finished, unrendered (0×0)
+ * oj-c-progress-circle under <body> that keeps aria-busy="true"; counting it made every Redwood
+ * route wait out the whole settle cap (8 s, twice per route), which on a loaded runner pushed
+ * those pages past the test timeout. A box with no area is not something a user sees loading;
+ * display: contents hosts have no box of their own and still count.
  */
 const snapshot = (page: Page) =>
   page.evaluate(() => {
     let busy = false;
     let undefinedElements = 0;
+    const onScreen = (el: Element) => {
+      if (getComputedStyle(el).display === 'contents') return true;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
     const walk = (root: Document | ShadowRoot) => {
       for (const el of Array.from(root.querySelectorAll('*'))) {
-        if (el.getAttribute('aria-busy') === 'true' || el.matches('.mateu-busy-bar, .mateu-skeleton, mateu-skeleton')) busy = true;
+        if ((el.getAttribute('aria-busy') === 'true' || el.matches('.mateu-busy-bar, .mateu-skeleton, mateu-skeleton')) && onScreen(el)) busy = true;
         if (el.tagName.includes('-') && !customElements.get(el.tagName.toLowerCase()) && !el.matches(':defined')) undefinedElements++;
         if ((el as HTMLElement).shadowRoot) walk((el as HTMLElement).shadowRoot!);
       }
