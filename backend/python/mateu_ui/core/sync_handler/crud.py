@@ -718,6 +718,7 @@ class CrudHandlerMixin(MixinBase):
             setattr(entity, version.name, self._version_of(entity, version) + 1)
         in_drawer = getattr(type(crud), "__mateu_edit_in_drawer__", False)
         try:
+            self.under_parent(crud, entity, rq)
             awaited(crud.save(entity))
             if id_ is None and _saved_without_id(crud, entity):
                 # a create the store keyed by no id: every new record lands on the same empty key,
@@ -936,6 +937,7 @@ class CrudHandlerMixin(MixinBase):
                 # one (999) used to be saved and bumped to 1000 (the editor save's rule)
                 setattr(entity, version.name, stored_version)
             setattr(entity, version.name, self._version_of(entity, version) + 1)
+        self.under_parent(crud, entity, rq)
         awaited(crud.save(entity))
         observability.record_id(getattr(entity, "id", None))
         return UIIncrement.of(

@@ -9,10 +9,11 @@ a list it embeds is about (:func:`feeding`), and only for those, a value is take
 
 - the page's own seal (``_pageSeal``, in the state the server answered): what the server itself set, for
   this caller; over the address only when the page was drawn at this address;
-- the address: the path parameters of the route (its query string, for a field the user cannot edit);
+- the address: the path parameters of the route;
 - a field the user can edit: the request — it is what the user typed;
-- a field the user cannot edit (``ReadOnly()``, ``Hidden()``): what the page itself says. When it says
-  nothing and the request claims a value, the request is refused: a list with no parent may list all.
+- a field the user cannot edit (``ReadOnly()``, ``Hidden()``): what the page itself says, else the
+  query string. When neither says anything and the request claims a value, the request is refused: a list
+  with no parent may list all.
 
 No kind of page can forget it, for it is not theirs to remember:
 
@@ -141,6 +142,12 @@ def later(draw):
     return drawn
 
 
+def address() -> dict[str, Any]:
+    """What the address of this request says, by name."""
+    current = _request.get()
+    return dict(current.address) if current is not None else {}
+
+
 def from_server(made: Any) -> Any:
     """``made``, which the application's store loaded: the lists it embeds may be sealed for what it says.
     Never for an object filled from the request, nor for one a page built (:func:`built`)."""
@@ -233,7 +240,26 @@ def bind(
         values(instance, state or {})
         hooks(instance)
         return
-    page = Page(current, type(instance), state, record=record, fixed=fixed)
+
+    def silent() -> Any:
+        """The page as its own code leaves it when neither the request nor its query string says anything
+        (and as far as its code gets: one opened by a link may not load without it)."""
+        alone = Request.alone(current)
+        alone.query = {}
+        token = _request.set(alone)
+        made = None
+        try:
+            made = type(instance)()
+            if hasattr(instance, "http_request"):
+                made.http_request = instance.http_request
+            bind(values, hooks, made, {k: v for k, v in (fixed or {}).items() if v is not None}, fixed=fixed)
+        except Exception:  # noqa: BLE001 - what it says until then is what it says
+            pass
+        finally:
+            _request.reset(token)
+        return made
+
+    page = Page(current, type(instance), state, record=record, fixed=fixed, silent=silent)
     before = {key: _at(instance, key) for key in page.guarded}
     values(instance, page.state)
     if not record:
@@ -509,8 +535,11 @@ def _levels(cls: type, state: dict[str, Any], prefix: str = "", within: tuple[ty
 class Page:
     """One page object: the state it may be bound from, and what is still to check once it is."""
 
-    def __init__(self, current: Request, cls: type, state: dict[str, Any] | None, *, record: bool, fixed: dict[str, Any] | None):
+    def __init__(self, current: Request, cls: type, state: dict[str, Any] | None, *, record: bool, fixed: dict[str, Any] | None,
+                 silent: Any = None):
         self._cls = cls
+        self._silent = silent
+        self._said_alone: Any = None
         self._claims: list[tuple[str, Any]] = []
         self.state = dict(state or {})
         self.sealed: dict[str, Any] = {}
@@ -520,6 +549,8 @@ class Page:
         self.fixed = dict(fixed or {})
         self._query: dict[str, Any] = {}
         self._here = False
+        if not record:
+            self._query = current.query
         address = {} if record else current.address
         levels = list(_levels(cls, self.state))
         if record and not levels:
@@ -534,6 +565,14 @@ class Page:
             for wire, locked in said.items():
                 if wire in address and (loads or locked) and not (here and wire in self.sealed):
                     self._put("", wire, address[wire])
+            # the query string says what the page itself does not, of a field the user cannot edit
+            for wire, locked in said.items():
+                if (
+                    locked and "-" not in wire and wire not in address and wire not in self.fixed
+                    and self._query.get(wire) not in _NOTHING
+                    and not (wire in self.sealed and _canonical(_sealed_form(self.state.get(wire))) == _canonical(self.sealed[wire]))
+                ):
+                    self._put("", wire, self._asked(wire))
         for level, prefix, own in levels:
             for wire, locked in feeding(level).items():
                 key = prefix + wire
@@ -543,15 +582,25 @@ class Page:
                     self._put(prefix, wire, self.sealed[key])
                 elif not prefix and wire in address:
                     self._put(prefix, wire, address[wire])
-                elif locked and not prefix and not record and current.query.get(wire) not in _NOTHING:
-                    self._put(prefix, wire, current.query[wire])
+                elif locked and not prefix and self._asked(wire) is not None:
+                    self._put(prefix, wire, self._asked(wire))
                 elif locked:
                     if own.get(wire) not in _NOTHING:
                         self._claims.append((key, own[wire]))
                     self._put(prefix, wire, None)
         if not record:
             self.guarded = [k for k, locked in said.items() if (locked or k in address) and k not in (fixed or {})]
-            self.address, self._query, self._here = address, current.query, here
+            self.address, self._here = address, here
+
+    def _asked(self, wire: str) -> Any:
+        """What the query string says of a field the user cannot edit: only when the page says nothing."""
+        value = self._query.get(wire)
+        if value in _NOTHING:
+            return None
+        if self._said_alone is None:
+            self._said_alone = self._silent() if self._silent is not None else None
+        said = _at(self._said_alone, wire)
+        return value if said in _NOTHING and said is not False else None
 
     def addressed(self, key: str) -> bool:
         """Whether the address names ``key`` and the request says something of it too, even nothing."""
@@ -564,7 +613,7 @@ class Page:
         addressed = key in self.address
         if key in self.sealed and (self._here or not addressed) and _canonical(_sealed_form(raw)) == _canonical(self.sealed[key]):
             return True
-        said = self.address[key] if addressed else self._query.get(key)
+        said = self.address[key] if addressed else self._asked(key)
         return said is not None and _canonical(said) in (held, _canonical(raw))
 
     def _put(self, prefix: str, wire: str, value: Any) -> None:

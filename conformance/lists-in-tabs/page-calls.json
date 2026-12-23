@@ -4,6 +4,7 @@
     { "name": "honest", "asks": "/A/closed//in/" },
     { "name": "the state names another", "state": { "parentId": "B", "status": "open", "section": { "ref": "out" } }, "asks": "/A/closed//in/" },
     { "name": "the parameters name another", "parameters": { "parentId": "B", "status": "open", "section": { "ref": "out" } }, "asks": "/A/closed//in/" },
+    { "name": "the query string names another", "query": { "parentId": "B", "status": "open" }, "asks": "/A/closed//in/" },
     { "name": "emptied", "state": { "parentId": "", "status": null, "section": null }, "asks": "/A/closed//in/" },
     { "name": "spelled another way", "state": { "section-ref": "out", "section.ref": "out" }, "parameters": { "section.ref": "out" }, "asks": "/A/closed//in/" },
     { "name": "what the user typed, and a parameter the page says nothing of", "state": { "note": "hi" }, "parameters": { "extra": "x" }, "asks": "/A/closed/hi/in/x" },

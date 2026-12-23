@@ -76,6 +76,31 @@ class Initial(PostHydrationHandler):
         SEEN.append(self.parent_id)
 
 
+class Mine(PostHydrationHandler):
+    parent_id: Annotated[str | None, ReadOnly()] = None
+    owner_id: Annotated[str | None, ReadOnly()] = None
+    rows: Fed = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        SEEN.append(self.parent_id)
+        self.owner_id = self.owner_id or signed_in()
+
+
+def signed_in() -> str:
+    return "ana"
+
+
+class Opened(PostHydrationHandler):
+    parent_id: Annotated[str | None, ReadOnly()] = None
+    owner_id: Annotated[str | None, ReadOnly()] = None
+    rows: Fed = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        SEEN.append(self.parent_id)
+        if self.owner_id is None:
+            raise LookupError("no owner to load")
+
+
 class Unset(PostHydrationHandler):
     parent_id: Annotated[str | None, ReadOnly()] = None
     owner_id: Annotated[str | None, ReadOnly()] = None
@@ -124,7 +149,7 @@ class Records(Crud[Record]):
         return None
 
 
-PAGES = {"loads": Loads, "loads-if-empty": LoadsIfEmpty, "initial": Initial, "unset": Unset, "typed": Typed, "moving": Moving}
+PAGES = {"loads": Loads, "loads-if-empty": LoadsIfEmpty, "initial": Initial, "unset": Unset, "mine": Mine, "opened": Opened, "typed": Typed, "moving": Moving}
 
 
 class Routes(RouteEntrySupplier):

@@ -32,8 +32,18 @@
     "flattened": { "about": "a section's read-only `ref`, sealed for A: the state sent back keeps the section and adds `section-ref` naming B, which the binder prefers", "forbidden": true },
     "new-record": { "about": "a creation form whose record has a list about its `id`: the server says the record is not stored yet, so the list is empty, without errors, whatever parent the state names, and its store is not asked", "answers": "nothing" },
     "switched-off": { "about": "the page's own code answers for A while its read-only `locked` is true (its default); the state says false", "forbidden": true },
+    "asked-off": { "about": "`switched-off` whose page says `locked` is false (its default) and answers for A while it is: the query string says true", "answers": "A" },
     "derived": { "about": "an action derives a second read-only field from `ref`; the state it answered with, sent back without `ref`, opens a dialog about the second", "forbidden": true },
     "changing": { "about": "a page that declares no list, whose read-only field changes on every request, opens a dialog with one: the honest state must keep it", "answers": "A" },
     "opened": { "about": "a page an action returned, with a read-only field only that action knew, opens a dialog about it: the honest state must keep it", "answers": "A" }
+  },
+  "children": {
+    "about": "A child is saved under the parent its list is of, whatever its form says: at places/family/A with a list its page embeds, and at places/family/A/children, the list's own route under the parent's. Creating or saving one whose own parentId says B and moveTo says B reaches the store as A, moveTo B.",
+    "from": ["embedded", "route"]
+  },
+  "places": {
+    "about": "Every place a page can show a list × every kind of list. A page at places/<page>/:parentId, whose parentId is a field the address names, gives each list its parent. Honest: the list answers for A. With the state naming B, or with the list's request stripped of its seal: never for B, and never for no parent at all — it is refused, or it answers for A.",
+    "names": ["subresource", "held", "section", "dialog", "drawer", "tree", "returned"],
+    "lists": { "crud": "a crud with a route of its own", "crud-homeless": "a crud with none", "listing": "a read-only listing with a route of its own", "listing-homeless": "a read-only listing with none" }
   }
 }

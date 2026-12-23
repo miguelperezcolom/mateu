@@ -17,6 +17,7 @@ import mateu_ui.uidl as uidl
 from mateu_ui.core import page_scope, progress
 from mateu_ui.core.action_guard import MateuForbiddenException
 from mateu_ui.core.registry import MateuRegistry, type_name
+from mateu_ui.core.request_context import MateuRequest, bound_request
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
 from mateu_ui.core.sync_handler import RunActionRq, SyncHandler
 from mateu_ui.uidl import (
@@ -406,6 +407,14 @@ class SwitchedOff(PostHydrationHandler):
         self.rows = _about(BuiltRows, "A" if self.locked else "B")
 
 
+class AskedOff(PostHydrationHandler):
+    locked: Annotated[bool, ReadOnly()] = False
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def on_hydrated(self):
+        self.rows = _about(BuiltRows, "B" if self.locked else "A")
+
+
 class Derived:
     ref: Said = None
     other: Said = None
@@ -506,7 +515,7 @@ class NewRecord(Crud[Unsaved]):
 
 
 CLOCK = itertools.count(1)
-STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "emptied-path": Opening, "flattened": Flattened, "new-record": NewRecord, "derived": Derived, "changing": Changing, "opened": Opener}
+STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "asked-off": AskedOff, "emptied-path": Opening, "flattened": Flattened, "new-record": NewRecord, "derived": Derived, "changing": Changing, "opened": Opener}
 
 
 def _page(handler, cls, action="", state=None):
@@ -556,6 +565,12 @@ def test_a_field_the_address_names_is_not_emptied(handler, empty):
 def test_a_field_the_user_cannot_edit_is_not_switched_off(handler):
     assert _asked(handler, _page(handler, SwitchedOff), BuiltRows) == "A"
     _refused(handler, _page(handler, SwitchedOff, state={"locked": False}), BuiltRows)
+
+
+def test_the_query_string_does_not_switch_on_what_the_page_says_is_off(handler):
+    with bound_request(MateuRequest(query_params={"locked": "true"})):
+        answer = _page(handler, AskedOff)
+    assert _asked(handler, answer, BuiltRows) == "A"
 
 
 def test_what_a_doubtful_page_derives_is_not_sealed(handler):

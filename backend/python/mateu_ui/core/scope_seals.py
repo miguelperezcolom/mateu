@@ -327,7 +327,9 @@ def fixed_scope(mapper, cls: type, rq, embedded: bool = False) -> dict[str, Any]
             + ("with a seal that is not its own" if tokens else "without the seal of its page")
         )
     # on a page of its own: what the route itself names (``customers/:customerId/orders``), else nothing
-    given = routed_tabs.chain_params()
+    from . import page_scope
+
+    given = {**page_scope.address(), **routed_tabs.chain_params()}
     return {n: given.get(n) for n in names}
 
 

@@ -282,6 +282,18 @@ class ResponseHelpersMixin(MixinBase):
         self._bind_state(instance, state)
         self._hydrated(instance)
 
+    def under_parent(self, crud, record, rq: RunActionRq) -> None:
+        """``record``, about to be saved, under the parent ``crud`` is a list of: what its page sealed, or
+        its route says (``cust/:bookingId/orders``), whatever the record's form does."""
+        from .. import page_scope, routed_tabs, scope_seals, subresources
+
+        own = subresources.own_fields(type(crud))
+        parent = {name: value for name, value in page_scope.address().items() if name in own}
+        parent.update({camel_case(name): value for name, value in routed_tabs.scope_values_for(type(crud)).items()})
+        parent.update(scope_seals.sealed(scope_seals.fixed_scope(self.mapper, type(crud), rq)))
+        if parent:
+            self._bind_state(record, parent)
+
     @staticmethod
     def _hydrated(instance) -> None:
         # the view's own hooks, once its state is bound: hydrate() first (derive/load more data),

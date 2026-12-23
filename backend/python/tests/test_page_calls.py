@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import pytest
 
 from mateu_ui.core.registry import MateuRegistry, type_name
+from mateu_ui.core.request_context import MateuRequest, bound_request
 from mateu_ui.core.route_registry import RouteEntry, RouteEntrySupplier
 from mateu_ui.core.sync_handler import RunActionRq, SyncHandler
 from mateu_ui.core.sync_handler import proxy
@@ -89,11 +90,12 @@ def asked(monkeypatch):
     return paths
 
 
-def _send(handler, action="", state=None, parameters=None, route="/calls/page/A", cls=Calls, consumed=None):
-    return json.loads(handler.handle(RunActionRq(
-        route=route, consumed_route=consumed or route, server_side_type=type_name(cls), action_id=action,
-        component_state=state or {}, parameters=parameters or {},
-    )).model_dump_json(by_alias=True))
+def _send(handler, action="", state=None, parameters=None, query=None, route="/calls/page/A", cls=Calls, consumed=None):
+    with bound_request(MateuRequest(query_params=query or {})):
+        return json.loads(handler.handle(RunActionRq(
+            route=route, consumed_route=consumed or route, server_side_type=type_name(cls), action_id=action,
+            component_state=state or {}, parameters=parameters or {},
+        )).model_dump_json(by_alias=True))
 
 
 @pytest.mark.parametrize("sealed", [False, True], ids=["bare", "with-the-page-seal"])
@@ -102,7 +104,7 @@ def _send(handler, action="", state=None, parameters=None, route="/calls/page/A"
 def test_a_proxied_call_is_made_for_what_the_page_says(handler, asked, case, kind, source, sealed):
     state = _send(handler)["fragments"][0]["state"] if sealed else {}
     _send(handler, "__restfetch__", {**state, **case.get("state", {})},
-          {"_sourceKind": kind, "_sourceId": source, **case.get("parameters", {})})
+          {"_sourceKind": kind, "_sourceId": source, **case.get("parameters", {})}, case.get("query"))
     assert asked == [case["asks"]]
 
 
