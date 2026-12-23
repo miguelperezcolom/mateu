@@ -1,0 +1,54 @@
+# A Mateu app on one VM: Caddy in front (automatic HTTPS), the app behind it. From this folder:
+#   cp .env.example .env    # then edit it: your host name and your image
+#   docker compose up -d
+# Only Caddy publishes ports. The app is reachable only on the `web` network — Docker's published ports
+# bypass ufw, so publish nothing else.
+name: mateu
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      APP_HOST: ${APP_HOST:?set APP_HOST in .env}
+    volumes:
+      # the folder, not the file: an editor that saves by replacing the file would leave a file mount on
+      # the old copy
+      - ./caddy:/etc/caddy:ro
+      - caddy-data:/data      # certificates and the ACME account: keep this volume
+      - caddy-config:/config
+    networks: [web]
+    mem_limit: 128m
+    cpus: 0.5
+    logging: &logs
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  app:
+    image: ${APP_IMAGE:?set APP_IMAGE in .env}
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: "8080"
+      # The heap is sized from mem_limit (ignored by a native executable).
+      JAVA_TOOL_OPTIONS: "-Djava.io.tmpdir=/tmp -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+      # Secrets come from .env, never from this file, e.g. a REST source's ${secret.API_KEY}:
+      # MATEU_SECRET_API_KEY: ${API_KEY:?set in .env}
+    networks: [web]
+    mem_limit: ${APP_MEMORY:-512m}
+    cpus: 1.0
+    read_only: true           # writes only to /tmp
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *logs
+
+networks:
+  web: {}
+
+volumes:
+  caddy-data: {}
+  caddy-config: {}

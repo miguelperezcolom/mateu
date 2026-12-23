@@ -5,16 +5,50 @@ description: "Run a Mateu backend as a container on a Cloudfleet-managed Kuberne
 
 This guide runs a Mateu app — any backend that serves the Mateu HTTP endpoints — on a
 [Cloudfleet](https://cloudfleet.ai) Kubernetes cluster whose nodes are Hetzner Cloud servers. It is
-written from the way the project's own public demos are run, with the names replaced by
-placeholders.
+written from the way the project's own public demos ran, with the names replaced by placeholders.
+Those demos have since moved to a [single VM with docker compose](/deploy/single-vm-docker-compose/):
+for a handful of small apps one VM costs a fraction of a cluster — read
+[A VM or Kubernetes?](#a-vm-or-kubernetes) before you start.
 
 The examples use a Spring Boot app. The same manifests work for a **.NET** or **Python** backend:
 only the image, the port and the probe path change — Kubernetes sees a container that answers HTTP.
 
 :::tip[You may not need a cluster]
 A UI exported as a [static bundle](/deploy/static-bundle/) has no server at runtime: put the folder
-on a static host such as [Netlify](/deploy/netlify/) and skip everything below.
+on a static host such as [Netlify](/deploy/netlify/) and skip everything below. A backend or two
+fit on [one VM with docker compose and Caddy](/deploy/single-vm-docker-compose/).
 :::
+
+## A VM or Kubernetes?
+
+Both run the same container image; what differs is what you pay for and what you get back.
+
+| | One VM + docker compose + Caddy | Managed Kubernetes (Cloudfleet + Hetzner nodes) |
+|---|---|---|
+| Moving parts | the VM, Docker, Caddy | control plane, nodes, ingress-nginx, cert-manager, a cloud load balancer |
+| HTTPS | Caddy, automatic | cert-manager + an Issuer + one Ingress per host |
+| Updates | `docker compose pull && up -d`: seconds of downtime per app | rolling updates, no downtime with 2+ replicas |
+| Failure of the machine | the apps are down until it is back (or rebuilt from the files) | pods are rescheduled on another node |
+| Growth | a bigger VM (a resize is a reboot), or a second VM by hand | more nodes, added by the fleet on demand |
+| Rough monthly cost, small setup | **€9–17**: one 4–8 vCPU / 8–16 GB shared VM | **€35–60**: control plane fee + load balancer + two small nodes |
+
+The costs are **approximate**, excluding VAT, from Hetzner's and Cloudfleet's public price lists as
+of December 2026: Hetzner's shared x86 VMs (`cx33`, 4 vCPU / 8 GB, about €9; `cx43`, 8 vCPU / 16 GB,
+about €16.50, IPv4 included), its smallest load balancer (`lb11`, about €7.50 with its IPv4) and Cloudfleet's Basic
+plan (about €12 per cluster). Prices differ by location and change — Hetzner raised them twice in
+2026, and some server types are at times not available to order — so check
+[hetzner.com/cloud](https://www.hetzner.com/cloud) and [cloudfleet.ai/pricing](https://cloudfleet.ai/pricing/)
+before deciding. Backups, volumes and traffic above the included allowance are extra in both.
+
+**Choose one VM** for a few apps with modest traffic, where a few seconds of downtime during an
+update and a manual recovery if the machine dies are acceptable — most internal tools and back
+offices. This is what the project's own demos run on now: a dozen containers on one 8 vCPU / 16 GB VM
+use about 2 GB.
+
+**Choose Kubernetes** when you need what the cluster adds: zero-downtime rollouts and automatic
+recovery from a lost node, many teams deploying independently, autoscaling, or a platform you
+already run. Mateu itself doesn't push either way: its view models are stateless, so an app moves
+between the two without changes.
 
 Before going live, also go through the [production checklist](/deploy/production-checklist/)
 (paths, auth, CSP, CORS).
@@ -34,6 +68,18 @@ Before going live, also go through the [production checklist](/deploy/production
     --repo https://kubernetes.github.io/ingress-nginx \
     --namespace ingress-nginx --create-namespace
   ```
+
+  :::caution[ingress-nginx is retired]
+  The Kubernetes project [retired ingress-nginx](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/)
+  in March 2026: it gets no more releases or security fixes, and the project recommends moving to the
+  [Gateway API](https://gateway-api.sigs.k8s.io/). The steps below were written with ingress-nginx
+  and still describe a working setup, but for a new cluster pick a maintained controller. Only the
+  ingress parts change — steps 4, 5 and the Service read in step 6: with another Ingress controller,
+  its `ingressClassName` (in the Ingress and in the ClusterIssuer's HTTP-01 solver); with a Gateway
+  API implementation, a `Gateway` + an `HTTPRoute` per host instead of the Ingress, and cert-manager's
+  `gatewayHTTPRoute` solver. The image, the Deployment, the Service, the secrets and the sizing stay
+  exactly as they are.
+  :::
 - **cert-manager** installed (for Let's Encrypt certificates):
 
   ```bash

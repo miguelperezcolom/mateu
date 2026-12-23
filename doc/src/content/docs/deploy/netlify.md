@@ -8,7 +8,8 @@ static host serves it. This guide uses Netlify. It covers a one-off deploy from 
 CI deploy from GitHub Actions — the same setup that publishes this documentation site.
 
 A UI that needs a server (view models with logic, proxied sources with secrets) does not fit here;
-see [Kubernetes](/deploy/kubernetes-hetzner-cloudfleet/) or your platform of choice. A **hybrid**
+see [One VM with docker compose and Caddy](/deploy/single-vm-docker-compose/),
+[Kubernetes](/deploy/kubernetes-hetzner-cloudfleet/) or your platform of choice. A **hybrid**
 bundle — static screens, the rest falling through to a backend at `baseUrl` — works on Netlify too,
 as long as that backend allows the site's origin (CORS). To host only the renderer on Netlify, in front
 of a backend that builds every screen, see
@@ -26,7 +27,17 @@ mvn package
 #     manifest.json   the screens, routes and REST source catalogue
 #     assets/         the renderer
 #     _redirects      /* → /index.html (SPA fallback)
+#     mateu-sw.js     the service worker (installable app, offline start)
+#     pwa/            the web app manifest and its icons
+#     mateu/v3/manifest  what the Mateu mobile app reads to open this UI
+#     *.gz            a gzipped copy beside each text file
+#   (and the renderer's own extra folders, e.g. myassets/ for Vaadin)
 ```
+
+The renderer is the project's choice (`specs/ui/project.yaml`), or whichever one the app's
+classpath serves; `-Dmateu.bundle.renderer=redwood` (or `aura`, `primer`, `ui5`, `slds`) picks
+another. `-Dmateu.bundle.pwa=false` leaves the app non-installable, and
+`-Dmateu.bundle.precompress=false` skips the `.gz` copies.
 
 For a code project, add the `mateu-bundle-maven-plugin` as shown in
 [Static bundle › Exporting](/deploy/static-bundle/#exporting). Set `-Dmateu.bundle.static=true` to
@@ -48,7 +59,10 @@ every save (see [Develop with live reload](/deploy/static-ui/#develop-with-live-
 - **Caching.** Netlify's default (`max-age=0, must-revalidate` with an ETag) is what the renderer's
   assets want: their names are stable across releases, so the browser keeps them and revalidates
   with a cheap 304. Don't mark `/assets/*` as `immutable` — a new release would not reach users
-  with a cached copy.
+  with a cached copy. The same goes for `mateu-sw.js`: the service worker is network-first, so a
+  new deploy reaches users on their next visit as long as nothing caches the worker itself.
+- **Compression.** Netlify compresses on the fly and ignores the `.gz` files; they are harmless
+  there (or build with `-Dmateu.bundle.precompress=false` to leave them out).
 - **CORS on your APIs.** The browser calls the APIs named in `sources.yaml` directly, so each must
   allow the site's origin (`https://<site>.netlify.app` and your custom domain). Alternatively proxy
   them through Netlify with a rewrite (`/api/*  https://api.example.com/:splat  200`) and use
@@ -111,17 +125,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
           cache: maven
       - name: Build the bundle
         run: mvn -B -ntp package -Dmateu.bundle.static=true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Deploy to Netlify
@@ -134,7 +148,7 @@ jobs:
             exit 0
           fi
           # A pinned version, installed outside the project, without install scripts.
-          npm install --prefix "$RUNNER_TEMP/netlify" --no-save --ignore-scripts netlify-cli@<version>
+          npm install --prefix "$RUNNER_TEMP/netlify" --no-save --ignore-scripts netlify-cli@27.12.0
           "$RUNNER_TEMP/netlify/node_modules/.bin/netlify" deploy \
             --dir=target/mateu-bundle --prod --no-build \
             --site "$NETLIFY_SITE_ID" --auth "$NETLIFY_AUTH_TOKEN" \
@@ -143,8 +157,10 @@ jobs:
 
 A few choices in it are deliberate:
 
-- **Pin netlify-cli** to an exact version instead of `npx netlify-cli@latest`, and install it with
-  `--ignore-scripts` outside the project: a deploy step holds a token that can publish your site.
+- **Pin netlify-cli** to an exact version instead of `npx netlify-cli@latest` (27.12.0 is the one
+  this site's own deploy uses; bump it on purpose), and install it with `--ignore-scripts` outside
+  the project: a deploy step holds a token that can publish your site. Pin the actions too — to a
+  release, or better to a commit SHA, as this repository's workflows do.
 - **`--no-build`**: the bundle is already built; don't let the CLI try to run a build of its own.
 - **Skip, don't fail, without secrets**: forks and pull requests from forks have no access to
   secrets, and a red build for that reason helps nobody. Pull requests can still run the build
@@ -154,8 +170,16 @@ A few choices in it are deliberate:
   `structureHash` stays the same.
 
 The documentation you are reading is deployed exactly this way: the repository's
-`.github/workflows/docs.yml` builds the site, checks every internal link and, on master and on each
-release, runs `netlify deploy --prod --no-build` with the same two secrets.
+`.github/workflows/docs.yml` builds the site, checks every internal link and runs
+`netlify deploy --prod --no-build` with the same two secrets — once a day and on demand, not on
+every push.
+
+:::note[Production deploys cost credits]
+On Netlify's credit-based plans every production deploy uses credits. Deploying on every push and
+every release used up this site's monthly allowance in a few days, which is why it now deploys
+once a day (a `schedule:` trigger) and by hand (`workflow_dispatch`). If you push often, do the same,
+or deploy only from tags.
+:::
 
 ## Custom domain and HTTPS
 

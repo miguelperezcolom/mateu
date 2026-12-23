@@ -1,0 +1,38 @@
+# One host → the Mateu app. Caddy gets and renews the certificate by itself (Let's Encrypt, HTTP-01 or
+# TLS-ALPN) as soon as the host's A/AAAA records point at this machine and ports 80 and 443 are open.
+# APP_HOST comes from .env (through compose.yml). With APP_HOST=app.localhost the same file runs on your
+# laptop, with a certificate from Caddy's own local CA instead.
+{
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+{$APP_HOST} {
+	# Compress JSON and the renderer's files, never the event streams (text/event-stream): a compressed
+	# stream is held back until a block fills.
+	encode zstd gzip {
+		match {
+			header Content-Type application/json*
+			header Content-Type application/javascript*
+			header Content-Type text/javascript*
+			header Content-Type text/css*
+			header Content-Type text/html*
+			header Content-Type image/svg+xml*
+		}
+	}
+	# Long-running actions stream server-sent events: no buffering, long reads.
+	reverse_proxy app:8080 {
+		flush_interval -1
+		transport http {
+			read_timeout 1h
+		}
+	}
+}
+
+# A second app on the same VM: another service in compose.yml and another block here, e.g.
+# admin.example.com {
+# 	reverse_proxy admin:8080 {
+# 		flush_interval -1
+# 	}
+# }

@@ -1,0 +1,319 @@
+{
+  "chapter": "D4",
+  "family": "deploy",
+  "slug": "native-image",
+  "source": "Mateu 3.3.0; doc/src/content/docs/deploy/native-image.md, deploy/single-vm/Dockerfile.native; filmed against the repository's Spring Boot starter (starters/spring-mvc) on 3.3.0, as a JVM image (deploy/single-vm/Dockerfile) and as a GraalVM 25 native image (Dockerfile.native), both in Docker Desktop with one CPU each",
+  "title": {
+    "en": "Native image: fast start, little memory"
+  },
+  "youtube": {
+    "title": "Deploy Mateu · 4/4 · Native image: fast start, little memory",
+    "playlist": "Deploy Mateu",
+    "description": "A Mateu app builds as a GraalVM native executable the way its framework builds any app, with no reflection configuration to write. On a small VM that pays off: the same Spring Boot app starts in about a tenth of a second instead of 3–4 s, and uses under 50 MiB instead of about 180 MiB.\n\nFilmed on a laptop with Docker Desktop: the Mateu Spring Boot starter on Mateu 3.3.0, once as a JVM image and once as a native image built with GraalVM 25 inside a container. Your numbers depend on your app and machine.\n\nGuide: https://mateu.io/deploy/native-image/\nThe Dockerfile: https://github.com/miguelperezcolom/mateu/blob/master/deploy/single-vm/Dockerfile.native\nMateu: https://mateu.io",
+    "notes": "- Filmed on the mateu repo, branch docs/deploy-mateu-series: starters/spring-mvc built on Mateu 3.3.0; JVM image from deploy/single-vm/Dockerfile (Temurin 21), native image from deploy/single-vm/Dockerfile.native (GraalVM CE 25, linux/arm64, Debian 12 slim); both run with --cpus 1. The terminal output is the real output of the commands shown.",
+    "footer": "Every screen is real: the two containers running locally and the real command output. Voice: synthetic (Kokoro, local)."
+  },
+  "youtubeChapters": [
+    {
+      "at": "open",
+      "en": "Native image"
+    },
+    {
+      "at": "dockerfile",
+      "en": "Built in a container"
+    },
+    {
+      "at": "start",
+      "en": "Start-up: JVM vs native"
+    },
+    {
+      "at": "memory",
+      "en": "Memory"
+    },
+    {
+      "at": "where",
+      "en": "On a small VM"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "view": "title",
+      "spec": {
+        "eyebrow": "open.eyebrow",
+        "title": "open.title",
+        "sub": "open.sub",
+        "subAt": "c1"
+      },
+      "narration": {
+        "en": [
+          "A small VM, several apps. Memory is what runs out first.",
+          "A Mateu app can build as a GraalVM native executable, and use a fraction of it."
+        ]
+      }
+    },
+    {
+      "id": "how",
+      "view": "code",
+      "code": {
+        "file": "doc/src/content/docs/deploy/native-image.md",
+        "from": 9,
+        "to": 13
+      },
+      "spec": {
+        "fontSize": 19,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                11,
+                13
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [
+              "mateu-core"
+            ],
+            "lines": []
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 330
+        },
+        "pills": [
+          {
+            "key": "how.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 440
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "It builds the way your framework builds any native app: Spring Boot, Micronaut or Quarkus.",
+          "And you write no reflection configuration: Mateu registers what it needs."
+        ]
+      }
+    },
+    {
+      "id": "dockerfile",
+      "view": "code",
+      "code": {
+        "file": "deploy/single-vm/Dockerfile.native",
+        "from": 7,
+        "to": 29
+      },
+      "spec": {
+        "fontSize": 21,
+        "emphasis": [
+          {
+            "at": "c0",
+            "match": [],
+            "lines": [
+              [
+                7,
+                14
+              ]
+            ]
+          },
+          {
+            "at": "c1",
+            "match": [],
+            "lines": [
+              [
+                16,
+                18
+              ]
+            ]
+          },
+          {
+            "at": "c2",
+            "match": [],
+            "lines": [
+              [
+                21,
+                23
+              ]
+            ]
+          }
+        ],
+        "geom": {
+          "x": 90,
+          "y": 64,
+          "w": 1740,
+          "h": 820
+        },
+        "pills": [
+          {
+            "key": "dockerfile.pill",
+            "from": "c0+0.3",
+            "x": 90,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "This Dockerfile compiles it inside a GraalVM container, so nothing is installed on your machine.",
+          "It keeps the few libraries the build places beside the executable.",
+          "And runs it on a slim Debian, which has the zlib the executable links."
+        ]
+      }
+    },
+    {
+      "id": "start",
+      "view": "terminal",
+      "spec": {
+        "title": "the Spring Boot starter on Mateu 3.3.0 · one CPU each",
+        "items": [
+          {
+            "id": "runjvm",
+            "at": "c0"
+          },
+          {
+            "id": "logjvm",
+            "at": "c0+3.2"
+          },
+          {
+            "id": "runnative",
+            "at": "c1"
+          },
+          {
+            "id": "lognative",
+            "at": "c1+3.2"
+          }
+        ],
+        "opts": {
+          "cps": 60
+        },
+        "geom": {
+          "x": 100,
+          "y": 90,
+          "w": 1720,
+          "h": 800
+        },
+        "pills": [
+          {
+            "key": "start.pill",
+            "from": "c0+0.3",
+            "x": 100,
+            "y": 935
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "The same app, twice. First on the JVM: a few seconds to start.",
+          "Now the native image: about a tenth of a second.",
+          "On a small VM, that is an update with almost no downtime."
+        ]
+      },
+      "gaps": [
+        0,
+        1.6,
+        1.4
+      ]
+    },
+    {
+      "id": "live",
+      "view": "live",
+      "spec": {
+        "host": "localhost:18092",
+        "app": "Mateu starter · native executable",
+        "pills": [
+          {
+            "key": "live.pill",
+            "from": "c0+0.3",
+            "right": 140,
+            "y": 930
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "And it is the same app: the shell, the home page, and the products CRUD, from the native executable."
+        ]
+      },
+      "extra": 1.2
+    },
+    {
+      "id": "memory",
+      "view": "terminal",
+      "spec": {
+        "title": "after loading the screens five times",
+        "items": [
+          {
+            "id": "stats",
+            "at": "c0"
+          }
+        ],
+        "geom": {
+          "x": 100,
+          "y": 200,
+          "w": 1720,
+          "h": 400
+        },
+        "pills": [
+          {
+            "key": "memory.pill",
+            "from": "c0+0.3",
+            "x": 100,
+            "y": 660
+          }
+        ]
+      },
+      "narration": {
+        "en": [
+          "Memory, after loading the screens a few times.",
+          "The JVM uses around a hundred and eighty megabytes. The native image, under fifty."
+        ]
+      },
+      "extra": 1.5
+    },
+    {
+      "id": "where",
+      "view": "title",
+      "spec": {
+        "eyebrow": "where.eyebrow",
+        "title": "where.title",
+        "sub": "where.sub",
+        "subAt": "c1",
+        "size": 84
+      },
+      "narration": {
+        "en": [
+          "So the app fits in a hundred and twenty eight megabytes, and a small VM holds many of them.",
+          "The trade-offs: a build that needs several gigabytes, so run it in CI, not on the VM, and lower peak throughput than a warmed-up JVM."
+        ]
+      }
+    },
+    {
+      "id": "close",
+      "view": "close",
+      "spec": {
+        "line": "close.line",
+        "next": "close.next",
+        "links": [
+          "close.guide",
+          "close.files"
+        ]
+      },
+      "narration": {
+        "en": [
+          {
+            "text": "Native image: fast start, little memory. The guide is on mateu.io.",
+            "say": "Native image: fast start, little memory. The guide is on mateu dot io."
+          }
+        ]
+      }
+    }
+  ]
+}
