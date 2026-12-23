@@ -54,7 +54,8 @@ function MenuItem({ item, onPick }: { item: Item; onPick: (item: Item) => void }
       variant={danger ? 'danger' : 'default'}
       onSelect={() => { if (item.enabled) onPick(item) }}
     >
-      {item.label}
+      {/* a row action with records behind it ("Notes (3)") is emphasised, like the action panel's */}
+      {item.node.populated ? <span style={{ fontWeight: 600 }}>{item.label}</span> : item.label}
     </ActionList.Item>
   )
 }

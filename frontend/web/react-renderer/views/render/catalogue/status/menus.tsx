@@ -81,17 +81,36 @@ export function ContextMenu({ metadata: m, state, data }: CatalogueProps) {
   )
 }
 
-/** "I want to…": a button (and its shortcut) opening the categorised actions; populated first, "Show more", hide the empty ones. */
-export function ActionPanel({ metadata: m }: CatalogueProps) {
+/** The focused element, looked for inside shadow roots (a web-component kit's button). */
+const deepActiveElement = (): HTMLElement | null => {
+  let el: Element | null = document.activeElement
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement
+  return el instanceof HTMLElement ? el : null
+}
+
+/** The categorised action panel: a button (and its shortcut) opening the categorised actions; populated first, "Show more", hide the empty ones.
+ *  `overlay` (an action answered with it — a listing row's "Actions…"; drawn by the overlay layer):
+ *  no trigger, open at once, and closing it puts the focus back on what had it (the row's button). */
+export function ActionPanel({ metadata: m, onClose }: Pick<CatalogueProps, 'metadata'> & Partial<CatalogueProps> & { onClose?: () => void }) {
   const controller = useController()
   const meta = m as unknown as ActionPanelMeta
-  const [open, setOpen] = useState(false)
+  const overlay = meta.overlay === true
+  const [open, setOpenState] = useState(overlay)
+  const returnFocusTo = useRef<HTMLElement | null>(overlay ? deepActiveElement() : null)
+  const setOpen = (value: boolean) => {
+    setOpenState(value)
+    if (!value && overlay) {
+      const back = returnFocusTo.current
+      onClose?.()
+      requestAnimationFrame(() => { if (back?.isConnected) back.focus() })
+    }
+  }
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [hide, setHide] = useState(false)
   const hideId = useId()
   const shortcut = str(m['shortcut']).toLowerCase()
   useEffect(() => {
-    if (!shortcut) return
+    if (!shortcut || overlay) return
     const parts = shortcut.split('+')
     const key = parts[parts.length - 1]
     const onKey = (e: KeyboardEvent) => {
@@ -102,12 +121,12 @@ export function ActionPanel({ metadata: m }: CatalogueProps) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [shortcut])
+  }, [shortcut, overlay])
   const categories = actionPanelView(meta, { expanded, hideUnpopulated: hide })
   const label = panelLabel(meta)
   return (
     <>
-      <Button trailingVisual={TriangleDownIcon} onClick={() => setOpen(true)} aria-keyshortcuts={shortcut || undefined}>{label}</Button>
+      {!overlay && <Button trailingVisual={TriangleDownIcon} onClick={() => setOpen(true)} aria-keyshortcuts={shortcut || undefined}>{label}</Button>}
       {open && (
         <Dialog title={label} onClose={() => setOpen(false)} width="xlarge">
           {m['hideUnpopulatedToggle'] === true && (

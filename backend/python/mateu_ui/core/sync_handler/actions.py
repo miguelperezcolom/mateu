@@ -389,6 +389,22 @@ class ActionHandlerMixin(MixinBase):
                     )
                 ]
             )
+        # An ActionPanel opens at once as an overlay too, bound to the clicked row when a row
+        # action asked for it (mirrors Java's UIFragmentAssembler + ActionPanelMapper).
+        if isinstance(result, fluent.ActionPanel):
+            return UIIncrement.of(
+                fragments=[
+                    UIFragment(
+                        target_component_id=self.target(rq),
+                        component=opened_action_panel(
+                            self.mapper.map_component(result),
+                            rq.action_id if rq is not None else None,
+                            rq.parameters if rq is not None else None,
+                        ),
+                        action="Add",
+                    )
+                ]
+            )
         if isinstance(result, Message):
             return UIIncrement.of(messages=[result.to_wire()])
         # A LongTask: its progress streams over the SSE endpoint (which collects the generator
@@ -513,3 +529,44 @@ def _participates(f) -> bool:
 
     marker = f.marker(Inline)
     return marker is not None and bool(getattr(marker, "participates_in_host_save", False))
+
+
+_ROW_ACTION_PREFIX = "action-on-row-"
+
+
+def opened_action_panel(component, action_id: str | None, parameters: dict | None):
+    """An ActionPanel an ACTION answered with: open at once (no trigger). Answered by a row action
+    (``action-on-row-<method>`` with a ``_clickedRow``), each of its actions runs as a row action of
+    that row: ``action-on-row-<actionId>`` with the row as ``_clickedRow`` besides the item's own
+    parameters (mirrors Java's ``ActionPanelMapper.mapOpenedActionPanelToDto``)."""
+    row = (
+        parameters.get("_clickedRow")
+        if action_id and action_id.startswith(_ROW_ACTION_PREFIX) and parameters
+        else None
+    )
+    meta = component.metadata
+    categories = meta.categories
+    if row is not None:
+        categories = [
+            category.model_copy(
+                update={
+                    "actions": [
+                        item
+                        if not item.action_id
+                        else item.model_copy(
+                            update={
+                                "action_id": item.action_id
+                                if item.action_id.startswith(_ROW_ACTION_PREFIX)
+                                else _ROW_ACTION_PREFIX + item.action_id,
+                                "parameters": {**(item.parameters or {}), "_clickedRow": row},
+                            }
+                        )
+                        for item in category.actions
+                    ]
+                }
+            )
+            for category in categories
+        ]
+    return component.model_copy(
+        update={"metadata": meta.model_copy(update={"categories": categories, "overlay": True})}
+    )

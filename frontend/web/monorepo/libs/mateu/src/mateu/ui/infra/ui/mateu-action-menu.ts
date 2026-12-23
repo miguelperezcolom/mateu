@@ -140,7 +140,7 @@ export class MateuActionMenu extends LitElement {
             const sub = !!entry.children?.length
             const expanded = this.openSub.has(path)
             return html`
-                <div role="menuitem" tabindex="-1" class="item ${entry.enabled ? '' : 'disabled'}"
+                <div role="menuitem" tabindex="-1" class="item ${entry.enabled ? '' : 'disabled'} ${entry.node?.populated ? 'populated' : ''}"
                      data-path="${path}"
                      data-action-id="${entry.actionId ?? nothing}"
                      aria-disabled="${entry.enabled ? nothing : 'true'}"
@@ -200,6 +200,7 @@ export class MateuActionMenu extends LitElement {
         .item:hover:not(.disabled), .item:focus { background: var(--lumo-contrast-5pct, rgba(0,0,0,.04)); outline: none; }
         .item:focus-visible { outline: 2px solid var(--lumo-primary-color, #1676f3); outline-offset: -2px; }
         .item.disabled { opacity: .55; cursor: default; }
+        .item.populated { font-weight: 600; }
         .heading {
             padding: .35rem .75rem 0; font-size: var(--lumo-font-size-xs, .75rem); font-weight: 600;
             text-transform: uppercase; letter-spacing: .04em; color: var(--lumo-secondary-text-color, #555);

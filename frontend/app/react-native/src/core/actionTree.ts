@@ -5,6 +5,7 @@
  */
 export {
   actionState,
+  countedLabel,
   MAX_MENU_DEPTH,
   menuEntries,
   overflowSplit,

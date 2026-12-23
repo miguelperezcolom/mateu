@@ -124,4 +124,42 @@ describe('mateu-action-panel (DOM)', () => {
         const el = await mount(null)
         expect($(el, 'button')).toBeNull()
     })
+
+    // a row action answered with the panel (3.4): it arrives open, row-bound by the server
+    it('overlay: no trigger, open at once; a pick dispatches the row-bound action and the focus goes back to the row button', async () => {
+        const rowButton = document.createElement('button')
+        rowButton.textContent = 'Actions…'
+        document.body.appendChild(rowButton)
+        rowButton.focus()
+        const el = await mount({
+            label: 'Order O-1001', overlay: true, hideUnpopulatedToggle: true,
+            categories: [{ title: 'View', actions: [
+                { label: 'Payments', actionId: 'action-on-row-payments', parameters: { _clickedRow: { id: 'O-1001' } } },
+                { label: 'Notes', actionId: 'action-on-row-notes', count: 3, populated: true, parameters: { _clickedRow: { id: 'O-1001' } } },
+            ] }],
+        })
+        await el.updateComplete
+        expect($(el, 'button.trigger')).toBeNull()
+        expect($(el, '[role=dialog]').getAttribute('aria-label')).toBe('Order O-1001')
+        const actions = $$(el, 'section.column button.action')
+        expect(actions.map(b => b.textContent!.trim())).toEqual(['Notes (3)', 'Payments'])
+        actions[0].click()
+        await el.updateComplete
+        expect($(el, '[role=dialog]')).toBeNull()
+        expect(events).toEqual([{ actionId: 'action-on-row-notes', parameters: { _clickedRow: { id: 'O-1001' } } }])
+        expect(document.activeElement).toBe(rowButton)
+    })
+
+    it('overlay: Escape closes it for good (no trigger, no shortcut reopens it)', async () => {
+        const el = await mount({ overlay: true, shortcut: 'ctrl+i', categories: [{ title: 'Go to', actions: [{ label: 'Customer', actionId: 'customer' }] }] })
+        await el.updateComplete
+        expect($(el, '[role=dialog]')).not.toBeNull()
+        keydown({ key: 'Escape' })
+        await el.updateComplete
+        expect($(el, '[role=dialog]')).toBeNull()
+        keydown({ key: 'i', code: 'KeyI', ctrlKey: true })
+        await el.updateComplete
+        expect($(el, '[role=dialog]')).toBeNull()
+        expect($(el, 'button')).toBeNull()
+    })
 })

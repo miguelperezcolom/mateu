@@ -603,41 +603,73 @@
                     <oj-bind-if test="[[ $current.data.isActionPanel ]]">
                       <!-- categorised action panel («I want to…»): JET's oj-button + oj-dialog;
                            open/show more/hide empty is DOM state (installActionPanels) -->
-                      <div class="mateu-action-panel oj-sm-margin-2x-bottom">
-                        <oj-button chroming="outlined" :data-ap-open="[[ $current.data.panelId ]]"
-                          :data-ap-shortcut="[[ $current.data.shortcut ]]" :title="[[ $current.data.title ]]">
-                          <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
-                        <oj-dialog :id="[[ $current.data.panelId ]]" class="mateu-ap-dialog"
-                          dialog-title="[[ $current.data.label ]]" cancel-behavior="icon">
-                          <div slot="body">
-                            <oj-bind-if test="[[ $current.data.hideToggle ]]">
-                              <div class="oj-sm-margin-4x-bottom">
-                                <oj-switch data-ap-hide="true" label-hint="[[ $application.translations.appBundle.hideUnpopulated ]]" label-edge="inside"></oj-switch>
+                      <oj-bind-if test="[[ !$current.data.overlay ]]">
+                        <div class="mateu-action-panel oj-sm-margin-2x-bottom">
+                          <oj-button chroming="outlined" :data-ap-open="[[ $current.data.panelId ]]"
+                            :data-ap-shortcut="[[ $current.data.shortcut ]]" :title="[[ $current.data.title ]]">
+                            <oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                          <oj-dialog :id="[[ $current.data.panelId ]]" class="mateu-ap-dialog"
+                            dialog-title="[[ $current.data.label ]]" cancel-behavior="icon">
+                            <div slot="body">
+                              <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                                <div class="oj-sm-margin-4x-bottom">
+                                  <oj-switch data-ap-hide="true" label-hint="[[ $application.translations.appBundle.hideUnpopulated ]]" label-edge="inside"></oj-switch>
+                                </div>
+                              </oj-bind-if>
+                              <div class="mateu-ap-columns">
+                                <oj-bind-for-each data="[[ $current.data.categories ]]">
+                                  <template data-oj-as="cat">
+                                    <div :class="[[ cat.data.columnClass ]]">
+                                      <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                      <oj-bind-for-each data="[[ cat.data.actions ]]">
+                                        <template>
+                                          <oj-button chroming="borderless" :class="[[ $current.data.itemClass ]]"
+                                            disabled="[[ $current.data.disabled ]]"
+                                            :data-action-id="[[ $current.data.actionId ]]"
+                                            on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                                        </template>
+                                      </oj-bind-for-each>
+                                      <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                        <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-ap-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                      </oj-bind-if>
+                                    </div>
+                                  </template>
+                                </oj-bind-for-each>
                               </div>
-                            </oj-bind-if>
-                            <div class="mateu-ap-columns">
-                              <oj-bind-for-each data="[[ $current.data.categories ]]">
-                                <template data-oj-as="cat">
-                                  <div :class="[[ cat.data.columnClass ]]">
-                                    <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
-                                    <oj-bind-for-each data="[[ cat.data.actions ]]">
-                                      <template>
-                                        <oj-button chroming="borderless" :class="[[ $current.data.itemClass ]]"
-                                          disabled="[[ $current.data.disabled ]]"
-                                          :data-action-id="[[ $current.data.actionId ]]"
-                                          on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
-                                      </template>
-                                    </oj-bind-for-each>
-                                    <oj-bind-if test="[[ cat.data.hasMore ]]">
-                                      <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-ap-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
-                                    </oj-bind-if>
-                                  </div>
-                                </template>
-                              </oj-bind-for-each>
                             </div>
+                          </oj-dialog>
+                        </div>
+                      </oj-bind-if>
+                      <oj-bind-if test="[[ $current.data.overlay ]]">
+                        <!-- answered by an action (a listing row's «Actions…»): the modal is its layer -->
+                        <div class="mateu-ap-overlay">
+                          <oj-bind-if test="[[ $current.data.hideToggle ]]">
+                            <div class="oj-sm-margin-4x-bottom">
+                              <oj-switch data-ap-hide="true" label-hint="[[ $application.translations.appBundle.hideUnpopulated ]]" label-edge="inside"></oj-switch>
+                            </div>
+                          </oj-bind-if>
+                          <div class="mateu-ap-columns">
+                            <oj-bind-for-each data="[[ $current.data.categories ]]">
+                              <template data-oj-as="cat">
+                                <div :class="[[ cat.data.columnClass ]]">
+                                  <h3 class="oj-typography-subheading-xs oj-sm-margin-2x-bottom"><oj-bind-text value="[[ cat.data.title ]]"></oj-bind-text></h3>
+                                  <oj-bind-for-each data="[[ cat.data.actions ]]">
+                                    <template>
+                                      <oj-button chroming="borderless" :class="[[ $current.data.itemClass ]]"
+                                        disabled="[[ $current.data.disabled ]]"
+                                        :data-action-id="[[ $current.data.actionId ]]"
+                                        on-oj-action="[[ $listeners.{{blockAction}} ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
+                                    </template>
+                                  </oj-bind-for-each>
+                                  <oj-bind-if test="[[ cat.data.hasMore ]]">
+                                    <oj-button chroming="borderless" :class="[[ cat.data.moreClass ]]" data-ap-more="true"><oj-bind-text value="[[ cat.data.moreLabel ]]"></oj-bind-text></oj-button>
+                                  </oj-bind-if>
+                                </div>
+                              </template>
+                            </oj-bind-for-each>
                           </div>
-                        </oj-dialog>
-                      </div>
+                        </div>
+                      </oj-bind-if>
                     </oj-bind-if>
                     <oj-bind-if test="[[ $current.data.isCollapsible ]]">
                       <!-- header of a collapsible panel (AccordionPanel / Details): its content follows,

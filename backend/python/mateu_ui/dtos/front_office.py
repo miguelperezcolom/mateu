@@ -143,6 +143,9 @@ class ActionPanelMetadata(Wire):
     inline: bool = False
     #: the link cloud's columns (inline only, defaulted to 3 by the mapper; omitted when 0)
     columns: int = 0
+    #: An action answered with it (a listing row's "Actions…"): it opens at once, without its
+    #: trigger, and closing it removes it.
+    overlay: bool = False
 
     @model_serializer(mode="wrap")
     def _omit_inline_defaults(self, handler):

@@ -36,6 +36,16 @@ describe('actionMenus — the other wire models as action trees', () => {
         assert.equal(cancel.enabled, false)
         assert.equal(cancel.reason, 'Already shipped')
     })
+    it('a row action shows its related records ("Notes (3)", capped 25+) and a count implies populated', () => {
+        const notes = columnActionNode({ methodNameInCrud: 'notes', label: 'Notes', count: 3 })
+        assert.equal(notes.label, 'Notes (3)')
+        assert.equal(notes.populated, true)
+        assert.equal(columnActionNode({ methodNameInCrud: 'payments', label: 'Payments', count: 30 }).label, 'Payments (25+)')
+        const plain = columnActionNode({ methodNameInCrud: 'print', label: 'Print', count: 0 })
+        assert.equal(plain.label, 'Print')
+        assert.equal(plain.populated, false)
+        assert.equal(columnActionNode({ methodNameInCrud: 'docs', label: 'Documents', populated: true }).populated, true)
+    })
     it('collects a row\'s actions from every action column, in order', () => {
         const row = { a: { actions: [{ methodNameInCrud: 'x', label: 'X' }] }, b: { actions: [{ methodNameInCrud: 'y', label: 'Y' }] }, name: 'n' }
         assert.deepEqual(rowActionNodes(row, ['a', 'b']).map((n) => n.actionId), ['action-on-row-x', 'action-on-row-y'])

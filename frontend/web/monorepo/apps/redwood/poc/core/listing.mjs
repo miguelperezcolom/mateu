@@ -1246,10 +1246,16 @@ export const UUID_CELL_SUFFIX = '__uuidCell'
 /** The projected row-actions cell of an actionGroup column (rowActionCellRows), beside the raw value. */
 export const ROW_ACTIONS_CELL_SUFFIX = '__actionsCell'
 
+/** «Notes» with its related records: «Notes (3)», capped «(25+)» (the action panel's rule). */
+export const countedLabelOf = (label, count) =>
+  typeof count === 'number' && count > 0 ? label + ' (' + (count > 25 ? '25+' : count) + ')' : label
+
 /** A ColumnAction (row data: methodNameInCrud, label, disabled, disabledReason, confirm, section,
- *  separatorBefore, children) as an action-tree node: its method is its actionId. */
+ *  separatorBefore, children, count, populated) as an action-tree node: its method is its actionId.
+ *  Its count of related records goes into the label and implies `populated` (drawn in bold). */
 const rowActionNodeOf = (a) => ({
-  label: (a && (a.label || a.methodNameInCrud)) || '',
+  label: countedLabelOf((a && (a.label || a.methodNameInCrud)) || '', a && a.count),
+  populated: !!(a && (a.populated || (typeof a.count === 'number' && a.count > 0))),
   actionId: a && a.methodNameInCrud ? String(a.methodNameInCrud) : undefined,
   disabled: !!(a && a.disabled),
   disabledReason: a && a.disabledReason,
@@ -1278,7 +1284,10 @@ export function rowActionsCellOf(group, row) {
     moreLabel: chromeText('moreActions'),
     actions: asMenu ? [] : nodes.map((n) => {
       const st = actionState(n, scope)
-      return { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      const a = { methodNameInCrud: n.actionId || '', label: n.label, disabled: !st.enabled, reason: st.reason || '', confirm: st.confirm || '' }
+      // populated (a row action with related records) draws bold; absent otherwise, so the row's shape is unchanged
+      if (n.populated) a.labelClass = 'mateu-action-populated'
+      return a
     }),
     menuItems: asMenu ? actionMenuItemsOf(menuEntries(nodes, scope), (e) => (e.node && e.node.actionId ? { kind: 'rowAction', methodName: e.node.actionId } : null)) : [],
   }

@@ -2109,6 +2109,7 @@
                         :data-method="[[ $current.data.methodNameInCrud ]]"
                         :data-row-id="[[ card.data.rowId ]]"
                         :data-row-key="[[ card.data.key ]]"
+                        :class="[[ $current.data.labelClass || null ]]"
                         on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
                     </template>
                   </oj-bind-for-each>
@@ -2265,6 +2266,7 @@
               :data-confirm="[[ $current.data.confirm ]]"
               :data-row-id="[[ cell.row.id ]]"
               :data-row-key="[[ cell.key ]]"
+              :class="[[ $current.data.labelClass || null ]]"
               on-oj-action="[[ $listeners.rowActionClicked ]]"><oj-bind-text value="[[ $current.data.label ]]"></oj-bind-text></oj-button>
           </template>
         </oj-bind-for-each>

@@ -63,6 +63,7 @@ export interface ActionPanelDto {
   inline?: boolean;
   label?: string;
   maxPerCategory?: number;
+  overlay?: boolean;
   shortcut?: string;
 }
 

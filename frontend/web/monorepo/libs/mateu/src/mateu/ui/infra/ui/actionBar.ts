@@ -6,7 +6,7 @@
  * item runs, and the mapping of the two other wire models (a row's ColumnAction, the app header's
  * AppHeaderAction) onto the action tree.
  */
-import { actionState, overflowSplit, selectionOf, type ActionNode, type ActionScope } from '@infra/ui/actionTree.ts'
+import { actionState, countedLabel, overflowSplit, selectionOf, type ActionNode, type ActionScope } from '@infra/ui/actionTree.ts'
 import { confirmationDialogTexts } from '@infra/ui/confirmationTexts.ts'
 import { openConfirmDialog } from '@infra/ui/confirmDialog.ts'
 import { announce } from '@infra/a11y/announcer.ts'
@@ -115,11 +115,15 @@ export interface ColumnActionLike {
     separatorBefore?: boolean
     disabledReason?: string
     confirm?: string
+    /** related records behind it ("Notes 3"); more than zero implies populated */
+    count?: number | null
+    populated?: boolean
     children?: ColumnActionLike[]
 }
 
 export const columnActionNode = (a: ColumnActionLike): ActionNode & { icon?: string } => ({
-    label: a.label ?? '',
+    label: countedLabel(a.label ?? '', a.count),
+    populated: !!a.populated || (a.count ?? 0) > 0,
     actionId: a.methodNameInCrud,
     disabled: !!a.disabled,
     section: a.section,

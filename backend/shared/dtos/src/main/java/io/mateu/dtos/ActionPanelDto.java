@@ -17,7 +17,12 @@ public record ActionPanelDto(
     // the link cloud's columns (inline only: defaulted to 3 by the mapper); omitted when 0
     @com.fasterxml.jackson.annotation.JsonInclude(
             com.fasterxml.jackson.annotation.JsonInclude.Include.NON_DEFAULT)
-        int columns)
+        int columns,
+    /**
+     * The panel IS the open layer: an action answered with it (a row's "Actions…"), so it opens at
+     * once, without its trigger button, and closing it removes it.
+     */
+    boolean overlay)
     implements ComponentMetadataDto {
 
   public ActionPanelDto {

@@ -24,4 +24,6 @@ export default interface ActionPanel extends ComponentMetadata {
     inline?: boolean
     /** The link cloud's columns (the server sends 3 by default; fewer on narrow screens). */
     columns?: number
+    /** An action answered with it (a row's "Actions…"): it opens at once, without its trigger. */
+    overlay?: boolean
 }

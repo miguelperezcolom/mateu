@@ -24,6 +24,8 @@ interface ActionItem {
     disabled: boolean
     disabledReason?: string
     confirm?: string
+    count?: number | null
+    populated?: boolean
     children?: ActionItem[]
 }
 
@@ -82,14 +84,16 @@ export const renderMenuCell = (item: any,
         const action: ActionItem = group[0]
         const iconOnly = action.icon && !action.label
         const reason = action.disabled ? action.disabledReason : undefined
+        const node = columnActionNode(action)
         return html`
-         <vaadin-button theme="tertiary${iconOnly ? ' icon' : ''}" title="${action.label || nothing}" ?disabled=${action.disabled}
+         <vaadin-button theme="tertiary${iconOnly ? ' icon' : ''}" title="${node.label || nothing}" ?disabled=${action.disabled}
+                        style="${node.populated ? 'font-weight: 600' : nothing}"
                         aria-description="${reason ?? nothing}"
                         @click="${(e: Event) => { const el = e.currentTarget as HTMLElement
                             runActionItem(columnActionNode(action), {}, confirmed => runRowAction(el, item, columnActionNode(action), confirmed)) }}"
                         .row="${item}" .action="${action}" data-testid="action-${column.path}">
              ${action.icon ? html`<vaadin-icon icon="${action.icon}"></vaadin-icon>` : nothing}
-             ${action.label ? action.label : nothing}
+             ${action.label ? node.label : nothing}
              ${reason ? html`<vaadin-tooltip slot="tooltip" text="${reason}"></vaadin-tooltip>` : nothing}
          </vaadin-button>
     `
@@ -137,10 +141,12 @@ export const renderActionCell = (item: any,
         return html``
     }
     const iconOnly = action.icon && !action.label
+    const node = columnActionNode(action)
     return html`
-         <vaadin-button theme="tertiary${iconOnly ? ' icon' : ''}" title="${action.label || nothing}" @click="${clicked}" .row="${item}" .action="${action}">
+         <vaadin-button theme="tertiary${iconOnly ? ' icon' : ''}" title="${node.label || nothing}" @click="${clicked}" .row="${item}" .action="${action}"
+                        style="${node.populated ? 'font-weight: 600' : nothing}">
              ${action.icon ? html`<vaadin-icon icon="${action.icon}"></vaadin-icon>` : nothing}
-             ${action.label ? action.label : nothing}
+             ${action.label ? node.label : nothing}
          </vaadin-button>
     `
 }

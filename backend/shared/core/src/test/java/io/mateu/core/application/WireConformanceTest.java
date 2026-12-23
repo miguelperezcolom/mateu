@@ -3347,6 +3347,40 @@ class WireConformanceTest {
   }
 
   /**
+   * An action answered with an ActionPanel (a record's "Actions…"): an ADD fragment carrying the
+   * panel with {@code overlay} set, its defaults filled and a count implying populated.
+   */
+  @SuppressWarnings("unused")
+  @UI("/conformance/action-panel-overlay")
+  @Title("Order")
+  public static class ActionPanelOverlayPage {
+    public String code = "O-1001";
+
+    @io.mateu.uidl.annotations.Action
+    public Object actions() {
+      return io.mateu.uidl.data.ActionPanel.builder()
+          .label("Order O-1001")
+          .hideUnpopulatedToggle(true)
+          .categories(
+              java.util.List.of(
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "View",
+                      java.util.List.of(
+                          io.mateu.uidl.data.ActionPanelItem.builder()
+                              .label("Notes")
+                              .actionId("notes")
+                              .count(3)
+                              .build(),
+                          new io.mateu.uidl.data.ActionPanelItem("Payments", "payments"))),
+                  new io.mateu.uidl.data.ActionPanelCategory(
+                      "Go to",
+                      java.util.List.of(
+                          new io.mateu.uidl.data.ActionPanelItem("Customer", "customer")))))
+          .build();
+    }
+  }
+
+  /**
    * A save the server refuses: the button is advertised validationRequired, the state leaves the
    * required field empty, and the server re-checks it instead of trusting the client.
    */
@@ -3524,6 +3558,7 @@ class WireConformanceTest {
           java.util.Map.entry("dense-header-bulk-bar-refused", DenseHeaderOrder.class),
           java.util.Map.entry("collection-detail-tree-view", CatalogueTree.class),
           java.util.Map.entry("drawer", DrawerPage.class),
+          java.util.Map.entry("action-panel-overlay", ActionPanelOverlayPage.class),
           java.util.Map.entry(
               "matrix-selection-action", MatrixConformanceFixtures.InventoryStripPage.class),
           java.util.Map.entry(
@@ -3669,6 +3704,7 @@ class WireConformanceTest {
           "rest-source",
           "action-effects",
           "drawer",
+          "action-panel-overlay",
           "rejected-save",
           "error-boundary",
           "wizard-step-2",

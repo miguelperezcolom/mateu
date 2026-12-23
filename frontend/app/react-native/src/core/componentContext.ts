@@ -401,6 +401,8 @@ export function floatingIntentOf(fragmentAction: string, component: Json | null 
   const add = fragmentAction.toLowerCase() === 'add';
   if (type === 'Notification') return add || hasContent ? 'toast' : null;
   if (type === 'Drawer' || type === 'Dialog' || type === 'ConfirmDialog') return add || hasContent ? 'overlay' : null;
+  // an ActionPanel an action answered with (a listing row's "Actions…", `overlay`) opens over the view
+  if (type === 'ActionPanel') return add && (component['metadata'] as Json)?.['overlay'] === true ? 'overlay' : null;
   return null;
 }
 

@@ -465,6 +465,9 @@ export function actionPanelAtomOf(m, id, interp = (x) => x) {
     shortcut: String(m.shortcut || '').toLowerCase(),
     title: interp(m.label || 'I want to…') + (m.shortcut ? '  (' + shortcutHintOf(m.shortcut) + ')' : ''),
     hideToggle: !!m.hideUnpopulatedToggle,
+    // answered by an action (a listing row's «Actions…»): the modal is its layer, so the atom draws
+    // only its columns — no trigger, no oj-dialog of its own
+    overlay: !!m.overlay,
     categories,
   }
 }

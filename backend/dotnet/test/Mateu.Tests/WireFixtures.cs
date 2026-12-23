@@ -1506,6 +1506,29 @@ public class DrawerPage
     };
 }
 
+/// <summary>An action answered with an ActionPanel (a record's "Actions…"): an ADD fragment carrying
+/// the panel with Overlay set.</summary>
+[UI("conformance/action-panel-overlay"), Title("Order")]
+public class ActionPanelOverlayPage
+{
+    public string? Code { get; set; } = "O-1001";
+
+    [Action]
+    public object Actions() => new ActionPanel
+    {
+        Label = "Order O-1001",
+        HideUnpopulatedToggle = true,
+        Categories =
+        [
+            new ActionPanelCategory("View")
+            {
+                Actions = [new ActionPanelItem("Notes", "notes") { Count = 3 }, new ActionPanelItem("Payments", "payments")],
+            },
+            new ActionPanelCategory("Go to") { Actions = [new ActionPanelItem("Customer", "customer")] },
+        ],
+    };
+}
+
 /// <summary>A save the server refuses: a validationRequired button, the required field empty.</summary>
 [UI("conformance/rejected-save"), Title("Rejected save")]
 public class RejectedSaveForm

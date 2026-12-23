@@ -56,6 +56,7 @@ export {
 } from '../../../../web/monorepo/libs/mateu/src/mateu/ui/infra/ui/multilingual.ts';
 export {
   actionState,
+  countedLabel,
   MAX_MENU_DEPTH,
   menuEntries,
   overflowSplit,

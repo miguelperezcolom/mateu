@@ -147,7 +147,8 @@ export interface ActionPanelProps extends ComponentProps {
   columns?: number;
 }
 /** A categorised ACTION PANEL: a trigger opening the record's actions in columns, one per category;
- *  `inline: true` draws the same panel in the page as a link cloud. Experimental. */
+ *  `inline: true` draws the same panel in the page as a link cloud. Returned by an ACTION it opens at
+ *  once as a layer (a record's "Actions…"), built only when asked for. Experimental. */
 export const ActionPanel = fluent<ActionPanelProps>("ActionPanel");
 
 export interface FormFieldProps extends ComponentProps {

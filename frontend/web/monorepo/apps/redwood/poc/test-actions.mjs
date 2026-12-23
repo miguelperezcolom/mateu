@@ -123,6 +123,18 @@ test('a row with ONE action keeps its button; two or more are one ⋮ menu, each
   assert.deepEqual(two.menuItems.map((i) => [i.label, i.disabled, i.reason, i.confirm]), [['Approve', true, 'Already approved', ''], ['Delete', false, '', 'Delete O-3?']])
 })
 
+test('a row action shows its related records («Notes (3)», capped 25+) and one with records is drawn in bold', () => {
+  const one = rowActionsCellOf({ actions: [{ methodNameInCrud: 'notes', label: 'Notes', count: 3 }] }, {})
+  assert.deepEqual([one.actions[0].label, one.actions[0].labelClass], ['Notes (3)', 'mateu-action-populated'])
+  const menu = rowActionsCellOf({ actions: [
+    { methodNameInCrud: 'actionsFor', label: 'Actions…' },
+    { methodNameInCrud: 'payments', label: 'Payments', count: 40 },
+    { methodNameInCrud: 'documents', label: 'Documents', populated: true },
+  ] }, {})
+  assert.deepEqual(menu.menuItems.map((i) => [i.label, i.itemClass]),
+    [['Actions…', ''], ['Payments (25+)', 'mateu-action-populated'], ['Documents', 'mateu-action-populated']])
+})
+
 test('a row\'s action TREE is one ⋮ menu; a pick resolves to its method and question by row and column', () => {
   const rows = rowActionCellRows([
     { _rowNumber: 1, id: 'a', code: 'O-1', ops: rowGroup(false) },

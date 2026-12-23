@@ -895,6 +895,34 @@ internal static class ComponentMapper
         };
     }
 
+    /// <summary>An ActionPanel an ACTION answered with: it opens at once as a layer (no trigger).
+    /// Answered by a row action (<c>action-on-row-&lt;method&gt;</c> with a <c>_clickedRow</c>),
+    /// each of its actions runs as a row action of that row: <c>action-on-row-&lt;actionId&gt;</c>
+    /// with the row as <c>_clickedRow</c> besides the item's own parameters (mirrors Java's
+    /// ActionPanelMapper.mapOpenedActionPanelToDto).</summary>
+    public static ClientSideComponentDto MapOpenedActionPanel(ActionPanel ap, string? actionId,
+        IReadOnlyDictionary<string, object?>? parameters)
+    {
+        const string rowPrefix = "action-on-row-";
+        var row = actionId is not null && actionId.StartsWith(rowPrefix)
+            && parameters is not null && parameters.TryGetValue("_clickedRow", out var clicked) && clicked is not null
+            ? clicked : null;
+        var dto = (ClientSideComponentDto)Map(ap);
+        var meta = (ActionPanelMetadataDto)dto.Metadata;
+        var categories = row is null ? meta.Categories : meta.Categories.Select(c => c with
+        {
+            Actions = c.Actions.Select(i => string.IsNullOrWhiteSpace(i.ActionId) ? i : i with
+            {
+                ActionId = i.ActionId.StartsWith(rowPrefix) ? i.ActionId : rowPrefix + i.ActionId,
+                Parameters = new Dictionary<string, object?>(i.Parameters ?? new Dictionary<string, object?>())
+                {
+                    ["_clickedRow"] = row,
+                },
+            }).ToList(),
+        }).ToList();
+        return dto with { Metadata = meta with { Categories = categories, Overlay = true } };
+    }
+
     private static ClientSideComponentDto Dto(IComponent c, ComponentMetadataDto meta, IEnumerable<ComponentDto>? children = null) =>
         new(meta, c.Id, children?.ToList() ?? [], c.Style, c.CssClasses, null);
 

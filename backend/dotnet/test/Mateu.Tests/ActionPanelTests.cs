@@ -66,6 +66,42 @@ public class LinkCloudView : IComponentTreeSupplier
     };
 }
 
+/// <summary>An action answered with an ActionPanel (a record's "Actions…"): mirrors the Java
+/// RowActionPanelSyncTest — the panel is built when it is asked for and opens as an overlay.</summary>
+[UI("order-actions")]
+public class OrderActionsView
+{
+    public static volatile int PanelsBuilt;
+
+    public string? Code { get; set; } = "O-1001";
+
+    [Button] public ActionPanel Related() => Actions() with { Inline = true, Label = null };
+
+    [Button] public ActionPanel Actions()
+    {
+        PanelsBuilt++;
+        return new ActionPanel
+        {
+            Label = "Order O-1001",
+            HideUnpopulatedToggle = true,
+            Categories =
+            [
+                new ActionPanelCategory("View")
+                {
+                    Actions =
+                    [
+                        new ActionPanelItem("Notes", "notes") { Count = 3 },
+                        new ActionPanelItem("Payments", "payments")
+                        {
+                            Parameters = new Dictionary<string, object?> { ["kind"] = "card" },
+                        },
+                    ],
+                },
+            ],
+        };
+    }
+}
+
 /// <summary>Categories travel in order with their actions, a count implies populated, and the
 /// defaults (label, 10 per column) are filled on the server so every renderer gets the same panel.</summary>
 public class ActionPanelTests
@@ -133,6 +169,85 @@ public class ActionPanelTests
         return Assert.Single(Objects(root),
             o => o.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.String
                  && t.GetString() == "ActionPanel");
+    }
+
+    [Fact]
+    public void An_action_answered_with_a_panel_opens_it_as_an_overlay()
+    {
+        var handler = new SyncHandler(new MateuRegistry(typeof(OrderActionsView).Assembly));
+        OrderActionsView.PanelsBuilt = 0;
+        handler.Handle(new RunActionRqDto { ServerSideType = typeof(OrderActionsView).FullName });
+        Assert.Equal(0, OrderActionsView.PanelsBuilt);
+        var root = JsonSerializer.SerializeToElement(handler.Handle(new RunActionRqDto
+        {
+            ServerSideType = typeof(OrderActionsView).FullName,
+            ActionId = "actions",
+            InitiatorComponentId = "c1",
+        }), Json);
+        Assert.Equal(1, OrderActionsView.PanelsBuilt);
+        var fragment = root.GetProperty("fragments")[0];
+        Assert.Equal("Add", fragment.GetProperty("action").GetString());
+        var panel = fragment.GetProperty("component").GetProperty("metadata");
+        Assert.Equal("ActionPanel", panel.GetProperty("type").GetString());
+        Assert.True(panel.GetProperty("overlay").GetBoolean());
+        var notes = panel.GetProperty("categories")[0].GetProperty("actions")[0];
+        // not a row action: the items keep their own ids
+        Assert.Equal("notes", notes.GetProperty("actionId").GetString());
+        Assert.True(notes.GetProperty("populated").GetBoolean());
+    }
+
+    [Fact]
+    public void One_declared_inline_opens_as_a_layer_too_not_as_a_link_cloud()
+    {
+        var handler = new SyncHandler(new MateuRegistry(typeof(OrderActionsView).Assembly));
+        var root = JsonSerializer.SerializeToElement(handler.Handle(new RunActionRqDto
+        {
+            ServerSideType = typeof(OrderActionsView).FullName,
+            ActionId = "related",
+        }), Json);
+        var panel = root.GetProperty("fragments")[0].GetProperty("component").GetProperty("metadata");
+        Assert.True(panel.GetProperty("overlay").GetBoolean());
+        Assert.False(panel.TryGetProperty("inline", out _));
+        Assert.Equal("I want to…", panel.GetProperty("label").GetString());
+    }
+
+    [Fact]
+    public void An_item_cannot_name_another_row()
+    {
+        var row = new Dictionary<string, object?> { ["id"] = "O-1001" };
+        var panel = new ActionPanel
+        {
+            Categories =
+            [
+                new ActionPanelCategory("View")
+                {
+                    Actions =
+                    [
+                        new ActionPanelItem("Payments", "payments")
+                        {
+                            Parameters = new Dictionary<string, object?> { ["_clickedRow"] = "O-9" },
+                        },
+                    ],
+                },
+            ],
+        };
+        var dto = ComponentMapper.MapOpenedActionPanel(panel, "action-on-row-actionsFor",
+            new Dictionary<string, object?> { ["_clickedRow"] = row });
+        Assert.Same(row, ((ActionPanelMetadataDto)dto.Metadata).Categories[0].Actions[0].Parameters!["_clickedRow"]);
+    }
+
+    [Fact]
+    public void A_row_action_binds_the_panels_actions_to_its_row()
+    {
+        var row = new Dictionary<string, object?> { ["id"] = "O-1001" };
+        var dto = ComponentMapper.MapOpenedActionPanel(new OrderActionsView().Actions(), "action-on-row-actionsFor",
+            new Dictionary<string, object?> { ["_clickedRow"] = row });
+        var meta = Assert.IsType<ActionPanelMetadataDto>(dto.Metadata);
+        Assert.True(meta.Overlay);
+        var payments = meta.Categories[0].Actions[1];
+        Assert.Equal("action-on-row-payments", payments.ActionId);
+        Assert.Same(row, payments.Parameters!["_clickedRow"]);
+        Assert.Equal("card", payments.Parameters!["kind"]);
     }
 
     private static IEnumerable<JsonElement> Objects(JsonElement el)

@@ -23,6 +23,12 @@ import lombok.Builder;
  * empty ones dimmed, and — with {@code hideUnpopulatedToggle} — a "Hide empty / Show all" toggle.
  * {@code label} is then an optional heading, and {@code shortcut} is ignored. An item's action can
  * answer with a {@link Dialog} or a {@link Drawer} to open the related panel as an overlay.
+ *
+ * <p>An ACTION may also answer with a panel: it opens at once as a layer over the page (no
+ * trigger), and closing it removes it. Answered by a ROW action ({@code ColumnAction} → a method
+ * taking the row and returning the panel), it is built for that row only when the user opens it —
+ * its counts cost queries, so they are never computed for every row of the listing — and each of
+ * its actions runs as a row action of that row ({@code action-on-row-<actionId>} with the row).
  */
 @Builder
 @Experimental("action panel (since 3.0)")

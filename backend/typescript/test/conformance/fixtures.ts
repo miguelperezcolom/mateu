@@ -946,6 +946,24 @@ class DrawerPage {
   }
 }
 
+@ui("/conformance/action-panel-overlay")
+@title("Order")
+class ActionPanelOverlayPage {
+  code = "O-1001";
+
+  @action()
+  actions(): unknown {
+    return new ActionPanel({
+      label: "Order O-1001",
+      hideUnpopulatedToggle: true,
+      categories: [
+        { title: "View", actions: [{ label: "Notes", actionId: "notes", count: 3 }, { label: "Payments", actionId: "payments" }] },
+        { title: "Go to", actions: [{ label: "Customer", actionId: "customer" }] },
+      ],
+    });
+  }
+}
+
 @ui("/conformance/dialog-placement")
 @title("Dialog placement")
 class DialogPlacementPage {
@@ -1824,6 +1842,7 @@ const cases: Record<string, Function> = {
   "crud-grouped": SalesCrud,
   "action-effects": ActionEffectsPage,
   drawer: DrawerPage,
+  "action-panel-overlay": ActionPanelOverlayPage,
   "dialog-placement": DialogPlacementPage,
   "action-extras": ActionExtrasPage,
   "rejected-save": RejectedSaveForm,

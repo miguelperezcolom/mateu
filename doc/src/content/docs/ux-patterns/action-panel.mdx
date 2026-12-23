@@ -112,11 +112,76 @@ In the other backends: .NET `new ActionPanel { Inline = true, Columns = 3, Categ
 `fluent.ActionPanel(inline=True, columns=3, categories=…)`, TypeScript
 `new ActionPanel({ inline: true, columns: 3, categories: [...] })`.
 
+## From a listing row (since 3.4)
+
+From a search result, one click should open everything you can do with that record — with a count
+of what is already there ("Notes 3", "Payments 12"). Building that panel for every row of the page
+would cost a handful of queries per row, so the row asks for it **when it is opened**:
+
+- A row action (`ColumnAction`) names a method that **returns an `ActionPanel`**. The method runs
+  only on click, for that row, and the panel opens at once over the listing — no trigger button
+  (`overlay: true` on the wire: an `Add` fragment, like a returned `Dialog`).
+- Each action of the panel runs as a **row action of the same row**: the server rewrites its id to
+  `action-on-row-<actionId>` and adds the row as `_clickedRow`, so the method receives the row like
+  any row action, and may navigate, open a `Dialog` or a `Drawer`, or answer a `Message`. The
+  item's own `parameters` travel too.
+- **Keyboard:** the row's action button opens it (Enter/Space); focus moves into the layer and
+  stays there, **Escape** closes it, and closing it puts the focus back on the row's button.
+
+```java
+// a row (record OrderRow(String id, String customer, ColumnActionGroup actions)) offers
+// the panel, plus a plain action with its count
+OrderRow toRow(Order order) {
+    return new OrderRow(order.id(), order.customer(), new ColumnActionGroup(new ColumnAction[] {
+            new ColumnAction("actionsFor", "Actions…"),
+            new ColumnAction("notes", "Notes").withCount(order.notes())}));
+}
+
+// in the listing: built when the user opens it
+public ActionPanel actionsFor(OrderRow row) {
+    return ActionPanel.builder()
+            .label("Order " + row.id())
+            .hideUnpopulatedToggle(true)
+            .categories(List.of(
+                    new ActionPanelCategory("View", List.of(
+                            ActionPanelItem.builder().label("Payments").actionId("payments")
+                                    .count(payments.countFor(row.id())).build())),
+                    new ActionPanelCategory("Go to", List.of(
+                            new ActionPanelItem("Customer", "customer")))))
+            .build();
+}
+
+public Message payments(OrderRow row) {
+    return new Message("Payments of " + row.id());
+}
+```
+
+Any other action may return an `ActionPanel` too (a toolbar button, a page action): it opens the
+same way, as a layer even when it says `inline`, its items dispatched as they are. In .NET (`return new ActionPanel { … }` from an
+`[Action]`/`[Button]` method), Python (`return fluent.ActionPanel(...)`) and TypeScript
+(`return new ActionPanel({ … })`) it works for those; per-row actions in row data (`ColumnAction`)
+exist in the Java backend only, so the row binding is Java's (the ports bind items the same way
+when a request carries `action-on-row-…` and `_clickedRow`).
+
+### Counts on a plain row menu
+
+`ColumnAction` carries `count` and `populated` too (`new ColumnAction("notes", "Notes").withCount(3)`):
+the row's button or ⋮ menu shows "Notes (3)" (capped at "25+") and emphasises populated entries. Each
+count is computed for every row of the page, so keep them for cheap ones and leave the rest to the
+panel.
+
+:::caution[What the server receives]
+The row a method receives is the one the browser sent, as with any row action, and `count`, `populated`
+and `disabled` only say how an item is drawn: a request can name any action and any row. Check in the
+method what this user may do with that record, and read what matters from your store by its id.
+:::
+
 ## Where it works
 
-- **Vaadin** — the shared `mateu-action-panel` element (modal layer with focus trap, Esc closes).
-- **Redwood (Oracle VB)** — JET's `oj-dialog` with `oj-button`s and an `oj-switch` for Hide unpopulated.
-- **React Native** and the **IntelliJ plugin** — native modal / dialog with the same ordering and cut.
+- **Vaadin** — the shared `mateu-action-panel` element (modal layer with focus trap, Esc closes); an overlay panel opens without its trigger and gives the focus back to the row's button.
+- **Redwood (Oracle VB)** — JET's `oj-dialog` with `oj-button`s and an `oj-switch` for Hide unpopulated; an overlay panel is drawn in the page's modal.
+- **Primer, SLDS, UI5 (React)** — the kit's `Dialog`; an overlay panel is a layer of the session's overlay stack.
+- **React Native** and the **IntelliJ plugin** — native modal / dialog with the same ordering and cut (the IntelliJ plugin draws a page's panel; a row's overlay panel is not drawn there yet).
 - Also available from the C# (`new ActionPanel { Categories = … }`) and Python (`fluent.ActionPanel(categories=…)`) backends.
 - **Inline (link cloud):** Vaadin and Aura (`mateu-link-cloud`), Redwood (a `<nav>` of borderless `oj-button`s and an `oj-switch`), Primer, SLDS and UI5 (the kit's links and toggle switch) and React Native; from Java, C#, Python and TypeScript (where `ActionPanel` is new — it serves both the overlay and the inline panel).
 
