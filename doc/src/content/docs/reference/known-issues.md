@@ -130,6 +130,19 @@ checked this with the Vaadin renderer.
 From 3.3.2, with the cascade `MERGE`, the change is saved to the related record, so editing a customer's name inside one
 order changes it for every order.
 
+### Java: a record holding an object with a `UUID` can't be saved
+
+If a record has an object as a field, and that object has a `UUID`, saving the record fails. It was the same in 3.3.1. The
+fix is planned for 3.4.
+
+### An application shell restricted only in the routes file is drawn at an open page beside it
+
+If `access:` is only on the shell's route in `routes.yaml`, and a page declared beside it has none, that page is open and
+draws the shell.
+
+**Workaround:** put `access:` at the root of the shell's own file. See
+[Permissions in YAML](/define/yaml/permissions/).
+
 ### Java with JPA: the form of an entity with a visible `Set<String>` collection doesn't open
 
 The form of an entity with a visible `@ElementCollection Set<String>` doesn't open; it gives an error. It was the same in

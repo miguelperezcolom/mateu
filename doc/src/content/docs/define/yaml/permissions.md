@@ -80,6 +80,7 @@ Write `access:` there; the log says at startup which files have one of those two
 `access:` on a route closes that route and the ones nested under its entry. A page declared beside it, as an entry of
 its own, stays open even if its path is longer. To restrict an application shell, put `access:` at the root of the
 shell's own file, not only on its route: a page beside it that is open still draws the shell and can ask its sources.
+The title of a restricted shell can be read without the role: put nothing secret in a title.
 `access:` on a route does not keep its class out of other pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
 a menu item does not protect the page it opens: put it on the route.
 

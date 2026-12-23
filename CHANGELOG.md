@@ -90,6 +90,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
       or change. Then only a user who can see and change all of it can change its id.
     - .NET, Python and TypeScript: such an object, sent with another id but without fields that have a value and the user
       can edit, is refused. 3.3.1 ignored it and said it was saved. Send the whole object. A record may still say only its id.
+  - **Java, the fields of a related record inside a form** (the customer of an order):
+    - If its id is emptied and other fields of it are changed, the save is refused: "… can't be changed without its id. Nothing
+      was saved." To take a customer off an order, give the form its id with a list (`@Lookup String customerId`).
+    - When creating, if something is typed for a relation that can't create a record, or an id that the field's list doesn't
+      offer, the save is refused: "… could not be found. Nothing was saved."
+    - A record picked from a list is saved as picked: what is typed in its fields at the same time is ignored. To correct a
+      record just picked, save first and then edit it.
+    - With JPA and the cascade `MERGE`, a change in those fields is now saved to the related record, so it shows wherever that
+      record is used. If the relation is only to be shown, mark it `@ReadOnly`.
+  - **Java, an application shell with `access:` at its root:** the pages under it now answer 403 to those it doesn't let in, not
+    only the shell's own route, and its sources aren't called for them. This is what the documentation says. If a page under it
+    is for more people, move it out of that shell.
   - **.NET and TypeScript, a subclass of a page with a route:** if it declares no route of its own, it no longer opens at
     its parent's. The class that declares the route does, whatever the order they are registered in. If you
     counted on the subclass replacing its parent there, give the route to the subclass only.
