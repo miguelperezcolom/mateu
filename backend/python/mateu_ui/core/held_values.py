@@ -483,13 +483,22 @@ def _is_a_record(f, cls: Any, name: str) -> bool:
     return f.has(Lookup) or any(one.name == name and one.has(GeneratedValue) for one in view_fields(cls))
 
 
+def _is_there(mapper, held: Any, name: str) -> bool:
+    """Whether the record that is being edited has an object there: one that says which it is, or anything of its own."""
+    if held is None or creating.get() is not False:
+        return False
+    cls, fresh = type(held), made(type(held))
+    return any(
+        text_of(value := getattr(held, one.name, None)) != "" and (one.name == name or text_of(value) != text_of(getattr(fresh, one.name, None)))
+        for one in view_fields(cls) if one.name == name or theirs(mapper, one, cls)
+    )
+
+
 def in_part(mapper, f, held: Any, incoming: dict) -> bool:
     """Whether what came in the place of an object that is no record of its own leaves out something that one has and the
     caller can see and edit: to save it would empty it, and nobody asked for that. A record may say only its id."""
     cls = type(held)
-    if held is None or creating.get() is not False or (name := _id_of(cls)) is None or text_of(getattr(held, name, None)) in ("", "0"):
-        return False
-    if _is_a_record(f, cls, name):
+    if (name := _id_of(cls)) is None or not _is_there(mapper, held, name) or _is_a_record(f, cls, name):
         return False
     return any(
         one.name != name and _own(mapper, one, cls) and text_of(getattr(held, one.name, None)) != ""
@@ -507,29 +516,37 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     prefix = key + "-"
     beside = {k[len(prefix):]: v for k, v in state.items() if isinstance(k, str) and k.startswith(prefix) and len(k) > len(prefix)}
     shown = mapper.readable(held if held is not None else made(f.type)) or {}
-    if key in state and state[key] is None:
+    taken = key in state and (state[key] is None or state[key] == "")
+    if taken:
         old = all(text_of(v) in ("", text_of(_inside(shown, k))) for k, v in beside.items())
-        gone = old and creating.get() is not None and held is not None
-        return (None, "none") if gone else (incoming, "same")
+        if old:
+            return (None, "none") if creating.get() is not None and held is not None else (incoming, "same")
     nested = state.get(key)
-    if isinstance(nested, dict) and creating.get() is not None:
+    if (isinstance(nested, dict) or taken) and creating.get() is not None:
         # in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
-        incoming = {**nested, **{k: v for k, v in beside.items() if text_of(v) != text_of(_inside(shown, k))}}
+        incoming = {**(nested or {}), **{k: v for k, v in beside.items() if text_of(v) != text_of(_inside(shown, k))}}
     name = _id_of(type(held) if held is not None else f.type)
     if incoming is None or name is None:
         return incoming, "same"
     now, wanted = text_of(getattr(held, name, None)), text_of(incoming.get(camel_case(name)))
     typed = text_of(beside.get(camel_case(name)))
-    had = text_of(nested.get(camel_case(name))) if isinstance(nested, dict) else now
-    if creating.get() is not None and typed not in ("", "0", now, had) and had not in ("", "0"):
+    # an object that does not say which it is, is the one there was
+    said = text_of(nested.get(camel_case(name))) if isinstance(nested, dict) else ""
+    had = said if said not in ("", "0") else now
+    if creating.get() is not None and typed not in ("", "0", now, had) and (had not in ("", "0") or _is_there(mapper, held, name)):
         if _is_a_record(f, type(held) if held is not None else f.type, name):
             return incoming, "only its id"
         # nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
-        return incoming, "half" if keeps_from_them(mapper, f.type, held) else "same"
+        if held is not None and keeps_from_them(mapper, f.type, held):
+            return incoming, "half"
+        # taken away, and another in its place: nothing of the one before is part of it
+        return incoming, "another" if taken else "same"
     if isinstance(nested, dict) and typed in ("", "0", now) and (other := text_of(nested.get(camel_case(name)))) not in ("", "0", now):
         incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(_inside(shown, k)))}}, other
     # a page is made anew on each request: what it has before it is bound may have no id yet
     if wanted in ("", "0", now) or (creating.get() is None and now in ("", "0")):
+        if creating.get() is False and wanted in ("", "0") and now not in ("", "0"):
+            incoming = {k: v for k, v in incoming.items() if k != camel_case(name)}  # saying none takes no id away
         return incoming, "same"
     return incoming, "another"
 

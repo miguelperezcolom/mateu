@@ -33,6 +33,9 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
 - `list-holder.json` — whose state travels with a list field's own action when the row's editor sends it: the
   form's that holds the list, known by `<field>_rowClass`. The servers run its `server` half (the key is in the answer
   that opens the editor; a list action that comes without its list changes nothing)
+- `another-object.json` — what a save stores of the ONE object a field holds, for each way of sending it: the object
+  whole, in part, null or absent, the fields of its form beside it, with the same id, another or none. Written by
+  `another-object.py`, which has the rules; .NET, Python and TypeScript run all of it (Java has a table of its own)
 - `grid-rows.json` — the rows of a grid field edited in its cells (`inlineEditing`): which row is a
   row the user added and left empty (`blank`: it is not checked and the server drops it), the first
   broken rule of each cell when a form action is refused (`errors`, the field attribute

@@ -193,18 +193,21 @@ internal sealed partial class SyncHandler
             }
         }
         if (nested is null && flattened.Count == 0) return;
-        if (Creating.Value is not null && nested is not null)
+        var taken = nested is null && state.ContainsKey(key) && PageScope.Canonical(raw) == "";
+        if (Creating.Value is not null && (nested is not null || taken))
         {
             // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
             var drawn = p.GetValue(instance) ?? Made(p.PropertyType);
             flattened = flattened.Where(kv => PageScope.Canonical(kv.Value) != Drawn(drawn, kv.Key)).ToDictionary();
         }
-        if (Another(p, p.GetValue(instance), nested, flattened) && Made(p.PropertyType) is { } another)
+        if (Another(p, p.GetValue(instance), nested, flattened, taken) && Made(p.PropertyType) is { } another)
         {
             if (Creating.Value is not null && p.GetValue(instance) is { } one && KeepsFromThem(p.PropertyType, one))
                 throw Half(p);
             if (InPart(p, p.GetValue(instance), (nested?.Keys ?? Enumerable.Empty<string>()).Concat(flattened.Keys).ToList()))
                 throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed with only part of its fields: send the whole object.");
+            if (EntityIds.PropertyOf(another.GetType()) is { } its && flattened.TryGetValue(Naming.CamelCase(its.Name), out var blank) && Blank(PageScope.Canonical(blank)))
+                flattened.Remove(Naming.CamelCase(its.Name)); // the object says which one it is: a blank beside it takes no id away
             var chosen = Chosen.Value;
             Chosen.Value = true;
             try
@@ -220,6 +223,9 @@ internal sealed partial class SyncHandler
         // default, the stored row a grid row was laid over) — binding into it wrote one caller's
         // values for every other (GA review 2, D8 / Python Y6). Each level copies its own.
         var held = p.GetValue(instance);
+        if (Creating.Value is false && held is not null && EntityIds.PropertyOf(held.GetType()) is { } own && !Blank(PageScope.Canonical(own.GetValue(held))))
+            foreach (var said in new[] { nested, flattened }) // saying none takes no id away
+                if (said?.TryGetValue(Naming.CamelCase(own.Name), out var none) == true && Blank(PageScope.Canonical(none))) said.Remove(Naming.CamelCase(own.Name));
         var target = held is not null ? Copy(held) : Activator.CreateInstance(p.PropertyType)!;
         shut = shut.Concat(FixedIn(target.GetType(), held is null, inForm: true)).ToHashSet();
         if (nested is not null) BindInner(target, nested, shut);
@@ -239,12 +245,22 @@ internal sealed partial class SyncHandler
     private static bool IsARecord(PropertyInfo p, PropertyInfo id) =>
         p.Find<LookupAttribute>() is not null || id.Find<IdAttribute>() is not null || id.Find<GeneratedValueAttribute>() is not null;
 
+    private static bool Blank(string id) => id is "" or "0";
+
+    /// <summary>Whether the record that is being edited has an object there: one that says which it is, or anything of its own.</summary>
+    private static bool IsThere(object? held, PropertyInfo id)
+    {
+        if (held is null || Creating.Value is not false) return false;
+        var fresh = Made(held.GetType());
+        return ReflectionMapper.EditableProperties(held.GetType()).Any(x => (x.Name == id.Name || Theirs(x)) && PageScope.Canonical(x.GetValue(held)) is var text
+            && text != "" && !(x.Name == id.Name && text == "0") && (x.Name == id.Name || text != PageScope.Canonical(fresh is null ? null : x.GetValue(fresh))));
+    }
+
     /// <summary>Whether what came in the place of an object that is no record of its own leaves out something that one has and
     /// the caller can see and edit: to save it would empty it, and nobody asked for that. A record may say only its id.</summary>
     private static bool InPart(PropertyInfo p, object? held, IReadOnlyCollection<string> sent)
     {
-        if (held is null || Creating.Value is not false || EntityIds.PropertyOf(held.GetType()) is not { } id || IsARecord(p, id)
-            || PageScope.Canonical(id.GetValue(held)) is "" or "0") return false;
+        if (held is null || EntityIds.PropertyOf(held.GetType()) is not { } id || IsARecord(p, id) || !IsThere(held, id)) return false;
         return ReflectionMapper.EditableProperties(held.GetType()).Any(x => x.Name != id.Name && Own(x) && PageScope.Canonical(x.GetValue(held)) != ""
             && Naming.CamelCase(x.Name) is var name && !sent.Any(key => key == name || key.StartsWith(name + "-", StringComparison.Ordinal)));
     }
@@ -254,20 +270,25 @@ internal sealed partial class SyncHandler
 
     /// <summary>Whether what a request says of the ONE object a property holds is another one, chosen by its id: it is
     /// another object, and comes whole, with nothing of the one before.</summary>
-    private static bool Another(PropertyInfo p, object? held, IDictionary<string, object?>? nested, IDictionary<string, object?> flattened)
+    private static bool Another(PropertyInfo p, object? held, IDictionary<string, object?>? nested, IDictionary<string, object?> flattened,
+        bool taken)
     {
         if (EntityIds.PropertyOf(held?.GetType() ?? p.PropertyType) is not { } id) return false;
         var name = Naming.CamelCase(id.Name);
-        static bool Blank(string text) => text is "" or "0";
         var now = held is null ? "" : PageScope.Canonical(id.GetValue(held));
         var typed = PageScope.Canonical(flattened.TryGetValue(name, out var own) ? own : null);
-        var had = nested is null ? now : PageScope.Canonical(nested.TryGetValue(name, out var sent) ? sent : null);
+        // an object that does not say which it is, is the one there was
+        var had = nested?.TryGetValue(name, out var sent) == true && !Blank(PageScope.Canonical(sent)) ? PageScope.Canonical(sent) : now;
         // the form of the one there was says another id, and all the rest it shows is still of the one before
-        if (Creating.Value is not null && !Blank(typed) && typed != had && !Blank(had))
+        if (Creating.Value is not null && !Blank(typed) && typed != now && typed != had && (!Blank(had) || IsThere(held, id)))
         {
             // nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
             if (!IsARecord(p, id))
-                return held is not null && KeepsFromThem(p.PropertyType, held) ? throw Half(p) : false;
+            {
+                if (held is not null && KeepsFromThem(p.PropertyType, held)) throw Half(p);
+                // taken away, and another in its place: nothing of the one before is part of it
+                return taken;
+            }
             throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed by its id alone: what the form shows of it is of another one.");
         }
         var said = PageScope.Canonical(flattened.TryGetValue(name, out var beside) && !Blank(PageScope.Canonical(beside)) ? beside : nested?.TryGetValue(name, out var inside) == true ? inside : null);

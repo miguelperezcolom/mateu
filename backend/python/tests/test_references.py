@@ -78,7 +78,7 @@ SAVED: list = []
 class RfOrders(Crud[RfOrder]):
     def options(self, field_name):
         return [
-            Option(value=make(RfKept, "2", "Bo", credit="hush"), label="Bo"), (make(RfKept, "3", "Cy", credit="hush"), "Cy")
+            Option(value=make(RfKept, None, "No id"), label="No id"), Option(value=make(RfKept, "2", "Bo", credit="hush"), label="Bo"), (make(RfKept, "3", "Cy", credit="hush"), "Cy")
         ]
 
     def fetch(self, search=None):
@@ -170,6 +170,8 @@ def test_the_id_of_a_value_is_one_more_field():
     SAVED.clear()
     with pytest.raises(UserFacingException, match="data that you can't see"):
         ask("save", {**form(), "owned-id": "P2"})
+    with pytest.raises(UserFacingException, match="data that you can't see"):
+        ask("save", {**form(), "owned": None, "owned-id": "P2"})
     assert SAVED == []
 
 
@@ -183,6 +185,8 @@ def test_another_id_written_in_its_input_is_not_saved(field, whole, more):
     SAVED.clear()
     with pytest.raises(UserFacingException, match="can't be changed by its id alone"):
         ask("save", state)
+    with pytest.raises(UserFacingException, match="can't be changed by its id alone"):
+        ask("save", {**state, field: None})
     assert SAVED == []
 
 
@@ -221,6 +225,16 @@ def test_what_the_form_still_says_of_the_one_before_is_not_of_another(field):
     assert str(one) == "2///new" and (one.place is None or not one.place.town)
 
 
+@pytest.mark.parametrize("field", ["plain", "chosen", "record", "kept"])
+@pytest.mark.parametrize("no_id", [{}, {"id": None}, {"id": ""}])
+def test_one_with_no_id_is_never_taken_for_one_of_the_options(field, no_id):
+    route = "rf-orders/new"
+    for beside in (form(route), {}):
+        assert the(save({**beside, field: {**no_id, "name": "Eve"}}, route), field).name == "Eve"
+    one = the(save({**form(), field: {**no_id, "name": "Eve"}}), field)
+    assert (one.id or "1", one.name) == ("1", "Eve")
+
+
 def test_one_with_something_its_user_may_not_see_is_never_half_of_each():
     SAVED.clear()
     with pytest.raises(UserFacingException, match="data that you can't see"):
@@ -232,7 +246,7 @@ def test_one_with_something_its_user_may_not_see_is_never_half_of_each():
 def test_the_options_say_what_their_caller_may_read():
     found = ask("search-kept", {}).fragments[0].data
     assert "hush" not in json.dumps(found)
-    assert [o["value"] for o in found["kept"]["content"]] == [{"id": "2", "name": "Bo"}, "3"]
+    assert [o["value"] for o in found["kept"]["content"]][1:] == [{"id": "2", "name": "Bo"}, "3"]
 
 
 def held(id):

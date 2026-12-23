@@ -61,8 +61,9 @@ public class RfOrder
 }
 
 [UI("rf-orders")]
-public class RfOrders : Crud<RfOrder>
+public class RfOrders : Crud<RfOrder>, IOptionsSupplier
 {
+    public IReadOnlyList<Option> Options(string fieldName) => [new("", "No id"), new("2", "Bo")];
     internal static readonly AsyncLocal<List<RfOrder>> Saved = new();
     public override IEnumerable<RfOrder> Fetch(string? search) => [Get("1")!];
     public override RfOrder? Get(string id) => id != "1" ? null : new()
@@ -179,12 +180,13 @@ public class ReferencesTests
     public void Another_id_written_in_its_input_is_not_saved(string field)
     {
         foreach (var name in new[] { null, "Bo" })
-            foreach (var whole in new[] { true, false })
+            foreach (var whole in new bool?[] { true, false, null })
             {
                 var state = Form();
                 state[field + "-id"] = 2;
                 if (name is not null) state[field + "-name"] = name;
-                if (!whole) state.Remove(field);
+                if (whole is false) state.Remove(field);
+                if (whole is null) state[field] = null;
                 RfOrders.Saved.Value = [];
                 Assert.Contains("can't be changed by its id alone", Assert.Throws<UserFacingException>(() => Ask("save", state, Edit)).Message);
                 Assert.Empty(RfOrders.Saved.Value);
@@ -242,6 +244,25 @@ public class ReferencesTests
         var order = Save(state);
         Assert.Equal("2///new", Text(order, field));
         Assert.True(string.IsNullOrEmpty(order.Chosen!.Place?.Town));
+    }
+
+    [Theory, InlineData("plain"), InlineData("chosen"), InlineData("record"), InlineData("kept")]
+    public void One_with_no_id_is_never_taken_for_one_of_the_options(string field)
+    {
+        foreach (var said in new[] { """{"name":"Eve"}""", """{"id":null,"name":"Eve"}""", """{"id":"","name":"Eve"}""" })
+        {
+            foreach (var state in new[] { Form("rf-orders/new"), [] })
+            {
+                state[field] = JsonNode.Parse(said);
+                Assert.Equal("Eve", Named(Save(state, "rf-orders/new")));
+            }
+            var there = Form();
+            there[field] = JsonNode.Parse(said);
+            var order = Save(there);
+            Assert.Equal("Eve", Named(order));
+            Assert.Contains((string?)JsonSerializer.SerializeToNode(The(order, field), Web)!["id"]?.ToString(), new[] { null, "1" });
+        }
+        string? Named(RfOrder order) => (string?)JsonSerializer.SerializeToNode(The(order, field), Web)!["name"];
     }
 
     [Fact]

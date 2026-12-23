@@ -402,14 +402,23 @@ const isARecord = (f: FieldInfo, id: FieldInfo): boolean => f.has("lookup") || i
 
 const idOf = (cls: Function): FieldInfo | undefined => viewFields(cls).find((one) => one.name === "id" || one.name === "Id");
 
+/** Whether the record that is being edited has an object there: one that says which it is, or anything of its own. */
+function isThere(mapper: Mapper, held: object | null | undefined, id: FieldInfo): boolean {
+  if (!held || currentRequest().saves !== "edit") return false;
+  const cls = held.constructor;
+  const fresh = made(cls) as Json | null;
+  const text = (of: object | null, f: FieldInfo): string => canonical((of as Json | null)?.[f.name]);
+  return viewFields(cls).some((f) => (f === id || theirs(mapper)(f, cls)) && text(held, f) !== "" && (f === id || text(held, f) !== text(fresh, f)));
+}
+
 /** Refuses what came in the place of an object that is no record of its own when it leaves out something that one has and
  *  the caller can see and edit: to save it would empty it, and nobody asked for that. A record may say only its id. */
 export function refusePart(mapper: Mapper, f: FieldInfo, held: object | null | undefined, incoming: Json, name: string): void {
-  if (!held || currentRequest().saves !== "edit") return;
+  if (!held) return;
   const cls = held.constructor;
   const id = idOf(cls);
   const has = (one: FieldInfo): boolean => canonical((held as Json)[one.name]) !== "";
-  if (!id || isARecord(f, id) || !has(id) || canonical((held as Json)[id.name]) === "0") return;
+  if (!id || isARecord(f, id) || !isThere(mapper, held, id)) return;
   const sent = (one: FieldInfo): boolean => Object.keys(incoming).some((key) => key === one.name || key.startsWith(`${one.name}-`));
   if (viewFields(cls).some((one) => one !== id && own(mapper)(one, cls) && has(one) && !sent(one)))
     throw new UserFacingException(`${name} can't be changed with only part of its fields: send the whole object.`);
@@ -431,13 +440,11 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   // what its form was drawn with for one of its fields, or of the objects inside it (`address-city`)
   const inside = (key: string): unknown => key.split("-").reduce<unknown>((at, k) => (at && typeof at === "object" ? (at as Json)[k] : undefined), shown) ?? shown[key];
   const old = ([k, v]: [string, unknown]): boolean => ["", canonical(inside(k))].includes(canonical(v));
-  if (f.name in state && state[f.name] === null) {
-    const gone = saves() && !!held && beside.every(old);
-    return gone ? [undefined, "none"] : [incoming, "same"];
-  }
+  const taken = f.name in state && (state[f.name] === null || state[f.name] === "");
+  if (taken && beside.every(old)) return saves() && held ? [undefined, "none"] : [incoming, "same"];
   const nested = state[f.name] as Json | undefined;
   // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
-  if (nested && typeof nested === "object" && saves())
+  if (((nested && typeof nested === "object") || taken) && saves())
     incoming = { ...nested, ...Object.fromEntries(beside.filter(([k, v]) => canonical(v) !== canonical(inside(k)))) };
   const blank = (id: string): boolean => id === "" || id === "0";
   const id = idOf(held ? held.constructor : cls);
@@ -446,15 +453,22 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   let wanted = canonical(incoming[id.name]);
   const other = nested && typeof nested === "object" ? canonical(nested[id.name]) : "";
   const typed = canonical(Object.fromEntries(beside)[id.name]);
-  const had = nested && typeof nested === "object" ? other : now;
-  if (saves() && !blank(typed) && typed !== now && typed !== had && !blank(had)) {
+  // an object that does not say which it is, is the one there was
+  const had = blank(other) ? now : other;
+  if (saves() && !blank(typed) && typed !== now && typed !== had && (!blank(had) || isThere(mapper, held, id))) {
     if (isARecord(f, id)) return [incoming, "only its id"];
     // nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
-    return [incoming, keepsFromThem(mapper, f.type, held) ? "half" : "same"];
+    if (keepsFromThem(mapper, f.type, held)) return [incoming, "half"];
+    // taken away, and another in its place: nothing of the one before is part of it
+    return [incoming, taken ? "another" : "same"];
   }
   if ((blank(typed) || typed === now) && !blank(other) && other !== now) {
     incoming = { ...nested, ...Object.fromEntries(beside.filter((one) => !old(one))) };
     wanted = other;
+  }
+  if (currentRequest().saves === "edit" && blank(wanted) && !blank(now)) {
+    incoming = { ...incoming }; // saying none takes no id away
+    delete incoming[id.name];
   }
   // a page is made anew on each request: what it has before it is bound may have no id yet
   return [incoming, blank(wanted) || wanted === now || (!saves() && blank(now)) ? "same" : "another"];

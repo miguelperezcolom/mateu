@@ -48,7 +48,7 @@ class RfOrder {
   @type(RfRecord) record: RfRecord | null = null;
   @readOnlyUnless({ roles: ["boss"] }) @type(RfPlain) locked: RfPlain | null = null;
   options(field: string) {
-    return field === "id" ? [{ value: ana(RfKept, { credit: "hush" }), label: "Ana", children: [{ value: ana(RfKept, { credit: "hush" }), label: "in" }] }] : [];
+    return field === "chosen" || field === "record" ? [{ value: { id: "", name: "No id" }, label: "No id" }, { value: ana(RfPlain), label: "Ana" }] : field === "id" ? [{ value: ana(RfKept, { credit: "hush" }), label: "Ana", children: [{ value: ana(RfKept, { credit: "hush" }), label: "in" }] }] : [];
   }
 }
 
@@ -116,6 +116,7 @@ test("the id of a value is one more field", async () => {
     expect(text((await save({ ...(await form()), [`${field}-id`]: "P2", [`${field}-name`]: "Bo" }))[field])).toBe("1/Bo/Palma/c1");
   SAVED.length = 0;
   await expect(ask("save", { ...(await form()), "owned-id": "P2" }, EDIT)).rejects.toThrow(/data that you can't see/);
+  await expect(ask("save", { ...(await form()), owned: null, "owned-id": "P2" }, EDIT)).rejects.toThrow(/data that you can't see/);
   expect(SAVED).toEqual([]);
 });
 
@@ -126,6 +127,7 @@ test.each(["chosen", "kept", "record"])("another id written in its input is not 
       if (!whole) delete state[field];
       SAVED.length = 0;
       await expect(ask("save", state, EDIT)).rejects.toThrow(/can't be changed by its id alone/);
+      await expect(ask("save", { ...state, [field]: null }, EDIT)).rejects.toThrow(/can't be changed by its id alone/);
       expect(SAVED).toEqual([]);
     }
 });
@@ -157,6 +159,15 @@ test.each(["chosen"])("what the form still says of the one before is not of anot
   expect(state[`${field}-name`]).toBe("Ana");
   const one = (await save({ ...state, [`${field}-place-town`]: "Deia" }))[field];
   expect([text(one), one.place?.town || ""]).toEqual(["2///new", ""]);
+});
+
+test.each(["plain", "chosen", "record", "kept"])("one with no id is never taken for one of the options: %s", async (field) => {
+  for (const none of [{}, { id: null }, { id: "" }]) {
+    for (const beside of [await form(NEW), {}])
+      expect((await save({ ...beside, [field]: { ...none, name: "Eve" } }, NEW))[field].name).toBe("Eve");
+    const one = (await save({ ...(await form()), [field]: { ...none, name: "Eve" } }))[field];
+    expect([one.id || "1", one.name]).toEqual(["1", "Eve"]);
+  }
 });
 
 test("one with something its user may not see is never half of each", async () => {
