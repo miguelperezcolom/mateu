@@ -117,6 +117,20 @@ planned for 3.4.
 
 **Workaround:** save after adding the rows, and remove or move them afterwards.
 
+### .NET with Redwood: a list row's form has no Save button
+
+With a .NET application and the Redwood renderer, the form of a list's row (`[DetailForm]`) opens without its
+buttons (Save, Cancel, Prev and Next), so what is typed there can't be kept. It was the same in 3.3.1. A fix is planned for 3.4.
+
+**Workaround:** edit the rows in place with `[InlineEditing]`, or use the Vaadin renderer for that page.
+
+### .NET: `OnCancel` may not run, very rarely
+
+If a long task is cancelled at the exact moment between two of its steps, it ends as cancelled but its `OnCancel` isn't
+called. It was the same in 3.3.1. A fix is planned for 3.4.
+
+**Workaround:** release what the task holds in a `finally` of its own work, not only in `OnCancel`.
+
 ### Java and .NET: a change to an object inside an existing row is lost
 
 In the form of an existing row, in a crud and on an ordinary page, the fields of an object inside the row are shown
@@ -207,6 +221,7 @@ A fix is planned for 3.4.
 **Workaround:** show the row's `id` in the list; if the class has none, give it one. The new row's other hidden fields then
 arrive empty, so set them in the save. If you can't show it, set all the hidden and locked fields of the replaced rows again
 in the code that saves, the `id` included. Don't use the `id` that arrives to find the row: it can be the replaced row's.
+On an ordinary page, set them in the action that receives the rows.
 
 ### Java with JPA: a change to a related record isn't saved without a cascade
 
