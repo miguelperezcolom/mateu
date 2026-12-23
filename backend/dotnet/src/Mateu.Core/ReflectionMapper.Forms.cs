@@ -944,6 +944,11 @@ internal sealed partial class ReflectionMapper
     /// <summary>An entity's field values as wire state (what a form's initialData carries).</summary>
     internal Dictionary<string, object?> EntityState(Type type, object instance) => InitialDataOf(type, instance);
 
+    /// <summary>What the name of a list has after it in the key that says the class of its rows. The state of whatever
+    /// holds a list has one for each: the web client knows by it that the list's own actions are its holder's, and sends
+    /// that state.</summary>
+    internal const string RowClass = "_rowClass";
+
     private Dictionary<string, object?> InitialDataOf(Type type, object instance)
     {
         var data = new Dictionary<string, object?>();

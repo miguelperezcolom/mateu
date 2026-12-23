@@ -76,10 +76,11 @@ internal sealed partial class SyncHandler
     private static bool Holds(Type type, HashSet<Type> seen, Func<PropertyInfo, bool>? own = null)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
-        if (own is not null && IsHolder(type)) return type.GetGenericArguments().Any(t => Holds(t, seen, own));
+        var reads = own is not null && !ReferenceEquals(own, FromThem);
+        if (reads && IsHolder(type)) return type.GetGenericArguments().Any(t => Holds(t, seen, own));
         if (IsPlain(type) || !seen.Add(type)) return false;
         if (typeof(IEnumerable).IsAssignableFrom(type)) return ReadableValues.ElementTypes(type).Any(e => Holds(e, seen, own));
-        return Judged(type, own is not null).Any(p => !(own ?? Theirs)(p) || Holds(p.PropertyType, seen, own));
+        return Judged(type, reads).Any(p => !(own ?? OwnAlways)(p) || Holds(p.PropertyType, seen, own));
     }
 
     /// <summary>What a property has now; nothing when it can't be worked out.</summary>
@@ -93,7 +94,8 @@ internal sealed partial class SyncHandler
     {
         if (value is null) return false;
         var type = value.GetType();
-        if (own is not null && IsHolder(type))
+        var reads = own is not null && !ReferenceEquals(own, FromThem);
+        if (reads && IsHolder(type))
         {
             if (Holds(type, [], own)) return true;
             // what is really in it; one that is not made yet (a Lazy, a Task) is not made to look
@@ -110,7 +112,7 @@ internal sealed partial class SyncHandler
             if (Holds(type, [], own)) return true;
             clear.Add(type);
         }
-        return Judged(type, own is not null).Any(p => (!IsPlain(p.PropertyType) || (own is not null && IsHolder(p.PropertyType)) || p.PropertyType == typeof(object))
+        return Judged(type, reads).Any(p => (!IsPlain(p.PropertyType) || (reads && IsHolder(p.PropertyType)) || p.PropertyType == typeof(object))
                                                       && HoldsNow(In(p, value), seen, clear, own));
     }
 
@@ -127,6 +129,34 @@ internal sealed partial class SyncHandler
     /// <summary>Whether the property is this caller's: to see and to change.</summary>
     private static bool Theirs(PropertyInfo p) => ReadableValues.MayRead(p) && ReflectionMapper.ForCurrentAudience(p) && ActionGuard.MayWrite(p);
 
+    /// <summary>Whether no form lets anybody write the property, when it is a record that is being saved: see
+    /// <see cref="ReflectionMapper.Fixed"/>. In the state of a page nothing says so: there it comes back from the browser
+    /// as it was sent.</summary>
+    private static bool NoForms(PropertyInfo p, bool isNew, bool byForm = true) =>
+        Creating.Value is { } creating && !Chosen.Value && PageScope.Current is not { ServerSays: true }
+        && ReflectionMapper.Fixed(p, p.ReflectedType ?? p.DeclaringType!, isNew || creating, byForm);
+
+    /// <summary>The names of what no form of an object of the class writes (a new one, or one that was there).
+    /// <paramref name="inForm"/>: it is drawn as part of the record's form, so one that is not there yet is in the form of
+    /// an existing record.</summary>
+    private static IEnumerable<string> FixedIn(Type type, bool isNew, bool inForm = false) => Creating.Value is not { } creating ? []
+        : ReflectionMapper.EditableProperties(type).Where(p => NoForms(p, isNew, byForm: !(inForm && isNew && !creating))).Select(p => Naming.CamelCase(p.Name));
+
+    /// <summary>Whether the record that is being saved is a new one: so is all it has. Null when what is bound is not to
+    /// be saved.</summary>
+    private static readonly AsyncLocal<bool?> Creating = new();
+
+    /// <summary>Whether what is bound is an object chosen among others: another one is another object, and comes whole.</summary>
+    private static readonly AsyncLocal<bool> Chosen = new();
+
+    /// <summary>Whether the property of an object that was there is the caller's, and some form writes it.</summary>
+    private static bool Own(PropertyInfo p) => Theirs(p) && !NoForms(p, false);
+
+    private static bool OwnAlways(PropertyInfo p) => Own(p) && !NoForms(p, true);
+
+    /// <summary>Only what is kept from this caller, and not what no form writes.</summary>
+    private static readonly Func<PropertyInfo, bool> FromThem = Theirs;
+
     /// <summary>What the request says of a value, laid over <paramref name="held"/>, the server's: an object over the
     /// object there, a map key by key, a list row by row (<see cref="Rows"/>). Null: nothing to write.</summary>
     private static object? Laid(JsonElement raw, Type declared, object? held, PropertyInfo of, IReadOnlySet<string> shut)
@@ -135,7 +165,7 @@ internal sealed partial class SyncHandler
         {
             var target = held is not null ? Copy(held) : Made(declared);
             if (target is null) return null;
-            BindInner(target, AsStateMap(raw)!, shut);
+            BindInner(target, AsStateMap(raw)!, shut.Concat(FixedIn(target.GetType(), held is null)).ToHashSet());
             return target;
         }
         if (raw.ValueKind == JsonValueKind.Object) return LaidMap(raw, declared, held, of, shut);
@@ -149,8 +179,12 @@ internal sealed partial class SyncHandler
             // a list in a list has nothing to be told by but its place
             if (stored.Count > 0 && posted.Count != stored.Count && (Keeps(held) || Holds(declared, []) || OfSeveralClasses(declared, held)))
             {
-                if (!BindsPage.Value) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
-                UnclearInAPage(element);
+                if (Holds(declared, [], FromThem) || OfSeveralClasses(declared, held)
+                    || HoldsNow(held, new HashSet<object>(ReferenceEqualityComparer.Instance), [], FromThem))
+                {
+                    if (BindsPage.Value != true) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+                    UnclearInAPage(element);
+                }
                 stored = LeftAsTheyWere(posted, stored);
             }
             for (var i = 0; i < posted.Count; i++)
@@ -172,7 +206,7 @@ internal sealed partial class SyncHandler
             {
                 var row = over[i] is { } mine ? Copy(mine) : Made(rowType);
                 if (row is null) continue;
-                BindInner(row, rows[i], over[i] is null ? also : shut);
+                BindInner(row, rows[i], (over[i] is null ? also : shut).Concat(FixedIn(row.GetType(), over[i] is null)).ToHashSet());
                 bound.Add(row);
             }
         }
@@ -240,8 +274,9 @@ internal sealed partial class SyncHandler
         return RuntimeHelpers.GetUninitializedObject(type);
     }
 
-    /// <summary>Whether what is bound is the state of a page, and not a record (or a row) to save.</summary>
-    private static readonly AsyncLocal<bool> BindsPage = new();
+    /// <summary>Whether what is bound is the state of a page (true) or a record, or a row, to save (false). Null when
+    /// nothing is being bound.</summary>
+    private static readonly AsyncLocal<bool?> BindsPage = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> SaidUnclear = new();
 
     private static void UnclearInAPage(Type type)
@@ -277,13 +312,14 @@ internal sealed partial class SyncHandler
         catch (UnclearException)
         {
             // rows of one class that keep nothing from the caller are never refused: one that nothing tells is a new one
-            if (types.Any(t => Holds(t, [])) || types.Count > 1)
+            if (types.Any(t => Holds(t, [], FromThem)) || types.Count > 1)
             {
-                if (!BindsPage.Value) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
+                if (BindsPage.Value != true) throw new UserFacingException(RowsUnclear(ReflectionMapper.NameFor(of)));
                 UnclearInAPage(element);
-                Array.Clear(over);
-                TellRows(posted, stored, element, types, over, unchanged: true);
             }
+            else if (!types.Any(t => Holds(t, []))) return over;
+            Array.Clear(over);
+            TellRows(posted, stored, element, types, over, unchanged: true);
         }
         return over;
     }
@@ -358,7 +394,7 @@ internal sealed partial class SyncHandler
         var seen = stored.Select(r => ReflectionMapper.GridRow(r.GetType(), r).ToDictionary(e => e.Key, e => PageScope.Canonical(e.Value))).ToList();
         // a locked value the request makes up is not the caller's to say: it does not make the row another one
         var asked = seen.Select((texts, i) => texts.Where(e => ReflectionMapper.EditableProperties(stored[i].GetType())
-            .Any(p => Naming.CamelCase(p.Name) == e.Key && Theirs(p))).ToDictionary(e => e.Key, e => e.Value)).ToList();
+            .Any(p => Naming.CamelCase(p.Name) == e.Key && Own(p))).ToDictionary(e => e.Key, e => e.Value)).ToList();
         var twins = new Dictionary<string, (List<int> Ones, List<int> Rows)>();
         for (var row = 0; row < posted.Count; row++)
         {
@@ -387,8 +423,37 @@ internal sealed partial class SyncHandler
             if (rows.All(row => numbers[row] is null)) for (var i = 0; i < rows.Count; i++) Take(rows[i], ones[i]);
             else if (ones.All(one => rows.Any(row => numbers[row] == one))) foreach (var row in rows) Take(row, numbers[row]!.Value);
         }
-        if (unchanged) return;
         var left = Enumerable.Range(0, posted.Count).Where(row => over[row] is null && !added[row]).ToList();
+        if (unchanged)
+        {
+            if (Creating.Value is not null) TellByWhatIsFixed();
+            return;
+        }
+
+        // The rows still untold in a list that keeps nothing from this caller, only what no form writes: by those values,
+        // which came with them; then by the number they were drawn with, or by their place, when there are as many (a list
+        // that is numbered again after one is taken out says another row's). The rest are new ones.
+        void TellByWhatIsFixed()
+        {
+            foreach (var row in left.ToList())
+                foreach (var one in free.OrderBy(i => i != numbers[row]).ThenBy(i => i).ToList())
+                {
+                    var kept = ReflectionMapper.EditableProperties(stored[one].GetType()).Where(p => NoForms(p, false))
+                        .Select(p => Naming.CamelCase(p.Name)).Where(n => posted[row].ContainsKey(n) && seen[one].ContainsKey(n)).ToList();
+                    if (kept.Count == 0 || !kept.All(n => PageScope.Canonical(posted[row][n]) == seen[one][n])) continue;
+                    Take(row, one);
+                    left.Remove(row);
+                    break;
+                }
+            if (posted.Count < stored.Count) return;
+            foreach (var row in left.Where(row => numbers[row] is { } at && free.Contains(at)).ToList())
+                if (free.Contains(numbers[row]!.Value))
+                {
+                    Take(row, numbers[row]!.Value);
+                    left.Remove(row);
+                }
+            if (posted.Count == stored.Count) foreach (var row in left.Where(free.Contains).ToList()) Take(row, row);
+        }
         if (left.Count == 0 || free.Count == 0) return;
         if (counts)
         {
@@ -427,7 +492,7 @@ internal sealed partial class SyncHandler
         if (value is IEnumerable items) return "[" + string.Join(",", items.Cast<object?>().Select(i => Kept(i, element, depth + 1))) + "]";
         var other = ClassOf(value) is var type && type != (Nullable.GetUnderlyingType(declared) ?? declared) ? type.FullName : null;
         return other + JsonSerializer.Serialize(ReflectionMapper.EditableProperties(value.GetType()).Where(p => p.CanRead)
-            .Select(p => (p.Name, Kept: Theirs(p) && (other is null || declared.GetProperty(p.Name) is not null) ? Kept(p.GetValue(value), p.PropertyType, depth + 1) : "=" + PageScope.Canonical(p.GetValue(value))))
+            .Select(p => (p.Name, Kept: Theirs(p) && !NoForms(p, false) && (other is null || declared.GetProperty(p.Name) is not null) ? Kept(p.GetValue(value), p.PropertyType, depth + 1) : "=" + PageScope.Canonical(p.GetValue(value))))
             .Where(e => e.Kept.Length > 0).Select(e => new[] { e.Name, e.Kept }));
     }
 }

@@ -73,7 +73,7 @@ internal sealed partial class SyncHandler
             if (fixedScope is not null) SetScope(view, fixedScope, clear: false);
             EnsureEditable(type, view);
             var editor = view.LoadEditor();
-            BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), islandState, creating: false), record: true);
+            BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), islandState, creating: false), record: true, creating: false);
             if (_mapper.Violations(editor.GetType(), editor) is { Count: > 0 } broken)
                 throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
             view.SaveEditor(editor);

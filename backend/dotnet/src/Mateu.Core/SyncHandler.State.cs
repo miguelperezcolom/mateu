@@ -62,14 +62,15 @@ internal sealed partial class SyncHandler
 
     /// <summary>Binds the request's state to <paramref name="instance"/>: through <see cref="PageScope.Bind"/>,
     /// where what a page says its lists are about is decided. <paramref name="record"/>,
-    /// <paramref name="fixedScope"/>: see there.</summary>
+    /// <paramref name="fixedScope"/>: see there. <paramref name="creating"/>: it is what a save stores, a new record or
+    /// one there is.</summary>
     private static void BindState(object instance, IDictionary<string, object?> state, bool record = false,
-        IReadOnlyDictionary<string, object?>? fixedScope = null)
+        IReadOnlyDictionary<string, object?>? fixedScope = null, bool? creating = null)
     {
-        var before = BindsPage.Value;
-        BindsPage.Value = !record;
+        var (before, saved, chosen) = (BindsPage.Value, Creating.Value, Chosen.Value);
+        (BindsPage.Value, Creating.Value, Chosen.Value) = (!record, creating, false);
         try { PageScope.Bind(StateWriter, instance, state, record, fixedScope); }
-        finally { BindsPage.Value = before; }
+        finally { (BindsPage.Value, Creating.Value, Chosen.Value) = (before, saved, chosen); }
     }
 
     private static readonly PageScope.Writer StateWriter = new(BindStateValues, Hydrated);
@@ -104,8 +105,10 @@ internal sealed partial class SyncHandler
         // what the server itself put in the state (the address, a seal) is written whatever a file says of it
         var put = PageScope.PutIn(instance);
         List<string> within = PageScope.Current is { ServerSays: true } ? [] : [.. ReadableValues.ShutWithin(instance.GetType()), .. shut ?? new HashSet<string>()];
+        var chosen = Chosen.Value;
         foreach (var p in ReflectionMapper.EditableProperties(instance.GetType()))
         {
+            Chosen.Value = chosen || p.Find<LookupAttribute>() is not null;
             // A list (or a routed view) the page embeds is an island: the page says what it is about, and
             // the island posts its own requests — nothing of it comes from the page's.
             if (ReflectionMapper.IsOrchestratorType(p.PropertyType) || ReflectionMapper.IsEmbeddedView(p.PropertyType)
@@ -183,7 +186,9 @@ internal sealed partial class SyncHandler
         // bound into a copy the instance then owns: the object it holds may be shared (a static
         // default, the stored row a grid row was laid over) — binding into it wrote one caller's
         // values for every other (GA review 2, D8 / Python Y6). Each level copies its own.
-        var target = p.GetValue(instance) is { } held ? Copy(held) : Activator.CreateInstance(p.PropertyType)!;
+        var held = p.GetValue(instance);
+        var target = held is not null ? Copy(held) : Activator.CreateInstance(p.PropertyType)!;
+        shut = shut.Concat(FixedIn(target.GetType(), held is null, inForm: true)).ToHashSet();
         if (nested is not null) BindInner(target, nested, shut);
         if (flattened.Count > 0) BindInner(target, flattened, shut);
         p.SetValue(instance, target);

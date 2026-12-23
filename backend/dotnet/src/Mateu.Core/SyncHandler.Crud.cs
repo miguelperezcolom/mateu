@@ -516,7 +516,7 @@ internal sealed partial class SyncHandler
         // persist NOTHING.
         var entity = stored is null ? New(element) : CopyOf(stored, element);
         // a field the form did not render ([HiddenInEditor] / [HiddenInCreate]) keeps its value
-        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
+        BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true, creating: id is null);
         if (id is not null) EntityIds.SetId(entity, id);
         // the id is the user's to choose on a creation form: one that names a STORED record would
         // overwrite it, which is an edit — gated as one (Java's FilteredAutoCrud.create →
@@ -684,7 +684,7 @@ internal sealed partial class SyncHandler
             .Where(ReflectionMapper.HiddenInList).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
         BindState(entity, ReflectionMapper.WritableOnSave(element, row, creating: false)
             .Where(e => !hiddenInGrid.Contains(e.Key.Split('-', 2)[0]))
-            .ToDictionary(e => e.Key, e => e.Value), record: true);
+            .ToDictionary(e => e.Key, e => e.Value), record: true, creating: false);
         EntityIds.SetId(entity, id!);
         // the row is the EDIT form's record: a [HiddenInEditor] field is not the user's to fill, and
         // the constraints the editor checks are checked here too (Java's FilteredAutoCrud.updateRow

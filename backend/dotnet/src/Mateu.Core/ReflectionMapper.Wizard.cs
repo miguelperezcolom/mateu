@@ -22,7 +22,7 @@ internal sealed partial class ReflectionMapper
         var wizard = instance as Wizard;
         var completion = wizard?.CompletionActionLabel;
         var onResult = completion is not null && current == total;
-        var fields = currentProps.Select(p => MapField(p, instance, readOnly: onResult && total > 1)).ToList();
+        var fields = currentProps.Select(p => StepField(p, instance, readOnly: onResult && total > 1)).ToList();
         var title = wizard?.WizardTitle ?? type.Find<TitleAttribute>()?.Value ?? Naming.Humanize(type.Name);
         // The heading, progress, step form and buttons are laid out exactly as Java's
         // Wizard.component() (pinned by the conformance corpus, case "wizard").
@@ -178,8 +178,11 @@ internal sealed partial class ReflectionMapper
             // (numbers/booleans as-is, dates ISO, enums by name — the grid-cell convention), so
             // every step field round-trips through the componentState (Java parity: the wizard
             // state is typed, not stringified).
+            if (GridRowType(p) is { } listed) initial[Naming.CamelCase(p.Name) + RowClass] = listed.FullName;
             initial[Naming.CamelCase(p.Name)] = GridRowType(p) is { } rowType
                 ? GridRows(p, rowType, instance)
+                // an object of the step is the form of its fields, as in any other page
+                : IsNestedFormProperty(p) && p.GetValue(instance) is { } inner ? NestedStateOf(inner)
                 : CellValueOf(ReadableValues.OfForm(p.GetValue(instance), p.PropertyType));
         }
 
@@ -212,6 +215,10 @@ internal sealed partial class ReflectionMapper
         };
     }
 
+    /// <summary>A field of a step: an object is the form of its fields, as in any other page.</summary>
+    private ClientSideComponentDto StepField(PropertyInfo p, object instance, bool readOnly) => IsNestedFormProperty(p)
+        ? MapNestedFormField(p, instance, readOnly, FormColumns(p.DeclaringType)) : MapField(p, instance, readOnly);
+
     /// <summary>[WizardLayout("accordion")]: one panel per step that applies (the result step
     /// included) — the current one open and editable, completed ones collapsed and read-only,
     /// upcoming ones disabled and empty so their blank fields do not pollute the state (Java's
@@ -229,7 +236,7 @@ internal sealed partial class ReflectionMapper
             List<ComponentDto> form = upcoming
                 ? []
                 : [SectionCard(null,
-                    i == current ? currentFields : props.Select(p => MapField(p, instance, readOnly: true)).ToList(),
+                    i == current ? currentFields : props.Select(p => StepField(p, instance, readOnly: true)).ToList(),
                     formType: type, props: props,
                     columnsOverride: FormColumnsInference.FormColumns(type, props))];
             var panelBody = Client(new DivMetadataDto(), null, form) with { Style = "width: 100%;" };

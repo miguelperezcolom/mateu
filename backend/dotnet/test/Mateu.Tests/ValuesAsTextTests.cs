@@ -194,6 +194,10 @@ public sealed class ValuesAsTextTests
             .Matches(Ask(role, typeof(TextShapes), "/text-shapes", "search", state), "\"id\":\"(r\\d)\"").Select(m => m.Groups[1].Value));
         Assert.Equal("r1,r2,r3", Order("staff"));
         Assert.DoesNotContain("HUSH", Ask("staff", typeof(TextShapes), "/text-shapes", "search", state));
+        // the groups are of the whole list, also when the page has one row of it
+        state["size"] = 1;
+        Assert.DoesNotContain("HUSH", Ask("staff", typeof(TextShapes), "/text-shapes", "search", state));
+        state.Remove("size");
         if (field is "any" or "shared" or "maybe") Assert.Equal("r2,r1,r3", Order("boss"));
     }
 

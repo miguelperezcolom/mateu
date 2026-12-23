@@ -82,7 +82,7 @@ internal sealed partial class SyncHandler
                 var editor = view.LoadEditor();
                 // only what the editor form let the user write: a [ReadOnly] (or hidden-in-editor,
                 // create-only, generated) property keeps the loaded value — the crud editor's rule
-                BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), rq.ComponentState, creating: false), record: true);
+                BindState(editor, ReflectionMapper.WritableOnSave(editor.GetType(), rq.ComponentState, creating: false), record: true, creating: false);
                 // save is advertised validationRequired: re-check on the server what the client was
                 // told to check (Java's AutoEditableView.save → ServerConstraintCheck)
                 if (_mapper.Violations(editor.GetType(), editor) is { Count: > 0 } broken)

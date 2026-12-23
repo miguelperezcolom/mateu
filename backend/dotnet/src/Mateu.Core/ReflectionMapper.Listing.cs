@@ -867,7 +867,8 @@ internal sealed partial class ReflectionMapper
                         && !(c.Find<HiddenAttribute>() is { } hidden && string.IsNullOrEmpty(hidden.Value)))
             .Select(c =>
             {
-                var editable = inline && c.Find<ReadOnlyAttribute>() == null;
+                var editable = inline && c.Find<ReadOnlyAttribute>() == null && c.Find<HiddenInEditorAttribute>() == null
+                               && c.Find<GeneratedValueAttribute>() == null;
                 // The form instance's IOptionsSupplier can feed an editable cell's select options
                 // (Java parity: the grid inline-editor machinery consults the form's
                 // OptionsSupplier — e.g. the import wizard's targetField cell).
