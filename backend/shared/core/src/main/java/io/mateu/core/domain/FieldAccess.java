@@ -41,8 +41,40 @@ public final class FieldAccess {
   /** Whether the caller may READ the field's value ({@code @EyesOnly}). */
   public static boolean mayRead(Field field, HttpRequest httpRequest) {
     var eyesOnly = MetaAnnotations.find(field, EyesOnly.class);
-    return eyesOnly == null
-        || (httpRequest != null && Authorizer.isAuthorized(eyesOnly, httpRequest));
+    return (eyesOnly == null
+            || (httpRequest != null && Authorizer.isAuthorized(eyesOnly, httpRequest)))
+        && !keptByItsFile(field.getDeclaringClass(), httpRequest, false).contains(field.getName());
+  }
+
+  /**
+   * What the layout file a class names ({@code @UISpec}) keeps the caller from reading (or, with
+   * {@code write}, from changing) of it: said of its fields as an annotation on them says it,
+   * whatever holds the object (a page, a record being saved, a row, a step, another object).
+   */
+  private static Collection<String> keptByItsFile(
+      Class<?> type, HttpRequest httpRequest, boolean write) {
+    if (httpRequest == null || !namesAFile(type)) {
+      return List.of(); // without a request nothing is drawn for anybody
+    }
+    var file = io.mateu.core.application.runaction.YamlUidlLoader.specOf(type, httpRequest);
+    if (file == null) {
+      return List.of();
+    }
+    if (!write) {
+      return file.hiddenFields();
+    }
+    var out = new java.util.HashSet<>(file.lockedFields());
+    out.addAll(file.hiddenFields());
+    return out;
+  }
+
+  private static boolean namesAFile(Class<?> type) {
+    return MetaAnnotations.isPresent(type, io.mateu.uidl.annotations.UISpec.class);
+  }
+
+  /** Whether the layout file of the field's class keeps the caller from changing it. */
+  public static boolean isLockedByItsFile(Field field, HttpRequest httpRequest) {
+    return keptByItsFile(field.getDeclaringClass(), httpRequest, true).contains(field.getName());
   }
 
   /**
@@ -72,7 +104,8 @@ public final class FieldAccess {
       return false;
     }
     var disabledUnless = MetaAnnotations.find(field, DisabledUnless.class);
-    return disabledUnless == null || Authorizer.isAuthorized(disabledUnless, httpRequest);
+    return (disabledUnless == null || Authorizer.isAuthorized(disabledUnless, httpRequest))
+        && !isLockedByItsFile(field, httpRequest);
   }
 
   // ── the server scope ───────────────────────────────────────────────────────────────────────
@@ -134,7 +167,8 @@ public final class FieldAccess {
               || io.mateu.core.application.security.WireTypes.isInjected(field)
               || MetaAnnotations.isPresent(field, EyesOnly.class)
               || MetaAnnotations.isPresent(field, ReadOnlyUnless.class)
-              || MetaAnnotations.isPresent(field, DisabledUnless.class);
+              || MetaAnnotations.isPresent(field, DisabledUnless.class)
+              || namesAFile(field.getDeclaringClass());
       Class<?> nested = null;
       var many = false;
       var keyed = false;
@@ -378,7 +412,8 @@ public final class FieldAccess {
       return false; // a cycle (customer → orders → customer): already being looked at
     }
     for (var slot : SHAPES.get(type).slots().values()) {
-      if (MetaAnnotations.isPresent(slot.field(), EyesOnly.class)) {
+      if (MetaAnnotations.isPresent(slot.field(), EyesOnly.class)
+          || namesAFile(slot.field().getDeclaringClass())) {
         return true;
       }
       if (slot.nested() != null && restrictsReading(slot.nested(), visited)) {
@@ -453,6 +488,13 @@ public final class FieldAccess {
         } else {
           out.put(key, replacement);
         }
+      }
+    }
+    // a file also names what is inside a section of the class: pay-salary
+    for (var id : keptByItsFile(type, rq, write)) {
+      if (id.indexOf('-') > 0) {
+        out = out == null ? new LinkedHashMap<>(state) : out;
+        ComponentState.withoutHidden(out, id);
       }
     }
     return out == null ? state : out;

@@ -331,8 +331,22 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       return null;
     }
     var loader = io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
-    return loader == null ? null : loader.loadClassSpec(named.value(), httpRequest);
+    if (loader == null || httpRequest == null) {
+      return loader == null ? null : loader.loadClassSpec(named.value(), httpRequest);
+    }
+    // asked of every field of every row: read once per request
+    var key = CLASS_SPEC + named.value();
+    if (httpRequest.getAttribute(key) instanceof YamlPageSpec known) {
+      return known;
+    }
+    var spec = loader.loadClassSpec(named.value(), httpRequest);
+    if (spec != null) {
+      httpRequest.setAttribute(key, spec);
+    }
+    return spec;
   }
+
+  private static final String CLASS_SPEC = "mateu.classSpec:";
 
   /** Where the layout file {@code type} names is kept, or null when it names none. */
   private static String classFileOf(String type) {

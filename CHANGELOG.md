@@ -62,6 +62,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   cannot be told from it, is for every page. The application starts, the log names the file and the line, and so does the page in development mode.
 - **Java: `access:` on a route is for the page that opens**, by its class and its own route, also when an app's menu
   opens it. A page that several routes open stays open to whoever may open one of them.
+- **Java: a class's YAML layout says who sees and changes its fields also where the class is a record, a row, a
+  wizard's step or a field of another view.** A field it hides or locks for the caller keeps its stored value when
+  the record is saved.
 - **TypeScript: `access:` on a route is for everything that route opens**, as in the other backends: the class it
   names (its page, its actions, a crud's records) and the routes nested under it. The rest get a 403.
 - **TypeScript: the YAML layout of a route that names a class says who sees, changes or runs what**, as in the other

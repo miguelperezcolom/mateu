@@ -189,6 +189,9 @@ public class PageFormBuilder {
             MetaAnnotations.find(field, ReadOnlyUnless.class), httpRequest)) {
       return true;
     }
+    if (io.mateu.core.domain.FieldAccess.isLockedByItsFile(field, httpRequest)) {
+      return true;
+    }
     return instance != null
         && MetaAnnotations.isPresent(instance.getClass(), ReadOnlyUnless.class)
         && !Authorizer.isAuthorized(
