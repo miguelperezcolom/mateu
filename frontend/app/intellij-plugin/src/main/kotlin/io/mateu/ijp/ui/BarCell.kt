@@ -73,8 +73,8 @@ internal class BarCellRenderer : TableCellRenderer {
             init {
                 isOpaque = true
                 background = if (isSelected) table.selectionBackground else table.background
-                toolTipText = bar?.label
-                accessibleContext.accessibleName = bar?.label ?: ""
+                toolTipText = bar?.label?.let { plainTip(it) }
+                getAccessibleContext().accessibleName = bar?.label ?: ""
             }
 
             override fun paintComponent(g: Graphics) {
