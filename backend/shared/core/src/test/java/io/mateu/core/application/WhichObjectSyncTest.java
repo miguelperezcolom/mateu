@@ -801,6 +801,21 @@ class WhichObjectSyncTest {
         : is.equals(expected);
   }
 
+  /** What the page loaded is that one: whole when its list has it, else as it came. */
+  private static String loaded(String user, String field, String how) {
+    var offered = how.endsWith("3") && field.startsWith("chosen");
+    var typed = how.startsWith("loadedTyped");
+    var name = !typed ? (how.endsWith("3") ? "Cai" : "Dan") : "Zoe";
+    return "saved "
+        + how.substring(how.length() - 1)
+        + "/"
+        + name
+        + (how.endsWith("3") ? "/Alcudia" : "/Deia")
+        + (user.equals("open")
+            ? ""
+            : offered ? "/HUSH3/code3" : "/none/code" + how.substring(how.length() - 1));
+  }
+
   /**
    * In a page it is the one a save would take. What the page has may be another by now, so where a
    * save is refused it goes as it came: with nothing that is not the user's, nor of another one.
@@ -810,6 +825,9 @@ class WhichObjectSyncTest {
     var restricted = List.of("staff", "reader").contains(user);
     if (!is.startsWith("saved") || (restricted && is.contains("/F"))) {
       return false;
+    }
+    if (restricted && how.startsWith("loaded")) {
+      return is.startsWith(expected + " | ");
     }
     if (!restricted) {
       return true;
@@ -874,6 +892,22 @@ class WhichObjectSyncTest {
                 posted(form, field, id, way, creating, List.of("staff", "reader").contains(user)));
           }
         }
+        if (paged) {
+          // the page's own code put another there, and the form is of that one
+          for (var typed : List.of(false, true)) {
+            for (var n : List.of(3, 4)) {
+              var loaded = form.deepCopy();
+              var name = n == 3 ? NAMES[3] : "Dan";
+              var city = n == 3 ? CITIES[3] : "Deia";
+              loaded.set(
+                  field, JSON.createObjectNode().put("id", n).put("name", name).put("city", city));
+              loaded.put(field + "-id", n).put(field + "-name", typed ? "Zoe" : name);
+              loaded.put(field + "-city", city);
+              loaded.put(field + "-code", "code" + n);
+              asks.put((typed ? "loadedTyped," : "loaded,") + n, loaded);
+            }
+          }
+        }
         asks.put("untouched,-", form.deepCopy());
         asks.put("removed,-", form.deepCopy().putNull(field));
         asks.forEach(
@@ -893,11 +927,13 @@ class WhichObjectSyncTest {
               }
               var of = how.split(",");
               var expected =
-                  how.startsWith("removed") || (how.startsWith("untouched") && creating)
-                      ? "saved null"
-                      : how.startsWith("untouched")
-                          ? one(user, "1", "Ana", "Palma", 1)
-                          : expected(creating ? "create" : "save", user, field, of[0], of[1]);
+                  how.startsWith("loaded")
+                      ? loaded(user, field, how)
+                      : how.startsWith("removed") || (how.startsWith("untouched") && creating)
+                          ? "saved null"
+                          : how.startsWith("untouched")
+                              ? one(user, "1", "Ana", "Palma", 1)
+                              : expected(creating ? "create" : "save", user, field, of[0], of[1]);
               var row = String.join(",", action, user, field, how) + " = " + is;
               out.add(row + " = " + expected);
               var others = saved == null ? "" : creating ? " | others none" : " | others kept";
@@ -913,7 +949,7 @@ class WhichObjectSyncTest {
     if (System.getenv("WHICH_OBJECT_TABLE") != null) {
       Files.write(Path.of(System.getenv("WHICH_OBJECT_TABLE"), action + "-" + user + ".txt"), out);
     }
-    assertEquals(FIELDS.size() * (WAYS.size() * IDS.size() + 2), out.size());
+    assertEquals(FIELDS.size() * (WAYS.size() * IDS.size() + 2 + (paged ? 4 : 0)), out.size());
     assertEquals(List.of(), wrong, String.join("\n", wrong));
   }
 }

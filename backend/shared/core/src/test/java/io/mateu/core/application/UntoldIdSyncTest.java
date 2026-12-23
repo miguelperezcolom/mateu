@@ -69,6 +69,15 @@ class UntoldIdSyncTest {
     return o;
   }
 
+  static R twin(int n) {
+    var o = new R();
+    o.id = (long) n;
+    o.name = "Twin";
+    o.city = "Inca";
+    o.credit = "HUSH" + n;
+    return o;
+  }
+
   static N n(int n) {
     var o = new N();
     o.id = (long) n;
@@ -82,7 +91,7 @@ class UntoldIdSyncTest {
     @Override
     public ListingData<Option> search(String f, String t, Pageable p, HttpRequest q) {
       return ListingData.of(
-          Stream.of(r(1), r(2))
+          Stream.of(r(1), r(2), twin(3), twin(4))
               .filter(o -> o.name.toLowerCase().contains(t.toLowerCase()))
               .map(o -> new Option(o, o.name))
               .toArray(Option[]::new));
@@ -117,6 +126,8 @@ class UntoldIdSyncTest {
 
     @ManyToOne(cascade = CascadeType.MERGE)
     public N hiddenMerged;
+
+    public R part;
 
     @Lookup(search = Ns.class)
     @ManyToOne(cascade = CascadeType.MERGE)
@@ -195,6 +206,7 @@ class UntoldIdSyncTest {
       merged = there.merged;
       chosen = there.chosen;
       chosenMerged = there.chosenMerged;
+      part = r(1);
     }
 
     @io.mateu.uidl.annotations.Button
@@ -293,18 +305,18 @@ class UntoldIdSyncTest {
   @CsvSource({
     "steps,chosen,untouched,1/Ana/Palma/HUSH1", "steps,chosen,typed,1/Zoe/Palma/HUSH1",
     "steps,chosen,picked,2/Bea/Soller/HUSH2", "steps,chosen,beside,2/Bea/Soller/HUSH2",
-    "steps,chosen,stranger,", "steps,relation,untouched,1/Ana/Palma/HUSH1",
-    "steps,relation,typed,1/Zoe/Palma/HUSH1", "steps,relation,picked,",
+    "steps,chosen,stranger,null/Eve/Inca/none", "steps,relation,untouched,1/Ana/Palma/HUSH1",
+    "steps,relation,typed,1/Zoe/Palma/HUSH1", "steps,relation,picked,null/Bea/Soller/none",
     "trip,chosen,untouched,1/Ana/Palma/HUSH1", "trip,chosen,typed,1/Zoe/Palma/HUSH1",
     "trip,chosen,picked,2/Bea/Soller/HUSH2", "trip,chosen,beside,2/Bea/Soller/HUSH2",
-    "trip,chosen,stranger,", "trip,relation,untouched,1/Ana/Palma/HUSH1",
-    "trip,relation,typed,1/Zoe/Palma/HUSH1", "trip,relation,picked,",
+    "trip,chosen,stranger,null/Eve/Inca/none", "trip,relation,untouched,1/Ana/Palma/HUSH1",
+    "trip,relation,typed,1/Zoe/Palma/HUSH1", "trip,relation,picked,null/Bea/Soller/none",
   })
   void andWhereverAPageHasIt(String where, String field, String how, String is) throws Exception {
     var ana = Map.of("name", "Ana", "city", "Palma");
     var sent =
         switch (how) {
-          case "picked", "beside" -> Map.of("name", "Bea", "city", "Soller");
+          case "picked", "beside" -> Map.of("name", "Bea", "city", "Soller", "credit", "F");
           case "stranger" -> Map.of("name", "Eve", "city", "Inca");
           default -> ana;
         };
@@ -362,27 +374,39 @@ class UntoldIdSyncTest {
   @CsvSource({
     "relation,untouched,1/Ana/Palma/HUSH1",
     "relation,typed,1/Zoe/Palma/HUSH1",
-    "relation,picked,",
-    "relation,beside,",
+    "relation,picked,null/Bea/Soller/none",
+    "relation,beside,null/Bea/Soller/none",
     "relation,removed,null",
-    "merged,picked,",
+    "relation,loadedTyped,null/Zoe/Inca/none",
+    "merged,picked,null/Bea/Soller/none",
     "merged,typed,1/Zoe/Palma/HUSH1",
+    "part,untouched,1/Ana/Palma/HUSH1",
+    "part,typed,1/Zoe/Palma/HUSH1",
+    "part,picked,null/Bea/Soller/none",
+    "part,loadedTyped,null/Zoe/Inca/none",
+    "chosen,loadedTyped,null/Zoe/Inca/none",
+    "chosen,twins,",
+    "chosen,loadedOffered,2/Bea/Zed/HUSH2",
+    "relation,loadedOffered,null/Bea/Zed/none",
+    "part,loadedOffered,null/Bea/Zed/none",
+    "chosen,loadedBack,2/Bea/Palma/HUSH2",
+    "part,beside,null/Bea/Soller/none",
     "chosen,untouched,1/Ana/Palma/HUSH1",
     "chosen,typed,1/Zoe/Palma/HUSH1",
     "chosen,picked,2/Bea/Soller/HUSH2",
     "chosen,pickedId,2/Bea/Soller/HUSH2",
     "chosen,beside,2/Bea/Soller/HUSH2",
-    "chosen,stranger,",
+    "chosen,stranger,null/Eve/Inca/none",
     "chosen,removed,null",
     "chosenMerged,picked,2/Bea/Soller/HUSH2",
     "chosenMerged,beside,2/Bea/Soller/HUSH2",
-    "chosenMerged,stranger,",
+    "chosenMerged,stranger,null/Eve/Inca/none",
   })
   void soIsItInAPage(String field, String how, String is) throws Exception {
     var ana = Map.of("name", "Ana", "city", "Palma");
     var bea = Map.of("name", "Bea", "city", "Soller");
     var state = new java.util.HashMap<String, Object>();
-    for (var one : java.util.List.of("relation", "merged", "chosen", "chosenMerged")) {
+    for (var one : java.util.List.of("relation", "merged", "chosen", "chosenMerged", "part")) {
       state.put(one, ana);
     }
     switch (how) {
@@ -395,6 +419,18 @@ class UntoldIdSyncTest {
         state.put(field + "-city", "Palma");
       }
       case "stranger" -> state.put(field, Map.of("name", "Eve", "city", "Inca"));
+      case "twins" -> state.put(field, Map.of("name", "Twin", "city", "Inca"));
+      case "loadedOffered", "loadedBack" -> {
+        // the inputs are of the one that was loaded, and one of them was edited
+        state.put(field, bea);
+        state.put(field + "-name", "Bea");
+        state.put(field + "-city", how.equals("loadedBack") ? "Palma" : "Zed");
+      }
+      case "loadedTyped" -> {
+        state.put(field, Map.of("name", "Eve", "city", "Inca"));
+        state.put(field + "-name", "Zoe");
+        state.put(field + "-city", "Inca");
+      }
       case "removed" -> state.put(field, null);
       default -> {}
     }

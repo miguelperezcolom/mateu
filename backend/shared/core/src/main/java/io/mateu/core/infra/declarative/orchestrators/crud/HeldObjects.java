@@ -102,25 +102,35 @@ public final class HeldObjects {
     objects.surely = true;
     objects.path = field.getName();
     var chosen = objects.choiceOf(field, field.getName(), page);
+    if (chosen == null) {
+      chosen = new Choice(field, field.getName(), false, page);
+    }
     if (posted instanceof Map<?, ?> map && objects.isToBeFound(chosen, field.getType(), held)) {
       return objects.referenceOf(chosen, map, held);
     }
     return objects.inPage(field.getGenericType(), posted, held);
   }
 
-  /** Whether it is a reference to one with something the user may not write, that can be known. */
+  /** Whether it is one with something the user may not write, whose field may have another. */
   private boolean isToBeFound(Choice chosen, Class<?> declared, Object held) {
-    return chosen != null
-        && FieldAccess.isApplicationType(declared)
-        && (held != null || chosen.offered())
-        && FieldAccess.protectsFrom(classOf(declared, held), httpRequest);
+    if (chosen == null || !FieldAccess.isApplicationType(declared)) {
+      return false;
+    }
+    var type = classOf(declared, held);
+    return (isAReference(chosen.field())
+            ? held != null || chosen.offered()
+            : held != null && isNotToldIts(type))
+        && FieldAccess.protectsFrom(type, httpRequest);
+  }
+
+  private boolean isNotToldIts(Class<?> type) {
+    return idOf(type) != null && !isToldIts(type);
   }
 
   /**
    * Which one a field of a page refers to: the one a save would take. What the page has there may
-   * be another by now, so one that says which it is and is not found stays as it came, with nothing
-   * of the one the page has; one whose user is not told its id says nothing of that, and is
-   * refused.
+   * be another by now, so one that is not found stays as it came, with nothing of the one the page
+   * has. To a user who is not told its id, it is the page's own when it came as that one is.
    */
   @SuppressWarnings("unchecked")
   private Object referenceOf(Choice chosen, Map<?, ?> posted, Object held) {
@@ -145,19 +155,36 @@ public final class HeldObjects {
 
   private Object foundFor(Choice chosen, Map<?, ?> posted, Object held) {
     var name = chosen.field().getName();
+    var type = classOf(chosen.field().getType(), held);
     var stored = saidOf(held);
     var was = new LinkedHashMap<String, Object>();
     if (stored != null) {
       was.put(name, stored);
     }
     var owner = chosen.owner();
+    var sent = asSent(name, chosen.name(), posted);
+    if (sent.get(name) instanceof Map<?, ?> object && isAnotherOfPage(type, object, stored, held)) {
+      var edited = editedIn(type, name, object, sent, stored);
+      if (edited != null) {
+        return anotherOfPage(chosen, type, object, edited);
+      }
+    } else if (held != null && isNotToldIts(type) && sent.get(name) instanceof Map<?, ?> object) {
+      // as it is here, however each value of it was written
+      var same = new LinkedHashMap<Object, Object>(object);
+      same.replaceAll((key, value) -> ((Map<?, ?>) stored).get(key));
+      sent.put(name, same);
+    }
+    if (!isAReference(chosen.field())) {
+      var own = new Stored(stored, held);
+      return object(type, withItsId(type, posted, own, null), own, false, 0);
+    }
     try {
       var said =
           FlattenedNames.within(
                   owner == null
                       ? chosen.field().getDeclaringClass()
                       : io.mateu.core.domain.MadeClasses.real(owner.getClass()),
-                  asSent(name, chosen.name(), posted),
+                  sent,
                   owner,
                   was,
                   httpRequest)
@@ -166,11 +193,184 @@ public final class HeldObjects {
           ? null
           : of(chosen.field(), chosen.name(), said, stored, owner, false, httpRequest);
     } catch (NotSaved refused) {
-      if (held != null && !isToldIts(classOf(chosen.field().getType(), held))) {
-        throw refused;
-      }
-      return posted;
+      return asItCame(type, posted);
     }
+  }
+
+  /** One that is not the page's: the one its list offers, or as it came when it offers none. */
+  private Object anotherOfPage(
+      Choice chosen, Class<?> type, Map<?, ?> object, Map<String, Object> edited) {
+    var save = new HeldObjects(httpRequest);
+    save.fixes = true;
+    save.path = chosen.name();
+    var offered =
+        chosen.offered() && !saysNothing(object) ? save.offered(chosen, type, object) : null;
+    if (offered != null) {
+      return save.asOffered(chosen, type, edited, offered, 0);
+    }
+    if (save.several && !save.isToldIts(type)) {
+      throw new NotSaved(
+          io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel(
+                  chosen.field(), chosen.owner(), httpRequest)
+              + " could not be found. Nothing was saved.");
+    }
+    return asItCame(type, edited);
+  }
+
+  /** Whether the object that came is not the one the page has. */
+  private boolean isAnotherOfPage(Class<?> type, Map<?, ?> object, Object stored, Object held) {
+    if (held == null || !(stored instanceof Map<?, ?> said)) {
+      return isNotToldIts(type) || idIn(type, object) != null;
+    }
+    return isNotToldIts(type)
+        ? !cameAsItIs(type, object, new Stored(stored, held))
+        : idIn(type, object) != null && !isSameId(type, idIn(type, object), said.get(idOf(type)));
+  }
+
+  /**
+   * The {@code object} that came in the place of the page's, with what was edited of it: its inputs
+   * travel with it. Those that still are of the page's own say nothing of this one, as in a save.
+   * Null when an input says that it is yet another.
+   */
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> editedIn(
+      Class<?> type, String name, Map<?, ?> object, Map<String, Object> sent, Object stored) {
+    var own = stored instanceof Map<?, ?> said ? said : Map.of();
+    var typed = new LinkedHashMap<String, Object>();
+    var ofThis = false;
+    var ofThePages = false;
+    for (var entry : sent.entrySet()) {
+      if (!entry.getKey().startsWith(name + "-")) {
+        continue;
+      }
+      var path = entry.getKey().substring(name.length() + 1);
+      var here = inside(object, path);
+      var there = inside(own, path);
+      var value = entry.getValue();
+      var isHere = isSameValue(type, path, value, here);
+      var isThere = isSameValue(type, path, value, there);
+      if (path.equals(idOf(type))) {
+        if (isNoValue(value)) {
+          continue;
+        }
+        if (!isHere && !isThere) {
+          return null;
+        }
+      }
+      ofThis |= isHere && !isThere;
+      ofThePages |= isThere && !isHere;
+      if (!isHere && !(value instanceof Map<?, ?>)) {
+        typed.put(path, value);
+      }
+    }
+    var out = new LinkedHashMap<String, Object>((Map<String, Object>) object);
+    if (ofThis || !ofThePages) {
+      out.putAll(typed);
+    }
+    return typed.isEmpty()
+        ? out
+        : io.mateu.core.infra.reflection.ReflectionInstanceFactory.unflatten(out);
+  }
+
+  private static Object inside(Map<?, ?> said, String path) {
+    if (said.containsKey(path)) {
+      return said.get(path);
+    }
+    for (var dash = path.indexOf('-'); dash > 0; dash = path.indexOf('-', dash + 1)) {
+      if (said.get(path.substring(0, dash)) instanceof Map<?, ?> nested) {
+        return inside(nested, path.substring(dash + 1));
+      }
+    }
+    return null;
+  }
+
+  private static boolean isNoValue(Object value) {
+    return value == null || "".equals(value);
+  }
+
+  /** Whether two values of a field are one, once each is what the field is of. */
+  private boolean isSameValue(Class<?> type, String path, Object one, Object other) {
+    if (isNoValue(one) || isNoValue(other)) {
+      return isNoValue(one) && isNoValue(other);
+    }
+    if (path.equals(idOf(type))) {
+      return isSameId(type, one, other);
+    }
+    if (one.equals(other) || one.toString().equals(other.toString())) {
+      return true;
+    }
+    var first = asRead(type, path, one);
+    return first != null && first.equals(asRead(type, path, other));
+  }
+
+  private Object asRead(Class<?> type, String path, Object value) {
+    try {
+      var state =
+          io.mateu.core.infra.reflection.ReflectionInstanceFactory.unflatten(Map.of(path, value));
+      var made =
+          FieldAccess.asServer(
+              () ->
+                  io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(
+                      type, state, httpRequest));
+      var read = saidOf(made) instanceof Map<?, ?> said ? inside(said, path) : null;
+      return read instanceof Number number
+          ? new java.math.BigDecimal(number.toString()).stripTrailingZeros()
+          : read;
+    } catch (RuntimeException unreadable) {
+      return null;
+    }
+  }
+
+  /** With nothing of any other, nor what is not the user's to say. */
+  @SuppressWarnings("unchecked")
+  private Object asItCame(Class<?> type, Map<?, ?> posted) {
+    return FieldAccess.writable(type, (Map<String, Object>) posted, httpRequest);
+  }
+
+  /**
+   * Whether the {@code object} came as the page has it, in all the user sees of it. A number or a
+   * date may be written in more than one way: they are compared as what their fields are of.
+   */
+  private boolean cameAsItIs(Class<?> type, Map<?, ?> object, Stored own) {
+    if (!(own.said() instanceof Map<?, ?> said)) {
+      return false;
+    }
+    var came = new LinkedHashMap<String, Object>();
+    object.forEach((key, value) -> came.put(String.valueOf(key), isNoValue(value) ? null : value));
+    for (var field : fieldsOf(type)) {
+      var here = said.get(field.getName());
+      if (here != null
+          && !"".equals(here)
+          && came.get(field.getName()) == null
+          && !ClientWritableFields.neverTravels(field)
+          && mayRead(type, own, field)) {
+        return false;
+      }
+    }
+    var known = new Stored(withNoBlanks(said), own.object());
+    if (saysTheSame(type, came, known)) {
+      return true;
+    }
+    try {
+      var made =
+          FieldAccess.asServer(
+              () ->
+                  io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(
+                      type, came, httpRequest));
+      var read = new LinkedHashMap<Object, Object>(withNoBlanks((Map<?, ?>) saidOf(made)));
+      read.keySet().retainAll(came.keySet());
+      return read.keySet()
+              .containsAll(came.keySet().stream().filter(key -> came.get(key) != null).toList())
+          && saysTheSame(type, read, known);
+    } catch (RuntimeException unreadable) {
+      return false;
+    }
+  }
+
+  private static Map<Object, Object> withNoBlanks(Map<?, ?> said) {
+    var out = new LinkedHashMap<Object, Object>(said);
+    out.replaceAll((key, value) -> "".equals(value) ? null : value);
+    return out;
   }
 
   /**
@@ -615,12 +815,7 @@ public final class HeldObjects {
     var offered = listed ? offered(chosen, declared, posted) : null;
     if (offered != null) {
       // and so is what the client does not say of it
-      var all = new LinkedHashMap<Object, Object>();
-      if (offered.said() instanceof Map<?, ?> said) {
-        all.putAll(said);
-      }
-      all.putAll(posted);
-      return object(declared, withItsId(declared, all, offered, chosen), offered, true, depth);
+      return asOffered(chosen, declared, posted, offered, depth);
     }
     var isNew = !instead && idOf(declared) != null && idIn(declared, posted) == null;
     if (written || (kept && !isNew && (instead || chosen != null))) {
@@ -637,6 +832,19 @@ public final class HeldObjects {
       fixes = before;
     }
   }
+
+  private Object asOffered(
+      Choice chosen, Class<?> declared, Map<?, ?> posted, Stored offered, int depth) {
+    var all = new LinkedHashMap<Object, Object>();
+    if (offered.said() instanceof Map<?, ?> said) {
+      all.putAll(said);
+    }
+    all.putAll(posted);
+    return object(declared, withItsId(declared, all, offered, chosen), offered, true, depth);
+  }
+
+  /** Whether more than one of those offered says what was sent. */
+  private boolean several;
 
   private static final int OFFERED_AT_ONCE = 100;
   private static final int OFFERED_PAGES = 10;
@@ -678,6 +886,7 @@ public final class HeldObjects {
             var one = new Stored(saidOf(value), value);
             if (byWhatItSays && saysTheSame(declared, posted, one)) {
               if (only != null) {
+                several = true;
                 return null; // nothing says which of them
               }
               only = one;
@@ -798,6 +1007,9 @@ public final class HeldObjects {
         var before = path;
         path = before.isEmpty() ? name : before + "-" + name;
         choice = choiceOf(field, path, stored.object());
+        if (surely && choice == null && FieldAccess.isApplicationType(field.getType())) {
+          choice = new Choice(field, path, false, stored.object());
+        }
         out.put(
             name,
             value(
