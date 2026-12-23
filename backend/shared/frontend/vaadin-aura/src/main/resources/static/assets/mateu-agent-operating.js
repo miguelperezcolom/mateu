@@ -1,5 +1,5 @@
 
-import{C as e,D as t,M as n,a as r,s as i}from"./vendor-lit.js";import{r as a}from"./chromeTexts.js";import{B as o,Pt as s,jt as c}from"./mateu-vaadin-aura.js";var l=class extends e{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await o()}finally{this.stopping=!1}}}render(){return t`
+import{C as e,D as t,M as n,a as r,s as i}from"./vendor-lit.js";import{r as a}from"./chromeTexts.js";import{B as o,Ft as s,Mt as c}from"./mateu-vaadin-aura.js";var l=class extends e{constructor(...e){super(...e),this.stopping=!1}async stop(){if(!this.stopping){this.stopping=!0;try{await o()}finally{this.stopping=!1}}}render(){return t`
             <div class="notice" role="status">
                 <span class="dot" aria-hidden="true"></span>
                 <span class="text">${a(`agentOperating`)}</span>

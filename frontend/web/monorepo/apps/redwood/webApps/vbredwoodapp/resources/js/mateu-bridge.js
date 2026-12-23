@@ -2523,6 +2523,22 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return date + ' ' + timeWritten(Number(t[1]), Number(t[2]), loc, Number(t[3] || 0), t[4] || '') + zoneSuffix(rest.slice(1 + t[0].length))
   }
 
+  const ISO_TEXT_DATE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/
+  const ISO_TEXT_DATE = /^\d{4}-\d{2}-\d{2}$/
+  const ISO_TEXT_TIME = /^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/
+
+  /** A text a component shows as it came (a timeline item's timestamp…) in the UI's locale when it is
+   *  an ISO date, date-time or time — libs/mateu formatIsoText (conformance/client/iso-text.json): a
+   *  server that hands over the temporal gets the listing's writing; any other text as it is. */
+  function isoText(value, locale) {
+    if (typeof value !== 'string') return value
+    const text = value.trim()
+    if (ISO_TEXT_DATE_TIME.test(text)) return temporalText(text, 'dateTime', locale)
+    if (ISO_TEXT_DATE.test(text)) return temporalText(text, 'date', locale)
+    if (ISO_TEXT_TIME.test(text)) return temporalText(text, 'time', locale)
+    return value
+  }
+
   function intl(locale, options) {
     try { return new Intl.NumberFormat(locale, options) } catch (e) {
       try { return new Intl.NumberFormat(String(locale || '').replace(/_/g, '-'), options) } catch (e2) {
@@ -4813,6 +4829,45 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  /**
+   * How a KPI's trend is drawn — the Redwood port of libs/mateu's trendLook.ts, held to the same corpus
+   * (conformance/client/kpi-trend.json, test-conformance.mjs): an arrow and a colour only for a REAL
+   * trend ("▲ of 5" was a count drawn as growth), lowerIsBetter applied. `delta`: the label is a change
+   * by definition (a Stat's or a ComparisonCard's delta); a free-text label (MetricCard's trendLabel)
+   * must read as one. (Internal names are prefixed: the AMD bundle shares one scope.)
+   */
+  const TREND_UP_SIGNS = ['+', '▲', '↑']
+  const TREND_DOWN_SIGNS = ['-', '\u2212', '▼', '↓']
+  const TREND_SIGNED_CHANGE = /^[+\-\u2212▲▼↑↓]\s*\d/
+  const TREND_RELATIVE_CHANGE = /\d\s*(%|pp\b|pts?\b|bps\b)/i
+
+  /** Whether a KPI's label reads as a change (and not as context: "of 5", "3 open", "this week"). */
+  const readsAsChange = (label) => TREND_SIGNED_CHANGE.test(label) || TREND_RELATIVE_CHANGE.test(label)
+
+  function trendDirectionOf(trend, label) {
+    const declared = typeof trend === 'string' ? trend.trim().toLowerCase() : ''
+    if (declared === 'up' || declared === 'down') return declared
+    if (declared !== '') return 'none'
+    const first = label.charAt(0)
+    if (TREND_UP_SIGNS.indexOf(first) >= 0 && TREND_SIGNED_CHANGE.test(label)) return 'up'
+    if (TREND_DOWN_SIGNS.indexOf(first) >= 0 && TREND_SIGNED_CHANGE.test(label)) return 'down'
+    return 'none'
+  }
+
+  /** {direction: up | down | none, tone: good | bad | neutral} of a KPI's trend. */
+  function trendLook(trend, label, lowerIsBetter, delta = false) {
+    const text = typeof label === 'string' ? label.trim() : ''
+    let direction = trendDirectionOf(trend, text)
+    if (direction !== 'none' && !delta && text !== '' && !readsAsChange(text)) direction = 'none'
+    if (direction === 'none') return { direction, tone: 'neutral' }
+    const good = lowerIsBetter === true ? 'down' : 'up'
+    return { direction, tone: direction === good ? 'good' : 'bad' }
+  }
+
+  /** The arrow a direction is drawn with. */
+  const trendArrow = (direction) => (direction === 'up' ? '▲' : direction === 'down' ? '▼' : '')
+
+
   // GENERATED: vaadin:<name> → the Redwood gallery icon font (oj-ux-ico-<value>), only names the font has
   // (gallery 2604.0.2). Exact names, a few common suffixes stripped (-o, -small…) and hand synonyms.
   // Regenerate with the script described in DESIGN-NOTES («Icons»); a name not here falls back to GENERIC_ICON.
@@ -6620,6 +6675,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): single-component atom projections: matrix, map, action panel, grid tracks, avatar, metric, chart; the wizard step view.
 
   // ── MatrixGrid → oj-data-grid ────────────────────────────────────────────────────────────────
@@ -6643,7 +6699,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   function matrixIconOf(token) {
     if (!token) return { iconClass: '', iconText: '' }
     const t = String(token)
-    const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+    // a name (`set:name`) always draws an icon, never its own name; a bare word may be a short text
+    const cls = t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? ojIconOrGenericOf(t) : ojIconOf('vaadin:' + t)
     return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
   }
 
@@ -7159,8 +7216,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { success: 'danger', danger: 'success' }[color] || color
   }
 
+  /** The colour name of a trend's meaning (trendLook): success / danger / neutral. */
+  const TONE_COLOR = { good: 'success', bad: 'danger', neutral: 'neutral' }
+
   function metricOf(m, interp = (x) => x) {
-    const trend = m.trend || ''
     const title = interp(m.title || '')
     // the value interpolates like the texts around it (`value: ${state.visitors}` showed literally)
     const value = m.value == null ? '' : String(interp(String(m.value)))
@@ -7168,6 +7227,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // the period the number covers ("Last 7 days"): under the value, and in the accessible text
     const timeframe = String(interp(m.timeframe || '') || '').trim()
     const trendLabel = m.trendLabel ? interp(m.trendLabel) : ''
+    // an arrow and a colour only for a REAL trend ("▲ of 5" was a count drawn as growth), lowerIsBetter
+    // applied (trendLook, conformance/client/kpi-trend.json); `trend` is what is drawn: '' when none
+    const look = trendLook(m.trend, trendLabel, m.lowerIsBetter)
+    const trend = look.direction === 'none' ? '' : look.direction
     const description = interp(m.description || '')
     return {
       title,
@@ -7177,8 +7240,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       value,
       unit,
       timeframe,
-      trendText: trend ? (TREND_TEXT[trend] || '') + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
-      trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[trendColorOf(trend, m.lowerIsBetter)] || 'oj-text-color-secondary'),
+      trendText: trend ? trendArrow(trend) + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
+      trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[TONE_COLOR[look.tone]] || 'oj-text-color-secondary'),
       description,
       // the raw trend, for the scoreboard item (scoreboardTrendOf)
       trend,
@@ -7203,18 +7266,21 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** A metric's trend as the scoreboard draws it: {periodChangeIndicator} for a percentage,
    *  {badge} for anything else, {} without a trend. */
-  function scoreboardTrendOf(trend, trendLabel, lowerIsBetter) {
+  function scoreboardTrendOf(rawTrend, trendLabel, lowerIsBetter) {
     const label = String(trendLabel || '').trim()
-    if (!trend && !label) return {}
-    const color = trendColorOf(trend, lowerIsBetter)
-    const pct = label.match(PERCENT_TREND)
+    if (!rawTrend && !label) return {}
+    // a real trend only (trendLook): a count beside `up` ("of 5") is a plain badge, no arrow, no colour
+    const look = trendLook(rawTrend, label, lowerIsBetter)
+    const trend = look.direction === 'none' ? '' : look.direction
+    const color = TONE_COLOR[look.tone]
+    const pct = trend ? label.match(PERCENT_TREND) : null
     if (pct) {
       const magnitude = Number(pct[2].replace(',', '.'))
       // an explicit sign wins; without one, the trend says which way it went
       const negative = pct[1] === '-' || pct[1] === '−' || (!pct[1] && trend === 'down')
       return { periodChangeIndicator: { value: negative ? -magnitude : magnitude, comparisonPeriod: pct[3].trim() }, trendColor: color }
     }
-    const glyph = trend ? (TREND_TEXT[trend] || '') : ''
+    const glyph = trendArrow(trend)
     return { badge: { text: [glyph, label].filter(Boolean).join(' '), status: color }, trendColor: color }
   }
 
@@ -8008,9 +8074,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
         }
       }
       if (t === 'AccordionLayout') {
+        const active = kids(node).findIndex((panel) => !!((panel && panel.metadata) || {}).active)
         kids(node).forEach((panel, i) => {
-          const pm = (panel && panel.metadata) || {}
-          const step = { panel: scoped('acc:' + (node.id || 'accordion') + ':' + i), open: !!pm.active }
+          const step = { panel: scoped(accordionKeyOf(node)) + ':' + i, open: i === active }
           for (const child of kids(panel || {})) walk(child, false, scope, path.concat([step]))
         })
         return
@@ -9218,9 +9284,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     return { cls: out.trim(), style }
   }
 
-  /** A Badge's icons as Redwood icon classes ('' = none, or a name with no Redwood glyph). */
+  /** A Badge's icons as Redwood icon classes ('' = none; the generic one for a name with no Redwood glyph). */
   function badgeIconsOf(m) {
-    const cls = (name) => (ojIconOf(name) ? ojIconOf(name) + ' mateu-badge-icon' : '')
+    const cls = (name) => (name ? ojIconOrGenericOf(name) + ' mateu-badge-icon' : '')
     return { iconLeftClass: cls(m && m.iconOnLeft), iconRightClass: cls(m && m.iconOnRight) }
   }
 
@@ -9436,12 +9502,45 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   /** Collapsible panels opened/closed by the user (key → bool); anything untouched follows
    *  the wire (AccordionPanel.active, Details.opened). Client state, like the active tab. */
   const panelState = {}
-  function setPanelExpanded(key, expanded) { panelState[key] = !!expanded }
+  function setPanelExpanded(key, expanded) {
+    const panel = accordionPanelOf(key)
+    if (!panel) { panelState[key] = !!expanded; return }
+    // an ACCORDION keeps one panel open, or none: opening one closes the other, whoever opened it
+    const now = accordions[panel.accordion] || {}
+    if (expanded) accordions[panel.accordion] = { ...now, open: panel.index }
+    else if (now.open === undefined || now.open === panel.index) accordions[panel.accordion] = { ...now, open: null }
+  }
+
+  // accordion key → { wire: the panel the answer marks active, open: the one the user left open
+  // (null: none; undefined: untouched, it follows the wire) }
+  const accordions = {}
+  const accordionPanelOf = (key) => {
+    const m = /^((?:.*\|)?acc:.*):(\d+)$/s.exec(String(key))
+    return m ? { accordion: m[1], index: Number(m[2]) } : null
+  }
+  /** An accordion's own key: its id, else its panels' labels — two without an id on one page are two. */
+  function accordionKeyOf(node) {
+    const labels = ((node && node.children) || []).map((p) => ((p && p.metadata) || {}).label || '')
+    return 'acc:' + (node && node.id && node.id !== 'fieldId' ? node.id : 'accordion/' + labels.join('/'))
+  }
+  /** The panel the answer opens (the first one marked active; -1: none). When an answer moves it (an
+   *  accordion wizard's next step), what the user had open before gives way to it. */
+  function wireAccordion(key, node) {
+    const wire = ((node && node.children) || []).findIndex((p) => !!((p && p.metadata) || {}).active)
+    const now = accordions[key]
+    if (!now || now.wire !== wire) accordions[key] = now && now.wire === undefined ? { ...now, wire } : { wire }
+    return wire
+  }
   // the island banners dismissed this session (their ✕ or their timeout): not painted again
   const dismissedBanners = new Set()
   function dismissBanner(key) { if (key) dismissedBanners.add(String(key)) }
   function isBannerDismissed(key) { return dismissedBanners.has(String(key)) }
-  function panelExpanded(key, fallback) { return key in panelState ? panelState[key] : !!fallback }
+  function panelExpanded(key, fallback) {
+    const panel = accordionPanelOf(key)
+    const touched = panel && accordions[panel.accordion] ? accordions[panel.accordion].open : undefined
+    if (touched !== undefined) return touched === panel.index
+    return key in panelState ? panelState[key] : !!fallback
+  }
   // Other CLIENT-side view state of the content (the slide a carousel shows, the page a Grid shows,
   // the open rows of a tree Grid): a value per key; changing it re-projects (uiValueChanged chain).
   const uiState = {}
@@ -9457,6 +9556,15 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   // element as data-node-id. OFF by default: a production page never carries editor ids.
   let editorNodeIds = false
   function setEditorNodeIds(on) { editorNodeIds = !!on }
+
+  // ── wire types on every painted component (the app turns it on at boot: loadMateuShell) ──
+  // Every projected object carries the type and id of the wire node it came from as mateuType /
+  // mateuId; typeStamp.mjs copies them onto the painted element as data-mateu-type / data-mateu-id,
+  // the renderer-neutral hook tests and recordings find a component by (`[data-mateu-type="Stat"]`
+  // reads the same on Lumo, Aura, Primer, UI5, SLDS and here). Off unless set, so the suites' exact
+  // projections stay as they are; test-type-stamp.mjs checks it on.
+  let wireTypeTags = false
+  function setWireTypeTags(on) { wireTypeTags = !!on }
   /** Editor mode only: `o` tagged with the id of the wire node it was projected from. */
   function withNodeId(o, node) {
     if (editorNodeIds && o && typeof o === 'object' && node && node.id) o.nodeId = String(node.id)
@@ -9669,10 +9777,24 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     let embeddedPageSeen = false
     // the wire node being projected (editor mode only): what an atom or a block made now came from
     let editorNode = ''
+    // the wire node being projected (EVERY page): its type and id ride on what is made from it as
+    // mateuType / mateuId, which typeStamp.mjs copies onto the painted element as data-mateu-type /
+    // data-mateu-id — the renderer-neutral hook tests and recordings find a component by
+    let wireType = ''
+    let wireId = ''
+    // only the FIRST object made from a node carries its type: a node projected as several atoms (a
+    // meter's label and bar) is ONE component, found once — `nth(k)` counts components, as elsewhere
+    let wireTagged = false
     const stampNode = (o) => {
-      if (editorNode && o && typeof o === 'object' && o.nodeId === undefined) o.nodeId = editorNode
+      if (!o || typeof o !== 'object') return
+      if (editorNode && o.nodeId === undefined) o.nodeId = editorNode
+      if (wireTypeTags && wireType && !wireTagged && o.mateuType === undefined) {
+        o.mateuType = wireType
+        if (wireId) o.mateuId = wireId
+        wireTagged = true
+      }
     }
-    if (editorNodeIds) {
+    {
       // a card, a column, a panel made while visiting a node is that node's — but not the implicit
       // run of loose atoms (isPlain), which belongs to nobody
       const push = blocks.push.bind(blocks)
@@ -9814,13 +9936,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     // a DashboardPanel = a card-block (title + subtitle + its content) with its width
     const visitDashboardPanel = (panel, colClass) => {
       // editor mode: the card (and its title atoms) is the PANEL's node, not the layout's
-      if (editorNodeIds && panel && panel.id) {
-        const outer = editorNode
-        editorNode = String(panel.id)
-        try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer }
-        return
-      }
-      projectDashboardPanel(panel, colClass)
+      const outer = editorNode, outerType = wireType, outerId = wireId, outerTagged = wireTagged
+      if (editorNodeIds && panel && panel.id) editorNode = String(panel.id)
+      if (panel && panel.metadata && panel.metadata.type) { wireType = String(panel.metadata.type); wireId = panel.id && panel.id !== 'fieldId' ? String(panel.id) : ''; wireTagged = false }
+      try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
     }
     const projectDashboardPanel = (panel, colClass) => {
       const pm = panel.metadata || {}
@@ -10027,10 +10146,11 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       return { isButtons: true, fromRow: true, buttons, barClass: BAR_JUSTIFY[j] || BAR_JUSTIFY.START }
     }
     const visit = (node, container) => {
-      if (!editorNodeIds || !node || typeof node !== 'object' || !node.id) { visitNode(node, container); return }
-      const outer = editorNode
-      editorNode = String(node.id)
-      try { visitNode(node, container) } finally { editorNode = outer }
+      const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
+      const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
+      if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
+      if (editorNodeIds && node && typeof node === 'object' && node.id) editorNode = String(node.id)
+      try { visitNode(node, container) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
     }
     // the root is the surface itself, never another surface. By POSITION, not by identity: in the VB
     // app the registry is read through proxies and `node !== ctx.tree` was true for the root too — the
@@ -10888,11 +11008,14 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // FLATTENED — the header is an isCollapsible atom (a JET oj-collapsible) and the panel's
       // content goes after it, as normal atoms, only if it is open. Open/closed is CLIENT
       // state (panelExpanded, by key): collapsing re-projects without asking the server.
+      // An accordion keeps ONE open (setPanelExpanded).
       if (t === 'AccordionLayout') {
+        const accordion = scoped(accordionKeyOf(node))
+        const active = wireAccordion(accordion, node)
         kidsOf(node).forEach((panel, i) => {
           const pm = panel.metadata || {}
-          const key = scoped('acc:' + (node.id || 'accordion') + ':' + i)
-          const expanded = panelExpanded(key, !!pm.active)
+          const key = accordion + ':' + i
+          const expanded = panelExpanded(key, i === active)
           atom({ isCollapsible: true, collapsibleKey: key, title: interp(pm.label || ''), expanded, disabled: !!pm.disabled,
             // its variant (filled / bordered…): app.css .mateu-collapsible-<variant>
             variantClass: m.variant ? 'mateu-collapsible-' + String(m.variant).toLowerCase().replace(/[^a-z-]/g, '') : '' }, container)
@@ -11315,7 +11438,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
               avatar: it.avatar || '',
               // an emoji/text icon is printed; a token (vaadin:…) becomes its Redwood icon class
               icon: it.icon && !String(it.icon).includes(':') ? it.icon : '',
-              iconClass: it.icon && String(it.icon).includes(':') ? (ojIconOf(it.icon) || '') : '',
+              iconClass: it.icon && String(it.icon).includes(':') ? ojIconOrGenericOf(it.icon) : '',
               title: interp(it.title),
               description: interp(it.description || ''),
               status: interp(it.status || ''),
@@ -18911,6 +19034,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
 
 
+
   // Part of the Redwood core (reduceContexts.mjs re-exports every piece): the DISPLAY components that
   // were not rendered before (Kanban, Timeline, PricingTable, OrgChart, Heatmap, Funnel, FeatureGrid,
   // Testimonials, CalloutCard, CommentThread, FileList, Checklist, ComparisonCard, ProcessMonitor,
@@ -19037,7 +19161,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       items: keyed((m.items || []).map((it) => ({
         title: interp(str(it.title)),
         description: interp(str(it.description)),
-        timestamp: interp(str(it.timestamp)),
+        // an ISO temporal the server handed over is written in the UI's locale (one locale everywhere)
+        timestamp: String(isoText(interp(str(it.timestamp)))),
         iconClass: iconOf(it.icon),
         glyph: glyphOf(it.icon),
         dotClass: 'mateu-timeline-dot' + (toneOf(it.color) ? ' mateu-tone-' + toneOf(it.color) : ''),
@@ -19407,9 +19532,12 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
   // ── ComparisonCard: two values side by side and the delta with its trend ────────────────────────
-  const TREND = { up: ['oj-ux-ico-arrow-up', 'oj-text-color-success'], down: ['oj-ux-ico-arrow-down', 'oj-text-color-danger'] }
+  const TREND_ICON = { up: 'oj-ux-ico-arrow-up', down: 'oj-ux-ico-arrow-down', none: '' }
+  const TONE_TEXT_CLASS = { good: 'oj-text-color-success', bad: 'oj-text-color-danger', neutral: 'oj-text-color-secondary' }
   function comparisonAtomOf(m, interp = (x) => x) {
-    const trend = TREND[str(m.trend).toLowerCase()] || ['', 'oj-text-color-secondary']
+    // the delta's look (trendLook: a real trend only, lowerIsBetter applied; the delta is a change)
+    const look = trendLook(m.trend, interp(str(m.delta)), m.lowerIsBetter, true)
+    const trend = [TREND_ICON[look.direction], TONE_TEXT_CLASS[look.tone]]
     return {
       isComparison: true,
       title: interp(str(m.title)),
@@ -20164,19 +20292,20 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     flat: { glyph: '→', cls: 'oj-text-color-secondary', stroke: 'var(--oj-core-neutral-3, #8a8582)' },
   }
   /** Stat → a KPI tile: label, value + unit, the delta coloured by its trend and a sparkline (only the
-   *  label and the value were drawn). Like the web's mateu-stat: an absent trend reads as up. */
+   *  label and the value were drawn). Like the web's mateu-stat (trendLook): a real trend only — an
+   *  absent trend no longer reads as up —, and better when it falls: the arrow stays, the colours swap. */
   function statAtomOf(m, interp = (x) => x) {
-    const trend = STAT_TREND[str(m.trend).toLowerCase()] || STAT_TREND[m.trend === 'neutral' ? 'flat' : 'up']
-    // better when it falls: the arrow stays, the colours swap
-    const tone = m.lowerIsBetter ? { up: STAT_TREND.down, down: STAT_TREND.up }[trend === STAT_TREND.up ? 'up' : trend === STAT_TREND.down ? 'down' : ''] || trend : trend
-    const points = sparkPointsOf(m.spark)
     const delta = interp(str(m.delta))
+    const look = trendLook(m.trend, delta, m.lowerIsBetter, true)
+    const trend = look.direction === 'up' ? STAT_TREND.up : look.direction === 'down' ? STAT_TREND.down : { ...STAT_TREND.flat, glyph: '' }
+    const tone = look.tone === 'good' ? STAT_TREND.up : look.tone === 'bad' ? STAT_TREND.down : STAT_TREND.flat
+    const points = sparkPointsOf(m.spark)
     return {
       isStat: true,
       label: interp(str(m.label)),
       value: (m.value == null ? '' : String(interp(String(m.value)))) + (m.unit ? ' ' + interp(m.unit) : ''),
       hasDelta: !!delta,
-      deltaText: delta ? trend.glyph + ' ' + delta : '',
+      deltaText: delta ? (trend.glyph ? trend.glyph + ' ' : '') + delta : '',
       deltaClass: 'oj-typography-body-sm ' + tone.cls,
       hasSpark: !!points,
       sparkPoints: points,
@@ -26226,7 +26355,8 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       id: String(n.id),
       title: n.title || '',
       text: n.text || '',
-      when: n.when || '',
+      // an ISO time is written in the UI's locale (one locale everywhere); other text as it came
+      when: String(isoText(n.when || '')),
       route: n.route || '',
       unread,
       resolved,
@@ -48339,6 +48469,81 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
   }
 
 
+  // data-mateu-type / data-mateu-id on the painted page, EVERY page (not only the editor's): the
+  // renderer-neutral hook a test or a recording script finds a component by — `[data-mateu-type="Stat"]`
+  // reads the same here as on Lumo, Aura, Primer, UI5 and SLDS, where the markup (oj-*, Lit, React) differs.
+  //
+  // The projection tags what it makes from a wire node with that node's type and id (core/content.mjs,
+  // setWireTypeTags: mateuType / mateuId). The VB templates bind those objects to elements, so the
+  // element whose bound data ($current.data, read by `dataOf`) is a tagged object that its parent's is
+  // not is that component's root (the first such element per object): the OUTERMOST element of an atom carries the attribute, the elements
+  // of the same atom under it do not, and an atom nested in another (a text in a card) gets its own.
+  // What Redwood folds together (consecutive MetricCards into one scoreboard band, buttons into a
+  // toolbar) is drawn as one element: it carries the type of the node that element was made from.
+  //
+  // Pure but for installTypeStamping (DOM + window), so test-type-stamp.mjs runs it over a fake DOM.
+
+  const ATTR_TYPE = 'data-mateu-type'
+  const ATTR_ID = 'data-mateu-id'
+
+  const setOrDrop = (el, name, value) => {
+    if (value) { if (el.getAttribute(name) !== value) el.setAttribute(name, value) }
+    else if (el.hasAttribute && el.hasAttribute(name)) el.removeAttribute(name)
+  }
+
+  /**
+   * Copies the projection's wire types onto the painted DOM under `root`; returns how many elements
+   * carry one. An element re-used by a template for an untagged object loses a stale attribute.
+   */
+  function stampMateuTypes(root, dataOf) {
+    let count = 0
+    // one element per tagged object: a template drawing one object as several sibling elements (a
+    // label and its bar) is still ONE component — the first of them, in document order, carries it
+    const seen = new Set()
+    const walk = (el, parentData) => {
+      let data
+      try { data = dataOf(el) } catch (e) { data = undefined }
+      const own = data && typeof data === 'object' && data !== parentData && data.mateuType && !seen.has(data) ? data : null
+      if (own) {
+        seen.add(own)
+        setOrDrop(el, ATTR_TYPE, String(own.mateuType))
+        setOrDrop(el, ATTR_ID, own.mateuId ? String(own.mateuId) : '')
+        count++
+      } else if (el.hasAttribute && el.hasAttribute(ATTR_TYPE)) {
+        el.removeAttribute(ATTR_TYPE)
+        if (el.hasAttribute(ATTR_ID)) el.removeAttribute(ATTR_ID)
+      }
+      for (const child of Array.from(el.children || [])) walk(child, data && typeof data === 'object' ? data : parentData)
+    }
+    for (const child of Array.from((root && root.children) || [])) walk(child, undefined)
+    return count
+  }
+
+  /**
+   * Keeps the page stamped: after every change of the DOM (a navigation, an action's answer, a
+   * template re-render), once per animation frame. `dataOf` is the element → bound data resolver
+   * (knockout's contextFor(el).$current.data); without one nothing is stamped.
+   */
+  function installTypeStamping(win, dataOf) {
+    if (!win || !win.document || typeof dataOf !== 'function' || win.__mateuTypeStamping) return null
+    const doc = win.document
+    let queued = false
+    const stampSoon = () => {
+      if (queued) return
+      queued = true
+      win.requestAnimationFrame(() => {
+        queued = false
+        stampMateuTypes(doc.body, dataOf)
+      })
+    }
+    const observer = new win.MutationObserver(stampSoon)
+    observer.observe(doc.body, { childList: true, subtree: true })
+    win.__mateuTypeStamping = observer
+    stampSoon()
+    return observer
+  }
+
+
   // EMBEDDED MODE — the renderer as a JET Custom Component (<mateu-ui>) dropped on a page of
   // somebody else's Visual Builder app, next to the standalone app (the full VB app in the jar).
   //
@@ -49032,6 +49237,9 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
 
   /** What the standalone shell installs and the component deliberately does NOT, and why. */
   const NOT_IN_EMBEDDED = Object.freeze({
+    // data-mateu-type on the painted components (typeStamp.mjs) reads the knockout binding context the
+    // standalone page binds its templates with; the component's own runtime is not wired for it yet
+    installTypeStamping: 'follow-up: the standalone page\'s knockout data resolver; the component runtime has none yet',
     // Ctrl+K opens the SHELL's Search-or-go palette: an embedded component has no shell palette, and
     // the host page owns its own keyboard shortcuts
     setPaletteSink: 'the palette is the standalone shell\'s; the host page owns Ctrl+K',
@@ -50112,6 +50320,10 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     setEditorNodeIds,
     editorDataResolver,
     PREVIEW_ROUTE,
+    // data-mateu-type / data-mateu-id on every painted component (typeStamp.mjs): the projection
+    // tags its objects with their wire node's type, the page copies them onto the elements
+    setWireTypeTags,
+    installTypeStamping,
     // accesibilidad: lo que los componentes oj-* no traen (una SPA no cambia de página, así
     // que no hay nada que un lector de pantalla anuncie por su cuenta)
     installAnnouncer,
