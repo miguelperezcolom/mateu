@@ -181,4 +181,36 @@ class SpecsIndexTest {
       assertThat(SpecsIndex.treeOf(cl, "nowhere/else.yaml")).isNull();
     }
   }
+
+  /** A page is read from a {@code .yaml} file: one that ends in {@code .yml} is said, once. */
+  @Test
+  void aPageFileThatIsNotReadIsSaid() throws Exception {
+    var root = Files.createTempDirectory("specs-yml");
+    var ui = Files.createDirectories(root.resolve("specs/ui/partials")).getParent();
+    var page = "layout: {type: Text, text: hi, eyesOnly: {roles: [boss]}}\n";
+    Files.writeString(ui.resolve("ignored.yml"), page);
+    Files.writeString(ui.resolve("read.yaml"), page);
+    Files.writeString(ui.resolve("named.yml"), page);
+    Files.writeString(ui.resolve("partials/part.yml"), "- {type: Text, text: hi}\n");
+    Files.writeString(
+        ui.resolve("more.yml"), "type: Routes\nroutes:\n  - {route: n, layout: named.yml}\n");
+    var logger =
+        (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(SpecsIndex.class);
+    var log = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+    log.start();
+    logger.addAppender(log);
+    try (var loader = new CountingLoader(root)) {
+      SpecsIndex.of(loader);
+      SpecsIndex.of(loader);
+    } finally {
+      logger.detachAppender(log);
+    }
+    assertThat(log.list)
+        .singleElement()
+        .satisfies(
+            event ->
+                assertThat(event.getFormattedMessage())
+                    .startsWith("specs/ui/ignored.yml is not read")
+                    .endsWith("Rename it to specs/ui/ignored.yaml"));
+  }
 }

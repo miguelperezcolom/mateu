@@ -172,7 +172,47 @@ public final class SpecsIndex {
     for (var path : scan(cl)) {
       files.put(path, read(cl, path));
     }
+    warnOfIgnored(files);
     return new SpecsIndex(Collections.unmodifiableMap(files));
+  }
+
+  /**
+   * A page is looked for in the {@code .yaml} file of its route's name: one called {@code .yml} is
+   * not read, and neither are the rules in it. The files a kind is read by ({@code type: Routes}),
+   * the partials and the ones another file names are read with either ending.
+   */
+  private static void warnOfIgnored(Map<String, Entry> files) {
+    var named = new java.util.HashSet<String>();
+    files
+        .values()
+        .forEach(
+            entry -> {
+              if (entry.tree() != null) {
+                namedIn(entry.tree(), named);
+              }
+            });
+    files.forEach(
+        (path, entry) -> {
+          if (!path.endsWith(".yml")
+              || path.startsWith(ROOT + "/partials/")
+              || (entry.tree() != null && entry.tree().hasNonNull("type"))
+              || named.contains(path.substring(ROOT.length() + 1))
+              || named.contains("/" + path)) {
+            return;
+          }
+          log.warn(
+              "{} is not read, so the page and the rules in it do not count: page files end in"
+                  + " .yaml. Rename it to {}.yaml",
+              path,
+              path.substring(0, path.length() - ".yml".length()));
+        });
+  }
+
+  private static void namedIn(JsonNode node, Set<String> out) {
+    if (node.isTextual() && node.asText().endsWith(".yml")) {
+      out.add(node.asText().trim());
+    }
+    node.forEach(child -> namedIn(child, out));
   }
 
   private static Entry read(ClassLoader cl, String path) {

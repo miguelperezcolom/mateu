@@ -183,6 +183,12 @@ that locks it (then at DEBUG).
 Hiding is UX, not authorization. As with the annotations, the REST endpoints your screens call must
 still check who is calling.
 
+## Name page files `.yaml`
+
+A page is read from `specs/ui/<route>.yaml`. A page file that ends in `.yml` is **not read**, and
+neither are the rules in it: rename it to `.yaml`. The Java backend names each one in the log, in a
+line that says `is not read`. Partials, files another file names and files with a `type:` can end in either.
+
 ## Static bundles and Play
 
 A statically deployed bundle has **no server and no identity** to check a restriction against, so
