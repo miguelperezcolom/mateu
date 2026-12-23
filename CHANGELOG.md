@@ -8,6 +8,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [Unreleased]
 
+### Added
+
+- **`*.ui.yaml` opens in the visual editor anywhere.** The VS Code extension and the IntelliJ plugin opened, and
+  validated, only the YAML under `specs/ui`; a page kept next to another tool's files (`approval.ui.yaml` beside
+  EventConductor's `approval.form.yaml`) is now recognised by its name.
+
 ### Fixed
 
 - **The browser's Back after opening a record in a list inside a tab returns to the tab's list.** The

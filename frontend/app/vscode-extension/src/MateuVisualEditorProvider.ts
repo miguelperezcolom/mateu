@@ -7,7 +7,7 @@ import * as path from 'path'
 import { copyInto, imageUrlPath, isImage, isWritableSpecPath, listImages, moduleRootOf, type Found } from './projectImages'
 
 /**
- * Opens Mateu visual-builder pages (`specs/ui/*.yaml`) in the cross-IDE web visual editor, hosted in
+ * Opens Mateu visual-builder pages (`specs/ui/*.yaml`, and `*.ui.yaml` anywhere) in the cross-IDE web visual editor, hosted in
  * a VSCode webview. The SAME web bundle as the IntelliJ JCEF host: the editor's HostBridge speaks
  * `acquireVsCodeApi()` here, so the web side needs no VSCode-specific code — this provider only wires
  * the bundle into a webview, seeds the document text via `init`, writes `save` back to the document,

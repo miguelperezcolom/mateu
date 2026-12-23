@@ -91,6 +91,15 @@ describe('the visual editor host', () => {
         })
     })
 
+    it('opens a *.ui.yaml outside specs/ui, with no mount around it', async () => {
+        const { webview } = await open('../../../../../forms/approval.ui.yaml', 'type: VerticalLayout\n')
+        webview.send({ type: 'ready' })
+        expect(webview.posted.at(-1)).toMatchObject({ type: 'init', yaml: 'type: VerticalLayout\n' })
+        webview.send({ type: 'listFiles' })
+        await flush()
+        expect(webview.posted.at(-1)).toEqual({ type: 'files', files: [] })
+    })
+
     it('applies contentChanged/save to the document (dirty, not saved) and does not echo it back', async () => {
         const { webview, doc } = await open('page.yaml', 'type: Form\ntitle: A\n')
         webview.send({ type: 'contentChanged', yaml: 'type: Form\ntitle: B\n' })
