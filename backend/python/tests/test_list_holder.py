@@ -78,3 +78,9 @@ def test_a_list_action_without_its_list_changes_nothing(suffix):
     answer = run(LhForm, "lh-form", suffix, {"name": "101", "_rowNumber": 0}, initiatorState={"name": "101"})
     assert [m.variant for m in answer.messages] == ["error"]
     assert not answer.fragments
+
+
+def test_selecting_a_row_does_not_say_the_rows_back():
+    # what is typed in a cell while the answer is on its way is newer than the rows of the request
+    state = run(LhForm, "lh-form", "_selected", {"rooms": ROWS, "rooms_selected_items": [ROWS[1]]}).fragments[0].state
+    assert "rooms" not in state and state["rooms-name"] == "102"

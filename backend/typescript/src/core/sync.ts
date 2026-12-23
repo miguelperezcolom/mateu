@@ -688,7 +688,7 @@ export class SyncHandler {
    * takes one (or the selected ones) out, `_move-up` / `_move-down` move it, and a click on a row (`<field>_selected`) does nothing. The
    * rows live in the form's state and are saved with it. Undefined when the action is none of them.
    */
-  private runRowAction(type: Function, rq: RunActionRq): Increment | undefined {
+  runRowAction(type: Function, rq: RunActionRq): Increment | undefined {
     const named = /^(.+)(_add|_remove|_move-up|_move-down|_selected)$/.exec((rq.actionId ?? "").replace(NESTED_ACTION_PREFIX, ""));
     if (!named) return undefined;
     const [, fieldId, suffix] = named as unknown as [string, string, string];

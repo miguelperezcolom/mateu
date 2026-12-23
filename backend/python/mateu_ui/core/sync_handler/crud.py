@@ -42,6 +42,7 @@ from ..awaiting import awaited
 from ._base import MixinBase
 from mateu_ui.uidl import Restorable, UserFacingError
 from . import island_lists
+from ..validation import editable
 from .record_not_found import RecordNotFound
 from .undo_delete import deleted_message, is_restorable, restore_ids, restored_message
 from ._common import (
@@ -98,6 +99,12 @@ class CrudHandlerMixin(MixinBase):
             )
             answer = answer.model_copy(update={"commands": [close, *answer.commands]})
         return answer
+
+    def _edits_list(self, element, list_action, may_save: bool) -> bool:
+        field, _, suffix = list_action
+        if not self.mapper.visible(field):
+            return False
+        return suffix == "_selected" or (may_save and editable(self.mapper, element, field))
 
     def or_not_found(self, draw, base_route: str, rq: RunActionRq) -> UIIncrement:
         """``draw()``, or the not-found page when it opens a record that does not exist."""
@@ -179,6 +186,14 @@ class CrudHandlerMixin(MixinBase):
             from ..action_guard import MateuForbiddenException
 
             raise MateuForbiddenException(f"Forbidden: {aid or mode} on {crud_type.__name__}")
+        # the row editing of a list field of the record's form, as in any other page's: it changes the rows in the form's
+        # state and stores nothing, and is only for a list the form lets this caller edit (a click on a row writes nothing)
+        list_action = self.list_field_action(element, aid)
+        if list_action is not None:
+            creates = mode == "new" or (id_ is None and self._row_id(rq) is None)
+            with crud_form_mode("new" if creates else "edit"):
+                if self._edits_list(element, list_action, may_create if creates else may_edit):
+                    return self.handle_list_field_action(element, *list_action, rq)
         # a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be
         # answered from memory (a custom action claims it later, in ensure_may_invoke)
         if persists or aid in ("update-row", "delete", Restorable.RESTORE_ACTION):

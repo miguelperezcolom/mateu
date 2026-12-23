@@ -1049,6 +1049,12 @@ export class CrudHandler {
       (aid === "" && mode === "new" && !mayCreate) ||
       (aid === "" && mode === "edit" && !mayEdit);
     if (refused) throw new MateuForbiddenException(`Forbidden: ${aid || mode} on ${crudType.name}`);
+    // the row editing of a list field of the record's form, as in any other page's: it changes the rows in the form's
+    // state and stores nothing, and is only for a list the form lets this caller edit
+    if (id === undefined ? mayCreate : mayEdit) {
+      const rows = withOverride({ crudMode: id === undefined ? "new" : "edit" }, () => this.handler.runRowAction(element, rq));
+      if (rows) return rows;
+    }
     // the record the route names: measured as ":id" (observability), whatever it looks like
     if (id !== undefined) observability.recordSegment(id);
     // a BUILT-IN write passed the crud's write gates: a repeated Idempotency-Key may now be answered

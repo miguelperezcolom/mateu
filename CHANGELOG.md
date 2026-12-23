@@ -169,6 +169,14 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   needs nothing. In the four backends, a request to change a list that comes without the list now changes nothing and
   answers an error.
 - **.NET: a new row no longer tells the default value of a field the user may not see.**
+- **What a user went on typing while the server was answering is no longer put back to what the request carried**, in the
+  Vaadin, Aura, UI5, SLDS and Primer renderers: a slow answer (selecting a row of a list, a button of the page)
+  could undo a cell or a field edited in the meantime. A value the server did change still wins. In .NET and Python, selecting a row
+  no longer sends the rows back either, so there it is fixed for that case in every renderer.
+- **.NET and TypeScript: an object in a step of a wizard is drawn as the form of its fields, with their values.** It came
+  out as a text box saying `[object Object]`, or with its fields empty.
+- **Python and TypeScript: the row buttons of a list in the form of a crud's record work** (add, edit, remove, move). They answered
+  403. They are still refused in a list, or a record, the user may not edit.
 - **A value no form lets anybody change is no longer taken from a request inside a row or an inner object either**, in the four
   backends, when a record is saved: a read-only field or class, a hidden field with no condition, one hidden in the
   editor or in the creation form, a generated value, one that is editable only when creating. They keep what is stored; in a new row or object, the
