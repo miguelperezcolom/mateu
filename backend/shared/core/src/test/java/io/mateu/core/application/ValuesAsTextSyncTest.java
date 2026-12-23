@@ -124,7 +124,11 @@ class ValuesAsTextSyncTest {
 
   public record CodedThing(String open, @EyesOnly(roles = "boss") String own) implements Thing {}
 
+  /** Only one of them hides something. */
+  public record PlainThing(String open) implements Thing {}
+
   /** What declares nothing of what it holds, or holds it in something of the platform's. */
+  @io.mateu.uidl.annotations.Summary(by = "any")
   public static class Loose implements io.mateu.uidl.interfaces.Identifiable {
     public String id;
     public Object any;
@@ -138,7 +142,8 @@ class ValuesAsTextSyncTest {
       var row = new Loose();
       row.id = id;
       row.any = new Coded("a" + id, "HUSH-any" + id);
-      row.thing = new CodedThing("t" + id, "HUSH-thing" + id);
+      row.thing =
+          id.equals("1") ? new PlainThing("t1") : new CodedThing("t" + id, "HUSH-thing" + id);
       row.maybe = java.util.Optional.of(new Coded("m" + id, "HUSH-maybe" + id));
       row.keyed = Map.of("k", new Coded("k" + id, "HUSH-keyed" + id));
       row.named = Map.of(new Coded("n" + id, "HUSH-named" + id), "v");
@@ -320,7 +325,7 @@ class ValuesAsTextSyncTest {
       assertTrue(list.contains("\"open\":\"" + shown + "\""), shown + ": " + list);
     }
     assertEquals(!staff, list.contains("HUSH"), list);
-    assertEquals(staff, paged.sort() == null || paged.sort().isEmpty(), "grouped: " + paged);
+    assertTrue(paged.sort() == null || paged.sort().isEmpty(), "grouped: " + paged);
     var form = ask(role, "/text-loose/1/edit", LooseCrud.class, "", Map.of()).toString();
     assertEquals(!staff, form.contains("HUSH"), form);
     var file = ask(role, "/text-loose", LooseCrud.class, "export-csv", Map.of());
@@ -331,6 +336,17 @@ class ValuesAsTextSyncTest {
     // the column is there: what it holds is not
     assertTrue(content.startsWith("Id,Any,Thing,Maybe,Keyed,Named,Some"), content);
     assertEquals(!staff, content.contains("HUSH"), content);
+  }
+
+  /** A group is of the whole list: the page at hand does not tell what the others hold. */
+  @ParameterizedTest
+  @CsvSource({"0", "1"})
+  void whatAnotherPageHoldsIsNotNamedInTheGroups(int page) {
+    var list =
+        ask("staff", "/text-loose", LooseCrud.class, "search", Map.of("size", 1, "page", page))
+            .toString();
+    assertTrue(list.contains("\"open\":\"t" + (page + 1) + "\""), list);
+    assertTrue(!list.contains("HUSH"), list);
   }
 
   @ParameterizedTest

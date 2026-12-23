@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * generated one (a record's, Lombok's) says every field, so when some is not the caller's to read
  * nothing is said. One the author wrote is what they want said, as in a title.
  */
+@lombok.extern.slf4j.Slf4j
 public final class SaidText {
 
   private static final int MAX_DEPTH = 8;
@@ -145,6 +146,38 @@ public final class SaidText {
                 && !c.isEnum()
                 && !Comparable.class.isAssignableFrom(c)
                 && FieldAccess.isApplicationName(c.getName())));
+  }
+
+  private static final Set<String> UNORDERED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  /**
+   * Whether a list of {@code rowClass} is neither sorted nor grouped by {@code field}, for anybody:
+   * its declared {@code type} says nothing of what it holds, and the whole list, not only the page
+   * at hand, would tell of it. Said once in the log.
+   */
+  public static boolean isUnordered(Class<?> rowClass, String field, Type type) {
+    if (!saysNothing(type)) {
+      return false;
+    }
+    if (UNORDERED.add(rowClass.getName() + "." + field)) {
+      log.warn(
+          "{} is not sorted or grouped by '{}': it is declared as an Object, an interface or an"
+              + " abstract class, which does not say whether its values hold something the user may"
+              + " not read. Declare the class it holds, or make its type Comparable.",
+          rowClass.getName(),
+          field);
+    }
+    return true;
+  }
+
+  /** {@link #isUnordered(Class, String, Type)} for the field of {@code rowClass} of that name. */
+  public static boolean isUnordered(Class<?> rowClass, String name) {
+    return rowClass != null
+        && name != null
+        && !name.isBlank()
+        && getAllFields(rowClass).stream()
+            .filter(field -> field.getName().equals(name))
+            .anyMatch(field -> isUnordered(rowClass, name, field.getGenericType()));
   }
 
   /** Whether the text of what {@code field} has in one of the {@code rows} is not the caller's. */

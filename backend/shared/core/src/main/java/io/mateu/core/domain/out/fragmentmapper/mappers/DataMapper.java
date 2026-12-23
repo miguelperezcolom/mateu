@@ -115,7 +115,15 @@ public class DataMapper {
         .filter(field -> !hidden.contains(field.getName()))
         .filter(field -> io.mateu.core.domain.SaidText.hiddenInOneOf(rows, field, httpRequest))
         .forEach(field -> hidden.add(field.getName()));
-    if (hidden.isEmpty()) {
+    var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass);
+    var bandUnordered =
+        band != null && io.mateu.core.domain.SaidText.isUnordered(rowClass, band.by());
+    var groupUnordered =
+        io.mateu.core.domain.SaidText.isUnordered(
+            rowClass,
+            io.mateu.core.infra.declarative.orchestrators.crud.ListingSummarySpec.of(rowClass)
+                .groupBy());
+    if (hidden.isEmpty() && !bandUnordered && !groupUnordered) {
       return listing;
     }
     String groupBy = null;
@@ -134,7 +142,7 @@ public class DataMapper {
       out = out.withAggregates(without((Map<String, Object>) listing.aggregates(), hidden));
     }
     if (!isEmpty(listing.groups())) {
-      if (groupBy != null && hidden.contains(groupBy)) {
+      if (groupUnordered || (groupBy != null && hidden.contains(groupBy))) {
         out = out.withGroups(List.of());
       } else {
         var groups = new ArrayList<io.mateu.uidl.data.GroupSummary>();
@@ -152,8 +160,9 @@ public class DataMapper {
       }
     }
     if (listing.summary() != null) {
-      var band = io.mateu.uidl.data.SummaryBands.declaredOn(rowClass);
-      if (aggregatesAHiddenColumn || (band != null && hidden.contains(band.by()))) {
+      if (aggregatesAHiddenColumn
+          || bandUnordered
+          || (band != null && hidden.contains(band.by()))) {
         out = out.withSummary(null);
       }
     }

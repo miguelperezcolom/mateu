@@ -43,11 +43,7 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     var spec = ListingSummarySpec.of(rowClass(), httpRequest);
     var data =
         new ListingData<>(store().find(searchText, rowFilters, spec.prependGroupSort(pageable)));
-    var theirs = spec.withoutHiddenGroup(rowClass(), data, httpRequest);
-    if (theirs != spec) {
-      data = new ListingData<>(store().find(searchText, rowFilters, pageable));
-    }
-    return withSummaries(data, theirs, searchText, rowFilters, List.of(), httpRequest);
+    return withSummaries(data, spec, searchText, rowFilters, List.of(), httpRequest);
   }
 
   /**
@@ -70,11 +66,7 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     var data =
         new ListingData<>(
             store().find(searchText, rowFilters, criteria, spec.prependGroupSort(pageable)));
-    var theirs = spec.withoutHiddenGroup(rowClass(), data, httpRequest);
-    if (theirs != spec) {
-      data = new ListingData<>(store().find(searchText, rowFilters, criteria, pageable));
-    }
-    return withSummaries(data, theirs, searchText, rowFilters, criteria, httpRequest);
+    return withSummaries(data, spec, searchText, rowFilters, criteria, httpRequest);
   }
 
   /**
@@ -97,7 +89,8 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
         band != null
             && spec.aggregates().size() == ListingSummarySpec.of(rowClass()).aggregates().size()
             && !io.mateu.core.domain.SaidText.notSaidWhole(rowClass(), httpRequest)
-                .contains(band.by());
+                .contains(band.by())
+            && !io.mateu.core.domain.SaidText.isUnordered(rowClass(), band.by());
     if (bandIsTheirs) {
       // @Summary: one line per key over the WHOLE filtered set, a second grouping just for the band
       var by = band.by() == null || band.by().isBlank() ? null : band.by();

@@ -22,7 +22,6 @@ import java.util.Map;
  *       order or the matching rows of a hidden column tell its values as well as the column would.
  * </ul>
  */
-@lombok.extern.slf4j.Slf4j
 public final class ListingQueryGuard {
 
   /** The setting capping the rows one page of a listing may ask for. */
@@ -149,22 +148,9 @@ public final class ListingQueryGuard {
     if (last == null) {
       return false;
     }
-    if (io.mateu.core.domain.SaidText.saysNothing(last)) {
-      if (UNORDERED.add(rowClass.getName() + "." + path)) {
-        log.warn(
-            "{} is not sorted by '{}': it is declared as an Object, an interface or an abstract"
-                + " class, which does not say whether its values hold something the user may not"
-                + " read. Declare the class it holds, or make its type Comparable.",
-            rowClass.getName(),
-            path);
-      }
-      return true;
-    }
-    return io.mateu.core.domain.SaidText.hides(last, rq);
+    return io.mateu.core.domain.SaidText.isUnordered(rowClass, path, last)
+        || io.mateu.core.domain.SaidText.hides(last, rq);
   }
-
-  private static final java.util.Set<String> UNORDERED =
-      java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private static java.lang.reflect.Field fieldNamed(Class<?> type, String name) {
     for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
