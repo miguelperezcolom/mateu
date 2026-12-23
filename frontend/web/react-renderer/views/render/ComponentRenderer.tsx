@@ -19,7 +19,7 @@ import { CrudRenderer } from './CrudRenderer'
 import { buttonVariantOf, labelVariantOf } from './looks'
 import { IMAGE_STYLE, LAYOUT_STYLE, markdownStyle, styleOf } from '@mr/render/styleOf'
 import { Markdown } from '@mr/render/Markdown'
-import { octiconOf } from './catalogue/display/shared'
+import { octiconOrGenericOf } from './catalogue/display/shared'
 import { CATALOGUE } from './catalogue'
 import { RenderBoundary } from './RenderBoundary'
 import { Element, MicroFrontend } from '@mr/render/Embedded'
@@ -284,8 +284,8 @@ const badge: Draw = ({ m, ctx }) => {
   const value = interpolate(String(m['text'] ?? ''), ctx)
   if (!value.trim()) return null
   // iconOnLeft / iconOnRight are wire icon tokens; `pill` rounds it fully (Primer's Label is already the small one)
-  const Left = octiconOf(m['iconOnLeft'])
-  const Right = octiconOf(m['iconOnRight'])
+  const Left = octiconOrGenericOf(m['iconOnLeft'])
+  const Right = octiconOrGenericOf(m['iconOnRight'])
   return (
     <Label variant={labelVariantOf(m)} className={m['pill'] === true ? 'mateu-badge-pill' : undefined}>
       {Left && <Left size={12} className="mateu-badge-icon" aria-hidden="true" />}

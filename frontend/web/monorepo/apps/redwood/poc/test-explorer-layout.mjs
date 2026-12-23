@@ -15,6 +15,7 @@ import {
 } from './reduceContexts.mjs'
 import { pageLayoutOf } from './pageProjection.mjs'
 import { withCellAtoms } from './make-html.mjs'
+import { badgeIconsOf, matrixIconOf } from './reduceContexts.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 let passed = 0
@@ -177,6 +178,13 @@ test('chips: Badge primary / small / pill; a Notice\'s severity icon; a Tab\'s b
   const tabs = items.find((a) => a.isTabs)
   assert.deepEqual([tabs.tabs[0].label, tabs.tabs[0].badge, tabs.variantClass], ['Amenities', '6', 'mateu-tabs-bordered'])
   assert.ok(items.find((a) => a.isAvatar).group)
+})
+
+test('a declared icon with no Redwood glyph draws the generic one in a badge and in a matrix cell too', () => {
+  assert.equal(badgeIconsOf({ iconOnLeft: 'vaadin:disc' }).iconLeftClass, 'oj-ux-ico-arrow-circle-right mateu-badge-icon')
+  assert.equal(badgeIconsOf({}).iconLeftClass, '')
+  assert.deepEqual(matrixIconOf('vaadin:disc'), { iconClass: 'oj-ux-ico-arrow-circle-right', iconText: '' })
+  assert.deepEqual(matrixIconOf('★'), { iconClass: '', iconText: '★' })
 })
 
 test('two id-less accordions on two surfaces do not share their open panels', () => {

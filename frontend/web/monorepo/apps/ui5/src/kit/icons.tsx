@@ -135,6 +135,35 @@ import '@ui5/webcomponents-icons/dist/workflow-tasks.js'
 import '@ui5/webcomponents-icons/dist/world.js'
 import '@ui5/webcomponents-icons/dist/wrench.js'
 
+import '@ui5/webcomponents-icons/dist/accessibility.js'
+import '@ui5/webcomponents-icons/dist/resize-horizontal.js'
+import '@ui5/webcomponents-icons/dist/switch-views.js'
+import '@ui5/webcomponents-icons/dist/bed.js'
+import '@ui5/webcomponents-icons/dist/bold-text.js'
+import '@ui5/webcomponents-icons/dist/internet-browser.js'
+import '@ui5/webcomponents-icons/dist/quality-issue.js'
+import '@ui5/webcomponents-icons/dist/car-rental.js'
+import '@ui5/webcomponents-icons/dist/meal.js'
+import '@ui5/webcomponents-icons/dist/video.js'
+import '@ui5/webcomponents-icons/dist/split.js'
+import '@ui5/webcomponents-icons/dist/italic-text.js'
+import '@ui5/webcomponents-icons/dist/marketing-campaign.js'
+import '@ui5/webcomponents-icons/dist/arobase.js'
+import '@ui5/webcomponents-icons/dist/study-leave.js'
+import '@ui5/webcomponents-icons/dist/sound-off.js'
+import '@ui5/webcomponents-icons/dist/notes.js'
+import '@ui5/webcomponents-icons/dist/palette.js'
+import '@ui5/webcomponents-icons/dist/electrocardiogram.js'
+import '@ui5/webcomponents-icons/dist/email-read.js'
+import '@ui5/webcomponents-icons/dist/redo.js'
+import '@ui5/webcomponents-icons/dist/response.js'
+import '@ui5/webcomponents-icons/dist/feed.js'
+import '@ui5/webcomponents-icons/dist/strikethrough.js'
+import '@ui5/webcomponents-icons/dist/undo.js'
+import '@ui5/webcomponents-icons/dist/sound-loud.js'
+import '@ui5/webcomponents-icons/dist/zoom-in.js'
+import '@ui5/webcomponents-icons/dist/zoom-out.js'
+
 export interface SapIcon extends React.FC<{ size?: number | 'small' | 'medium' | 'large'; 'aria-label'?: string; 'aria-hidden'?: boolean | 'true' | 'false'; className?: string; style?: React.CSSProperties }> {
   ui5Name: string
 }
@@ -298,4 +327,35 @@ export const UnlockIcon = sapIcon('unlocked')
 export const WorkflowIcon = sapIcon('workflow-tasks')
 export const XCircleIcon = sapIcon('sys-cancel')
 export const ZapIcon = sapIcon('energy-saving-lightbulb')
+export const AccessibilityIcon = sapIcon('accessibility')
+export const ArrowBothIcon = sapIcon('resize-horizontal')
+export const ArrowSwitchIcon = sapIcon('switch-views')
+export const BedIcon = sapIcon('bed')
+export const BoldIcon = sapIcon('bold-text')
+export const BrowserIcon = sapIcon('internet-browser')
+export const BugIcon = sapIcon('quality-issue')
+export const CarIcon = sapIcon('car-rental')
+export const CoffeeIcon = sapIcon('meal')
+export const CutleryIcon = sapIcon('meal')
+export const DeviceCameraVideoIcon = sapIcon('video')
+export const GitBranchIcon = sapIcon('split')
+export const ItalicIcon = sapIcon('italic-text')
+export const MegaphoneIcon = sapIcon('marketing-campaign')
+export const MentionIcon = sapIcon('arobase')
+export const MortarBoardIcon = sapIcon('study-leave')
+export const MuteIcon = sapIcon('sound-off')
+export const NoteIcon = sapIcon('notes')
+export const PaintbrushIcon = sapIcon('palette')
+export const PulseIcon = sapIcon('electrocardiogram')
+export const QuoteIcon = sapIcon('comment')
+export const ReadIcon = sapIcon('email-read')
+export const RedoIcon = sapIcon('redo')
+export const ReplyIcon = sapIcon('response')
+export const RssIcon = sapIcon('feed')
+export const StrikethroughIcon = sapIcon('strikethrough')
+export const TerminalIcon = sapIcon('command-line-interfaces')
+export const UndoIcon = sapIcon('undo')
+export const UnmuteIcon = sapIcon('sound-loud')
+export const ZoomInIcon = sapIcon('zoom-in')
+export const ZoomOutIcon = sapIcon('zoom-out')
 export type Icon = SapIcon

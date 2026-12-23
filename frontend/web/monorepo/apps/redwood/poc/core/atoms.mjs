@@ -3,7 +3,7 @@ import { sanitizeHtml, markdownToHtml } from '../richtext.mjs'
 import { formSectionsOf } from './tree.mjs'
 import { wizardOf } from './archetypes.mjs'
 import { dataProviderFactory, hostContentOf, panelExpanded } from './content.mjs'
-import { ojIconOf } from './shellNav.mjs'
+import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { chromeText } from '../i18n.mjs'
 import {
   matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
@@ -32,7 +32,8 @@ export const matrixSectionKey = (gridId, sectionId) => 'matrix:' + gridId + ':' 
 export function matrixIconOf(token) {
   if (!token) return { iconClass: '', iconText: '' }
   const t = String(token)
-  const cls = ojIconOf(t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? t : 'vaadin:' + t)
+  // a name (`set:name`) always draws an icon, never its own name; a bare word may be a short text
+  const cls = t.indexOf(':') >= 0 || t.indexOf('oj-ux-') === 0 ? ojIconOrGenericOf(t) : ojIconOf('vaadin:' + t)
   return cls ? { iconClass: cls, iconText: '' } : { iconClass: '', iconText: t }
 }
 

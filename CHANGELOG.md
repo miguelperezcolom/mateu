@@ -39,6 +39,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   `disabled` panel no longer opens, the open panel follows an answer that changes the active one, and a
   rejected save opens the panel with the first invalid field. On Redwood, two accordions without an id on
   one page no longer open and close together.
+- **Every icon of `IconKey` draws on every web renderer.** Primer, UI5 and SLDS drew nothing for 421 of the
+  641 names (Bed, Car and Coffee among them): 369 now have an icon that says the same and the other 52 a
+  generic one. Vaadin and Aura drew nothing for five misspelt names (`Buss`, `Funcion`, `Megafone`,
+  `Palete`, `TrendindDown`). On Redwood a name with no glyph left a badge empty and showed as text in a
+  matrix cell. A test per renderer goes over the whole list.
+  On Primer, UI5 and SLDS an avatar without a name is announced in the page's language.
 
 ## [3.3.1] - 2026-12-23
 

@@ -355,9 +355,9 @@ export function styledTextOf(cls, wireStyle) {
   return { cls: out.trim(), style }
 }
 
-/** A Badge's icons as Redwood icon classes ('' = none, or a name with no Redwood glyph). */
+/** A Badge's icons as Redwood icon classes ('' = none; the generic one for a name with no Redwood glyph). */
 export function badgeIconsOf(m) {
-  const cls = (name) => (ojIconOf(name) ? ojIconOf(name) + ' mateu-badge-icon' : '')
+  const cls = (name) => (name ? ojIconOrGenericOf(name) + ' mateu-badge-icon' : '')
   return { iconLeftClass: cls(m && m.iconOnLeft), iconRightClass: cls(m && m.iconOnRight) }
 }
 
@@ -2509,7 +2509,7 @@ export function islandContentOf(ctx, opts = {}) {
             avatar: it.avatar || '',
             // an emoji/text icon is printed; a token (vaadin:…) becomes its Redwood icon class
             icon: it.icon && !String(it.icon).includes(':') ? it.icon : '',
-            iconClass: it.icon && String(it.icon).includes(':') ? (ojIconOf(it.icon) || '') : '',
+            iconClass: it.icon && String(it.icon).includes(':') ? ojIconOrGenericOf(it.icon) : '',
             title: interp(it.title),
             description: interp(it.description || ''),
             status: interp(it.status || ''),
