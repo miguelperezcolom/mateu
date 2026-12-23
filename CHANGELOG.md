@@ -76,6 +76,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   - **The four backends, values worked out in the browser in a row or an inner object:** if a rule of yours fills a
     read-only or hidden field there (a line's total), the save no longer takes it from the request: it keeps what is
     stored, or the class's default in a new row. Work the value out in your `save` too.
+  - **The four backends, fields without a class of their own:** Mateu applies the rules of the class that a field declares. In a
+    field without its own class (`Object`, `Any`, `object`, `dynamic`, and lists or maps of them), it can't check what a caller
+    adds: declare the class, or check it in your application.
   - **The four backends, another object in the place of one the user can't see whole:** a user who can't see or change some
     field of an object can no longer put another object in its place by sending it to the server, not even with only its id.
     The save is refused, because the server doesn't know what those fields should hold. In Java, to allow it, give the

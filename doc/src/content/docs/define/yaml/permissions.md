@@ -114,6 +114,9 @@ is dropped from the state the client sends, so the server keeps its own value. A
 whose value the server accepted from the browser would be a suggestion, not a rule — the same
 reason the `Hydrater` ignores such fields for the annotations.
 
+Mateu applies the rules of the class that a field declares. In a field without its own class (`Object`, `Any`, `object`,
+`dynamic`, and lists or maps of them), it can't check what a caller adds: declare the class, or check it in your application.
+
 ### Why `access` here and `eyesOnly` there
 
 The keys name what the restriction *does*:
@@ -159,7 +162,7 @@ it likes. So the server enforces the same keys on the way **in**: before the inc
 written into the view model — the routed view, a nested form, a crud editor, a wizard step, an
 embedded island — every field the caller may not see (`eyesOnly:`) or may not edit
 (`readOnlyUnless:`, `disabledUnless:`) is **dropped** from it, and the view model keeps its
-server-side value. This holds wherever the field is declared: in the page's own definition, in a
+server-side value. For a field that declares its class, this holds wherever it is declared: in the page's own definition, in a
 partial or business component it uses (followed through the partials they nest — a piece inside a
 section the caller may not see locks all of its fields), and in the annotations of a code view.
 The value is never echoed back either.

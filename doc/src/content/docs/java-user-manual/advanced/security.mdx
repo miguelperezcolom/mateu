@@ -315,6 +315,8 @@ One rule decides what a caller may read and write of a field, on every path:
   The same holds for an object inside the record, at any depth: a nested object, a map, the rows of
   a list, a list in a list. A row is found by its `id`, or by its place when it has none, and a
   read-only or hidden `id` is never written. A new row gets the defaults of its class.
+  Mateu applies the rules of the class that a field declares. In a field without its own class (`Object`, `Any`, `object`,
+  `dynamic`, and lists or maps of them), it can't check what a caller adds: declare the class, or check it in your application.
 - **An object with another `id` is another object.** When a record is saved, an object of it that comes with another
   `id` (another customer for the order) is saved as it comes, with nothing of the one before, even if the
   `id` is hidden or read-only in the form. If it has a value the user may not see
@@ -333,7 +335,7 @@ One rule decides what a caller may read and write of a field, on every path:
   records and rows that are saved. In a page of your own, a value that is read-only or hidden for
   everybody, at the top of the page or inside an object of it, comes back as the request sends it. The code of the page
   must not trust it: load it again before you decide anything with it. Two exceptions: what a role or
-  a YAML file hides or locks is never taken from a request, and the fields that say what the page's
+  a YAML file hides or locks is never taken from a request, in a field that declares its class, and the fields that say what the page's
   lists are about are checked (see below).
 - **A subclass keeps what its parents keep.** What a class or its YAML files hide or lock is hidden
   or locked in its subclasses too, and an action they refuse is refused there. A subclass's own file can
