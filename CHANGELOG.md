@@ -10,12 +10,18 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ## [3.1.3] - 2026-12-22
 
-A security release: every application on this line should upgrade.
+A security release: every application on this line should upgrade. One of the fixes released with 3.3.1 is only in 3.3.1: see the release notes.
 
 Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0, upgrade to 3.3.1 or later.
 
 ### Fixed
 
+- **A list whose parent is empty is empty.** When a page gives an embedded list its parent and that
+  parent has no value (a record being created, a record that does not exist, a read-only or hidden
+  field nobody filled), the list shows no rows and its store is not asked, to read or to write. A
+  parent the user can choose and has not chosen yet works as before. A record that does not exist now
+  says so instead of showing an empty form. If a list shows no rows although your code sets its
+  parent, declare the parent with `context`. Java, .NET, Python and TypeScript.
 - **A release's SHA256SUMS lists its SBOMs again.** When the release run was re-run, the step that
   attaches SHA256SUMS took the file the earlier attempt had written, without the SBOMs (3.3.0 shipped
   like that); each attempt now replaces it.
