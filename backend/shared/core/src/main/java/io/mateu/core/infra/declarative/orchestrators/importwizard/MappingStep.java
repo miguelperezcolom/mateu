@@ -47,7 +47,7 @@ public class MappingStep implements WizardStep, OptionsSupplier {
       var rowClass = io.mateu.core.application.security.WireTypes.rowClass(rowClassName, null);
       var options = new ArrayList<Option>();
       options.add(new Option("", "— skip —"));
-      ImportRowAssembler.assignableFields(rowClass)
+      ImportRowAssembler.assignableFields(httpRequest, rowClass)
           .forEach(field -> options.add(new Option(field.getName(), field.getName())));
       return options;
     } catch (RuntimeException e) {

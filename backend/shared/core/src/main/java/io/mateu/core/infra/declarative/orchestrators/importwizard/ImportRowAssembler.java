@@ -4,8 +4,10 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 import static io.mateu.core.infra.reflection.write.ValueWriter.setValue;
 
+import io.mateu.core.domain.FieldAccess;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.reflection.read.TypeCoercionHelper;
+import io.mateu.uidl.interfaces.HttpRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -34,8 +36,43 @@ final class ImportRowAssembler {
   /** The outcome of assembling every data row: the valid typed rows plus the per-line issues. */
   record Preview<Row>(List<Row> validRows, List<RowIssue> issues, int invalidRowCount) {}
 
-  /** The row-class fields a CSV column can pour into (writable basics, enums and ISO temporals). */
-  static List<Field> assignableFields(Class<?> rowClass) {
+  /**
+   * The row-class fields a CSV column can pour into (writable basics, enums and ISO temporals),
+   * among those the user may write by their roles.
+   */
+  static List<Field> assignableFields(HttpRequest httpRequest, Class<?> rowClass) {
+    return coercibleFields(rowClass).stream()
+        .filter(field -> FieldAccess.mayWrite(rowClass, field, httpRequest))
+        .toList();
+  }
+
+  /**
+   * How many columns of the CSV no field takes: skipped, for a name that is no field, or for one
+   * the user may not write. All together: apart, they would tell which names there are.
+   */
+  static int leftOut(
+      HttpRequest httpRequest,
+      Class<?> rowClass,
+      List<List<String>> records,
+      List<ColumnMapping> mappings) {
+    if (records.isEmpty()) {
+      return 0;
+    }
+    return (int)
+        records.get(0).stream()
+            .filter(
+                column ->
+                    mappings == null
+                        || mappings.stream()
+                            .noneMatch(
+                                mapping ->
+                                    column.equals(mapping.csvColumn)
+                                        && fieldByName(httpRequest, rowClass, mapping.targetField)
+                                            != null))
+            .count();
+  }
+
+  private static List<Field> coercibleFields(Class<?> rowClass) {
     return getAllFields(rowClass).stream()
         .filter(
             field ->
@@ -60,7 +97,10 @@ final class ImportRowAssembler {
   }
 
   static <Row> Preview<Row> assemble(
-      Class<Row> rowClass, List<List<String>> records, List<ColumnMapping> mappings) {
+      HttpRequest httpRequest,
+      Class<Row> rowClass,
+      List<List<String>> records,
+      List<ColumnMapping> mappings) {
     var validRows = new ArrayList<Row>();
     var issues = new ArrayList<RowIssue>();
     int invalidRowCount = 0;
@@ -99,7 +139,7 @@ final class ImportRowAssembler {
         if (raw == null || raw.isBlank()) {
           continue; // leave the field default; requiredness is caught by the constraint pass
         }
-        var field = fieldByName(rowClass, mapping.targetField);
+        var field = fieldByName(httpRequest, rowClass, mapping.targetField);
         if (field == null) {
           rowIssues.add(
               new RowIssue(line, mapping.csvColumn, mapping.targetField, "Unknown target field"));
@@ -119,7 +159,7 @@ final class ImportRowAssembler {
                   "Cannot convert to " + field.getType().getSimpleName()));
         }
       }
-      rowIssues.addAll(validateConstraints(rowClass, row, line, mappings));
+      rowIssues.addAll(validateConstraints(httpRequest, rowClass, row, line, mappings));
       if (rowIssues.isEmpty()) {
         validRows.add(row);
       } else {
@@ -130,8 +170,10 @@ final class ImportRowAssembler {
     return new Preview<>(validRows, issues, invalidRowCount);
   }
 
-  private static Field fieldByName(Class<?> rowClass, String name) {
+  /** The field of that name, or null: one the user may not write is as one that does not exist. */
+  private static Field fieldByName(HttpRequest httpRequest, Class<?> rowClass, String name) {
     return getAllFields(rowClass).stream()
+        .filter(field -> FieldAccess.mayWrite(rowClass, field, httpRequest))
         .filter(field -> field.getName().equals(name))
         .findFirst()
         .orElse(null);
@@ -139,41 +181,60 @@ final class ImportRowAssembler {
 
   /** Minimal reflective evaluation of @NotNull/@NotEmpty/@NotBlank/@Min/@Max on the built row. */
   private static List<RowIssue> validateConstraints(
-      Class<?> rowClass, Object row, int line, List<ColumnMapping> mappings) {
+      HttpRequest httpRequest,
+      Class<?> rowClass,
+      Object row,
+      int line,
+      List<ColumnMapping> mappings) {
     var issues = new ArrayList<RowIssue>();
-    for (var field : assignableFields(rowClass)) {
-      var value = getValue(field, row);
-      var column = columnFor(field.getName(), mappings);
-      if (MetaAnnotations.isPresent(field, NotNull.class) && value == null) {
-        issues.add(new RowIssue(line, column, "", "Must not be null"));
+    boolean unseen = false;
+    for (var field : coercibleFields(rowClass)) {
+      if (!FieldAccess.mayRead(rowClass, field, httpRequest)) {
+        unseen |= !issuesOf(field, row, line, mappings).isEmpty();
+        continue;
       }
-      if (MetaAnnotations.isPresent(field, NotEmpty.class)
-          && (value == null || String.valueOf(value).isEmpty())) {
-        issues.add(new RowIssue(line, column, "", "Must not be empty"));
+      issues.addAll(issuesOf(field, row, line, mappings));
+    }
+    if (unseen) {
+      issues.add(new RowIssue(line, "", "", "This row needs a value that you can't give"));
+    }
+    return issues;
+  }
+
+  private static List<RowIssue> issuesOf(
+      Field field, Object row, int line, List<ColumnMapping> mappings) {
+    var issues = new ArrayList<RowIssue>();
+    var value = getValue(field, row);
+    var column = columnFor(field.getName(), mappings);
+    if (MetaAnnotations.isPresent(field, NotNull.class) && value == null) {
+      issues.add(new RowIssue(line, column, "", "Must not be null"));
+    }
+    if (MetaAnnotations.isPresent(field, NotEmpty.class)
+        && (value == null || String.valueOf(value).isEmpty())) {
+      issues.add(new RowIssue(line, column, "", "Must not be empty"));
+    }
+    if (MetaAnnotations.isPresent(field, NotBlank.class)
+        && (value == null || String.valueOf(value).isBlank())) {
+      issues.add(new RowIssue(line, column, "", "Must not be blank"));
+    }
+    if (value instanceof Number number) {
+      if (MetaAnnotations.isPresent(field, Min.class)
+          && number.longValue() < MetaAnnotations.find(field, Min.class).value()) {
+        issues.add(
+            new RowIssue(
+                line,
+                column,
+                String.valueOf(value),
+                "Must be at least " + MetaAnnotations.find(field, Min.class).value()));
       }
-      if (MetaAnnotations.isPresent(field, NotBlank.class)
-          && (value == null || String.valueOf(value).isBlank())) {
-        issues.add(new RowIssue(line, column, "", "Must not be blank"));
-      }
-      if (value instanceof Number number) {
-        if (MetaAnnotations.isPresent(field, Min.class)
-            && number.longValue() < MetaAnnotations.find(field, Min.class).value()) {
-          issues.add(
-              new RowIssue(
-                  line,
-                  column,
-                  String.valueOf(value),
-                  "Must be at least " + MetaAnnotations.find(field, Min.class).value()));
-        }
-        if (MetaAnnotations.isPresent(field, Max.class)
-            && number.longValue() > MetaAnnotations.find(field, Max.class).value()) {
-          issues.add(
-              new RowIssue(
-                  line,
-                  column,
-                  String.valueOf(value),
-                  "Must be at most " + MetaAnnotations.find(field, Max.class).value()));
-        }
+      if (MetaAnnotations.isPresent(field, Max.class)
+          && number.longValue() > MetaAnnotations.find(field, Max.class).value()) {
+        issues.add(
+            new RowIssue(
+                line,
+                column,
+                String.valueOf(value),
+                "Must be at most " + MetaAnnotations.find(field, Max.class).value()));
       }
     }
     return issues;

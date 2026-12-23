@@ -30,6 +30,10 @@ import java.util.Locale;
  * }
  * }</pre>
  *
+ * <p>A field of the row class that the user may not see or change by their roles is no target for a
+ * column: it is not offered, and has what the class gives a new object. An {@code importRows} that
+ * updates records there are already has to keep what they have in those fields.
+ *
  * <p>{@code rowClass()} defaults to the {@code Row} generic argument; override {@link #title()} for
  * a custom heading.
  */
@@ -60,7 +64,10 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     return getGenericClass(getClass(), ImportWizard.class, "Row");
   }
 
-  /** Receives the valid typed rows when the user confirms the import. */
+  /**
+   * Receives the valid typed rows when the user confirms the import. A field the user may not write
+   * has its class's default, not what an existing record has: to update one, keep the stored value.
+   */
   protected abstract void importRows(List<Row> rows, HttpRequest httpRequest);
 
   @Override
@@ -119,7 +126,7 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     }
     var header = records.get(0);
     var sample = records.size() > 1 ? records.get(1) : List.<String>of();
-    var targets = ImportRowAssembler.assignableFields(rowClass());
+    var targets = ImportRowAssembler.assignableFields(currentRequest, rowClass());
     for (int i = 0; i < header.size(); i++) {
       var sampleValue = i < sample.size() ? sample.get(i) : "";
       mapping.mappings.add(
@@ -149,11 +156,14 @@ public abstract class ImportWizard<Row> extends Wizard implements TitleSupplier 
     var preview = buildPreview();
     validation.validRows = preview.validRows().size();
     validation.invalidRows = preview.invalidRowCount();
+    validation.columnsLeftOut =
+        ImportRowAssembler.leftOut(
+            currentRequest, rowClass(), CsvParser.parse(upload.content()), mapping.mappings);
     validation.issues = new ArrayList<>(preview.issues());
   }
 
   private ImportRowAssembler.Preview<Row> buildPreview() {
     return ImportRowAssembler.assemble(
-        rowClass(), CsvParser.parse(upload.content()), mapping.mappings);
+        currentRequest, rowClass(), CsvParser.parse(upload.content()), mapping.mappings);
   }
 }

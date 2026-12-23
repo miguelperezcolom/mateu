@@ -24,6 +24,11 @@ public class ValidationStep implements WizardStep {
   @Label("Rows with problems")
   public int invalidRows;
 
+  /** The columns of the CSV that no field takes, whatever the reason. */
+  @PlainText
+  @Label("Columns left out")
+  public int columnsLeftOut;
+
   @ReadOnly
   @Label("Issues")
   public List<RowIssue> issues = new ArrayList<>();

@@ -14,7 +14,6 @@ import io.mateu.uidl.offline.SyncSource;
 import java.lang.reflect.Field;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.TreeMap;
 
 /**
  * A {@link SyncSource} over a {@link CrudStore} — zero code for the simple case:
@@ -71,7 +70,7 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
   @Override
   public SyncPage<T> pull(String cursor, int limit, HttpRequest httpRequest) {
     var all = store.findAll();
-    var hash = contentHash(all);
+    var hash = contentHash(all, httpRequest);
     if (hash.equals(cursor)) {
       return SyncPage.unchanged(cursor);
     }
@@ -161,14 +160,18 @@ public class CrudStoreSyncSource<T extends Identifiable> implements SyncSource<T
   }
 
   /**
-   * A mark of every record's values: the cursor of a full page. Keyed: the values the device's user
-   * may not read are in it, and a plain hash of them could be guessed by trying.
+   * A hash of what the device's user may read of every record, as it is sent: the cursor of a full
+   * page. A change in what they may not read, which a hash would let them guess, is none for them.
    */
-  String contentHash(List<T> records) {
+  String contentHash(List<T> records, HttpRequest httpRequest) {
     var text = new StringBuilder();
     for (T record : records) {
-      text.append(new TreeMap<>(DataMapper.mapPojo(record, null))).append('\n');
+      var row =
+          DataMapper.readableValue(OfflineActionRunner.rowOf(record, httpRequest), httpRequest);
+      com.fasterxml.jackson.databind.JsonNode said =
+          io.mateu.core.infra.WireMapper.shared().valueToTree(row);
+      text.append(said).append('\n');
     }
-    return io.mateu.core.infra.uploads.UploadTickets.markOf(text.toString());
+    return OfflineDatasets.sha256(text.toString());
   }
 }

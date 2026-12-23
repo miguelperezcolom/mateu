@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.mateu.core.infra.WireMapper;
 import io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud;
+import io.mateu.core.testutil.TestIdentities;
 import io.mateu.core.testutil.TestMateu;
 import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.annotations.EyesOnly;
@@ -165,10 +166,34 @@ class OfflineInnerObjectsSyncTest {
         .isEqualTo("t/Sol/Inca/c1/kept/z1/a1");
   }
 
+  private String cursor(String role) {
+    var answer =
+        mateu.run(
+            RunActionRqDto.builder()
+                .route("")
+                .consumedRoute("")
+                .serverSideType(Field.class.getName())
+                .actionId(OfflineActions.PULL)
+                .initiatorComponentId("app")
+                .componentState(Map.of())
+                .parameters(Map.of("dataset", "visits"))
+                .build(),
+            TestIdentities.headersWithRoles(role));
+    var cursor = WireMapper.shared().valueToTree(answer).findValue("nextCursor").asText();
+    assertThat(cursor).isNotBlank();
+    return cursor;
+  }
+
   @Test
-  void theCursorIsNoPlainHash() {
-    var source = new VisitsSync();
-    var mark = source.contentHash(List.of(held));
-    assertThat(mark).isEqualTo(source.contentHash(List.of(held))).doesNotMatch("[0-9a-f]{64}");
+  void theCursorIsOfWhatItsUserMayRead() {
+    var staff = cursor("staff");
+    var boss = cursor("boss");
+    held = new Visit(); // another instance of the application, or another day
+    assertThat(cursor("staff")).isEqualTo(staff).isNotEqualTo(boss);
+    held.address.note = "other";
+    assertThat(cursor("staff")).isEqualTo(staff);
+    assertThat(cursor("boss")).isNotEqualTo(boss);
+    held.address.geo.zone = "z2";
+    assertThat(cursor("staff")).isNotEqualTo(staff);
   }
 }
