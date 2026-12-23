@@ -43,7 +43,11 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     var spec = ListingSummarySpec.of(rowClass(), httpRequest);
     var data =
         new ListingData<>(store().find(searchText, rowFilters, spec.prependGroupSort(pageable)));
-    return withSummaries(data, spec, searchText, rowFilters, List.of(), httpRequest);
+    var theirs = spec.withoutHiddenGroup(rowClass(), data, httpRequest);
+    if (theirs != spec) {
+      data = new ListingData<>(store().find(searchText, rowFilters, pageable));
+    }
+    return withSummaries(data, theirs, searchText, rowFilters, List.of(), httpRequest);
   }
 
   /**
@@ -66,7 +70,11 @@ public abstract class FilteredAutoCrud<Filters, T extends Identifiable>
     var data =
         new ListingData<>(
             store().find(searchText, rowFilters, criteria, spec.prependGroupSort(pageable)));
-    return withSummaries(data, spec, searchText, rowFilters, criteria, httpRequest);
+    var theirs = spec.withoutHiddenGroup(rowClass(), data, httpRequest);
+    if (theirs != spec) {
+      data = new ListingData<>(store().find(searchText, rowFilters, criteria, pageable));
+    }
+    return withSummaries(data, theirs, searchText, rowFilters, criteria, httpRequest);
   }
 
   /**

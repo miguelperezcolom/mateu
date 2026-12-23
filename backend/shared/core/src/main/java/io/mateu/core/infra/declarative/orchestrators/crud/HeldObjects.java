@@ -36,6 +36,7 @@ import java.util.TreeSet;
  * guess would put one row's protected value into another. Only for rows with something protected
  * from the caller.
  */
+@lombok.extern.slf4j.Slf4j
 public final class HeldObjects {
 
   private static final int MAX_DEPTH = 8;
@@ -179,7 +180,7 @@ public final class HeldObjects {
     var rows = new Rows(type, posted, stored);
     var of =
         surely
-            ? rows.surelyTold()
+            ? toldOfPage(type, posted, stored)
             : mixed || protectsFrom(type, stored) || rows.idOf() != null
                 ? rows.told()
                 : inOrder(posted, stored);
@@ -206,10 +207,10 @@ public final class HeldObjects {
       Stored stored,
       List<Stored> others,
       int depth) {
-    if (!FieldAccess.isApplicationType(declared)) {
+    var type = classOf(declared, stored);
+    if (!FieldAccess.isApplicationType(type)) {
       return posted;
     }
-    var type = classOf(declared, stored);
     var all = stored == Stored.NONE ? others : List.of(stored);
     if (stored.object() == null && !isGuarded(type, all)) {
       return posted;
@@ -369,11 +370,11 @@ public final class HeldObjects {
     if (Optional.class.equals(raw)) {
       raw = rawOf(argumentOf(type, 0));
     }
+    var declared = raw;
+    raw = classOf(raw, stored);
     if (!FieldAccess.isApplicationType(raw)) {
       return null;
     }
-    var declared = raw;
-    raw = classOf(raw, stored);
     if (raw != declared) {
       out.put("", List.of(raw.getName()));
     }
@@ -402,6 +403,29 @@ public final class HeldObjects {
         "The rows of "
             + label
             + " can't be told apart. Reload the page and change them one at a time.");
+  }
+
+  private static final Set<String> UNTOLD = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  /**
+   * Which row each one is, in a page that has only the list it was made with: its own code may have
+   * changed it since, so one that cannot be told is no reason to refuse what the page is asked.
+   */
+  private Stored[] toldOfPage(Class<?> type, List<?> posted, List<Stored> stored) {
+    try {
+      return new Rows(type, posted, stored).told();
+    } catch (UserFacingException untold) {
+      if (UNTOLD.add(type.getName())) {
+        log.warn(
+            "A list of {} in a page says no id, and its rows can't be told apart: what the user may"
+                + " not change of the ones they changed is what the class says. Give the rows a"
+                + " visible id.",
+            type.getSimpleName());
+      }
+      var rows = new Rows(type, posted, stored);
+      rows.unchanged(Map.of());
+      return rows.told;
+    }
   }
 
   // ── which row is which ─────────────────────────────────────────────────────────────────────
@@ -455,17 +479,6 @@ public final class HeldObjects {
       var count = count(numbers);
       twins(twins, numbers, count);
       rest(numbers, count);
-      return told;
-    }
-
-    /** The ones the id says, or else that say the same as one stored. */
-    Stored[] surelyTold() {
-      var id = idOf();
-      if (id != null) {
-        byId(id);
-      } else {
-        unchanged(Map.of());
-      }
       return told;
     }
 

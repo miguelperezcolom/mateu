@@ -62,6 +62,7 @@ public class DataMapper {
             withoutHiddenSummaries(
                 listingData.withPage(newPage),
                 rowClassOf(componentSupplier, page.content()),
+                page.content(),
                 httpRequest));
         return newData;
       }
@@ -101,14 +102,19 @@ public class DataMapper {
    */
   @SuppressWarnings({"unchecked", "rawtypes"})
   private static ListingData withoutHiddenSummaries(
-      ListingData listing, Class<?> rowClass, HttpRequest httpRequest) {
+      ListingData listing, Class<?> rowClass, List<?> rows, HttpRequest httpRequest) {
     if (rowClass == null
         || (isEmpty(listing.aggregates())
             && isEmpty(listing.groups())
             && listing.summary() == null)) {
       return listing;
     }
-    var hidden = io.mateu.core.domain.SaidText.notSaidWhole(rowClass, httpRequest);
+    var hidden = new ArrayList<>(io.mateu.core.domain.SaidText.notSaidWhole(rowClass, httpRequest));
+    // and the ones whose class does not say what they hold: by what the rows have there
+    getAllFields(rowClass).stream()
+        .filter(field -> !hidden.contains(field.getName()))
+        .filter(field -> io.mateu.core.domain.SaidText.hiddenInOneOf(rows, field, httpRequest))
+        .forEach(field -> hidden.add(field.getName()));
     if (hidden.isEmpty()) {
       return listing;
     }
@@ -178,11 +184,8 @@ public class DataMapper {
     if (item == null) {
       return null;
     }
-    if (item instanceof Map) {
-      return item;
-    }
-    if (item instanceof Collection) {
-      return item;
+    if (item instanceof Map || item instanceof Collection) {
+      return readableValue(item, httpRequest);
     }
     if (isBasic(item)) {
       return item;
@@ -239,7 +242,7 @@ public class DataMapper {
             // (GA round 2, N1).
             map.put(field.getName(), readableNested(value, httpRequest));
           } else {
-            map.put(field.getName(), value);
+            map.put(field.getName(), readableValue(value, httpRequest));
           }
         }
       }
@@ -254,10 +257,34 @@ public class DataMapper {
   static Object readableValue(Object value, HttpRequest httpRequest) {
     if (value instanceof Map<?, ?> map) {
       var out = new LinkedHashMap<Object, Object>(map);
+      // a key is written as its text
+      out.keySet()
+          .removeIf(
+              key -> key != null && io.mateu.core.domain.SaidText.of(key, httpRequest) == null);
       out.replaceAll((key, one) -> readableValue(one, httpRequest));
-      return map.entrySet().stream().allMatch(one -> out.get(one.getKey()) == one.getValue())
+      return map.entrySet().stream()
+              .allMatch(
+                  one -> out.containsKey(one.getKey()) && out.get(one.getKey()) == one.getValue())
           ? value
           : out;
+    }
+    if (value instanceof Optional<?> optional) {
+      var one = optional.orElse(null);
+      var readable = readableValue(one, httpRequest);
+      return readable == one ? value : Optional.ofNullable(readable);
+    }
+    if (value instanceof java.util.concurrent.atomic.AtomicReference<?> reference) {
+      var one = reference.get();
+      var readable = readableValue(one, httpRequest);
+      return readable == one ? value : readable;
+    }
+    if (value instanceof Map.Entry<?, ?> entry) {
+      return readableValue(Collections.singletonMap(entry.getKey(), entry.getValue()), httpRequest);
+    }
+    if (value instanceof Object[] array) {
+      var all = Arrays.asList(array);
+      var readable = readableValue(all, httpRequest);
+      return readable == all ? value : readable;
     }
     if (value instanceof Collection<?> all) {
       var out = new ArrayList<Object>();

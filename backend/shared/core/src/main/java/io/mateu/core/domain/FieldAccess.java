@@ -343,7 +343,7 @@ public final class FieldAccess {
     return isApplicationName(type.getName());
   }
 
-  private static boolean isApplicationName(String name) {
+  static boolean isApplicationName(String name) {
     return !name.startsWith("java.")
         && !name.startsWith("javax.")
         && !name.startsWith("jakarta.")
@@ -767,6 +767,9 @@ public final class FieldAccess {
   @SuppressWarnings("unchecked")
   private static Object nestedValue(
       Slot slot, Object held, Object value, HttpRequest rq, boolean write, int depth) {
+    if (slot.keyed() && !write && withoutHiddenKeys(value, held, rq) instanceof Map<?, ?> said) {
+      value = said;
+    }
     if (slot.keyed() && value instanceof Map<?, ?> map) {
       Map<Object, Object> copy = null;
       for (var entry : map.entrySet()) {
@@ -882,6 +885,25 @@ public final class FieldAccess {
         : leafTypeOf(slot.nested(), path.substring(dash + 1), depth + 1);
   }
 
+  /** A map says its keys as their text: {@code value} without the ones that say what is hidden. */
+  private static Object withoutHiddenKeys(Object value, Object held, HttpRequest rq) {
+    if (!(value instanceof Map<?, ?> map) || !(held instanceof Map<?, ?> of)) {
+      return value;
+    }
+    var hidden =
+        of.keySet().stream()
+            .filter(key -> key != null && isApplicationType(key.getClass()))
+            .filter(key -> SaidText.of(key, rq) == null)
+            .map(String::valueOf)
+            .collect(java.util.stream.Collectors.toSet());
+    if (hidden.isEmpty()) {
+      return value;
+    }
+    var out = new LinkedHashMap<Object, Object>(map);
+    out.keySet().removeIf(key -> hidden.contains(String.valueOf(key)));
+    return out;
+  }
+
   /**
    * {@code value} (the state-shaped form of {@code held}) narrowed by what {@code held} REALLY
    * holds, at any depth: an application object's map by its runtime class, a map's values and a
@@ -891,6 +913,9 @@ public final class FieldAccess {
   @SuppressWarnings("unchecked")
   private static Object narrowedByValue(
       Object held, Object value, HttpRequest rq, boolean write, int depth) {
+    if (!write) {
+      value = withoutHiddenKeys(value, held, rq);
+    }
     held = unwrapped(held);
     if (held == null || value == null || depth > MAX_DEPTH) {
       return value;

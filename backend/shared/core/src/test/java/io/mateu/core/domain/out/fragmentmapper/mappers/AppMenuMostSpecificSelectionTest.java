@@ -68,7 +68,7 @@ class AppMenuMostSpecificSelectionTest {
         List.of(
             new RouteLink("/shop/orders", "Open orders"),
             new RouteLink("/shop/orders/pending", "Pending"));
-    var built = AppMenuDtoBuilder.buildMenu(app(menu), "/orders/pending", "", "/shop");
+    var built = AppMenuDtoBuilder.buildMenu(app(menu), "/orders/pending", "", "/shop", null);
     assertThat(entry(built, "Pending").selected()).isTrue();
     assertThat(entry(built, "Open orders").selected()).isFalse();
   }

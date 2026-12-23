@@ -43,6 +43,27 @@ public record ListingSummarySpec(Map<String, AggregateFunction> aggregates, Stri
         spec.groupBy() != null && hidden.contains(spec.groupBy()) ? null : spec.groupBy());
   }
 
+  /**
+   * This one, not grouped when the {@code page} has, in the group's column, an object whose text is
+   * not the caller's to read and its declared type does not say so.
+   */
+  ListingSummarySpec withoutHiddenGroup(
+      Class<?> rowClass,
+      io.mateu.uidl.data.ListingData<?> data,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (groupBy == null || data.page() == null) {
+      return this;
+    }
+    return allFields(rowClass).stream()
+            .filter(field -> field.getName().equals(groupBy))
+            .anyMatch(
+                field ->
+                    io.mateu.core.domain.SaidText.hiddenInOneOf(
+                        data.page().content(), field, httpRequest))
+        ? new ListingSummarySpec(aggregates, null)
+        : this;
+  }
+
   public static ListingSummarySpec of(Class<?> rowClass) {
     var aggregates = new LinkedHashMap<String, AggregateFunction>();
     String groupBy = null;

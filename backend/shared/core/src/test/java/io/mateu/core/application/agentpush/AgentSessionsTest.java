@@ -585,7 +585,7 @@ class AgentSessionsTest {
 
   @Test
   void closingTheChannelFailsAWaitingQueryAtOnce() throws Exception {
-    var received = new ArrayList<AgentSessions.Message>();
+    var received = new java.util.concurrent.CopyOnWriteArrayList<AgentSessions.Message>();
     var channel =
         sessions.open("ui-1", "secret-ui-1", "alice", "/r", "vaadin", received::add, () -> {});
     pairUser(sessions, "ui-1", "secret-ui-1", "alice");

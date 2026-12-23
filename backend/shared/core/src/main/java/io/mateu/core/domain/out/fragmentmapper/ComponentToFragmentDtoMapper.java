@@ -272,7 +272,10 @@ public final class ComponentToFragmentDtoMapper {
           .initialData(serverSideComponent.initialData())
           .style(serverSideComponent.style())
           .cssClasses(serverSideComponent.cssClasses())
-          .actions(serverSideComponent.actions().stream().map(ActionMapper::mapAction).toList())
+          .actions(
+              serverSideComponent.actions().stream()
+                  .map(one -> ActionMapper.mapAction(one, httpRequest))
+                  .toList())
           .triggers(serverSideComponent.triggers().stream().map(TriggerMapper::mapTrigger).toList())
           .rules(serverSideComponent.rules().stream().map(RuleMapper::mapToRule).toList())
           .validations(

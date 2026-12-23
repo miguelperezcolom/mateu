@@ -130,7 +130,8 @@ final class ConstructorResolver {
       var value =
           io.mateu.core.infra.multilingual.MultilingualText.fromCell(
               fieldNamed(con.getDeclaringClass(), parameter.getName()),
-              data.get(parameter.getName()),
+              io.mateu.core.infra.reflection.read.CollectionValueConverter.typedMap(
+                  parameter.getParameterizedType(), data.get(parameter.getName()), httpRequest),
               httpRequest);
       params.add(
           ReflectionTypeCoercer.coerce(

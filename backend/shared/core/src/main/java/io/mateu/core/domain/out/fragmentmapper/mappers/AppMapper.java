@@ -47,7 +47,7 @@ public final class AppMapper {
       appRoute = appRoute.substring(baseUrl.length());
     }
     var appRouteForMenu = appRoute;
-    var menu = buildMenu(app, route, appRouteForMenu, baseUrl);
+    var menu = buildMenu(app, route, appRouteForMenu, baseUrl, httpRequest);
     app = withFirstMenuItemAsHome(app, menu);
     var selectedOption = getSelectedOption(appRoute, route, app.menu(), httpRequest);
     var appDto =
@@ -113,7 +113,7 @@ public final class AppMapper {
             .densityToggle(getDensityToggle(app))
             .requiredCapabilities(getRequiredCapabilities(app, httpRequest))
             .locale(getLocale(httpRequest))
-            .actions(mapShellActions(app))
+            .actions(mapShellActions(app, httpRequest))
             .actionCatalogue(ActionCatalogMapper.mapCatalogue(httpRequest))
             .shortcuts(AppShellExtrasMapper.shortcuts(app, appRouteForMenu))
             .headerValues(AppShellExtrasMapper.headerValues(app, httpRequest))
@@ -503,9 +503,9 @@ public final class AppMapper {
    * The shell's declared actions, each flow lowered to wire commands by the same mapper a page's
    * actions go through — so a menu leaf running one needs no server round-trip.
    */
-  private static List<ActionDto> mapShellActions(AppShell app) {
+  private static List<ActionDto> mapShellActions(AppShell app, HttpRequest httpRequest) {
     if (app.actions() == null || app.actions().isEmpty()) return List.of();
-    return app.actions().stream().map(ActionDtoMapper::mapAction).toList();
+    return app.actions().stream().map(one -> ActionDtoMapper.mapAction(one, httpRequest)).toList();
   }
 
   /**

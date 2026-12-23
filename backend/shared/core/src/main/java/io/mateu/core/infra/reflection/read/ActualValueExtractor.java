@@ -1,6 +1,5 @@
 package io.mateu.core.infra.reflection.read;
 
-import static io.mateu.core.infra.JsonSerializer.fromMap;
 import static io.mateu.core.infra.reflection.read.CollectionValueConverter.convertArrayValue;
 import static io.mateu.core.infra.reflection.read.CollectionValueConverter.convertListValue;
 import static io.mateu.core.infra.reflection.read.CollectionValueConverter.extractFirstMap;
@@ -79,7 +78,10 @@ public class ActualValueExtractor {
         return convertArrayValue(
             f, (java.util.List) entry.getValue(), instanceFactory, httpRequest);
       }
-      if (!f.getType().isAssignableFrom(entry.getValue().getClass())) {
+      if (Map.class.isAssignableFrom(f.getType())) {
+        targetValue =
+            CollectionValueConverter.typedMap(f.getGenericType(), entry.getValue(), httpRequest);
+      } else if (!f.getType().isAssignableFrom(entry.getValue().getClass())) {
         if (isFile(f)) {
           Map<String, Object> value = extractFirstMap(entry.getValue());
           targetValue = value == null ? null : toFile(f, f.getType(), value);
@@ -88,7 +90,8 @@ public class ActualValueExtractor {
               TypeCoercionHelper.getActualValue(
                   f.getType(), entry.getValue(), instanceFactory, httpRequest);
         } else if (entry.getValue() instanceof Map) {
-          targetValue = fromMap((Map<String, Object>) entry.getValue(), f.getType());
+          targetValue =
+              CollectionValueConverter.objectOf(entry.getValue(), f.getType(), httpRequest);
         } else if (float.class.equals(f.getType()) || Float.class.equals(f.getType())) {
           if (entry.getValue() instanceof Double doubleValue) {
             targetValue = doubleValue.floatValue();

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import io.mateu.core.testutil.SpecsDir;
 import io.mateu.core.testutil.TestIdentities;
 import io.mateu.core.testutil.TestMateu;
@@ -46,9 +45,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ValuesAsTextSyncTest {
 
   private static final ObjectMapper JSON =
-      new ObjectMapper()
-          .registerModule(new JavaTimeModule())
-          .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
+      new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
 
   public record Coded(String open, @EyesOnly(roles = "boss") String own) {}
 
@@ -123,6 +120,78 @@ class ValuesAsTextSyncTest {
     }
   }
 
+  public interface Thing {}
+
+  public record CodedThing(String open, @EyesOnly(roles = "boss") String own) implements Thing {}
+
+  /** What declares nothing of what it holds, or holds it in something of the platform's. */
+  public static class Loose implements io.mateu.uidl.interfaces.Identifiable {
+    public String id;
+    public Object any;
+    @GroupBy public Thing thing;
+    public java.util.Optional<Coded> maybe;
+    public Map<String, Coded> keyed;
+    public Map<Coded, String> named;
+    public Coded[] some;
+
+    static Loose of(String id) {
+      var row = new Loose();
+      row.id = id;
+      row.any = new Coded("a" + id, "HUSH-any" + id);
+      row.thing = new CodedThing("t" + id, "HUSH-thing" + id);
+      row.maybe = java.util.Optional.of(new Coded("m" + id, "HUSH-maybe" + id));
+      row.keyed = Map.of("k", new Coded("k" + id, "HUSH-keyed" + id));
+      row.named = Map.of(new Coded("n" + id, "HUSH-named" + id), "v");
+      row.some = new Coded[] {new Coded("s" + id, "HUSH-some" + id)};
+      return row;
+    }
+
+    @Override
+    public String id() {
+      return id;
+    }
+  }
+
+  static io.mateu.uidl.data.Pageable paged;
+
+  @UI("/text-loose")
+  public static class LooseCrud
+      extends io.mateu.core.infra.declarative.orchestrators.crud.AutoCrud<Loose> {
+    @Override
+    public boolean csvExportable() {
+      return true;
+    }
+
+    @Override
+    public io.mateu.uidl.interfaces.CrudStore<Loose> store() {
+      return new io.mateu.uidl.interfaces.CrudStore<>() {
+        @Override
+        public java.util.Optional<Loose> findById(String id) {
+          return java.util.Optional.of(Loose.of(id));
+        }
+
+        @Override
+        public String save(Loose entity) {
+          return entity.id;
+        }
+
+        @Override
+        public List<Loose> findAll() {
+          return List.of(Loose.of("1"), Loose.of("2"));
+        }
+
+        @Override
+        public Page<Loose> find(String text, Loose filters, io.mateu.uidl.data.Pageable pageable) {
+          paged = pageable;
+          return io.mateu.uidl.interfaces.CrudStore.super.find(text, filters, pageable);
+        }
+
+        @Override
+        public void deleteAllById(List<String> ids) {}
+      };
+    }
+  }
+
   static SearchRequest asked;
 
   @UI("/text-rows")
@@ -179,12 +248,13 @@ class ValuesAsTextSyncTest {
     return SpecsDir.over(
         dir,
         cl -> {
-          try (var mateu = TestMateu.withUis(TextPage.class, Rows.class, Below.class)) {
+          try (var mateu =
+              TestMateu.withUis(TextPage.class, Rows.class, Below.class, LooseCrud.class)) {
             return JSON.valueToTree(
                 mateu.run(
                     RunActionRqDto.builder()
                         .route(route)
-                        .consumedRoute(route)
+                        .consumedRoute("/" + route.split("/")[1])
                         .serverSideType(type.getName())
                         .actionId(action)
                         .initiatorComponentId("x")
@@ -239,6 +309,42 @@ class ValuesAsTextSyncTest {
     var page = ask(role, "/text-below", Below.class, "", Map.of()).toString();
     assertTrue(page.contains("OPEN"), page);
     assertEquals(role.equals("boss"), page.contains("HUSH"), page);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"staff", "boss"})
+  void whatIsHeldInAnythingIsReadAsItIsAlone(String role) {
+    var staff = role.equals("staff");
+    var list = ask(role, "/text-loose", LooseCrud.class, "search", Map.of("size", 10)).toString();
+    for (var shown : List.of("a1", "t1", "m1", "k1", "s1")) {
+      assertTrue(list.contains("\"open\":\"" + shown + "\""), shown + ": " + list);
+    }
+    assertEquals(!staff, list.contains("HUSH"), list);
+    assertEquals(staff, paged.sort() == null || paged.sort().isEmpty(), "grouped: " + paged);
+    var form = ask(role, "/text-loose/1/edit", LooseCrud.class, "", Map.of()).toString();
+    assertEquals(!staff, form.contains("HUSH"), form);
+    var file = ask(role, "/text-loose", LooseCrud.class, "export-csv", Map.of());
+    var content =
+        new String(
+            Base64.getDecoder().decode(file.findValues("base64Content").get(0).asText()),
+            StandardCharsets.UTF_8);
+    // the column is there: what it holds is not
+    assertTrue(content.startsWith("Id,Any,Thing,Maybe,Keyed,Named,Some"), content);
+    assertEquals(!staff, content.contains("HUSH"), content);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"any", "thing", "maybe", "keyed", "maybe.own", "keyed.own", "named"})
+  void aListIsNotSortedByWhatMayHide(String field) {
+    ask(
+        "staff",
+        "/text-loose",
+        LooseCrud.class,
+        "search",
+        Map.of("size", 10, "sort", List.of(Map.of("fieldId", field, "direction", "ascending"))));
+    assertTrue(
+        paged.sort() == null || paged.sort().stream().noneMatch(one -> one.field().equals(field)),
+        paged.toString());
   }
 
   /** The order tells of it too. */

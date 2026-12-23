@@ -4,6 +4,7 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Array;
+import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * A value as text, for its caller. THE place where one is drawn with its {@code toString()}: a
@@ -56,6 +58,15 @@ public final class SaidText {
     if (value instanceof Map<?, ?> map) {
       return map.keySet().stream().anyMatch(one -> hides(one, rq, seen, depth))
           || map.values().stream().anyMatch(one -> hides(one, rq, seen, depth));
+    }
+    if (value instanceof Map.Entry<?, ?> entry) {
+      return hides(entry.getKey(), rq, seen, depth) || hides(entry.getValue(), rq, seen, depth);
+    }
+    if (value instanceof AtomicReference<?> reference) {
+      return hides(reference.get(), rq, seen, depth);
+    }
+    if (value instanceof Object[] array) {
+      return Arrays.stream(array).anyMatch(one -> hides(one, rq, seen, depth));
     }
     if (value == null
         || value instanceof Enum<?>
@@ -112,6 +123,38 @@ public final class SaidText {
                 field ->
                     !FieldAccess.mayRead(c, field, rq) || hides(field.getGenericType(), rq, seen))
         && GENERATED.get(c);
+  }
+
+  /**
+   * Whether {@code type} declares nothing of what it holds: an Object, an interface, a raw Map. One
+   * with an order of its own is not ordered by its text.
+   */
+  public static boolean saysNothing(Type type) {
+    if (type instanceof ParameterizedType of) {
+      return Arrays.stream(of.getActualTypeArguments()).anyMatch(SaidText::saysNothing);
+    }
+    if (type instanceof WildcardType any) {
+      return saysNothing(any.getUpperBounds()[0]);
+    }
+    return type instanceof Class<?> c
+        && (c == Object.class
+            || c == Optional.class
+            || Collection.class.isAssignableFrom(c)
+            || Map.class.isAssignableFrom(c)
+            || (Modifier.isAbstract(c.getModifiers())
+                && !c.isEnum()
+                && !Comparable.class.isAssignableFrom(c)
+                && FieldAccess.isApplicationName(c.getName())));
+  }
+
+  /** Whether the text of what {@code field} has in one of the {@code rows} is not the caller's. */
+  public static boolean hiddenInOneOf(Collection<?> rows, Field field, HttpRequest httpRequest) {
+    return rows != null
+        && !Modifier.isStatic(field.getModifiers())
+        && saysNothing(field.getGenericType())
+        && rows.stream()
+            .filter(row -> field.getDeclaringClass().isInstance(row))
+            .anyMatch(row -> hides(FieldAccess.valueIn(field, row), httpRequest));
   }
 
   /** Per class, by the text of an empty one; when none can be made, as if it were generated. */

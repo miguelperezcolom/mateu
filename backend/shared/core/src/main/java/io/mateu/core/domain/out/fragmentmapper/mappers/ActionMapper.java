@@ -24,7 +24,7 @@ public class ActionMapper {
 
   public static List<ActionDto> mapActions(Object serverSideObject, HttpRequest httpRequest) {
     return createActions(serverSideObject, httpRequest).stream()
-        .map(ActionMapper::mapAction)
+        .map(action -> mapAction(action, httpRequest))
         .toList();
   }
 
@@ -428,7 +428,8 @@ public class ActionMapper {
     return ActionDtoMapper.mapToAction(annotation);
   }
 
-  public static ActionDto mapAction(Action action) {
-    return ActionDtoMapper.mapAction(action);
+  public static ActionDto mapAction(
+      Action action, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return ActionDtoMapper.mapAction(action, httpRequest);
   }
 }

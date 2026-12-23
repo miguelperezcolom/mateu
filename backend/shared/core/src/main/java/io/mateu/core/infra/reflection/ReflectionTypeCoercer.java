@@ -49,6 +49,10 @@ final class ReflectionTypeCoercer {
       if (char.class.equals(type)) return (char) 0;
       return null;
     }
+    if (type.isInstance(data)
+        && io.mateu.core.domain.FieldAccess.isApplicationType(data.getClass())) {
+      return data; // made already, of its own class
+    }
     if (type.isEnum()) {
       // {value, label} is the shape a select's option travels in; a CLEARED select sends "" — an
       // absence, which Enum.valueOf refused, failing the whole record

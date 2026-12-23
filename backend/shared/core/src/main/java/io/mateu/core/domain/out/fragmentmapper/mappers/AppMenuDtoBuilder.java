@@ -21,7 +21,7 @@ import java.util.List;
 final class AppMenuDtoBuilder {
 
   static List<MenuOptionDto> buildMenu(AppShell app, String route, String appRoute) {
-    return buildMenu(app, route, appRoute, null);
+    return buildMenu(app, route, appRoute, null, null);
   }
 
   /**
@@ -33,14 +33,19 @@ final class AppMenuDtoBuilder {
    * ({@code /shop/orders}, a RouteLink authored with the full path) is compared below it, since the
    * request route is mount-relative.
    */
-  static List<MenuOptionDto> buildMenu(AppShell app, String route, String appRoute, String mount) {
+  static List<MenuOptionDto> buildMenu(
+      AppShell app,
+      String route,
+      String appRoute,
+      String mount,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var normalizedMount =
         mount == null || mount.isBlank() || "/".equals(mount) || mount.contains("://")
             ? null
             : (mount.endsWith("/") ? mount.substring(0, mount.length() - 1) : mount);
     // the query is not part of where the user is: /orders/pending?status=x is /orders/pending
     var path = route == null ? null : route.split("[?#]", 2)[0];
-    var menu = buildMenu(app, app.menu(), path, appRoute, "", normalizedMount);
+    var menu = buildMenu(app, app.menu(), path, appRoute, "", normalizedMount, httpRequest);
     var best = mostSpecificSelected(menu, appRoute, normalizedMount);
     return best < 0 ? menu : keepMostSpecific(menu, best, appRoute, normalizedMount);
   }
@@ -51,7 +56,8 @@ final class AppMenuDtoBuilder {
       String route,
       String appRoute,
       String prefix,
-      String mount) {
+      String mount,
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     return menu.stream()
         .map(
             option -> {
@@ -79,7 +85,7 @@ final class AppMenuDtoBuilder {
                   // a hidden entry still travels: the renderer needs to know where its routes
                   // live (deep links, reloads), and leaves it out of the menu it draws
                   .visible(!option.hidden())
-                  .itemData(option.itemData())
+                  .itemData(DataMapper.readableValue(option.itemData(), httpRequest))
                   .submenus(
                       option instanceof Menu asMenu
                           ? buildMenu(
@@ -93,7 +99,8 @@ final class AppMenuDtoBuilder {
                               asMenu.path() != null
                                   ? relative(appRoute, prefix, asMenu.path())
                                   : prefix,
-                              mount)
+                              mount,
+                              httpRequest)
                           : List.of())
                   .separator(option instanceof MenuSeparator)
                   .remote(option instanceof RemoteMenu)

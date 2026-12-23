@@ -18,6 +18,10 @@ final class ActionDtoMapper {
   }
 
   static ActionDto mapAction(Action action) {
+    return mapAction(action, null);
+  }
+
+  static ActionDto mapAction(Action action, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     return ActionDto.builder()
         .id(action.id())
         .confirmationRequired(action.confirmationRequired())
@@ -32,7 +36,8 @@ final class ActionDtoMapper {
         .customEvent(
             action.customEvent() != null
                 ? new CustomEventDto(
-                    action.customEvent().eventName(), action.customEvent().detail())
+                    action.customEvent().eventName(),
+                    DataMapper.readableValue(action.customEvent().detail(), httpRequest))
                 : null)
         .sse(action.sse())
         .shortcut(action.shortcut())

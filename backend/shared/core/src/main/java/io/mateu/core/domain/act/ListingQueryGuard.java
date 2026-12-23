@@ -22,6 +22,7 @@ import java.util.Map;
  *       order or the matching rows of a hidden column tell its values as well as the column would.
  * </ul>
  */
+@lombok.extern.slf4j.Slf4j
 public final class ListingQueryGuard {
 
   /** The setting capping the rows one page of a listing may ask for. */
@@ -75,9 +76,7 @@ public final class ListingQueryGuard {
         rowClass != null
             ? io.mateu.core.domain.SaidText.notSaidWhole(rowClass, rq)
             : List.<String>of();
-    if (rowClass != null
-        && (!hiddenInRows.isEmpty() || FieldAccess.restrictsReading(rowClass, rq))
-        && out.get("sort") instanceof List<?> sorts) {
+    if (rowClass != null && out.get("sort") instanceof List<?> sorts) {
       var kept =
           sorts.stream()
               .filter(
@@ -100,6 +99,14 @@ public final class ListingQueryGuard {
     if (filtersClass != null && filtersClass != rowClass) {
       hidden.addAll(io.mateu.core.domain.SaidText.notSaidWhole(filtersClass, rq));
     }
+    for (var type : new Class<?>[] {rowClass, filtersClass}) {
+      if (type != null) {
+        io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(type).stream()
+            .filter(field -> !java.lang.reflect.Modifier.isStatic(field.getModifiers()))
+            .filter(field -> io.mateu.core.domain.SaidText.saysNothing(field.getGenericType()))
+            .forEach(field -> hidden.add(field.getName()));
+      }
+    }
     for (var name : hidden) {
       for (var key : List.of(name, name + "_from", name + "_to")) {
         if (out.containsKey(key)) {
@@ -118,25 +125,46 @@ public final class ListingQueryGuard {
    */
   static boolean namesWhatTheCallerMayNotRead(Class<?> rowClass, String path, HttpRequest rq) {
     Class<?> type = rowClass;
+    java.lang.reflect.Type last = null;
     for (var segment : path.split("\\.")) {
       var field = fieldNamed(type, segment);
       if (field == null) {
-        return false;
+        break;
       }
       if (!FieldAccess.mayRead(type, field, rq)) {
         return true;
       }
+      last = field.getGenericType();
       type = field.getType();
-      if (java.util.Collection.class.isAssignableFrom(type)
-          && field.getGenericType() instanceof java.lang.reflect.ParameterizedType parameterized
-          && parameterized.getActualTypeArguments().length == 1
-          && parameterized.getActualTypeArguments()[0] instanceof Class<?> element) {
+      if ((java.util.Collection.class.isAssignableFrom(type)
+              || Map.class.isAssignableFrom(type)
+              || java.util.Optional.class.equals(type))
+          && last instanceof java.lang.reflect.ParameterizedType of
+          && of.getActualTypeArguments()[of.getActualTypeArguments().length - 1]
+              instanceof Class<?> element) {
         type = element;
       }
     }
     // the order an object gives is that of its text, which says what is hidden in it
-    return type != rowClass && io.mateu.core.domain.SaidText.hides(type, rq);
+    if (last == null) {
+      return false;
+    }
+    if (io.mateu.core.domain.SaidText.saysNothing(last)) {
+      if (UNORDERED.add(rowClass.getName() + "." + path)) {
+        log.warn(
+            "{} is not sorted by '{}': it is declared as an Object, an interface or an abstract"
+                + " class, which does not say whether its values hold something the user may not"
+                + " read. Declare the class it holds, or make its type Comparable.",
+            rowClass.getName(),
+            path);
+      }
+      return true;
+    }
+    return io.mateu.core.domain.SaidText.hides(last, rq);
   }
+
+  private static final java.util.Set<String> UNORDERED =
+      java.util.concurrent.ConcurrentHashMap.newKeySet();
 
   private static java.lang.reflect.Field fieldNamed(Class<?> type, String name) {
     for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
