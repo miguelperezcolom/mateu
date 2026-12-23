@@ -40,6 +40,7 @@ internal sealed partial class SyncHandler
         // what the page it is embedded in fixes (its booking): whose rows it lists — in a tab, or in
         // a dialog or drawer the page's code filled in (a crud hydrates its own fields the same way)
         HydrateScope(listing, rq);
+        if (WithoutParent(rq) is { } orphan) return orphan; // no parent: its store is not asked
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
 
         // Reference fields on the detail/edit/create forms keep working like on cruds.

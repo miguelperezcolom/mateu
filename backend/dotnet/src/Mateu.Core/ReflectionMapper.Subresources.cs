@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Mateu.Dtos;
@@ -111,6 +112,63 @@ internal sealed partial class ReflectionMapper
         return context;
     }
 
+    /// <summary>In an embedded list's state: its page gave it a parent and that parent is empty, so it
+    /// shows no rows and its store is not asked, to read or to write ("new" on a record not stored
+    /// yet).</summary>
+    internal const string NoParentMarker = "_noParent";
+
+    /// <summary>No parent: nothing, blank text, or — on a record not loaded from the store — the
+    /// default of a value type (an <c>int</c> id nobody set). A 0 the route or the store gave is a
+    /// value.</summary>
+    private static bool EmptyParent(object? value, bool loaded) => value switch
+    {
+        null => true,
+        string s => string.IsNullOrWhiteSpace(s),
+        JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => true,
+        JsonElement { ValueKind: JsonValueKind.String } e => string.IsNullOrWhiteSpace(e.GetString()),
+        _ => !loaded && value.GetType().IsValueType && value.Equals(Activator.CreateInstance(value.GetType())),
+    };
+
+    /// <summary>Whether the page gives the embedded list <paramref name="p"/> its parent and leaves it
+    /// empty where that cannot be the user's choice still to make. The parents a page gives: its
+    /// properties named as one of the list's own, and the sub-resource's <c>Context</c> pairs. They
+    /// count on a record the framework draws (a crud's form, a new row); on another page only those
+    /// the user cannot edit ([ReadOnly], [PlainText], [Hidden] for good, the whole page [ReadOnly],
+    /// or named by the route). No parent: none of them has a value and one counts; on a record not
+    /// stored yet, also one empty explicit <c>Context</c> source. <paramref name="given"/>: what the
+    /// list starts with (its context, and what the page's own code set on it).</summary>
+    private static bool HasNoParent(PropertyInfo p, object host, IReadOnlyDictionary<string, object?> given)
+    {
+        var listing = WireProperties(p.PropertyType);
+        var hostProps = WireProperties(host.GetType());
+        var parents = new Dictionary<string, PropertyInfo?>();
+        foreach (var (wire, hp) in hostProps)
+            if (hp != p && listing.ContainsKey(wire)) parents[wire] = hp;
+        var explicitTargets = new List<string>();
+        foreach (var binding in p.Find<SubresourceAttribute>()?.Context ?? [])
+        {
+            var parts = binding.Split('=', 2);
+            var target = parts[0].Trim();
+            var source = parts.Length > 1 ? parts[1].Trim() : target;
+            parents[target] = hostProps.GetValueOrDefault(source) ?? hostProps.Values.FirstOrDefault(x => x.Name == source);
+            explicitTargets.Add(target);
+        }
+        if (parents.Count == 0) return false; // not a child list: an independent crud embedded in a page
+        var mode = CrudFormMode.Value;
+        var path = RoutedTabs.ChainParams();
+        bool Locked(PropertyInfo? hp) =>
+            host.GetType().Find<ReadOnlyAttribute>() is not null || host.GetType().Find<PlainTextAttribute>() is not null
+            || hp is not null && (hp.Find<ReadOnlyAttribute>() is not null || hp.Find<PlainTextAttribute>() is not null
+                                  || hp.Find<HiddenAttribute>() is { Value: "" });
+        var counts = mode is not null
+            ? parents.Keys.ToList()
+            : parents.Where(e => path.ContainsKey(e.Key) || Locked(e.Value)).Select(e => e.Key).ToList();
+        var loaded = mode is "view" or "edit";
+        bool Empty(string w) => !path.ContainsKey(w) && EmptyParent(given.GetValueOrDefault(w), loaded);
+        if (mode == "new" && explicitTargets.Any(Empty)) return true;
+        return counts.Count > 0 && parents.Keys.All(Empty);
+    }
+
     /// <summary>The rows an eager sub-listing has for this parent, or null when it cannot tell.</summary>
     private static long? SubresourceRows(PropertyInfo p, object? host)
     {
@@ -202,6 +260,9 @@ internal sealed partial class ReflectionMapper
             foreach (var member in WireProperties(value.GetType()))
                 if (SimpleValue(member.Value, value) is { } v)
                     initialData[member.Key] = v;
+        // its parent is empty: the list shows no rows and its store is not asked
+        if (marker is not null && HasNoParent(p, instance, initialData))
+            initialData[NoParentMarker] = CrudFormMode.Value == "new" ? "new" : true;
         var id = "_" + Naming.CamelCase(p.Name);
         var app = Client(new AppMetadataDto("", "MEDIATOR", [])
         {

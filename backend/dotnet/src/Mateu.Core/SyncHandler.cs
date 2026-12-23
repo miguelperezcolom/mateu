@@ -655,6 +655,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             // what its page fixes (in a tab, or set by the page's code on a list in a dialog or
             // drawer) hydrates its own fields, as a crud's
             HydrateScope(view, rq);
+            if (WithoutParent(rq) is { } orphan) return orphan; // no parent: its store is not asked
             if (ExportKind(view, rq.ActionId) is { } listingExport)
             {
                 rq = NarrowListingQuery(rq, listing.Row, listing.Filters);
