@@ -49,6 +49,8 @@ export interface RequestContext {
   agentChannel?: import("./agentPush.js").AgentChannel;
   /** Set by the sync handler per answer: something in it is resolved by the host (micro frontends). */
   microFrontends?: { pending: boolean };
+  /** What the page of this request says of the fields its user cannot edit (core/pageValues.ts). */
+  pageValues?: import("./pageValues.js").PageValues;
   /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
   correlationId?: string | null;
   /** This server's origin as the adapter sees it (a remote registered as a path on it). */

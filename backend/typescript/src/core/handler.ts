@@ -1,4 +1,5 @@
 // Builds the sync handler with every request kind wired in.
+import { checked } from "./pageValues.js";
 import { handleGeneralOverview, isGeneralOverview } from "./generalOverview.js";
 import { DefaultRemoteRegistry, MicroFrontendServerResolver, RemoteIdentityStrategies, remotesFromSettings, settingsFrom, type MicroFrontendHttpClient } from "./microfrontends.js";
 import { CorrelationIdProvider, FragmentCacheStore, MicroFrontendResolutionListener, RemoteCatalogSupplier, RemoteIdentityStrategy, RemoteRegistry, type RemoteDescriptor } from "../uidl/remote.js";
@@ -261,9 +262,11 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     const fixed = (match?.entry.fixedParams ?? {}) as Json;
     const state = callState(rq.componentState, params);
     const each = String(params["_forEachSelectedRow"]).toLowerCase() === "true";
+    // the page declares that the call runs once per row: `${state.id}` is then the row's
+    let rowIds = false;
     const answer = (source: RestDataSource) => {
       if (!source.proxy && source.url) throw new MateuForbiddenException(`Forbidden: __restfetch__ ${kind}/${id} is not a proxied source`);
-      return proxyFor(rq).answer(source, state, fixed, each);
+      return proxyFor(rq).answer(source, state, fixed, each, (s) => checked(s, rowIds ? ["id"] : []));
     };
     const cls = registry.resolve(rq.serverSideType, rq.route);
     if (!cls && specsDirectory) {
@@ -271,6 +274,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
       const spec = specs.specFor(rq.route, (g) => handler.mapper.authorized(g));
       if (spec && !(spec.viewModel && registry.byTypeName(spec.viewModel)) && !(kind === "action" && spec.refusedActions.includes(id))) {
         const declared = definitionSources(spec).find((d) => d.kind === kind && d.id === id);
+        const action = spec.actions.find((a) => a["id"] === id)?.["restAction"] as Json | undefined;
+        rowIds = kind === "action" && action?.["forEachSelectedRow"] === true;
         if (declared) return answer(declared.source);
       }
     }

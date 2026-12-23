@@ -3,6 +3,7 @@
 // state, run the action, map the result.
 import { inferredTree } from "./pageInference.js";
 import { builtInActionIds } from "./mapper/view.js";
+import { nestedStateOf, PageValues, signed } from "./pageValues.js";
 import { stripUndefined, type Json } from "../dtos/build.js";
 import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate } from "../uidl/decorators.js";
@@ -178,7 +179,7 @@ export class SyncHandler {
       if (page && (page["metadata"] as Json | undefined)?.["type"] === "Page") (page["metadata"] as Json)["noBreadcrumbs"] = true;
       const data = this.lookupLabels(cls, view);
       if (data) island["data"] = data;
-      return island;
+      return signed(island);
     };
   }
 
@@ -206,7 +207,7 @@ export class SyncHandler {
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
-    let answer = await withOverride({ routing, microFrontends }, async () => {
+    let answer = await withOverride({ routing, microFrontends, pageValues: new PageValues(this, rq) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -387,6 +388,7 @@ export class SyncHandler {
   }
 
   fragmentResponse(title: string, component: Json, rq: RunActionRq | undefined, data?: Json, withTitleCommand = true): Increment {
+    component = signed(component);
     const t = this.target(rq);
     const initial = component["initialData"] as Json | undefined;
     const state = component["type"] === "ServerSide" && initial && Object.keys(initial).length ? flattenState({ ...initial }) : undefined;
@@ -839,20 +841,6 @@ export function flattenState(state: Json): Json {
     } else out[key] = value;
   }
   return out;
-}
-
-function nestedStateOf(state: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const nested = state[key];
-  const out: Record<string, unknown> = nested && typeof nested === "object" && !Array.isArray(nested) ? { ...(nested as Json) } : {};
-  let any = Object.keys(out).length > 0 || nested !== undefined;
-  const prefix = key + "-";
-  for (const [k, v] of Object.entries(state)) {
-    if (k.startsWith(prefix)) {
-      out[k.slice(prefix.length)] = v;
-      any = true;
-    }
-  }
-  return any ? out : undefined;
 }
 
 function safeNew(cls: Function): object | null {
