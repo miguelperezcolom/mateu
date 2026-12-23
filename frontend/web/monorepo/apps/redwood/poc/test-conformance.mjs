@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { evaluateExpression } from './rules.mjs'
 import { isoText } from './i18n.mjs'
+import { trendLook } from './core/trendLook.mjs'
 import { __setBundleForTests, applyQueryParams, applyRouteParams, matchBundledTemplate, toSyncPath } from './bundle.mjs'
 import { interpolateRestUrl, serviceFieldErrorsOf, serviceMessageOf } from './restSources.mjs'
 import { rowRouteOf, isExternalRoute } from './core/content.mjs'
@@ -373,6 +374,17 @@ for (const c of isoTexts.cases) {
   }
 }
 
+// ── KPI trends (conformance/client/kpi-trend.json) ──────────────────────────────────────────────
+const kpiTrend = JSON.parse(readFileSync(corpusFile('kpi-trend.json'), 'utf8'))
+for (const c of kpiTrend.cases) {
+  try {
+    assert.deepEqual(trendLook(c.trend, c.label, c.lowerIsBetter, c.delta), c.expected)
+    passed++
+  } catch (e) {
+    failures.push(`kpi trend: ${c.name}: ${e.message}`)
+  }
+}
+
 // ── cell tone, row tone, cell icon (conformance/client/tone-rules.json) ─────────────────────────
 const toneRules = JSON.parse(readFileSync(corpusFile('tone-rules.json'), 'utf8'))
 for (const c of toneRules.cells) {
@@ -474,7 +486,7 @@ if (failures.length) {
   console.error(`${failures.length} of ${total} client conformance cases FAILED`)
   process.exit(1)
 }
-console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, confirmations, tab paths, density, tone rules, iso texts, group span, matrix selection/editing)`)
+console.log(`${passed} client conformance cases OK (expressions, route params, source templates, row routes, sideways, kanban order, listing lines, foldout auto-open, sign-in flow, service errors, trail crumbs, level switcher, listing controls, action enablement, confirmations, tab paths, density, tone rules, iso texts, kpi trends, group span, matrix selection/editing)`)
 
 // ── the rows of a grid edited in its cells (grid-rows.json) ─────────────────────────────────────
 {

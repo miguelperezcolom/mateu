@@ -1098,6 +1098,21 @@ def test_component_tree_supplier_emits_comparison_card():
     assert m["rightValue"] == "€48k"
     assert m["delta"] == "+26%"
     assert m["trend"] == "up"
+    # lowerIsBetter travels only when set (3.5)
+    assert not m.get("lowerIsBetter")
+
+
+@ui("cost-comparison")
+@title("Cost")
+class CostComparison(ComponentTreeSupplier):
+    def component(self):
+        return ComparisonCard(id="cost", title="Cost", left_value="€12k", right_value="€10k",
+                              delta="-17%", trend="down", lower_is_better=True)
+
+
+def test_a_comparison_card_says_when_lower_is_better():
+    (cc,) = page_children(render(CostComparison))
+    assert cc["metadata"]["lowerIsBetter"] is True
 
 
 def test_component_tree_supplier_emits_file_list():

@@ -21,7 +21,8 @@ export function Scoreboard({ component, state, data }: CatalogueProps) {
 export function Stat({ metadata: m, state, data }: CatalogueProps) {
   const controller = useController()
   const t = useText(state, data)
-  const trend = trendLook(m['trend'] ?? 'up', m['lowerIsBetter'])
+  // a missing trend is no longer read as up (any delta was a green ▲): the delta's sign says, or nothing
+  const trend = trendLook(m['trend'], m['lowerIsBetter'], m['delta'], true)
   const spark = list<number>(m['spark']).filter((n) => typeof n === 'number')
   const actionId = str(m['actionId'])
   return (
@@ -76,13 +77,12 @@ export function Meter({ metadata: m, state, data }: CatalogueProps) {
 /** Two figures side by side with the change between them. */
 export function ComparisonCard({ metadata: m, state, data }: CatalogueProps) {
   const t = useText(state, data)
-  const trend = str(m['trend']) || 'flat'
-  const look = trendLook(trend)
+  const look = trendLook(m['trend'], m['lowerIsBetter'], m['delta'], true)
   return (
     <div className="mateu-st-card">
       <div className="mateu-st-row mateu-st-between">
         <Text weight="semibold">{t(m['title'])}</Text>
-        {m['delta'] ? <Label variant={trend === 'up' ? 'success' : trend === 'down' ? 'danger' : 'secondary'}>{look.mark} {t(m['delta'])}</Label> : null}
+        {m['delta'] ? <Label variant={look.tone === 'good' ? 'success' : look.tone === 'bad' ? 'danger' : 'secondary'}>{look.mark} {t(m['delta'])}</Label> : null}
       </div>
       <div className="mateu-st-split">
         <div><Text size="small" className="mateu-st-muted">{t(m['leftLabel'])}</Text><div className="mateu-st-value">{t(m['leftValue'])}</div></div>

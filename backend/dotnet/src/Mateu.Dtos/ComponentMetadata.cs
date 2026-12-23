@@ -383,7 +383,12 @@ public record ChecklistItemDto(string? Id, string? Label, bool Done, string? Act
 
 /// <summary>Two-value comparison metadata (mirrors io.mateu.dtos.ComparisonCardDto).</summary>
 public record ComparisonCardMetadataDto(string? Title, string? LeftLabel, string? LeftValue,
-    string? RightLabel, string? RightValue, string? Delta, string? Trend) : ComponentMetadataDto;
+    string? RightLabel, string? RightValue, string? Delta, string? Trend) : ComponentMetadataDto
+{
+    /// <summary>Good when it falls: the delta keeps its arrow and swaps its colour. Omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LowerIsBetter { get; init; }
+}
 
 // ── Front-office UX components (mirror io.mateu.dtos.EntityHeaderDto & friends) ─
 

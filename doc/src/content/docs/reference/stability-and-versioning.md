@@ -279,6 +279,7 @@ same concepts.
 - `io.mateu.uidl.data.Calendar`: `dayActionId`, `days`, `view`, `views`
 - `io.mateu.uidl.data.CalendarEvent`: `endDate`, `endTime`, `startTime`
 - `io.mateu.uidl.data.ColumnAction`: `children`, `confirm`, `disabledReason`, `section`, `separatorBefore`, `submenu`
+- `io.mateu.uidl.data.ComparisonCard`: `lowerIsBetter`
 - `io.mateu.uidl.data.Dialog`: `bind`
 - `io.mateu.uidl.data.Direction`: `parse`
 - `io.mateu.uidl.data.Drawer`: `bind`

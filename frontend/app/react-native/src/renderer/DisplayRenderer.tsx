@@ -366,7 +366,7 @@ export function ProgressStepsRenderer({ component }: { component: unknown }) {
 export function StatRenderer({ component }: { component: unknown }) {
   const controller = useViewController();
   const m = meta(component) as unknown as Stat;
-  const { color: trendColor, glyph: trendGlyph } = statTrend(m.trend, m.lowerIsBetter);
+  const { color: trendColor, glyph: trendGlyph } = statTrend(m.trend, m.lowerIsBetter, m.delta);
   const spark = sparkHeights(m.spark ?? []);
   const tile = (
     <View style={styles.statTile}>
@@ -1020,7 +1020,7 @@ export function ComparisonCardRenderer({ component }: { component: unknown }) {
   const m = meta(component);
   const title = m['title'] as string | undefined;
   const delta = m['delta'] as string | undefined;
-  const { color: deltaColor, background: deltaBg, mark } = comparisonDelta(m['trend'] as string | undefined);
+  const { color: deltaColor, background: deltaBg, mark } = comparisonDelta(m['trend'] as string | undefined, m['lowerIsBetter'] === true, delta);
   return (
     <View style={styles.cmpCard}>
       {!!title && <Text style={styles.cmpTitle}>{title}</Text>}

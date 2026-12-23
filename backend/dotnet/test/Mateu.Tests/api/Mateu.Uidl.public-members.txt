@@ -589,6 +589,7 @@ Mateu.Uidl.CommentThread ctor()
 Mateu.Uidl.CommentThread property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Comment> Comments { get;init; }
 Mateu.Uidl.CompactAttribute ctor()
 Mateu.Uidl.ComparisonCard ctor()
+Mateu.Uidl.ComparisonCard property System.Boolean LowerIsBetter { get;init; }
 Mateu.Uidl.ComparisonCard property System.String Delta { get;init; }
 Mateu.Uidl.ComparisonCard property System.String LeftLabel { get;init; }
 Mateu.Uidl.ComparisonCard property System.String LeftValue { get;init; }

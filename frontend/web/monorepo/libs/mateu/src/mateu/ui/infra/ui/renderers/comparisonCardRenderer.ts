@@ -14,6 +14,7 @@ export const renderComparisonCard = (component: ClientSideComponent) => {
                 rightValue="${metadata.rightValue ?? nothing}"
                 delta="${metadata.delta ?? nothing}"
                 trend="${metadata.trend ?? nothing}"
+                ?lowerIsBetter="${(metadata as { lowerIsBetter?: boolean }).lowerIsBetter}"
                 style="${component.style??nothing}"
                 class="${component.cssClasses??nothing}"
                 slot="${component.slot??nothing}"

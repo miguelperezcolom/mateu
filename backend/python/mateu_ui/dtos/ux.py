@@ -343,3 +343,5 @@ class ComparisonCardMetadata(Wire):
     right_value: str | None = None
     delta: str | None = None
     trend: str | None = None
+    #: Good when it falls: the delta keeps its arrow and swaps its colour (Java's lowerIsBetter).
+    lower_is_better: bool | None = None  # true or absent

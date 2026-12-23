@@ -658,6 +658,9 @@
     }, {
       "name" : "trend",
       "type" : "string"
+    }, {
+      "name" : "lowerIsBetter",
+      "type" : "boolean"
     } ]
   }, {
     "type" : "ComponentRef",

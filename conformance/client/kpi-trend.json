@@ -1,0 +1,291 @@
+{
+  "about": "How a KPI's trend is drawn (MetricCard trend/trendLabel/lowerIsBetter, Stat trend/delta/lowerIsBetter, ComparisonCard trend/delta/lowerIsBetter): `trendLook(trend, label, lowerIsBetter, delta)` → {direction, tone}. DIRECTION: `up` / `down` (case-insensitive) as declared; an absent trend (null, missing, blank) is read off a label that starts with a sign (`+`, `▲`, `↑` → up; `-`, `−` (U+2212), `▼`, `↓` → down); anything else (`neutral`, an unknown word, no sign) → `none`. A REAL TREND ONLY: a declared or inferred direction is dropped (→ `none`) when there is a label, the label is free text (`delta: false` — MetricCard's trendLabel; a Stat's or a ComparisonCard's `delta` is a change by definition, `delta: true`, and skips this check) and it does not read as a change — a change starts with a sign followed by a digit (`+12%`, `-3 vs yesterday`, `▲ 4`), or holds a number followed by a percent sign or `pp` / `pt` / `pts` / `bps` (`12% vs last week`, `3 pp`); `of 5`, `3 open`, `this week` are context, not a change. TONE: `none` → `neutral`; otherwise `good` when the direction is the good one (`up`, or `down` when `lowerIsBetter`), else `bad`. How it is drawn: `up` → ▲, `down` → ▼, `none` → no arrow; `good` in the design system's success colour, `bad` in its error colour, `neutral` in its secondary text colour; the label is always shown as it is.",
+  "cases": [
+    {
+      "name": "an up trend with a percentage",
+      "trend": "up",
+      "label": "+12%",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "a down trend is bad by default",
+      "trend": "down",
+      "label": "-3 vs yesterday",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "down",
+        "tone": "bad"
+      }
+    },
+    {
+      "name": "lower is better: down is good",
+      "trend": "down",
+      "label": "−18%",
+      "lowerIsBetter": true,
+      "delta": false,
+      "expected": {
+        "direction": "down",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "lower is better: up is bad",
+      "trend": "up",
+      "label": "+2",
+      "lowerIsBetter": true,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "bad"
+      }
+    },
+    {
+      "name": "a count is not a trend",
+      "trend": "up",
+      "label": "of 5",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "context words are not a trend",
+      "trend": "down",
+      "label": "this week",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "a number without sign or percent is not a trend",
+      "trend": "up",
+      "label": "3 open",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "an unsigned percentage is a change",
+      "trend": "up",
+      "label": "12% vs last week",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "percentage points are a change",
+      "trend": "down",
+      "label": "3 pp",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "down",
+        "tone": "bad"
+      }
+    },
+    {
+      "name": "no label: the declared trend stands",
+      "trend": "up",
+      "label": null,
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "a blank label is no label",
+      "trend": "down",
+      "label": "  ",
+      "lowerIsBetter": true,
+      "delta": false,
+      "expected": {
+        "direction": "down",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "neutral is no direction",
+      "trend": "neutral",
+      "label": "+5%",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "an unknown word is no direction",
+      "trend": "sideways",
+      "label": "+5%",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "trends are case-insensitive",
+      "trend": "UP",
+      "label": "+1",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "no trend: a plus sign means up",
+      "trend": null,
+      "label": "+4.2%",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "no trend: a minus sign means down",
+      "trend": null,
+      "label": "-7",
+      "lowerIsBetter": true,
+      "delta": false,
+      "expected": {
+        "direction": "down",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "no trend: the Unicode minus means down",
+      "trend": null,
+      "label": "−7 since Monday",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "down",
+        "tone": "bad"
+      }
+    },
+    {
+      "name": "no trend: an arrow glyph is a sign",
+      "trend": null,
+      "label": "▲ 4",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "no trend, unsigned label: no direction",
+      "trend": null,
+      "label": "12%",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "no trend, no label",
+      "trend": null,
+      "label": null,
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "a blank trend is no trend",
+      "trend": "",
+      "label": "+3",
+      "lowerIsBetter": false,
+      "delta": false,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "a delta is a change by definition",
+      "trend": "up",
+      "label": "5",
+      "lowerIsBetter": false,
+      "delta": true,
+      "expected": {
+        "direction": "up",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "a delta with lower is better",
+      "trend": "up",
+      "label": "3",
+      "lowerIsBetter": true,
+      "delta": true,
+      "expected": {
+        "direction": "up",
+        "tone": "bad"
+      }
+    },
+    {
+      "name": "a delta with no trend and no sign has no direction",
+      "trend": null,
+      "label": "5",
+      "lowerIsBetter": false,
+      "delta": true,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    },
+    {
+      "name": "a signed delta with no trend",
+      "trend": null,
+      "label": "-2.5%",
+      "lowerIsBetter": true,
+      "delta": true,
+      "expected": {
+        "direction": "down",
+        "tone": "good"
+      }
+    },
+    {
+      "name": "a flat delta",
+      "trend": "flat",
+      "label": "5",
+      "lowerIsBetter": true,
+      "delta": true,
+      "expected": {
+        "direction": "none",
+        "tone": "neutral"
+      }
+    }
+  ]
+}

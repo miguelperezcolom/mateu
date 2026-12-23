@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from 'lit/decorators.js';
+import { trendArrow, trendLook } from '@infra/ui/trendLook.ts';
 
 /**
  * Dependency-free two-value comparison: an optional title, a left and right label+value, and a
@@ -16,6 +17,8 @@ export class MateuComparisonCard extends LitElement {
     @property() rightValue: string | undefined
     @property() delta: string | undefined
     @property() trend: string | undefined
+    /** Good when it falls: the delta keeps its arrow and swaps its colour (as Stat / MetricCard). */
+    @property({ type: Boolean }) lowerIsBetter = false
 
     static styles = css`
         :host { display: block; width: 100%; }
@@ -35,14 +38,17 @@ export class MateuComparisonCard extends LitElement {
         .delta {
             font-weight: 700; font-size: .85rem; border-radius: 999px; padding: .1rem .55rem;
         }
-        .delta.up { color: var(--lumo-success-text-color, #12b76a); background: var(--lumo-success-color-10pct, rgba(18,183,106,.12)); }
-        .delta.down { color: var(--lumo-error-text-color, #e11d48); background: var(--lumo-error-color-10pct, rgba(225,29,72,.12)); }
+        .delta.good { color: var(--lumo-success-text-color, #12b76a); background: var(--lumo-success-color-10pct, rgba(18,183,106,.12)); }
+        .delta.bad { color: var(--lumo-error-text-color, #e11d48); background: var(--lumo-error-color-10pct, rgba(225,29,72,.12)); }
         .delta.flat { color: var(--lumo-secondary-text-color, #888); background: var(--lumo-contrast-10pct, rgba(0,0,0,.06)); }
     `
 
     render() {
-        const trend = this.trend ?? 'flat'
-        const arrow = trend === 'up' ? '→' : trend === 'down' ? '→' : '→'
+        const arrow = '→'
+        // an arrow and a colour only for a real trend, lowerIsBetter applied (trendLook.ts)
+        const look = trendLook(this.trend, this.delta, this.lowerIsBetter, true)
+        const tone = look.tone === 'neutral' ? 'flat' : look.tone
+        const glyph = trendArrow(look.direction)
         return html`
             <div class="card">
                 ${this.heading ? html`<div class="title">${this.heading}</div>` : nothing}
@@ -53,7 +59,7 @@ export class MateuComparisonCard extends LitElement {
                     </div>
                     <div class="mid">
                         <span class="arrow">${arrow}</span>
-                        ${this.delta ? html`<span class="delta ${trend}">${trend === 'up' ? '▲' : trend === 'down' ? '▼' : ''} ${this.delta}</span>` : nothing}
+                        ${this.delta ? html`<span class="delta ${tone}">${glyph ? `${glyph} ` : ''}${this.delta}</span>` : nothing}
                     </div>
                     <div class="side">
                         ${this.rightLabel ? html`<div class="label">${this.rightLabel}</div>` : nothing}

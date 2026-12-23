@@ -5,6 +5,7 @@ import { wizardOf } from './archetypes.mjs'
 import { dataProviderFactory, hostContentOf, panelExpanded } from './content.mjs'
 import { ojIconOf, ojIconOrGenericOf } from './shellNav.mjs'
 import { chromeText } from '../i18n.mjs'
+import { trendArrow, trendLook } from './trendLook.mjs'
 import {
   matrixSelectionModeOf, matrixEditorOf, matrixToneByRules, matrixSelectionFromEntries, matrixRowsMatchingFilter,
   matrixCellKey, matrixSelectionEntries, matrixSelectedCount,
@@ -549,8 +550,10 @@ export function trendColorOf(trend, lowerIsBetter) {
   return { success: 'danger', danger: 'success' }[color] || color
 }
 
+/** The colour name of a trend's meaning (trendLook): success / danger / neutral. */
+const TONE_COLOR = { good: 'success', bad: 'danger', neutral: 'neutral' }
+
 export function metricOf(m, interp = (x) => x) {
-  const trend = m.trend || ''
   const title = interp(m.title || '')
   // the value interpolates like the texts around it (`value: ${state.visitors}` showed literally)
   const value = m.value == null ? '' : String(interp(String(m.value)))
@@ -558,6 +561,10 @@ export function metricOf(m, interp = (x) => x) {
   // the period the number covers ("Last 7 days"): under the value, and in the accessible text
   const timeframe = String(interp(m.timeframe || '') || '').trim()
   const trendLabel = m.trendLabel ? interp(m.trendLabel) : ''
+  // an arrow and a colour only for a REAL trend ("▲ of 5" was a count drawn as growth), lowerIsBetter
+  // applied (trendLook, conformance/client/kpi-trend.json); `trend` is what is drawn: '' when none
+  const look = trendLook(m.trend, trendLabel, m.lowerIsBetter)
+  const trend = look.direction === 'none' ? '' : look.direction
   const description = interp(m.description || '')
   return {
     title,
@@ -567,8 +574,8 @@ export function metricOf(m, interp = (x) => x) {
     value,
     unit,
     timeframe,
-    trendText: trend ? (TREND_TEXT[trend] || '') + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
-    trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[trendColorOf(trend, m.lowerIsBetter)] || 'oj-text-color-secondary'),
+    trendText: trend ? trendArrow(trend) + (trendLabel ? ' ' + trendLabel : '') : trendLabel,
+    trendClass: 'oj-typography-body-sm ' + ({ success: 'mateu-trend-up', danger: 'mateu-trend-down' }[TONE_COLOR[look.tone]] || 'oj-text-color-secondary'),
     description,
     // the raw trend, for the scoreboard item (scoreboardTrendOf)
     trend,
@@ -593,18 +600,21 @@ const PERCENT_TREND = /^\s*([+\-−]?)\s*(\d+(?:[.,]\d+)?)\s*%\s*(.*)$/
 
 /** A metric's trend as the scoreboard draws it: {periodChangeIndicator} for a percentage,
  *  {badge} for anything else, {} without a trend. */
-export function scoreboardTrendOf(trend, trendLabel, lowerIsBetter) {
+export function scoreboardTrendOf(rawTrend, trendLabel, lowerIsBetter) {
   const label = String(trendLabel || '').trim()
-  if (!trend && !label) return {}
-  const color = trendColorOf(trend, lowerIsBetter)
-  const pct = label.match(PERCENT_TREND)
+  if (!rawTrend && !label) return {}
+  // a real trend only (trendLook): a count beside `up` ("of 5") is a plain badge, no arrow, no colour
+  const look = trendLook(rawTrend, label, lowerIsBetter)
+  const trend = look.direction === 'none' ? '' : look.direction
+  const color = TONE_COLOR[look.tone]
+  const pct = trend ? label.match(PERCENT_TREND) : null
   if (pct) {
     const magnitude = Number(pct[2].replace(',', '.'))
     // an explicit sign wins; without one, the trend says which way it went
     const negative = pct[1] === '-' || pct[1] === '−' || (!pct[1] && trend === 'down')
     return { periodChangeIndicator: { value: negative ? -magnitude : magnitude, comparisonPeriod: pct[3].trim() }, trendColor: color }
   }
-  const glyph = trend ? (TREND_TEXT[trend] || '') : ''
+  const glyph = trendArrow(trend)
   return { badge: { text: [glyph, label].filter(Boolean).join(' '), status: color }, trendColor: color }
 }
 

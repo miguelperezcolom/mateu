@@ -1278,13 +1278,15 @@ test('Chart → items de oj-chart: varias series; en tarta cada etiqueta es una 
 })
 
 test('MetricCard: tendencia con flecha y color; ResponsiveGrid: pesos de pista y auto-colocación', () => {
-  const k = metricOf({ title: 'Occ', value: 53, unit: '%', trend: 'down', trendLabel: 'vs LW', actionId: 'x' })
+  const k = metricOf({ title: 'Occ', value: 53, unit: '%', trend: 'down', trendLabel: '-4 pp vs LW', actionId: 'x' })
   assert.equal(k.value, '53')
-  assert.equal(k.trendText, '▼ vs LW')
+  assert.equal(k.trendText, '▼ -4 pp vs LW')
   assert.match(k.trendClass, /mateu-trend-down/)
+  // a label that is not a change ("vs LW" alone) is context: no arrow, no colour (3.5)
+  assert.equal(metricOf({ title: 'Occ', value: 53, trend: 'down', trendLabel: 'vs LW' }).trendText, 'vs LW')
   // timeframe: under the value and inside the accessible text; blank is not painted
   assert.equal(k.timeframe, '')
-  assert.equal(k.ariaLabel, 'Occ, 53 %, vs LW')
+  assert.equal(k.ariaLabel, 'Occ, 53 %, -4 pp vs LW')
   const t = metricOf({ title: 'Revenue', value: '12.4k', unit: '€', timeframe: ' Last 7 days ', trendLabel: '+8%', description: 'Gross' })
   assert.equal(t.timeframe, 'Last 7 days')
   assert.equal(t.ariaLabel, 'Revenue, 12.4k €, Last 7 days, +8%, Gross')
@@ -2634,7 +2636,8 @@ test('Scoreboard → oj-sp-scoreboard items: nothing a MetricCard says is droppe
   assert.equal(scoreboardTrendOf('down', '-3,5 % WoW').periodChangeIndicator.value, -3.5)
   // anything else → a badge with the arrow, coloured by the trend (the indicator would print "%")
   assert.deepEqual(scoreboardTrendOf('up', '+112'), { badge: { text: '▲ +112', status: 'success' }, trendColor: 'success' })
-  assert.deepEqual(scoreboardTrendOf('neutral', 'stable').badge, { text: '■ stable', status: 'neutral' })
+  // neutral is no direction: no glyph (Redwood drew ■, no other renderer does — kpi-trend.json, 3.5)
+  assert.deepEqual(scoreboardTrendOf('neutral', 'stable').badge, { text: 'stable', status: 'neutral' })
   assert.deepEqual(scoreboardTrendOf('', ''), {})
   // value + unit → metric; timeframe + description → meta
   const m = metricOf({ title: 'NPS', value: 62, unit: 'pts', timeframe: 'Last 30 days', description: 'Net promoter score', trend: 'neutral', trendLabel: 'stable' })

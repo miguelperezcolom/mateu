@@ -21,6 +21,9 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   and form layouts among fields, virtual lists), folded containers (BoardLayout, Container, FullWidth)
   and micro-frontend islands are not stamped yet, nor the embedded `<mateu-ui>` component. Held by a conformance test per renderer family and by the conformance matrix (each
   gallery page's component must be found by its type on every renderer).
+- **`ComparisonCard.lowerIsBetter` (experimental).** "Higher is worse" now works on every trend-bearing
+  KPI: `MetricCard` and `Stat` already had it. The delta keeps its arrow and swaps its colour. Java,
+  .NET and Python.
 
 ### Fixed
 
@@ -67,6 +70,13 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   UI locale, and an ISO date, date-time or time handed over as text (a `TimelineItem.timestamp`, a
   notification's `when`) is written in it like a date column (`conformance/client/iso-text.json`).
   Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and IntelliJ.
+- **KPI trends: an arrow and a colour only for a real change.** A `MetricCard` with `trend: up`
+  beside a count drew "▲ of 5" in green. The trend label must now read as a change (a signed number
+  or a percentage) for its arrow and colour to show; context such as "of 5" is drawn plain. With no
+  trend, a signed label gives the direction. A `Stat` no longer treats a missing trend as up (any
+  delta used to be a green ▲). Every renderer follows one rule, held to
+  `conformance/client/kpi-trend.json`: Vaadin, Aura, Redwood, Primer, SLDS, UI5, React Native and
+  IntelliJ (which now also draws MetricCard's arrow).
 
 ### Changed
 

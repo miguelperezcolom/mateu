@@ -35,6 +35,17 @@ describe('the metric card timeframe', () => {
         expect(trendOf({ trend: 'up', lowerIsBetter: true })).toEqual(['▲', 'bad'])
     })
 
+    it('draws an arrow and a colour only for a real trend: a count next to `up` is context (3.5)', () => {
+        const look = (trendLabel: string, extra: Record<string, unknown> = {}) => {
+            const span = draw({ title: 'Healthy resources', value: '3', trend: 'up', trendLabel, ...extra })
+                .querySelector('.mateu-metric-trend') as HTMLElement
+            return [span.textContent!.trim(), span.dataset.tone]
+        }
+        expect(look('of 5')).toEqual(['of 5', 'neutral'])
+        expect(look('+2 this week')).toEqual(['▲ +2 this week', 'good'])
+        expect(look('+2 this week', { lowerIsBetter: true })).toEqual(['▲ +2 this week', 'bad'])
+    })
+
     it('draws nothing for a missing or blank timeframe', () => {
         expect(draw({ title: 'Revenue', value: '12.4k' }).querySelector('.mateu-metric-timeframe')).toBeNull()
         expect(draw({ title: 'Revenue', value: '12.4k', timeframe: '  ' }).querySelector('.mateu-metric-timeframe')).toBeNull()

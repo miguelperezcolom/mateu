@@ -29,6 +29,18 @@ class BackOfficeConformanceTest : TestCase() {
 
     private fun textOrNull(n: JsonNode): String? = if (n.isNull || n.isMissingNode) null else n.asText()
 
+    fun testTheKpiTrendCorpus() {
+        val failures = ArrayList<String>()
+        val cases = corpus("kpi-trend.json").path("cases")
+        for (c in cases) {
+            val got = TrendLook.of(textOrNull(c.path("trend")), textOrNull(c.path("label")), c.path("lowerIsBetter").asBoolean(false), c.path("delta").asBoolean(false))
+            val want = TrendLook.Look(c.path("expected").path("direction").asText(), c.path("expected").path("tone").asText())
+            if (got != want) failures += "${c.path("name").asText()}: expected $want, got $got"
+        }
+        assertTrue("the corpus is not empty", cases.size() > 10)
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
     fun testTheDensityCorpus() {
         val failures = ArrayList<String>()
         val cases = corpus("density.json").path("cases")

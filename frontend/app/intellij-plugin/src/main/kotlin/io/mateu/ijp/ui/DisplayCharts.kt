@@ -156,14 +156,14 @@ fun renderProgressSteps(metadata: JsonNode): JComponent {
 
 /** Stat: a KPI tile — label, big value + unit, delta colored by trend, and a sparkline. */
 fun renderStat(r: ComponentRenderer, metadata: JsonNode): JComponent {
-    val trend = metadata.text("trend", "up")
-    // up is good news, or down for a metric that is better low (overdue, incidents)
-    val bad = if (metadata.path("lowerIsBetter").asBoolean(false)) "up" else "down"
+    // a real trend only (TrendLook: a missing trend no longer reads as up; the delta is a change), up
+    // is good news, or down for a metric that is better low (overdue, incidents)
+    val look = TrendLook.of(metadata.text("trend").ifBlank { null }, metadata.text("delta"), metadata.path("lowerIsBetter").asBoolean(false), delta = true)
     val trendColor =
-        when (trend) {
-            bad -> Color(0xE1, 0x1D, 0x48)
-            "flat" -> ToneColors.secondaryText()
-            else -> Color(0x12, 0xB7, 0x6A)
+        when (look.tone) {
+            "bad" -> Color(0xE1, 0x1D, 0x48)
+            "good" -> Color(0x12, 0xB7, 0x6A)
+            else -> ToneColors.secondaryText()
         }
     val tile = verticalPanel(2)
     tile.border = JBUI.Borders.empty(12)
@@ -180,8 +180,8 @@ fun renderStat(r: ComponentRenderer, metadata: JsonNode): JComponent {
     val foot = JPanel(BorderLayout(8, 0))
     foot.isOpaque = false
     if (delta.isNotBlank()) {
-        val arrow = if (trend == "up") "▲" else if (trend == "down") "▼" else "→"
-        foot.add(JBLabel(plain("$arrow $delta")).apply { foreground = trendColor }, BorderLayout.WEST)
+        val arrow = TrendLook.arrow(look.direction)
+        foot.add(JBLabel(plain(if (arrow.isEmpty()) delta else "$arrow $delta")).apply { foreground = trendColor }, BorderLayout.WEST)
     }
     if (spark.size >= 2) {
         val min = spark.min()

@@ -22,7 +22,7 @@ wildcard imports of both packages fail with "reference is ambiguous" — see
 [Java imports](/reference/java-imports/).
 :::
 
-Use the `ComparisonCard` component: an optional `title`, a `leftLabel`/`leftValue` and `rightLabel`/`rightValue`, and a `delta` with a `trend` (`"up"` / `"down"` / `"flat"`). The delta renders as a chip between the two sides — green for `up`, red for `down`, grey for `flat` — with an ▲/▼ marker.
+Use the `ComparisonCard` component: an optional `title`, a `leftLabel`/`leftValue` and `rightLabel`/`rightValue`, and a `delta` with a `trend` (`"up"` / `"down"` / `"flat"`). The delta renders as a chip between the two sides with an ▲/▼ marker: green when the change is good, red when it is bad, grey for `flat`.
 
 ```java
 @Section("Revenue")
@@ -39,7 +39,7 @@ Component revenue = ComparisonCard.builder()
 
 ![Revenue comparison](/images/docs/comparison-card/revenue.png)
 
-The values are plain strings, so format them however you like (currency, percentages, counts). `trend` drives the color only — pick the direction that means "good/bad" for your metric (e.g. a falling churn rate is a `down` trend). The renderer is dependency-free, themes through the standard CSS variables and works in dark mode.
+The values are plain strings, so format them however you like (currency, percentages, counts). `trend` is the direction of the change; when it is missing, the delta's sign gives it (`-17%` is down). For a comparison that is good when it falls (cost, churn, waiting time), set `lowerIsBetter(true)` (experimental, since 3.5): the arrow stays and the colours swap, as on `MetricCard` and `Stat`. A delta with neither a trend nor a sign is drawn grey, without an arrow. The renderer is dependency-free, themes through the standard CSS variables and works in dark mode.
 
 ## When to use it
 

@@ -714,6 +714,7 @@ class ComponentMapperMixin(MixinBase):
                     right_value=c.right_value,
                     delta=c.delta,
                     trend=c.trend,
+                    lower_is_better=c.lower_is_better or None,
                 ),
                 c,
             )

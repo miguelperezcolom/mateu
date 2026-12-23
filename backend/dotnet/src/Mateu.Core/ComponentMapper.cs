@@ -152,7 +152,7 @@ internal static class ComponentMapper
         Checklist ch => Dto(ch, new ChecklistMetadataDto(ch.Title, ch.Items.Select(i =>
             new ChecklistItemDto(i.Id, i.Label, i.Done, i.ActionId)).ToList())),
         ComparisonCard cc => Dto(cc, new ComparisonCardMetadataDto(cc.Title, cc.LeftLabel,
-            cc.LeftValue, cc.RightLabel, cc.RightValue, cc.Delta, cc.Trend)),
+            cc.LeftValue, cc.RightLabel, cc.RightValue, cc.Delta, cc.Trend) { LowerIsBetter = cc.LowerIsBetter }),
 
         // Front-office UX components.
         EntityHeader eh => Dto(eh, new EntityHeaderMetadataDto(

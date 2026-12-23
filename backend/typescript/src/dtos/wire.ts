@@ -489,6 +489,7 @@ export interface ComparisonCardDto {
   delta?: string;
   leftLabel?: string;
   leftValue?: string;
+  lowerIsBetter?: boolean;
   rightLabel?: string;
   rightValue?: string;
   title?: string;

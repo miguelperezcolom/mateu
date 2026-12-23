@@ -767,6 +767,9 @@ public sealed record ComparisonCard : ComponentBase
     public string? RightValue { get; init; }
     public string? Delta { get; init; }
     public string? Trend { get; init; }
+    /// <summary>Good when it falls (cost, errors): the delta keeps its arrow and swaps its colour
+    /// (Java's ComparisonCard.lowerIsBetter, since 3.5).</summary>
+    public bool LowerIsBetter { get; init; }
 }
 
 // ── Front-office UX components ─────────────────────────────────────────────────

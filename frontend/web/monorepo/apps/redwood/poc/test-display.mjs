@@ -36,6 +36,8 @@ import { ruleSurfacesOf, surfaceOfElement } from './rules.mjs'
 import { kanbanKeyOf, kanbanTriggersOf, kanbanCardsFromRows, kanbanMovedColumns, kanbanIsRealMove, kanbanMoveParametersOf,
   kanbanDropIndexOf, setPendingKanbanMove, addPendingKanbanMove, dropPendingKanbanMove, kanbanMovePlanOf, kanbanMoveFailed, KANBAN_ACTION } from './core/kanban.mjs'
 import { onLoadTriggers } from './core/reducer.mjs'
+import { metricOf as kpiMetricOf, scoreboardTrendOf as kpiScoreboardTrendOf } from './core/atoms.mjs'
+import { statAtomOf as kpiStatAtomOf, comparisonAtomOf as kpiComparisonAtomOf } from './core/display.mjs'
 import { fieldHelpOf, fieldWidgetOf, nestedListWidgetOf, readOnlyDisplayOf } from './core/rowEditor.mjs'
 import { flatAtoms, CELL_ATOM_FLAGS } from './reduceContexts.mjs'
 
@@ -1361,6 +1363,23 @@ test('date / dateTime / time listing cells read in the UI locale, the ISO compon
   assert.equal(row.name__labelCell, undefined)
   assert.equal(valueLabelOf({ dataType: 'dateTime' }, 'not a date'), 'not a date')
 })
+test('KPIs: an arrow and a colour only for a real trend; lower is better swaps the colour (3.5)', () => {
+  // "▲ of 5" was a count drawn as growth
+  const count = kpiMetricOf({ title: 'Healthy', value: '3', trend: 'up', trendLabel: 'of 5' })
+  assert.equal(count.trendText, 'of 5')
+  assert.match(count.trendClass, /oj-text-color-secondary/)
+  assert.deepEqual(kpiScoreboardTrendOf('up', 'of 5', false), { badge: { text: 'of 5', status: 'neutral' }, trendColor: 'neutral' })
+  const growth = kpiMetricOf({ title: 'Incidents', value: '9', trend: 'up', trendLabel: '+2', lowerIsBetter: true })
+  assert.equal(growth.trendText, '▲ +2')
+  assert.match(growth.trendClass, /mateu-trend-down/)
+  // a Stat's delta is a change; with no trend its sign says which way (a missing trend used to read as up)
+  assert.equal(kpiStatAtomOf({ label: 'Runs', value: '9', delta: '5' }).deltaText, '5')
+  assert.equal(kpiStatAtomOf({ label: 'Runs', value: '9', delta: '-5', lowerIsBetter: true }).deltaText, '▼ -5')
+  assert.match(kpiStatAtomOf({ label: 'Runs', value: '9', delta: '-5', lowerIsBetter: true }).deltaClass, /oj-text-color-success/)
+  // a ComparisonCard takes lowerIsBetter too
+  assert.match(kpiComparisonAtomOf({ delta: '+2', trend: 'up', lowerIsBetter: true }).deltaClass, /oj-text-color-danger/)
+})
+
 console.log(`\n${passed} display tests OK`)
 
 test('the collapsed subheader takes no line: no border width either, only its colour was cleared', () => {

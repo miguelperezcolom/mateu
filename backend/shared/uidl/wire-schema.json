@@ -1393,6 +1393,9 @@
         "leftValue" : {
           "type" : "string"
         },
+        "lowerIsBetter" : {
+          "type" : "boolean"
+        },
         "rightLabel" : {
           "type" : "string"
         },

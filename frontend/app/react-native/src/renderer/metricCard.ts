@@ -1,15 +1,21 @@
 // Pure helpers of the KPI tile (MetricCard), kept out of the .tsx so node:test can run them.
 import type { MetricCard } from '../api/metadata';
+import { trendArrow, trendLook } from '../shared/mateuLib.ts';
 
 const present = (s?: string | null): s is string => s != null && String(s).trim() !== '';
 
 /** The period the value covers ("Last 7 days"), trimmed; '' when missing or blank. */
 export const metricTimeframe = (m: MetricCard): string => (present(m.timeframe) ? m.timeframe.trim() : '');
 
-/** What the trend means: up is good, or down for a metric that is better low (overdue, incidents). */
-export const metricTone = (m: MetricCard): 'good' | 'bad' | 'neutral' => {
-  if (m.trend !== 'up' && m.trend !== 'down') return 'neutral';
-  return (m.trend === 'down') === !!m.lowerIsBetter ? 'good' : 'bad';
+/** What the trend means (libs/mateu trendLook): good / bad only for a REAL trend — "▲ of 5" was a
+ *  count drawn as growth —, lowerIsBetter applied. */
+export const metricTone = (m: MetricCard): 'good' | 'bad' | 'neutral' =>
+  trendLook(m.trend, m.trendLabel, m.lowerIsBetter).tone;
+
+/** The arrow before the trend label ("▲ "), or '' when it is not a real trend. */
+export const metricArrow = (m: MetricCard): string => {
+  const arrow = trendArrow(trendLook(m.trend, m.trendLabel, m.lowerIsBetter).direction);
+  return arrow ? arrow + ' ' : '';
 };
 
 /**
