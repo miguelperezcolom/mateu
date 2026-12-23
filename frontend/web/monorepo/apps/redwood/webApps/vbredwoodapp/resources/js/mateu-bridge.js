@@ -9839,7 +9839,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
       // editor mode: the card (and its title atoms) is the PANEL's node, not the layout's
       const outer = editorNode, outerType = wireType, outerId = wireId, outerTagged = wireTagged
       if (editorNodeIds && panel && panel.id) editorNode = String(panel.id)
-      if (panel && panel.metadata && panel.metadata.type) { wireType = String(panel.metadata.type); wireId = panel.id ? String(panel.id) : ''; wireTagged = false }
+      if (panel && panel.metadata && panel.metadata.type) { wireType = String(panel.metadata.type); wireId = panel.id && panel.id !== 'fieldId' ? String(panel.id) : ''; wireTagged = false }
       try { projectDashboardPanel(panel, colClass) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
     }
     const projectDashboardPanel = (panel, colClass) => {
@@ -10049,7 +10049,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
     const visit = (node, container) => {
       const type = node && typeof node === 'object' && node.type === 'ClientSide' && node.metadata ? node.metadata.type : ''
       const outerType = wireType, outerId = wireId, outerTagged = wireTagged, outer = editorNode
-      if (type) { wireType = String(type); wireId = node.id ? String(node.id) : ''; wireTagged = false }
+      if (type) { wireType = String(type); wireId = node.id && node.id !== 'fieldId' ? String(node.id) : ''; wireTagged = false }   // 'fieldId': the backends' "no id" placeholder
       if (editorNodeIds && node && typeof node === 'object' && node.id) editorNode = String(node.id)
       try { visitNode(node, container) } finally { editorNode = outer; wireType = outerType; wireId = outerId; wireTagged = outerTagged }
     }

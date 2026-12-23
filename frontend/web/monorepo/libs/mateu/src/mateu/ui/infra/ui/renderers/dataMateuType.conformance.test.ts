@@ -86,6 +86,12 @@ describe('data-mateu-type on every component (Lumo / Aura)', () => {
         expect(inner?.getAttribute('data-mateu-id')).toBe('t')
     })
 
+    it('the backends\' "no id" placeholder is no data-mateu-id (many components share it)', async () => {
+        const root = (await paint('Icon', 'fieldId')).firstElementChild!
+        expect(root.getAttribute('data-mateu-type')).toBe('Icon')
+        expect(root.hasAttribute('data-mateu-id')).toBe(false)
+    })
+
     it('production pages carry no editor id; the editor gets both', async () => {
         let target = await paint('Text', 've-0')
         expect(target.firstElementChild!.hasAttribute('data-node-id')).toBe(false)

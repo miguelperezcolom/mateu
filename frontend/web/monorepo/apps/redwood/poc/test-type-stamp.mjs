@@ -90,6 +90,13 @@ const NOT_PROJECTED_HERE = {
   MasterDetailLayout: 'its panes are columns of the page grid (projectColumns), each pane its child\'s; the layout has no element',
 }
 
+test('the backends\' "no id" placeholder (fieldId) gives no mateuId', () => {
+  const all = objectsOf(project(node({ type: 'VerticalLayout' }, [node({ type: 'Text', text: 'x' }, [], 'fieldId')])))
+  const t = all.find((o) => o.mateuType === 'Text')
+  assert.ok(t)
+  assert.equal(t.mateuId, undefined)
+})
+
 test('a node projected as several objects is ONE component: only the first carries its type', () => {
   const all = objectsOf(project(node({ type: 'VerticalLayout' }, [node({ type: 'Meter', value: 1, max: 2, label: 'Load' }, [], 'm1')])))
   assert.equal(all.filter((o) => o.mateuType === 'Meter').length, 1)

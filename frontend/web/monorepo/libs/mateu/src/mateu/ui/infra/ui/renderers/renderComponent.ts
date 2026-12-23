@@ -1,3 +1,4 @@
+import { PLACEHOLDER_WIRE_IDS } from './domId'
 import Component from "@mateu/shared/apiClients/dtos/Component";
 import { html, LitElement, nothing, TemplateResult } from "lit";
 import { ComponentType } from "@mateu/shared/apiClients/dtos/ComponentType";
@@ -96,10 +97,13 @@ export const islandDataOf = (component: Component, data: ComponentData): Compone
  * `data-node-id` while the visual editor stamps (a canvas click → its node). For every place that
  * paints a client-side component without going through renderComponent (a view's root, a card list).
  */
+/** The id data-mateu-id carries: the wire id, unless missing or the backends' "no id" placeholder ("fieldId"). */
+const stampId = (id: unknown): string | undefined => (typeof id === 'string' && id !== '' && !PLACEHOLDER_WIRE_IDS.has(id) ? id : undefined)
+
 export const stamped = (component: ClientSideComponent, painted: TemplateResult): TemplateResult => {
     const type = component?.metadata?.type
     const nodeId = isNodeIdStamping() && component?.id ? component.id : undefined
-    return type ? html`${stampNode(String(type), component.id || undefined, nodeId, painted)}`
+    return type ? html`${stampNode(String(type), stampId(component.id), nodeId, painted)}`
         : nodeId ? html`${stampNodeId(nodeId, painted)}` : painted
 }
 

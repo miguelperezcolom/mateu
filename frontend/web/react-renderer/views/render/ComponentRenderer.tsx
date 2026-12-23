@@ -83,7 +83,8 @@ function ClientSide({ component, state, data }: { component: Dict; state: Dict; 
     ctx: { state, data, appState: controller.session.appState },
     kids: (c: unknown = component) => childrenOf(c).map((child, i) => <ComponentRenderer key={i} component={child} state={state} data={data} />),
   }
-  const id = typeof component['id'] === 'string' && component['id'] ? component['id'] : undefined
+  // data-mateu-id: the wire id, unless the backends' "no id" placeholder ("fieldId", which many share)
+  const id = typeof component['id'] === 'string' && component['id'] && component['id'] !== 'fieldId' ? component['id'] : undefined
   const draw = CORE[type]
   if (draw) return <Stamp type={type} id={id}>{draw(p)}</Stamp>
   // the families drawn in catalogue/ (display, status, visualisation, structure)
@@ -130,7 +131,7 @@ const watchPage = () => {
 
 /** A row of buttons is drawn as one bar (ButtonRow): each of its buttons still carries its data-mateu-type. */
 const stampButtonsOf = (kids: unknown[]) => {
-  const ids = new Map(kids.map((k) => [meta(k), (k as Dict)['id'] ? String((k as Dict)['id']) : undefined] as const))
+  const ids = new Map(kids.map((k) => [meta(k), (k as Dict)['id'] && (k as Dict)['id'] !== 'fieldId' ? String((k as Dict)['id']) : undefined] as const))
   const StampButton = (button: Dict, drawn: React.ReactElement) => <Stamp type="Button" id={ids.get(button)}>{drawn}</Stamp>
   return StampButton
 }
