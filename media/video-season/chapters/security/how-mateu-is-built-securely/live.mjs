@@ -3,6 +3,6 @@
 const SDL = 'doc/src/content/docs/reference/secure-development-lifecycle.mdx';
 
 export async function run(c) {
-  c.term('threats', `grep -E '^\\| [STRIDE/]+ \\|' ${SDL} | cut -d'|' -f2,3,4 | sed 's/  */ /g' | column -t -s'|' | cut -c1-110`, { cwd: '.' });
+  c.term('threats', `grep -E '^\\| [STRIDE/]+ \\|' ${SDL} | cut -d'|' -f2,3,4 | sed 's/  */ /g' | column -t -s'|' | fold -s -w 110`, { cwd: '.' });
   c.term('ci', `grep -H -m1 '^name:' .github/workflows/{codeql,dependency-review,scorecard,zap-baseline,buid-and-publish}.yml`, { cwd: '.' });
 }

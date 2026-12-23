@@ -3,7 +3,7 @@
   "family": "security",
   "slug": "how-mateu-is-built-securely",
   "prompt": "~/mateu $",
-  "source": "Mateu 3.3.0; master at ef5bbc19; no app (terminal and cards only)",
+  "source": "Mateu 3.3.0; master at 52965afa; no app (terminal and cards only)",
   "title": {
     "en": "How Mateu is built securely"
   },
@@ -129,7 +129,7 @@
       "extra": 1,
       "narration": {
         "en": [
-          "And these run on their own. CodeQL and a dependency review on every pull request, the review refusing a high-severity advisory or a licence off the list.",
+          "And these run on their own. CodeQL and a dependency review on every pull request; the review flags a high-severity advisory or a licence off the list.",
           "OpenSSF Scorecard and an OWASP ZAP scan of a running demo every week. And the release workflow, which signs, attaches SBOMs and records provenance: that is chapter three."
         ]
       }
@@ -147,9 +147,9 @@
       "narration": {
         "en": [
           "How does that compare with a standard? We map it against NIST's Secure Software Development Framework, and say what is missing.",
-          "Prepare and protect are in place: the policy, the threat model, and releases that are signed, with provenance and SBOMs. Next: security notes for the coding agents that help write Mateu.",
+          "Prepare and protect are in place: the policy, the threat model, and releases that are signed, with provenance and SBOMs. The coding agents that help write Mateu follow the same security rules.",
           "Producing secure code: CodeQL and adversarial test campaigns today. Next: more static analysis, fuzzing the wire protocol, and an active DAST scan.",
-          "Responding: private reports, advisories, and fixes backported to supported versions. Next: a written runbook for incidents."
+          "Responding: private reports, advisories, and fixes backported to supported versions. Next: publishing the incident runbook on the security page."
         ]
       }
     },

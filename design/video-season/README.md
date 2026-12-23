@@ -639,6 +639,7 @@ publishes after the video is public). Render without the Explorer: `node scripts
 |---|---|
 | F165, F166, F167 | rendered EN, frame-checked, NOT uploaded (see each FACTS.md for what is deliberately not shown) |
 
-Owner actions found while recording F167 (in its FACTS.md): the release GPG key is not retrievable from public keyservers with
-a user ID, so the guide's `gpg --verify` fails; and a Trivy scan of the 3.3.0 Maven SBOM reports 1 critical and 5 high
+Found while recording F167 (in its FACTS.md): the guide's `gpg --verify` failed from an empty keyring, because it never fetched the
+key. It is fixed by #1644, which fetches the key by fingerprint from keyserver.ubuntu.com (keys.openpgp.org serves it without a user
+id). A signature scene can be added in a later take. Also, a Trivy scan of the 3.3.0 Maven SBOM reports 1 critical and 5 high
 (tomcat-embed-core, jackson) with fixed versions available.
