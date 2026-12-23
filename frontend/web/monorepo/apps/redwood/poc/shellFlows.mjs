@@ -1,4 +1,4 @@
-import { reduceContexts, HOST_ID, MENU_RULE_PREFIX, menuNodeIdOf, autoSaveOf, rangeEditOf, declaredActionOf } from './reduceContexts.mjs'
+import { reduceContexts, HOST_ID, MENU_RULE_PREFIX, menuNodeIdOf, autoSaveOf, rangeEditOf, declaredActionOf, withContextState } from './reduceContexts.mjs'
 import { valueChangeActionOf } from './rules.mjs'
 import { chromeText } from './i18n.mjs'
 import { urlOfRoute } from './mount.mjs'
@@ -360,12 +360,46 @@ export function pageDirtyAfterAction({ wasDirty, draft, hostBefore, hostAfter, r
  * page stopped counting as dirty, so a menu click (or the flow's own Navigate) asked nothing (GA
  * review 2, N-2/N-4). Now it is kept unless the action repainted or replaced the host — then the
  * host's new state is the server's answer to what was sent.
+ * What was typed while the answer was on its way (`typed`, typedMeanwhile) is newer than what was sent, and stays.
  */
-export function pageDraftAfterAction({ draft, overlayNow, overlayBefore, ranInBrowser, hostRepainted, reRendered }) {
+export function pageDraftAfterAction({ draft, overlayNow, overlayBefore, ranInBrowser, hostRepainted, reRendered, typed = {} }) {
   const kept = draft && typeof draft === 'object' ? draft : {}
   if (overlayNow) return kept
   if ((overlayBefore || ranInBrowser) && !hostRepainted && !reRendered) return kept
-  return {}
+  return typed
+}
+
+/** The draft as it is when an action leaves (text: a copy, whatever is typed later). */
+export const draftSent = (draft) => JSON.stringify(draft || {})
+
+/** What was typed meanwhile in a surface (its context `was` before the action), and the registry with it painted. */
+export function keepTyped(reg, id, was, draft, before) {
+  const ctx = (id && reg.contexts[id]) || {}
+  const typed = typedMeanwhile({ draft, before, had: was && was.state, now: ctx.state,
+    sameView: !!(ctx.tree && was && was.tree) && ctx.tree.serverSideType === was.tree.serverSideType })
+  return { typed, reg: withContextState(reg, id, typed) }
+}
+
+/**
+ * What the user typed in the page AFTER the action left (`before`: draftSent): its answer knows nothing of it, so
+ * emptying the draft with it would undo a field or a cell edited while waiting. A value the server did change (the
+ * state now is neither what was sent nor what the page had, `had`) wins, and another view on the page (`sameView` false) has none of it.
+ */
+export function typedMeanwhile({ draft, before, had = {}, now, sameView = true }) {
+  const typed = {}
+  if (!sameView || !draft) return typed
+  // however the server writes it back: what is empty, a number as text, and the number it gives each row
+  const text = (value) => JSON.stringify(value, (key, v) => (key === '_rowNumber' || v === null || v === '' ? undefined
+    : typeof v === 'number' ? String(v)
+      : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)) ?? ''
+  const then = JSON.parse(before || '{}')
+  for (const key of Object.keys(draft)) {
+    if (text(draft[key]) === text(then[key])) continue
+    const said = now && key in now ? text(now[key]) : null
+    if (said !== null && ![text(then[key]), text((had || {})[key]), text(draft[key])].includes(said)) continue
+    typed[key] = draft[key]
+  }
+  return typed
 }
 
 /**

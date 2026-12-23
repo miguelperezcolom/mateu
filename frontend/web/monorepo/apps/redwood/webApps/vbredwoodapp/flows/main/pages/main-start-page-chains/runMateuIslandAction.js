@@ -70,6 +70,7 @@ define([
         await Actions.callComponentMethod(context, { selector: '#mateuConfirm', method: 'open' });
         if (!(await answer)) return;
       }
+      const draftSent = bridge.draftSent($page.variables.mateuIslandDraft); // what is typed from here on is newer than the answer
       const outbound = islandContext.outbound || {};
 
       let reg = before;
@@ -160,6 +161,10 @@ define([
         $application.variables.mateuHostEmpty = bridge.emptyStateOf(hostAfter.tree);
       }
 
+      // a field edited while the answer was on its way: painted, and still in the draft (as in runMateuAction)
+      const { typed, reg: painted } = bridge.keepTyped(reg, effectiveIslandId, effectiveIslandId === islandId ? islandContext : null, $page.variables.mateuIslandDraft, draftSent);
+      reg = painted;
+
       const islandNow = effectiveIslandId ? reg.contexts[effectiveIslandId] : null;
 
       // NESTED island inside the island (App with seeded initialData): load with the
@@ -225,7 +230,7 @@ define([
         bridge.elementAtomsOf($application.variables.mateuWizardContent),
         bridge.elementAtomsOf(($application.variables.mateuIsland || {}).content)));
 
-      $page.variables.mateuIslandDraft = {};
+      $page.variables.mateuIslandDraft = typed;
       // the island's edits went with its action; the PAGE's still in its draft stay unsaved (R-7)
       // (an island's MarkAsClean is the island's: it does not clean the page)
       $application.variables.mateuDirty = bridge.pageDirtyAfterAction({ wasDirty: $application.variables.mateuDirty, draft: $page.variables.mateuDraft });

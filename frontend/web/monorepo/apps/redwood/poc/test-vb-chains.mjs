@@ -326,6 +326,33 @@ test('loadMateuShell: a deep link boots the screen in the URL, not the home', as
   assert.ok(!historyLog.some(([k]) => k === 'push'), 'a URL load does not push itself again')
 })
 
+test('what is typed while an action is answering stays, painted and still to be sent; what the server changed wins', async () => {
+  const input = (fieldId, dataType = 'string') => ({ type: 'ClientSide', metadata: { type: 'FormField', fieldId, label: fieldId, dataType } })
+  const form = (id) => page(id, 'x.Slow', 'Slow', [input('title'), input('note'), input('total')], { actions: [{ id: 'check' }] })
+  for (const again of [false, true]) { // a state alone, and the whole page again
+    reset()
+    answer(byRoute('/slow'), replace(form('s1'), { title: 'old', note: 'old', total: '0' }))
+    const ctx = newContext()
+    await new chains.onMateuNavigate().run(ctx, { event: { detail: { route: '/slow' } } })
+    const type = (more) => { ctx.$page.variables.mateuDraft = { ...ctx.$page.variables.mateuDraft, ...more } }
+    type({ title: 'sent', total: '1' })
+    ctx.$application.variables.mateuDirty = true
+    answer(byRoute('/slow', 'check'), (body) => {
+      assert.equal(body.componentState.title, 'sent')
+      type({ title: 'newer', note: 'typed', total: '2' })
+      const state = { title: 'sent', note: 'old', total: '99' }
+      return again ? replace(form('s2'), state) : { ...replace(null, state) }
+    })
+    win.setTimeout = setTimeout
+    await new chains.runMateuAction().run(ctx, { actionId: 'check' })
+    delete win.setTimeout
+    const values = ctx.$application.variables.mateuRegistry.contexts[bridge.HOST_ID].state
+    assert.deepEqual([values.title, values.note, values.total], ['newer', 'typed', '99'])
+    assert.deepEqual(ctx.$page.variables.mateuDraft, { title: 'newer', note: 'typed' })
+  }
+  assert.deepEqual(bridge.keepTyped({ contexts: { x: { tree: { serverSideType: 'B' } } } }, 'x', { tree: { serverSideType: 'A' } }, { a: 1 }, '{}').typed, {}, 'another view has none of it')
+})
+
 test('the shell follows the browser\'s back/forward (hash mode): the URL\'s route is navigated', async () => {
   const ctx = await bootShell()
   answer(byRoute('/elsewhere'), replace(page('pe', 'x.E', 'Elsewhere')))

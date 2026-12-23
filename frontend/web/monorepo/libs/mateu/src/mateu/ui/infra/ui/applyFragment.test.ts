@@ -453,7 +453,7 @@ describe('an answer that comes when the user has gone on editing', () => {
         const el = editing({ rows, title: 'newer' }, ['rows', 'title'])
         // the server writes the same rows its own way: another order, a number as text, what is empty
         el.applyFragment(answer({ rows: [{ name: 'a', nights: 2, note: null }], title: 'sent' },
-            { rows: [{ nights: '2', name: 'a', note: '' }], title: 'sent', _selected: 0 }))
+            { rows: [{ nights: '2', name: 'a', note: '', _rowNumber: 0 }], title: 'sent', _selected: 0 }))
         expect(el.state).toEqual({ rows, title: 'newer', _selected: 0 })
         expect(el._lastOwnState).toEqual(el.state)
         expect([...el._locallyEdited].sort()).toEqual(['rows', 'title'])

@@ -154,7 +154,7 @@ define([
           return;
         }
       }
-      const viewport = bridge.keepViewport(); // scroll + focus, restored after an in-place re-render (below)
+      const draftSent = bridge.draftSent($page.variables.mateuDraft); const viewport = bridge.keepViewport(); // scroll + focus, restored after an in-place re-render (below)
       const appState = $application.variables.mateuAppState || {};
       // the HOST's actions advertised Action.sse(true) (e.g. opFirma → tablet) go through the
       // /sse endpoint: ALL the stream's increments are applied and the events/toasts of each
@@ -325,8 +325,8 @@ define([
         reg = bridge.withContextState(reg, bridge.HOST_ID, $page.variables.mateuDraft);
         bridge.clearFieldErrorMarks(id.indexOf('codesearch-') === 0 ? id.substring('codesearch-'.length) : null);
       }
-
-      $application.variables.mateuRegistry = reg;
+      const { typed, reg: painted } = bridge.keepTyped(reg, bridge.HOST_ID, flipRoute ? null : host, $page.variables.mateuDraft, draftSent); // edited while it answered: stays
+      $application.variables.mateuRegistry = reg = painted;
 
       if (returnedConfirms.length && !hostRepainted) { // a RETURNED ConfirmDialog: ask, run the pick
         const ask = $page.variables.mateuConfirm = returnedConfirms[returnedConfirms.length - 1];
@@ -461,7 +461,7 @@ define([
       assign(bridge.wizardVarsOf(hostAfter, wizardProjection, summary.actions, { keepStep: true }));
 
       // the typed values survive an overlay closed by CloseModal / a browser-run flow (N-2/N-4)
-      $page.variables.mateuDraft = bridge.pageDraftAfterAction({ draft: $page.variables.mateuDraft, overlayNow, overlayBefore, ranInBrowser: !!clientFlow, hostRepainted, reRendered });
+      $page.variables.mateuDraft = bridge.pageDraftAfterAction({ draft: $page.variables.mateuDraft, overlayNow, overlayBefore, ranInBrowser: !!clientFlow, hostRepainted, reRendered, typed });
       // island that appeared with the action (e.g. the TaskQueue detail after openGuest):
       // its content is loaded if its context does not exist yet, and it is (re)projected
       const islandsAfter = bridge.collectIslands(hostAfter.tree);

@@ -24,9 +24,10 @@ export const carrying = <T extends object>(fragment: T, sent: string | undefined
 
 export const sentWith = (fragment: object): string | undefined => carried.get(fragment)
 
-/** A value as text, however the server writes it back: the order of its keys, what is empty and a number as text or not. */
-const plain = (value: unknown): string => JSON.stringify(value, (_key, v) => {
-    if (v === null || v === undefined || v === '') return undefined
+/** A value as text, however the server writes it back: the order of its keys, what is empty, a number as
+ *  text or not, and the number it gives each row. */
+const plain = (value: unknown): string => JSON.stringify(value, (key, v) => {
+    if (key === '_rowNumber' || v === null || v === undefined || v === '') return undefined
     if (typeof v === 'number') return String(v)
     if (typeof v === 'object' && !Array.isArray(v)) {
         return Object.fromEntries(Object.entries(v as object).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))

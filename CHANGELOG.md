@@ -170,7 +170,7 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   answers an error.
 - **.NET: a new row no longer tells the default value of a field the user may not see.**
 - **What a user went on typing while the server was answering is no longer put back to what the request carried**, in the
-  Vaadin, Aura, UI5, SLDS and Primer renderers: a slow answer (selecting a row of a list, a button of the page)
+  Vaadin, Aura, UI5, SLDS, Primer and Redwood renderers: a slow answer (selecting a row of a list, a button of the page)
   could undo a cell or a field edited in the meantime. A value the server did change still wins. In .NET and Python, selecting a row
   no longer sends the rows back either, so there it is fixed for that case in every renderer.
 - **.NET and TypeScript: an object in a step of a wizard is drawn as the form of its fields, with their values.** It came

@@ -568,6 +568,8 @@ ${body.replace(/^/gm, '  ').replace(/^ {2}$/gm, '')}
     hasUnsavedChanges,
     pageDirtyAfterAction,
     pageDraftAfterAction,
+    draftSent,
+    keepTyped,
     // a content button whose action nobody on screen claims is inert, as on Vaadin (Explorer F3)
     contentActionIsClaimed,
     confirmNavigationAway,
