@@ -39,6 +39,7 @@ import org.junit.jupiter.api.Test;
 class RowActionPanelSyncTest {
 
   static final AtomicInteger PANELS_BUILT = new AtomicInteger();
+  static final AtomicInteger REFUNDS = new AtomicInteger();
 
   public record Row(String id, String customer, ColumnActionGroup actions) {}
 
@@ -84,6 +85,29 @@ class RowActionPanelSyncTest {
 
     public ActionPanel actionsFor(Row row) {
       return panelFor(row);
+    }
+
+    public ActionPanel relatedTo(Row row) {
+      return ActionPanel.builder()
+          .inline(true)
+          .categories(
+              List.of(
+                  new ActionPanelCategory(
+                      "View",
+                      List.of(
+                          ActionPanelItem.builder()
+                              .label("Notes")
+                              .actionId("notes")
+                              .parameters(Map.of("_clickedRow", Map.of("id", "O-9")))
+                              .build(),
+                          new ActionPanelItem("Refund", "refund")))))
+          .build();
+    }
+
+    @io.mateu.uidl.annotations.EyesOnly(roles = "boss")
+    public Message refund(Row row) {
+      REFUNDS.incrementAndGet();
+      return new Message("Refunded " + row.id());
     }
 
     public Message notes(Row row) {
@@ -210,5 +234,32 @@ class RowActionPanelSyncTest {
     var notes = panel.categories().get(0).actions().get(0);
     var answer = run(NavigableOrders.class, notes.actionId(), notes.parameters());
     assertThat(answer.messages()).extracting(m -> m.text()).contains("Notes of O-1001");
+  }
+
+  @Test
+  void oneDeclaredInlineOpensAsALayerAndItsItemsCannotNameAnotherRow() {
+    run(Orders.class, "search", Map.of());
+    var fragment = run(Orders.class, "action-on-row-relatedTo", CLICKED).fragments().get(0);
+    var panel = (ActionPanelDto) ((ClientSideComponentDto) fragment.component()).metadata();
+    assertThat(panel.overlay()).isTrue();
+    assertThat(panel.inline()).isFalse();
+    assertThat(panel.label()).isEqualTo("I want to…");
+    assertThat(panel.categories().get(0).actions().get(0).parameters())
+        .containsEntry("_clickedRow", CLICKED.get("_clickedRow"));
+  }
+
+  @Test
+  void anItemTheCallerMayNotRunIsRefusedHoweverItIsAskedFor() {
+    run(Orders.class, "search", Map.of());
+    run(Orders.class, "action-on-row-relatedTo", CLICKED); // the panel offered it
+    REFUNDS.set(0);
+    for (var actionId : List.of("action-on-row-refund", "refund")) {
+      try {
+        run(Orders.class, actionId, CLICKED);
+      } catch (RuntimeException refused) {
+        // refused by throwing, or with a message: never run
+      }
+      assertThat(REFUNDS.get()).as(actionId).isZero();
+    }
   }
 }

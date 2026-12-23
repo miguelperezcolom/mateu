@@ -5,6 +5,7 @@ from __future__ import annotations
 import typing
 from typing import Any
 
+import dataclasses
 import inspect
 
 from mateu_ui.dtos import (
@@ -397,7 +398,8 @@ class ActionHandlerMixin(MixinBase):
                     UIFragment(
                         target_component_id=self.target(rq),
                         component=opened_action_panel(
-                            self.mapper.map_component(result),
+                            # one that an action opens is a layer, however it is declared
+                            self.mapper.map_component(dataclasses.replace(result, inline=False)),
                             rq.action_id if rq is not None else None,
                             rq.parameters if rq is not None else None,
                         ),

@@ -14,7 +14,7 @@ import { WIRE_VERSION } from "../dtos/wire.js";
 import type { AccessGate } from "../uidl/decorators.js";
 import { classMarker, ownMarker } from "../uidl/meta.js";
 import { MateuForbiddenException, Message, PageBanner, PageBanners, UICommand, UserFacingException } from "../uidl/messages.js";
-import { Component } from "../uidl/components.js";
+import { ActionPanel, Component } from "../uidl/components.js";
 import { ensureEnabled } from "./actionEnablement.js";
 import { consoleLogger, type Logger } from "./errors.js";
 import { isNestedFormField, Mapper, NESTED_ACTION_PREFIX, triggeredActionIds, type Translator } from "./mapper/mapper.js";
@@ -897,7 +897,8 @@ export class SyncHandler {
     if (result instanceof Component) {
       // an ActionPanel opens at once as an overlay, bound to the clicked row when a row action asked for it
       if (result.wireType === "ActionPanel") {
-        const wire = overlayActionPanel(this.mapper.mapComponent(result), rq?.actionId, rq?.parameters);
+        // one that an action opens is a layer, however it is declared
+        const wire = overlayActionPanel(this.mapper.mapComponent(new ActionPanel({ ...result, inline: false })), rq?.actionId, rq?.parameters);
         return increment({ fragments: [{ targetComponentId: target, component: wire, action: "Add" }] });
       }
       const wire = this.mapper.mapComponent(result);

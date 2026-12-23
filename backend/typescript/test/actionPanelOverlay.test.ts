@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest";
 import { withRequest } from "../src/core/request.js";
 import { overlayActionPanel } from "../src/core/sync.js";
-import { action, ActionPanel, createSyncHandler, MateuRegistry, title, ui } from "../src/index.js";
+import { action, ActionPanel, createSyncHandler, eyesOnly, Message, MateuRegistry, title, ui } from "../src/index.js";
 
 type Json = Record<string, any>;
 
@@ -27,6 +27,17 @@ class OrderActions {
   @action()
   actions(): unknown {
     return panel();
+  }
+
+  @action()
+  related(): unknown {
+    return new ActionPanel({ inline: true, categories: [{ title: "View", actions: [{ label: "Notes", actionId: "notes" }] }] });
+  }
+
+  @action()
+  @eyesOnly({ roles: ["boss"] })
+  refund(): unknown {
+    return new Message("refunded");
   }
 }
 
@@ -61,5 +72,36 @@ describe("an action answered with an ActionPanel", () => {
     const payments = wire["metadata"]["categories"][0]["actions"][0];
     expect(payments["actionId"]).toBe("action-on-row-payments");
     expect(payments["parameters"]).toEqual({ kind: "card", _clickedRow: row });
+  });
+
+  test("one declared inline opens as a layer too, not as a link cloud", async () => {
+    const handler = createSyncHandler(new MateuRegistry([OrderActions]));
+    const inc = JSON.parse(JSON.stringify(await withRequest({}, () => handler.handle({ route: "/order-actions", actionId: "related" })))) as Json;
+    const meta = inc["fragments"][0]["component"]["metadata"];
+    expect(meta["overlay"]).toBe(true);
+    expect(meta["inline"]).toBeUndefined();
+    expect(meta["columns"]).toBeUndefined();
+  });
+
+  test("an item cannot name another row: the row it was opened for wins", () => {
+    const wire = overlayActionPanel(
+      { type: "ClientSide", metadata: { type: "ActionPanel", categories: [{ title: "View", actions: [{ label: "Payments", actionId: "payments", parameters: { _clickedRow: { id: "O-9" } } }] }] } },
+      "action-on-row-actionsFor",
+      { _clickedRow: { id: "O-1001" } },
+    ) as Json;
+    expect(wire["metadata"]["categories"][0]["actions"][0]["parameters"]).toEqual({ _clickedRow: { id: "O-1001" } });
+  });
+
+  test("what the caller may not run stays closed, asked for as a row action or not", async () => {
+    const handler = createSyncHandler(new MateuRegistry([OrderActions]));
+    for (const actionId of ["refund", "action-on-row-refund"]) {
+      let said = "";
+      try {
+        said = JSON.stringify(await withRequest({}, () => handler.handle({ route: "/order-actions", actionId, parameters: { _clickedRow: { id: "O-1001" } } })));
+      } catch (e) {
+        said = String(e);
+      }
+      expect(said).not.toContain("refunded");
+    }
   });
 });

@@ -907,7 +907,8 @@ internal static class ComponentMapper
         var row = actionId is not null && actionId.StartsWith(rowPrefix)
             && parameters is not null && parameters.TryGetValue("_clickedRow", out var clicked) && clicked is not null
             ? clicked : null;
-        var dto = (ClientSideComponentDto)Map(ap);
+        // one that an action opens is a layer, however it is declared
+        var dto = (ClientSideComponentDto)Map(ap with { Inline = false });
         var meta = (ActionPanelMetadataDto)dto.Metadata;
         var categories = row is null ? meta.Categories : meta.Categories.Select(c => c with
         {
