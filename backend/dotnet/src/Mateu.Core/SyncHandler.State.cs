@@ -206,6 +206,11 @@ internal sealed partial class SyncHandler
                 throw Half(p);
             if (InPart(p, p.GetValue(instance), (nested?.Keys ?? Enumerable.Empty<string>()).Concat(flattened.Keys).ToList()))
                 throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed with only part of its fields: send the whole object.");
+            if (Creating.Value is null && EntityIds.PropertyOf(another.GetType()) is { } other && Naming.CamelCase(other.Name) is var itsId
+                && IdText(other, nested?.GetValueOrDefault(itsId)) is var inside && !Blank(inside) && p.GetValue(instance) is { } before
+                && IdText(other, flattened.GetValueOrDefault(itsId)) is var typed && (Blank(typed) || typed == IdText(other, other.GetValue(before))))
+                // the object that came is what was changed: beside it, only what no longer says what there was
+                flattened = flattened.Where(kv => PageScope.Canonical(kv.Value) is var text && text != "" && text != Drawn(before, kv.Key) && kv.Key != itsId).ToDictionary();
             if (EntityIds.PropertyOf(another.GetType()) is { } its && flattened.TryGetValue(Naming.CamelCase(its.Name), out var blank) && Blank(PageScope.Canonical(blank)))
                 flattened.Remove(Naming.CamelCase(its.Name)); // the object says which one it is: a blank beside it takes no id away
             var chosen = Chosen.Value;
@@ -223,9 +228,19 @@ internal sealed partial class SyncHandler
         // default, the stored row a grid row was laid over) — binding into it wrote one caller's
         // values for every other (GA review 2, D8 / Python Y6). Each level copies its own.
         var held = p.GetValue(instance);
-        if (Creating.Value is false && held is not null && EntityIds.PropertyOf(held.GetType()) is { } own && !Blank(PageScope.Canonical(own.GetValue(held))))
-            foreach (var said in new[] { nested, flattened }) // saying none takes no id away
-                if (said?.TryGetValue(Naming.CamelCase(own.Name), out var none) == true && Blank(PageScope.Canonical(none))) said.Remove(Naming.CamelCase(own.Name));
+        if (Creating.Value is not true && held is not null && EntityIds.PropertyOf(held.GetType()) is { } own && IdText(own, own.GetValue(held)) is var now && !Blank(now))
+        {
+            // the one there is, with the id it has: neither another way of writing it nor a blank takes it away. Where nothing says
+            // it is a record of its own, and nothing of it is kept from the caller, its id can be cleared as any other field
+            var name = Naming.CamelCase(own.Name);
+            var beside = flattened.TryGetValue(name, out var sent);
+            if ((beside || nested?.TryGetValue(name, out sent) == true) && IdText(own, sent) is var text && (text == now || (Blank(text)
+                && (KeepsFromThem(p.PropertyType, held) || (Creating.Value is false && (!beside || IsARecord(p, own)))))))
+            {
+                nested?.Remove(name);
+                flattened.Remove(name);
+            }
+        }
         var target = held is not null ? Copy(held) : Activator.CreateInstance(p.PropertyType)!;
         shut = shut.Concat(FixedIn(target.GetType(), held is null, inForm: true)).ToHashSet();
         if (nested is not null) BindInner(target, nested, shut);
@@ -246,6 +261,19 @@ internal sealed partial class SyncHandler
         p.Find<LookupAttribute>() is not null || id.Find<IdAttribute>() is not null || id.Find<GeneratedValueAttribute>() is not null;
 
     private static bool Blank(string id) => id is "" or "0";
+
+    /// <summary>An id as one text, once it is of its property's type: <c>" 1"</c> is 1 for a number, and <c>1.0</c> is not
+    /// <c>"1"</c> for a text.</summary>
+    private static string IdText(PropertyInfo id, object? value)
+    {
+        var text = PageScope.Canonical(value);
+        var type = Nullable.GetUnderlyingType(id.PropertyType) ?? id.PropertyType;
+        if (type == typeof(string)) return value is JsonElement { ValueKind: JsonValueKind.Number } number ? number.GetRawText() : text;
+        if (type == typeof(Guid)) return Guid.TryParse(text, out var guid) ? guid.ToString() : text;
+        return type.IsPrimitive && type != typeof(bool) || type == typeof(decimal)
+            ? decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var plain) ? PageScope.Canonical(plain) : text
+            : text;
+    }
 
     /// <summary>Whether the record that is being edited has an object there: one that says which it is, or anything of its own.</summary>
     private static bool IsThere(object? held, PropertyInfo id)
@@ -275,10 +303,10 @@ internal sealed partial class SyncHandler
     {
         if (EntityIds.PropertyOf(held?.GetType() ?? p.PropertyType) is not { } id) return false;
         var name = Naming.CamelCase(id.Name);
-        var now = held is null ? "" : PageScope.Canonical(id.GetValue(held));
-        var typed = PageScope.Canonical(flattened.TryGetValue(name, out var own) ? own : null);
+        var now = held is null ? "" : IdText(id, id.GetValue(held));
+        var typed = IdText(id, flattened.TryGetValue(name, out var own) ? own : null);
         // an object that does not say which it is, is the one there was
-        var had = nested?.TryGetValue(name, out var sent) == true && !Blank(PageScope.Canonical(sent)) ? PageScope.Canonical(sent) : now;
+        var had = nested?.TryGetValue(name, out var sent) == true && !Blank(IdText(id, sent)) ? IdText(id, sent) : now;
         // the form of the one there was says another id, and all the rest it shows is still of the one before
         if (Creating.Value is not null && !Blank(typed) && typed != now && typed != had && (!Blank(had) || IsThere(held, id)))
         {
@@ -291,7 +319,9 @@ internal sealed partial class SyncHandler
             }
             throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed by its id alone: what the form shows of it is of another one.");
         }
-        var said = PageScope.Canonical(flattened.TryGetValue(name, out var beside) && !Blank(PageScope.Canonical(beside)) ? beside : nested?.TryGetValue(name, out var inside) == true ? inside : null);
+        // of the two ways, the one that says another; where both do, the one beside
+        var (beside, inside) = (typed, IdText(id, nested?.TryGetValue(name, out var its) == true ? its : null));
+        var said = Blank(beside) || (beside == now && !Blank(inside)) ? inside : beside;
         // a page is made anew on each request: what it has before it is bound may have no id yet
         return !Blank(said) && said != now && (Creating.Value is not null || !Blank(now));
     }

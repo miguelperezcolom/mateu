@@ -44,10 +44,14 @@ public class AoRow : IOptionsSupplier
     [Lookup] public AoValueKept? ChosenKept { get; set; }
     public AoRecord? Record { get; set; }
     public AoRecordKept? RecordKept { get; set; }
+    public AoNumber? Number { get; set; }
+    public AoText? Text { get; set; }
 
     internal static T Filled<T>(T row, string id) where T : AoRow
     {
         row.Id = id;
+        row.Number = new() { Id = 1, Credit = "hush" };
+        row.Text = new() { Id = "1", Credit = "hush" };
         if (id == "2") return row;
         var own = id == "1" ? "1" : null;
         row.Value = new() { Id = own, Name = "Ana", City = "Palma", Code = "c1" };
@@ -78,6 +82,28 @@ public class AoOrders : Crud<AoOrder>, IOptionsSupplier
         Saved.Value!.Add(entity);
     }
     public override void Delete(string id) { }
+}
+
+public class AoNumber
+{
+    public int? Id { get; set; }
+    public string? Name { get; set; }
+    [EyesOnly(Roles = ["boss"])] public string? Credit { get; set; } = "none";
+}
+
+public class AoText
+{
+    public string? Id { get; set; }
+    public string? Name { get; set; }
+    [EyesOnly(Roles = ["boss"])] public string? Credit { get; set; } = "none";
+}
+
+[UI("ao-page")]
+public class AoPage : AoRow
+{
+    internal static readonly AsyncLocal<List<AoPage>> Kept = new();
+    public AoPage() => Filled(this, "1");
+    [Button] public void Keep() => Kept.Value!.Add(this);
 }
 
 /// <summary>Each way a save can speak of the ONE object a field holds stores what conformance/client/another-object.json
@@ -114,6 +140,7 @@ public class AnotherObjectTests
             if (id is not null) state["id"] = id;
             state = new() { ["rows"] = JsonSerializer.SerializeToElement(new[] { state }) };
         }
+        if (mode == "page") return Act(role, state) is { } page ? Said(typeof(AoRow).GetProperty(char.ToUpperInvariant(field[0]) + field[1..])!.GetValue(page)) : "not called";
         AoOrders.Saved.Value = [];
         try
         {
@@ -126,6 +153,85 @@ public class AnotherObjectTests
                 : Said(typeof(AoRow).GetProperty(char.ToUpperInvariant(field[0]) + field[1..])!.GetValue(inRow ? AoOrders.Saved.Value[0].Rows[0] : AoOrders.Saved.Value[0]));
         }
         catch (UserFacingException) { return AoOrders.Saved.Value.Count == 0 ? "refused" : "refused and saved"; }
+    }
+
+    private static AoPage? Act(string role, Dictionary<string, object?> state)
+    {
+        AoPage.Kept.Value = [];
+        Handlers[role].Handle(new RunActionRqDto
+        {
+            Route = "ao-page", ConsumedRoute = "ao-page", ActionId = "keep", ServerSideType = typeof(AoPage).FullName, ComponentState = state,
+        });
+        return AoPage.Kept.Value.SingleOrDefault();
+    }
+
+    private static AoOrder Edit(Dictionary<string, object?> state)
+    {
+        AoOrders.Saved.Value = [];
+        Handlers["staff"].Handle(new RunActionRqDto
+        {
+            Route = "ao-orders/1/edit", ConsumedRoute = "ao-orders", ActionId = "save", ServerSideType = typeof(AoOrders).FullName, ComponentState = state,
+        });
+        return AoOrders.Saved.Value.Single();
+    }
+
+    [Theory, InlineData("\"1\"", "1", true), InlineData("1", "1", true), InlineData("\"01\"", "01", false), InlineData("\"1.0\"", "1.0", false),
+     InlineData("1.0", "1.0", false), InlineData("\" 1\"", " 1", false)]
+    public void A_row_is_known_by_its_id_as_its_type_says(string id, string stored, bool known)
+    {
+        var row = Edit(new() { ["rows"] = JsonDocument.Parse($"[{{\"id\":{id}}}]").RootElement }).Rows[0];
+        Assert.Equal((stored, known ? "1/Ana/Palma/c1/hush" : "none"), (row.Id, Said(row.ValueKept)));
+    }
+
+    [Theory]
+    [InlineData("number", "1", "1", "hush")]
+    [InlineData("number", "\"1\"", "1", "hush")]
+    [InlineData("number", "\" 1\"", "1", "hush")]
+    [InlineData("number", "\"1 \"", "1", "hush")]
+    [InlineData("number", "\"01\"", "1", "hush")]
+    [InlineData("number", "1.0", "1", "hush")]
+    [InlineData("number", "\"1.0\"", "1", "hush")]
+    [InlineData("number", "\"\"", "1", "hush")]
+    [InlineData("number", "null", "1", "hush")]
+    [InlineData("number", "\"0\"", "1", "hush")]
+    [InlineData("number", "2", "2", "none")]
+    [InlineData("number", "\" 2\"", "2", "none")]
+    [InlineData("number", "\"one\"", null, "none")]
+    [InlineData("text", "\"1\"", "1", "hush")]
+    [InlineData("text", "1", "1", "hush")]
+    [InlineData("text", "\"\"", "1", "hush")]
+    [InlineData("text", "null", "1", "hush")]
+    [InlineData("text", "\"0\"", "1", "hush")]
+    [InlineData("text", "\"2\"", "2", "none")]
+    [InlineData("text", "\"01\"", "01", "none")]
+    [InlineData("text", "\"1.0\"", "1.0", "none")]
+    [InlineData("text", "1.0", "1.0", "none")]
+    [InlineData("text", "\" 1\"", " 1", "none")]
+    [InlineData("text", "\"one\"", "one", "none")]
+    public void An_id_is_compared_once_it_is_of_its_property_s_type(string field, string id, string? stored, string credit)
+    {
+        var (sent, name) = (JsonDocument.Parse(id).RootElement, JsonDocument.Parse("\"Eve\"").RootElement);
+        foreach (var state in new Dictionary<string, object?>[]
+                 {
+                     new() { [field] = JsonSerializer.SerializeToElement(new { id = sent, name }) },
+                     new() { [field + "-id"] = sent, [field + "-name"] = name },
+                 })
+        {
+            var page = Act("staff", state)!;
+            var one = field == "number" ? (page.Number!.Id?.ToString(), page.Number.Name, page.Number.Credit) : (page.Text!.Id, page.Text.Name, page.Text.Credit);
+            Assert.Equal(("Eve", credit), (one.Name, one.Credit));
+            if (stored is not null) Assert.Equal(stored, one.Item1);
+            else Assert.NotEqual("1", one.Item1);
+            if (credit == "none") // another one, and the one there keeps something from the caller
+            {
+                Assert.Throws<UserFacingException>(() => Edit(state));
+                Assert.Empty(AoOrders.Saved.Value!);
+                continue;
+            }
+            var order = Edit(state);
+            Assert.Equal(field == "number" ? (order.Number!.Id?.ToString(), order.Number.Name, order.Number.Credit) : (order.Text!.Id, order.Text.Name, order.Text.Credit),
+                (stored, "Eve", credit));
+        }
     }
 
     private static string Text(string role, JsonElement one, string stored) =>
@@ -147,7 +253,7 @@ public class AnotherObjectTests
     {
         var wrong = new List<string>();
         var changed = new Dictionary<string, int> { ["staff"] = 0, ["boss"] = 0 };
-        foreach (var one in Cases())
+        foreach (var one in Cases().Where(one => one[1].GetString() != "page"))
             foreach (var role in new[] { "staff", "boss" })
             {
                 var stored = Saved(role, one, inRow: true);

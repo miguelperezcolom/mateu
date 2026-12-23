@@ -27,7 +27,7 @@ def objects(forged):
     yield []
     for rest in ({}, {"name": "Bo"}, {"name": "Bo", "city": "Inca", **forged}):
         yield rest
-        for id in (None, "", "0", "1", "2"):
+        for id in (None, "", "0", "1", "01", "2"):  # a text: "01" is not "1"
             yield {"id": id, **rest}
 
 
@@ -37,11 +37,36 @@ def besides(drawn, forged):
     yield {**drawn, "name": "Eve"}
     yield {**drawn, "id": ""}
     yield {**drawn, "id": "2"}
+    yield {**drawn, "id": "01"}
     yield {**drawn, "id": "2", "name": "Eve"}
     yield {**drawn, "id": "2", "name": "Eve", "city": "Soller", **forged}
 
 
+def acted(restricted, boss, object, beside):
+    """What the action of a page is given: the page has the same object, nothing is refused, and what stands beside counts.
+    A read-only field with no role comes with the page, so it is as it was sent."""
+    own = {"credit"} if restricted and boss else set()
+    before = {**STORED, "code": "c1", "credit": "hush"}
+    seen = {"id", "name", "city", "code"} | own
+    sent = object if isinstance(object, dict) else {}
+    inside, typed = sent.get("id") or "", beside.get("id") or ""
+    if inside not in ("", "0", "1") and typed in ("", "1"):  # the object is another: what stands beside is of the one before
+        says = {**sent, **{k: v for k, v in beside.items() if v and v != before.get(k)}, "id": inside}
+    else:
+        says = {**sent, **beside}
+    id = says.get("id", "1") or ""
+    another = id not in ("", "0", "1")
+    one = {**NEW, "code": "new", "credit": "none"} if another else before
+    one = {**one, **{k: v for k, v in says.items() if k in seen}}
+    if not another and restricted and not boss:
+        one["id"] = "1"  # a blank takes no id away from what keeps something from this caller
+    one["id"] = "" if one["id"] in (None, "0") else one["id"]
+    return "/".join(one[k] for k in ("id", "name", "city", "code", *(["credit"] if restricted else [])))
+
+
 def stored(kind, restricted, boss, mode, object, beside):
+    if mode == "page":
+        return acted(restricted, boss, object, beside)
     kept = restricted and not boss  # there is something this caller can't see
     own = {"credit"} if restricted and boss else set()  # one more field of this caller's
     held = {"edit": STORED, "edit no id": {**STORED, "id": ""}}.get(mode)
@@ -60,6 +85,8 @@ def stored(kind, restricted, boss, mode, object, beside):
     def write(one):
         return "/".join(one[k] for k in ("id", "name", "city", "code", *(["credit"] if restricted else [])))
 
+    # where it is no record of its own, and nothing of it is kept from the caller, its id is cleared as any other field
+    clears = kind == "value" and not kept and beside.get("id") == "" and before["id"] and object is not None
     changed = {k: v for k, v in theirs(beside).items() if v != before[k] and not (k == "id" and not v)}
     sent = theirs(object) if isinstance(object, dict) else {}
     says = {**sent, **changed}
@@ -75,7 +102,7 @@ def stored(kind, restricted, boss, mode, object, beside):
     id = typed or inside
     says.pop("id", None)
     if creating or id in ("", now):
-        whole = {**before, **says, "id": id or now, **({"code": code} if creating and id else {})}
+        whole = {**before, **says, "id": "" if clears and id in ("", now) else id or now, **({"code": code} if creating and id else {})}
         return "none" if creating and not (whole["id"] or whole["name"] or whole["city"]) else write(whole)
     if kept or (kind == "value" and not {"name", "city"} | own <= says.keys()):
         return "refused"
@@ -84,11 +111,11 @@ def stored(kind, restricted, boss, mode, object, beside):
 
 rows = [
     [field, mode, object, beside, *(stored(kind, restricted, boss, mode, object, beside) for boss in (False, True))]
-    for field, (kind, restricted) in FIELDS.items() for mode in ("edit", "edit no id", "edit none", "create")
+    for field, (kind, restricted) in FIELDS.items() for mode in ("edit", "edit no id", "edit none", "create", "page")
     for forged in [{"code": "x", **({"credit": "x"} if restricted else {})}]
-    for object in objects(forged) for beside in besides({"edit": STORED, "edit no id": {**STORED, "id": ""}}.get(mode, NEW), forged)
+    for object in objects(forged) for beside in besides({"edit": STORED, "page": STORED, "edit no id": {**STORED, "id": ""}}.get(mode, NEW), forged)
 ]
-about = "What a save stores of the one object a field holds: [field, create or edit (none: the record has no object there; no id: it has one without id), the object, the fields of its form beside it, what is stored for somebody without the role, and with it]. Written by another-object.py."
+about = "What a save stores of the one object a field holds: [field, create or edit (none: the record has no object there; no id: it has one without id) or page (an action of a page that has the object), the object, the fields of its form beside it, what is stored for somebody without the role, and with it]. Written by another-object.py."
 path = pathlib.Path(__file__).with_suffix(".json")
 path.write_text("{\n" + f'"about": {json.dumps(about)},\n"cases": [\n' + ",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
 print(len(rows), "cases, each for two callers")

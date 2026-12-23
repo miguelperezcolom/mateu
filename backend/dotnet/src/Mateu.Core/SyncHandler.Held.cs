@@ -360,9 +360,9 @@ internal sealed partial class SyncHandler
         {
             for (var row = 0; row < posted.Count; row++)
             {
-                var wanted = PageScope.Canonical(posted[row].GetValueOrDefault(Naming.CamelCase(id.Name)));
+                var wanted = IdText(id, posted[row].GetValueOrDefault(Naming.CamelCase(id.Name)));
                 if (wanted.Length == 0) continue;
-                var one = free.Order().Where(i => PageScope.Canonical(id.GetValue(stored[i])) == wanted).Cast<int?>().FirstOrDefault();
+                var one = free.Order().Where(i => IdText(id, id.GetValue(stored[i])) == wanted).Cast<int?>().FirstOrDefault();
                 if (one is { } found) Take(row, found);
             }
             return;

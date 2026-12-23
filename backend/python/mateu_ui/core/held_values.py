@@ -15,6 +15,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from enum import Enum
 from typing import Any, get_args, get_origin
+from uuid import UUID
 
 from . import action_guard
 from .naming import camel_case
@@ -351,8 +352,10 @@ def _tell_rows(mapper, posted: list[dict], stored: list, row_type: Any, over: li
     if all(f is not None and theirs(mapper, f, cls) for f, cls in own_ids):
         field = own_ids[0][0].name
         for row, raw in enumerate(posted):
-            wanted = text_of(raw.get(camel_case(field), raw.get(field)))
-            found = next((i for i in sorted(free) if text_of(getattr(stored[i], field, None)) == wanted), None) if wanted else None
+            said = raw.get(camel_case(field), raw.get(field))
+            found = next((
+                i for i in sorted(free) if _id_text(type(stored[i]), field, getattr(stored[i], field, None)) == _id_text(type(stored[i]), field, said)
+            ), None) if text_of(said) else None
             if found is not None:
                 take(row, found)
         return
@@ -469,6 +472,30 @@ def _id_of(cls: Any) -> str | None:
     return next((f.name for f in fields_of(cls) if f.name in ("id", "Id")), None)
 
 
+def _id_text(cls: Any, name: str, value: Any) -> str:
+    """An id as one text, once it is of its field's type: ``" 1"`` is 1 for a number, and ``1.0`` is not ``"1"`` for a text."""
+    types = {t for hint in (getattr(f, "type", None) for f in fields_of(cls) if f.name == name) for t in (get_args(hint) or (hint,))}
+    said = str(value).strip()
+    if value is None or isinstance(value, bool) or not said:
+        return text_of(value)
+    if types & {int, float, Decimal}:
+        try:
+            return text_of(Decimal(said))
+        except ArithmeticError:
+            return text_of(value)
+    if UUID in types:
+        try:
+            return str(UUID(said))
+        except ValueError:
+            return text_of(value)
+    return str(value) if str in types and isinstance(value, (str, int, float, Decimal)) else text_of(value)
+
+
+def _says(value: Any, was: Any) -> bool:
+    """Whether a form still says what it was drawn with: two texts are compared as they are ("01" is not "1")."""
+    return value == was if isinstance(value, str) and isinstance(was, str) else text_of(value) == text_of(was)
+
+
 def _inside(shown: Any, key: str) -> Any:
     """What the form of an object was drawn with for one of its fields, or of the objects inside it (``address-city``)."""
     for name in key.split("-"):
@@ -516,38 +543,51 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     prefix = key + "-"
     beside = {k[len(prefix):]: v for k, v in state.items() if isinstance(k, str) and k.startswith(prefix) and len(k) > len(prefix)}
     shown = mapper.readable(held if held is not None else made(f.type)) or {}
+    of = type(held) if held is not None else f.type
+    name = _id_of(of)
+    now = _id_text(of, name, getattr(held, name, None)) if name else ""
+    typed = _id_text(of, name, beside.get(camel_case(name))) if name else ""
+
+    def same(incoming: dict | None) -> tuple[dict | None, str]:
+        """The one there is, with the id it has: neither another way of writing it nor a blank takes it away. Where nothing
+        says it is a record of its own, and nothing of it is kept from the caller, its id can be cleared as any other field."""
+        if incoming is None or name is None or creating.get() is True or now in ("", "0") or camel_case(name) not in incoming:
+            return incoming, "same"
+        stays = (said := _id_text(of, name, incoming[camel_case(name)])) == now
+        if said in ("", "0"):
+            stays = keeps_from_them(mapper, f.type, held) or (
+                creating.get() is False and (_is_a_record(f, of, name) or camel_case(name) not in beside or typed not in ("", "0"))
+            )
+        return ({k: v for k, v in incoming.items() if k != camel_case(name)} if stays else incoming), "same"
+
     taken = key in state and (state[key] is None or state[key] == "")
     if taken:
-        old = all(text_of(v) in ("", text_of(_inside(shown, k))) for k, v in beside.items())
+        old = all(text_of(v) == "" or _says(v, _inside(shown, k)) for k, v in beside.items())
         if old:
-            return (None, "none") if creating.get() is not None and held is not None else (incoming, "same")
+            return (None, "none") if creating.get() is not None and held is not None else same(incoming)
     nested = state.get(key)
     if (isinstance(nested, dict) or taken) and creating.get() is not None:
         # in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
-        incoming = {**(nested or {}), **{k: v for k, v in beside.items() if text_of(v) != text_of(_inside(shown, k))}}
-    name = _id_of(type(held) if held is not None else f.type)
+        incoming = {**(nested or {}), **{k: v for k, v in beside.items() if not _says(v, _inside(shown, k))}}
     if incoming is None or name is None:
         return incoming, "same"
-    now, wanted = text_of(getattr(held, name, None)), text_of(incoming.get(camel_case(name)))
-    typed = text_of(beside.get(camel_case(name)))
+    wanted = _id_text(of, name, incoming.get(camel_case(name)))
     # an object that does not say which it is, is the one there was
-    said = text_of(nested.get(camel_case(name))) if isinstance(nested, dict) else ""
+    said = _id_text(of, name, nested.get(camel_case(name))) if isinstance(nested, dict) else ""
     had = said if said not in ("", "0") else now
     if creating.get() is not None and typed not in ("", "0", now, had) and (had not in ("", "0") or _is_there(mapper, held, name)):
-        if _is_a_record(f, type(held) if held is not None else f.type, name):
+        if _is_a_record(f, of, name):
             return incoming, "only its id"
         # nothing says it is a record of its own: its id is one more field of the record that has it (a passport's number)
         if held is not None and keeps_from_them(mapper, f.type, held):
             return incoming, "half"
         # taken away, and another in its place: nothing of the one before is part of it
         return incoming, "another" if taken else "same"
-    if isinstance(nested, dict) and typed in ("", "0", now) and (other := text_of(nested.get(camel_case(name)))) not in ("", "0", now):
-        incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(_inside(shown, k)))}}, other
+    if isinstance(nested, dict) and typed in ("", "0", now) and said not in ("", "0", now):
+        incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) != "" and not _says(v, _inside(shown, k))}}, said
     # a page is made anew on each request: what it has before it is bound may have no id yet
     if wanted in ("", "0", now) or (creating.get() is None and now in ("", "0")):
-        if creating.get() is False and wanted in ("", "0") and now not in ("", "0"):
-            incoming = {k: v for k, v in incoming.items() if k != camel_case(name)}  # saying none takes no id away
-        return incoming, "same"
+        return same(incoming)
     return incoming, "another"
 
 

@@ -282,7 +282,11 @@ function tellRows(mapper: Mapper, posted: Json[], stored: object[], rowType: Fun
   if (classes.every((cls) => viewFields(cls).some((f) => f.name === "id" && mine(f, cls)))) {
     for (const [row, raw] of posted.entries()) {
       const wanted = canonical(raw["id"]);
-      const one = wanted ? [...free].find((i) => canonical((stored[i] as Json)["id"]) === wanted) : undefined;
+      const is = (one: Json): boolean => {
+        const id = idOf(one.constructor);
+        return id ? idText(id, one["id"], raw["id"]) === idText(id, one["id"], one["id"]) : canonical(one["id"]) === wanted;
+      };
+      const one = wanted ? [...free].find((i) => is(stored[i] as Json)) : undefined;
       if (one !== undefined) take(row, one);
     }
     return;
@@ -402,6 +406,13 @@ const isARecord = (f: FieldInfo, id: FieldInfo): boolean => f.has("lookup") || i
 
 const idOf = (cls: Function): FieldInfo | undefined => viewFields(cls).find((one) => one.name === "id" || one.name === "Id");
 
+/** An id as one text, once it is of its field's type: `" 1"` is 1 for a number. */
+function idText(id: FieldInfo, held: unknown, value: unknown): string {
+  const text = canonical(value);
+  const isNumber = id.type.kind === "integer" || id.type.kind === "number" || typeof held === "number";
+  return isNumber && text.trim() !== "" && Number.isFinite(Number(text)) ? String(Number(text)) : text;
+}
+
 /** Whether the record that is being edited has an object there: one that says which it is, or anything of its own. */
 function isThere(mapper: Mapper, held: object | null | undefined, id: FieldInfo): boolean {
   if (!held || currentRequest().saves !== "edit") return false;
@@ -441,18 +452,32 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
   const inside = (key: string): unknown => key.split("-").reduce<unknown>((at, k) => (at && typeof at === "object" ? (at as Json)[k] : undefined), shown) ?? shown[key];
   const old = ([k, v]: [string, unknown]): boolean => ["", canonical(inside(k))].includes(canonical(v));
   const taken = f.name in state && (state[f.name] === null || state[f.name] === "");
-  if (taken && beside.every(old)) return saves() && held ? [undefined, "none"] : [incoming, "same"];
+  const blank = (id: string): boolean => id === "" || id === "0";
+  const id = idOf(held ? held.constructor : cls);
+  const own = id && (held as Json | null | undefined)?.[id.name];
+  const text = (value: unknown): string => (id ? idText(id, own, value) : "");
+  const now = text(own);
+  const typed = text(id && Object.fromEntries(beside)[id.name]);
+  // the one there is, with the id it has: neither another way of writing it nor a blank takes it away. Where nothing says it
+  // is a record of its own, and nothing of it is kept from the caller, its id can be cleared as any other field
+  const same = (one: Json | undefined): [Json | undefined, "same"] => {
+    if (!one || !id || currentRequest().saves === "new" || blank(now) || !(id.name in one)) return [one, "same"];
+    const said = text(one[id.name]);
+    const stays = !blank(said) ? said === now
+      : keepsFromThem(mapper, f.type, held)
+        || (saves() && (isARecord(f, id) || !blank(typed) || !beside.some(([k]) => k === id.name)));
+    if (!stays) return [one, "same"];
+    const { [id.name]: _, ...rest } = one;
+    return [rest, "same"];
+  };
+  if (taken && beside.every(old)) return saves() && held ? [undefined, "none"] : same(incoming);
   const nested = state[f.name] as Json | undefined;
   // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
   if (((nested && typeof nested === "object") || taken) && saves())
     incoming = { ...nested, ...Object.fromEntries(beside.filter(([k, v]) => canonical(v) !== canonical(inside(k)))) };
-  const blank = (id: string): boolean => id === "" || id === "0";
-  const id = idOf(held ? held.constructor : cls);
   if (!incoming || !id) return [incoming, "same"];
-  const now = canonical((held as Json | null | undefined)?.[id.name]);
-  let wanted = canonical(incoming[id.name]);
-  const other = nested && typeof nested === "object" ? canonical(nested[id.name]) : "";
-  const typed = canonical(Object.fromEntries(beside)[id.name]);
+  let wanted = text(incoming[id.name]);
+  const other = nested && typeof nested === "object" ? text(nested[id.name]) : "";
   // an object that does not say which it is, is the one there was
   const had = blank(other) ? now : other;
   if (saves() && !blank(typed) && typed !== now && typed !== had && (!blank(had) || isThere(mapper, held, id))) {
@@ -466,12 +491,8 @@ export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undef
     incoming = { ...nested, ...Object.fromEntries(beside.filter((one) => !old(one))) };
     wanted = other;
   }
-  if (currentRequest().saves === "edit" && blank(wanted) && !blank(now)) {
-    incoming = { ...incoming }; // saying none takes no id away
-    delete incoming[id.name];
-  }
   // a page is made anew on each request: what it has before it is bound may have no id yet
-  return [incoming, blank(wanted) || wanted === now || (!saves() && blank(now)) ? "same" : "another"];
+  return blank(wanted) || wanted === now || (!saves() && blank(now)) ? same(incoming) : [incoming, "another"];
 }
 
 function alike(known: Map<string, string>, rows: Map<string, string>[]): number[] {
