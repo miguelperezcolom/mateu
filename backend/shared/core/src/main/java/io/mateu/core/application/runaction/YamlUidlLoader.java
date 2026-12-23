@@ -214,6 +214,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     filesNoRouteNames = null;
     saidNamesNoClass.clear();
     restrictingFiles = null;
+    homesNotKnown = null;
+    menusMatter = null;
+    askedMenus.clear();
     specProblems.reset();
   }
 
@@ -560,13 +563,15 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
     var known = menuRoutes;
     if (known == null) {
-      known = MenuRoutes.all(menuApps());
+      var failed = new java.util.HashSet<String>();
+      known = MenuRoutes.all(menuApps(), failed);
+      menusNotRead = failed;
       menuRoutes = known;
     }
     var paths = new java.util.LinkedHashSet<>(known.getOrDefault(type.trim(), java.util.Set.of()));
     if (httpRequest != null) {
       if (!(httpRequest.getAttribute(MENUS_IN_CODE) instanceof MenusInCode)) {
-        var asked = MenuRoutes.inCode(menuApps(), httpRequest);
+        var asked = askMenusInCode(httpRequest);
         httpRequest.setAttribute(MENUS_IN_CODE, new MenusInCode(asked));
         sayWhatNamesNoClass(known, asked);
       }
@@ -584,6 +589,62 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
   }
 
   private static final String MENUS_IN_CODE = "mateu.menusInCode";
+
+  private static final long SLOW_MENU = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(250);
+  private static final long ASK_AGAIN = java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+  private static final int MAX_CALLERS = 1000;
+
+  /** What one caller's menus said, for as long as they are not asked again. */
+  private record Asked(long at, java.util.Map<String, java.util.Set<String>> routes) {}
+
+  private final ConcurrentHashMap<String, Asked> askedMenus = new ConcurrentHashMap<>();
+
+  /** Whether a file no route names says who sees or runs something, or cannot be read. */
+  private volatile Boolean menusMatter;
+
+  /**
+   * The menus built in code, once per request, and only when there is a file they could tell the
+   * class of. One that fails or is slow is not asked again for the same caller, with the same
+   * grants, in a while.
+   */
+  private java.util.Map<String, java.util.Set<String>> askMenusInCode(
+      io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var matter = menusMatter;
+    if (matter == null) {
+      matter =
+          !restrictingFilesNoRouteNames().isEmpty()
+              || filesNoRouteNames().stream().anyMatch(file -> problemOf(file) != null);
+      menusMatter = matter;
+    }
+    if (!matter) {
+      return java.util.Map.of();
+    }
+    var caller =
+        askedMenus.isEmpty()
+            ? null
+            : io.mateu.core.application.progress.ProgressTasks.ownerOf(httpRequest);
+    var before = caller == null ? null : askedMenus.get(caller);
+    var now = System.nanoTime();
+    if (before != null && now - before.at() < ASK_AGAIN) {
+      return before.routes();
+    }
+    var failed = new java.util.HashSet<String>();
+    var routes = MenuRoutes.inCode(menuApps(), httpRequest, failed);
+    var after = System.nanoTime();
+    if (!failed.isEmpty() || after - now > SLOW_MENU) {
+      if (askedMenus.size() >= MAX_CALLERS) {
+        askedMenus.values().removeIf(asked -> after - asked.at() >= ASK_AGAIN);
+      }
+      if (askedMenus.size() < MAX_CALLERS) {
+        askedMenus.put(
+            io.mateu.core.application.progress.ProgressTasks.ownerOf(httpRequest),
+            new Asked(after, routes));
+      }
+    } else if (before != null) {
+      askedMenus.remove(caller);
+    }
+    return routes;
+  }
 
   private record MenusInCode(java.util.Map<String, java.util.Set<String>> routes) {}
 
@@ -655,7 +716,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
               .map(java.util.Map.Entry::getKey)
               .sorted()
               .toList();
-      homes = homes == null ? MenuRoutes.homesNotKnown(menuApps()) : homes;
+      homes = homes == null ? homesNotKnown() : homes;
       if (classes.isEmpty()
           && homes.stream().noneMatch(home -> home.isEmpty() || file.startsWith(home + "/"))) {
         continue;
@@ -683,6 +744,21 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
               .filter(this::restricts)
               .collect(java.util.stream.Collectors.toUnmodifiableSet());
       restrictingFiles = known;
+    }
+    return known;
+  }
+
+  private volatile java.util.Set<String> homesNotKnown;
+
+  /** The homes of the apps whose menu fields could not be read. */
+  private volatile java.util.Set<String> menusNotRead = java.util.Set.of();
+
+  private java.util.Set<String> homesNotKnown() {
+    var known = homesNotKnown;
+    if (known == null) {
+      known = new java.util.HashSet<>(menusNotRead);
+      known.addAll(MenuRoutes.homesNotKnown(menuApps()));
+      homesNotKnown = known;
     }
     return known;
   }

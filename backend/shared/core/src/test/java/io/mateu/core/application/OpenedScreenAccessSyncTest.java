@@ -158,6 +158,31 @@ class OpenedScreenAccessSyncTest {
     assertThat(shown).isGreaterThan(50);
   }
 
+  @UI("/shop")
+  public static class Failing {
+    @Menu public Free free;
+
+    @Menu
+    public java.util.concurrent.Callable<Pay> made =
+        () -> {
+          throw new IllegalStateException("not now");
+        };
+  }
+
+  @Test
+  void anEntryThatFailsDoesNotTakeTheOthersWithIt() {
+    assertThat(
+            ask(
+                Failing.class,
+                table("/shop", "pay"),
+                "staff",
+                Failing.class.getName(),
+                "/shop/free",
+                "/shop",
+                ""))
+        .contains("FREEVAL");
+  }
+
   @Test
   void whatIsNotClosedStillOpens() {
     for (var app : List.of(Shop.class, Root.class)) {

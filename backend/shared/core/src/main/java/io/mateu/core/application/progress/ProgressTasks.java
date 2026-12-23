@@ -632,7 +632,7 @@ public final class ProgressTasks {
   }
 
   /** The caller, hashed: the name and every grant of the identity the framework authenticated. */
-  static String ownerOf(HttpRequest httpRequest) {
+  public static String ownerOf(HttpRequest httpRequest) {
     var identity = io.mateu.core.infra.security.IdentityResolver.resolve(httpRequest);
     var caller =
         String.join(

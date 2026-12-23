@@ -3,7 +3,6 @@ package io.mateu.core.application.runaction;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 import static io.mateu.core.infra.reflection.read.FieldByNameProvider.getFieldByName;
 import static io.mateu.core.infra.reflection.read.MethodProvider.getMethod;
-import static io.mateu.core.infra.reflection.read.ValueProvider.getValue;
 
 import io.mateu.core.domain.out.componentmapper.MenuEntryMapper;
 import io.mateu.core.infra.reflection.ClassLoaders;
@@ -19,11 +18,14 @@ import io.mateu.uidl.interfaces.HttpRequest;
 import io.mateu.uidl.interfaces.MateuInstanceFactory;
 import io.mateu.uidl.interfaces.MenuSupplier;
 import io.mateu.uidl.interfaces.RoutedClassProvider;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -40,20 +42,34 @@ final class MenuRoutes {
 
   private MenuRoutes() {}
 
-  /** Class name → the paths, without slashes around, of the menu entries that open it. */
-  static Map<String, Set<String>> all(Set<Class<?>> apps) {
+  /**
+   * Class name → the paths, without slashes around, of the menu entries that open it. {@code
+   * failed} gets the homes of the apps whose fields could not be read.
+   */
+  static Map<String, Set<String>> all(Set<Class<?>> apps, Set<String> failed) {
     var out = new HashMap<String, Set<String>>();
     for (var app : apps) {
-      for (var ui : app.getAnnotationsByType(UI.class)) {
-        var home = io.mateu.core.infra.Slashes.trim(ui.value());
-        walk(app, null, home, home, new ArrayDeque<>(), out);
+      try {
+        for (var ui : app.getAnnotationsByType(UI.class)) {
+          var home = io.mateu.core.infra.Slashes.trim(ui.value());
+          walk(app, null, home, home, new ArrayDeque<>(), out, failed);
+        }
+      } catch (RuntimeException | LinkageError e) {
+        for (var ui : app.getAnnotationsByType(UI.class)) {
+          failed.add(io.mateu.core.infra.Slashes.trim(ui.value()));
+        }
+        log.warn("The menu of {} could not be read: {}", app.getName(), e.getClass().getName());
       }
     }
     return out;
   }
 
-  /** {@link #all}, of the menus built in code, as {@code httpRequest} gets them. */
-  static Map<String, Set<String>> inCode(Set<Class<?>> apps, HttpRequest httpRequest) {
+  /**
+   * {@link #all}, of the menus built in code, as {@code httpRequest} gets them. {@code failed} gets
+   * the apps that could not say theirs.
+   */
+  static Map<String, Set<String>> inCode(
+      Set<Class<?>> apps, HttpRequest httpRequest, Set<String> failed) {
     var out = new HashMap<String, Set<String>>();
     for (var app : apps) {
       if (!buildsMenusInCode(app, new ArrayDeque<>())) {
@@ -66,11 +82,12 @@ final class MenuRoutes {
           var at = home.isEmpty() ? "" : "/" + home;
           entries(MenuEntryMapper.menuOf(at, instance, httpRequest), home, "", out, instance);
         }
-      } catch (RuntimeException e) {
+      } catch (RuntimeException | LinkageError e) {
+        failed.add(app.getName());
         log.warn(
             "The menu of {} could not be built to see which files are of its pages: {}",
             app.getName(),
-            e.toString());
+            e.getClass().getName());
       }
     }
     return out;
@@ -78,12 +95,15 @@ final class MenuRoutes {
 
   /**
    * The homes of the apps whose menu does not say, for every caller, the class each entry opens:
-   * one built in code (it may leave an entry out), or a field of a type that may hold anything.
+   * one built in code (it may leave an entry out), a field of a type that is no page (it may hold
+   * anything, or something that makes the page).
    */
   static Set<String> homesNotKnown(Set<Class<?>> apps) {
     var out = new LinkedHashSet<String>();
     for (var app : apps) {
-      if (buildsMenusInCode(app, new ArrayDeque<>())) {
+      if (app.getAnnotationsByType(UI.class).length > 0
+          && (buildsMenusInCode(app, new ArrayDeque<>())
+              || holdsWhatIsNoPage(app, new ArrayDeque<>()))) {
         for (var ui : app.getAnnotationsByType(UI.class)) {
           out.add(io.mateu.core.infra.Slashes.trim(ui.value()));
         }
@@ -108,12 +128,37 @@ final class MenuRoutes {
           .anyMatch(
               field ->
                   Actionable.class.isAssignableFrom(field.getType())
-                      || field.getType() == Object.class
-                      || field.getType().getName().startsWith("java.util.")
+                      || List.class.isAssignableFrom(field.getType())
                       || buildsMenusInCode(field.getType(), chain));
     } finally {
       chain.pop();
     }
+  }
+
+  /** Whether an entry's type does not say which page it opens. A text or a link opens a route. */
+  private static boolean holdsWhatIsNoPage(Class<?> holder, Deque<Class<?>> chain) {
+    if (chain.contains(holder) || chain.size() >= MAX_DEPTH) {
+      return false;
+    }
+    chain.push(holder);
+    try {
+      return menuFields(holder).stream()
+          .map(Field::getType)
+          .filter(type -> type != String.class && type != java.net.URI.class)
+          .anyMatch(
+              type ->
+                  !isPage(type)
+                      || Modifier.isAbstract(type.getModifiers())
+                      || holdsWhatIsNoPage(type, chain));
+    } finally {
+      chain.pop();
+    }
+  }
+
+  private static List<Field> menuFields(Class<?> holder) {
+    return getAllFields(holder).stream()
+        .filter(field -> MetaAnnotations.isPresent(field, Menu.class))
+        .toList();
   }
 
   private static void entries(
@@ -140,15 +185,25 @@ final class MenuRoutes {
     }
   }
 
-  /** Not what says nothing of the page: {@code Object}, an interface, something that builds it. */
-  private static void add(Class<?> type, Set<Class<?>> out) {
-    if (!type.isInterface()
+  private static boolean isPage(Class<?> type) {
+    return !type.isInterface()
         && !type.isPrimitive()
+        && !type.isArray()
         && !type.isSynthetic()
         && !type.isHidden()
         && !type.getName().startsWith("java.")
-        && !type.getName().startsWith("io.mateu.uidl.")) {
-      out.add(type);
+        && !type.getName().startsWith("io.mateu.uidl.");
+  }
+
+  /** Not what says nothing of the page: {@code Object}, an interface, something that builds it. */
+  private static void add(Class<?> type, Set<Class<?>> out) {
+    var plain = type;
+    while ((plain.getName().contains("$$") || plain.getName().endsWith("_ClientProxy"))
+        && plain.getSuperclass() != null) {
+      plain = plain.getSuperclass(); // a container's proxy, for the class it stands for
+    }
+    if (isPage(plain)) {
+      out.add(plain);
     }
   }
 
@@ -165,7 +220,7 @@ final class MenuRoutes {
         if (field != null) {
           add(field.getType(), out);
           var value =
-              getValue(
+              held(
                   field,
                   holder.isInstance(app)
                       ? app
@@ -219,31 +274,32 @@ final class MenuRoutes {
       String home,
       String path,
       Deque<Class<?>> chain,
-      Map<String, Set<String>> out) {
+      Map<String, Set<String>> out,
+      Set<String> failed) {
     if (chain.contains(holder)
         || chain.size() >= MAX_DEPTH
         || holder.getName().startsWith("java.")) {
       return;
     }
-    var entries =
-        getAllFields(holder).stream()
-            .filter(field -> MetaAnnotations.isPresent(field, Menu.class))
-            .toList();
+    var entries = menuFields(holder);
     if (entries.isEmpty()) {
       return;
     }
     chain.push(holder);
     try {
       var menu = instance != null ? instance : built(holder);
+      if (menu == null) {
+        failed.add(home);
+      }
       for (var field : entries) {
-        var value = menu == null ? null : getValue(field, menu);
+        var value = menu == null ? null : held(field, menu);
         // what the field declares, and the class of what it holds: a subclass, or anything at all
         var opens = new LinkedHashSet<Class<?>>(Set.of(field.getType()));
         if (value != null) {
           add(value.getClass(), opens);
         }
         var kebab = io.mateu.uidl.Humanizer.toKebabCase(field.getName());
-        for (var segment : new LinkedHashSet<>(java.util.List.of(field.getName(), kebab))) {
+        for (var segment : new LinkedHashSet<>(List.of(field.getName(), kebab))) {
           var at = path.isEmpty() ? segment : path + "/" + segment;
           for (var type : opens) {
             var paths = out.computeIfAbsent(type.getName(), t -> new LinkedHashSet<>());
@@ -251,7 +307,7 @@ final class MenuRoutes {
             if (!home.isEmpty()) {
               paths.add(at.substring(home.length() + 1)); // as its mount serves it
             }
-            walk(type, type.isInstance(value) ? value : null, home, at, chain, out);
+            walk(type, type.isInstance(value) ? value : null, home, at, chain, out, failed);
           }
         }
       }
@@ -260,11 +316,30 @@ final class MenuRoutes {
     }
   }
 
+  /**
+   * What the field itself holds, or null. No code of the application is run to know: not its
+   * getter, nor what makes the page (a supplier, a future, a publisher), nor a text of the value;
+   * nobody has said yet that the caller may open it.
+   */
+  private static Object held(Field field, Object menu) {
+    try {
+      field.setAccessible(true);
+      return field.get(menu);
+    } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+      log.warn("The class that the menu entry {} opens is not known: {}", field, e.getClass());
+      return null;
+    }
+  }
+
   private static Object built(Class<?> holder) {
     try {
       return MateuInstanceFactory.newInstance(holder, Map.of(), null);
     } catch (RuntimeException | LinkageError e) {
-      log.debug("{} could not be built to see what its menu holds: {}", holder, e.toString());
+      log.warn(
+          "{} could not be created to see what its menu holds ({}). Its entries count for the"
+              + " classes their fields declare",
+          holder.getName(),
+          e.getClass().getName());
       return null;
     }
   }
