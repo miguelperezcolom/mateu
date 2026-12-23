@@ -45,9 +45,79 @@ class Opened:
     cls: type = PlacesPage
 
 
+def _kept(*held: PlacesPage) -> Message:
+    return Message("is-kept" if held and all(one.own == "HUSH-own" and one.fixed == "server" for one in held) else "is-changed")
+
+
+@ui("holds-field")
+class PlacesHoldsField:
+    held: PlacesPage
+
+    def __init__(self):
+        self.held = Opened.cls()
+
+    @button
+    def kept(self):
+        return _kept(self.held)
+
+
+@ui("holds-list")
+class PlacesHoldsList:
+    many: list[PlacesPage]
+
+    def __init__(self):
+        self.many = [Opened.cls()]
+
+    @button
+    def kept(self):
+        return _kept(*self.many)
+
+
+class PlacesMiddle:
+    held: PlacesPage
+
+    def __init__(self):
+        self.held = Opened.cls()
+
+
+@ui("holds-nested")
+class PlacesHoldsNested:
+    mid: PlacesMiddle
+
+    def __init__(self):
+        self.mid = PlacesMiddle()
+
+    @button
+    def kept(self):
+        return _kept(self.mid.held)
+
+
+class PlacesGroup:
+    many: list[PlacesPage]
+
+    def __init__(self):
+        self.many = [Opened.cls()]
+
+
+@ui("holds-lists")
+class PlacesHoldsLists:
+    groups: list[PlacesGroup]
+
+    def __init__(self):
+        self.groups = [PlacesGroup()]
+
+    @button
+    def kept(self):
+        return _kept(*[one for group in self.groups for one in group.many])
+
+
 @ui("host-page")
 class PlacesHostPage:
     name: str = "host"
+
+    @button
+    def holder(self):
+        return components.Dialog(header_title="d", content=components.EmbeddedView(PlacesHoldsField()))
 
     @button
     def dialog(self):
@@ -127,6 +197,10 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
     Opened.cls = PlacesPage if guard["class"] == "page" else PlacesOwnPage
     names = {
         "{host}": f"{__name__}.PlacesHostPage",
+        "{holds-field}": f"{__name__}.PlacesHoldsField",
+        "{holds-list}": f"{__name__}.PlacesHoldsList",
+        "{holds-nested}": f"{__name__}.PlacesHoldsNested",
+        "{holds-lists}": f"{__name__}.PlacesHoldsLists",
         "{page}": f"{__name__}.PlacesPage",
         "{class}": f"{__name__}.{Opened.cls.__name__}",
         "{other}": f"{__name__}.PlacesOtherPage",
@@ -174,6 +248,26 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
         assert "HUSH-own" in ask("boss", "/host-page", "", "{host}", action)
         if guard.get("hosted", True):
             assert "HUSH" not in ask("staff", "/host-page", "", "{host}", action)
+    shown = []
+    if guard.get("hosted", True):
+        for holder in ANY["holders"]:
+            at, type_ = holder["at"], holder["type"]
+            if "HUSH-own" not in ask("boss", at, "", type_, ""):
+                shown.append(f"boss does not see it at {at}")
+            if "HUSH" in ask("staff", at, "", type_, ""):
+                shown.append(f"staff sees it at {at}")
+            for it in ANY["posts"]:
+                state = json.loads(json.dumps(holder["state"]).replace('"<it>"', json.dumps(it)))
+                if "is-kept" not in ask("staff", at, "", type_, "kept", state):
+                    shown.append(f"staff changes it at {at} with {it}")
+            state = json.loads(json.dumps(holder["state"]).replace('"<it>"', json.dumps(ANY["changes"])))
+            if "is-changed" not in ask("boss", at, "", type_, "kept", state):
+                shown.append(f"boss does not change it at {at}")
+        if "HUSH" in ask("staff", "/host-page", "", "{host}", ANY["heldIn"]):
+            shown.append("staff sees it in the dialog of a page that has it")
+        if "HUSH-own" not in ask("boss", "/host-page", "", "{host}", ANY["heldIn"]):
+            shown.append("boss does not see it in the dialog of a page that has it")
+    assert shown == []
     if guard["class"] != "page":  # one with no route of its own does not run by its name here
         told = "fixed=" in ask("staff", "/host-page", "", "{class}", "tell")
         assert told == guard.get("hosted", True)

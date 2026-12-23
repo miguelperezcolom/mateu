@@ -30,9 +30,54 @@ class PlacesOtherPage {
 
 let opened: new () => object = PlacesPage;
 
+const kept = (...held: PlacesPage[]) => new Message(held.length > 0 && held.every((one) => one.own === "HUSH-own" && one.fixed === "server") ? "is-kept" : "is-changed");
+
+@ui("/holds-field")
+class PlacesHoldsField {
+  held = new opened() as PlacesPage;
+  @button() kept() {
+    return kept(this.held);
+  }
+}
+
+@ui("/holds-list")
+class PlacesHoldsList {
+  many = [new opened() as PlacesPage];
+  @button() kept() {
+    return kept(...this.many);
+  }
+}
+
+class PlacesMiddle {
+  held = new opened() as PlacesPage;
+}
+
+@ui("/holds-nested")
+class PlacesHoldsNested {
+  mid = new PlacesMiddle();
+  @button() kept() {
+    return kept(this.mid.held);
+  }
+}
+
+class PlacesGroup {
+  many = [new opened() as PlacesPage];
+}
+
+@ui("/holds-lists")
+class PlacesHoldsLists {
+  groups = [new PlacesGroup()];
+  @button() kept() {
+    return kept(...this.groups.flatMap((group) => group.many));
+  }
+}
+
 @ui("/host-page")
 class PlacesHostPage {
   name = "host";
+  @button() holder() {
+    return new Dialog({ headerTitle: "d", content: new EmbeddedView(new PlacesHoldsField()) });
+  }
   @button() dialog() {
     return new Dialog({ headerTitle: "d", content: new EmbeddedView(new opened()) });
   }
@@ -51,7 +96,7 @@ interface Place {
   state?: Record<string, unknown>;
   boss?: boolean;
 }
-const TABLE = JSON.parse(readFileSync(join(__dirname, "../../../conformance/who-sees-what/places.json"), "utf8")) as { places: Place[]; keys: Record<string, string[]>; anyRoute: { routes: string[]; consumed: string[]; types: string[]; hostActions: string[]; guards: { guard: string; only?: string; hosted?: boolean; class: string; at: string; open?: string; skip: string[]; routes?: string[]; files: Record<string, string> }[] } };
+const TABLE = JSON.parse(readFileSync(join(__dirname, "../../../conformance/who-sees-what/places.json"), "utf8")) as { places: Place[]; keys: Record<string, string[]>; anyRoute: { routes: string[]; consumed: string[]; types: string[]; hostActions: string[]; heldIn: string; posts: unknown[]; changes: unknown; holders: { at: string; type: string; state: unknown }[]; guards: { guard: string; only?: string; hosted?: boolean; class: string; at: string; open?: string; skip: string[]; routes?: string[]; files: Record<string, string> }[] } };
 
 test.each(TABLE.places.flatMap((p) => TABLE.keys[p.keys]!.map((key) => [p.place, key, p] as const)))("%s | %s", async (_place, key, p) => {
   const dir = mkdtempSync(join(tmpdir(), "places-"));
@@ -93,9 +138,9 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
   const dir = mkdtempSync(join(tmpdir(), "places-"));
   try {
     opened = guard.class === "page" ? PlacesPage : PlacesOwnPage;
-    const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage" };
+    const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage", "{holds-field}": "PlacesHoldsField", "{holds-list}": "PlacesHoldsList", "{holds-nested}": "PlacesHoldsNested", "{holds-lists}": "PlacesHoldsLists" };
     for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage").replaceAll("{class}", opened.name));
-    const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOtherPage, PlacesHostPage] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
+    const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOtherPage, PlacesHostPage, PlacesHoldsField, PlacesHoldsList, PlacesHoldsNested, PlacesHoldsLists] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
     const ask = async (role: string, route: string, consumedRoute: string, type: string, actionId: string, componentState: Record<string, unknown> = {}) => {
       const body = { route, consumedRoute, serverSideType: names[type] ?? "", actionId, componentState, appState: {}, parameters: {}, initiatorComponentId: "x" };
       const r = await http.handle({ method: "POST", path: `/mateu/v3/sync${route}`, headers: { "content-type": "application/json" }, body: Buffer.from(JSON.stringify(body)), principal: { name: role, roles: [role] } } as never);
@@ -117,6 +162,19 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
       expect(await ask("boss", "/host-page", "", "{host}", action)).toContain("HUSH-own");
       if (guard.hosted ?? true) expect(await ask("staff", "/host-page", "", "{host}", action)).not.toContain("HUSH");
     }
+    const shown: string[] = [];
+    if (guard.hosted ?? true) {
+      for (const { at, type, state } of ANY.holders) {
+        if (!(await ask("boss", at, "", type, "")).includes("HUSH-own")) shown.push(`boss does not see it at ${at}`);
+        if ((await ask("staff", at, "", type, "")).includes("HUSH")) shown.push(`staff sees it at ${at}`);
+        for (const it of ANY.posts)
+          if (!(await ask("staff", at, "", type, "kept", JSON.parse(JSON.stringify(state).replaceAll('"<it>"', JSON.stringify(it))) as Record<string, unknown>)).includes("is-kept")) shown.push(`staff changes it at ${at} with ${JSON.stringify(it)}`);
+        if (!(await ask("boss", at, "", type, "kept", JSON.parse(JSON.stringify(state).replaceAll('"<it>"', JSON.stringify(ANY.changes))) as Record<string, unknown>)).includes("is-changed")) shown.push(`boss does not change it at ${at}`);
+      }
+      if ((await ask("staff", "/host-page", "", "{host}", ANY.heldIn)).includes("HUSH")) shown.push("staff sees it in the dialog of a page that has it");
+      if (!(await ask("boss", "/host-page", "", "{host}", ANY.heldIn)).includes("HUSH-own")) shown.push("boss does not see it in the dialog of a page that has it");
+    }
+    expect(shown).toEqual([]);
     if (guard.hosted ?? true) {
       expect(await ask("staff", "/host-page", "", "{class}", "tell", { fixed: "forged" })).toContain("fixed=server");
       expect(await ask("boss", "/host-page", "", "{class}", "tell", { fixed: "forged" })).toContain("fixed=forged");

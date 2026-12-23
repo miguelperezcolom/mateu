@@ -643,7 +643,7 @@
     }
   ],
   "anyRoute": {
-    "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself.",
+    "about": "Whatever route, consumed route and class a request names, what a file closes for the class stays closed: asked by staff at every combination, for the page and for the action. `open` is a route that opens the class too and closes nothing: at it, and only at it, both are allowed. At `/host-page` another page opens it by `hostActions`, in a dialog and in a drawer, as an embedded view: its action `tell`, which nothing closes, runs there with the host's route, and `act` does not; what the file hides is not in it, and `fixed`, which it locks, is not the request's to say. `hosted: false`: the whole page is closed, `tell` too. `only`: the backends whose menus open a class by itself. At each of `holders` a page has the class inside: in a field, in a list, in an object it has, in the lists of a list; its action `kept` answers `is-kept` when every `own` and `fixed` is the server's, a new row's default too, and `is-changed` otherwise: staff gets the first with each of `posts` in the place of <it>, who has the role gets the second with `changes`. `heldIn`: the host's action that shows, in a dialog, the page that has it in a field.",
     "routes": [
       "/p",
       "/open",
@@ -1002,6 +1002,81 @@
     "hostActions": [
       "dialog",
       "drawer"
-    ]
+    ],
+    "holders": [
+      {
+        "at": "/holds-field",
+        "type": "{holds-field}",
+        "state": {
+          "held": "<it>"
+        }
+      },
+      {
+        "at": "/holds-list",
+        "type": "{holds-list}",
+        "state": {
+          "many": [
+            "<it>"
+          ]
+        }
+      },
+      {
+        "at": "/holds-nested",
+        "type": "{holds-nested}",
+        "state": {
+          "mid": {
+            "held": "<it>"
+          }
+        }
+      },
+      {
+        "at": "/holds-lists",
+        "type": "{holds-lists}",
+        "state": {
+          "groups": [
+            {
+              "many": [
+                "<it>"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "at": "/holds-list",
+        "type": "{holds-list}",
+        "case": "a new row",
+        "state": {
+          "many": [
+            {
+              "open": "x"
+            },
+            "<it>"
+          ]
+        }
+      }
+    ],
+    "posts": [
+      {
+        "open": "x"
+      },
+      {
+        "open": "x",
+        "own": "forged"
+      },
+      {
+        "open": "x",
+        "own": null
+      },
+      {
+        "open": "x",
+        "fixed": "forged"
+      }
+    ],
+    "changes": {
+      "open": "x",
+      "fixed": "forged"
+    },
+    "heldIn": "holder"
   }
 }
