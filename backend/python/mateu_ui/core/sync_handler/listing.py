@@ -158,6 +158,11 @@ class ListingHandlerMixin(MixinBase):
             value = (rq.component_state or {}).get(wire)
             if value is not None and getattr(view, name, None) is None:
                 setattr(view, name, value)
+        orphan = island_lists.without_parent(rq)
+        if orphan == "no rows":
+            view.search = lambda *_a, **_k: []  # type: ignore[method-assign]  # no parent: nothing to ask
+        elif orphan is not None:
+            return orphan
         filters_type, row_type = listing_types(cls) or (None, None)
         aid = rq.action_id
         navigable = issubclass(cls, Navigable)

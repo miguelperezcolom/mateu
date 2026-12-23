@@ -14,6 +14,7 @@ without it Create would not know whose rows it adds to and Cancel would go back 
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 from typing import Any
 
 from mateu_ui.dtos import ServerSideComponent, UICommand, UIIncrement
@@ -28,6 +29,23 @@ from ._common import RunActionRq
 INNER_ROUTE_KEY = "_islandRoute"
 #: What the host page fixes of the crud, in the state of the crud's own pages (Java's ``_pageScope``).
 SCOPE_KEY = "_pageScope"
+#: True while an embedded list with no parent answers (its page marked it, and nothing gave it one).
+NO_PARENT: ContextVar[bool] = ContextVar("mateu_list_without_parent", default=False)
+
+
+def without_parent(rq: RunActionRq):
+    """What a list with no parent answers instead of asking its store: no rows to a search, nothing
+    but a note to any other action (its own drawing, ``""``, goes on as usual); else None."""
+    from mateu_ui.dtos import Message as MessageDto, UIIncrement as Increment
+
+    if not NO_PARENT.get() or rq.action_id in (None, ""):
+        return None
+    if rq.action_id == "search":
+        return "no rows"
+    new = (rq.component_state or {}).get(subresources.NO_PARENT_MARKER) == "new"
+    text = "Save the record first." if new else "There is no record to work on here."
+    return Increment.of(messages=[MessageDto(variant="info", position="middle", title="", text=text, duration=5000)])
+
 #: The commands that would tell the whole window what only happened in one of its tabs.
 _WINDOW_COMMANDS = ("SetWindowTitle", "PushStateToHistory")
 
@@ -58,6 +76,10 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
     kept inside the island. ``record_types``: what its forms edit."""
     base = base_route.rstrip("/")
     scope = scope_of(cls, rq)
+    # what the server said when it drew the list holds for its later requests: a parent named by a
+    # request does not make a list whose page gave it none
+    orphan = bool((rq.component_state or {}).get(subresources.NO_PARENT_MARKER))
+    orphan_token = NO_PARENT.set(orphan)
     hides_title = (rq.component_state or {}).get(subresources.HIDE_TITLE_MARKER) not in (None, "", False)
     if routed_tabs.request_route() and subresources.hides_title(routed_tabs.request_route()):
         hides_title = True
@@ -97,9 +119,12 @@ def handle(cls, base_route: str, rq: RunActionRq, inner, record_types=()) -> UII
                 "messages": [*(answer.messages or []), *(page.messages or [])],
             })
     finally:
+        NO_PARENT.reset(orphan_token)
         if token is not None:
             routed_tabs.reset_request_route(token)
     carried: dict[str, Any] = {islands.EMBEDDED_MARKER: True}
+    if orphan:
+        carried[subresources.NO_PARENT_MARKER] = (rq.component_state or {})[subresources.NO_PARENT_MARKER]
     if hides_title:
         carried[subresources.HIDE_TITLE_MARKER] = True
     if scope:

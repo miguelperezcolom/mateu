@@ -130,6 +130,58 @@ def context(f, host, host_type=None) -> dict[str, Any]:
     return out
 
 
+#: In an embedded list's state: the page gave it a parent field and that field is empty, so the list
+#: has no parent: it answers no rows and its store is not asked, for reads or writes.
+NO_PARENT_MARKER = "_noParent"
+
+
+def is_empty(value: Any) -> bool:
+    """No parent: nothing, or blank text. ``0`` and ``False`` are values."""
+    return value is None or (isinstance(value, str) and value.strip() == "")
+
+
+def has_no_parent(f, host, given: dict[str, Any]) -> bool:
+    """Whether the page gives the embedded list ``f`` its parent and that parent is empty, where it
+    cannot be the user's choice still to make. The parents a page gives: its fields named as one of
+    the list's own, and the sub-resource's ``context`` pairs. They count on a record the framework
+    draws (a crud's form, new or not, a new row); on another page only those the user cannot edit
+    (read-only, plain text, hidden for good, the whole page read-only, or named by the route). No
+    parent: none of the parents has a value and one of them counts; on a record not stored yet, also
+    one empty explicit ``context`` source. ``given``: what the list starts with (its context, and what the page's
+    own code set on it, which wins)."""
+    from .mapper.crud_modes import current_mode
+    from .reflection import class_flag, view_fields
+    from mateu_ui.uidl.markers import Hidden, PlainText, ReadOnly
+    from . import routed_tabs
+
+    if host is None:
+        return False
+    listing_fields = _field_names(f.type)
+    host_fields = _field_names(type(host))
+    by_name = {wire: py for wire, py in host_fields.items() if py != f.name and wire in listing_fields}
+    explicit: dict[str, str] = {}
+    for binding in marker_of(f).context or ():
+        target, _, source = binding.partition("=")
+        source = (source or target).strip()
+        explicit[target.strip()] = host_fields.get(source) or source
+    parents = {**by_name, **explicit}
+    if not parents:
+        return False  # not a child list: an independent crud embedded in a page
+    if current_mode() is not None:
+        counts = set(parents)
+    else:
+        locked = {
+            g.name for g in view_fields(type(host))
+            if g.has(ReadOnly) or g.has(PlainText) or (g.has(Hidden) and not getattr(g.marker(Hidden), "value", ""))
+        }
+        whole = bool(class_flag(type(host), "__mateu_read_only__", False))
+        path = {camel_case(name) for name in routed_tabs.chain_params()}
+        counts = {w for w, py in parents.items() if whole or py in locked or w in path}
+    if current_mode() == "new" and any(is_empty(given.get(w)) for w in explicit):
+        return True  # a record not stored yet: one empty explicit source is enough
+    return bool(counts) and all(is_empty(given.get(w)) for w in parents)
+
+
 def rows(f, host) -> int | None:
     """The rows an eager sub-listing has for this parent, or None when it cannot tell."""
     try:
