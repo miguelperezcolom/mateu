@@ -61,6 +61,18 @@ public class ActionOnEditorActionHandler implements CrudOrchestratorActionHandle
     httpRequest.setAttribute(ValidationMapper.FOR_CREATION_FORM, isCreation);
     Class<?> formClass = isCreation ? orchestrator.creationFormClass() : orchestrator.editorClass();
     Object editor = toView(httpRequest, formClass);
+    httpRequest.setAttribute(
+        io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder.ON_SCREEN,
+        editor);
+    io.mateu.core.infra.security.PageValues.ofRecord(
+        () ->
+            isCreation
+                ? orchestrator.creationForm(httpRequest)
+                : orchestrator.edit(
+                    orchestrator.toId(
+                        String.valueOf(CrudIdExtractor.extractId(orchestrator, httpRequest))),
+                    httpRequest),
+        httpRequest);
     var before = FormViewModel.toMap(editor);
 
     var result = invoke(name, editor, isCreation, httpRequest);

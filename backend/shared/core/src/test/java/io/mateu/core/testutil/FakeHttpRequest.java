@@ -77,7 +77,7 @@ public class FakeHttpRequest implements HttpRequest {
 
   @Override
   public String getParameterValue(String name) {
-    return null;
+    return parameters.get(name);
   }
 
   @Override
@@ -123,6 +123,14 @@ public class FakeHttpRequest implements HttpRequest {
 
   @Override
   public List<String> getParameterNames() {
-    return List.of();
+    return List.copyOf(parameters.keySet());
+  }
+
+  /** The query string's parameters. */
+  private final java.util.Map<String, String> parameters = new java.util.LinkedHashMap<>();
+
+  public FakeHttpRequest withParameters(java.util.Map<String, String> query) {
+    parameters.putAll(query);
+    return this;
   }
 }

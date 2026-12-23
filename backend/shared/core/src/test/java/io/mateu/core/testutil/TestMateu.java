@@ -135,6 +135,18 @@ public final class TestMateu implements AutoCloseable {
     return new FakeHttpRequest(rq).withSelfBaseUrl(selfBaseUrl);
   }
 
+  /** Same as {@link #run(RunActionRqDto)}, with the given query string's parameters. */
+  public UIIncrementDto runWithQuery(RunActionRqDto rq, java.util.Map<String, String> query) {
+    try {
+      var httpRequest = request(rq).withParameters(query).withAttribute("baseUrl", "");
+      return service.runAction("", rq, "", httpRequest).blockFirst();
+    } catch (RuntimeException | Error e) {
+      throw e;
+    } catch (Throwable t) {
+      throw new AssertionError("runAction failed for " + rq, t);
+    }
+  }
+
   /** Initial page load for a route — what the browser does when navigating to it. */
   public UIIncrementDto sync(String route) {
     return run(RunActionRqDto.builder().route(route).actionId("").build());

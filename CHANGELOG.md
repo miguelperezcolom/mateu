@@ -31,6 +31,16 @@ Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0
   TypeScript server, a read-only listing embedded in a page now keeps it too.
 - **.NET: YamlDotNet 18.1.2**, which fixes a stack exhaustion on deeply nested YAML (GHSA-r5w3-c3gf-w53h).
 
+- **What the server does for a page uses the page's values, not the request's.** In a proxied REST
+  source (url, headers, body) and in the server's re-check of an action's `enabledWhen`, `${state.x}` is
+  what the page says of a field the user cannot edit, or that its address names. A button on a crud's
+  record page, on a section of its form or over selected rows is checked against the stored record. A
+  page now carries a signature of those values (`_pageSeal`, with the uploads secret, for one user and 8
+  hours): with several instances set `mateu.uploads.secret` / `MATEU_UPLOADS_SECRET` even without upload
+  fields. A page open since before the upgrade may have to be reloaded once ("This page is out of date.
+  Reload it and try again."). On a page defined only in YAML, use `${route.x}` for the key of a proxied
+  source: a read-only field of its state is not covered.
+
 ### Security
 
 - **Dependencies with known critical and high vulnerabilities, updated within their lines.** The

@@ -149,6 +149,155 @@ final class Subresources {
   }
 
   /**
+   * In an embedded list's state: its page gave it a parent and that parent is empty, so it shows no
+   * rows and its store is not asked, to read or to write ({@link #NOT_STORED} on a record not
+   * stored yet).
+   */
+  static final String NO_PARENT_MARKER = "_noParent";
+
+  /** The list is about a record not stored yet. */
+  static final String NOT_STORED = "new";
+
+  /**
+   * What the list {@code field} says of a parent it does not have: null when it has one, when its
+   * page gives it none (a list of its own), and when the user can still choose it. The parents a
+   * page gives: its fields named as one of the list's own, and the {@code context} pairs. They
+   * count on a record the framework draws; on another page, only those the user cannot edit. {@code
+   * given}: what the list starts with (its context, and what the page's code set on it).
+   */
+  static Object noParent(
+      Field field, Object host, Map<String, Object> given, HttpRequest httpRequest) {
+    return noParent(field.getType(), field, host, given, httpRequest);
+  }
+
+  /** The same, for a list the page's own code built: it is about what is on screen. */
+  static Object noParent(Object list, Map<String, Object> given, HttpRequest httpRequest) {
+    if (httpRequest == null) {
+      return null;
+    }
+    var record = httpRequest.getAttribute(EmbeddedOrchestratorFieldBuilder.ON_SCREEN);
+    var host = record != null ? record : httpRequest.getAttribute("selectedItem");
+    if (host == null) {
+      host = httpRequest.getAttribute(io.mateu.core.domain.RoutedView.ATTRIBUTE);
+    }
+    return noParent(list.getClass(), null, host, given, httpRequest);
+  }
+
+  private static Object noParent(
+      Class<?> list, Field field, Object host, Map<String, Object> given, HttpRequest httpRequest) {
+    if (host == null || host instanceof Class || httpRequest == null) {
+      return null;
+    }
+    var own = new LinkedHashMap<String, Field>();
+    for (var f : getAllFields(list)) {
+      if (!Modifier.isStatic(f.getModifiers())
+          && !io.mateu.core.application.security.WireTypes.isFramework(f.getDeclaringClass())) {
+        own.put(f.getName(), f);
+      }
+    }
+    var hostFields = new LinkedHashMap<String, Field>();
+    for (var f : getAllFields(host.getClass())) {
+      if (!Modifier.isStatic(f.getModifiers())) {
+        hostFields.putIfAbsent(f.getName(), f);
+      }
+    }
+    var parents = new LinkedHashMap<String, Field>();
+    hostFields.forEach(
+        (name, f) -> {
+          if (!f.equals(field) && own.containsKey(name)) {
+            parents.put(name, f);
+          }
+        });
+    var explicit = new java.util.ArrayList<String>();
+    if (field != null && isSubresource(field)) {
+      for (var binding : of(field).context()) {
+        var parts = binding.split("=", 2);
+        var target = parts[0].trim();
+        parents.put(target, hostFields.get(parts.length > 1 ? parts[1].trim() : target));
+        explicit.add(target);
+      }
+    }
+    // a context names the parents: what else the page says under a name of the list's is a filter,
+    // not one
+    if (!explicit.isEmpty()) {
+      parents.keySet().retainAll(explicit);
+    }
+    if (parents.isEmpty()) {
+      return null;
+    }
+    var creation =
+        httpRequest.getAttribute(
+            io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper.FOR_CREATION_FORM);
+    var isNew = Boolean.TRUE.equals(creation);
+    var stored =
+        !isNew
+            && (creation != null
+                || httpRequest.getAttribute(EmbeddedOrchestratorFieldBuilder.ON_SCREEN) == host
+                || httpRequest.getAttribute(EmbeddedOrchestratorFieldBuilder.RECORD_ATTRIBUTE)
+                    != null);
+    var path = new java.util.HashSet<String>();
+    if (httpRequest.runActionRq() != null) {
+      io.mateu.core.application.runaction.RouteChains.chainOf(
+              httpRequest.runActionRq().route(), httpRequest)
+          .forEach(link -> path.addAll(link.pathParams().keySet()));
+    }
+    // a primitive nobody set is its type's default: a real 0 when the route or the store gave it
+    java.util.function.Predicate<String> empty =
+        name -> {
+          var value = given.get(name);
+          var source = parents.get(name);
+          return value == null
+              || String.valueOf(value).isEmpty()
+              || (source != null
+                  && source.getType().isPrimitive()
+                  && value instanceof Number number
+                  && number.doubleValue() == 0
+                  && !path.contains(source.getName())
+                  && !stored);
+        };
+    // a record not stored yet has nothing to give what a context names, even when another field
+    // says something
+    if (isNew && explicit.stream().anyMatch(empty)) {
+      return NOT_STORED;
+    }
+    var wholePage =
+        MetaAnnotations.isPresent(host.getClass(), io.mateu.uidl.annotations.ReadOnly.class);
+    var counts =
+        parents.entrySet().stream()
+            .anyMatch(
+                e ->
+                    isNew
+                        || stored
+                        || wholePage
+                        || path.contains(e.getKey())
+                        || (e.getValue() != null && isLocked(e.getValue())));
+    return counts && parents.keySet().stream().allMatch(empty) ? (isNew ? NOT_STORED : true) : null;
+  }
+
+  private static boolean isLocked(Field field) {
+    var hidden = MetaAnnotations.find(field, io.mateu.uidl.annotations.Hidden.class);
+    return MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.ReadOnly.class)
+        || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.PlainText.class)
+        || (hidden != null && hidden.value().isEmpty());
+  }
+
+  /**
+   * The answer to {@code actionId} of a list with no parent (its state says so): a text for its
+   * user, or null when the request is of no such list, or only draws it.
+   */
+  static String saidWithNoParent(Map<String, Object> state, String actionId) {
+    var mark = state == null ? null : state.get(NO_PARENT_MARKER);
+    if (mark == null || "false".equals(String.valueOf(mark)) || actionId == null) {
+      return null;
+    }
+    return actionId.isEmpty() || "__load__".equals(actionId)
+        ? null
+        : NOT_STORED.equals(String.valueOf(mark))
+            ? "Save the record first"
+            : "There is no record to work on here.";
+  }
+
+  /**
    * The parent, as the sub-listing's context: the host route's path parameters, the host's simple
    * field values whose names the listing also has, and the explicit {@code context} bindings.
    */

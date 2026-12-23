@@ -37,6 +37,13 @@ public final class ActionEnablement {
   /** The refusal when the button gives no reason. */
   public static final String NOT_AVAILABLE = "This action is not available.";
 
+  /** The refusal when the page says the button is enabled and the stored record no longer does. */
+  public static final String NO_LONGER =
+      "This is no longer possible. Reload the page and try again.";
+
+  /** The state as the browser sent it, on a request whose selected rows are the stored ones. */
+  public static final String POSTED = "mateu.enablement.posted";
+
   private static final String SELECTED_SUFFIX = "_selected_items";
 
   private static final Pattern CLIENT_ONLY =
@@ -135,22 +142,53 @@ public final class ActionEnablement {
       return;
     }
     var rqDto = rq.runActionRq();
-    Map<String, Object> state = rqDto != null ? rqDto.componentState() : Map.of();
+    // as the page says it: a read-only status is not the request's to say
+    Map<String, Object> state =
+        io.mateu.core.infra.security.PageValues.checked(
+            rqDto != null ? rqDto.componentState() : Map.of(), rq);
     Map<String, Object> appState = rqDto != null ? rqDto.appState() : Map.of();
     var roots = rootsOf(state, appState, listingId);
     Object value;
     try {
       value = ProxyExpression.evaluate(enabledWhen, state, Map.of(), key -> null, roots);
     } catch (RuntimeException e) {
-      log.debug("enabledWhen '{}' not checked on the server: {}", enabledWhen, e.getMessage());
+      if (rq.getAttribute(POSTED) == null || !wasEnabled(enabledWhen, appState, listingId, rq)) {
+        log.debug("enabledWhen '{}' not checked on the server: {}", enabledWhen, e.getMessage());
+        return;
+      }
+      value = false; // the browser could evaluate it over rows the store has no more
+    }
+    var there = io.mateu.core.infra.security.PageValues.recordIsThere(rq);
+    boolean gone = Boolean.FALSE.equals(there);
+    if (ProxyExpression.truthy(value) && !gone) {
       return;
     }
-    if (ProxyExpression.truthy(value)) {
-      return;
+    if (gone
+        || ((there != null || rq.getAttribute(POSTED) != null)
+            && wasEnabled(enabledWhen, appState, listingId, rq))) {
+      throw new UserFacingException(BuiltInTexts.translate(NO_LONGER, rq));
     }
     var reason = interpolate(blankToNull(disabledReason), state, roots);
     throw new UserFacingException(
         reason != null ? reason : BuiltInTexts.translate(NOT_AVAILABLE, rq));
+  }
+
+  /** Whether the request itself says that the button is enabled: the page is behind the store. */
+  @SuppressWarnings("unchecked")
+  private static boolean wasEnabled(
+      String enabledWhen, Map<String, Object> appState, String listingId, HttpRequest rq) {
+    var sent =
+        rq.getAttribute(POSTED) instanceof Map<?, ?> posted
+            ? (Map<String, Object>) posted
+            : rq.runActionRq().componentState();
+    Map<String, Object> state = sent == null ? Map.of() : sent;
+    try {
+      return ProxyExpression.truthy(
+          ProxyExpression.evaluate(
+              enabledWhen, state, Map.of(), key -> null, rootsOf(state, appState, listingId)));
+    } catch (RuntimeException e) {
+      return false; // what the browser could not evaluate it did not enable
+    }
   }
 
   private static Map<String, Object> rootsOf(

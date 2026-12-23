@@ -189,7 +189,7 @@ public final class UploadTickets {
    * The caller as the host framework authenticated it — name and every grant — hashed: the same
    * user with another role is another caller, and the ticket never carries the identity itself.
    */
-  static String callerHash(HttpRequest httpRequest) {
+  public static String callerHash(HttpRequest httpRequest) {
     var identity = IdentityResolver.resolve(httpRequest);
     var caller =
         String.join(
@@ -210,6 +210,11 @@ public final class UploadTickets {
 
   private static String sorted(List<String> values) {
     return values == null ? "" : String.join(",", new TreeSet<>(values));
+  }
+
+  /** The signature of something that is no upload ticket (its text says what it is). */
+  public static String signatureOf(String text) {
+    return base64(hmac(text));
   }
 
   private static byte[] hmac(String body) {
