@@ -113,3 +113,6 @@ ui5-table-row:has([data-mateu-group-start]) { border-top: 2px solid var(--border
 .mateu-lines-card:has([data-mateu-row-tone=warning]) { --mateu-row-tone: var(--fgColor-attention); --mateu-row-wash: var(--bgColor-attention-muted, transparent); }
 .mateu-lines-card:has([data-mateu-row-tone=danger]) { --mateu-row-tone: var(--fgColor-danger); --mateu-row-wash: var(--bgColor-danger-muted, transparent); }
 .mateu-lines-card:has([data-mateu-row-tone=info]) { --mateu-row-tone: var(--fgColor-accent); --mateu-row-wash: var(--bgColor-accent-muted, transparent); }
+
+/* @DragRows: the whole row is the drag source (rowDrag.ts) */
+[data-mateu-drag-row] { cursor: grab; }

@@ -28,6 +28,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   "More": the row shrinks to its content, and it measured itself instead of the footer that holds it.
   UI5's footer buttons are at the end of the bar, as in Fiori, and no longer in its middle; a row of
   buttons without `spacing` keeps a small gap on Primer, SLDS and UI5.
+- **Primer, UI5 and SLDS: a listing row with `@DragRows` is dragged from anywhere in it**, as on Vaadin;
+  only the text of its naming cell did. Links, buttons, text fields and double-click selection inside the
+  row keep working. A drop zone's "Move the selected rows here" button is in the page's language.
+- **Primer, UI5 and SLDS: a planning board block dropped straight down on another resource is moved.** Only
+  the horizontal distance counted, so keeping the same days was taken for a click. Blocks can also be moved
+  and resized without dragging, as on Vaadin: arrow keys, or the buttons under the board.
 
 ## [3.3.1] - 2026-12-23
 

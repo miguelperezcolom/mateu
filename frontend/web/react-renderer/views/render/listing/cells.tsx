@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Avatar, Button, Checkbox, Label, Link, Select, Text, TextInput } from '@kit'
 import { CheckIcon } from '@kit/icons'
 import { cellText } from '@rn/renderer/cellText'
@@ -12,6 +12,7 @@ import { actionScopeOf, rowActionNodes } from '@rn/core/actionMenus'
 import { RowActionsMenu, useActionRunner } from '../actions/ActionMenus'
 import { labelVariantOf } from '../looks'
 import { TONE_FG } from './tones'
+import { carriedIds, makeRowDraggable, rowElementOf } from './rowDrag'
 import { NUMERIC, isBool, withoutRowKey, type Dict, type Row } from '@mr/listing/rows'
 import { tx } from '@mr/i18n/texts'
 import { rowIdOf } from '@rn/core/collectionMemory'
@@ -41,6 +42,18 @@ function BoolCell({ value }: { value: unknown }) {
   return on
     ? <span role="img" aria-label={tx('yes')} style={{ color: 'var(--fgColor-success)' }}><CheckIcon /></span>
     : <span role="img" aria-label={tx('no')} style={{ color: 'var(--fgColor-muted)' }}>—</span>
+}
+
+/** @DragRows: what the naming cell shows, making the row that holds it draggable (rowDrag.ts). */
+function RowDragMark({ mime, ids, children }: { mime: string; ids: string[]; children: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement | null>(null)
+  const carried = useRef(ids)
+  carried.current = ids
+  useEffect(() => {
+    const row = ref.current && (rowElementOf<HTMLElement>(ref.current) ?? ref.current)
+    return row ? makeRowDraggable(row, mime, () => carried.current) : undefined
+  }, [mime])
+  return <span ref={ref} title={tx('dragToMove')}>{children}</span>
 }
 
 /** What a cell shows: an editor, a picture, a status label, a check, the row's link, a cell action, or the text. */
@@ -76,19 +89,7 @@ export function useCellRenderer(ctx: CellContext) {
       : text
   const handle = (row: Row, content: React.ReactNode): React.ReactNode => {
     if (!ctx.dragType) return content
-    const rowId = String(row['id'] ?? '')
-    return (
-      <span
-        draggable
-        onDragStart={(e) => {
-          const ids = ctx.selectedIds.includes(rowId) ? ctx.selectedIds : [rowId]
-          e.dataTransfer.setData(dragMimeOf(ctx.dragType), JSON.stringify(ids))
-          e.dataTransfer.effectAllowed = 'move'
-        }}
-        style={{ cursor: 'grab' }}
-        title={tx('dragToMove')}
-      >{content}</span>
-    )
+    return <RowDragMark mime={dragMimeOf(ctx.dragType)} ids={carriedIds(String(row['id'] ?? ''), ctx.selectedIds)}>{content}</RowDragMark>
   }
   // the row header: its picture (leadingPath), its link, its second line (captionPath), its status
   const header = (row: Row, col: ColDef, text: string): React.ReactNode => {

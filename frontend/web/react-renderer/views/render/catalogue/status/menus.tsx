@@ -164,7 +164,7 @@ export function DropZone({ component, metadata: m, state, data }: CatalogueProps
       {m['title'] ? <Text weight="semibold">{t(m['title'])}</Text> : null}
       {m['subtitle'] ? <Text size="small" className="mateu-st-muted">{t(m['subtitle'])}</Text> : null}
       {children.map((c, i) => <ComponentRenderer key={i} component={c} state={state} data={data} />)}
-      {selection.length > 0 && <div><Button size="small" onClick={() => drop(selection)}>Move the selected rows here ({selection.length})</Button></div>}
+      {selection.length > 0 && <div><Button size="small" onClick={() => drop(selection)}>{tx('dropSelected', { count: String(selection.length) })}</Button></div>}
     </div>
   )
 }

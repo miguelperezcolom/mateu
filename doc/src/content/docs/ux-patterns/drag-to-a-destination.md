@@ -60,6 +60,10 @@ reload like on opening.
 ## Where it works
 
 - **Vaadin** — `vaadin-grid` row dragging (`rowsDraggable`) and the shared `mateu-drop-zone`.
+- **Primer, UI5 and SLDS** — the whole row is dragged (the selected ones with it), and so is a card.
+  Links and buttons in it keep their click, text fields their selection, and a double click selects a
+  word (hold and move to extend it).
+- **Without dragging (web)** — select rows and press the zone's **Move the selected rows here**.
 - **Redwood** — JET's own `oj-table` drag and drop (`dnd.drag.rows`); the zone is an atom whose
   content shows as text lines. The header components of a listing page (`HeaderSupplier`) are drawn
   above the table.

@@ -1,5 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { SegmentedControl, Text } from '@kit'
+import React, { useEffect, useId, useRef, useState } from 'react'
+import { Button, IconButton, SegmentedControl, Text } from '@kit'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon, DashIcon, PlusIcon } from '@kit/icons'
+import { nudged, pendingChanged, type PendingChange } from '@infra/ui/planningNudge.ts'
+import { dropOf, isDrag, type Drag } from './planningDrop'
 import {
   agenda, anchorOf, dayA11yLabel, dayInfo, dayOfMonth, dayParameters, eventA11yLabel, eventsOn, initialView,
   isDayActionable, monthWeeks, periodDates, periodTitle, switcherViews, timeRange, todayIso, viewLabel, weekdayShort,
@@ -152,13 +155,13 @@ export function Gantt({ component, metadata }: CatalogueProps) {
 
 const DAY_W = 36
 
-interface Drag { mode: 'move' | 'resize' | 'range'; block?: PlanningBlock; resourceId: string; x0: number; startIdx: number; endIdx: number; dx: number; target?: string }
-
 /**
  * PlanningBoard (resources × days, the tape chart): a block clicked runs selectActionId
  * (`_blockId`), double-clicked openActionId; dragged runs moveActionId, its right edge
  * resizeActionId, a drag across empty days rangeSelectActionId — all with
- * {_blockId?, _resourceId, _start, _end}, like the web and RN boards.
+ * {_blockId?, _resourceId, _start, _end}, like the web and RN boards. Without dragging (WCAG 2.1.1,
+ * 2.5.7) the focused block's arrow keys, or the buttons under the board, prepare the same change
+ * (planningNudge.ts, the web board's own rule) and Enter / Apply sends it.
  */
 export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const controller = useController()
@@ -167,6 +170,9 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const attrCols = arr<string>(metadata['attributeColumns']).map(str)
   const win = planningWindow(blocks, metadata['from'] as string | undefined, metadata['to'] as string | undefined)
   const [drag, setDrag] = useState<Drag | null>(null)
+  const [active, setActive] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingChange | null>(null)
+  const keysId = useId()
   const dragRef = useRef<Drag | null>(null)
   dragRef.current = drag
   const moved = useRef(false)
@@ -174,6 +180,7 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
   const { minDay, maxDay, totalDays } = win
   const fromIso = new Date(minDay * DAY_MS).toISOString().slice(0, 10)
   const iso = (idx: number) => addDaysIso(fromIso, idx)
+  const board = { fromIso, totalDays, dayWidth: DAY_W }
   const rows = planningRows(resources)
   const todayDay = todayDayNumber()
   const days = Array.from({ length: totalDays }, (_, i) => new Date((minDay + i) * DAY_MS))
@@ -189,32 +196,62 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
     const d = dragRef.current
     if (!d) return
     const dx = e.clientX - d.x0
-    if (Math.abs(dx) > 4) moved.current = true
+    if (isDrag(d.mode, dx, e.clientY - d.y0)) moved.current = true
+    // the lane under the pointer, wherever in it: an empty day or a block
     const lane = document.elementsFromPoint(e.clientX, e.clientY).find((el) => (el as HTMLElement).dataset?.resource) as HTMLElement | undefined
     setDrag({ ...d, dx, target: lane?.dataset.resource ?? d.target })
   }
   const end = () => {
     const d = dragRef.current
     setDrag(null)
-    if (!d || !moved.current) return
-    const shift = Math.round(d.dx / DAY_W)
-    if (d.mode === 'move' && d.block) {
-      const len = d.endIdx - d.startIdx
-      const s = Math.max(0, Math.min(totalDays - 1 - len, d.startIdx + shift))
-      const target = d.target ?? d.resourceId
-      if (s !== d.startIdx || target !== d.resourceId) act(metadata['moveActionId'], { _blockId: d.block.id, _resourceId: target, _start: iso(s), _end: iso(s + len) })
-    } else if (d.mode === 'resize' && d.block) {
-      const e2 = Math.max(d.startIdx, Math.min(totalDays - 1, d.endIdx + shift))
-      if (e2 !== d.endIdx) act(metadata['resizeActionId'], { _blockId: d.block.id, _resourceId: d.resourceId, _start: iso(d.startIdx), _end: iso(e2) })
-    } else if (d.mode === 'range') {
-      const a = d.startIdx, b = Math.max(0, Math.min(totalDays - 1, d.startIdx + shift))
-      act(metadata['rangeSelectActionId'], { _resourceId: d.resourceId, _start: iso(Math.min(a, b)), _end: iso(Math.max(a, b)) })
-    }
+    const drop = d && moved.current ? dropOf(d, board) : null
+    if (drop) act(metadata[drop.action], drop.params)
   }
   const canMove = !!metadata['moveActionId'], canResize = !!metadata['resizeActionId'], canRange = !!metadata['rangeSelectActionId']
 
+  // ── without dragging ──
+  const daysOf = (block: PlanningBlock) => ({ startIdx: (parseDay(block.start) ?? minDay) - minDay, endIdx: (parseDay(block.end) ?? minDay) - minDay })
+  const nudge = (id: string, n: { days?: number; rows?: number; length?: number }) => {
+    const block = blocks.find((b) => b.id === id)
+    if (!block || (n.length ? !canResize : !canMove)) return
+    const mode = n.length ? 'resize' as const : 'move' as const
+    const { startIdx, endIdx } = daysOf(block)
+    const resourceId = String(block.resourceId ?? '')
+    const base: PendingChange = pending?.blockId === id && pending.mode === mode ? pending
+      : { blockId: id, mode, resourceId, startIdx, endIdx, originResourceId: resourceId, originStartIdx: startIdx, originEndIdx: endIdx }
+    setPending(nudged(base, n, resources.map((r) => String(r.id ?? '')), totalDays))
+  }
+  const change = pendingChanged(pending) ? pending : null
+  const apply = (): boolean => {
+    setPending(null)
+    if (!change) return false
+    act(metadata[change.mode === 'resize' ? 'resizeActionId' : 'moveActionId'], { _blockId: change.blockId, _resourceId: change.resourceId, _start: iso(change.startIdx), _end: iso(change.endIdx) })
+    return true
+  }
+  const onBlockKey = (e: React.KeyboardEvent, id: string) => {
+    const arrow = ({ ArrowLeft: { days: -1 }, ArrowRight: { days: 1 }, ArrowUp: { rows: -1 }, ArrowDown: { rows: 1 } } as Record<string, { days?: number; rows?: number }>)[e.key]
+    if (arrow && (canMove || canResize)) {
+      e.preventDefault()
+      nudge(id, e.shiftKey && arrow.days ? { length: arrow.days } : arrow)
+    } else if (e.key === 'Escape' && (pending || drag)) {
+      e.preventDefault(); e.stopPropagation()
+      setPending(null); setDrag(null)
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      // the press of a button follows Enter: a pending change takes it instead of selecting the block
+      moved.current = false
+      if (change?.blockId === id) { e.preventDefault(); apply() }
+    }
+  }
+  const toolId = pending?.blockId ?? active
+  const toolBlock = canMove || canResize ? blocks.find((b) => b.id === toolId) : undefined
+  const tool = (key: Parameters<typeof tx>[0], icon: React.ElementType, n: { days?: number; rows?: number; length?: number }) =>
+    <IconButton key={key} size="small" icon={icon} aria-label={tx(key)} onClick={() => nudge(String(toolId), n)} />
+  const localDay = (idx: number) => new Date((minDay + idx) * DAY_MS).toLocaleDateString(document.documentElement.lang || undefined, { timeZone: 'UTC' })
+
   return (
-    <div className="mv-tl mv-box" style={styleOf(component, BOX_STYLE)} onPointerMove={onMove} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
+    <div style={{ minWidth: 0, ...styleOf(component, BOX_STYLE) }}>
+    {(canMove || canResize) && <span id={keysId} className="sr-only">{tx('planningKeys')}</span>}
+    <div className="mv-tl mv-box" onPointerMove={onMove} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
       <div className="mv-tl-labels" style={{ display: 'grid', gridTemplateColumns: `repeat(${1 + attrCols.length}, auto)` }}>
         <div className="mv-tl-head" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'subgrid' }}>
           <span />{attrCols.map((c) => <span key={c} style={{ padding: '6px 8px' }}>{c}</span>)}
@@ -248,7 +285,7 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
                   if (e.target !== e.currentTarget) return
                   const x = e.clientX - (e.currentTarget as HTMLElement).getBoundingClientRect().left
                   const idx = Math.floor(x / DAY_W)
-                  begin(e, { mode: 'range', resourceId: rid, x0: e.clientX, startIdx: idx, endIdx: idx, dx: 0 })
+                  begin(e, { mode: 'range', resourceId: rid, x0: e.clientX, y0: e.clientY, startIdx: idx, endIdx: idx, dx: 0 })
                 } : undefined}>
                 {days.map((d, di) => (d.getUTCDay() === 0 || d.getUTCDay() === 6) && <div key={di} className="mv-tl-weekend" style={{ position: 'absolute', top: 0, bottom: 0, left: di * DAY_W, width: DAY_W, pointerEvents: 'none' }} />)}
                 {drag?.mode === 'range' && drag.resourceId === rid && (() => {
@@ -256,11 +293,12 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
                   const lo = Math.min(drag.startIdx, b), hi = Math.max(drag.startIdx, b)
                   return <div style={{ position: 'absolute', top: 4, bottom: 4, left: lo * DAY_W, width: (hi - lo + 1) * DAY_W, background: 'var(--bgColor-accent-muted)', border: 'var(--borderWidth-thin) dashed var(--borderColor-accent-emphasis)', borderRadius: 4, pointerEvents: 'none' }} />
                 })()}
+                {change?.resourceId === rid && <div aria-hidden style={{ position: 'absolute', top: 4, bottom: 4, left: change.startIdx * DAY_W, width: (change.endIdx - change.startIdx + 1) * DAY_W, background: 'var(--bgColor-accent-muted)', border: 'var(--borderWidth-thin) dashed var(--borderColor-accent-emphasis)', borderRadius: 4, pointerEvents: 'none' }} />}
                 {laneBlocks(blocks, rid, minDay, maxDay, DAY_W).map(({ block: wb, left, width }) => {
                   const block = wb as PlanningBlock
                   const startIdx = Math.max(0, (parseDay(block.start) ?? minDay) - minDay)
                   const endIdx = Math.min(totalDays - 1, (parseDay(block.end) ?? minDay) - minDay)
-                  const mine = drag?.block?.id === block.id
+                  const mine = !!drag && drag.mode !== 'range' && drag.blockId === block.id
                   const shift = mine ? Math.round((drag!.dx) / DAY_W) * DAY_W : 0
                   const l = mine && drag!.mode === 'move' ? left + shift : left
                   const w = mine && drag!.mode === 'resize' ? Math.max(DAY_W, width + shift) : width
@@ -269,13 +307,16 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
                       style={{ left: l, width: w, background: colorOf(block.color ?? block.status, 'var(--bgColor-accent-emphasis)'), opacity: mine ? 0.75 : 1, touchAction: 'none', cursor: canMove ? 'grab' : 'pointer' }}
                       title={[block.label, block.summary, `${block.start} → ${block.end}`].filter(Boolean).join('\n')}
                       aria-label={`${block.label ?? block.id}, ${block.start} to ${block.end}`}
-                      onPointerDown={canMove ? (e) => { e.stopPropagation(); begin(e, { mode: 'move', block, resourceId: rid, target: rid, x0: e.clientX, startIdx, endIdx, dx: 0 }) } : undefined}
+                      onPointerDown={canMove ? (e) => { e.stopPropagation(); begin(e, { mode: 'move', blockId: block.id, resourceId: rid, target: rid, x0: e.clientX, y0: e.clientY, startIdx, endIdx, dx: 0 }) } : undefined}
+                      aria-describedby={canMove || canResize ? keysId : undefined}
+                      onFocus={() => { setActive(block.id ?? null); if (pending && pending.blockId !== block.id) setPending(null) }}
+                      onKeyDown={(e) => onBlockKey(e, String(block.id))}
                       onClick={() => { if (!moved.current) act(metadata['selectActionId'], { _blockId: block.id }) }}
                       onDoubleClick={() => act(metadata['openActionId'], { _blockId: block.id })}>
                       {block.icon && !block.icon.includes(':') ? block.icon + ' ' : ''}{block.label}
                       {canResize && (
                         <span aria-hidden style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 6, cursor: 'ew-resize' }}
-                          onPointerDown={(e) => { e.stopPropagation(); begin(e, { mode: 'resize', block, resourceId: rid, x0: e.clientX, startIdx, endIdx, dx: 0 }) }} />
+                          onPointerDown={(e) => { e.stopPropagation(); begin(e, { mode: 'resize', blockId: block.id, resourceId: rid, x0: e.clientX, y0: e.clientY, startIdx, endIdx, dx: 0 }) }} />
                       )}
                     </button>
                   )
@@ -286,6 +327,18 @@ export function PlanningBoard({ component, metadata }: CatalogueProps) {
           })}
         </div>
       </div>
+    </div>
+    {/* under the board: showing it moves nothing under the pointer that focused the block */}
+    {toolBlock && (
+      <div role="toolbar" aria-label={str(toolBlock.label ?? toolBlock.id)} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--base-size-4)', paddingTop: 'var(--base-size-8)' }}>
+        {canMove && [tool('planningEarlier', ArrowLeftIcon, { days: -1 }), tool('planningLater', ArrowRightIcon, { days: 1 }), tool('planningRowUp', ArrowUpIcon, { rows: -1 }), tool('planningRowDown', ArrowDownIcon, { rows: 1 })]}
+        {canResize && [tool('planningShorter', DashIcon, { length: -1 }), tool('planningLonger', PlusIcon, { length: 1 })]}
+        <span aria-live="polite" className="mv-muted" style={{ marginInline: 'var(--base-size-4)' }}>
+          {change && tx('planningPending', { block: str(toolBlock.label ?? change.blockId), resource: str(resources.find((r) => r.id === change.resourceId)?.label ?? change.resourceId), start: localDay(change.startIdx), end: localDay(change.endIdx) })}
+        </span>
+        {change && <><Button size="small" variant="primary" onClick={apply}>{tx('apply')}</Button><Button size="small" onClick={() => setPending(null)}>{tx('cancel')}</Button></>}
+      </div>
+    )}
     </div>
   )
 }
