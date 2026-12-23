@@ -366,7 +366,7 @@ const styles = themed(() => StyleSheet.create({
   // year
   yearGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-start' },
   miniMonth: { minWidth: 150, gap: 2 },
-  miniMonthName: { fontWeight: '700', fontSize: 13, color: theme.ink, paddingVertical: 2 },
+  miniMonthName: { fontWeight: '700', fontSize: 12, color: theme.ink, paddingVertical: 2 },
   miniMonthLink: { color: theme.primary },
   miniInitial: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600', color: theme.muted },
   miniDay: { flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 4 },
