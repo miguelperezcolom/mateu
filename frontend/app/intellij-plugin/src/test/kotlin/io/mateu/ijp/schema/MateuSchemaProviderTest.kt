@@ -50,12 +50,17 @@ class MateuSchemaProviderTest : BasePlatformTestCase() {
     "VerticalLayout",
   )
 
-  /** A component nested in a page: its `type:` values and, once chosen, its own keys. */
-  fun testNestedComponentTypeValues() = assertOffers(
-    "specs/ui/page.yaml",
-    "type: VerticalLayout\ncontent:\n  - type: $caret\n",
-    "Button", "FormField", "Listing",
-  )
+  /**
+   * A component nested in a page: its `type:` values and, once chosen, its own keys. Timed: the JSON-schema engine took
+   * 24 s for this on a laptop (100 s, the platform's test timeout, on a CI VM); SpecsTypeCompletionContributor answers
+   * it in milliseconds, and the limit fails the slow path on any machine.
+   */
+  fun testNestedComponentTypeValues() {
+    val start = System.nanoTime()
+    assertOffers("specs/ui/page.yaml", "type: VerticalLayout\ncontent:\n  - type: $caret\n", "Button", "FormField", "Listing")
+    val ms = (System.nanoTime() - start) / 1_000_000
+    assertTrue("nested type: completion took $ms ms (limit ${NestedTypeCompletionSpeedTest.LIMIT_MS} ms)", ms < NestedTypeCompletionSpeedTest.LIMIT_MS)
+  }
 
   fun testNestedComponentKeys() = assertOffers(
     "specs/ui/page2.yaml",

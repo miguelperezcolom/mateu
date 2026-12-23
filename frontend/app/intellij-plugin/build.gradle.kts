@@ -1034,7 +1034,7 @@ tasks.test {
     jvmArgs("-Djava.awt.headless=true")
     // Opt-in LIVE probes against a running backend (AgentPushLiveProbeTest): -Pmateu.live.baseUrl=…
     // … and OidcLiveProbeTest against a real OIDC provider: -Pmateu.live.oidc=<issuer>|<backend>,…
-    for (key in listOf("mateu.live.baseUrl", "mateu.live.route", "mateu.live.oidc", "mateu.live.oidc.handoff")) {
+    for (key in listOf("mateu.live.baseUrl", "mateu.live.route", "mateu.live.oidc", "mateu.live.oidc.handoff", "mateu.schema.fastTypeCompletion")) {
         (findProperty(key) as String?)?.let { systemProperty(key, it) }
     }
     // a live run must not be answered from the cache of a run without (or against another) backend
