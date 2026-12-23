@@ -44,6 +44,16 @@ final class FlattenedNames {
     }
   }
 
+  /** One whose user is not told its id, with what was sent of it apart from what was typed. */
+  static final class Unnamed extends LinkedHashMap<String, Object> {
+    final transient Map<?, ?> asSent;
+
+    private Unnamed(Map<String, Object> said, Map<?, ?> asSent) {
+      super(said);
+      this.asSent = asSent;
+    }
+  }
+
   private FlattenedNames() {}
 
   /**
@@ -109,7 +119,7 @@ final class FlattenedNames {
         names.remove(prefix + id);
         if (record
             && hadId != null
-            && (state.containsKey(name) ? isSame(sentId, hadId) : true)
+            && (!state.containsKey(name) || HeldObjects.isSameId(inner, sentId, hadId))
             && names.stream()
                 .anyMatch(
                     key -> !isSame(state.get(key), in(before, key.substring(prefix.length()))))) {
@@ -120,7 +130,7 @@ final class FlattenedNames {
         }
         old.add(prefix + id);
       }
-      if (record && sentId != null && !isSame(sentId, hadId)) {
+      if (record && sentId != null && !HeldObjects.isSameId(inner, sentId, hadId)) {
         // another one, chosen: it is as it was sent, whatever was typed in the inputs before
         for (var key : java.util.List.copyOf(names)) {
           if (!key.equals(prefix + id)) {
@@ -141,7 +151,10 @@ final class FlattenedNames {
         // what the inputs say as it was is of the one before, and no part of this one
         names.removeIf(
             key -> {
-              var stale = isSame(state.get(key), in(before, key.substring(prefix.length())));
+              var stale =
+                  isSame(state.get(key), in(before, key.substring(prefix.length())))
+                      || (key.equals(prefix + id)
+                          && HeldObjects.isSameId(inner, state.get(key), hadId));
               if (stale) {
                 old.add(key);
               }
@@ -194,7 +207,15 @@ final class FlattenedNames {
           written != null
               ? written
               : within(inner, object, valueOf(field, held), before, httpRequest, depth + 1);
-      if (names.isEmpty() && old.isEmpty() && whole == object) {
+      var unnamed =
+          record
+              && value instanceof Map<?, ?>
+              && hadId != null
+              && !HeldObjects.isSameId(inner, sentId, hadId)
+              && written == null
+              && HeldObjects.isAReference(field)
+              && !HeldObjects.isTold(inner, id, httpRequest);
+      if (names.isEmpty() && old.isEmpty() && whole == object && !unnamed) {
         continue;
       }
       out = out == null ? new LinkedHashMap<>(state) : out;
@@ -206,7 +227,11 @@ final class FlattenedNames {
               && before != null
               && !HeldObjects.isARecord(field, inner)
               && !isAnother(inner, value, before);
-      out.put(name, edited ? new EditedValue(whole) : whole);
+      out.put(
+          name,
+          edited
+              ? new EditedValue(whole)
+              : unnamed ? new Unnamed(whole, (Map<?, ?>) value) : whole);
     }
     return out == null ? state : out;
   }
@@ -235,7 +260,7 @@ final class FlattenedNames {
         sent instanceof Map<?, ?> map && !isNone(map.get(id))
             ? map.get(id)
             : before == null ? null : before.get(id);
-    if (isSame(said, had)) {
+    if (isSame(said, had) || HeldObjects.isSameId(type, said, had)) {
       return null; // the whole object says which it is
     }
     var listed =
@@ -274,7 +299,7 @@ final class FlattenedNames {
     return id != null
         && sent instanceof Map<?, ?> map
         && !isNone(map.get(id))
-        && !isSame(map.get(id), before.get(id));
+        && !HeldObjects.isSameId(type, map.get(id), before.get(id));
   }
 
   /** Whether a value says nothing: it is blank, or what a number or a check has from the start. */

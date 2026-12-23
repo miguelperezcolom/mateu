@@ -124,7 +124,7 @@ public final class HeldObjects {
     return id != null
         && posted.get(id) != null
         && stored.said() instanceof Map<?, ?> said
-        && (said.get(id) == null || !posted.get(id).toString().equals(said.get(id).toString()));
+        && !isSameId(declared, posted.get(id), said.get(id));
   }
 
   @SuppressWarnings("unchecked")
@@ -146,15 +146,22 @@ public final class HeldObjects {
               : stored;
       var declared = Optional.class.equals(raw) ? rawOf(argumentOf(type, 0)) : raw;
       if (surely) {
-        return object(
-            declared, map, isAnother(declared, map, object) ? Stored.NONE : object, false, depth);
+        return isAnother(declared, map, object)
+            ? object(declared, map, Stored.NONE, false, depth)
+            : object(declared, withItsId(declared, map, object, null), object, false, depth);
       }
       var chosen = choice;
       choice = null;
+      if (fixes
+          && map instanceof FlattenedNames.Unnamed sent
+          && !saysTheSame(declared, sent.asSent, object)) {
+        return another(chosen, declared, sent.asSent, true, depth);
+      }
       if (!fixes
           || map instanceof FlattenedNames.EditedValue
           || is(declared, map, object, chosen)) {
-        return object(declared, withAllItHas(declared, map, object, chosen), object, false, depth);
+        var all = withAllItHas(declared, map, object, chosen);
+        return object(declared, withItsId(declared, all, object, chosen), object, false, depth);
       }
       return another(chosen, declared, map, object.object() != null, depth);
     }
@@ -178,6 +185,27 @@ public final class HeldObjects {
     }
     var all = new LinkedHashMap<Object, Object>(said);
     all.putAll(posted);
+    return all;
+  }
+
+  /**
+   * The stored one, with its id as it is stored: another way to write it is the same one, and with
+   * none it would have what is kept from the user and nothing that says whose it is.
+   */
+  private Map<?, ?> withItsId(Class<?> declared, Map<?, ?> posted, Stored stored, Choice chosen) {
+    var id = declared == null ? null : idOf(declared);
+    var had = id != null && stored.said() instanceof Map<?, ?> said ? said.get(id) : null;
+    if (had == null
+        || stored.object() == null
+        || had.equals(posted.get(id))
+        || (idIn(declared, posted) == null
+            ? chosen != null
+                || !(FieldAccess.protectsFrom(declared, httpRequest) || fixesSome(declared))
+            : !isSameId(declared, posted.get(id), had))) {
+      return posted;
+    }
+    var all = new LinkedHashMap<Object, Object>(posted);
+    all.put(id, had);
     return all;
   }
 
@@ -254,6 +282,12 @@ public final class HeldObjects {
             });
   }
 
+  /** Whether the field says which object, of those there are. */
+  static boolean isAReference(Field field) {
+    return isRelation(field)
+        || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class);
+  }
+
   /** Whether the user is told the {@code id} of an object of the {@code type}. */
   static boolean isTold(Class<?> type, String id, HttpRequest httpRequest) {
     return fieldsOf(type).stream()
@@ -297,6 +331,49 @@ public final class HeldObjects {
         .anyMatch(List.of(names)::contains);
   }
 
+  /** Whether two ids of a {@code type} are one, once each is what its field is of. */
+  static boolean isSameId(Class<?> type, Object one, Object other) {
+    if (one == null || other == null) {
+      return false;
+    }
+    if (one instanceof Map<?, ?> some && saidOf(other) instanceof Map<?, ?> others) {
+      return some.keySet().equals(others.keySet())
+          && some.entrySet().stream()
+              .allMatch(
+                  part ->
+                      Objects.equals(
+                          String.valueOf(part.getValue()),
+                          String.valueOf(others.get(part.getKey()))));
+    }
+    var text = one.toString();
+    if (text.equals(other.toString())) {
+      return true;
+    }
+    var id = idOf(type);
+    var of =
+        fieldsOf(type).stream()
+            .filter(field -> field.getName().equals(id))
+            .<Class<?>>map(Field::getType)
+            .findFirst()
+            .orElse(null);
+    try {
+      if (of == java.util.UUID.class) {
+        return java.util
+            .UUID
+            .fromString(text.trim())
+            .equals(java.util.UUID.fromString(other.toString()));
+      }
+      return of != null
+          && (Number.class.isAssignableFrom(of) || (of.isPrimitive() && of != char.class))
+          && text.length() < 64
+          && new java.math.BigDecimal(text.trim())
+                  .compareTo(new java.math.BigDecimal(other.toString()))
+              == 0;
+    } catch (IllegalArgumentException notOne) {
+      return false; // one that says none there may be is of another
+    }
+  }
+
   /** What {@code posted} says its id is, or null: a new one of the database's has none, or 0. */
   private static Object idIn(Class<?> declared, Map<?, ?> posted) {
     var id = idOf(declared);
@@ -316,7 +393,9 @@ public final class HeldObjects {
     if (stored.object() == null) {
       // a new one, that nobody looks for: with no id it is none of those there are
       return idIn(declared, posted) == null
-          && (!chosen || idOf(declared) != null || saysNothing(posted));
+          && (!chosen
+              || saysNothing(posted)
+              || (idOf(declared) != null && isTold(declared, idOf(declared), httpRequest)));
     }
     var id = idOf(declared);
     if (id == null) {
@@ -336,6 +415,12 @@ public final class HeldObjects {
         && fieldsOf(declared).stream()
             .filter(field -> field.getName().equals(id))
             .anyMatch(field -> !mayWrite(declared, List.of(stored), field));
+  }
+
+  /** Whether the user is told which one an object of the {@code type} is. */
+  private boolean isToldIts(Class<?> type) {
+    var id = idOf(type);
+    return id != null && isTold(type, id, httpRequest);
   }
 
   private static boolean saysNothing(Map<?, ?> posted) {
@@ -374,9 +459,8 @@ public final class HeldObjects {
         written
             || (chosen != null
                 && chosen.offered()
-                && (idOf(declared) != null
-                    ? idIn(declared, posted) != null
-                    : !saysNothing(posted)));
+                && (idIn(declared, posted) != null
+                    || (!isToldIts(declared) && !saysNothing(posted))));
     if (!kept && !listed && !fixesSome(declared)) {
       return object(declared, posted, Stored.NONE, false, depth);
     }
@@ -388,9 +472,9 @@ public final class HeldObjects {
         all.putAll(said);
       }
       all.putAll(posted);
-      return object(declared, all, offered, true, depth);
+      return object(declared, withItsId(declared, all, offered, chosen), offered, true, depth);
     }
-    var isNew = !instead && !listed && idIn(declared, posted) == null;
+    var isNew = !instead && idOf(declared) != null && idIn(declared, posted) == null;
     if (written || (kept && !isNew && (instead || chosen != null))) {
       throw new NotSaved(
           chosen != null && chosen.offered()
@@ -424,7 +508,9 @@ public final class HeldObjects {
         .limit(3)
         .forEach(value -> texts.add(value.toString().toLowerCase()));
     texts.add("");
-    for (var text : texts) {
+    var byWhatItSays = idOf(declared) != null && idIn(declared, posted) == null;
+    Stored only = null;
+    for (var text : byWhatItSays ? List.of("") : texts) {
       for (int page = 0; page < (text.isEmpty() ? OFFERED_PAGES : 1); page++) {
         var found =
             supplier.search(
@@ -439,7 +525,12 @@ public final class HeldObjects {
           var value = option == null ? null : option.value();
           if (declared.isInstance(value)) {
             var one = new Stored(saidOf(value), value);
-            if (is(declared, posted, one, chosen)) {
+            if (byWhatItSays && saysTheSame(declared, posted, one)) {
+              if (only != null) {
+                return null; // nothing says which of them
+              }
+              only = one;
+            } else if (!byWhatItSays && is(declared, posted, one, chosen)) {
               return one;
             }
           }
@@ -449,7 +540,7 @@ public final class HeldObjects {
         }
       }
     }
-    return null;
+    return only;
   }
 
   private List<Object> list(Type element, List<?> posted, List<Stored> stored, int depth) {
@@ -506,7 +597,10 @@ public final class HeldObjects {
                   type,
                   object(
                       type,
-                      asRow(row),
+                      asRow(
+                          of[i] == null || idIn(type, row) == null
+                              ? row
+                              : withItsId(type, row, of[i], chosen)),
                       of[i] == null ? Stored.NONE : of[i],
                       stored,
                       of[i] != null,
@@ -968,6 +1062,11 @@ public final class HeldObjects {
       for (var i : List.copyOf(pending)) {
         var said = row(i).get(id.getName());
         var at = said == null ? null : places.remove(said.toString());
+        if (said != null && at == null) {
+          // written another way
+          var same = places.keySet().stream().filter(one -> isSameId(type, said, one)).findFirst();
+          at = same.map(places::remove).orElse(null);
+        }
         if (at != null) {
           tell(i, at);
         }

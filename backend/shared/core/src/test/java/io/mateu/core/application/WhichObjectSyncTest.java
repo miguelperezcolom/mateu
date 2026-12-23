@@ -12,6 +12,7 @@ import io.mateu.dtos.RunActionRqDto;
 import io.mateu.uidl.annotations.EyesOnly;
 import io.mateu.uidl.annotations.Hidden;
 import io.mateu.uidl.annotations.Lookup;
+import io.mateu.uidl.annotations.ReadOnlyUnless;
 import io.mateu.uidl.annotations.UI;
 import io.mateu.uidl.data.ListingData;
 import io.mateu.uidl.data.Option;
@@ -76,6 +77,22 @@ class WhichObjectSyncTest {
     }
   }
 
+  public static class Read {
+    public Long id;
+    public String name;
+    public String city;
+
+    @ReadOnlyUnless(roles = "boss")
+    public String credit = "none";
+
+    @Hidden public String code = "none";
+
+    @Override
+    public String toString() {
+      return said(id) + "/" + said(name) + "/" + said(city) + "/" + credit + "/" + code;
+    }
+  }
+
   static Open open(int n) {
     var one = new Open();
     one.id = (long) n;
@@ -86,6 +103,16 @@ class WhichObjectSyncTest {
 
   static Customer customer(int n) {
     var one = new Customer();
+    one.id = (long) n;
+    one.name = NAMES[n];
+    one.city = CITIES[n];
+    one.credit = "HUSH" + n;
+    one.code = "code" + n;
+    return one;
+  }
+
+  static Read read(int n) {
+    var one = new Read();
     one.id = (long) n;
     one.name = NAMES[n];
     one.city = CITIES[n];
@@ -114,6 +141,19 @@ class WhichObjectSyncTest {
       return ListingData.of(
           Stream.of(1, 2, 3)
               .map(WhichObjectSyncTest::customer)
+              .filter(one -> one.name.toLowerCase().contains(searchText.toLowerCase()))
+              .map(one -> new Option(one, one.name))
+              .toArray(Option[]::new));
+    }
+  }
+
+  public static class Reads implements LookupOptionsSupplier {
+    @Override
+    public ListingData<Option> search(
+        String fieldName, String searchText, Pageable pageable, HttpRequest httpRequest) {
+      return ListingData.of(
+          Stream.of(1, 2, 3)
+              .map(WhichObjectSyncTest::read)
               .filter(one -> one.name.toLowerCase().contains(searchText.toLowerCase()))
               .map(one -> new Option(one, one.name))
               .toArray(Option[]::new));
@@ -208,6 +248,50 @@ class WhichObjectSyncTest {
     }
   }
 
+  public static class ReadOrder implements Identifiable {
+    public String id = "9";
+    @ManyToOne public Read relation;
+
+    @ManyToOne(cascade = CascadeType.MERGE)
+    public Read merged;
+
+    @Lookup(search = Reads.class)
+    @ManyToOne
+    public Read chosen;
+
+    @Lookup(search = Reads.class)
+    @ManyToOne(cascade = CascadeType.MERGE)
+    public Read chosenMerged;
+
+    public Read part;
+
+    @Override
+    public String id() {
+      return id;
+    }
+
+    static ReadOrder stored() {
+      var order = new ReadOrder();
+      order.id = "1";
+      order.relation = read(1);
+      order.merged = read(1);
+      order.chosen = read(1);
+      order.chosenMerged = read(1);
+      order.part = read(1);
+      return order;
+    }
+
+    Object the(String field) {
+      return switch (field) {
+        case "relation" -> relation;
+        case "merged" -> merged;
+        case "chosen" -> chosen;
+        case "chosenMerged" -> chosenMerged;
+        default -> part;
+      };
+    }
+  }
+
   static Object saved;
 
   @UI("/which-open")
@@ -264,6 +348,33 @@ class WhichObjectSyncTest {
     }
   }
 
+  @UI("/which-read")
+  public static class ReadOrders extends AutoCrud<ReadOrder> {
+    @Override
+    public CrudStore<ReadOrder> store() {
+      return new CrudStore<>() {
+        @Override
+        public Optional<ReadOrder> findById(String id) {
+          return "1".equals(id) ? Optional.of(ReadOrder.stored()) : Optional.empty();
+        }
+
+        @Override
+        public String save(ReadOrder entity) {
+          saved = entity;
+          return entity.id;
+        }
+
+        @Override
+        public List<ReadOrder> findAll() {
+          return List.of(ReadOrder.stored());
+        }
+
+        @Override
+        public void deleteAllById(List<String> ids) {}
+      };
+    }
+  }
+
   static final List<String> FIELDS =
       List.of("relation", "merged", "chosen", "chosenMerged", "part");
 
@@ -273,7 +384,17 @@ class WhichObjectSyncTest {
   static final List<String> USERS = List.of("staff", "boss", "open");
 
   static final List<String> IDS =
-      List.of("absent", "null", "blank", "zero", "same", "offered", "text", "unlisted", "unknown");
+      List.of(
+          "absent",
+          "null",
+          "blank",
+          "zero",
+          "same",
+          "written",
+          "offered",
+          "text",
+          "unlisted",
+          "unknown");
 
   /** A form can post the first six; the others, only a client of its own. */
   static final List<String> WAYS =
@@ -292,8 +413,12 @@ class WhichObjectSyncTest {
 
   private static JsonNode ask(
       TestMateu mateu, String user, String route, String action, Object state) {
-    var ui = user.equals("open") ? OpenOrders.class : Orders.class;
-    var base = user.equals("open") ? "/which-open" : "/which";
+    var ui =
+        user.equals("open")
+            ? OpenOrders.class
+            : user.equals("reader") ? ReadOrders.class : Orders.class;
+    var base =
+        user.equals("open") ? "/which-open" : user.equals("reader") ? "/which-read" : "/which";
     return JSON.valueToTree(
         mateu.run(
             RunActionRqDto.builder()
@@ -324,6 +449,7 @@ class WhichObjectSyncTest {
       case "zero" -> node.put(key, 0);
       case "same" -> node.put(key, 1);
       case "offered" -> node.put(key, 2);
+      case "written" -> node.put(key, "01");
       case "text" -> node.put(key, "2");
       case "unlisted" -> node.put(key, 4); // there is one, and nobody offers it
       case "unknown" -> node.put(key, 999);
@@ -425,7 +551,9 @@ class WhichObjectSyncTest {
   }
 
   private static Object the(Object order, String field) {
-    return order instanceof Order one ? one.the(field) : ((OpenOrder) order).the(field);
+    return order instanceof Order one
+        ? one.the(field)
+        : order instanceof ReadOrder read ? read.the(field) : ((OpenOrder) order).the(field);
   }
 
   private static String one(String user, String id, String name, String city, int of) {
@@ -448,10 +576,10 @@ class WhichObjectSyncTest {
     var part = field.equals("part");
     var lookup = field.startsWith("chosen");
     var merged = field.toLowerCase().endsWith("merged");
-    var staff = user.equals("staff");
+    var staff = user.equals("staff") || user.equals("reader");
     var number =
         switch (id) {
-          case "same" -> "1";
+          case "same", "written" -> "1";
           case "offered", "text" -> "2";
           case "unlisted" -> "4";
           case "unknown" -> "999";
@@ -460,7 +588,7 @@ class WhichObjectSyncTest {
     var none = number.equals("null");
     // another one that was chosen is as it was sent; one that is new, or the same, says what is
     // typed
-    var typedCounts = part || none || !action.equals("create") && id.equals("same");
+    var typedCounts = part || none || !action.equals("create") && number.equals("1");
     var n = none || id.startsWith("un") ? 0 : Integer.parseInt(number);
     if (action.equals("create")) {
       switch (way) {
@@ -506,7 +634,7 @@ class WhichObjectSyncTest {
         if (none && !part && !id.equals("absent") && !way.equals("idInput")) {
           return NO_ID;
         }
-        if (id.equals("absent") || id.equals("same") || none) {
+        if (id.equals("absent") || number.equals("1") || none) {
           return one(user, "1", name, city, 1);
         }
         if (part) {
@@ -520,7 +648,8 @@ class WhichObjectSyncTest {
         if (part) {
           return staff && !typed
               ? UNSEEN
-              : one(user, number, "Zoe", "Palma", 1).replace("HUSH1", staff ? "HUSH1" : "none");
+              : one(user, none && !user.equals("open") ? "1" : number, "Zoe", "Palma", 1)
+                  .replace("HUSH1", staff ? "HUSH1" : "none");
         }
         if (typed) {
           return "saved null";
@@ -535,7 +664,11 @@ class WhichObjectSyncTest {
           }
           var beside = way.equals("aloneBeside");
           var said = says(way, typedCounts, n, beside ? "Ana" : null, beside ? "Palma" : null);
-          var is = id.equals("absent") && (beside || way.endsWith("icked")) ? "1" : number;
+          var is =
+              none && !user.equals("open")
+                      || id.equals("absent") && (beside || way.endsWith("icked"))
+                  ? "1"
+                  : number;
           return one(user, is, said[0], said[1], 1).replace("HUSH1", staff ? "HUSH1" : "none");
         }
         if (n == 1) {
@@ -577,19 +710,23 @@ class WhichObjectSyncTest {
     "create,staff",
     "create,boss",
     "create,open",
+    "save,reader",
+    "create,reader",
   })
   void eachIsTheOneTheRequestSays(String action, String user) throws Exception {
     var creating = action.equals("create");
     var route = creating ? "/new" : "/1/edit";
     var out = new ArrayList<String>();
     var wrong = new ArrayList<String>();
-    try (var mateu = TestMateu.withUis(Orders.class, OpenOrders.class)) {
+    try (var mateu = TestMateu.withUis(Orders.class, OpenOrders.class, ReadOrders.class)) {
       var form = form(mateu, user, route);
       for (var field : FIELDS) {
         var asks = new java.util.LinkedHashMap<String, ObjectNode>();
         for (var way : WAYS) {
           for (var id : IDS) {
-            asks.put(way + "," + id, posted(form, field, id, way, creating, user.equals("staff")));
+            asks.put(
+                way + "," + id,
+                posted(form, field, id, way, creating, List.of("staff", "reader").contains(user)));
           }
         }
         asks.put("untouched,-", form.deepCopy());
