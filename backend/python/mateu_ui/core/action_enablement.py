@@ -157,17 +157,22 @@ def ensure_enabled(
     state, roots = _scope(state, app_state, header, listing_id)
     try:
         value = proxy_expression.evaluate(enabled_when, state, None, None, roots)
-    except Exception:  # noqa: BLE001 — outside the subset or failing to evaluate: not checked
-        if _posted.get() is None or not _was_enabled(enabled_when, header, listing_id):
-            return
-        value = False  # the browser could evaluate it over the rows it sent: the store has them no more
+    except proxy_expression.Unsupported:
+        return  # outside the subset: only the client decides
+    except Exception as e:  # noqa: BLE001 — nobody can say it is enabled: a member of a missing value…
+        log.warning(
+            "refused: '%s' of %s is enabled when \"%s\", which cannot be evaluated over what the page holds (%s)."
+            " Write it so that it can be when a value is missing (state.name?.length > 0)",
+            getattr(rq, "action_id", None), getattr(rq, "server_side_type", None), enabled_when, type(e).__name__,
+        )
+        value = False
     gone = page_values.record_gone()
     if proxy_expression.truthy(value) and not gone:
         return
     if gone or _was_enabled(enabled_when, header, listing_id):
         log.info("refused: the stored record no longer allows it")
         raise UserFacingException(NO_LONGER)
-    reason = _interpolate(disabled_reason, state, roots).strip() if disabled_reason else ""
+    reason = _interpolate(disabled_reason, page_values.seen(state), roots).strip() if disabled_reason else ""
     log.info("refused: enabledWhen is false for this request")
     raise UserFacingException(reason or NOT_AVAILABLE)
 
@@ -207,19 +212,24 @@ def declared_enablement(mapper, instance, fn, action_id: str | None, layout_over
     elif mapper is not None:
         try:
             tree = mapper.component_tree(instance)
-        except Exception:  # noqa: BLE001 — no tree, nothing declared here
-            tree = None
+        except Exception as e:  # noqa: BLE001 — nobody can say whether its button is enabled
+            raise _undrawn(instance, action_id, e) from e
     found = _find_button(tree, action_id, set(), 0)
     if found is not None:
         return found.enabled_when, found.disabled_reason, False
     if isinstance(instance, AppActionsSupplier):
         try:
             header = _find_header_action(instance.app_actions() or [], action_id)
-        except Exception:  # noqa: BLE001
-            header = None
+        except Exception as e:  # noqa: BLE001
+            raise _undrawn(instance, action_id, e) from e
         if header is not None:
             return header.enabled_when, header.disabled_reason, True
     return None
+
+
+def _undrawn(instance, action_id: str, failure: Exception) -> UserFacingException:
+    log.warning("%s could not be drawn, so '%s' is refused: %s", type(instance).__name__, action_id, failure)
+    return UserFacingException(NOT_AVAILABLE)
 
 
 def _find_button(node, action_id: str, seen: set, depth: int):

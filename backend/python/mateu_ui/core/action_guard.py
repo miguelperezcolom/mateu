@@ -28,6 +28,7 @@ from __future__ import annotations
 import dataclasses
 import inspect
 import logging
+from contextvars import ContextVar
 from typing import Any, Callable, NoReturn
 
 from mateu_ui.uidl import (
@@ -222,11 +223,15 @@ def deny(what: str) -> NoReturn:
     raise MateuForbiddenException(f"Forbidden: {what}")
 
 
+#: While the server lays over a page what it said itself, which is not the caller's to be refused.
+server_says: ContextVar[bool] = ContextVar("mateu_server_says", default=False)
+
+
 def may_write(mapper, f, owner=None) -> bool:
     """Whether the wire may WRITE field ``f``: an ``EyesOnly`` field the caller cannot see or a
     ``ReadOnlyUnless``/``DisabledUnless`` field the caller cannot edit is dropped, keeping the server-side value
     (mirrors Java's Hydrater)."""
-    return (
+    return server_says.get() or (
         mapper.authorized(f.marker(EyesOnly))
         and mapper.authorized(f.marker(ReadOnlyUnless))
         and mapper.authorized(f.marker(DisabledUnless))
