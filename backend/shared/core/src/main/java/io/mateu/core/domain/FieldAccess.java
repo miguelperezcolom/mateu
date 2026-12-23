@@ -110,6 +110,15 @@ public final class FieldAccess {
   }
 
   /**
+   * As {@link #isLockedByItsFile(Field, HttpRequest)}, for a field of a {@code holder}: by the
+   * files of the routes that open its class too.
+   */
+  public static boolean isLockedByItsFiles(Object holder, Field field, HttpRequest httpRequest) {
+    return isLockedByItsFile(field, httpRequest)
+        || keptOf(classOf(holder, field), httpRequest, true, 1).contains(field.getName());
+  }
+
+  /**
    * Whether the field is DRAWN for the caller: they may read it and it belongs to the current
    * audience's projection ({@code @Audience}, a UX aid, not security).
    */
