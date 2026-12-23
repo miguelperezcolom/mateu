@@ -120,6 +120,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     public UIIncrementDto Handle(RunActionRqDto rq, string? requestBaseUrl = null)
     {
+        ReflectionMapper.OnScreen.Value = null; // nothing is on screen yet in this request
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         var pending = MicroFrontends.MicroFrontendPending.Begin();
         var increment = StoreInbox(WithStreamsDrained(() => HandleUnresolved(rq, requestBaseUrl)), Principal?.Invoke());
@@ -379,7 +380,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
         if (level is null && !string.IsNullOrEmpty(rq.ServerSideType)
             && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } knownMount)
-            routeMatch = _routes.Match(knownMount);
+            routeMatch = routeMatch?.Entry.ViewModel == rq.ServerSideType && !ReflectionMapper.IsOrchestratorType(registry.TypeByName(rq.ServerSideType!) ?? typeof(object))
+                ? routeMatch // the whole route is that page's: `path` and `path/:id` may be the same one
+                : _routes.Match(knownMount);
         if (routeMatch is not null)
         {
             var query = RequestQuery?.Invoke();
@@ -1195,6 +1198,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
         // the islands taking part in the host's save are saved first, with what they posted
         SaveIslands(instance, rq);
+        ReflectionMapper.OnScreen.Value = (instance, false); // what its answer shows is about this page
         var result = method.Invoke(instance, BuildArguments(method, rq));
         return ActionResult(result, rq);
     }

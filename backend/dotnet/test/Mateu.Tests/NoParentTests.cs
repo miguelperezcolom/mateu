@@ -118,7 +118,7 @@ public sealed class NoParentTests
         foreach (var action in new[] { "create", "save", "delete", "new" })
         {
             var answer = Ask(island, action, s => { s["name"] = "x"; s["crud_selected_items"] = new JsonArray(new JsonObject { ["id"] = "B-1" }); });
-            Assert.Equal(["Save the record first."], answer["messages"]!.AsArray().Select(m => $"{m!["text"]}"));
+            Assert.Equal(["Save the record first"], answer["messages"]!.AsArray().Select(m => $"{m!["text"]}"));
         }
         Assert.Empty(log.Asked);
     }
