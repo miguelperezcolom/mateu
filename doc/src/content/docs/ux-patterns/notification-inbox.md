@@ -113,10 +113,13 @@ then publish it:
 ```java
 inbox.add(user, entry);
 LiveNotifications.publish(user, entry);      // only the sessions of `user`
-LiveNotifications.publishToAll(announcement); // everyone
+LiveNotifications.publishToAll(announcement); // every open session
 LiveNotifications.remove(user, "expense-42");
 LiveNotifications.refresh(user);              // "fetch the list again"
 ```
+
+`publishToAll` reaches every open session, also one with no identity: don't send restricted data with it. One
+addressed to a user reaches only that user's sessions.
 
 A change reaches only the sessions whose caller — the identity the host framework authenticated —
 has that name. It travels as a `NotificationsChanged` command on the app's live-updates stream; a

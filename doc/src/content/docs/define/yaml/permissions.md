@@ -65,7 +65,7 @@ authenticated — Mateu does not authenticate, and never reads a Bearer token it
 
 | Annotation (Java) | YAML key | Where | Unauthorized caller |
 |---|---|---|---|
-| `@EyesOnly` on every page class | `access:` | a route entry in `routes.yaml` | **403** for the route and every route nested under it (its `children`, a crud's `/new`, `/:id/edit`) |
+| `@EyesOnly` on every page class | `access:` | a route entry in `routes.yaml` | **403** for the route and every route nested under its entry (its `children`, a crud's `/new`, `/:id/edit`) |
 | `@EyesOnly` on a menu field | `access:` | an app-shell menu item | the item is not sent. A `RouteLink` with no `access:` of its own **inherits its route's**, so a link to a page you cannot open is not offered. A `Menu` group left empty disappears too |
 | `@EyesOnly` / `@DisabledUnless` on an action method | `access:` | an entry of a definition's `actions:` | the action is **not advertised**, every `Button` naming it is **disabled**, and a call that reaches the server anyway (dispatched, or proxied through `__restfetch__`) answers **403** |
 | `@EyesOnly` on a field | `eyesOnly:` | any component of a definition | the component (and everything inside it) is removed |
@@ -77,8 +77,10 @@ On a route, a route file, a `type: UI` file or an action, `eyesOnly:` means the 
 `readOnlyUnless:` and `disabledUnless:`: there is nothing there to show read-only. If it has several, all must hold.
 Write `access:` there; the log says at startup which files have one of those two.
 
-`access:` on a route closes that route and the ones nested under it. It does not keep the route's class out of other
-pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
+`access:` on a route closes that route and the ones nested under its entry. A page declared beside it, as an entry of
+its own, stays open even if its path is longer. To restrict an application shell, put `access:` at the root of the
+shell's own file, not only on its route: a page beside it that is open still draws the shell and can ask its sources.
+`access:` on a route does not keep its class out of other pages: if a page shows that class in a field, a dialog or a drawer, put the role on that field or button too. A key on
 a menu item does not protect the page it opens: put it on the route.
 
 **A file with access keys must name its class with `viewModel:`**, unless the class has a route of its own:

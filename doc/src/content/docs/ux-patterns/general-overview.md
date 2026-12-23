@@ -122,7 +122,10 @@ public class RequisitionOverview extends GeneralOverview<Requisition> {
 
 The first record is selected by default; the record switched to is written to the URL as
 `?record=<id>` (`GeneralOverview.URL_PARAMETER`), so a reload, a shared link and Back / Forward land on
-it (.NET and Python too). `emptyOverview()` customizes what shows when nothing is selected, and `recordLabel()` labels the switcher (unlabelled by default). Pair the header with `Card`s, `StatusList`s or property rows for the record body — or an embedded routed island when the detail needs its own actions.
+it (.NET and Python too). The record a request names goes to your `load` even if `switcherOptions` doesn't offer it:
+check there that this user may open it, as in a crud's `get`.
+
+`emptyOverview()` customizes what shows when nothing is selected, and `recordLabel()` labels the switcher (unlabelled by default). Pair the header with `Card`s, `StatusList`s or property rows for the record body — or an embedded routed island when the detail needs its own actions.
 
 ![Switching record from the header on Redwood](/images/docs/redwood-templates/general-overview-2.png)
 
