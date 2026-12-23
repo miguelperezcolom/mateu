@@ -24,9 +24,24 @@ Still waiting: **3** videos need the **live / server-pushed component (3.3)**. T
 videos of their own (F, `busy-button` now, and `live-component` once 3.3 is out).
 
 Renderer order (one playlist per renderer, the same scripts): **Vaadin Lumo** (reference) → Vaadin Aura →
-Oracle Redwood → GitHub Primer → SAP UI5 → Salesforce SLDS → Oracle Visual Builder → React Native →
+**Oracle Redwood / Visual Builder** → GitHub Primer → SAP UI5 → Salesforce SLDS → React Native →
 desktop → IntelliJ. A renderer that cannot draw something gets the gap named in its video and an issue,
 never a painted-over shot.
+
+**Redwood and Visual Builder are ONE series** (decided 2026-12-22): the Redwood renderer IS the Visual Builder
+application (the same artifact, `mateu-redwood`), so there is one playlist and one set of videos; the VB-specific
+ones (F159 `oracle-vb`, T30 `redwood-page-templates`) belong to it. Redwood is published: every Redwood video's
+YouTube description ends with *"Oracle, Redwood and Oracle JET are trademarks of Oracle; Mateu is not affiliated
+with or endorsed by Oracle."* (`scenes/renderers.json` `disclaimer`, appended by `scripts/youtube.mjs`), and the
+videos show only our own demo app, never Oracle's docs or screenshots.
+
+**Versions (decided 2026-12-22):** the 107 Lumo videos filmed on 3.3.0 are published as they are (the version is
+only in the YouTube description, never in the picture or the narration, and "running Mateu 3.3.0" stays true). Lumo
+films only what is missing — dialog, notification, virtual-list, drop-zone, embedded-view, plus the gantt re-film —
+on 3.3.1; no other Lumo component visibly changes in 3.3.1 (its list date-time and `@Toolbar` order fixes touch no
+filmed screen) or in 3.4 (`data-mateu-type` is invisible). **Aura, Redwood / VB, Primer, UI5 and SLDS film every
+chapter on 3.4**, the first release whose components carry `data-mateu-type`, which the scripts find them by on
+every renderer. The description says the release each video was filmed on (`MATEU_VERSION`).
 
 Order of production on each renderer: C (in table order) → T → F. Within a family, a video whose
 "Needs" release is not out yet moves to the end until it is (today: only the 3.3 live component).
@@ -434,7 +449,7 @@ One video per component (sub-parts such as `GridColumn`, `Tab` or `FormRow` are 
 | T27 | `command-center-page` | Command center (chromeless apps) | `/ux-patterns/command-center/` | `/behaviour/navigation/chromeless` | — |  |
 | T28 | `app-shells` | App shells: menu on top / left, hamburger, sections, tiles, tabs, rail | `/concepts/app-shell-and-menus/` | `/behaviour/navigation/shell-variants` | — |  |
 | T29 | `message-and-not-found` | Not-found and error pages | `/ux-patterns/not-found/` | `/behaviour/navigation/not-found + /behaviour/resilience-a11y/error-boundary` | — |  |
-| T30 | `redwood-page-templates` | Redwood page templates (Redwood series only) | `/ux-patterns/redwood-page-templates/` | `demo/demo-redwood-showcase` | — | renderer-specific: only in the Redwood series |
+| T30 | `redwood-page-templates` | Redwood page templates (Redwood / VB series only) | `/ux-patterns/redwood-page-templates/` | `demo/demo-redwood-showcase` | — | renderer-specific: only in the Redwood / VB series |
 
 ## Family F — features (167 videos)
 
@@ -600,7 +615,7 @@ Explorer-backed features first (in the Explorer's menu order), then the features
 | F156 | Native | `desktop-app` | The Mateu desktop app | `/native/desktop-app/` | `-` | — | N-min 16 |
 | F157 | Native | `react-native` | React Native renderer | `/native/react-native/` | `demo/demo-explorer` | — |  |
 | F158 | Native | `offline-forms` | Offline forms and the sync protocol | `/native/offline-forms/` | `native/offline-walkthrough` | — | Offline videos (partly) |
-| F159 | Architecture | `oracle-vb` | Inside Oracle Visual Builder | `/design-systems/oracle-redwood/` | `demo/demo-vb` | — | N-min 13 |
+| F159 | Architecture | `oracle-vb` | Inside Oracle Visual Builder | `/design-systems/oracle-redwood/` | `demo/demo-vb` | — | N-min 13; in the Redwood / VB series |
 | F160 | Architecture | `versions-across-teams` | Versions across teams | `/deploy/versions-across-teams/` | `/distributed/operations/version-skew` | — | N-min 14 |
 | F161 | Architecture | `escape-hatch` | Escaping the framework: custom web components, Element, RunJS | `/java-user-manual/advanced/escaping-the-framework/` | `/components/composition/element` | — |  |
 | F162 | Architecture | `audit` | Audit trail | `/java-user-manual/advanced/audit/` | `/behaviour/listings/audit-history` | — |  |

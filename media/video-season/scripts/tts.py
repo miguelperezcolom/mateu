@@ -39,7 +39,9 @@ def main(script_path, lang, out_dir):
     rid = os.environ.get("RENDERER", "lumo")
     r = renderers[rid]
     # %OTHER_RENDERERS%: the spoken names of every other renderer ("A, B, C or D"), for the closing line.
-    others = [v["spoken"] for k, v in renderers.items() if k != rid]
+    # a script's `notOn` ({renderer: reason}) leaves out the renderers that cannot do what it shows
+    not_on = json.loads(Path(script_path).read_text(encoding="utf-8")).get("notOn", {})
+    others = [v["spoken"] for k, v in renderers.items() if k != rid and k not in not_on]
     others = ", ".join(others[:-1]) + " or " + others[-1]
     script = json.loads(Path(script_path).read_text(encoding="utf-8")
                         .replace("%OTHER_RENDERERS%", others).replace("%RENDERER%", r["spoken"]))

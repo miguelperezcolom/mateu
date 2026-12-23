@@ -1,7 +1,7 @@
 // C3 Date, time and date-time pickers — what is filmed: the Mateu Explorer (demo/demo-explorer on Mateu 3.1.2),
 // entry Behaviour → Forms → Every basic field type. Values are picked and typed; no action button is pressed.
 // Renderer-neutral where it can be: fields by accessible label, calendar days and times by role and name.
-import { VIEW, waitOn, visible, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, visible, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/field-types-basic';
 
@@ -18,7 +18,7 @@ export async function run(c) {
     const day = page.getByRole('gridcell', { name: /^20 November 2026/ }).first();
     await waitOn(s, visible(day), 'the calendar');
     await s.settleFrames(20);   // the calendar scrolls to the selected month first: aim once it has settled
-    await s.moveTo(page.getByText('2027', { exact: true }).first(), 1.0);
+    await s.moveTo(page.locator(word('2027')).filter({ visible: true }).first(), 1.0);
     await s.hold(0.6);
     await s.moveTo(page.getByRole('button', { name: 'Today' }).first(), 0.9);
     await s.untilCue(2, -0.2);
@@ -56,7 +56,7 @@ export async function run(c) {
     await s.press('Enter');
     await s.untilCue(2, -0.3);
     // the date-time field: its label and its two inputs (the date and the time)
-    const lb = await page.getByText('Date time', { exact: true }).first().boundingBox();
+    const lb = await page.locator(word('Date time')).filter({ visible: true }).first().boundingBox();
     const dtBox = { x: lb.x, y: lb.y, width: 400, height: 80 };
     await s.camera(dtBox, { dur: 0.9, pad: 150, zmax: 1.5 });
     await s.moveTo({ x: lb.x + 110, y: lb.y + 50 }, 0.8);

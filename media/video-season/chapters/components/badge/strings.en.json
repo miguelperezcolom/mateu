@@ -7,7 +7,7 @@
   "colours.pill": "`success` · `error` · `warning` · `contrast`",
   "shapecode.pill": "`primary` · `pill` · `small` · icons",
   "shapes.pill": "`primary` · `pill` · `small` · `iconOnLeft`",
-  "where.eyebrow": "No design system in the declaration",
+  "where.eyebrow": "One declaration, every renderer",
   "where.title": "Six web renderers",
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
   "close.line": "Badge · declared once",

@@ -14,9 +14,9 @@
 // hovers and clicks are real); the click ring is drawn per frame, so it is deterministic too.
 //
 // Output per live scene: build/chNN/<lang>/live/<scene>/NNNNN.jpg + index.json
-//   { fps, viewport, scale, frames: [{ f: "00012.jpg", cam: { cx, cy, z } }] }  (cam in CSS px)
+//   { fps, viewport, scale, frames: [{ f: "00012.jpg", cam: { cx, cy, z }, m: { x, y } }] }  (cam and pointer m in CSS px)
 // Terminal output: build/chNN/<lang>/term/<id>.json { cmd, cwd, lines }.
-import { chromium, _electron as electron } from 'playwright';
+import { chromium, _electron as electron, selectors } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, cpSync } from 'node:fs';
 import { resolve, dirname, basename } from 'node:path';
@@ -38,6 +38,21 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 const eio = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const lerp = (a, b, p) => a + (b - a) * p;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Waits (max 20 s) until no finite animation or transition is running on the page, shadow roots included. */
+export async function settled(page, max = 20000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < max) {
+    const running = await page.evaluate(() => document.getAnimations({ subtree: true }).filter((a) => {
+      if (a.playState !== 'running') return false;
+      const end = a.effect?.getComputedTiming?.().endTime;
+      return Number.isFinite(end);
+    }).length).catch(() => 0);
+    if (!running) return;
+    await sleep(100);
+  }
+  console.warn(`  ! animations still running after ${max / 1000} s: filming anyway`);
+}
 
 /** The cursor overlay: UI chrome, not product. Follows the real mouse; the click ring is set per frame. */
 const CURSOR = () => {
@@ -101,7 +116,7 @@ class Shot {
     if (ringP >= 1) this.ring = null;
     const name = String(this.f).padStart(5, '0') + '.jpg';
     await p.screenshot({ path: `${this.dir}/${name}`, type: 'jpeg', quality: 90, animations: 'allow', caret: 'initial', timeout: 180000 });
-    this.frames.push({ f: name, cam: { ...this.cam } });
+    this.frames.push({ f: name, cam: { ...this.cam }, m: { x: +this.mouse.x.toFixed(1), y: +this.mouse.y.toFixed(1), ...(this.parked ? { parked: 1 } : {}) } });   // m: the pointer, for the caption-overlap warning
     this.f++;
   }
   /** Hold until scene time t (seconds), filming. */
@@ -119,6 +134,7 @@ class Shot {
   }
   /** Move the real mouse along an eased path to the target's centre, over `dur` seconds. */
   async moveTo(target, dur = 0.8, dx = 0, dy = 0) {
+    this.parked = !!this.toPark; this.toPark = false;   // a parked pointer (the corner) is no caption-overlap
     const b = typeof target.x === 'number' ? { x: target.x, y: target.y, width: target.width ?? 0, height: target.height ?? 0 } : await this.box(target);   // a point, a box, or a locator
     const to = { x: b.x + b.width / 2 + dx, y: b.y + b.height / 2 + dy }, from = { ...this.mouse };
     const n = Math.max(1, Math.round(dur * FPS));
@@ -132,7 +148,7 @@ class Shot {
     await this.page.mouse.move(to.x, to.y);
   }
   /** Park the cursor in the bottom-right corner, out of the way. */
-  async park(dur = 0.5) { await this.moveTo({ x: this.vw - 60, y: this.vh - 40 }, dur); }
+  async park(dur = 0.5) { this.toPark = true; await this.moveTo({ x: this.vw - 60, y: this.vh - 40 }, dur); }
   async click(target, { dur = 0.8, double = false } = {}) {
     if (target) await this.moveTo(target, dur);
     this.ring = this.f;
@@ -199,6 +215,29 @@ class Shot {
 }
 const union = (bs) => { const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y)); return { x, y, width: Math.max(...bs.map((b) => b.x + b.width)) - x, height: Math.max(...bs.map((b) => b.y + b.height)) - y }; };
 
+// word(text) in the scripts (explorer.mjs): visible exact text first, else the text as a whole word; each
+// lookup that fell back or matched several visible elements is noted for the reviewer.
+await selectors.register('mtword', () => ({
+  _all(root) { const out = []; const walk = (n) => { for (const e of n.querySelectorAll('*')) { out.push(e); if (e.shadowRoot) walk(e.shadowRoot); } }; walk(root); return out; },
+  _visible(e) { const r = e.getBoundingClientRect(); if (!r.width && !r.height) return false; const cs = getComputedStyle(e); return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) !== 0; },
+  _norm(t) { return (t || '').replace(/\s+/g, ' ').trim(); },
+  _deepest(list) { return list.filter((e) => !list.some((o) => o !== e && e.contains(o))); },
+  queryAll(root, body) {
+    const text = JSON.parse(body), esc = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${esc}(?:[^\\p{L}\\p{N}]|$)`, 'u');
+    const els = this._all(root).filter((e) => !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(e.tagName));
+    const exact = this._deepest(els.filter((e) => this._norm(e.textContent) === text)).filter((e) => this._visible(e));
+    let chosen = exact, how = 'exact';
+    if (!exact.length) { chosen = this._deepest(els.filter((e) => re.test(this._norm(e.textContent)))).filter((e) => this._visible(e)); how = 'word'; }
+    if (chosen.length && (how === 'word' || chosen.length > 1)) {
+      const w = (window.__mtwordLog ??= {}); const k = `${how}|${text}`;
+      if (!w[k]) w[k] = { how, text, count: chosen.length, chose: `${chosen[0].tagName.toLowerCase()} "${this._norm(chosen[0].textContent).slice(0, 60)}"` };
+    }
+    return chosen;
+  },
+  query(root, body) { return this.queryAll(root, body)[0] ?? null; },
+}));
+rmSync(`${build}/lookups.txt`, { force: true });
 const browser = await chromium.launch();
 const ctx = {
   base: BASE, port: PORT, lang, chapter, repo, here, build, scenes,
@@ -251,10 +290,21 @@ const ctx = {
     await cdp.send('Animation.setPlaybackRate', { playbackRate: Number(process.env.ANIM_RATE || 0.3) });
     for (let i = 0; i < 40; i++) { await page.clock.runFor(100); await sleep(40); }
     await page.waitForLoadState('networkidle').catch(() => {});
+    // Still off camera: the first frame is the page at rest. Entrance animations and transitions (a notice that
+    // fades in, a chart that draws itself) run on real time, slowed by ANIM_RATE, so on a loaded machine they
+    // outlast the fixed warm-up above: wait for every finite one to finish (looping ones — spinners, clocks — never do).
+    await settled(page);
     const s = new Shot(page, scene, dir, viewport.w, viewport.h, t0s, t1s);
     await page.mouse.move(s.mouse.x, s.mouse.y);
     const started = Date.now();
     await script(s, page);
+    // word(text) lookups that fell back to the whole word or matched several visible elements: for the reviewer
+    const looked = await page.evaluate(() => Object.values(window.__mtwordLog || {})).catch(() => []);
+    if (looked.length) {
+      const lines = looked.map((w) => `${chapter}\t${process.env.RENDERER || 'lumo'}\t${sceneId}\t${w.how === 'word' ? 'fell back to the whole word' : `${w.count} visible exact matches`}\t${JSON.stringify(w.text)}\tchose ${w.chose}`);
+      for (const l of lines) console.warn(`  ! lookup: ${l.replace(/\t/g, ' · ')}`);
+      writeFileSync(`${build}/lookups.txt`, lines.join('\n') + '\n', { flag: 'a' });
+    }
     await s.toEnd();
     const before = t0s > 0 && existsSync(`${dir}/index.json`) ? JSON.parse(readFileSync(`${dir}/index.json`, 'utf8')).frames : [];
     if (t0s > 0 && before.length !== Math.round(t0s * FPS)) throw new Error(`${sceneId}: part ${id} starts at frame ${Math.round(t0s * FPS)}, the parts before it end at ${before.length}`);

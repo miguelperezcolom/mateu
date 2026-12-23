@@ -1,22 +1,22 @@
 // C57 File list — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Display → Timeline, comments & files:
 // the files of its YAML panel, then the Java one, pressing the invoice (it only returns a message).
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, waitOn, visible, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/display/activity';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 
 export async function run(c) {
   await c.shot('files', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-file-list').nth(0), 380);
+    await scrollNow(page, page.locator(mt('FileList', 'mateu-file-list')).nth(0), 380);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 700 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.camera(page.locator('mateu-file-list').nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
-    await s.moveTo(page.locator('mateu-file-list').nth(0).getByText('passport-lucia-fernandez.pdf', { exact: true }).first(), 0.9);
+    await s.camera(page.locator(mt('FileList', 'mateu-file-list')).nth(0), { dur: 1.0, pad: 60, zmax: 1.35 });
+    await s.moveTo(page.locator(mt('FileList', 'mateu-file-list')).nth(0).locator(word('passport-lucia-fernandez.pdf')).filter({ visible: true }).first(), 0.9);
     await s.hold(0.3);
-    await s.moveTo(page.locator('mateu-file-list').nth(0).getByText('412 KB', { exact: true }).first(), 1.0);
+    await s.moveTo(page.locator(mt('FileList', 'mateu-file-list')).nth(0).locator(word('412 KB')).filter({ visible: true }).first(), 1.0);
     await s.untilCue(1, -0.4);
-    await s.moveTo(page.locator('mateu-file-list').nth(0).getByText('room-102-view.svg', { exact: true }).first(), 1.0);
+    await s.moveTo(page.locator(mt('FileList', 'mateu-file-list')).nth(0).locator(word('room-102-view.svg')).filter({ visible: true }).first(), 1.0);
     await s.hold(0.4);
     await s.moveTo({ x: 1358, y: 492 }, 0.9);
     await s.hold(1.6);
@@ -25,14 +25,14 @@ export async function run(c) {
   await setOrigin(c, 'files', c.base + ROUTE);
 
   await c.shot('action', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
-    await scrollNow(page, page.locator('mateu-file-list').nth(1), 540);
+    await scrollNow(page, page.locator(mt('FileList', 'mateu-file-list')).nth(1), 540);
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 720 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator('mateu-file-list').nth(1).getByText('invoice-HB-20431.pdf', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('FileList', 'mateu-file-list')).nth(1).locator(word('invoice-HB-20431.pdf')).filter({ visible: true }).first(), 0.9);
     await s.untilCue(1, 0.5);
-    await s.click(page.locator('mateu-file-list').nth(1).getByText('invoice-HB-20431.pdf', { exact: true }).first());
-    await page.getByText(/Generating invoice/).first().waitFor({ timeout: 5000 });
+    await s.click(page.locator(mt('FileList', 'mateu-file-list')).nth(1).locator(word('invoice-HB-20431.pdf')).filter({ visible: true }).first());
+    await waitOn(s, visible(page.getByText(/Generating invoice/).filter({ visible: true })), 'the message /Generating invoice/');   // filmed: the page clock runs only per frame
     await s.hold(3.0);
     await s.park(0.6);
   }, VIEW);

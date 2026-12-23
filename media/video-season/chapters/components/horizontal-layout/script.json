@@ -23,14 +23,6 @@
       "en": "On the page"
     },
     {
-      "at": "growcode",
-      "en": "Sharing the width"
-    },
-    {
-      "at": "grow",
-      "en": "Two to one"
-    },
-    {
       "at": "where",
       "en": "Every renderer"
     }
@@ -246,7 +238,7 @@
       },
       "narration": {
         "en": [
-          "Nothing in the declaration names a design system.",
+          "The same declaration works with every renderer.",
           "Change the renderer dependency, and the same rows are drawn by %OTHER_RENDERERS%."
         ]
       }

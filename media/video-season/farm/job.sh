@@ -14,7 +14,9 @@ key="${ch//\//-}-$r"; b="build/$key/en"; cache="/farm/tts-cache/${ch//\//-}"
 # Seed the narration from the shared cache (identical sentences are not voiced again).
 if [ -d "$cache" ]; then mkdir -p "$b/audio" && cp -r --update=none "$cache"/. "$b/audio"/; fi
 t0=$(date +%s)
-RENDERER="$r" TOOLS=/tools OUT="/farm/out/$v/$r" KEEP=1 ./render.sh "$ch" en
+MATEU_VERSION="$v" RENDERER="$r" TOOLS=/tools OUT="/farm/out/$v/$r" KEEP=1 ./render.sh "$ch" en
+[ -f "$b/lookups.txt" ] && cat "$b/lookups.txt" >> /farm/logs/lookups.tsv   # word() fallbacks / several matches, for the reviewer
+if [ -n "${RECORD_ONLY:-}" ]; then rm -rf "$b/live"; echo "dry run ok: $v $r $ch ($(( $(date +%s) - t0 ))s)"; exit 0; fi
 mkdir -p "$cache" && (cd "$b/audio" && find . -name '*.wav' -exec cp --parents --update=none {} "$cache"/ \;)
 rm -rf "$b/live" "$b/audio"/*/*.wav "$b/narration.wav" "$b/video.mp4" "$b/stills"   # what render.sh drops without KEEP
 rm -rf "/farm/out/$v/$r/$key-check"; cp -r "build/$key/en/check" "/farm/out/$v/$r/$key-check"

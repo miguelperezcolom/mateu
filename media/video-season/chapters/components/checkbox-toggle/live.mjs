@@ -1,7 +1,7 @@
 // C4 Checkbox and toggle — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Behaviour → Forms →
 // Every basic field type. Read-only: values are toggled, no action button is pressed.
 // Renderer-neutral: the checkbox by its label, the toggle by its role (switch) and name.
-import { VIEW, waitOn, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, scrollNow, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/field-types-basic';
 
@@ -9,7 +9,7 @@ export async function run(c) {
   await c.shot('live', c.open(ROUTE, 'text=Every basic field type'), async (s, page) => {
     const flag = page.getByLabel('Flag', { exact: true }).first();
     const active = page.getByRole('switch', { name: 'Active' }).first();
-    await scrollNow(page, page.getByText('All of them', { exact: true }), 110);
+    await scrollNow(page, page.locator(word('All of them')), 110);
     await s.cameraNow('full');
     await s.moveTo({ x: 1450, y: 430 }, 0.01);
     await s.untilCue(0, 1.0);

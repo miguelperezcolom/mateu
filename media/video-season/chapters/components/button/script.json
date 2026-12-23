@@ -239,8 +239,8 @@
           {
             "key": "press.pill",
             "from": "c0+0.3",
-            "right": 140,
-            "y": 930
+            "y": 930,
+            "x": 140
           }
         ]
       },
@@ -268,7 +268,7 @@
       },
       "narration": {
         "en": [
-          "Nothing in the declaration names a design system.",
+          "The same declaration works with every renderer.",
           "Change the renderer dependency, and the same buttons are drawn by %OTHER_RENDERERS%."
         ]
       }

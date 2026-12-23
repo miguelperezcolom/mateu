@@ -8,7 +8,7 @@
   "step.pill": "`parallel` · `timeout` · `retries`",
   "where.eyebrow": "No design system in the declaration",
   "where.title": "Six web renderers",
-  "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
+  "where.sub": "Lumo · Aura · Primer · UI5 · SLDS — Redwood shows it read-only",
   "close.line": "Workflow · declared once",
   "close.next": "Links in the description",
   "close.guide": "Guide · mateu.io/java-ui-definition/component-catalogue",

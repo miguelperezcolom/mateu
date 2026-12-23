@@ -1,9 +1,9 @@
 // C88 Context menu — what is filmed: the Mateu Explorer (demo/demo-explorer), entry Components → Actions & navigation → MenuBar, ContextMenu & Directory:
 // the card of its YAML panel, opening its menu, then going to the map from it.
-import { VIEW, scrollNow, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, scrollNow, setOrigin, mt, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/components/actions-and-navigation/menus';
-const t = (page, text) => page.getByText(text, { exact: true }).first();
+const t = (page, text) => page.locator(word(text)).filter({ visible: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 
@@ -12,7 +12,7 @@ const near = async (a, b, width) => { const p = await a.boundingBox(), q = await
 // entry is opened and hovered once, then the page goes to this entry inside the app.
 const openWarm = (c) => async (page) => {
   await c.open('/components/visualisation/map', 'canvas')(page);
-  const m = page.locator('mateu-map').first(); await m.scrollIntoViewIfNeeded(); await m.hover(); await page.mouse.move(5, 5);
+  const m = page.locator(mt('Map', 'mateu-map')).first(); await m.scrollIntoViewIfNeeded(); await m.hover(); await page.mouse.move(5, 5);
   await page.evaluate((r) => { history.pushState({}, '', r); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, ROUTE);
   await page.locator('text=In YAML').first().waitFor();
 };
@@ -29,7 +29,7 @@ export async function run(c) {
     await s.untilCue(1, -0.2);
     await s.click(t(page, 'Vincent van Gogh, 1889 — click me for a menu'));
     await s.hold(0.4);
-    await s.moveTo(page.locator('vaadin-context-menu-item').filter({ hasText: 'Open the Map entry' }).last(), 0.7);
+    await s.moveTo(page.getByRole('menuitem', { name: 'Open the Map entry' }).last(), 0.7);
     await s.hold(1.6);
     await s.park(0.6);
   }, VIEW);
@@ -42,8 +42,8 @@ export async function run(c) {
     await s.untilCue(0, 0.4);
     await s.click(t(page, 'Vincent van Gogh, 1889 — click me for a menu'));
     await s.hold(0.4);
-    await s.click(page.locator('vaadin-context-menu-item').filter({ hasText: 'Open the Map entry' }).last());
-    await page.locator('mateu-map').first().waitFor({ timeout: 15000 });
+    await s.click(page.getByRole('menuitem', { name: 'Open the Map entry' }).last());
+    await page.locator(mt('Map', 'mateu-map')).first().waitFor({ timeout: 15000 });
     await s.hold(2.6);
     await s.park(0.6);
   }, VIEW);

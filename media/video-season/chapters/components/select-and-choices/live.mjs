@@ -2,13 +2,13 @@
 // 3.1.2), entry Behaviour → Forms → Choices & enum labels. Choices are made; Save is NOT pressed.
 // Renderer-neutral: fields by accessible role and name. NOTE (product bug, recorded around): on Vaadin the page
 // opens scrolled down to the pre-selected list box; the script puts the form at the top before filming.
-import { VIEW, waitOn, visible, scrollNow, scrollTo, setOrigin } from '../../../scripts/explorer.mjs';
+import { VIEW, waitOn, visible, scrollNow, scrollTo, setOrigin, word } from '../../../scripts/explorer.mjs';
 
 const ROUTE = '/behaviour/forms/stereotype-choices';
 
 export async function run(c) {
   const url = c.base + ROUTE;
-  const formTitle = (page) => page.getByText('Room preferences', { exact: true }).last();
+  const formTitle = (page) => page.locator(word('Room preferences')).last();
 
   await c.shot('single', c.open(ROUTE, 'text=Choices & enum labels'), async (s, page) => {
     await scrollNow(page, formTitle(page), 130);
@@ -44,11 +44,11 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1000, y: 600 }, 0.01);
     await s.hold(0.6);
-    await s.click(extras.getByText('Late check out', { exact: true }), { dur: 0.8 });
-    await s.click(extras.getByText('Airport transfer', { exact: true }), { dur: 0.7 });
+    await s.click(extras.locator(word('Late check out')), { dur: 0.8 });
+    await s.click(extras.locator(word('Airport transfer')), { dur: 0.7 });
     await s.untilCue(1, -0.3);
     const asBoxes = page.getByRole('group', { name: 'Extras as checkboxes', exact: true }).first();
-    await s.moveTo(asBoxes.getByText('Baby cot', { exact: true }), 0.9);
+    await s.moveTo(asBoxes.locator(word('Baby cot')), 0.9);
     await s.click(null);
     await s.untilCue(2, -0.6);
     const list = page.getByRole('listbox').first();
