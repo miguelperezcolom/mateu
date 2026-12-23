@@ -215,9 +215,9 @@ public class HotelCollection : CollectionDetail<HotelCollection.Hotel>
 
     private static readonly List<Hotel> Hotels =
     [
-        new("h1", "Riu Palace", "Palma", 350),
-        new("h2", "Riu Plaza", "Madrid", 500),
-        new("h3", "Riu Playa", "Cancún", 420),
+        new("h1", "Mirador Palace", "Palma", 350),
+        new("h2", "Mirador Plaza", "Madrid", 500),
+        new("h3", "Mirador Playa", "Cancún", 420),
     ];
 
     protected override IEnumerable<Hotel> Rows(string? search) => Hotels;

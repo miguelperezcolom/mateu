@@ -14,7 +14,7 @@ namespace Mateu.Tests;
 /// Agent-operability plane (.NET). Pure projection tests (inline wire) — the C# twin of the
 /// sidecar's projection.test.mjs and the Java McpProjectionTest — plus a projection over REAL .NET
 /// wire that pins RBAC (an [EyesOnly] field never reaches an unauthorized agent) and the JSON-RPC
-/// protocol surface. (P4, design/riu-agent-operability-plan.md.)
+/// protocol surface. (P4, design/agent-operability-plan.md.)
 /// </summary>
 public class McpTests
 {

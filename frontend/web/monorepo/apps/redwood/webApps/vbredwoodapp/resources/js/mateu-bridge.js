@@ -16241,7 +16241,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
           globalSearchSource: md.globalSearchSource || null,
           // The App's @Fab: global floating buttons (fabs.mjs)
           fabs: md.fabs || [],
-          // the @App logo (@Logo, e.g. /images/riu.svg — relative to the backend)
+          // the @App logo (@Logo, e.g. /images/hotel-brand.svg — relative to the backend)
           logo: md.logo || '',
           // the app's HOME (@HomeRoute) — the shell boot prefers it over the
           // first menu option
@@ -42168,7 +42168,7 @@ define(['require', 'ojs/ojarraydataprovider', 'ojs/ojconverter-number', 'ojs/oja
    * What the shell's "ask" FAB carries: `{ label, kind, glyph?, text?, src? }`.
    *  - without @App(askIcon): the magnifier (kind 'glyph'), neutral;
    *  - one or two letters ("R"): the initial (kind 'initial');
-   *  - a path or url ("/images/riu.svg"): the image (kind 'image'), relative to the backend like the logo;
+   *  - a path or url ("/images/hotel-brand.svg"): the image (kind 'image'), relative to the backend like the logo;
    *  - `oj-ux-ico-…` or a Mateu name (`vaadin:…`) with an equivalent: that icon (kind 'glyph').
    * An askIcon that is none of those (an icon without an equivalent, a word) does not leave the FAB empty:
    * it falls back to the magnifier.

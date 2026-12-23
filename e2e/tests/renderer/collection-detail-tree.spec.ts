@@ -35,10 +35,10 @@ test.describe('collection-detail over a tree, on any renderer', () => {
     await page.goto('/arch/collection-detail-tree');
     await expect(tree(page)).toBeVisible({ timeout: T });
     // every group starts expanded: the leaves three levels down are on screen
-    await expect(node(page, 'Riu Plaza Berlin')).toBeVisible({ timeout: T });
-    await node(page, 'Riu Plaza Berlin').click();
+    await expect(node(page, 'Mirador Plaza Berlin')).toBeVisible({ timeout: T });
+    await node(page, 'Mirador Plaza Berlin').click();
     await expect(page.getByText('Hotel: Berlin · 357 rooms')).toBeVisible({ timeout: T });
-    await expectMarked(page, 'Riu Plaza Berlin');
+    await expectMarked(page, 'Mirador Plaza Berlin');
   });
 
   test('Java: a group only expands — opening it shows no detail', async ({ page }) => {
@@ -50,19 +50,19 @@ test.describe('collection-detail over a tree, on any renderer', () => {
 
   test('Java: the search keeps the ancestors of every match', async ({ page }) => {
     await page.goto('/arch/collection-detail-tree');
-    await expect(node(page, 'Riu Cancún')).toBeVisible({ timeout: T });
+    await expect(node(page, 'Mirador Cancún')).toBeVisible({ timeout: T });
     await page.getByRole('textbox', { name: 'Search' }).first().fill('berlin');
-    await expect(node(page, 'Riu Cancún')).toHaveCount(0, { timeout: T });
+    await expect(node(page, 'Mirador Cancún')).toHaveCount(0, { timeout: T });
     await expect(node(page, 'Germany')).toBeVisible();
-    await expect(node(page, 'Riu Plaza Berlin')).toBeVisible();
+    await expect(node(page, 'Mirador Plaza Berlin')).toBeVisible();
   });
 
   test('YAML: a tree Listing in the template\'s list slot; a hotel opens its record route', async ({ page }) => {
     await page.goto('/yaml/collection-detail-tree');
-    await expect(node(page, 'Riu Cancún')).toBeVisible({ timeout: T });
-    await node(page, 'Riu Cancún').click();
+    await expect(node(page, 'Mirador Cancún')).toBeVisible({ timeout: T });
+    await node(page, 'Mirador Cancún').click();
     await expect(page).toHaveURL(/\/yaml\/collection-detail-tree\/cancun$/, { timeout: T });
     await expect(page.getByText('Hotel: Cancún · 569 rooms')).toBeVisible({ timeout: T });
-    await expectMarked(page, 'Riu Cancún');
+    await expectMarked(page, 'Mirador Cancún');
   });
 });

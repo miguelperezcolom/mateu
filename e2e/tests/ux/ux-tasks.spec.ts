@@ -217,7 +217,7 @@ test.describe('ux tasks (any renderer)', () => {
     // clear what belongs to each booking". The extra line of a row draws only the pairs that have a
     // value (conformance/client/listing-lines.json) and cuts a long one inside the row.
     await open(page, '/multiline-bookings');
-    await expect(page.getByText('Riu Palace Maspalomas').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Mirador Palace Maspalomas').first()).toBeVisible({ timeout: 15000 });
     // two of the five bookings have an IATA code, three a voucher: no "Iata:" / "Voucher:" with
     // nothing after it on the others
     await expect(page.getByText(/Iata/).filter({ visible: true })).toHaveCount(2);
@@ -296,7 +296,7 @@ test.describe('ux tasks (any renderer)', () => {
   test('a collection-detail page shows the picked item\'s detail', async ({ page }) => {
     await open(page, '/arch/collection-detail');
     // the items are options (Vaadin), buttons (Redwood), rows… — the user picks one by what it says
-    const item = page.getByText('Riu Plaza España').first();
+    const item = page.getByText('Mirador Plaza España').first();
     await expect(item).toBeVisible({ timeout: 15000 });
     // before a pick the detail side is the archetype's empty state; a pick replaces it
     await expect(page.getByText('Select an item').filter({ visible: true }).first()).toBeVisible();

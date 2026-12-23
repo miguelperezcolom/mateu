@@ -30,8 +30,8 @@ test('line 1 is the table, the rest goes under each row', () => {
 
 test('a row\'s extra lines: ascending, blank pairs and empty lines dropped, enum labels', () => {
   const s = splitDefs([def('hotel'), def('version'), def('agency'), def('board')], metaOf)
-  const lines = linesOfRow(s.extra, { hotel: 'Riu', agency: '  ', board: 'HB', version: 4 }, metaOf)
+  const lines = linesOfRow(s.extra, { hotel: 'Mirador', agency: '  ', board: 'HB', version: 4 }, metaOf)
   assert.deepEqual(lines.map((l) => l.map((p) => [p.id, p.label, p.text])), [[['board', 'BOARD', 'Half board']], [['version', 'VERSION', '4']]])
-  assert.deepEqual(linesOfRow(s.extra, { hotel: 'Riu' }, metaOf), [])
+  assert.deepEqual(linesOfRow(s.extra, { hotel: 'Mirador' }, metaOf), [])
   assert.equal(linePairTitle(lines[0][0]), 'BOARD: Half board')
 })

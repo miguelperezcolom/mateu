@@ -19,7 +19,7 @@ public class ReservationLineRepository {
         add(ReservationLine.builder()
                 .id("1")
                 .localizador("RH-2026-83471")
-                .hotel("RIU05 Riu Palace Tenerife")
+                .hotel("MIR05 Mirador Palace Tenerife")
                 .agencia("AG0042 Tui España")
                 .titular("García Romero, Miguel")
                 .adults(2).children(1).babies(0)
@@ -34,7 +34,7 @@ public class ReservationLineRepository {
                 .status(CheckInStatus.PENDING)
                 .garantizada(true).terceros(false).pdteInt(false).exp(false).multiple(true)
                 .requiere("")
-                .vip(true).riuClass("Oro")
+                .vip(true).clubClass("Oro")
                 .roomTypePhysical("DBL-V Doble vista mar")
                 .roomType("DBL Doble estándar")
                 .assignedRoom("")
@@ -60,14 +60,14 @@ public class ReservationLineRepository {
                 .cardType("VISA Crédito")
                 .cardLast4("4421")
                 .deposit(new BigDecimal("300.00"))
-                .riuClassType("ORO Riu Class Oro")
-                .lastHotel("RIU12")
+                .clubClassType("ORO Club Class Oro")
+                .lastHotel("MIR12")
                 .preferences("Habitación alta, vista mar, almohada viscoelástica. Cava de bienvenida.")
                 .rpc(true).repeated(14).clientType("VIP").attnH(3).lastRoom("412")
                 .historyStays(new ArrayList<>(List.of(
-                        new HistoryStay("12/2025", "RIU05 Tenerife", 5, "TI", "412", new BigDecimal("1240.00")),
-                        new HistoryStay("07/2025", "RIU12 Cancún", 7, "TI", "815", new BigDecimal("2310.00")),
-                        new HistoryStay("03/2025", "RIU05 Tenerife", 3, "HB", "307", new BigDecimal("690.00"))
+                        new HistoryStay("12/2025", "MIR05 Tenerife", 5, "TI", "412", new BigDecimal("1240.00")),
+                        new HistoryStay("07/2025", "MIR12 Cancún", 7, "TI", "815", new BigDecimal("2310.00")),
+                        new HistoryStay("03/2025", "MIR05 Tenerife", 3, "HB", "307", new BigDecimal("690.00"))
                 )))
                 .companyName("Viajes Globales S.L.")
                 .cif("B-83992011")
@@ -81,7 +81,7 @@ public class ReservationLineRepository {
                 .leadEmail("m.garcia@email.com")
                 .leadAddress("C/ Mayor 14, 3ºB")
                 .leadCity("Madrid").leadCp("28013").leadProvince("Madrid")
-                .leadRiuClassNo("RC-7788991")
+                .leadClubClassNo("RC-7788991")
                 .leadDob(LocalDate.of(1985, 6, 21))
                 .leadSex(Sex.MALE)
                 .leadBirthCity("Sevilla")
@@ -110,7 +110,7 @@ public class ReservationLineRepository {
                                         .natLang("ES Española / ES Español")
                                         .dobSex("1985-06-21 · MALE · Sevilla")
                                         .docInfo("DNI · 12345678Z · cad. 2030-01-10")
-                                        .riuClassNo("RC-7788991").acceptsAds("P")
+                                        .clubClassNo("RC-7788991").acceptsAds("P")
                                         .companion(false).provisionalCardex(false).build())
                                 .build(),
                         GuestData.builder().lastName("García Romero").firstName("Laura")
@@ -125,7 +125,7 @@ public class ReservationLineRepository {
                                         .natLang("ES Española / ES Español")
                                         .dobSex("1987-03-12 · FEMALE · Madrid")
                                         .docInfo("DNI · 87654321X · cad. 2029-05-01")
-                                        .riuClassNo("RC-7788992").acceptsAds("N")
+                                        .clubClassNo("RC-7788992").acceptsAds("N")
                                         .companion(true).provisionalCardex(false).build())
                                 .build(),
                         GuestData.builder().lastName("García Soto").firstName("Daniela")
@@ -145,7 +145,7 @@ public class ReservationLineRepository {
 
         // ---- A few lighter arrivals so the listing isn't empty ----
         add(ReservationLine.builder()
-                .id("2").localizador("09910175").hotel("RIU05 Riu Palace Tenerife")
+                .id("2").localizador("09910175").hotel("MIR05 Mirador Palace Tenerife")
                 .agencia("BOOKING.COM").titular("Smith, John")
                 .adults(1).children(0).babies(0)
                 .chargeType("Crédito").waitingTime("00:00")
@@ -174,7 +174,7 @@ public class ReservationLineRepository {
                 .build());
 
         add(ReservationLine.builder()
-                .id("3").localizador("09910176").hotel("RIU05 Riu Palace Tenerife")
+                .id("3").localizador("09910176").hotel("MIR05 Mirador Palace Tenerife")
                 .agencia("EXPEDIA").titular("García López, Pedro")
                 .adults(2).children(2).babies(0)
                 .chargeType("Pago en front").waitingTime("00:00")
@@ -194,7 +194,7 @@ public class ReservationLineRepository {
                 .build());
 
         add(ReservationLine.builder()
-                .id("4").localizador("09910177").hotel("RIU05 Riu Palace Tenerife")
+                .id("4").localizador("09910177").hotel("MIR05 Mirador Palace Tenerife")
                 .agencia("DIRECT").titular("Müller, Hans")
                 .adults(2).children(0).babies(0)
                 .chargeType("Crédito").waitingTime("00:00")

@@ -29,7 +29,7 @@
           <oj-bind-text value="[[ $application.variables.mateuMenuSections ? $application.translations.appBundle.sections : $application.translations.appBundle.menu ]]"></oj-bind-text>
         </oj-button>
       </oj-bind-if>
-      <!-- the @App's logo (the customer's brand, e.g. RIU) before the navigation -->
+      <!-- the @App's logo (the customer's brand, e.g. a hotel chain) before the navigation -->
       <oj-bind-if test="[[ !!$application.variables.mateuShellLogo ]]">
         <img :src="[[ $application.variables.mateuShellLogo ]]" alt="logo"
           class="oj-sm-margin-3x-end" style="height: 22px; display: block;">

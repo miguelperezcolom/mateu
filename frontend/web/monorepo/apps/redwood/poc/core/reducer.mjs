@@ -364,7 +364,7 @@ export function reduceContexts(reg, increment, opts = {}) {
         globalSearchSource: md.globalSearchSource || null,
         // The App's @Fab: global floating buttons (fabs.mjs)
         fabs: md.fabs || [],
-        // the @App logo (@Logo, e.g. /images/riu.svg — relative to the backend)
+        // the @App logo (@Logo, e.g. /images/hotel-brand.svg — relative to the backend)
         logo: md.logo || '',
         // the app's HOME (@HomeRoute) — the shell boot prefers it over the
         // first menu option

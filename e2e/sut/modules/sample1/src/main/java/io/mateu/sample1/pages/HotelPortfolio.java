@@ -37,15 +37,15 @@ public class HotelPortfolio extends CollectionDetail<HotelPortfolio.Node> {
               Node.group(
                   "spain",
                   "Spain",
-                  Node.hotel("palma", "Riu Palace Palmeras", "Palma · 350 rooms"),
-                  Node.hotel("madrid", "Riu Plaza España", "Madrid · 585 rooms")),
+                  Node.hotel("palma", "Mirador Palace Palmeras", "Palma · 350 rooms"),
+                  Node.hotel("madrid", "Mirador Plaza España", "Madrid · 585 rooms")),
               Node.group(
-                  "germany", "Germany", Node.hotel("berlin", "Riu Plaza Berlin", "Berlin · 357 rooms"))),
+                  "germany", "Germany", Node.hotel("berlin", "Mirador Plaza Berlin", "Berlin · 357 rooms"))),
           Node.group(
               "americas",
               "Americas",
               Node.group(
-                  "mexico", "Mexico", Node.hotel("cancun", "Riu Cancún", "Cancún · 569 rooms"))));
+                  "mexico", "Mexico", Node.hotel("cancun", "Mirador Cancún", "Cancún · 569 rooms"))));
 
   @Override
   protected List<Node> rows(String searchText, HttpRequest httpRequest) {

@@ -39,16 +39,16 @@ public class MultiLineBookingsListing implements Listing<MultiLineBookingsListin
 
   static final List<Row> ROWS =
       List.of(
-          new Row("BK-1001", "Riu Plaza España", "Ana López", "2026-12-10", "2026-12-14",
+          new Row("BK-1001", "Mirador Plaza España", "Ana López", "2026-12-10", "2026-12-14",
               "Viajes Sol", "78-2 0123 4", "V-88231", "Half board", "Double sea view", LONG_REMARKS),
-          new Row("BK-1002", "Riu Palace Maspalomas", "John Smith", "2026-12-11", "2026-12-18",
+          new Row("BK-1002", "Mirador Palace Maspalomas", "John Smith", "2026-12-11", "2026-12-18",
               "Direct", null, "", "All inclusive", "Junior suite", null),
-          new Row("BK-1003", "Riu Plaza Berlin", "Klara Müller", "2026-12-12", "2026-12-13",
+          new Row("BK-1003", "Mirador Plaza Berlin", "Klara Müller", "2026-12-12", "2026-12-13",
               "Booking.com", null, "BC-55120", "Room only", "Single", "   "),
-          new Row("BK-1004", "Riu Republica", "Peter de Vries", "2026-12-15", "2026-12-22",
+          new Row("BK-1004", "Mirador Republica", "Peter de Vries", "2026-12-15", "2026-12-22",
               "TUI", "12-3 4567 8", "TUI-9087", "All inclusive", "Double",
               "Anniversary: flowers and cava in the room on arrival"),
-          new Row("BK-1005", "Riu Plaza Guadalajara", "María Pérez", "2026-12-20", "2026-12-23",
+          new Row("BK-1005", "Mirador Plaza Guadalajara", "María Pérez", "2026-12-20", "2026-12-23",
               "Direct", null, null, "Breakfast", "Double", null));
 
   @Override

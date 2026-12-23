@@ -4,11 +4,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU CONCORDIA"
+        "description": "MIRADOR CONCORDIA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU CONCORDIA"
+        "description": "MIRADOR CONCORDIA"
       }
     ],
     "country_code": "ES",
@@ -29,11 +29,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU SAN FRANCISCO"
+        "description": "MIRADOR SAN FRANCISCO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU SAN FRANCISCO"
+        "description": "MIRADOR SAN FRANCISCO"
       }
     ],
     "country_code": "ES",
@@ -54,11 +54,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU FESTIVAL"
+        "description": "MIRADOR FESTIVAL"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU FESTIVAL"
+        "description": "MIRADOR FESTIVAL"
       }
     ],
     "country_code": "ES",
@@ -79,11 +79,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU BRAVO"
+        "description": "MIRADOR BRAVO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU BRAVO"
+        "description": "MIRADOR BRAVO"
       }
     ],
     "country_code": "ES",
@@ -104,11 +104,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAYA PARK"
+        "description": "MIRADOR PLAYA PARK"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAYA PARK"
+        "description": "MIRADOR PLAYA PARK"
       }
     ],
     "country_code": "ES",
@@ -129,11 +129,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU ROMANTICA"
+        "description": "MIRADOR ROMANTICA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU ROMANTICA"
+        "description": "MIRADOR ROMANTICA"
       }
     ],
     "country_code": "ES",
@@ -179,11 +179,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU MADEIRA"
+        "description": "MIRADOR MADEIRA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU MADEIRA"
+        "description": "MIRADOR MADEIRA"
       }
     ],
     "country_code": "PT",
@@ -205,11 +205,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA THE GRESHAM DUBLIN"
+        "description": "MIRADOR PLAZA THE GRESHAM DUBLIN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA THE GRESHAM DUBLIN"
+        "description": "MIRADOR PLAZA THE GRESHAM DUBLIN"
       }
     ],
     "country_code": "IE",
@@ -231,11 +231,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU LA MOLA"
+        "description": "MIRADOR LA MOLA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU LA MOLA"
+        "description": "MIRADOR LA MOLA"
       }
     ],
     "country_code": "ES",
@@ -256,11 +256,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE LA MOLA"
+        "description": "MIRADOR PALACE LA MOLA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE LA MOLA"
+        "description": "MIRADOR PALACE LA MOLA"
       }
     ],
     "country_code": "ES",
@@ -281,11 +281,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA LONDON VICTORIA"
+        "description": "MIRADOR PLAZA LONDON VICTORIA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA LONDON VICTORIA"
+        "description": "MIRADOR PLAZA LONDON VICTORIA"
       }
     ],
     "country_code": "GB",
@@ -307,11 +307,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU BACHATA"
+        "description": "MIRADOR BACHATA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU BACHATA"
+        "description": "MIRADOR BACHATA"
       }
     ],
     "country_code": "DO",
@@ -333,11 +333,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU MERENGUE"
+        "description": "MIRADOR MERENGUE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU MERENGUE"
+        "description": "MIRADOR MERENGUE"
       }
     ],
     "country_code": "DO",
@@ -359,11 +359,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU GUARANA"
+        "description": "MIRADOR GUARANA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU GUARANA"
+        "description": "MIRADOR GUARANA"
       }
     ],
     "country_code": "PT",
@@ -385,11 +385,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PAPAYAS"
+        "description": "MIRADOR PAPAYAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PAPAYAS"
+        "description": "MIRADOR PAPAYAS"
       }
     ],
     "country_code": "ES",
@@ -410,11 +410,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA BERLIN"
+        "description": "MIRADOR PLAZA BERLIN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA BERLIN"
+        "description": "MIRADOR PLAZA BERLIN"
       }
     ],
     "country_code": "DE",
@@ -436,11 +436,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE MELONERAS"
+        "description": "MIRADOR PALACE MELONERAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE MELONERAS"
+        "description": "MIRADOR PALACE MELONERAS"
       }
     ],
     "country_code": "ES",
@@ -461,11 +461,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU DON MIGUEL"
+        "description": "MIRADOR DON MIGUEL"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU DON MIGUEL"
+        "description": "MIRADOR DON MIGUEL"
       }
     ],
     "country_code": "ES",
@@ -486,11 +486,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE OASIS"
+        "description": "MIRADOR PALACE OASIS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE OASIS"
+        "description": "MIRADOR PALACE OASIS"
       }
     ],
     "country_code": "ES",
@@ -511,11 +511,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU GRAN CANARIA"
+        "description": "MIRADOR GRAN CANARIA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU GRAN CANARIA"
+        "description": "MIRADOR GRAN CANARIA"
       }
     ],
     "country_code": "ES",
@@ -536,11 +536,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU VISTAMAR"
+        "description": "MIRADOR VISTAMAR"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU VISTAMAR"
+        "description": "MIRADOR VISTAMAR"
       }
     ],
     "country_code": "ES",
@@ -561,11 +561,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE PALMERAS"
+        "description": "MIRADOR PALACE PALMERAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE PALMERAS"
+        "description": "MIRADOR PALACE PALMERAS"
       }
     ],
     "country_code": "ES",
@@ -586,11 +586,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE MASPALOMAS"
+        "description": "MIRADOR PALACE MASPALOMAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE MASPALOMAS"
+        "description": "MIRADOR PALACE MASPALOMAS"
       }
     ],
     "country_code": "ES",
@@ -611,11 +611,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU YUCATAN"
+        "description": "MIRADOR YUCATAN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU YUCATAN"
+        "description": "MIRADOR YUCATAN"
       }
     ],
     "country_code": "MX",
@@ -637,11 +637,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TEQUILA"
+        "description": "MIRADOR TEQUILA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TEQUILA"
+        "description": "MIRADOR TEQUILA"
       }
     ],
     "country_code": "MX",
@@ -663,11 +663,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE MEXICO"
+        "description": "MIRADOR PALACE MEXICO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE MEXICO"
+        "description": "MIRADOR PALACE MEXICO"
       }
     ],
     "country_code": "MX",
@@ -689,11 +689,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAYACAR"
+        "description": "MIRADOR PLAYACAR"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAYACAR"
+        "description": "MIRADOR PLAYACAR"
       }
     ],
     "country_code": "MX",
@@ -715,11 +715,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU LUPITA"
+        "description": "MIRADOR LUPITA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU LUPITA"
+        "description": "MIRADOR LUPITA"
       }
     ],
     "country_code": "MX",
@@ -741,11 +741,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE RIVIERA MAYA"
+        "description": "MIRADOR PALACE RIVIERA MAYA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE RIVIERA MAYA"
+        "description": "MIRADOR PALACE RIVIERA MAYA"
       }
     ],
     "country_code": "MX",
@@ -767,11 +767,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU CANCUN"
+        "description": "MIRADOR CANCUN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU CANCUN"
+        "description": "MIRADOR CANCUN"
       }
     ],
     "country_code": "MX",
@@ -793,11 +793,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE LAS AMERICAS"
+        "description": "MIRADOR PALACE LAS AMERICAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE LAS AMERICAS"
+        "description": "MIRADOR PALACE LAS AMERICAS"
       }
     ],
     "country_code": "MX",
@@ -819,11 +819,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU CARIBE"
+        "description": "MIRADOR CARIBE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU CARIBE"
+        "description": "MIRADOR CARIBE"
       }
     ],
     "country_code": "MX",
@@ -845,11 +845,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE PENINSULA"
+        "description": "MIRADOR PALACE PENINSULA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE PENINSULA"
+        "description": "MIRADOR PALACE PENINSULA"
       }
     ],
     "country_code": "MX",
@@ -871,11 +871,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE KUKULKAN"
+        "description": "MIRADOR PALACE KUKULKAN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE KUKULKAN"
+        "description": "MIRADOR PALACE KUKULKAN"
       }
     ],
     "country_code": "MX",
@@ -897,11 +897,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU VENTURA"
+        "description": "MIRADOR VENTURA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU VENTURA"
+        "description": "MIRADOR VENTURA"
       }
     ],
     "country_code": "MX",
@@ -923,11 +923,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE COSTA MUJERES"
+        "description": "MIRADOR PALACE COSTA MUJERES"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE COSTA MUJERES"
+        "description": "MIRADOR PALACE COSTA MUJERES"
       }
     ],
     "country_code": "MX",
@@ -949,11 +949,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU DUNAMAR"
+        "description": "MIRADOR DUNAMAR"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU DUNAMAR"
+        "description": "MIRADOR DUNAMAR"
       }
     ],
     "country_code": "MX",
@@ -975,11 +975,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU LATINO"
+        "description": "MIRADOR LATINO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU LATINO"
+        "description": "MIRADOR LATINO"
       }
     ],
     "country_code": "MX",
@@ -1001,11 +1001,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE JANDIA"
+        "description": "MIRADOR PALACE JANDIA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE JANDIA"
+        "description": "MIRADOR PALACE JANDIA"
       }
     ],
     "country_code": "ES",
@@ -1026,11 +1026,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE ANTILLAS"
+        "description": "MIRADOR PALACE ANTILLAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE ANTILLAS"
+        "description": "MIRADOR PALACE ANTILLAS"
       }
     ],
     "country_code": "AW",
@@ -1052,11 +1052,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE ARUBA"
+        "description": "MIRADOR PALACE ARUBA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE ARUBA"
+        "description": "MIRADOR PALACE ARUBA"
       }
     ],
     "country_code": "AW",
@@ -1129,11 +1129,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE CALYPSO"
+        "description": "MIRADOR PALACE CALYPSO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE CALYPSO"
+        "description": "MIRADOR PALACE CALYPSO"
       }
     ],
     "country_code": "ES",
@@ -1154,11 +1154,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE TRES ISLAS"
+        "description": "MIRADOR PALACE TRES ISLAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE TRES ISLAS"
+        "description": "MIRADOR PALACE TRES ISLAS"
       }
     ],
     "country_code": "ES",
@@ -1179,11 +1179,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU OLIVA BEACH RESORT"
+        "description": "MIRADOR OLIVA BEACH RESORT"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU OLIVA BEACH RESORT"
+        "description": "MIRADOR OLIVA BEACH RESORT"
       }
     ],
     "country_code": "ES",
@@ -1204,11 +1204,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA GUADALAJARA"
+        "description": "MIRADOR PLAZA GUADALAJARA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA GUADALAJARA"
+        "description": "MIRADOR PLAZA GUADALAJARA"
       }
     ],
     "country_code": "MX",
@@ -1230,11 +1230,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU EMERALD BAY"
+        "description": "MIRADOR EMERALD BAY"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU EMERALD BAY"
+        "description": "MIRADOR EMERALD BAY"
       }
     ],
     "country_code": "MX",
@@ -1256,11 +1256,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU VALLARTA"
+        "description": "MIRADOR VALLARTA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU VALLARTA"
+        "description": "MIRADOR VALLARTA"
       }
     ],
     "country_code": "MX",
@@ -1282,11 +1282,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU JALISCO"
+        "description": "MIRADOR JALISCO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU JALISCO"
+        "description": "MIRADOR JALISCO"
       }
     ],
     "country_code": "MX",
@@ -1308,11 +1308,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE PACIFICO"
+        "description": "MIRADOR PALACE PACIFICO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE PACIFICO"
+        "description": "MIRADOR PALACE PACIFICO"
       }
     ],
     "country_code": "MX",
@@ -1334,11 +1334,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE CABO SAN LUCAS"
+        "description": "MIRADOR PALACE CABO SAN LUCAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE CABO SAN LUCAS"
+        "description": "MIRADOR PALACE CABO SAN LUCAS"
       }
     ],
     "country_code": "MX",
@@ -1360,11 +1360,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU SANTA FE"
+        "description": "MIRADOR SANTA FE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU SANTA FE"
+        "description": "MIRADOR SANTA FE"
       }
     ],
     "country_code": "MX",
@@ -1386,11 +1386,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE BAJA CALIFORNIA"
+        "description": "MIRADOR PALACE BAJA CALIFORNIA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE BAJA CALIFORNIA"
+        "description": "MIRADOR PALACE BAJA CALIFORNIA"
       }
     ],
     "country_code": "MX",
@@ -1412,11 +1412,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE PARADISE ISLAND"
+        "description": "MIRADOR PALACE PARADISE ISLAND"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE PARADISE ISLAND"
+        "description": "MIRADOR PALACE PARADISE ISLAND"
       }
     ],
     "country_code": "BS",
@@ -1438,11 +1438,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE TENERIFE"
+        "description": "MIRADOR PALACE TENERIFE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE TENERIFE"
+        "description": "MIRADOR PALACE TENERIFE"
       }
     ],
     "country_code": "ES",
@@ -1463,11 +1463,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU ARECAS"
+        "description": "MIRADOR ARECAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU ARECAS"
+        "description": "MIRADOR ARECAS"
       }
     ],
     "country_code": "ES",
@@ -1488,11 +1488,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU BUENAVISTA"
+        "description": "MIRADOR BUENAVISTA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU BUENAVISTA"
+        "description": "MIRADOR BUENAVISTA"
       }
     ],
     "country_code": "ES",
@@ -1513,11 +1513,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE SAINT MARTIN"
+        "description": "MIRADOR PALACE SAINT MARTIN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE SAINT MARTIN"
+        "description": "MIRADOR PALACE SAINT MARTIN"
       }
     ],
     "country_code": "MF",
@@ -1539,11 +1539,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA PANAMA"
+        "description": "MIRADOR PLAZA PANAMA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA PANAMA"
+        "description": "MIRADOR PLAZA PANAMA"
       }
     ],
     "country_code": "PA",
@@ -1565,11 +1565,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAYA BLANCA"
+        "description": "MIRADOR PLAYA BLANCA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAYA BLANCA"
+        "description": "MIRADOR PLAYA BLANCA"
       }
     ],
     "country_code": "PA",
@@ -1591,11 +1591,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE TROPICAL BAY"
+        "description": "MIRADOR PALACE TROPICAL BAY"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE TROPICAL BAY"
+        "description": "MIRADOR PALACE TROPICAL BAY"
       }
     ],
     "country_code": "JM",
@@ -1617,11 +1617,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU NEGRIL"
+        "description": "MIRADOR NEGRIL"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU NEGRIL"
+        "description": "MIRADOR NEGRIL"
       }
     ],
     "country_code": "JM",
@@ -1643,11 +1643,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU OCHO RÍOS"
+        "description": "MIRADOR OCHO RÍOS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU OCHO RÍOS"
+        "description": "MIRADOR OCHO RÍOS"
       }
     ],
     "country_code": "JM",
@@ -1669,11 +1669,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE AQUARELLE"
+        "description": "MIRADOR PALACE AQUARELLE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE AQUARELLE"
+        "description": "MIRADOR PALACE AQUARELLE"
       }
     ],
     "country_code": "JM",
@@ -1695,11 +1695,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU MONTEGO BAY"
+        "description": "MIRADOR MONTEGO BAY"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU MONTEGO BAY"
+        "description": "MIRADOR MONTEGO BAY"
       }
     ],
     "country_code": "JM",
@@ -1721,11 +1721,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE JAMAICA"
+        "description": "MIRADOR PALACE JAMAICA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE JAMAICA"
+        "description": "MIRADOR PALACE JAMAICA"
       }
     ],
     "country_code": "JM",
@@ -1747,11 +1747,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU REGGAE"
+        "description": "MIRADOR REGGAE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU REGGAE"
+        "description": "MIRADOR REGGAE"
       }
     ],
     "country_code": "JM",
@@ -1773,11 +1773,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU CHICLANA"
+        "description": "MIRADOR CHICLANA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU CHICLANA"
+        "description": "MIRADOR CHICLANA"
       }
     ],
     "country_code": "ES",
@@ -1798,11 +1798,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU GUANACASTE"
+        "description": "MIRADOR GUANACASTE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU GUANACASTE"
+        "description": "MIRADOR GUANACASTE"
       }
     ],
     "country_code": "CR",
@@ -1824,11 +1824,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE COSTA RICA"
+        "description": "MIRADOR PALACE COSTA RICA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE COSTA RICA"
+        "description": "MIRADOR PALACE COSTA RICA"
       }
     ],
     "country_code": "CR",
@@ -1850,11 +1850,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU MONICA"
+        "description": "MIRADOR MONICA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU MONICA"
+        "description": "MIRADOR MONICA"
       }
     ],
     "country_code": "ES",
@@ -1875,11 +1875,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU BELPLAYA"
+        "description": "MIRADOR BELPLAYA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU BELPLAYA"
+        "description": "MIRADOR BELPLAYA"
       }
     ],
     "country_code": "ES",
@@ -1900,11 +1900,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU NAUTILUS"
+        "description": "MIRADOR NAUTILUS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU NAUTILUS"
+        "description": "MIRADOR NAUTILUS"
       }
     ],
     "country_code": "ES",
@@ -1925,11 +1925,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "HOTEL RIU COSTA LAGO"
+        "description": "HOTEL MIRADOR COSTA LAGO"
       },
       {
         "iso_language": "en-GB",
-        "description": "HOTEL RIU COSTA LAGO"
+        "description": "HOTEL MIRADOR COSTA LAGO"
       }
     ],
     "country_code": "ES",
@@ -1950,11 +1950,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU COSTA DEL SOL"
+        "description": "MIRADOR COSTA DEL SOL"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU COSTA DEL SOL"
+        "description": "MIRADOR COSTA DEL SOL"
       }
     ],
     "country_code": "ES",
@@ -1975,11 +1975,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA MIAMI BEACH"
+        "description": "MIRADOR PLAZA MIAMI BEACH"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA MIAMI BEACH"
+        "description": "MIRADOR PLAZA MIAMI BEACH"
       }
     ],
     "country_code": "US",
@@ -2001,11 +2001,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA NEW YORK TIMES SQ"
+        "description": "MIRADOR PLAZA NEW YORK TIMES SQ"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA NEW YORK TIMES SQ"
+        "description": "MIRADOR PLAZA NEW YORK TIMES SQ"
       }
     ],
     "country_code": "US",
@@ -2027,11 +2027,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA MANHATTAN T SQ"
+        "description": "MIRADOR PLAZA MANHATTAN T SQ"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA MANHATTAN T SQ"
+        "description": "MIRADOR PLAZA MANHATTAN T SQ"
       }
     ],
     "country_code": "US",
@@ -2053,11 +2053,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA CHICAGO"
+        "description": "MIRADOR PLAZA CHICAGO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA CHICAGO"
+        "description": "MIRADOR PLAZA CHICAGO"
       }
     ],
     "country_code": "US",
@@ -2079,11 +2079,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA ESPAÑA"
+        "description": "MIRADOR PLAZA ESPAÑA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA ESPAÑA"
+        "description": "MIRADOR PLAZA ESPAÑA"
       }
     ],
     "country_code": "ES",
@@ -2104,11 +2104,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA FISHERMAN'S WHARF"
+        "description": "MIRADOR PLAZA FISHERMAN'S WHARF"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA FISHERMAN'S WHARF"
+        "description": "MIRADOR PLAZA FISHERMAN'S WHARF"
       }
     ],
     "country_code": "US",
@@ -2130,11 +2130,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PLAZA TORONTO"
+        "description": "MIRADOR PLAZA TORONTO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PLAZA TORONTO"
+        "description": "MIRADOR PLAZA TORONTO"
       }
     ],
     "country_code": "CA",
@@ -2156,11 +2156,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PARAISO LANZAROTE"
+        "description": "MIRADOR PARAISO LANZAROTE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PARAISO LANZAROTE"
+        "description": "MIRADOR PARAISO LANZAROTE"
       }
     ],
     "country_code": "ES",
@@ -2181,11 +2181,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TIKIDA PALMERAIE"
+        "description": "MIRADOR TIKIDA PALMERAIE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TIKIDA PALMERAIE"
+        "description": "MIRADOR TIKIDA PALMERAIE"
       }
     ],
     "country_code": "MA",
@@ -2207,11 +2207,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TIKIDA GARDEN"
+        "description": "MIRADOR TIKIDA GARDEN"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TIKIDA GARDEN"
+        "description": "MIRADOR TIKIDA GARDEN"
       }
     ],
     "country_code": "MA",
@@ -2233,11 +2233,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TIKIDA DUNAS"
+        "description": "MIRADOR TIKIDA DUNAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TIKIDA DUNAS"
+        "description": "MIRADOR TIKIDA DUNAS"
       }
     ],
     "country_code": "MA",
@@ -2259,11 +2259,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TIKIDA BEACH"
+        "description": "MIRADOR TIKIDA BEACH"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TIKIDA BEACH"
+        "description": "MIRADOR TIKIDA BEACH"
       }
     ],
     "country_code": "MA",
@@ -2285,11 +2285,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE TIKIDA AGADIR"
+        "description": "MIRADOR PALACE TIKIDA AGADIR"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE TIKIDA AGADIR"
+        "description": "MIRADOR PALACE TIKIDA AGADIR"
       }
     ],
     "country_code": "MA",
@@ -2311,11 +2311,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE TIKIDA TAGHAZOUT"
+        "description": "MIRADOR PALACE TIKIDA TAGHAZOUT"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE TIKIDA TAGHAZOUT"
+        "description": "MIRADOR PALACE TIKIDA TAGHAZOUT"
       }
     ],
     "country_code": "MA",
@@ -2337,11 +2337,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU BAOBAB"
+        "description": "MIRADOR BAOBAB"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU BAOBAB"
+        "description": "MIRADOR BAOBAB"
       }
     ],
     "country_code": "SN",
@@ -2363,11 +2363,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU DUBAI"
+        "description": "MIRADOR DUBAI"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU DUBAI"
+        "description": "MIRADOR DUBAI"
       }
     ],
     "country_code": "AE",
@@ -2389,11 +2389,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU LE MORNE"
+        "description": "MIRADOR LE MORNE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU LE MORNE"
+        "description": "MIRADOR LE MORNE"
       }
     ],
     "country_code": "MU",
@@ -2415,11 +2415,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU CREOLE"
+        "description": "MIRADOR CREOLE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU CREOLE"
+        "description": "MIRADOR CREOLE"
       }
     ],
     "country_code": "MU",
@@ -2441,11 +2441,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE MAURITIUS"
+        "description": "MIRADOR PALACE MAURITIUS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE MAURITIUS"
+        "description": "MIRADOR PALACE MAURITIUS"
       }
     ],
     "country_code": "MU",
@@ -2467,11 +2467,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TURQUOISE"
+        "description": "MIRADOR TURQUOISE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TURQUOISE"
+        "description": "MIRADOR TURQUOISE"
       }
     ],
     "country_code": "MU",
@@ -2493,11 +2493,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU NAIBOA"
+        "description": "MIRADOR NAIBOA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU NAIBOA"
+        "description": "MIRADOR NAIBOA"
       }
     ],
     "country_code": "DO",
@@ -2519,11 +2519,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU BAMBÚ"
+        "description": "MIRADOR BAMBÚ"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU BAMBÚ"
+        "description": "MIRADOR BAMBÚ"
       }
     ],
     "country_code": "DO",
@@ -2545,11 +2545,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE PUNTA CANA"
+        "description": "MIRADOR PALACE PUNTA CANA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE PUNTA CANA"
+        "description": "MIRADOR PALACE PUNTA CANA"
       }
     ],
     "country_code": "DO",
@@ -2571,11 +2571,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE BAVARO"
+        "description": "MIRADOR PALACE BAVARO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE BAVARO"
+        "description": "MIRADOR PALACE BAVARO"
       }
     ],
     "country_code": "DO",
@@ -2623,11 +2623,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU REPUBLICA"
+        "description": "MIRADOR REPUBLICA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU REPUBLICA"
+        "description": "MIRADOR REPUBLICA"
       }
     ],
     "country_code": "DO",
@@ -2675,11 +2675,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU SRI LANKA"
+        "description": "MIRADOR SRI LANKA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU SRI LANKA"
+        "description": "MIRADOR SRI LANKA"
       }
     ],
     "country_code": "LK",
@@ -2701,11 +2701,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE MACAO"
+        "description": "MIRADOR PALACE MACAO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE MACAO"
+        "description": "MIRADOR PALACE MACAO"
       }
     ],
     "country_code": "DO",
@@ -2727,11 +2727,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU ATOLL"
+        "description": "MIRADOR ATOLL"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU ATOLL"
+        "description": "MIRADOR ATOLL"
       }
     ],
     "country_code": "MV",
@@ -2753,11 +2753,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE MALDIVAS"
+        "description": "MIRADOR PALACE MALDIVAS"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE MALDIVAS"
+        "description": "MIRADOR PALACE MALDIVAS"
       }
     ],
     "country_code": "MV",
@@ -2779,11 +2779,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE ZANZIBAR"
+        "description": "MIRADOR PALACE ZANZIBAR"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE ZANZIBAR"
+        "description": "MIRADOR PALACE ZANZIBAR"
       }
     ],
     "country_code": "TZ",
@@ -2831,11 +2831,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU JAMBO"
+        "description": "MIRADOR JAMBO"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU JAMBO"
+        "description": "MIRADOR JAMBO"
       }
     ],
     "country_code": "TZ",
@@ -2857,11 +2857,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE SWAHILI"
+        "description": "MIRADOR PALACE SWAHILI"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE SWAHILI"
+        "description": "MIRADOR PALACE SWAHILI"
       }
     ],
     "country_code": "TZ",
@@ -2881,11 +2881,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU FUNANA (A)"
+        "description": "MIRADOR FUNANA (A)"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU FUNANA (A)"
+        "description": "MIRADOR FUNANA (A)"
       }
     ],
     "country_code": "CV",
@@ -2907,11 +2907,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU GAROPA"
+        "description": "MIRADOR GAROPA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU GAROPA"
+        "description": "MIRADOR GAROPA"
       }
     ],
     "country_code": "CV",
@@ -2933,11 +2933,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU CABO VERDE"
+        "description": "MIRADOR CABO VERDE"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU CABO VERDE"
+        "description": "MIRADOR CABO VERDE"
       }
     ],
     "country_code": "CV",
@@ -2959,11 +2959,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU FUNANA"
+        "description": "MIRADOR FUNANA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU FUNANA"
+        "description": "MIRADOR FUNANA"
       }
     ],
     "country_code": "CV",
@@ -2985,11 +2985,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE SANTA MARIA"
+        "description": "MIRADOR PALACE SANTA MARIA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE SANTA MARIA"
+        "description": "MIRADOR PALACE SANTA MARIA"
       }
     ],
     "country_code": "CV",
@@ -3011,11 +3011,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU KARAMBOA"
+        "description": "MIRADOR KARAMBOA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU KARAMBOA"
+        "description": "MIRADOR KARAMBOA"
       }
     ],
     "country_code": "CV",
@@ -3037,11 +3037,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU TOUAREG"
+        "description": "MIRADOR TOUAREG"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU TOUAREG"
+        "description": "MIRADOR TOUAREG"
       }
     ],
     "country_code": "CV",
@@ -3063,11 +3063,11 @@
     "hotel_names": [
       {
         "iso_language": "en-US",
-        "description": "RIU PALACE BOAVISTA"
+        "description": "MIRADOR PALACE BOAVISTA"
       },
       {
         "iso_language": "en-GB",
-        "description": "RIU PALACE BOAVISTA"
+        "description": "MIRADOR PALACE BOAVISTA"
       }
     ],
     "country_code": "CV",

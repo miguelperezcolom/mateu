@@ -4372,14 +4372,14 @@
    },
    "data": {
     "hotelCode": {
-     "searchSignature": "MRU01 — Riu Demo Mauricio",
+     "searchSignature": "MRU01 — Mirador Demo Mauricio",
      "pageSize": 1,
      "pageNumber": 0,
      "totalElements": 1,
      "content": [
       {
        "value": "MRU01",
-       "label": "MRU01 — Riu Demo Mauricio",
+       "label": "MRU01 — Mirador Demo Mauricio",
        "description": "",
        "image": "",
        "imageStyle": "",
@@ -4389,7 +4389,7 @@
      ]
     },
     "channelCode-label": "TTOO — Turoperador",
-    "hotelCode-label": "MRU01 — Riu Demo Mauricio",
+    "hotelCode-label": "MRU01 — Mirador Demo Mauricio",
     "channelCode": {
      "searchSignature": "TTOO — Turoperador",
      "pageSize": 1,
