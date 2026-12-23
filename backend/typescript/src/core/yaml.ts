@@ -325,8 +325,7 @@ export class RouteRegistry {
    */
   foreignBindingsOf(binds: (viewModel: string) => boolean, route: string | null | undefined, authorized: Authorized, declared: string[], defined: (at: string) => boolean): string[] | undefined {
     const own = declared.filter((at) => defined(at) || this.refusingEntry(at, authorized));
-    const bindings = this.viewModels();
-    let bound = [...new Set([...[...bindings].filter(([, viewModel]) => binds(viewModel)).map(([at]) => at), ...own])];
+    let bound = this.bindingsOf(binds, own);
     if (!bound.length) return undefined;
     const path = norm((route ?? "").split("?", 1)[0]);
     const segments = path ? path.split("/") : [];
@@ -341,6 +340,11 @@ export class RouteRegistry {
       break; // the deepest entry answering a prefix is another type's
     }
     return bound.length ? bound : undefined;
+  }
+
+  /** Every route that opens the view class `binds` tells: the ones that name it, and `own`. */
+  bindingsOf(binds: (viewModel: string) => boolean, own: string[]): string[] {
+    return [...new Set([...[...this.viewModels()].filter(([, viewModel]) => binds(viewModel)).map(([at]) => at), ...own])];
   }
 
   /** The view class each route binds: its entry's, or the one its definition file names. */

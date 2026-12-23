@@ -46,11 +46,36 @@ yaml_locked: ContextVar[frozenset] = ContextVar("mateu_yaml_locked", default=fro
 hidden_of: ContextVar[dict | None] = ContextVar("mateu_hidden_of", default=None)
 
 
+#: What the YAML of a class keeps from the caller where another page shows it: asked for once per class
+#: and request, the first time one of its fields is.
+elsewhere: ContextVar[Callable[[type], Any] | None] = ContextVar("mateu_yaml_elsewhere", default=None)
+
+
 def hide(cls: type, names: Any) -> None:
-    """Hides ``names`` of ``cls`` from the caller for the rest of the request."""
+    """Hides ``names`` of ``cls`` from the caller for the rest of the request. One with dashes is of a
+    section the class nests: it is hidden of the section's class."""
     taken = hidden_of.get()
-    if taken is not None and names:
-        taken.setdefault(cls, set()).update(names)
+    if taken is None or not names:
+        return
+    taken.setdefault(cls, set()).update(names)
+    for name in names:
+        section, _, inner = name.partition("-")
+        if inner:
+            from .naming import camel_case
+            from .nested_forms import is_nested_form_field
+            from .reflection import view_fields
+
+            for f in view_fields(cls):
+                if camel_case(f.name) == section and is_nested_form_field(f):
+                    hide(f.type, {inner})
+
+
+def hidden_in(cls: type) -> Any:
+    """The wire names of ``cls`` hidden from the caller for this request."""
+    ask = elsewhere.get()
+    if ask is not None:
+        ask(cls)
+    return (hidden_of.get() or {}).get(cls, ())
 
 
 def without_yaml_hidden(state: dict) -> dict:

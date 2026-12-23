@@ -44,6 +44,40 @@ export function withLayoutAccess(
   return { ...rq, componentState: without(rq.componentState ?? {}, locked) };
 }
 
+/** What the layouts of the routes that open `type` hide from the caller, or lock, where ANOTHER page shows it: at
+ *  one of its own routes, that one's; anywhere else, all of them. `routes`: the ones the class declares. */
+export function accessElsewhere(
+  type: Function,
+  own: string[],
+  route: string | null | undefined,
+  named: (viewModel: string) => Function | undefined,
+  routes: RouteRegistry,
+  specs: YamlSpecs,
+  authorized: (g: AccessGate | undefined) => boolean,
+  unreadable: { sources?: string; refuse: (problem: string) => never },
+): { hidden: string[]; locked: string[]; routes: string[] } | undefined {
+  if (!specs.directory) return undefined;
+  const binds = (viewModel: string) => named(viewModel) === type;
+  const defined = (at: string) => specs.deepest(at) === at;
+  const every = routes.bindingsOf(binds, own.filter(defined));
+  if (!every.length) return undefined;
+  const at = specs.deepest(route);
+  const foreign = routes.foreignBindingsOf(binds, route, authorized, own, defined);
+  const hidden = new Set<string>();
+  const locked = new Set<string>();
+  const from: string[] = [];
+  for (const each of foreign ?? (at !== undefined && every.includes(at) ? [at] : every)) {
+    const problem = specs.problemOf(each, unreadable.sources);
+    if (problem) unreadable.refuse(problem);
+    const spec = specs.specFor(each, authorized);
+    if (!spec) continue;
+    for (const name of spec.hiddenFields) hidden.add(name);
+    for (const name of spec.lockedFields) locked.add(name);
+    if (spec.hiddenFields.length) from.push(each);
+  }
+  return { hidden: [...hidden], locked: [...locked], routes: from };
+}
+
 /** `state` without `names`, however the request spells them: nested, or flattened with dashes or dots. */
 function without(state: Record<string, unknown>, names: Set<string>, prefix = ""): Record<string, unknown> {
   const taken = (path: string): boolean => names.has(path) || (path.includes("-") && taken(path.slice(0, path.lastIndexOf("-"))));

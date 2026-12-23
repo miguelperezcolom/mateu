@@ -145,14 +145,14 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
     add_mateu(api, sys.modules[__name__], uploads_secret="s3cret")
     client = TestClient(api, raise_server_exceptions=False)
 
-    def ask(role: str, route: str, consumed: str, type_: str, action: str) -> str:
+    def ask(role: str, route: str, consumed: str, type_: str, action: str, state: dict | None = None) -> str:
         body = {
             "route": route,
             "consumedRoute": consumed,
             "serverSideType": names.get(type_, ""),
             "actionId": action,
             "initiatorComponentId": "x",
-            "componentState": {},
+            "componentState": state or {},
             "appState": {},
             "parameters": {},
         }
@@ -171,9 +171,15 @@ def test_it_stays_closed_whatever_the_request_names(tmp_path, monkeypatch, guard
     assert "HUSH-own" in ask("boss", guard["at"], "", "", "")
     assert "HUSH-acted" in ask("boss", guard["at"], "", "{class}", "act")
     for action in ANY["hostActions"]:
-        assert "OPENVAL" in ask("boss", "/host-page", "", "{host}", action)
+        assert "HUSH-own" in ask("boss", "/host-page", "", "{host}", action)
+        if guard.get("hosted", True):
+            assert "HUSH" not in ask("staff", "/host-page", "", "{host}", action)
     if guard["class"] != "page":  # one with no route of its own does not run by its name here
         told = "fixed=" in ask("staff", "/host-page", "", "{class}", "tell")
         assert told == guard.get("hosted", True)
+        if guard.get("hosted", True):
+            forged = {"fixed": "forged"}
+            assert "fixed=server" in ask("staff", "/host-page", "", "{class}", "tell", forged)
+            assert "fixed=forged" in ask("boss", "/host-page", "", "{class}", "tell", forged)
     if "open" in guard:
         assert "HUSH-acted" in ask("staff", guard["open"], "", "{class}", "act")

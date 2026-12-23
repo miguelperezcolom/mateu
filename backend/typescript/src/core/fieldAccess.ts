@@ -20,8 +20,15 @@ export function callerHolds(gate: AccessGate | string | string[] | undefined | n
   return declared.every((wanted, i) => !wanted?.length || wanted.some((w) => (held[i] ?? []).includes(w)));
 }
 
+/** Whatever the YAML of `cls` says of its fields is known, also where another page shows it. Always true. */
+function opened(cls: Function | undefined): boolean {
+  if (cls) currentRequest().opened?.(cls);
+  return true;
+}
+
 /** Whether the current caller may read a field: what fails it never reaches the wire. */
 export const mayReadField = (f: FieldInfo): boolean =>
+  opened(f.owner) &&
   callerHolds(f.marker<AccessGate>("eyesOnly")) && !(f.owner && currentRequest().hiddenOf?.get(f.owner)?.has(f.name));
 
 /** Hides `names` of `cls` from the caller for the rest of the request. */
@@ -35,7 +42,7 @@ export function lock(cls: Function, names: string[] | undefined): void {
 }
 
 /** Whether a layout keeps the current caller from changing a field. */
-export const isLocked = (f: FieldInfo): boolean => Boolean(f.owner && currentRequest().lockedOf?.get(f.owner)?.has(f.name));
+export const isLocked = (f: FieldInfo): boolean => Boolean(opened(f.owner) && f.owner && currentRequest().lockedOf?.get(f.owner)?.has(f.name));
 
 /** A name with dashes is of a section the class nests: it is noted of the section's class. */
 function note(of: Map<Function, Set<string>> | undefined, cls: Function, names: string[] | undefined): void {

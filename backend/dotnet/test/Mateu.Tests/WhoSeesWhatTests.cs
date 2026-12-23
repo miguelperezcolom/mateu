@@ -122,7 +122,7 @@ public sealed class WhoSeesWhatTests
         {
             foreach (var (name, text) in g["files"]!.AsObject())
                 File.WriteAllText(Path.Combine(dir, name), $"{text}".Replace("{page}", typeof(PlacesPage).FullName));
-            string Ask(string role, string route, string consumed, string type, string action)
+            string Ask(string role, string route, string consumed, string type, string action, Dictionary<string, object?>? state = null)
             {
                 var handler = new SyncHandler(new MateuRegistry(typeof(PlacesPage).Assembly), specsDir: dir,
                     identity: () => new Identity(Roles: [role]));
@@ -131,7 +131,7 @@ public sealed class WhoSeesWhatTests
                     return JsonSerializer.Serialize(handler.Handle(new RunActionRqDto
                     {
                         Route = route, ConsumedRoute = consumed, InitiatorComponentId = "x",
-                        ServerSideType = names.GetValueOrDefault(type, ""), ActionId = action, ComponentState = [],
+                        ServerSideType = names.GetValueOrDefault(type, ""), ActionId = action, ComponentState = state ?? [],
                     }), new JsonSerializerOptions(JsonSerializerDefaults.Web));
                 }
                 catch (UserFacingException e) { return e.Message; }
@@ -151,7 +151,15 @@ public sealed class WhoSeesWhatTests
             Assert.Contains("HUSH-own", Ask("boss", at, "", "", ""));
             Assert.Contains("HUSH-acted", Ask("boss", at, "", "{class}", "act"));
             foreach (var action in Strings("hostActions"))
-                Assert.Contains("OPENVAL", Ask("boss", "/host-page", "", "{host}", action));
+            {
+                Assert.Contains("HUSH-own", Ask("boss", "/host-page", "", "{host}", action));
+                if (g["hosted"] is null) Assert.DoesNotContain("HUSH", Ask("staff", "/host-page", "", "{host}", action));
+            }
+            if ($"{g["class"]}" != "page" && g["hosted"] is null)
+            {
+                Assert.Contains("fixed=server", Ask("staff", "/host-page", "", "{class}", "tell", new() { ["fixed"] = "forged" }));
+                Assert.Contains("fixed=forged", Ask("boss", "/host-page", "", "{class}", "tell", new() { ["fixed"] = "forged" }));
+            }
             // a class with no route of its own does not run by its name here
             if ($"{g["class"]}" != "page") Assert.Equal(g["hosted"]?.GetValue<bool>() ?? true,
                 Ask("staff", "/host-page", "", "{class}", "tell").Contains("fixed="));

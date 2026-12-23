@@ -96,8 +96,8 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
     const names: Record<string, string> = { "{class}": opened.name, "{host}": "PlacesHostPage", "{other}": "PlacesOtherPage" };
     for (const [name, text] of Object.entries(guard.files)) writeFileSync(join(dir, name), text.replaceAll("{page}", "PlacesPage"));
     const http = new MateuHttp([PlacesPage, PlacesOwnPage, PlacesOtherPage, PlacesHostPage] as never, { uploadsSecret: "s3cret", specsDirectory: dir, logger: { error: () => {}, warn: () => {} } } as never);
-    const ask = async (role: string, route: string, consumedRoute: string, type: string, actionId: string) => {
-      const body = { route, consumedRoute, serverSideType: names[type] ?? "", actionId, componentState: {}, appState: {}, parameters: {}, initiatorComponentId: "x" };
+    const ask = async (role: string, route: string, consumedRoute: string, type: string, actionId: string, componentState: Record<string, unknown> = {}) => {
+      const body = { route, consumedRoute, serverSideType: names[type] ?? "", actionId, componentState, appState: {}, parameters: {}, initiatorComponentId: "x" };
       const r = await http.handle({ method: "POST", path: `/mateu/v3/sync${route}`, headers: { "content-type": "application/json" }, body: Buffer.from(JSON.stringify(body)), principal: { name: role, roles: [role] } } as never);
       return Buffer.from((r as { body: Uint8Array }).body).toString();
     };
@@ -113,7 +113,14 @@ test.each(ANY.guards.filter((g) => !g.only).map((g) => [g.guard, g] as const))("
     if (guard.files["routes.yaml"]) expect(await ask("boss", guard.at, "", "", "")).toContain("HUSH-own");
     else if (guard.class === "own") expect(await ask("boss", guard.at, "", "", "")).toContain('"fieldId":"own"');
     expect(await ask("boss", guard.at, "", "{class}", "act")).toContain("HUSH-acted");
-    for (const action of ANY.hostActions) expect(await ask("boss", "/host-page", "", "{host}", action)).toContain("OPENVAL");
+    for (const action of ANY.hostActions) {
+      expect(await ask("boss", "/host-page", "", "{host}", action)).toContain("HUSH-own");
+      if (guard.hosted ?? true) expect(await ask("staff", "/host-page", "", "{host}", action)).not.toContain("HUSH");
+    }
+    if (guard.hosted ?? true) {
+      expect(await ask("staff", "/host-page", "", "{class}", "tell", { fixed: "forged" })).toContain("fixed=server");
+      expect(await ask("boss", "/host-page", "", "{class}", "tell", { fixed: "forged" })).toContain("fixed=forged");
+    }
     expect((await ask("staff", "/host-page", "", "{class}", "tell")).includes("fixed=")).toBe(guard.hosted ?? true);
     if (guard.open) expect(await ask("staff", guard.open, "", "{class}", "act")).toContain("HUSH-acted");
   } finally {

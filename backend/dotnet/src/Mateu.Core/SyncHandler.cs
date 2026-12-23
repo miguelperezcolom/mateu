@@ -453,6 +453,65 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// fields hidden or made read-only for the caller are dropped from the incoming state.</summary>
     private RunActionRqDto GuardYamlAccess(RunActionRqDto rq)
     {
+        var guarded = GuardRequested(rq);
+        // the classes the request itself runs are judged above; the ones their pages show, as they come
+        var known = new HashSet<string?>
+        {
+            rq.ServerSideType, _routes.Match(rq.Route)?.Entry.ViewModel, _yaml.LoadSpec(rq.Route)?.ModelView,
+            registry.Resolve(rq.ServerSideType, rq.Route)?.FullName,
+        };
+        ReadableValues.Elsewhere.Value = type =>
+        {
+            if (known.Add(type.FullName)) OpenedElsewhere(type, rq.Route);
+        };
+        return guarded;
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> SaidElsewhere = new();
+
+    /// <summary>Hides what the layouts of the routes that open <paramref name="type"/> hide from the caller, where
+    /// ANOTHER page shows it: at one of its own routes, that one's; anywhere else, all of them.</summary>
+    private void OpenedElsewhere(Type type, string? route)
+    {
+        if (type.FullName is not { } name) return;
+        var (every, inline) = BindingsOf(name);
+        if (every.Count == 0) return;
+        var own = HasDotSegments(route) ? null
+            : _routes.Match(route)?.Entry is { } entry && entry.ViewModel == name ? entry.Route
+            : InlineOwnerOf(route, inline);
+        var hidden = new HashSet<string>();
+        var files = new List<string>();
+        foreach (var each in own is not null ? [own] : every)
+        {
+            RefuseUnreadable(each);
+            if (_yaml.LoadSpec(each) is not { DependsOnRequest: true }) continue;
+            if (_yaml.LoadSpec(each, ActionGuard.Authorized, _i18n.Locale) is not { HiddenFields.Count: > 0 } personal) continue;
+            hidden.UnionWith(personal.HiddenFields);
+            files.Add(each);
+        }
+        if (hidden.Count == 0) return;
+        ReadableValues.Hide(type, hidden);
+        if (SaidElsewhere.TryAdd(name, true))
+            ActionGuard.Warn($"{name}: another page shows it, without {string.Join(", ", hidden.Order())}: the file of "
+                + $"{string.Join(", ", files.Select(f => $"'{f}'"))} hides it from this caller. (Said once per class.)");
+    }
+
+    /// <summary>Every route that opens the class; and, of those, the ones a definition file of their name binds.</summary>
+    private (List<string> Every, List<string> Inline) BindingsOf(string type)
+    {
+        var binding = _routes.Authored().Routes.Where(e => e.ViewModel == type).Select(e => e.Route).ToList();
+        // a definition file declaring viewModel: itself binds the type at its convention route
+        // (GA round 2, D2; Java's computeBindings, Python's inline bindings)
+        List<string> inline = [.. _yaml.InlineBindings().TryGetValue(type, out var declaredIn) ? declaredIn : []];
+        // and so do the class's own routes, with the definition of their name or closed to the caller
+        inline.AddRange(registry.RoutesOf(type).Where(r => !inline.Contains(r)
+            && (DefinedAt(r) == r || !_routes.IsReachable(r, ActionGuard.Authorized))));
+        foreach (var route in inline) if (!binding.Contains(route)) binding.Add(route);
+        return (binding, inline);
+    }
+
+    private RunActionRqDto GuardRequested(RunActionRqDto rq)
+    {
         HiddenForRequest.Value = null;
         ReadableValues.Begin();
         // a dot segment or a backslash names another file than the route says: refused before any
@@ -513,15 +572,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     private RunActionRqDto GuardBoundType(RunActionRqDto rq)
     {
         if (string.IsNullOrEmpty(rq.ServerSideType)) return rq;
-        var binding = _routes.Authored().Routes.Where(e => e.ViewModel == rq.ServerSideType)
-            .Select(e => e.Route).ToList();
-        // a definition file declaring viewModel: itself binds the type at its convention route
-        // (GA round 2, D2; Java's computeBindings, Python's inline bindings)
-        List<string> inline = [.. _yaml.InlineBindings().TryGetValue(rq.ServerSideType, out var declaredIn) ? declaredIn : []];
-        // and so do the class's own routes, with the definition of their name or closed to the caller
-        inline.AddRange(registry.RoutesOf(rq.ServerSideType).Where(r => !inline.Contains(r) 
-            && (DefinedAt(r) == r || !_routes.IsReachable(r, ActionGuard.Authorized))));
-        foreach (var route in inline) if (!binding.Contains(route)) binding.Add(route);
+        var (binding, inline) = BindingsOf(rq.ServerSideType);
         if (binding.Count == 0) return rq;
         var plain = !HasDotSegments(rq.Route);
         if (plain && _routes.Match(rq.Route)?.Entry.ViewModel == rq.ServerSideType) return rq;

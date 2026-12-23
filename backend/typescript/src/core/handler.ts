@@ -1,5 +1,6 @@
 // Builds the sync handler with every request kind wired in.
-import { withLayoutAccess } from "./layoutAccess.js";
+import { hide, lock } from "./fieldAccess.js";
+import { accessElsewhere, withLayoutAccess } from "./layoutAccess.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { checked } from "./pageScope.js";
 import * as scopeSeals from "./scopeSeals.js";
@@ -229,6 +230,16 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   handler.layoutAccess = (rq, types) => {
     const each = [...types].map((type) => ({ type, routes: registry.routesOf(type), rows: [crudElementType(type), listingTypes(type)?.row].filter((c) => c !== undefined) }));
     return withLayoutAccess(rq, each, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+  };
+  const said = new Set<Function>();
+  handler.openedElsewhere = (cls, route) => {
+    const kept = accessElsewhere(cls, registry.routesOf(cls), route, (viewModel) => registry.byTypeName(viewModel), routes, specs, (g) => handler.mapper.authorized(g), { sources: restSources.problem, refuse: (problem) => refuseUnreadable(problem, handler.logger) });
+    if (!kept) return;
+    hide(cls, kept.hidden);
+    lock(cls, kept.locked);
+    if (!kept.hidden.length || said.has(cls)) return;
+    said.add(cls);
+    handler.logger.warn(`${typeName(cls)}: another page shows it, without ${kept.hidden.join(", ")}: the file of ${kept.routes.map((at) => `'${at}'`).join(", ")} hides it from this caller. (Said once per class.)`);
   };
   handler.mountShell = (baseUrl) => {
     for (const route of new Set([trimSlashes(baseUrl ?? ""), ""])) {

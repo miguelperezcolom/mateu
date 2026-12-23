@@ -418,9 +418,9 @@ class ReflectionMapper(
         """Whether a field is permitted for the current caller/audience — the SECURITY gate only
         (EyesOnly + Audience). A field that fails this must never reach the wire, not even in
         initialData/state; the header-hoist exclusions (KPI/Timestamp/Aside) are separate."""
-        from ..yaml_access import hidden_of
+        from ..yaml_access import hidden_in
 
-        if f.owner is not None and camel_case(f.name) in (hidden_of.get() or {}).get(f.owner, ()):
+        if f.owner is not None and camel_case(f.name) in hidden_in(f.owner):
             return False  # its value came from something the caller may not read
         return self.authorized(f.marker(EyesOnly)) and for_current_audience(f.marker(Audience))
 

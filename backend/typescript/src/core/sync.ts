@@ -231,8 +231,14 @@ export class SyncHandler {
     const translate = (text: string) => this.mapper.T(text);
     const hiddenOf = new Map<Function, Set<string>>();
     const lockedOf = new Map<Function, Set<string>>();
-    rq = withOverride({ hiddenOf, lockedOf }, () => this.layoutAccess(rq, this.typesThatMayRun(rq)));
-    let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
+    const known = new Set<Function>(this.typesThatMayRun(rq));
+    rq = withOverride({ hiddenOf, lockedOf }, () => this.layoutAccess(rq, known));
+    const opened = (cls: Function): void => {
+      if (known.has(cls)) return;
+      known.add(cls);
+      this.openedElsewhere(cls, route);
+    };
+    let answer = await withOverride({ routing, microFrontends, translate, hiddenOf, lockedOf, opened, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -354,6 +360,9 @@ export class SyncHandler {
 
   /** Whether a route has a definition of its own (set by `createSyncHandler`). */
   hasDefinition: (route: string) => boolean = () => false;
+
+  /** Notes what the YAML of a class another page shows keeps from the caller (set by `createSyncHandler`). */
+  openedElsewhere: (cls: Function, route: string | null | undefined) => void = () => undefined;
 
   /** What the YAML layouts of the classes a request may run say of its caller (set by `createSyncHandler`). */
   layoutAccess: (rq: RunActionRq, types: Set<Function>) => RunActionRq = (rq) => rq;

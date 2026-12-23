@@ -294,21 +294,28 @@ class WhoSeesWhatSyncTest {
                   }
                 }
                 var type = names.get("{class}");
+                var hosted = g.path("hosted").asBoolean(true);
+                var host = HostPage.class.getName();
                 for (var action : any.get("hostActions")) {
-                  if (!ask(
-                          mateu,
-                          "boss",
-                          "/host-page",
-                          "",
-                          HostPage.class.getName(),
-                          action.asText())
-                      .contains("OPENVAL")) {
+                  if (!ask(mateu, "boss", "/host-page", "", host, action.asText())
+                      .contains("HUSH-own")) {
                     out.add("boss does not see the host's " + action);
+                  }
+                  if (hosted
+                      && ask(mateu, "staff", "/host-page", "", host, action.asText())
+                          .contains("HUSH")) {
+                    out.add("in the host's " + action);
                   }
                 }
                 if (ask(mateu, "staff", "/host-page", "", type, "tell").contains("fixed=")
-                    != g.path("hosted").asBoolean(true)) {
+                    != hosted) {
                   out.add("what is open in the host");
+                }
+                for (var role : hosted ? new String[] {"staff", "boss"} : new String[0]) {
+                  if (!ask(mateu, role, "/host-page", "", type, "tell", Map.of("fixed", "forged"))
+                      .contains("boss".equals(role) ? "fixed=forged" : "fixed=server")) {
+                    out.add("the locked field, for " + role);
+                  }
                 }
                 if (!ask(
                         mateu,
@@ -334,6 +341,17 @@ class WhoSeesWhatSyncTest {
 
   private static String ask(
       TestMateu mateu, String role, String route, String consumed, String type, String action) {
+    return ask(mateu, role, route, consumed, type, action, Map.of());
+  }
+
+  private static String ask(
+      TestMateu mateu,
+      String role,
+      String route,
+      String consumed,
+      String type,
+      String action,
+      Map<String, Object> state) {
     try {
       return JSON.valueToTree(
               mateu.run(
@@ -343,7 +361,7 @@ class WhoSeesWhatSyncTest {
                       .serverSideType(type)
                       .actionId(action)
                       .initiatorComponentId("x")
-                      .componentState(Map.of())
+                      .componentState(state)
                       .build(),
                   TestIdentities.headersWithRoles(role)))
           .toString();

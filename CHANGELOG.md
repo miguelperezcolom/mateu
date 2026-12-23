@@ -49,6 +49,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     file decides; anywhere else, all of them do. In Java the same goes for a file named after the menu entry that opens
     the class, also in a menu built in code, except that those files count at every route. If two of them say different things of one action or field,
     a user needs what both ask for. The log says `Refused request`, or `denied`, with the route or the action.
+  - **The four backends, a class another page shows:** what a class's YAML files hide from a user is now left out also where
+    another page of yours shows that class, with the rules of all its files. If you count on that page showing the
+    field to someone its file hides it from, give them what the file asks for. The first time it happens to each
+    class, the log says `another page shows it, without`, with the fields and the files.
   - **Titles from a generated `toString()`:** a record or a Lombok `@Data` class without a `toString()` of your own
     no longer titles its page. Write one, or name a title field. Whatever you write is shown to everyone who can
     open the record.

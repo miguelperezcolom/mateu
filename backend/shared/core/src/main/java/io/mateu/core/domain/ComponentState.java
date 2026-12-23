@@ -256,6 +256,9 @@ public final class ComponentState {
     if (file != null) {
       hidden.addAll(file.hiddenFields());
     }
+    // and by those of the routes that open it, where another page shows it
+    hidden.addAll(
+        io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(type, httpRequest));
     return hidden;
   }
 

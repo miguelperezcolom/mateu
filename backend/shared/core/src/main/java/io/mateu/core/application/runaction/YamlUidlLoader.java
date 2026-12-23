@@ -450,6 +450,96 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     }
   }
 
+  private java.util.List<String> bindingsOf(String type, java.util.List<String> own) {
+    var out = new java.util.ArrayList<>(bindings().getOrDefault(type, java.util.List.<String>of()));
+    own.stream().filter(route -> !out.contains(route)).forEach(out::add);
+    return out;
+  }
+
+  private static final String ELSEWHERE = "mateu.shownElsewhere:";
+
+  private static final java.util.Set<String> SAID_ELSEWHERE =
+      java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+  /**
+   * What the layouts of the routes that open {@code type} hide from the caller, where ANOTHER page
+   * shows it: at one of its own routes, that one's; anywhere else, all of them. Nothing for the
+   * class the request itself runs, which {@link #guard} judged.
+   */
+  public static java.util.Set<String> hiddenElsewhere(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    if (type == null
+        || httpRequest == null
+        || type.getName().startsWith("java.")
+        || type.getName().equals(httpRequest.getAttribute(JUDGED))
+        || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
+      return java.util.Set.of();
+    }
+    // asked of every row: worked out once per request
+    var key = ELSEWHERE + type.getName();
+    if (httpRequest.getAttribute(key) instanceof HiddenElsewhere known) {
+      return known.fields();
+    }
+    var loader = io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
+    var hidden =
+        loader == null
+            ? java.util.Set.<String>of()
+            : loader.hiddenWhereShown(type.getName(), httpRequest);
+    httpRequest.setAttribute(key, new HiddenElsewhere(hidden));
+    return hidden;
+  }
+
+  private record HiddenElsewhere(java.util.Set<String> fields) {}
+
+  private java.util.Set<String> hiddenWhereShown(
+      String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    var own = ownRoutesOf(type).stream().filter(this::hasDefinition).toList();
+    var every = bindingsOf(type, own);
+    menuFilesOf(type, httpRequest).stream()
+        .filter(file -> !every.contains(file))
+        .forEach(every::add);
+    if (every.isEmpty()) {
+      return java.util.Set.of();
+    }
+    var rq = httpRequest.runActionRq();
+    var path = rq == null || rq.route() == null ? null : normalize(rq.route());
+    var at = path == null || hasUnsafeSegments(rq.route()) ? null : path;
+    if (at != null && !every.contains(at)) {
+      at = deepestSpecPrefixOf(at);
+    }
+    var hidden = new java.util.TreeSet<String>();
+    var files = new java.util.ArrayList<String>();
+    for (var each : at != null && every.contains(at) ? java.util.List.of(at) : every) {
+      refuse(problemOf(each));
+      var spec = loadSpec(each);
+      if (spec == null) {
+        continue;
+      }
+      var personal = loadSpec(each, httpRequest);
+      if (personal == null) {
+        continue;
+      }
+      var here = new java.util.TreeSet<>(personal.hiddenFields());
+      here.addAll(
+          io.mateu.core.infra.security.ClientLockedFields.ofLayout(
+                  spec.layout(), personal.layout(), httpRequest)
+              .hidden());
+      if (!here.isEmpty()) {
+        hidden.addAll(here);
+        files.add(each);
+      }
+    }
+    if (!hidden.isEmpty() && SAID_ELSEWHERE.add(type)) {
+      log.warn(
+          "{}: another page shows it, without {}: the file of {} hides it from this caller. (Said"
+              + " once per class.)",
+          type,
+          String.join(", ", hidden),
+          files);
+    }
+    return java.util.Set.copyOf(hidden);
+  }
+
   /** Class name → the paths of the menu entries that open it; what classes say, so read once. */
   private volatile java.util.Map<String, java.util.Set<String>> menuRoutes;
 
@@ -882,12 +972,9 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     if (serverSideType == null || serverSideType.isBlank()) {
       return null;
     }
-    var bindings =
-        new java.util.ArrayList<>(
-            bindings().getOrDefault(serverSideType.trim(), java.util.List.of()));
     // the class's own routes open it too, with the definition of their name
     var own = ownRoutesOf(serverSideType.trim()).stream().filter(this::hasDefinition).toList();
-    own.stream().filter(route -> !bindings.contains(route)).forEach(bindings::add);
+    var bindings = bindingsOf(serverSideType.trim(), own);
     if (bindings.isEmpty() || own.contains(path)) {
       return null;
     }

@@ -29,7 +29,7 @@ internal static class ReadableValues
     /// <summary>Whether this caller may read the property ([EyesOnly]).</summary>
     internal static bool MayRead(PropertyInfo p) =>
         ActionGuard.Authorized(p.Find<EyesOnlyAttribute>())
-        && !(p.ReflectedType is { } type && HiddenOf.Value?.TryGetValue(type, out var names) == true && names.Contains(Naming.CamelCase(p.Name)));
+        && !(p.ReflectedType is { } type && HiddenIn(type) is { } names && names.Contains(Naming.CamelCase(p.Name)));
 
     /// <summary>Per class, the names hidden from the caller for this request although the class says nothing:
     /// the page that holds it took their value from something they may not read (<see cref="ScopeSeals"/>), or the
@@ -37,7 +37,22 @@ internal static class ReadableValues
     private static readonly AsyncLocal<Dictionary<Type, HashSet<string>>?> HiddenOf = new();
 
     /// <summary>A request begins: nothing is hidden yet but by the classes.</summary>
-    internal static void Begin() => HiddenOf.Value = [];
+    internal static void Begin()
+    {
+        HiddenOf.Value = [];
+        Elsewhere.Value = null;
+    }
+
+    /// <summary>What the YAML of a class keeps from the caller where another page shows it: asked for once per class
+    /// and request, the first time one of its properties is.</summary>
+    internal static readonly AsyncLocal<Action<Type>?> Elsewhere = new();
+
+    /// <summary>The names of <paramref name="type"/> hidden from the caller for this request.</summary>
+    private static HashSet<string>? HiddenIn(Type type)
+    {
+        Elsewhere.Value?.Invoke(type);
+        return HiddenOf.Value?.GetValueOrDefault(type);
+    }
 
     /// <summary>Hides <paramref name="names"/> of <paramref name="type"/> for the rest of the request.</summary>
     internal static void Hide(Type type, IEnumerable<string> names)
@@ -51,8 +66,8 @@ internal static class ReadableValues
     /// this request by a name of its own (a layout's <c>address-street</c>).</summary>
     internal static void WithoutHidden(Type type, Dictionary<string, object?> state)
     {
-        if (HiddenOf.Value?.TryGetValue(type, out var names) != true) return;
-        foreach (var name in names!)
+        if (HiddenIn(type) is not { } names) return;
+        foreach (var name in names)
         {
             state.Remove(name);
             // and inside the object it is of, when that travels whole
@@ -76,6 +91,7 @@ internal static class ReadableValues
     {
         if (value is null || depth > MaxDepth) return value;
         var type = value.GetType();
+        if (!IsScalar(type) && value is not System.Collections.IEnumerable) HiddenIn(type);
         if (IsScalar(type) || (!MayHide(type) && HiddenOf.Value is not { Count: > 0 })) return value;
         if (!path.Add(value)) return null; // a cycle: the object is already on the way down
         try

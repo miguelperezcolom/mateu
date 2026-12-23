@@ -194,6 +194,10 @@ internal static class ActionGuard
     /// <summary>The log category of every security refusal (the app's ILogger, never the console).</summary>
     internal const string SecurityCategory = "Mateu.Security";
 
+    /// <summary>Says something of who sees what in the same log.</summary>
+    internal static void Warn(string what) =>
+        MateuLogging.For(SecurityCategory).LogWarning("{What}", MateuLogging.Safe(what));
+
     internal static void Deny(string what)
     {
         var safe = MateuLogging.Safe(what);

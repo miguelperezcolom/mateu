@@ -125,7 +125,7 @@ from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
 from ..unreadable import refuse as refuse_unreadable
-from ..yaml_access import hidden_of, note_closing_locks, yaml_hidden, yaml_locked
+from ..yaml_access import elsewhere, hidden_of, hide, note_closing_locks, yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -287,6 +287,8 @@ class SyncHandler(
         field_types: FieldTypeRegistry | None = None,
     ):
         self.registry = registry
+        #: The classes the log already said are shown elsewhere without some of their fields.
+        self._said_elsewhere: set[str] = set()
         #: Where the ``inbox`` messages of authenticated callers are stored (EXPERIMENTAL):
         #: ``add_mateu(inbox_store=…)`` replaces Mateu's bounded in-memory default.
         from mateu_ui.uidl.inbox_store import InMemoryInboxStore
@@ -678,8 +680,17 @@ class SyncHandler(
         hidden_token = yaml_hidden.set(frozenset())
         taken_token = hidden_of.set({})
         locked_token = yaml_locked.set(frozenset())
+        elsewhere_token = elsewhere.set(None)
         try:
             asked, rq = rq, self._guard_yaml_access(rq)
+            known = set(self._view_model_names(rq))
+
+            def opened(cls: type) -> None:
+                if type_name(cls) not in known:
+                    known.add(type_name(cls))
+                    self._opened_elsewhere(cls, rq.route or "")
+
+            elsewhere.set(opened)
             flags_token = islands.set_flags(markers)
             try:
                 from .. import page_scope
@@ -697,6 +708,7 @@ class SyncHandler(
             yaml_hidden.reset(hidden_token)
             hidden_of.reset(taken_token)
             yaml_locked.reset(locked_token)
+            elsewhere.reset(elsewhere_token)
 
     def _locked_elsewhere(self, cls: type, asked: RunActionRq, narrowed: RunActionRq) -> set[str]:
         """The fields of ``cls`` the page's YAML layout, or a business component its own tree may draw, locks
@@ -837,28 +849,7 @@ class SyncHandler(
         if not name or not name.strip():
             return None
         name = name.strip()
-        bound = []
-        for entry in self.routes.authored().routes:
-            view_model = entry.view_model
-            if not view_model:
-                spec = self.yaml_specs.load_spec(entry.route)
-                view_model = spec.model_view if spec is not None else None
-            if view_model and view_model.strip() == name:
-                bound.append(entry.route)
-        # a definition file declaring viewModel: itself binds the type at its convention route
-        inline = getattr(self.yaml_specs, "inline_bindings", None)
-        for conv_route in (inline().get(name, ()) if inline is not None else ()):
-            if conv_route not in bound:
-                bound.append(conv_route)
-        # the class's own routes open it too: those with a definition of their name, or closed to the
-        # caller, say what holds
-        declared = self.registry.routes_of(name)
-        own = [
-            r
-            for r in declared
-            if self._has_definition(r) or not self.routes.is_reachable(r, self.mapper.authorized)
-        ]
-        bound.extend(r for r in own if r not in bound)
+        bound, own, declared = self._bindings_of(name)
         if not bound:
             return None
         path = str(route or "").split("?", 1)[0]
@@ -882,6 +873,65 @@ class SyncHandler(
             if match is not None:
                 break  # the deepest entry answering a prefix is another type's: foreign
         return bound or None
+
+    def _bindings_of(self, name: str) -> tuple[list[str], list[str], list[str]]:
+        """Every route that opens view model ``name``: all of them; of those, its own that say what
+        holds; and all the ones it declares."""
+        bound = []
+        for entry in self.routes.authored().routes:
+            view_model = entry.view_model
+            if not view_model:
+                spec = self.yaml_specs.load_spec(entry.route)
+                view_model = spec.model_view if spec is not None else None
+            if view_model and view_model.strip() == name:
+                bound.append(entry.route)
+        # a definition file declaring viewModel: itself binds the type at its convention route
+        inline = getattr(self.yaml_specs, "inline_bindings", None)
+        for conv_route in (inline().get(name, ()) if inline is not None else ()):
+            if conv_route not in bound:
+                bound.append(conv_route)
+        # the class's own routes open it too: those with a definition of their name, or closed to the
+        # caller, say what holds
+        declared = self.registry.routes_of(name)
+        own = [
+            r
+            for r in declared
+            if self._has_definition(r) or not self.routes.is_reachable(r, self.mapper.authorized)
+        ]
+        bound.extend(r for r in own if r not in bound)
+        return bound, own, declared
+
+    def _opened_elsewhere(self, cls: type, route: str) -> None:
+        """Hides what the layouts of the routes that open ``cls`` hide from the caller, where ANOTHER
+        page shows it: at one of its own routes, that one's; anywhere else, all of them."""
+        from ..translations import locale_of
+
+        name = type_name(cls)
+        every, _, _ = self._bindings_of(name)
+        if not every:
+            return
+        foreign = self._foreign_bindings_of(name, route)
+        at = route if self._has_definition(route) else self._deepest_spec_prefix(route)
+        hidden: set[str] = set()
+        files = []
+        for each in foreign if foreign is not None else [at] if at in every else every:
+            if (problem := self.yaml_specs.problem_of(each)) is not None:
+                refuse_unreadable(problem)
+            spec = self.yaml_specs.load_spec(each)
+            if spec is not None and spec.depends_on_request():
+                spec = self.yaml_specs.load_spec_for(each, self.mapper.authorized, locale_of(self.mapper))
+                if spec is not None and spec.hidden_fields:
+                    hidden |= set(spec.hidden_fields)
+                    files.append(each)
+        if not hidden:
+            return
+        hide(cls, hidden)
+        if name not in self._said_elsewhere:
+            self._said_elsewhere.add(name)
+            action_guard.log.warning(
+                "%s: another page shows it, without %s: the file of %s hides it from this caller. "
+                "(Said once per class.)", name, ", ".join(sorted(hidden)), ", ".join(f"'{f}'" for f in files),
+            )
 
     def _view_model_names(self, rq: RunActionRq) -> list[str]:
         """The view models a request may run, by type name: the one it NAMES (as before), and the

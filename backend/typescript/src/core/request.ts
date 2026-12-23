@@ -54,6 +54,8 @@ export interface RequestContext {
   /** Per class, the names hidden from the caller for this request although the class says nothing: the page that
    *  holds it took their value from something they may not read (core/scopeSeals.ts). */
   hiddenOf?: Map<Function, Set<string>>;
+  /** Notes in `hiddenOf` and `lockedOf` what the YAML of a class says, the first time one of its fields is asked for. */
+  opened?: (cls: Function) => void;
   /** Per class, the names a YAML layout keeps the caller from changing (core/layoutAccess.ts). */
   lockedOf?: Map<Function, Set<string>>;
   /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
