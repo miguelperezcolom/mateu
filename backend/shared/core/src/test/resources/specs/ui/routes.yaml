@@ -40,6 +40,23 @@ routes:
   # A definition-only page that declares its own actions: the write half of the DSL.
   - route: yaml-guarded
     layout: yaml-guarded.yaml
+  # conformance/lists-in-tabs/editable-now.json "yaml": role locks on a page with no class
+  - route: now-yaml-readOnlyUnless
+    layout: now-yaml-readOnlyUnless.yaml
+    state:
+      bookingId: A
+  - route: now-yaml-disabledUnless
+    layout: now-yaml-disabledUnless.yaml
+    state:
+      bookingId: A
+  - route: now-yaml-eyesOnly
+    layout: now-yaml-eyesOnly.yaml
+    state:
+      bookingId: A
+  - route: now-yaml-free
+    layout: now-yaml-free.yaml
+    state:
+      bookingId: A
   - route: yaml-write
     layout: yaml-write.yaml
     state:

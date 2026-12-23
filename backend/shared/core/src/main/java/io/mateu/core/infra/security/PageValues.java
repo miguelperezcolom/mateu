@@ -3,8 +3,10 @@ package io.mateu.core.infra.security;
 import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields;
 
 import io.mateu.core.application.security.WireTypes;
+import io.mateu.core.domain.out.componentmapper.EditableNow;
+import io.mateu.core.domain.out.componentmapper.TechnicalId;
+import io.mateu.core.domain.out.fragmentmapper.mappers.ValidationMapper;
 import io.mateu.core.infra.WireMapper;
-import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.uploads.UploadTickets;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.dtos.UIFragmentDto;
@@ -12,7 +14,6 @@ import io.mateu.dtos.UIIncrementDto;
 import io.mateu.uidl.UserFacingException;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * What a page says of the fields its user cannot edit, for what the server does on its behalf.
@@ -33,11 +35,28 @@ import java.util.function.Supplier;
  * the page ({@link #signed}), else the page built anew with nothing from the request. A page that
  * says something else with no signature (one opened before this version, or a made-up request) is
  * refused: the user reloads it.
+ *
+ * <p>Which fields those are is what the page is drawn with ({@link EditableNow}). When its code
+ * decides, the server's page (its address, the caller, what is signed) says what can be edited;
+ * that is taken from the request, and it is asked again with it, until nothing changes. A value
+ * stays only if its field can be edited in the end; what does not settle, or fails, is locked.
  */
+@Slf4j
 public final class PageValues {
 
   /** The state key a page's signature travels under. */
   public static final String PAGE_SEAL = "_pageSeal";
+
+  /** The fields a page's YAML layout, or a business component it draws, locks for the caller. */
+  public static final String LOCKED_ELSEWHERE = "_pageValues#lockedElsewhere";
+
+  private static final String SETTLED = "_pageValues#settled";
+
+  /**
+   * How many times a page is asked what can be edited of it before what still changes counts as
+   * locked.
+   */
+  private static final int ROUNDS = 5;
 
   private static final String POSITION = "position";
   private static final String SAYS = "_pageValues";
@@ -52,7 +71,306 @@ public final class PageValues {
 
   private record Opened(Map<String, Object> values, boolean here) {}
 
+  /** A request's state, and what is left of it once what the page's code locks is the page's. */
+  private record Settled(Map<String, Object> sent, Map<String, Object> state) {}
+
+  private static final EditableNow.Shape SHAPE =
+      new EditableNow.Shape() {
+        @Override
+        public boolean skips(Field f) {
+          return f.getName().startsWith("_")
+              || WireTypes.isFramework(f.getDeclaringClass())
+              || EditableNow.isList(f)
+              || (!isSection(f)
+                  && (WireTypes.isFramework(f.getType())
+                      || java.util.concurrent.Callable.class.isAssignableFrom(f.getType())
+                      || Supplier.class.isAssignableFrom(f.getType())));
+        }
+
+        @Override
+        public boolean isSection(Field f) {
+          return isApplications(f.getType());
+        }
+
+        @Override
+        public boolean isFramework(Class<?> type) {
+          return WireTypes.isFramework(type);
+        }
+      };
+
   private PageValues() {}
+
+  /**
+   * What is declared of every field of {@code type}, for this request's caller; with {@code page},
+   * what its code says too.
+   */
+  private static Map<String, Boolean> locksOf(
+      Class<?> type, Object page, boolean creating, HttpRequest httpRequest) {
+    var locks = EditableNow.locks(type, page, creating, SHAPE, httpRequest);
+    var elsewhere = new HashSet<String>();
+    if (httpRequest.getAttribute(LOCKED_ELSEWHERE) instanceof java.util.Collection<?> names) {
+      names.forEach(name -> elsewhere.add(String.valueOf(name)));
+    }
+    elsewhere.addAll(ClientLockedFields.lockedFor(type, httpRequest));
+    locks.replaceAll((key, locked) -> locked || elsewhere.contains(key.split("-", 2)[0]));
+    return locks;
+  }
+
+  /** What can be edited of a record: not the id its store gave it, on its edit form. */
+  private static Map<String, Boolean> recordLocks(
+      Class<?> type, Object record, HttpRequest httpRequest) {
+    var creating =
+        Boolean.TRUE.equals(httpRequest.getAttribute(ValidationMapper.FOR_CREATION_FORM));
+    var locks = locksOf(type, record, creating, httpRequest);
+    var id = TechnicalId.of(type);
+    if (!creating
+        && id != null
+        && httpRequest.getAttribute(TechnicalId.EDITED_RECORD_CLASS) == type) {
+      locks.computeIfPresent(id, (key, locked) -> true);
+    }
+    return locks;
+  }
+
+  /** The record this request is of is a crud's: its store gave it the id it has. */
+  public static void ofACrud(Class<?> record, HttpRequest httpRequest) {
+    httpRequest.setAttribute(TechnicalId.EDITED_RECORD_CLASS, record);
+  }
+
+  /** For the tests: what the server's page says of each field of {@code type}, in this request. */
+  static Map<String, Boolean> declaredLocks(Class<?> type, HttpRequest httpRequest) {
+    return isAPage(type, httpRequest)
+        ? locksOf(type, null, false, httpRequest)
+        : recordLocks(type, null, httpRequest);
+  }
+
+  static boolean isAPage(Class<?> type, HttpRequest httpRequest) {
+    return type == pageType(httpRequest);
+  }
+
+  static boolean decidesByCode(Class<?> type) {
+    return EditableNow.byCode(type, SHAPE);
+  }
+
+  static Set<String> unseen(Class<?> type, HttpRequest httpRequest) {
+    return EditableNow.unseen(type, SHAPE, httpRequest);
+  }
+
+  /** What the address says: the path parameters of the route and what the route table fixes. */
+  static Map<String, Object> address(HttpRequest httpRequest) {
+    var says = new LinkedHashMap<String, Object>();
+    var match = matchOf(httpRequest);
+    if (match != null) {
+      says.putAll(match.pathParams());
+      if (match.entry() != null) {
+        says.putAll(match.entry().fixedParams());
+      }
+    }
+    return says;
+  }
+
+  private static io.mateu.uidl.data.RouteTable.Match matchOf(HttpRequest httpRequest) {
+    var registry = io.mateu.core.application.runaction.RouteChains.registry();
+    return registry == null ? null : registry.match(pathOf(httpRequest)).orElse(null);
+  }
+
+  /** The page of this request; null for a list, or a page with no class. */
+  private static Class<?> pageType(HttpRequest httpRequest) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    if (rq == null) {
+      return null;
+    }
+    var name = rq.serverSideType();
+    if (name == null || name.isBlank()) {
+      var match = matchOf(httpRequest);
+      name = match != null && match.entry() != null ? match.entry().viewModel() : null;
+    }
+    var type = name == null ? null : WireTypes.loadWithoutInit(name);
+    return type != null && isPage(type) ? type : null;
+  }
+
+  /** The state of this request, as {@link #settled} left it. */
+  private static Map<String, Object> stateOf(HttpRequest httpRequest) {
+    var sent = httpRequest.runActionRq().componentState();
+    return httpRequest.getAttribute(SETTLED) instanceof Settled settled && settled.sent() == sent
+        ? settled.state()
+        : sent;
+  }
+
+  /** {@code state} without what this request's caller may not see: for a text they are shown. */
+  public static Map<String, Object> seen(Map<String, Object> state, HttpRequest httpRequest) {
+    var out = new LinkedHashMap<String, Object>(state == null ? Map.of() : state);
+    var types = new ArrayList<Class<?>>();
+    types.add(pageType(httpRequest));
+    if (httpRequest.getAttribute(RECORD) instanceof Supplier<?> stored && stored.get() != null) {
+      types.add(stored.get().getClass());
+    }
+    for (var type : types) {
+      if (type != null) {
+        unseen(type, httpRequest).forEach(key -> lay(out, key, null));
+      }
+    }
+    return out;
+  }
+
+  /**
+   * {@code state}, this request's, with what the server signed in the fields the page's code has
+   * locked since: what was typed in one while it could be edited is not of the page any more. The
+   * same one when there is nothing to change.
+   */
+  public static Map<String, Object> settled(Map<String, Object> state, HttpRequest httpRequest) {
+    var type = pageType(httpRequest);
+    if (type == null || state == null || !decidesByCode(type)) {
+      return state;
+    }
+    var opened = open(type, httpRequest);
+    if (opened == null) {
+      return state;
+    }
+    var address = address(httpRequest);
+    var declared = locksOf(type, null, false, httpRequest);
+    var out = new LinkedHashMap<>(state);
+    asked(type, address, opened.values(), declared, httpRequest)
+        .forEach(
+            (key, locked) -> {
+              if (locked
+                  && !declared.get(key)
+                  && !address.containsKey(key)
+                  && stateAt(state, key) != null) {
+                lay(out, key, own(opened.values(), key, state));
+              }
+            });
+    httpRequest.setAttribute(SETTLED, new Settled(httpRequest.runActionRq().componentState(), out));
+    return out;
+  }
+
+  /** What the server signed of {@code key}: a long value, as the request says it while it is it. */
+  private static Object own(Map<String, Object> values, String key, Map<String, Object> state) {
+    var value = values.get(key);
+    if (!String.valueOf(value).startsWith(DIGEST)) {
+      return value;
+    }
+    var raw = stateAt(state, key);
+    return canonical(brief(raw)).equals(canonical(value)) ? raw : null;
+  }
+
+  /** What can be edited NOW, of a page whose code decides it: see the class. */
+  private static Map<String, Boolean> asked(
+      Class<?> type,
+      Map<String, Object> address,
+      Map<String, Object> values,
+      Map<String, Boolean> declared,
+      HttpRequest httpRequest) {
+    var state = stateOf(httpRequest);
+    var says = new LinkedHashMap<String, Object>();
+    var claims = new LinkedHashMap<String, Object>();
+    declared.forEach(
+        (key, locked) -> {
+          var value = address.containsKey(key) ? address.get(key) : own(values, key, state);
+          if (value != null) {
+            says.put(key, value);
+          }
+          var raw = stateAt(state, key);
+          if (!locked
+              && !address.containsKey(key)
+              && raw != null
+              && !canonical(raw).equals(canonical(value))) {
+            claims.put(key, raw);
+          }
+        });
+    java.util.function.Function<Set<String>, Set<String>> can =
+        accepted -> {
+          var with = new LinkedHashMap<>(says);
+          accepted.forEach(key -> with.put(key, claims.get(key)));
+          var now = serversLocks(type, with, httpRequest);
+          var free = new HashSet<String>();
+          declared.forEach(
+              (key, locked) -> {
+                if (!locked && !now.getOrDefault(key, true)) {
+                  free.add(key);
+                }
+              });
+          return free;
+        };
+    Set<String> before = Set.of();
+    Set<String> taken = new HashSet<>();
+    var barred = new HashSet<String>();
+    var editable = can.apply(taken);
+    var settled = false;
+    for (int round = 0; round < ROUNDS; round++) {
+      var now = new HashSet<>(editable);
+      now.retainAll(claims.keySet());
+      if (now.equals(taken)) {
+        settled = true;
+        break;
+      }
+      before = taken;
+      taken = now;
+      editable = can.apply(taken);
+    }
+    if (!settled) {
+      for (var key : claims.keySet()) {
+        if (before.contains(key) != taken.contains(key)) {
+          barred.add(key);
+        }
+      }
+      for (int round = 0; round < ROUNDS && !settled; round++) {
+        taken.removeAll(barred);
+        editable = can.apply(taken);
+        var shut = new HashSet<>(taken);
+        shut.removeAll(editable);
+        barred.addAll(shut);
+        settled = shut.isEmpty();
+      }
+      if (!settled) {
+        editable = Set.of();
+      }
+    }
+    var out = new LinkedHashMap<String, Boolean>();
+    for (var lock : declared.entrySet()) {
+      var key = lock.getKey();
+      out.put(key, lock.getValue() || !editable.contains(key) || barred.contains(key));
+    }
+    return out;
+  }
+
+  /** What can be edited of the page as the server builds it when it says {@code says} itself. */
+  private static Map<String, Boolean> serversLocks(
+      Class<?> type, Map<String, Object> says, HttpRequest httpRequest) {
+    try {
+      var state = new LinkedHashMap<String, Object>();
+      says.forEach((key, value) -> lay(state, key, value));
+      var quiet = quiet(httpRequest);
+      // what the server said itself is not the caller's to be refused
+      Object page =
+          io.mateu.core.domain.FieldAccess.asServer(
+              () -> io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(type, state, quiet));
+      hydrate(page, quiet);
+      return locksOf(type, page, false, quiet);
+    } catch (RuntimeException | LinkageError unknown) {
+      log.warn(
+          "{} could not be built to ask what can be edited of it: {}",
+          type.getName(),
+          unknown.toString());
+      return Map.of(); // whoever cannot say does not unlock
+    }
+  }
+
+  private static HttpRequest quiet(HttpRequest httpRequest) {
+    return io.mateu.core.domain.RequestOverride.withRunActionRq(
+        httpRequest,
+        io.mateu.core.domain.RequestOverride.copy(
+            httpRequest.runActionRq(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+  }
+
+  private static void hydrate(Object page, HttpRequest quiet) {
+    if (page instanceof io.mateu.uidl.interfaces.Hydratable hydratable) {
+      hydratable.hydrate(quiet);
+    }
+    io.mateu.core.domain.RequestBound.bind(page, quiet);
+    if (page instanceof io.mateu.uidl.interfaces.PostHydrationHandler handler) {
+      handler.onHydrated(quiet);
+    }
+  }
 
   /**
    * {@code state} — a request's, with whatever its parameters or its rows laid over it — with every
@@ -121,40 +439,47 @@ public final class PageValues {
    * page is not built anew for the others.
    */
   private static Map<String, Object> pageSays(HttpRequest httpRequest, boolean onlySent) {
-    var rq = httpRequest.runActionRq();
-    var says = new LinkedHashMap<String, Object>();
-    var registry = io.mateu.core.application.runaction.RouteChains.registry();
-    var match = registry == null ? null : registry.match(pathOf(httpRequest)).orElse(null);
-    if (match != null) {
-      says.putAll(match.pathParams());
-      if (match.entry() != null) {
-        says.putAll(match.entry().fixedParams());
-      }
-    }
+    var state = stateOf(httpRequest);
+    var says = new LinkedHashMap<>(address(httpRequest));
     if (httpRequest.getAttribute(RECORD) instanceof Supplier<?> stored) {
       var record = stored.get();
       if (record != null) {
-        said(record.getClass(), "", Set.of(), new ArrayList<>()).stream()
-            .filter(f -> f.locked() || Boolean.TRUE.equals(httpRequest.getAttribute(WHOLE)))
-            .forEach(f -> says.put(f.key(), onTheWire(at(record, f.key()))));
+        recordLocks(record.getClass(), record, httpRequest)
+            .forEach(
+                (key, locked) -> {
+                  if (locked || Boolean.TRUE.equals(httpRequest.getAttribute(WHOLE))) {
+                    says.put(key, onTheWire(at(record, key)));
+                  }
+                });
       }
       return says;
     }
-    var name =
-        rq.serverSideType() != null && !rq.serverSideType().isBlank()
-            ? rq.serverSideType()
-            : match != null && match.entry() != null ? match.entry().viewModel() : null;
-    var type = name == null ? null : WireTypes.loadWithoutInit(name);
-    if (type == null || !isPage(type)) {
+    var type = pageType(httpRequest);
+    if (type == null) {
       return says;
     }
     var address = new LinkedHashMap<>(says);
     says.clear();
     var opened = open(type, httpRequest);
     Object silent = null;
-    for (var field : saidOf(type, opened == null ? Map.of() : opened.values())) {
+    var locks = locksOf(type, null, false, httpRequest);
+    if (decidesByCode(type)) {
+      if (opened != null) {
+        locks = asked(type, address, opened.values(), locks, httpRequest);
+      } else {
+        for (var lock : locks.entrySet()) {
+          if (!lock.getValue()
+              && !address.containsKey(lock.getKey())
+              && stateAt(state, lock.getKey()) != null) {
+            throw new UserFacingException(RELOAD);
+          }
+        }
+        locks.replaceAll((key, locked) -> true);
+      }
+    }
+    for (var field : saidOf(type, locks, opened == null ? Map.of() : opened.values())) {
       var key = field.key();
-      var raw = stateAt(rq.componentState(), key);
+      var raw = stateAt(state, key);
       if (onlySent && canonical(raw).isEmpty()) {
         continue;
       }
@@ -188,20 +513,10 @@ public final class PageValues {
   /** The page as its own code leaves it when the request says nothing (as far as its code gets). */
   private static Object silent(
       Class<?> type, Map<String, Object> address, HttpRequest httpRequest) {
-    var quiet =
-        io.mateu.core.domain.RequestOverride.withRunActionRq(
-            httpRequest,
-            io.mateu.core.domain.RequestOverride.copy(
-                httpRequest.runActionRq(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+    var quiet = quiet(httpRequest);
     Object page = io.mateu.uidl.interfaces.MateuInstanceFactory.newInstance(type, address, quiet);
     try {
-      if (page instanceof io.mateu.uidl.interfaces.Hydratable hydratable) {
-        hydratable.hydrate(quiet);
-      }
-      io.mateu.core.domain.RequestBound.bind(page, quiet);
-      if (page instanceof io.mateu.uidl.interfaces.PostHydrationHandler handler) {
-        handler.onHydrated(quiet);
-      }
+      hydrate(page, quiet);
     } catch (RuntimeException untilThen) {
       return page; // what it says until then is what it says
     }
@@ -248,7 +563,7 @@ public final class PageValues {
     // its code may have made it of that
     boolean doubtful;
     try {
-      var sent = httpRequest.runActionRq().componentState();
+      var sent = stateOf(httpRequest);
       doubtful =
           pageSays(httpRequest, true).entrySet().stream()
               .anyMatch(
@@ -259,17 +574,29 @@ public final class PageValues {
       doubtful = true;
     }
     var opened = open(type, httpRequest);
+    // one whose code decides what can be edited says all it was drawn with: any of it may be locked
+    // next, and a request of a page nobody signed says nothing new
+    var code = decidesByCode(type);
+    if (code && doubtful && opened == null && type == pageType(httpRequest)) {
+      return drawn;
+    }
+    // what the caller may not see is not in the state, and is not to be read in its signature
+    var unseen = unseen(type, httpRequest);
     var values = new LinkedHashMap<String, Object>();
-    for (var field : saidOf(type, state)) {
+    for (var field : saidOf(type, locksOf(type, null, false, httpRequest), state)) {
+      if (unseen.stream()
+          .anyMatch(u -> field.from().equals(u) || field.from().startsWith(u + "-"))) {
+        continue;
+      }
       var value = brief(onTheWire(stateAt(state, field.key())));
-      if (field.locked()
+      if ((field.locked() || code)
           && (!doubtful
               || (opened != null
                   && canonical(opened.values().get(field.key())).equals(canonical(value))))) {
         values.put(field.key(), value);
       }
     }
-    if (values.isEmpty()) {
+    if (values.isEmpty() && !code) {
       return drawn;
     }
     var until = System.currentTimeMillis() / 1000 + TTL_SECONDS;
@@ -291,7 +618,7 @@ public final class PageValues {
   }
 
   private static Opened open(Class<?> type, HttpRequest httpRequest) {
-    var state = httpRequest.runActionRq().componentState();
+    var state = stateOf(httpRequest);
     if (state == null || !(state.get(PAGE_SEAL) instanceof String token) || !token.contains(".")) {
       return null;
     }
@@ -321,7 +648,8 @@ public final class PageValues {
 
   /** Whether the server does anything for this page that reads its state. */
   private static boolean isAskedFor(Class<?> type, ServerSideComponentDto page) {
-    return (page.actions() != null
+    return decidesByCode(type)
+        || (page.actions() != null
             && page.actions().stream().anyMatch(a -> "__restfetch__".equals(a.id())))
         || io.mateu.uidl.interfaces.ComponentTreeSupplier.class.isAssignableFrom(type)
         || io.mateu.uidl.interfaces.AppActionsSupplier.class.isAssignableFrom(type)
@@ -365,8 +693,10 @@ public final class PageValues {
    * The same for a page that says {@code state}. A wizard's holds its steps' fields twice: in each
    * step and flat, where the current step's win, then the wizard's own, then the last step's.
    */
-  private static List<Said> saidOf(Class<?> type, Map<String, Object> state) {
-    var own = said(type, "", Set.of(), new ArrayList<>());
+  private static List<Said> saidOf(
+      Class<?> type, Map<String, Boolean> locks, Map<String, Object> state) {
+    var own =
+        locks.entrySet().stream().map(l -> new Said(l.getKey(), l.getValue(), l.getKey())).toList();
     if (!isWizard(type)) {
       return own;
     }
@@ -374,12 +704,12 @@ public final class PageValues {
     var position = state == null ? "" : canonical(state.get(POSITION));
     var flat = new LinkedHashMap<String, Said>();
     for (var step : steps) {
-      flatten(type, step, flat);
+      flatten(step, locks, flat);
     }
     own.forEach(field -> flat.put(field.key(), field));
     for (int i = 0; i < steps.size(); i++) {
       if (String.valueOf(i).equals(position.isEmpty() ? "0" : position)) {
-        flatten(type, steps.get(i), flat);
+        flatten(steps.get(i), locks, flat);
       }
     }
     // which step it is on is the wizard's to say too: it decides whose those are
@@ -387,38 +717,16 @@ public final class PageValues {
     return List.copyOf(flat.values());
   }
 
-  private static void flatten(Class<?> wizard, Field step, Map<String, Said> flat) {
-    for (var field : said(step.getType(), "", Set.of(wizard), new ArrayList<>())) {
-      flat.put(
-          field.key(), new Said(field.key(), field.locked(), step.getName() + "-" + field.from()));
-    }
-  }
-
-  /** Every field of {@code type} and of the sections it nests, and whether the user can edit it. */
-  private static List<Said> said(
-      Class<?> type, String prefix, Set<Class<?>> within, List<Said> out) {
-    var whole = MetaAnnotations.isPresent(type, io.mateu.uidl.annotations.ReadOnly.class);
-    var inside = new HashSet<>(within);
-    inside.add(type);
-    for (var f : getAllFields(type)) {
-      if (Modifier.isStatic(f.getModifiers())
-          || f.getName().startsWith("_")
-          || WireTypes.isFramework(f.getDeclaringClass())) {
-        continue;
-      }
-      if (!isApplications(f.getType())) {
-        out.add(new Said(prefix + f.getName(), whole || isLocked(f), prefix + f.getName()));
-      } else if (isPage(f.getType()) && !inside.contains(f.getType())) {
-        said(f.getType(), prefix + f.getName() + "-", inside, out);
-      }
-    }
-    return out;
-  }
-
-  private static boolean isLocked(Field f) {
-    return MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.ReadOnly.class)
-        || MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.PlainText.class)
-        || !io.mateu.core.domain.out.componentmapper.FormFieldFilter.rendersInAnyForm(f);
+  private static void flatten(Field step, Map<String, Boolean> locks, Map<String, Said> flat) {
+    var prefix = step.getName() + "-";
+    locks.forEach(
+        (key, locked) -> {
+          if (key.startsWith(prefix)) {
+            flat.put(
+                key.substring(prefix.length()),
+                new Said(key.substring(prefix.length()), locked, key));
+          }
+        });
   }
 
   private static String pathOf(HttpRequest httpRequest) {

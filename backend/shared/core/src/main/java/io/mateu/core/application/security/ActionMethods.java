@@ -432,7 +432,7 @@ public final class ActionMethods {
   /**
    * The {@code enabledWhen} of the button that dispatches {@code name} in a view built in code — a
    * fluent {@code Button} of a component tree, an app header action — re-checked before the method
-   * runs. A view that fails to build here is left to the call itself.
+   * runs. Of a view that cannot be built nobody can say whether its button is enabled: it is not.
    */
   static void checkTreeEnablement(Object instance, String name, HttpRequest httpRequest) {
     if (instance instanceof io.mateu.uidl.interfaces.AppActionsSupplier supplier) {
@@ -440,14 +440,15 @@ public final class ActionMethods {
       try {
         found = headerAction(supplier.appActions(httpRequest), name);
       } catch (RuntimeException e) {
-        found = null;
+        throw undrawn(instance, name, e, httpRequest);
       }
       if (found != null) {
         io.mateu.core.domain.ActionEnablement.check(
             found.enabledWhen(), found.disabledReason(), httpRequest);
       }
     }
-    if (instance instanceof io.mateu.uidl.interfaces.ComponentTreeSupplier supplier) {
+    if (instance instanceof io.mateu.uidl.interfaces.ComponentTreeSupplier supplier
+        && buildsItsTree(instance)) {
       io.mateu.uidl.data.Button found;
       try {
         found =
@@ -456,13 +457,33 @@ public final class ActionMethods {
       } catch (io.mateu.uidl.UserFacingException e) {
         throw e;
       } catch (RuntimeException e) {
-        found = null;
+        throw undrawn(instance, name, e, httpRequest);
       }
       if (found != null) {
         io.mateu.core.domain.ActionEnablement.check(
             found.enabledWhen(), found.disabledReason(), httpRequest);
       }
     }
+  }
+
+  /** Whether the page has a tree of components: one that answers its DTO (a crud) is drawn so. */
+  private static boolean buildsItsTree(Object instance) {
+    try {
+      return instance.getClass().getMethod("component", HttpRequest.class).getDeclaringClass()
+          != io.mateu.uidl.interfaces.DtoSupplier.class;
+    } catch (NoSuchMethodException | SecurityException unknown) {
+      return true;
+    }
+  }
+
+  private static io.mateu.uidl.UserFacingException undrawn(
+      Object instance, String name, RuntimeException failure, HttpRequest httpRequest) {
+    log.warn(
+        "{} could not be drawn, so '{}' is refused: {}",
+        instance.getClass().getName(),
+        name,
+        failure.toString());
+    return io.mateu.core.domain.ActionEnablement.notAvailable(httpRequest);
   }
 
   private static io.mateu.uidl.data.AppHeaderAction headerAction(

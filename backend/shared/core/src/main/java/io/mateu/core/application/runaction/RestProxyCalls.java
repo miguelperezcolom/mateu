@@ -112,6 +112,20 @@ final class RestProxyCalls {
     state.putAll(fixed);
     // and what the page itself says, whatever the request's state and parameters do
     state = checked(state, command.httpRequest());
+    if (instance instanceof SeededYamlPage
+        && command.httpRequest() != null
+        && command
+                .httpRequest()
+                .getAttribute(io.mateu.core.infra.security.PageValues.LOCKED_ELSEWHERE)
+            instanceof java.util.Collection<?> locked) {
+      // what a definition's access keys hide or lock for the caller is what the route says of it:
+      // not
+      // the request's state, nor a parameter of its action
+      var says = actionInstanceCreator.routesOwnParams(command.route());
+      for (var name : locked) {
+        state.put(String.valueOf(name), says.get(String.valueOf(name)));
+      }
+    }
     // SAMPLE mode (opt-in only, see SampleSources): a source carrying sample data answers with it
     // instead of being called — the proxied twin of the browser's short-circuit in
     // fetchExternalJson, so both legs agree. A read gets the sample; a write (and a bulk one)
