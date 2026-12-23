@@ -270,6 +270,19 @@ public class ActionInstanceCreator {
         .orElse(java.util.Map.of());
   }
 
+  /**
+   * What the route itself says of its page: the request, its query string included, says nothing.
+   */
+  java.util.Map<String, Object> routesOwnParams(String route) {
+    return route == null
+        ? java.util.Map.of()
+        : routeRegistry
+            .match(stripQuery(route))
+            .filter(match -> match.entry() != null)
+            .map(match -> match.entry().resolveParams(match.pathParams()))
+            .orElse(java.util.Map.of());
+  }
+
   private boolean isAuthoredHere(String route) {
     return route != null && routeRegistry.match(stripQuery(route)).isPresent();
   }

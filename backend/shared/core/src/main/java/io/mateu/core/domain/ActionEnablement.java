@@ -151,12 +151,20 @@ public final class ActionEnablement {
     Object value;
     try {
       value = ProxyExpression.evaluate(enabledWhen, state, Map.of(), key -> null, roots);
+    } catch (ProxyExpression.Unsupported e) {
+      log.debug("enabledWhen '{}' not checked on the server: {}", enabledWhen, e.getMessage());
+      return; // outside the subset: only the client decides
     } catch (RuntimeException e) {
-      if (rq.getAttribute(POSTED) == null || !wasEnabled(enabledWhen, appState, listingId, rq)) {
-        log.debug("enabledWhen '{}' not checked on the server: {}", enabledWhen, e.getMessage());
-        return;
-      }
-      value = false; // the browser could evaluate it over rows the store has no more
+      // nobody can say it is enabled: a member of a missing value…
+      log.warn(
+          "refused: '{}' of {} is enabled when \"{}\", which cannot be evaluated over what the page"
+              + " holds ({}). Write it so that it can be when a value is missing"
+              + " (state.name?.length > 0)",
+          rqDto == null ? null : rqDto.actionId(),
+          rqDto == null ? null : rqDto.serverSideType(),
+          enabledWhen,
+          e.toString());
+      value = false;
     }
     var there = io.mateu.core.infra.security.PageValues.recordIsThere(rq);
     boolean gone = Boolean.FALSE.equals(there);
@@ -168,9 +176,18 @@ public final class ActionEnablement {
             && wasEnabled(enabledWhen, appState, listingId, rq))) {
       throw new UserFacingException(BuiltInTexts.translate(NO_LONGER, rq));
     }
-    var reason = interpolate(blankToNull(disabledReason), state, roots);
+    var reason =
+        interpolate(
+            blankToNull(disabledReason),
+            io.mateu.core.infra.security.PageValues.seen(state, rq),
+            roots);
     throw new UserFacingException(
         reason != null ? reason : BuiltInTexts.translate(NOT_AVAILABLE, rq));
+  }
+
+  /** The refusal of an action nobody can say is enabled. */
+  public static UserFacingException notAvailable(HttpRequest rq) {
+    return new UserFacingException(BuiltInTexts.translate(NOT_AVAILABLE, rq));
   }
 
   /** Whether the request itself says that the button is enabled: the page is behind the store. */

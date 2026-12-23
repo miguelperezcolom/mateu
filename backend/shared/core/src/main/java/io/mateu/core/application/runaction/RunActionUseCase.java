@@ -116,7 +116,13 @@ public class RunActionUseCase {
       var guarded = yamlUidlLoader != null ? yamlUidlLoader.guard(relative) : relative;
       // the islands that take part in the host's save (design A2/A5): a lazy level's state joins
       // the host's under its path before the host is built
-      command = io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
+      var whole =
+          io.mateu.core.infra.declarative.orchestrators.HostSaveIslands.mergeLevels(guarded);
+      // what was typed in a field the page's code has locked since is not of the page any more
+      var settled =
+          io.mateu.core.infra.security.PageValues.settled(
+              whole.componentState(), whole.httpRequest());
+      command = settled == whole.componentState() ? whole : whole.withComponentState(settled);
     } catch (io.mateu.core.application.security.MateuForbiddenException e) {
       return Flux.error(e);
     }

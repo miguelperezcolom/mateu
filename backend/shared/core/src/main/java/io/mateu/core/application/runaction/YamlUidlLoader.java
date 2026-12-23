@@ -451,6 +451,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var narrowed = command;
     var anySpec = false;
     var hidden = new java.util.HashSet<String>();
+    var locked = new java.util.HashSet<String>();
     for (var specRoute : specs) {
       var spec = loadSpec(specRoute);
       anySpec |= spec != null;
@@ -473,7 +474,17 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         }
       }
       narrowed = withoutLocked(narrowed, personal.lockedFields());
+      locked.addAll(personal.lockedFields());
       hidden.addAll(personal.hiddenFields());
+    }
+    locked.addAll(hidden);
+    if (anySpec) {
+      locked.addAll(lockedByPieces.keySet());
+    }
+    if (!locked.isEmpty() && httpRequest != null) {
+      // what the page says of them is not the request's to say, for what the server does for it
+      httpRequest.setAttribute(
+          io.mateu.core.infra.security.PageValues.LOCKED_ELSEWHERE, java.util.Set.copyOf(locked));
     }
     if (!hidden.isEmpty() && httpRequest != null) {
       // ...and what they hide from the caller is not SENT in the view model's state either: the
