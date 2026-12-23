@@ -10,6 +10,11 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
 
 ### Documentation
 
+- **Only the latest minor is supported, and 3.0 and 3.1 no longer are.** Fixes, security fixes included, go into the
+  next patch release of the latest minor; 3.0.29 and 3.1.3 are the last releases of their lines. This shortens what we
+  had published (critical and high fixes for the previous minor for 6 months, and for 3.0 and 3.1 until June 2027).
+  New page: [Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/), what to set and what changes when you
+  move from 3.0 or 3.1. See the [Support policy](https://mateu.io/reference/support-policy/).
 - **The sign-in guide is now one tested recipe per framework, and asks for a sign-in by default.** If you copied a
   recipe from it before 23 December 2026, replace it: [the guide](https://mateu.io/deploy/sign-in/) says how to check
   your application in a minute. The rule is about the method, not about the text of the address: everything but a `GET` needs a sign-in. The workshop's lab 6

@@ -34,15 +34,19 @@ longer, we tell you why and agree a new date.
 | Version | Supported |
 |---|---|
 | 3.3.x — the latest 3.3 release | ✅ security fixes, in the next patch release |
-| 3.2.x | ❌ upgrade to the latest 3.3: it replaced 3.2.0 within a day, and the fixes for 3.2 are in 3.3.1 |
-| 3.1.x — the latest 3.1 release | ✅ critical and high severity fixes, until 2027-06-21 |
-| 3.0.x — the latest 3.0 release | ✅ critical and high severity fixes, until 2027-06-18 |
+| 3.2.x | ❌ upgrade to the latest 3.3 |
+| 3.1.x | ❌ since 2026-12-23 — upgrade to the latest 3.3 ([Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/)) |
+| 3.0.x | ❌ since 2026-12-23 — upgrade to the latest 3.3 ([Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/)) |
 | Older 3.0 betas and alphas | ❌ — upgrade to the latest release ([migration guide](https://mateu.io/reference/migrating-from-alpha/)) |
 | 1.x / 2.x | ❌ |
 
-From 3.0 GA on, security fixes go to the **latest minor of the current major**, and critical and
-high severity fixes also to the **previous minor for 6 months** after the next one is released (3.2 is the exception,
-see the table).
+Security fixes go to the **latest minor of the current major** only, in its next patch release.
+Older minors get no fixes: upgrade to the latest minor.
+
+**This shortens what we had published.** Until 2026-12-23 this file promised critical and high severity
+fixes for the previous minor for 6 months, and for 3.0 and 3.1 until June 2027. We withdrew that on
+2026-12-23: 3.0.29 and 3.1.3 are the last releases of their lines. Moving to 3.3 is a version bump, plus
+the settings listed in [Upgrading to 3.3](https://mateu.io/reference/upgrading-to-3-3/).
 The full policy, with the supported Java, .NET, Python and IDE versions, is the
 [Support policy](https://mateu.io/reference/support-policy/). Every release attaches CycloneDX
 SBOMs and a `SHA256SUMS` to its GitHub release, and every file it distributes has a build provenance

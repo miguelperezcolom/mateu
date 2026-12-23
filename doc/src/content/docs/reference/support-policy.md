@@ -13,11 +13,15 @@ release are in [Known issues](/reference/known-issues/).
 | Line | Bug fixes | Security fixes |
 |---|---|---|
 | **Latest minor of 3.x** (`3.N`) | ✅ in patch releases `3.N.x` | ✅ |
-| **Previous minor** (`3.N-1`) | ❌ — upgrade to the latest minor | ✅ critical and high severity, for **6 months** after `3.N` is released |
-| Older 3.x minors | ❌ | ❌ |
+| Older 3.x minors (3.0, 3.1 and 3.2 today) | ❌ — upgrade to the latest minor | ❌ — upgrade to the latest minor |
 | **3.0 pre-releases** (`-alpha.N`, `-beta.N`, `-rc.N`) | ❌ — upgrade to `3.0.0` | ❌ — upgrade to `3.0.0` |
 | 1.x / 2.x | ❌ | ❌ |
 
+- **Only the latest minor.** Fixes, security fixes included, go into the next patch release of the latest
+  minor. Until 2026-12-23 this page promised critical and high severity fixes for the previous minor for
+  6 months, and for 3.0 and 3.1 until June 2027. We withdrew that: 3.0.29 and 3.1.3 are the last
+  releases of their lines. What changes when you move to 3.3 is in
+  [Upgrading to 3.3](/reference/upgrading-to-3-3/).
 - **Pre-releases.** The 3.0 alphas, betas and release candidates are not supported: `3.0.0`, the
   first stable release, replaces them and keeps no compatibility with them.
 - **A minor is a safe upgrade.** A minor release never breaks the public API or the wire (see

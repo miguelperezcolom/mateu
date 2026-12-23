@@ -111,7 +111,8 @@ IntelliJ down; `.claude` is excluded in Miguel's IDE).
   **Keep it current**: an item leaves the page in the release that fixes it.
 - **Support policy** page (`reference/support-policy`), linked from SECURITY.md and stability-and-versioning.
   **Owner to confirm the proposed defaults**: bug fixes only on the latest 3.x minor; security fixes
-  (critical/high) also on the previous minor for **6 months** after the next minor; the last 3.x minor gets
+  (critical/high) also on the previous minor for **6 months** after the next minor (withdrawn 2026-12-23:
+  latest minor only; 3.0 and 3.1 unsupported); the last 3.x minor gets
   security fixes for **12 months** after 4.0; betas fixed only in the next beta. SECURITY.md's table was
   aligned to it. Platform matrix read from the build: Java 21+ (CI 21), Boot 4.x (4.1), Quarkus 3.x (3.38),
   Micronaut 4.x (4.10), Helidon MP 4.x (4.5), net8.0+net10.0, Python ≥ 3.11 (CI 3.11–3.13 + lowest deps),

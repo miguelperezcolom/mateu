@@ -464,6 +464,8 @@ next minor.
 
 ## Supported versions
 
-Which releases get bug and security fixes, and which Java, .NET, Python, framework and IDE
-versions a release supports, is the [Support policy](/reference/support-policy/). How to report a
+Only the latest minor receives fixes, security fixes included. Which releases get fixes, and which
+Java, .NET, Python, framework and IDE versions a release supports, is the
+[Support policy](/reference/support-policy/). Moving from an older minor:
+[Upgrading to 3.3](/reference/upgrading-to-3-3/). How to report a
 vulnerability is in [SECURITY.md](https://github.com/miguelperezcolom/mateu/blob/master/SECURITY.md).

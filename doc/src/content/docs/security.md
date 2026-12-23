@@ -26,9 +26,10 @@ scope.
 
 ## Supported versions and patches
 
-Security fixes go to the **latest minor** of the current major. Critical and high severity fixes also go
-to the **previous minor for 6 months** after the next minor is released. Some 3.0 and 3.1 lines have
-dated extensions, and 3.2 has none: upgrade it to the latest 3.3. The current table is in
+Security fixes go to the **latest minor** of the current major, in its next patch release. Older minors,
+3.0 and 3.1 included since 2026-12-23, get none: upgrade to the latest 3.3
+([Upgrading to 3.3](/reference/upgrading-to-3-3/)). This replaces the 6 months for the previous minor,
+and the June 2027 date for 3.0 and 3.1, that we had published. The current table is in
 [`SECURITY.md`](https://github.com/miguelperezcolom/mateu/blob/master/SECURITY.md#supported-versions)
 and the full policy (Java, .NET, Python and IDE versions included) is in the [Support policy](/reference/support-policy/).
 All artifacts of one release share one version number, so a fix is released for all of them at once.
