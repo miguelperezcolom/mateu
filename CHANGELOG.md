@@ -59,8 +59,10 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
     before signing in, more than 8 hours ago, or before the user's roles changed. Text typed on it has to be
     copied first.
   - A call built on a field hidden by role goes out with the server's value; it went out empty.
-  - `ReadOnlySupplier`, `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier` and the page's hooks can
-    run several times in a request: keep them free of side effects.
+  - The page's constructor, `onHydrated` and the methods that lock its fields (`ReadOnlySupplier`,
+    `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier`) can run more than once in a request. Keep
+    them cheap and free of side effects: a counter or an audit entry written there would be written more than
+    once. A page with one of those suppliers and slow code in them answers its buttons more slowly.
 - **A condition the server cannot evaluate no longer lets an action run** (Python and Java; .NET and TypeScript
   refused it already). `state.name.length > 0` fails while `name` is missing; the server refuses the action and
   logs a warning with the page, the action and the expression. Write it so that it works on a missing value:
