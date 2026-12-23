@@ -2,15 +2,15 @@
   "chapter": "C43",
   "family": "components",
   "slug": "empty-state",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/notices",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/display/notices",
   "title": {
     "en": "Empty state"
   },
   "youtube": {
     "title": "Mateu components · Empty state (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "EmptyState in Mateu is what you show when there is nothing to show: an icon, a title, a description and, if you want, a button with the next step.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nEmpty states and skeletons: https://mateu.io/ux-patterns/empty-states-and-skeletons/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/notices, light colour scheme. New walk-in booking only returns a message.",
+    "description": "EmptyState in Mateu is what you show when there is nothing to show: an icon, a title, a description and, if you want, a button with the next step.\n\nFilmed on the Mateu Explorer (entry \"Notices, callouts & empty states\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nEmpty states and skeletons: https://mateu.io/ux-patterns/empty-states-and-skeletons/\nTry it: the Mateu Explorer, Components → Display → Notices, callouts & empty states (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/notices, light colour scheme. New walk-in booking only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -218,7 +218,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same empty states are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same empty states are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

@@ -2,15 +2,15 @@
   "chapter": "C105",
   "family": "components",
   "slug": "payment-picker",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/interactive-widgets/pickers",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/interactive-widgets/pickers",
   "title": {
     "en": "Payment picker"
   },
   "youtube": {
     "title": "Mateu components · Payment picker (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "PaymentPicker in Mateu puts a payment in one line: the ways to pay, the amount and a button. Your method runs only when they confirm, with the way they chose.\n\nFilmed on the Mateu Explorer (entry \"AddOnPicker & PaymentPicker\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPayment picker: https://mateu.io/ux-patterns/payment-picker/\nTry it: the Mateu Explorer, Components → Interactive widgets → AddOnPicker & PaymentPicker (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/interactive-widgets/pickers, light colour scheme. Charge only returns a message.",
+    "description": "PaymentPicker in Mateu puts a payment in one line: the ways to pay, the amount and a button. Your method runs only when they confirm, with the way they chose.\n\nFilmed on the Mateu Explorer (entry \"AddOnPicker & PaymentPicker\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nPayment picker: https://mateu.io/ux-patterns/payment-picker/\nTry it: the Mateu Explorer, Components → Interactive widgets → AddOnPicker & PaymentPicker (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/interactive-widgets/pickers, light colour scheme. Charge only returns a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -228,7 +228,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same pickers are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same pickers are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

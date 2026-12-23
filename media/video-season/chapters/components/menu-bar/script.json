@@ -2,15 +2,15 @@
   "chapter": "C87",
   "family": "components",
   "slug": "menu-bar",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/menus",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/actions-and-navigation/menus",
   "title": {
     "en": "Menu bar"
   },
   "youtube": {
     "title": "Mateu components · Menu bar (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "MenuBar in Mateu puts a row of menus inside a page: menus with their submenus, links to other pages and separators.\n\nFilmed on the Mateu Explorer (entry \"MenuBar, ContextMenu & Directory\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMenuBar: https://mateu.io/java-ui-definition/records/menu-bar/\nTry it: the Mateu Explorer, Components → Actions & navigation → MenuBar, ContextMenu & Directory (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/menus, light colour scheme.",
+    "description": "MenuBar in Mateu puts a row of menus inside a page: menus with their submenus, links to other pages and separators.\n\nFilmed on the Mateu Explorer (entry \"MenuBar, ContextMenu & Directory\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nMenuBar: https://mateu.io/java-ui-definition/records/menu-bar/\nTry it: the Mateu Explorer, Components → Actions & navigation → MenuBar, ContextMenu & Directory (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/actions-and-navigation/menus, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -221,7 +221,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same menus are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same menus are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

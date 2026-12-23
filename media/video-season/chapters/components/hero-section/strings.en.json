@@ -14,8 +14,8 @@
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
   "close.line": "Hero section · declared once",
   "close.next": "Links in the description",
-  "close.guide": "Guide · mateu.io/ux-patterns/hero-search",
-  "close.explorer": "Explorer · Display → Entity header & hero",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/hero-section",
+  "close.explorer": "Explorer · Entity header & hero",
   "thumb.title": "**Hero section**",
   "thumb.sub": "Mateu components · %RENDERER%"
 }

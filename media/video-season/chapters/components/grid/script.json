@@ -2,15 +2,15 @@
   "chapter": "C96",
   "family": "components",
   "slug": "grid",
-  "source": "Mateu 3.1.2; demo/demo-explorer entry components/listings-and-data/grid (specs/ui/explorer/components/grid/loans.yaml, ArtworkGrid.java); doc java-ui-definition/components/grid.md",
+  "source": "Mateu 3.3.0; demo/demo-explorer entry components/listings-and-data/grid (specs/ui/explorer/components/grid/loans.yaml, ArtworkGrid.java); doc java-ui-definition/components/grid.md",
   "title": {
     "en": "Grid"
   },
   "youtube": {
     "title": "Mateu components · Grid (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Grid is Mateu's plain data table: you give it the columns (GridColumn) and a page of rows, and it draws them. GridGroupColumn puts one header over several columns; a column can be frozen, sortable, aligned, typed (money, date…) or clickable through an action; tree: true shows rows that carry children. No search, filters or CRUD: that is what Listing and the CRUD archetypes add on top.\n\nFilmed on the Mateu Explorer (entry \"Grid, GridColumn & GridGroupColumn\"): the same component authored in YAML and in Java, running Mateu 3.1.2 on the %RENDERER% renderer. Grid is a Java and YAML component; the C# and Python ports draw their tables as listings and grid fields.\n\nDocs: https://mateu.io/java-ui-definition/components/grid/\nTry it: the Mateu Explorer, Components → Listings & data → Grid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu master 58ff8966ce = v3.1.2, built on the released 3.1.2 jars), http://localhost:8640/components/listings-and-data/grid, light colour scheme. A column is sorted and a tree row expanded; the clickable Title column is NOT clicked (it runs an action, and the busy button shipped in 3.2.0, after this was filmed).",
+    "description": "Grid is Mateu's plain data table: you give it the columns (GridColumn) and a page of rows, and it draws them. GridGroupColumn puts one header over several columns; a column can be frozen, sortable, aligned, typed (money, date…) or clickable through an action; tree: true shows rows that carry children. No search, filters or CRUD: that is what Listing and the CRUD archetypes add on top.\n\nFilmed on the Mateu Explorer (entry \"Grid, GridColumn & GridGroupColumn\"): the same component authored in YAML and in Java, running Mateu 3.3.0 on the %RENDERER% renderer. Grid is a Java and YAML component; the C# and Python ports draw their tables as listings and grid fields.\n\nDocs: https://mateu.io/java-ui-definition/components/grid/\nTry it: the Mateu Explorer, Components → Listings & data → Grid (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/listings-and-data/grid, light colour scheme. A column is sorted and a tree row expanded; the clickable Title column is NOT clicked (it runs an action).",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [

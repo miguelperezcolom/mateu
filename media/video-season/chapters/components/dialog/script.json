@@ -2,15 +2,15 @@
   "chapter": "C92",
   "family": "components",
   "slug": "dialog",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/overlays/dialog",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/overlays/dialog",
   "title": {
     "en": "Dialog"
   },
   "youtube": {
     "title": "Mateu components · Dialog (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Dialog in Mateu is something your method returns: a title, any content and its buttons, over the page. It can stop the page, or leave it working behind.\n\nFilmed on the Mateu Explorer (entry \"Dialog & ConfirmDialog\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nDialog: https://mateu.io/java-ui-definition/components/dialog/\nTry it: the Mateu Explorer, Components → Overlays → Dialog & ConfirmDialog (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/overlays/dialog, light colour scheme. Asking for the loan only returns a message. Redwood centres every dialog and cannot move or resize it yet.",
+    "description": "Dialog in Mateu is something your method returns: a title, any content and its buttons, over the page. It can stop the page, or leave it working behind.\n\nFilmed on the Mateu Explorer (entry \"Dialog & ConfirmDialog\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nDialog: https://mateu.io/java-ui-definition/components/dialog/\nTry it: the Mateu Explorer, Components → Overlays → Dialog & ConfirmDialog (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/overlays/dialog, light colour scheme. Asking for the loan only returns a message. Redwood centres every dialog and cannot move or resize it yet.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -280,7 +280,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same dialogs are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same dialogs are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

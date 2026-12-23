@@ -2,15 +2,15 @@
   "chapter": "C13",
   "family": "components",
   "slug": "subform",
-  "source": "Mateu 3.2.0; demo/demo-explorer /behaviour/forms/nested-forms",
+  "source": "Mateu 3.3.0; demo/demo-explorer /behaviour/forms/nested-forms",
   "title": {
     "en": "Subforms"
   },
   "youtube": {
     "title": "Mateu components · Subforms (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Subforms in Mateu: a field typed as another class is a nested form in its own card; with @Inline its fields are laid out directly in the parent @Section. The nested class may carry its own actions: @Toolbar methods sit on the section's title row, @Button methods under its content, and they run against the nested object.\n\nFilmed on the Mateu Explorer (entry \"Nested forms & @Inline\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nSubform: https://mateu.io/java-ui-definition/components/subform/\nForms: https://mateu.io/java-ui-definition/forms/\nTry it: the Mateu Explorer, Behaviour → Forms → Nested forms & @Inline (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/behaviour/forms/nested-forms, light colour scheme. No action button is pressed (Validate, Clear, Save).",
+    "description": "Subforms in Mateu: a field typed as another class is a nested form in its own card; with @Inline its fields are laid out directly in the parent @Section. The nested class may carry its own actions: @Toolbar methods sit on the section's title row, @Button methods under its content, and they run against the nested object.\n\nFilmed on the Mateu Explorer (entry \"Nested forms & @Inline\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nSubform: https://mateu.io/java-ui-definition/components/subform/\nForms: https://mateu.io/java-ui-definition/forms/\nTry it: the Mateu Explorer, Behaviour → Forms → Nested forms & @Inline (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/behaviour/forms/nested-forms, light colour scheme. No action button is pressed (Validate, Clear, Save).",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -149,7 +149,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same subforms are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same subforms are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

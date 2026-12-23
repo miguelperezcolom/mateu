@@ -39,6 +39,11 @@ that cannot be recorded around is a product bug (note it, fix it, re-record — 
 Scripts that press a button running a server action are filmed on 3.2.0 or later (the busy button: a spinner in the button instead of the 3.1.x page-wide veil).
 
 Another renderer: start the Explorer with it (`mvn clean spring-boot:run -Dmateu.renderer=<artifact>`) and run
-`RENDERER=<id> ./render.sh …`. Selectors in `live.mjs` use accessible roles and names, not design-system tags,
-so the same script films every web renderer; where a renderer differs, the difference goes in the script with
-a comment, or the gap is named in the video.
+`RENDERER=<id> ./render.sh …`. Not every script films every renderer yet: 44 of the
+112 component scripts use only accessible roles and text and film any web renderer, but 68 locate their subject by a
+`vaadin-*` or `mateu-*` tag, which exists only on Lumo and Aura (Redwood draws `oj-*`, Primer/UI5/SLDS the shared React
+views). Where a renderer differs, the difference goes in the script with a comment, or the gap is named in the video.
+`%OTHER_RENDERERS%` in a narration is every other renderer's spoken name ("A, B, C or D"), for the closing line.
+
+Many videos at once, on Linux servers: [`farm/`](farm/README.md) (a container with everything above, one Explorer per
+job, two jobs per server).

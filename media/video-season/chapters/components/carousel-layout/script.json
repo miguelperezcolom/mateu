@@ -2,15 +2,15 @@
   "chapter": "C19",
   "family": "components",
   "slug": "carousel-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/tabs-and-accordions",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/tabs-and-accordions",
   "title": {
     "en": "Carousel layout"
   },
   "youtube": {
     "title": "Mateu components · Carousel layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Carousels in Mateu: a CarouselLayout shows one child component at a time; dots and nav add the navigation controls and loop goes from the last slide back to the first.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nCarouselLayout: https://mateu.io/java-ui-definition/components/carousel-layout/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
+    "description": "Carousels in Mateu: a CarouselLayout shows one child component at a time; dots and nav add the navigation controls and loop goes from the last slide back to the first.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nCarouselLayout: https://mateu.io/java-ui-definition/components/carousel-layout/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -142,7 +142,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same carousels are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same carousels are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

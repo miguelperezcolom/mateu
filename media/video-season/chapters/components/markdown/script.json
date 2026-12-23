@@ -2,15 +2,15 @@
   "chapter": "C33",
   "family": "components",
   "slug": "markdown",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/display/text",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/display/text",
   "title": {
     "en": "Markdown"
   },
   "youtube": {
     "title": "Mateu components · Markdown (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Markdown in Mateu shows a text with its format: headings, bold, lists, links, tables and code. Useful for the long texts of a page, or for the ones that come from your data.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nMarkdown: https://mateu.io/java-ui-definition/components/markdown/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/display/text, light colour scheme.",
+    "description": "Markdown in Mateu shows a text with its format: headings, bold, lists, links, tables and code. Useful for the long texts of a page, or for the ones that come from your data.\n\nFilmed on the Mateu Explorer (entry \"Text, Markdown, links & lists\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nMarkdown: https://mateu.io/java-ui-definition/components/markdown/\nTry it: the Mateu Explorer, Components → Display → Text, Markdown, links & lists (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/display/text, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -140,7 +140,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same texts are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same texts are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

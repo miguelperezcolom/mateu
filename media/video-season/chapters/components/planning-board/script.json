@@ -2,15 +2,15 @@
   "chapter": "C83",
   "family": "components",
   "slug": "planning-board",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/visualisation/planning-board",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/visualisation/planning-board",
   "title": {
     "en": "Planning board"
   },
   "youtube": {
     "title": "Mateu components · Planning board (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "PlanningBoard in Mateu shows what is taken and when: rooms, vans or people as rows, days as columns and bookings as blocks. Name a method and the blocks can be dragged to another row or another day.\n\nFilmed on the Mateu Explorer (entry \"PlanningBoard\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nPlanning board: https://mateu.io/ux-patterns/planning-board/\nTry it: the Mateu Explorer, Components → Charts & visualisation → PlanningBoard (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/visualisation/planning-board, light colour scheme. The board is state of this view: nothing is kept after the visit.",
+    "description": "PlanningBoard in Mateu shows what is taken and when: rooms, vans or people as rows, days as columns and bookings as blocks. Name a method and the blocks can be dragged to another row or another day.\n\nFilmed on the Mateu Explorer (entry \"PlanningBoard\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nPlanning board: https://mateu.io/ux-patterns/planning-board/\nTry it: the Mateu Explorer, Components → Charts & visualisation → PlanningBoard (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/visualisation/planning-board, light colour scheme. The board is state of this view: nothing is kept after the visit.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -280,7 +280,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same boards are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same boards are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

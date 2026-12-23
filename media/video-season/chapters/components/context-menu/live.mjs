@@ -7,6 +7,16 @@ const t = (page, text) => page.getByText(text, { exact: true }).first();
 // a text block is as wide as its panel: the box of its first `width` px, from `a` to the bottom of `b`
 const near = async (a, b, width) => { const p = await a.boundingBox(), q = await b.boundingBox(); return { x: p.x, y: p.y, width, height: q.y + q.height - p.y }; };
 
+// OpenLayers times a canvas benchmark (a loop until performance.now() has moved 50 ms) on the first pointer move
+// over a map: on the paused filming clock it would never end. Off camera, with the clock still running, the Map
+// entry is opened and hovered once, then the page goes to this entry inside the app.
+const openWarm = (c) => async (page) => {
+  await c.open('/components/visualisation/map', 'canvas')(page);
+  const m = page.locator('mateu-map').first(); await m.scrollIntoViewIfNeeded(); await m.hover(); await page.mouse.move(5, 5);
+  await page.evaluate((r) => { history.pushState({}, '', r); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, ROUTE);
+  await page.locator('text=In YAML').first().waitFor();
+};
+
 export async function run(c) {
   await c.shot('card', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
     await scrollNow(page, t(page, 'The Starry Night'), 380);
@@ -25,7 +35,7 @@ export async function run(c) {
   }, VIEW);
   await setOrigin(c, 'card', c.base + ROUTE);
 
-  await c.shot('go', c.open(ROUTE, 'text=In YAML'), async (s, page) => {
+  await c.shot('go', openWarm(c), async (s, page) => {
     await scrollNow(page, t(page, 'The Starry Night'), 380);
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 700 }, 0.01);

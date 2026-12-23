@@ -36,8 +36,13 @@ def sentences(entry):
 def main(script_path, lang, out_dir):
     # One script per video, voiced per renderer: %RENDERER% in the narration is the renderer's spoken name.
     renderers = json.loads((Path(__file__).resolve().parent.parent / "scenes" / "renderers.json").read_text(encoding="utf-8"))
-    r = renderers[os.environ.get("RENDERER", "lumo")]
-    script = json.loads(Path(script_path).read_text(encoding="utf-8").replace("%RENDERER%", r["spoken"]))
+    rid = os.environ.get("RENDERER", "lumo")
+    r = renderers[rid]
+    # %OTHER_RENDERERS%: the spoken names of every other renderer ("A, B, C or D"), for the closing line.
+    others = [v["spoken"] for k, v in renderers.items() if k != rid]
+    others = ", ".join(others[:-1]) + " or " + others[-1]
+    script = json.loads(Path(script_path).read_text(encoding="utf-8")
+                        .replace("%OTHER_RENDERERS%", others).replace("%RENDERER%", r["spoken"]))
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     lang_code, voice = VOICES[lang]

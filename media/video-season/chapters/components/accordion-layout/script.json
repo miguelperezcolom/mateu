@@ -2,15 +2,15 @@
   "chapter": "C17",
   "family": "components",
   "slug": "accordion-layout",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/tabs-and-accordions",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/tabs-and-accordions",
   "title": {
     "en": "Accordion layout"
   },
   "youtube": {
     "title": "Mateu components · Accordion layout (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Accordions in Mateu: an AccordionLayout is a stack of AccordionPanels, each with a label and its content; active opens one on the first render and disabled shows a panel that does not open. Written as data (YAML) or fluent Java.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nAccordionLayout: https://mateu.io/java-ui-definition/components/accordion-layout/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
+    "description": "Accordions in Mateu: an AccordionLayout is a stack of AccordionPanels, each with a label and its content; active opens one on the first render and disabled shows a panel that does not open. Written as data (YAML) or fluent Java.\n\nFilmed on the Mateu Explorer (entry \"Tabs, accordions & carousel\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nAccordionLayout: https://mateu.io/java-ui-definition/components/accordion-layout/\nTry it: the Mateu Explorer, Components → Layout → Tabs, accordions & carousel (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/tabs-and-accordions, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -198,7 +198,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same accordions are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same accordions are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

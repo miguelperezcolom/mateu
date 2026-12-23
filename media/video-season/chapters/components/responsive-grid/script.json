@@ -2,15 +2,15 @@
   "chapter": "C25",
   "family": "components",
   "slug": "responsive-grid",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/layout/responsive-grid",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/layout/responsive-grid",
   "title": {
     "en": "Responsive grid"
   },
   "youtube": {
     "title": "Mateu components · Responsive grid (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "ResponsiveGrid in Mateu lays components out in columns: fixed (a length), fill (share the rest) or hug (as wide as the content). stackBelow collapses them to one column on narrow screens, and gridTemplateAreas names the areas that Slotted children go to.\n\nFilmed on the Mateu Explorer (entry \"Responsive grid & named areas\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Responsive grid & named areas (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/layout/responsive-grid, light colour scheme.",
+    "description": "ResponsiveGrid in Mateu lays components out in columns: fixed (a length), fill (share the rest) or hug (as wide as the content). stackBelow collapses them to one column on narrow screens, and gridTemplateAreas names the areas that Slotted children go to.\n\nFilmed on the Mateu Explorer (entry \"Responsive grid & named areas\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nLayouts: https://mateu.io/java-ui-definition/layouts/\nTry it: the Mateu Explorer, Components → Layout → Responsive grid & named areas (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/layout/responsive-grid, light colour scheme.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -251,7 +251,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same grids are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same grids are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

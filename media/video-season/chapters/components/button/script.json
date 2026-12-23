@@ -2,15 +2,15 @@
   "chapter": "C85",
   "family": "components",
   "slug": "button",
-  "source": "Mateu 3.2.0; demo/demo-explorer /components/actions-and-navigation/button",
+  "source": "Mateu 3.3.0; demo/demo-explorer /components/actions-and-navigation/button",
   "title": {
     "en": "Button"
   },
   "youtube": {
     "title": "Mateu components · Button (%RENDERER%)",
     "playlist": "Mateu components · %RENDERER%",
-    "description": "Button in Mateu has a style, a colour, a size and icons, and it does something: it goes to a page, runs a method, or carries its own code in Java.\n\nFilmed on the Mateu Explorer (entry \"Button, ButtonGroup & split buttons\"), running Mateu 3.2.0 on the %RENDERER% renderer.\n\nButton: https://mateu.io/java-ui-definition/components/button/\nTry it: the Mateu Explorer, Components → Actions & navigation → Button, ButtonGroup & split buttons (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
-    "notes": "- Filmed on demo/demo-explorer (mateu 48ee213c0f = v3.2.0, built on the released 3.2.0 jars), http://localhost:8640/components/actions-and-navigation/button, light colour scheme. The Java buttons only return a message.",
+    "description": "Button in Mateu has a style, a colour, a size and icons, and it does something: it goes to a page, runs a method, or carries its own code in Java.\n\nFilmed on the Mateu Explorer (entry \"Button, ButtonGroup & split buttons\"), running Mateu 3.3.0 on the %RENDERER% renderer.\n\nButton: https://mateu.io/java-ui-definition/components/button/\nTry it: the Mateu Explorer, Components → Actions & navigation → Button, ButtonGroup & split buttons (demo/demo-explorer in the repo)\nMateu: https://mateu.io",
+    "notes": "- Filmed on demo/demo-explorer (mateu 5b5a4cb13c = v3.3.0, built on the released 3.3.0 jars), http://localhost:8640/components/actions-and-navigation/button, light colour scheme. The Java buttons only return a message.",
     "footer": "Every screen is real: the Mateu Explorer running locally, and the real source files that draw it. Voice: synthetic (Kokoro, local)."
   },
   "youtubeChapters": [
@@ -269,7 +269,7 @@
       "narration": {
         "en": [
           "Nothing in the declaration names a design system.",
-          "Change the renderer dependency, and the same buttons are drawn by Vaadin with Aura, Oracle Redwood, GitHub Primer, SAP UI five or Salesforce Lightning."
+          "Change the renderer dependency, and the same buttons are drawn by %OTHER_RENDERERS%."
         ]
       }
     },

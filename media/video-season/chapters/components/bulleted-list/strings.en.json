@@ -12,7 +12,7 @@
   "where.sub": "Lumo · Aura · Redwood · Primer · UI5 · SLDS — one dependency picks",
   "close.line": "Bulleted list · declared once",
   "close.next": "Links in the description",
-  "close.guide": "Guide · mateu.io/java-ui-definition/supported-components",
+  "close.guide": "Guide · mateu.io/java-ui-definition/components/bulleted-list",
   "close.explorer": "Explorer · Text, Markdown, links & lists",
   "thumb.title": "**Bulleted list**",
   "thumb.sub": "Mateu components · %RENDERER%"
