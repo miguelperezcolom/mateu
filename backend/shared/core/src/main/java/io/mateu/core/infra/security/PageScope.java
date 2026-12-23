@@ -189,7 +189,18 @@ public final class PageScope {
     if (request.pages.isEmpty()) {
       says.putAll(request.address); // a page with no object of its own still has an address
     }
-    request.pages.forEach(page -> says.putAll(page.checked(request)));
+    request.pages.stream()
+        .filter(page -> !isWizard(page.rule.type))
+        .forEach(page -> says.putAll(page.checked(request)));
+    // a wizard last: its steps were bound as pages of their own, and it is it who holds them
+    request.pages.stream()
+        .filter(page -> isWizard(page.rule.type))
+        .forEach(
+            page -> {
+              var checked = page.checked(request);
+              page.rule.flat().keySet().forEach(says::remove);
+              says.putAll(checked);
+            });
     request.records.forEach(
         (record, stored) -> {
           var original = stored.get();
@@ -790,6 +801,19 @@ public final class PageScope {
         }
         says.put(key, value);
       }
+      if (isWizard(rule.type)) {
+        rule.flat()
+            .forEach(
+                (key, field) -> {
+                  says.remove(key);
+                  if (rule.address.containsKey(key)) {
+                    says.put(key, rule.address.get(key));
+                  } else if (field.locked()) {
+                    says.put(key, says.get(field.key()));
+                  }
+                });
+        says.put(POSITION, Integer.valueOf(rule.position()));
+      }
       return says;
     }
 
@@ -975,6 +999,97 @@ public final class PageScope {
   }
 
   private record Said(String key, boolean locked) {}
+
+  /** The state key of the step a wizard is on. */
+  private static final String POSITION = "position";
+
+  private static boolean isWizard(Class<?> type) {
+    return io.mateu.core.infra.declarative.orchestrators.wizard.Wizard.class.isAssignableFrom(type);
+  }
+
+  private static List<Field> stepsOf(Class<?> wizard) {
+    return getAllFields(wizard).stream()
+        .filter(
+            f ->
+                io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep.class
+                    .isAssignableFrom(f.getType()))
+        .toList();
+  }
+
+  /**
+   * The step the wizard is on, as this server said it when it drew it: it decides whose the values
+   * its state holds flat are. Before it said any, a wizard is on its first; a request that says
+   * another with no signature is of a page that is out of date.
+   */
+  private String position() {
+    if (sealed.get(POSITION) != null) {
+      return canonical(sealed.get(POSITION));
+    }
+    if (!startsHere(state)) {
+      throw new io.mateu.uidl.UserFacingException(
+          "This page is out of date. Reload it and try again.");
+    }
+    return "0";
+  }
+
+  private static boolean startsHere(Map<String, Object> state) {
+    return List.of("", "0").contains(canonical(state.get(POSITION)));
+  }
+
+  /**
+   * A wizard's state holds the fields of its steps twice: in each step and flat, where the current
+   * step's win, then the wizard's own, then the last step's. The flat ones, with the field each is
+   * a copy of.
+   */
+  private Map<String, Said> flat() {
+    var out = new LinkedHashMap<String, Said>();
+    var steps = stepsOf(type);
+    steps.forEach(step -> flatten(step, out));
+    said(type, "", Set.of(), new ArrayList<>()).forEach(own -> out.remove(own.key()));
+    var position = position();
+    for (int i = 0; i < steps.size(); i++) {
+      if (String.valueOf(i).equals(position)) {
+        flatten(steps.get(i), out);
+      }
+    }
+    return out;
+  }
+
+  private void flatten(Field step, Map<String, Said> out) {
+    for (var field : said(step.getType(), "", Set.of(type), new ArrayList<>())) {
+      out.put(field.key(), new Said(step.getName() + "-" + field.key(), field.locked()));
+    }
+  }
+
+  /**
+   * What {@code seal}, a wizard's, says of the step of this type it is on: its step is bound as a
+   * page of its own, of the values the wizard's state holds flat.
+   */
+  private Map<String, Object> ofItsWizard(UploadTickets.Seal seal, Map<String, Object> state) {
+    var wizard =
+        io.mateu.core.infra.declarative.orchestrators.wizard.WizardStep.class.isAssignableFrom(type)
+            ? WireTypes.loadWithoutInit(seal.islandType())
+            : null;
+    var out = new LinkedHashMap<String, Object>();
+    if (wizard != null && isWizard(wizard)) {
+      var steps = stepsOf(wizard);
+      for (int i = 0; i < steps.size(); i++) {
+        if (steps.get(i).getType() == type
+            && String.valueOf(i).equals(canonical(seal.scope().get(POSITION)))
+            && String.valueOf(i).equals(canonical(state.get(POSITION)))) {
+          var prefix = steps.get(i).getName() + "-";
+          seal.scope()
+              .forEach(
+                  (key, value) -> {
+                    if (key.startsWith(prefix)) {
+                      out.put(key.substring(prefix.length()), value);
+                    }
+                  });
+        }
+      }
+    }
+    return out;
+  }
 
   /** Every field of {@code type} and of the sections it nests a request may write. */
   private static List<Said> said(
@@ -1187,10 +1302,15 @@ public final class PageScope {
     levels(type, state, List.of(), Set.of(), levels);
     if (!record && state.get(PAGE_SEAL) instanceof String token) {
       var seal = UploadTickets.openSeal(token, httpRequest);
-      if (seal != null
-          && type.getName().equals(seal.islandType())
-          && seal.origin().startsWith(ScopeSeals.PAGE_ORIGIN)) {
-        sealed.putAll(seal.scope());
+      var ofItsWizard =
+          seal != null && seal.origin().startsWith(ScopeSeals.PAGE_ORIGIN)
+              ? ofItsWizard(seal, state)
+              : Map.<String, Object>of();
+      if (!ofItsWizard.isEmpty()
+          || (seal != null
+              && type.getName().equals(seal.islandType())
+              && seal.origin().startsWith(ScopeSeals.PAGE_ORIGIN))) {
+        sealed.putAll(ofItsWizard.isEmpty() ? seal.scope() : ofItsWizard);
         here = seal.origin().equals(ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest));
       }
     }
@@ -1527,6 +1647,14 @@ public final class PageScope {
           || (before.containsKey(key) && canonical(before.get(key)).equals(canonical(form)))) {
         scope.put(key, form);
       }
+    }
+    if (isWizard(type)
+        && initial.get(POSITION) != null
+        && request.pages.stream()
+            .filter(page -> page.page.getClass() == type)
+            .allMatch(
+                page -> page.rule.sealed.containsKey(POSITION) || startsHere(page.rule.state))) {
+      scope.put(POSITION, initial.get(POSITION));
     }
     return scope.values().stream().allMatch(v -> canonical(v).isEmpty())
         ? null
