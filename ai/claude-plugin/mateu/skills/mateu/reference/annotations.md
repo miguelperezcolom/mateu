@@ -42,6 +42,7 @@ Use single-type imports: several names exist both as an annotation and as a reco
 | `@Notice(theme="warning")` on a `String` | inline banner showing the value; hidden while blank |
 | `@Badge`, `@Avatar`, `@KPI`, `@Banner`, `@BadgeInHeader` | presentation semantics |
 | `@Weight`, `@Colspan`, `@ColumnWidth`, `@Priority` | sizing / ordering |
+| `@Frozen`, `@Frozen(FrozenEdge.END)` | a listing column kept in view while a wide table scrolls sideways (moved to its edge; 3.4) |
 | `@PrimaryKey`, `@GeneratedValue` | identity |
 
 ## Actions

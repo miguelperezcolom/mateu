@@ -329,6 +329,24 @@ the search param and each declared filter as the query param it reads (type, enu
 bounds). The chat sends it in its menu context, so the assistant can open a listing already
 narrowed instead of only the bare screen.
 
+## Wide tables: keep the key column in view (`@Frozen`)
+
+A listing with many columns scrolls sideways, and the column that names the row scrolls away with
+it. `@Frozen` on that row field keeps it at the start edge; `@Frozen(FrozenEdge.END)` keeps a total
+or a status at the end edge. Frozen columns are moved to their edge (start-frozen first, then the
+rest, then end-frozen, each in declaration order), so put the annotation where it reads best — the
+order on screen does not depend on where the field is declared.
+
+```java
+public record Order(String number, @Frozen String customer, LocalDate ordered, String city,
+    String carrier, String status, @Frozen(FrozenEdge.END) double total) {}
+```
+
+.NET `[Frozen]`, Python `Frozen()`, TypeScript `@frozen()`. What each renderer does, and why the
+Fiori table and React Native have no horizontal freeze, is in
+[Listing layout → Frozen columns](/java-user-manual/build/listing-layout/#frozen-columns-frozen).
+Conformance case `listing-frozen-columns`.
+
 ## Known gaps
 
 - **Segmented filter tabs with counts** ("All / Waiting queue (3)"): there is no declarative

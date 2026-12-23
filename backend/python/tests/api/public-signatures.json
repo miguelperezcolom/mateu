@@ -2423,6 +2423,21 @@
     ]
    }
   },
+  "Frozen": {
+   "class": [
+    [
+     "value",
+     "POSITIONAL_OR_KEYWORD",
+     true
+    ]
+   ]
+  },
+  "FrozenEdge": {
+   "enum": [
+    "END",
+    "START"
+   ]
+  },
   "GanttPage": {
    "class": [],
    "members": {

@@ -460,6 +460,7 @@ public class WireConformanceTests
         { "lookup-column-search", typeof(Wire.Backoffice.MembersListing) },
         { "bar-cells", typeof(Wire.Backoffice.TraceListing) },
         { "bar-cells-search", typeof(Wire.Backoffice.TraceListing) },
+        { "listing-frozen-columns", typeof(Wire.Backoffice.WideOrdersListing) },
         { "crud-generated-new", typeof(Wire.CasesCrud) },
         { "crud-generated-edit", typeof(Wire.CasesCrud) },
         { "wizard-labels", typeof(Wire.LabelledWizard) },

@@ -201,6 +201,8 @@ Mateu.Uidl.FormSubSection
 Mateu.Uidl.FormValidationAttribute
 Mateu.Uidl.FragmentCachePolicy
 Mateu.Uidl.FragmentVary
+Mateu.Uidl.FrozenAttribute
+Mateu.Uidl.FrozenEdge
 Mateu.Uidl.FullWidth
 Mateu.Uidl.Funnel
 Mateu.Uidl.FunnelStage

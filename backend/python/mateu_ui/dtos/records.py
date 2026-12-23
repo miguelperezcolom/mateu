@@ -130,8 +130,11 @@ class GridColumnMeta(Wire):
     #: A fixed column width (e.g. "3rem"); None shares the remaining space.
     width: str | None = None
     #: flex-grow of the column ("0" for fixed/auto columns).
-    #: The column stays put while the grid scrolls sideways (GridColumnDto.frozen).
+    #: The column stays put at the start edge while the grid scrolls sideways (GridColumnDto.frozen).
     frozen: bool = False
+    #: The column stays put at the end edge while the grid scrolls sideways — Frozen(FrozenEdge.END)
+    #: on the row field (GridColumnDto.frozenToEnd, since 3.4).
+    frozen_to_end: bool = False
     flex_grow: str | None = None
     #: The column's priority (lower = more important) — Priority() on the row field (mirrors
     #: GridColumnDto.priority).

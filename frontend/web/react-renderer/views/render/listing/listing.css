@@ -10,6 +10,14 @@
 .mateu-cell-text .mateu-cell-link { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .mateu-wrap-cells .mateu-cell-text, .mateu-wrap-cells .mateu-cell-text .mateu-cell-link { white-space: normal; overflow-wrap: anywhere; }
 .mateu-cell-centered { display: block; text-align: center; }
+/* @Frozen (3.4): a listing with frozen columns scrolls sideways inside itself, and its frozen cells
+   (position: sticky, set by listing/frozen.ts) keep an opaque background over what scrolls under
+   them; a rule marks where the scrolling part starts. Row stripes keep their own tint (more specific). */
+.mateu-listing-frozen { overflow-x: auto; }
+.mateu-frozen-cell { z-index: 1; background: var(--bgColor-default, Canvas); }
+th.mateu-frozen-cell { z-index: 2; }
+.mateu-frozen-start-edge { box-shadow: inset calc(-1 * var(--borderWidth-thin, 1px)) 0 0 var(--borderColor-default, #d1d9e0); }
+.mateu-frozen-end-edge { box-shadow: inset var(--borderWidth-thin, 1px) 0 0 var(--borderColor-default, #d1d9e0); }
 /* contentHeight: the rows scroll inside the listing */
 .mateu-listing-scroll { overflow: auto; }
 .mateu-listing-more { display: flex; justify-content: center; padding: var(--base-size-8) 0; grid-area: footer; }

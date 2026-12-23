@@ -39,6 +39,8 @@ from .markers import (  # noqa: F401
     PanelWidth,
     ColumnWidth,
     DivStyle,
+    Frozen,
+    FrozenEdge,
     EditableOnlyWhenCreating,
     Footer,
     GeneratedValue,
@@ -630,6 +632,8 @@ __all__ = [
     # presentation, class rules and wizard labels)
     "Avatar", "Header", "Footer", "AvatarSupplier", "HeaderSupplier", "FooterSupplier",
     "ColumnWidth", "Priority", "Line", "Style", "DivStyle", "OptionsLayout", "Notice",
+    # 3.4: a listing column kept in view while the table scrolls sideways (Java's @Frozen)
+    "Frozen", "FrozenEdge",
     "Status", "MappedValue", "GeneratedValue", "EditableOnlyWhenCreating",
     "wizard_labels", "style", "css_classes", "rule",
     "OverlineSupplier", "TitlePlaceholderSupplier", "VisibilitySupplier", "ReadOnlySupplier",

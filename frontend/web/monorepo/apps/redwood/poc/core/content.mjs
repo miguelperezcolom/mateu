@@ -2244,6 +2244,7 @@ export function islandContentOf(ctx, opts = {}) {
         const width = columnWidthOf(c)
         Object.assign(def, width)
         if (c.frozen) def.frozenEdge = 'start'
+        else if (c.frozenToEnd) def.frozenEdge = 'end'
         return def
       })
       atom({

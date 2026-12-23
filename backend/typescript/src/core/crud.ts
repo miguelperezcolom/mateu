@@ -174,6 +174,20 @@ function withoutTechnicalId(fields: FieldInfo[], rowsClickable: boolean): FieldI
   return fields.filter((f) => !(f.name === "id" && !f.has("label")));
 }
 
+/** Each `@frozen` column moved to its edge (Java's ListingColumnBuilder.frozenAtTheirEdges): the
+ *  start-frozen columns first, then the rest, then the end-frozen ones — each group in declaration
+ *  order. A grid only freezes from its edges: a frozen column left in the middle of the row would
+ *  overlap its neighbours. */
+function frozenAtTheirEdges(fields: FieldInfo[]): FieldInfo[] {
+  const edge = (f: FieldInfo) => f.marker<string>("frozen");
+  if (fields.every((f) => edge(f) === undefined)) return fields;
+  return [
+    ...fields.filter((f) => edge(f) === "start"),
+    ...fields.filter((f) => edge(f) === undefined),
+    ...fields.filter((f) => edge(f) === "end"),
+  ];
+}
+
 /** Whether the caller may read a row field (the mapper's `permitted`). */
 type MayRead = (f: FieldInfo) => boolean;
 
@@ -320,6 +334,10 @@ export class CrudMapper {
       if (!md["tooltipPath"]) md["tooltipPath"] = f.name;
     }
     if (f.marker("line") !== undefined) md["line"] = f.marker("line");
+    // @frozen: the column stays in view at its edge while the table scrolls sideways (3.4)
+    const frozenEdge = f.marker<string>("frozen");
+    if (frozenEdge === "start") md["frozen"] = true;
+    if (frozenEdge === "end") md["frozenToEnd"] = true;
     const colStyle = f.marker<string>("fieldStyle") ?? f.marker<string>("style");
     if (colStyle) md["style"] = colStyle;
     const stereotype = (md["stereotype"] as string) || "regular";
@@ -427,7 +445,7 @@ export class CrudMapper {
     const hero = (cls as unknown as { heroSearch?: boolean }).heroSearch === true ? (instance as unknown as { heroTitle(): string | undefined; heroSubtitle(): string | undefined; heroImage(): string | undefined }) : undefined;
     const grouped = groupByOf(element, this.mayRead) !== undefined;
     const columns: ComponentDto[] = [];
-    for (const f of withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true)) {
+    for (const f of frozenAtTheirEdges(withoutTechnicalId(viewFields(element).filter((f) => this.mapper.visible(f) && !f.has("hiddenInList")), true))) {
       columns.push(this.column(f, columns.length ? undefined : "view", grouped));
     }
     const display = instance.display();
@@ -495,7 +513,7 @@ export class CrudMapper {
     const grouped = groupByOf(rowType, this.mayRead) !== undefined;
     const columns: ComponentDto[] = [];
     const rowFields = viewFields(rowType).filter((f) => this.mapper.gridRowType(f) === null && this.mapper.visible(f));
-    for (const f of withoutTechnicalId(rowFields, rowsClickable)) {
+    for (const f of frozenAtTheirEdges(withoutTechnicalId(rowFields, rowsClickable))) {
       columns.push(this.column(f, rowsClickable && !columns.length ? "view" : undefined, grouped));
     }
     const bridged = caps.navigable || caps.editable || caps.creatable || caps.deletable;

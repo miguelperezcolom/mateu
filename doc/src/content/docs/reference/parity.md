@@ -168,6 +168,7 @@ in the same change.
 | [Untrusted screens](/reference/agent-operability/) (a screen an agent authored renders through `__preview__` with `_untrusted: true`, every script-capable construct stripped; Java `UntrustedDefinition`, .NET `UntrustedDefinition`, Python `core/untrusted.py`; shared cases `conformance/untrusted/cases.json`) | ✅ | ✅ | ✅ |
 | CRUD write gates: a forced write, New/Edit or `/new`·`/{id}/edit` the crud does not offer is refused (403) — `canCreate/canEdit/canDelete` (.NET `CanX`, Python `can_x()`), read-only, display toggles incl. a disabled Save and next | ✅ | ✅ | ✅ |
 | Reflected listing columns: `@Priority`, `@ColumnWidth`, `@Line`, a column's `@Style` and its tooltip (case `listing-column-options`); `@Status(mappings)` and `@MappedValue` on listing rows (case `listing-mapped-values`) | ✅ | ✅ | ✅ |
+| Frozen listing columns `@Frozen` / `@Frozen(FrozenEdge.END)`, moved to their edge (.NET `[Frozen]`, Python `Frozen()`; case `listing-frozen-columns`) | ✅ | ✅ | ✅ |
 | CRUD fields `@GeneratedValue` (with a `ValueGenerator`: .NET `IValueGenerator`, Python the `GeneratedValue` generator argument) and `@EditableOnlyWhenCreating`; a generated id is not client-writable (cases `crud-generated-new`, `crud-generated-edit`) | ✅ | ✅ | ✅ |
 | `@WizardLabels(back, next)` (case `wizard-labels`) | ✅ | ✅ | ✅ |
 | An embedded island's own `data` (`ServerSideComponentDto.data`: its lookup labels and selector options; case `island-data`) | ✅ | ✅ | ✅ |
