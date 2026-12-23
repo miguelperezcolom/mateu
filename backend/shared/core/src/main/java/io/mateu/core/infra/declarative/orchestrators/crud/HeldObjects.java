@@ -1121,12 +1121,119 @@ public final class HeldObjects {
         : declared;
   }
 
+  /** Whether the rows are of more than one class, in a list that says nothing of what they are. */
+  private static boolean areOfSeveral(Class<?> declared, List<Stored> stored) {
+    if (declared == null || !(Object.class.equals(declared) || declared.isInterface())) {
+      return false;
+    }
+    var objects = stored.stream().map(Stored::object).filter(Objects::nonNull).toList();
+    return objects.stream().anyMatch(HeldObjects::isAnObject)
+        && objects.stream().map(one -> typeOf(declared, one)).distinct().count() > 1;
+  }
+
+  private static boolean isAnObject(Object one) {
+    return one != null
+        && !(one instanceof Enum)
+        && FieldAccess.isApplicationType(io.mateu.core.domain.MadeClasses.real(one.getClass()));
+  }
+
+  /**
+   * Whether the rows are the same ones in their places, at most one of them edited: two that
+   * changed places are two that differ. Of any other change nothing says which row is which.
+   */
+  private boolean areInTheirPlaces(List<?> posted, List<Stored> stored) {
+    if (posted.size() != stored.size()) {
+      return false;
+    }
+    var edited = 0;
+    for (int i = 0; i < posted.size(); i++) {
+      var number = posted.get(i) instanceof Map<?, ?> row ? row.get("_rowNumber") : null;
+      if ((number != null && !number.toString().trim().equals(String.valueOf(i)))
+          || !canBe(posted.get(i), stored.get(i))
+          || (!isAs(posted.get(i), stored.get(i)) && ++edited > 1)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** The rows as they came, with nothing of the stored ones nor what is not the user's to say. */
+  @SuppressWarnings("unchecked")
+  private List<Object> asTheyCame(List<?> posted, List<Stored> stored) {
+    var types =
+        stored.stream()
+            .map(Stored::object)
+            .filter(HeldObjects::isAnObject)
+            .map(one -> typeOf(Object.class, one))
+            .distinct()
+            .toList();
+    var out = new ArrayList<Object>(posted.size());
+    for (var one : posted) {
+      Object row = one;
+      for (var type : types) {
+        if (row instanceof Map<?, ?> map) {
+          row = FieldAccess.writable(type, (Map<String, Object>) map, httpRequest);
+        }
+      }
+      out.add(row);
+    }
+    return out;
+  }
+
+  /** Whether what was {@code posted} has the fields of the {@code stored} one, and no other. */
+  private boolean canBe(Object posted, Stored stored) {
+    if (!isAnObject(stored.object())) {
+      return posted instanceof Map<?, ?> == stored.said() instanceof Map<?, ?>;
+    }
+    if (!(posted instanceof Map<?, ?> row) || !(stored.said() instanceof Map<?, ?> said)) {
+      return false;
+    }
+    var type = typeOf(Object.class, stored.object());
+    var fields = fieldsOf(type);
+    var names = fields.stream().map(Field::getName).toList();
+    return row.keySet().stream()
+            .map(String::valueOf)
+            .allMatch(key -> key.startsWith("_") || names.contains(key.split("-", 2)[0]))
+        && fields.stream()
+            .filter(field -> !ClientWritableFields.neverTravels(field))
+            .filter(field -> mayRead(type, stored, field))
+            .filter(field -> mayWrite(type, List.of(stored), field)) // else it is taken out before
+            .filter(field -> said.get(field.getName()) != null)
+            .allMatch(field -> row.containsKey(field.getName()));
+  }
+
+  private boolean isAs(Object posted, Stored stored) {
+    if (!isAnObject(stored.object())) {
+      return Objects.equals(posted, stored.said());
+    }
+    var type = typeOf(Object.class, stored.object());
+    var row = withNoBlanks((Map<?, ?>) posted);
+    var known = new Stored(withNoBlanks((Map<?, ?>) stored.said()), stored.object());
+    if (saysTheSame(type, row, known)) {
+      return true;
+    }
+    // a number or a date may be written in more than one way
+    row.keySet().removeIf(key -> String.valueOf(key).startsWith("_"));
+    var read = readAs(type, row);
+    return read != null
+        && row.entrySet().stream()
+            .allMatch(one -> one.getValue() == null || read.get(one.getKey()) != null)
+        && saysTheSame(type, read, known);
+  }
+
   private List<Object> list(Type element, List<?> posted, List<Stored> stored, int depth) {
     var type = rawOf(element);
     var chosen = choice;
     choice = null;
     var out = new ArrayList<Object>(posted.size());
     var real = surely ? type : realOf(type, stored);
+    var several = areOfSeveral(type, stored);
+    if (several && !areInTheirPlaces(posted, stored)) {
+      if (surely) {
+        return asTheyCame(posted, stored);
+      }
+      throw untold();
+    }
     if (!FieldAccess.isApplicationType(real)) {
       // a list of lists has nothing to tell an inner one by but its place
       if (!stored.isEmpty()
@@ -1135,7 +1242,11 @@ public final class HeldObjects {
           && stored.stream().anyMatch(one -> protects(element, one))) {
         throw untold();
       }
+      // also what is not the user's to change tells whether it is the same one
+      var came =
+          surely && cameAt(path) instanceof List<?> all && all.size() == posted.size() ? all : null;
       for (int i = 0; i < posted.size(); i++) {
+        cameHere = came == null ? null : came.get(i);
         out.add(
             value(
                 element,
@@ -1143,6 +1254,7 @@ public final class HeldObjects {
                 i < stored.size() ? stored.get(i) : Stored.NONE,
                 depth + 1));
       }
+      cameHere = null;
       return out;
     }
     // one of a class that extends the declared one: the form does not say which, nor what is its
@@ -1155,11 +1267,13 @@ public final class HeldObjects {
     }
     var rows = new Rows(real, type, posted, stored);
     var of =
-        surely
-            ? toldOfPage(type, posted, stored)
-            : mixed || protectsFrom(type, stored) || rows.idOf() != null
-                ? rows.told()
-                : fixed ? rows.toldOfFixed() : inOrder(posted, stored);
+        several && !surely
+            ? stored.toArray(new Stored[0])
+            : surely
+                ? toldOfPage(type, posted, stored)
+                : mixed || protectsFrom(type, stored) || rows.idOf() != null
+                    ? rows.told()
+                    : fixed ? rows.toldOfFixed() : inOrder(posted, stored);
     for (int i = 0; i < posted.size(); i++) {
       // one of those there are: its id says which, wherever it is in the list
       if (fixes
