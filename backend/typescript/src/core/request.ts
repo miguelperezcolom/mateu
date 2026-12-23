@@ -51,6 +51,8 @@ export interface RequestContext {
   microFrontends?: { pending: boolean };
   /** What the page of this request says of the fields its user cannot edit (core/pageValues.ts). */
   pageValues?: import("./pageValues.js").PageValues;
+  /** While the server lays over a page what it said itself: that is not the caller's to be refused. */
+  serverSays?: boolean;
   /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
   correlationId?: string | null;
   /** This server's origin as the adapter sees it (a remote registered as a path on it). */

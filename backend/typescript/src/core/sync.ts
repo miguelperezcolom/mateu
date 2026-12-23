@@ -207,7 +207,9 @@ export class SyncHandler {
     const route = rq.route;
     const routing = { route, flags: this.featureFlags, routes: this.routes, registry: this.registry };
     const microFrontends = { pending: false };
-    let answer = await withOverride({ routing, microFrontends, pageValues: new PageValues(this, rq) }, async () => {
+    const pageValues = new PageValues(this, rq);
+    let answer = await withOverride({ routing, microFrontends, pageValues }, async () => {
+      rq = pageValues.settled();
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -316,6 +318,8 @@ export class SyncHandler {
   // ── State ─────────────────────────────────────────────────────────────────────────────────
 
   mayWrite(f: FieldInfo, owner: Function): boolean {
+    // what the server said itself is not the caller's to be refused
+    if (currentRequest().serverSays) return true;
     return (
       this.mapper.authorized(f.marker<AccessGate>("eyesOnly")) &&
       this.mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&
