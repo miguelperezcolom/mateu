@@ -36,6 +36,9 @@ from mateu_ui.uidl import Access
 #: kept out of the view model's outgoing state (Java's ComponentState.YAML_HIDDEN_ATTRIBUTE).
 yaml_hidden: ContextVar[frozenset] = ContextVar("mateu_yaml_hidden", default=frozenset())
 
+#: Those its access keys hide or lock: what the page says of them is not the request's to say.
+yaml_locked: ContextVar[frozenset] = ContextVar("mateu_yaml_locked", default=frozenset())
+
 
 def without_yaml_hidden(state: dict) -> dict:
     """``state`` without the fields the request's layout hides from the caller (a nested

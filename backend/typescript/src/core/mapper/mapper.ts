@@ -1,12 +1,15 @@
 // Turns a view class + instance into the Mateu component tree — the TypeScript analogue of Java's
 // reflection mappers, .NET's ReflectionMapper and Python's mapper package. Same rules, same order,
 // so the normalised wire is identical (held by the conformance corpus).
+import { shuts } from "../editableNow.js";
 import { contentSlotComponent, withServerResolution } from "../microfrontends.js";
 import type { ContentSlotOptions } from "../../uidl/decorators.js";
 import { lookMembers, lookOf } from "../actionEnablement.js";
 import {
   badge as subresourceBadge,
   context as subresourceContext,
+  hasNoParent,
+  NO_PARENT_MARKER,
   EMBEDDED_MARKER,
   fieldClass,
   HIDE_TITLE_MARKER,
@@ -332,7 +335,7 @@ export class Mapper {
     if (this.gridRowType(f)) return this.mapGridField(f, instance, readOnly, prefix);
     // an orchestrator held by a field (a sub-listing): its own island
     if (isSubresource(f) || (isOrchestrator(fieldClass(f)) && !(instance instanceof fieldClass(f)!))) return this.mapOrchestratorField(f, instance, 1);
-    if (isNestedFormField(f)) return this.mapNestedForm(f, instance, readOnly);
+    if (isNestedFormField(f)) return this.mapNestedForm(f, instance, readOnly, shuts(this, instance, f)); // a lock on the section is one on all it holds
     const holder = this.mapHolderField(f, instance);
     if (holder) return holder;
     const text = f.marker<{ container: string; size: string; noMargins: boolean }>("text");
@@ -515,6 +518,9 @@ export class Mapper {
     if (marker) Object.assign(initial, { [HIDE_TITLE_MARKER]: true }, ctx);
     const value = (instance as Json)[f.name];
     if (value && typeof value === "object") Object.assign(initial, seedState(value));
+    // its parent is empty: the list shows no rows and its store is not asked
+    const crudMode = currentRequest().crudMode;
+    if (hasNoParent(f, instance, initial, crudMode)) initial[NO_PARENT_MARKER] = crudMode === "new" ? "new" : true;
     const wrapper: ComponentDto = { type: "ServerSide", id: componentId, serverSideType: islandType, route: marked, children: [app], initialData: initial, actions: [], style: "width: 100%;" } as unknown as ComponentDto;
     let content: ComponentDto = wrapper;
     if (marker) {
@@ -583,7 +589,7 @@ export class Mapper {
   }
 
   /** A field holding a nested data object (Java's NestedFormFieldBuilder). */
-  mapNestedForm(f: FieldInfo, instance: object, readOnly: boolean): ComponentDto {
+  mapNestedForm(f: FieldInfo, instance: object, readOnly: boolean, shut = false): ComponentDto {
     const type = (f.type as { cls: Function }).cls;
     if (this.owners.includes(type) || instance instanceof type) return client(meta("Div"), { id: f.name });
     const value = this.nestedValue(instance, f);
@@ -591,7 +597,7 @@ export class Mapper {
     const prefix = this.prefix + f.name + "-";
     const label = this.T(f.marker<string>("label") ?? humanize(f.name));
     if (f.has("inline")) {
-      const inlineReadOnly = readOnly || f.has("readOnly") || classMarker<boolean>(cls, "readOnly") === true;
+      const inlineReadOnly = readOnly || shut || f.has("readOnly") || classMarker<boolean>(cls, "readOnly") === true;
       const owner = instance.constructor as Function;
       const maxColumns = sectionColumns(sectionOf(owner, f), this.formColumns(owner));
       const fields = viewFields(cls).filter((x) => this.visible(x) && (inlineReadOnly || !x.has("version")));
@@ -605,7 +611,7 @@ export class Mapper {
     const level = 1;
     const actionPrefix = NESTED_ACTION_PREFIX + prefix;
     const [content, toolbar, buttons, badges] = this.nested(prefix, level, cls, () => [
-      value ? this.formCards(cls, value) : [],
+      value ? this.formCards(cls, value, shut) : [],
       methodsWith(cls, "toolbar").map((m) => ({ ...this.mapToolbarButton(m), actionId: actionPrefix + camelCase(m.name) })),
       methodsWith(cls, "button")
         .filter((m) => m.markers["toolbar"] === undefined && !forGridOf(m))

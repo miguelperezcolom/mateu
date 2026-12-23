@@ -247,6 +247,14 @@ selected row on the server, each row merged over the state, and a route's `fixed
 client's state, the action's parameters and each row on this leg too. An expression outside that
 subset renders empty and the validator warns `proxy_unsafe_template`.
 
+**A field is the user's only while they can edit it.** In a proxied source and in the re-check of an action's
+`enabledWhen`, the server takes from the request only the fields this user can edit now, as the page is drawn.
+Every other one, and those the address names, keep the server's value. When the page's code decides (a
+`ReadOnlySupplier`…), that code can run several times in a request: keep it free of side effects. In a page
+defined only in YAML, `readOnly: true` is only drawn: use `${route.x}`, a `fixedParams`, or a lock by role
+(`readOnlyUnless`, `disabledUnless`, `eyesOnly`). A call built on a field hidden by role goes out with the
+server's value, and the service's answer may reveal it: restrict that call by role as well.
+
 The server does not follow a redirect from a proxied endpoint: it would carry the source's headers,
 secrets included, to wherever the answer points. In .NET and Python a 3xx answers as a failed call; a
 .NET app passing its own `MateuOptions.HttpClient` should set `AllowAutoRedirect = false` on it.

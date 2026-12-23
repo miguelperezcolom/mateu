@@ -13,6 +13,10 @@ internal sealed partial class SyncHandler
 {
     private (CapabilityProfile Profile, string BaseRoute)? ResolveCapability(RunActionRqDto rq)
     {
+        // a sub-resource island (/_subresource/<Host>/<property>): addressed by its type
+        if (RoutedTabs.IslandCrud(registry, rq.Route, rq.ServerSideType) is { } island
+            && CapabilityProfile.Of(island.Type) is { } embedded)
+            return (embedded, island.BaseRoute);
         if (!string.IsNullOrEmpty(rq.ServerSideType)
             && registry.Resolve(rq.ServerSideType, null) is { } byName
             && CapabilityProfile.Of(byName) is { } p1)
@@ -24,10 +28,19 @@ internal sealed partial class SyncHandler
         return null;
     }
 
-    private UIIncrementDto HandleCapabilityListing(CapabilityProfile profile, string baseRoute, RunActionRqDto rq)
+    private UIIncrementDto HandleCapabilityListing(CapabilityProfile profile, string baseRoute, RunActionRqDto rq) =>
+        // a list in a tab moves inside its tab
+        InsideIsland(profile.ListingType, baseRoute, rq, r => HandleCapabilityAction(profile, baseRoute, r),
+            profile.RowType, profile.FiltersType, profile.DetailType, profile.EditorType, profile.FormType);
+
+    private UIIncrementDto HandleCapabilityAction(CapabilityProfile profile, string baseRoute, RunActionRqDto rq)
     {
         ActionGuard.EnsureViewVisible(profile.ListingType);
         var listing = Activator.CreateInstance(profile.ListingType)!;
+        // what the page it is embedded in fixes (its booking): whose rows it lists — in a tab, or in
+        // a dialog or drawer the page's code filled in (a crud hydrates its own fields the same way)
+        HydrateScope(listing, rq);
+        if (WithoutParent(rq) is { } orphan) return orphan; // no parent: its store is not asked
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
 
         // Reference fields on the detail/edit/create forms keep working like on cruds.
@@ -74,6 +87,8 @@ internal sealed partial class SyncHandler
             "cancel-new" or "cancel-edit" or "cancel-view" when profile.EditInDrawer =>
                 UIIncrementDto.Of(commands: [UICommandDto.CloseModal() with { TargetComponentId = Target(rq) },
                     new UICommandDto(Target(rq), "MarkAsClean", null)]),
+            // an abandoned edit goes back to the record it was opened from, as a crud's does
+            "cancel-edit" when profile.CanView && id is not null => Navigate($"{baseRoute}/{id}", null, rq),
             "cancel-new" or "cancel-edit" or "cancel-view" => Navigate(baseRoute, null, rq),
             null or "" => mode switch
             {

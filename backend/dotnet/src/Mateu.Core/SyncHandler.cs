@@ -83,6 +83,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (rq.ActionId is "__restfetch__" or AppSourceAction)
         {
             EstablishRequestContext(rq);
+            LockedForRequest.Value = null;
             rq = GuardYamlAccess(rq);
             // the request route, for the `route` scope of a proxied source's templates
             using var routed = RoutedTabs.Begin(rq.Route, registry.FeatureFlags, _routes, registry);
@@ -126,6 +127,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     public UIIncrementDto Handle(RunActionRqDto rq, string? requestBaseUrl = null)
     {
+        ReflectionMapper.OnScreen.Value = null; // nothing is on screen yet in this request
         rq = MountRelativeLoad(rq);
         Observability.RequestObservation.Describe(new(rq.Route, rq.ActionId, rq.ServerSideType));
         var pending = MicroFrontends.MicroFrontendPending.Begin();
@@ -209,7 +211,19 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         rq = FoldRouteMarkers(rq);
         // the lazy levels a host's Save posted join its state (HostSaveIslands)
         rq = MergeLevels(rq);
+        LockedForRequest.Value = null;
         rq = GuardYamlAccess(rq);
+        rq = BeginPageValues(rq);
+        var answer = HandleBound(rq, requestBaseUrl);
+        Answered?.Invoke(registry, answer);
+        return answer;
+    }
+
+    /// <summary>For the tests: what each request answers, while it is in flight.</summary>
+    internal static Action<MateuRegistry, UIIncrementDto>? Answered { get; set; }
+
+    private UIIncrementDto HandleBound(RunActionRqDto rq, string? requestBaseUrl)
+    {
         // step-up authentication's confirmation: answers for the action that asked for it, no view
         if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
@@ -386,7 +400,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
         if (level is null && !string.IsNullOrEmpty(rq.ServerSideType)
             && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } knownMount)
-            routeMatch = _routes.Match(knownMount);
+            routeMatch = routeMatch?.Entry.ViewModel == rq.ServerSideType && !ReflectionMapper.IsOrchestratorType(registry.TypeByName(rq.ServerSideType!) ?? typeof(object))
+                ? routeMatch // the whole route is that page's: `path` and `path/:id` may be the same one
+                : _routes.Match(knownMount);
         if (routeMatch is not null)
         {
             var query = RequestQuery?.Invoke();
@@ -545,9 +561,17 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// field, the class still has the property (GA review S1, Java's FieldAccess).</summary>
     private static readonly AsyncLocal<HashSet<string>?> HiddenForRequest = new();
 
+    /// <summary>The fields a YAML layout bound to the request, or a business component it draws, hides or locks
+    /// for the caller: what the page says of them is not the request's to say (<see cref="PageValues"/>).</summary>
+    private static readonly AsyncLocal<HashSet<string>?> LockedForRequest = new();
+
     private static void HideInAnswer(IEnumerable<string> fields)
     {
-        foreach (var field in fields) (HiddenForRequest.Value ??= []).Add(field);
+        foreach (var field in fields)
+        {
+            (HiddenForRequest.Value ??= []).Add(field);
+            (LockedForRequest.Value ??= []).Add(field);
+        }
     }
 
     /// <summary><paramref name="increment"/> without the state of the fields hidden for the request.</summary>
@@ -578,6 +602,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary><paramref name="rq"/> without the posted state the business components lock for the caller.</summary>
     private static RunActionRqDto WithoutLockedByPieces(RunActionRqDto rq, IReadOnlyDictionary<string, string> lockedBy)
     {
+        (LockedForRequest.Value ??= []).UnionWith(lockedBy.Keys);
         var state = rq.ComponentState;
         var narrowed = MateuCatalogs.WithoutLocked(rq.Route ?? "", state, lockedBy);
         return ReferenceEquals(narrowed, state) ? rq : rq with { ComponentState = new Dictionary<string, object?>(narrowed) };
@@ -586,6 +611,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
     /// <summary><paramref name="rq"/> without the posted state of the fields <paramref name="locked"/> names.</summary>
     private static RunActionRqDto WithoutLocked(RunActionRqDto rq, IReadOnlySet<string> locked)
     {
+        (LockedForRequest.Value ??= []).UnionWith(locked);
         if (locked.Count == 0 || !locked.Any(rq.ComponentState.ContainsKey)) return rq;
         var narrowed = new Dictionary<string, object?>(rq.ComponentState);
         foreach (var id in locked) narrowed.Remove(id);
@@ -659,6 +685,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (ReflectionMapper.ListingTypes(type) is { } listing)
         {
             var view = Activator.CreateInstance(type)!;
+            // what its page fixes (in a tab, or set by the page's code on a list in a dialog or
+            // drawer) hydrates its own fields, as a crud's
+            HydrateScope(view, rq);
+            if (WithoutParent(rq) is { } orphan) return orphan; // no parent: its store is not asked
             if (ExportKind(view, rq.ActionId) is { } listingExport)
             {
                 rq = NarrowListingQuery(rq, listing.Row, listing.Filters);
@@ -1202,6 +1232,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
             throw new UserFacingException(ReflectionMapper.ValidationTitle, string.Join("\n", broken));
         // the islands taking part in the host's save are saved first, with what they posted
         SaveIslands(instance, rq);
+        ReflectionMapper.OnScreen.Value = (instance, false); // what its answer shows is about this page
         var result = method.Invoke(instance, BuildArguments(method, rq));
         return ActionResult(result, rq);
     }
@@ -1505,6 +1536,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     private static UIIncrementDto FragmentResponse(
         string title, ComponentDto component, RunActionRqDto rq, object? data = null, bool emitWindowTitle = true) =>
+        FragmentOf(title, PageValues.Signed(component), rq, data, emitWindowTitle);
+
+    private static UIIncrementDto FragmentOf(
+        string title, ComponentDto component, RunActionRqDto rq, object? data, bool emitWindowTitle) =>
         UIIncrementDto.Of(
             // SetWindowTitle rides only for a PAGE (a reflected @UI form). A ComponentTreeSupplier
             // view is not the window — Java omits the command (ViewTypeClassifier.isPage → false).

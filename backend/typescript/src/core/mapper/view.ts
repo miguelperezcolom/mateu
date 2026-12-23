@@ -112,6 +112,9 @@ export interface MapViewOptions {
 }
 
 export function mapView(mapper: Mapper, cls: Function, instance: object, route: string, options: MapViewOptions = {}): Json {
+  // the page the request is about: a list an EmbeddedView shows takes its parents from it
+  const request = currentRequest();
+  if (!request.onScreen && instance) request.onScreen = { instance, record: !!request.crudMode };
   const saved = mapper.hostRoute;
   mapper.hostRoute = route;
   try {

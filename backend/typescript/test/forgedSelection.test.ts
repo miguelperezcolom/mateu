@@ -77,7 +77,7 @@ beforeEach(() => {
 test("the rule is checked against the stored row, not the posted one", async () => {
   const answer = await run("action-on-row-cancel", [{ id: "i2", customer: "Globex", status: "DRAFT" }]);
   expect(cancelled).toBeUndefined();
-  expect(answer).toContain("Only drafts can be cancelled");
+  expect(answer).toContain("no longer possible");
 });
 
 test("a selection the rule holds for still runs", async () => {

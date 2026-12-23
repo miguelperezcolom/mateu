@@ -121,10 +121,11 @@ from ..agent_push import (
     DEFAULT_RATE_PER_MINUTE,
     AgentSessions,
 )
+from .. import page_values
 from .. import action_guard, host_save_islands, islands, progress
 from ..action_guard import _for_log
 from ..route_registry import has_unsafe_segments
-from ..yaml_access import yaml_hidden
+from ..yaml_access import yaml_hidden, yaml_locked
 from ._base import MixinBase
 from .dispatch import DispatchMixin
 from .audit import AuditHandlerMixin
@@ -461,6 +462,9 @@ class SyncHandler(
         return self.agent_push
 
     def handle(self, rq: RunActionRq, request_base_url: str | None = None) -> UIIncrement:
+        from .. import subresources
+
+        subresources.ON_SCREEN.set(None)  # nothing is on screen yet in this request
         from .. import step_up
         from ..request_context import current_request
 
@@ -474,6 +478,7 @@ class SyncHandler(
         if absolute is not None:
             rq = rq.model_copy(update={"route": absolute})
         action_enablement.begin(rq)
+        page_values.begin(self, rq)
         step_up.begin(
             rq,
             (lambda name: request.header(name)) if request is not None else (lambda name: None),
@@ -674,8 +679,9 @@ class SyncHandler(
         # The YAML access keys (the data twin of @eyes_only & co.): a refused route / declared
         # action answers 403, and fields locked for the caller lose their client-sent values.
         hidden_token = yaml_hidden.set(frozenset())
+        locked_token = yaml_locked.set(frozenset())
         try:
-            rq = self._guard_yaml_access(rq)
+            rq = page_values.settled(self, self._guard_yaml_access(rq))
             flags_token = islands.set_flags(markers)
             try:
                 return self._handle_routed(rq, request_base_url)
@@ -683,6 +689,7 @@ class SyncHandler(
                 islands.reset_flags(flags_token)
         finally:
             yaml_hidden.reset(hidden_token)
+            yaml_locked.reset(locked_token)
 
     def _host_type_of(self, rq: RunActionRq):
         """The view a host action runs on, for its islands' states: the registered type it names,
@@ -789,6 +796,7 @@ class SyncHandler(
             # ...and what the layout hides from the caller is not SENT in the view model's state
             # either: the layout leaves the field out, its value travelled in the state all the same
             yaml_hidden.set(frozenset(hidden_fields))
+        yaml_locked.set(frozenset({*locked, *hidden_fields, *(by_pieces if any_spec else ())}))
         narrowed = self._without_locked(rq, locked)
         return self._without_locked_by_pieces(narrowed, by_pieces) if any_spec else narrowed
 

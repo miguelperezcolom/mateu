@@ -67,8 +67,11 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
 
     /// <summary>[EyesOnly]: the member is visible only to authorized callers; an unmatched
     /// [Audience] projects it out as well.</summary>
-    private bool Visible(MemberInfo member) =>
-        Authorized(member.Find<EyesOnlyAttribute>()) && ForCurrentAudience(member)
+    private bool Visible(MemberInfo member) => Authorized(member.Find<EyesOnlyAttribute>()) && IsField(member);
+
+    /// <summary>Whether the member is one of the form's fields, whoever may see it.</summary>
+    internal static bool IsField(MemberInfo member) =>
+        ForCurrentAudience(member)
         // a MasterDetailView's non-selected detail parts (ReflectionMapper.EditableViews.cs)
         && !HiddenParts(member)
         // [Timestamp] properties render as the header "last updated" text, never as form fields.
@@ -204,6 +207,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     public ServerSideComponentDto MapView(Type type, object instance, string route, IComponent? layoutOverride = null,
         bool embedded = false, bool inline = false)
     {
+        // the page the request is about: a list an EmbeddedView shows takes its parents from it
+        OnScreen.Value ??= (instance, CrudFormMode.Value is not null);
         var crudElement = CrudElementType(type);
         if (crudElement is not null) return MapCrud(type, crudElement, route, instance);
         if (CapabilityProfile.Of(type) is { } capability) return MapCapabilityListing(capability, route);
@@ -627,10 +632,36 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // answers on the host's (Java's EmbeddedView branch: the consumed route, "_empty" on a load)
         var route = type.GetCustomAttribute<UIAttribute>() is { } ui ? "/" + ui.Route.Trim('/') : "_empty";
         // A wizard opens on its first step; any other routed view maps as its own page.
-        if (typeof(Wizard).IsAssignableFrom(type)) return MapWizard(type, view, route, 1);
+        if (typeof(Wizard).IsAssignableFrom(type)) return PageValues.Signed(MapWizard(type, view, route, 1));
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
-        var mapped = MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) };
+        var mapped = PageValues.Signed(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) });
+        // a crud or listing the code built with a parent (BookingId = …) keeps it: the values set on
+        // it travel in the island's state, as a sub-resource's do, so its own requests (a search, a
+        // page, a save) hydrate them again instead of asking the store with no parent
+        if (CrudElementType(type) is not null
+            || type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IListing<>)))
+        {
+            var seeds = new Dictionary<string, object?>();
+            foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!member.CanRead || member.GetIndexParameters().Length > 0) continue;
+                var t = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                if (!(t == typeof(string) || t.IsPrimitive || t == typeof(decimal) || t.IsEnum)) continue;
+                var memberValue = member.GetValue(view);
+                if (memberValue is not null) seeds[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
+            }
+            // what is on screen gives the list an empty parent: it shows no rows, its store is not asked
+            if (OnScreen.Value is { } screen && !ReferenceEquals(screen.Instance, view)
+                && NoParent(type, screen.Instance, seeds, [], screen.Record ? "view" : null, built: true))
+                seeds[NoParentMarker] = true;
+            if (seeds.Count > 0)
+            {
+                if (mapped.InitialData is IReadOnlyDictionary<string, object?> existing)
+                    foreach (var (k, v) in existing) seeds[k] = v;
+                mapped = mapped with { InitialData = seeds };
+            }
+        }
         // an island is a block of the host page, not a page: the automatic breadcrumb trail would
         // trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         // Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there

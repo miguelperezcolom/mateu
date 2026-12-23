@@ -1,0 +1,22 @@
+{
+  "about": "A button's `enabledWhen` on a crud's record is checked against the STORED record, not against what the request says of it. The crud /gates/records holds records 1 (status 'closed', note ''), 2 (status 'open', note 'ok'); `status` is read-only, `note` is not. Its record page is a view: nothing on it can be edited, so the store says every field there. On the record's form the store says what the user cannot edit. `store` is what the record holds, `request` what the browser sends. Outcomes: `runs`; `reason`, the button's own disabledReason, when the request itself says no; `stale`, the text of `stale`, when the request says yes and the store no (the record changed since the page was opened, or was deleted). A method with no condition never makes the check read the store.",
+  "stale": "This is no longer possible. Reload the page and try again.",
+  "reason": "closed",
+  "enabledWhen": { "status": "state.status == 'open'", "note": "state.note == 'ok'", "rows": "selection[0].status == 'open'" },
+  "cases": [
+    { "name": "record page, honest and open", "on": "view", "button": "pay", "id": "2", "request": { "status": "open", "note": "ok" }, "then": "runs" },
+    { "name": "record page, honest and closed", "on": "view", "button": "pay", "id": "1", "request": { "status": "closed", "note": "" }, "then": "reason" },
+    { "name": "record page, closed since it was opened", "on": "view", "button": "pay", "id": "1", "request": { "status": "open", "note": "" }, "then": "stale" },
+    { "name": "record page, open since it was opened", "on": "view", "button": "pay", "id": "2", "request": { "status": "closed", "note": "ok" }, "then": "runs" },
+    { "name": "record page, a field its form lets the user edit", "on": "view", "button": "refund", "id": "1", "request": { "status": "closed", "note": "ok" }, "then": "stale" },
+    { "name": "record page, deleted since it was opened", "on": "view", "button": "pay", "id": "3", "request": { "status": "open", "note": "" }, "then": "stale" },
+    { "name": "record page, no condition", "on": "view", "button": "touch", "id": "1", "request": { "status": "open", "note": "" }, "then": "runs" },
+    { "name": "record form, a section's button, honest and open", "on": "form", "button": "settle", "id": "2", "request": { "status": "open", "note": "ok" }, "then": "runs" },
+    { "name": "record form, a section's button, closed since it was opened", "on": "form", "button": "settle", "id": "1", "request": { "status": "open", "note": "" }, "then": "stale" },
+    { "name": "record form, what the user typed", "on": "form", "button": "check", "id": "1", "request": { "status": "closed", "note": "ok" }, "then": "runs" },
+    { "name": "selected row, honest and open", "on": "rows", "button": "bulk", "id": "2", "request": { "status": "open", "note": "ok" }, "then": "runs" },
+    { "name": "selected row, honest and closed", "on": "rows", "button": "bulk", "id": "1", "request": { "status": "closed", "note": "" }, "then": "reason" },
+    { "name": "selected row, closed since it was listed", "on": "rows", "button": "bulk", "id": "1", "request": { "status": "open", "note": "" }, "then": "stale" },
+    { "name": "selected row, deleted since it was listed", "on": "rows", "button": "bulk", "id": "3", "request": { "status": "open", "note": "" }, "then": "stale" }
+  ]
+}

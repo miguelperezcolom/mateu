@@ -2,6 +2,7 @@
 // parent as context, lazy by default and counted on the tab when eager — and the embedded
 // orchestrator island they render as (Java's Subresources + EmbeddedOrchestratorFieldBuilder,
 // Python's subresources).
+import { currentRequest } from "./request.js";
 import type { Json } from "../dtos/build.js";
 import { CrudBase, ListingBase, listingTypes, ListingData } from "../uidl/crud.js";
 import type { SubresourceOptions } from "../uidl/decorators.js";
@@ -110,6 +111,92 @@ export function context(f: FieldInfo, host: object | null | undefined): Json {
     }
   }
   return out;
+}
+
+/** In an embedded list's state: its page gave it a parent and that parent is empty, so it shows no
+ * rows and its store is not asked, to read or to write ("new" on a record not stored yet). */
+export const NO_PARENT_MARKER = "_noParent";
+
+/** No parent: nothing, or blank text; and, when nothing loaded it (not the route, not the store), a
+ * number left at 0 (`bookingId = 0` nobody set). false is a value. */
+export function isEmpty(value: unknown, loaded = true): boolean {
+  if (value === undefined || value === null || (typeof value === "string" && value.trim() === "")) return true;
+  return !loaded && typeof value === "number" && value === 0;
+}
+
+/** Whether the page gives the embedded list `f` its parent and leaves it empty where that cannot be
+ * the user's choice still to make. The parents a page gives: its fields named as one of the list's
+ * own, and the sub-resource's `context` pairs. They count on a record the framework draws (a crud's
+ * form, a new row); on another page only those the user cannot edit (read-only, plain text, hidden
+ * for good, the whole page read-only, or named by the route). No parent: none of them has a value
+ * and one counts; on a record not stored yet, also one empty explicit `context` source. `given`:
+ * what the list starts with (its context, and what the page's own code set on it). */
+export function hasNoParent(f: FieldInfo, host: object | null | undefined, given: Json, crudMode: string | null | undefined): boolean {
+  const cls = fieldClass(f);
+  if (!cls) return false;
+  const pairs: [string, string][] = [];
+  for (const binding of markerOf(f)?.context ?? []) {
+    const eq = binding.indexOf("=");
+    const target = (eq < 0 ? binding : binding.slice(0, eq)).trim();
+    pairs.push([target, (eq < 0 ? target : binding.slice(eq + 1)).trim() || target]);
+  }
+  return noParent(cls, host, given, pairs, crudMode, f.name, !markerOf(f));
+}
+
+/** Whether the user cannot edit `f` on `host`. */
+function isLocked(host: object, f: FieldInfo): boolean {
+  const whole = classMarker<boolean>(host.constructor, "readOnly") === true || classMarker<boolean>(host.constructor, "plainText") === true;
+  const hidden = f.marker("hidden");
+  return whole || f.has("readOnly") || f.has("plainText") || (hidden !== undefined && !(typeof hidden === "string" && hidden));
+}
+
+/** Whether `host` gives a list of `listType` its parent and that parent is empty, where it cannot be
+ * the user's choice still to make. The parents: the declared `pairs` (target, source) if any, else
+ * `host`'s fields named as one of the list's own. They all count on a record the framework draws
+ * (`mode`); on another page only those the user cannot edit (read-only, plain text, hidden for good,
+ * the whole page read-only, or named by the route). No parent: none of them has a value and one
+ * counts; on a record not stored yet, also one empty declared source. A value the page's code set
+ * only in another field of the list is a filter, not a parent. */
+export function noParent(listType: Function, host: object | null | undefined, given: Json, pairs: [string, string][] = [], mode?: string | null, skip?: string, built = false): boolean {
+  if (!host) return false;
+  const listingFields = new Set(viewFields(listType).map((x) => x.name));
+  const hostFields = viewFields(host.constructor as Function);
+  const parents = new Map<string, string>();
+  if (pairs.length > 0) for (const [target, source] of pairs) parents.set(target, source);
+  // a declared context names the parents; then a field of the same name is a filter, not a parent
+  else for (const h of hostFields) if (h.name !== skip && listingFields.has(h.name)) parents.set(h.name, h.name);
+  if (parents.size === 0) return false; // not a child list: an independent crud embedded in a page
+  const pathNames = new Set(Object.keys(chainParams()));
+  if (built && pairs.length === 0) {
+    // a list the code builds: a value it was handed that is also on screen says whose list it is
+    const onScreen = new Set<string>(Object.values(chainParams()).filter((v) => !isEmpty(v)).map(String));
+    const h = host as Json;
+    // what the user cannot have typed: a stored record, whole; of a page, or of a record rebuilt from the
+    // request with no stored one, the fields they cannot edit (and that record's id)
+    const { record } = currentRequest().pageValues ?? {};
+    const rebuilt = currentRequest().onScreen?.instance === host && currentRequest().onScreen?.record === true;
+    const kept = record ? record.stored : (mode === "view" || mode === "edit") && !rebuilt ? host : undefined;
+    const from = (kept ?? host) as Json;
+    for (const f of viewFields(from.constructor as Function)) {
+      const v = from[f.name];
+      if (!kept && !isLocked(host, f) && !(rebuilt && f.name === "id")) continue;
+      if ((typeof v === "string" || typeof v === "number") && !isEmpty(v, false)) onScreen.add(String(v));
+    }
+    if (Object.entries(given).some(([k, v]) => !k.startsWith("_") && (typeof v === "string" || typeof v === "number") && !isEmpty(v, false) && onScreen.has(String(v)))) return false;
+    // a name filled on screen and left empty in the list was not handed over: not a parent
+    for (const [w, source] of [...parents.entries()]) if (isEmpty(given[w], false) && !isEmpty(h[source], false)) parents.delete(w);
+    if (parents.size === 0) return false;
+  }
+  let counts: string[];
+  if (mode) counts = [...parents.keys()];
+  else {
+    const locked = new Set(hostFields.filter((h) => isLocked(host, h)).map((h) => h.name));
+    counts = [...parents.entries()].filter(([w, source]) => locked.has(source) || pathNames.has(w)).map(([w]) => w);
+  }
+  const loaded = mode === "view" || mode === "edit"; // a stored record gave its values
+  const empty = (w: string) => isEmpty(given[w], loaded || pathNames.has(w));
+  if (mode === "new" && pairs.some(([w]) => empty(w))) return true;
+  return counts.length > 0 && [...parents.keys()].every(empty);
 }
 
 /** The rows an eager sub-listing has for this parent, or undefined when it cannot tell (an

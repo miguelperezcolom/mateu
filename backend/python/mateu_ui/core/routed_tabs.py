@@ -46,6 +46,16 @@ def request_route() -> str | None:
     return _route.get()
 
 
+def set_request_route(route: str | None):
+    """The request's route as an embedded list names itself (its page's state says it, when the
+    route sent is its host's); returns the token for :func:`reset_request_route`."""
+    return _route.set(route)
+
+
+def reset_request_route(token) -> None:
+    _route.reset(token)
+
+
 def _normalize(path: str | None) -> str:
     return (path or "").split("?", 1)[0].strip("/")
 
@@ -242,6 +252,25 @@ def mount_of(routes, route: str | None, wanted: str | None) -> str | None:
         if match is not None and match.entry.view_model == wanted:
             return "/" + prefix
     return None
+
+
+def entry_of(routes, route: str | None, wanted: str | None, type_: type | None = None):
+    """The match a request for ``wanted`` at ``route`` answers to: the one the whole route names, when
+    it is that page's (``path`` and ``path/:id`` may be the same page), else where it is mounted. A
+    crud answers its own sub-routes too, and those are not its address."""
+    from mateu_ui.uidl import Crud, Listing
+
+    if routes is None:
+        return None
+    try:
+        whole = routes.match(route) if route is not None else None
+    except Exception:  # noqa: BLE001
+        whole = None
+    is_list = isinstance(type_, type) and issubclass(type_, (Crud, Listing))
+    if whole is not None and not is_list and wanted and whole.entry.view_model == wanted:
+        return whole
+    mount = mount_of(routes, route, wanted)
+    return routes.match(mount) if mount is not None else whole
 
 
 def chain_params(routes=None, route: str | None = None) -> dict[str, Any]:

@@ -75,7 +75,7 @@ internal sealed partial class ReflectionMapper
         }
         else if (IsEmbeddedView(p.PropertyType))
         {
-            content = MapEmbeddedIsland(p, value);
+            content = MapEmbeddedIsland(p, value, instance);
         }
         else if (value is IComponent fluent)
         {
@@ -96,7 +96,7 @@ internal sealed partial class ReflectionMapper
     /// inner mateu-ux that loads that route with the wrapper's initialData as its state — the markers
     /// plus the host-configured value's SIMPLE properties, so the island hydrates with the context
     /// the host set on it (Java: EmbeddedOrchestratorFieldBuilder.build + seedInstanceState).</summary>
-    private ServerSideComponentDto MapEmbeddedIsland(PropertyInfo p, object value)
+    private ServerSideComponentDto MapEmbeddedIsland(PropertyInfo p, object value, object? host = null)
     {
         var type = value.GetType();
         var route = "/" + (type.GetCustomAttribute<UIAttribute>()?.Route.Trim('/') ?? "");
@@ -127,6 +127,11 @@ internal sealed partial class ReflectionMapper
             if (memberValue is not null)
                 initialData[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
         }
+        // a list the page holds: its page gives it an empty parent → no rows, its store is not asked
+        if ((CrudElementType(type) is not null
+             || type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IListing<>)))
+            && NoParent(type, host, initialData, [], CrudFormMode.Value, p, built: true))
+            initialData[NoParentMarker] = CrudFormMode.Value == "new" ? "new" : true;
         // the island claims its own actions, so a toolbar click goes to the view, not the host
         var actions = value is IEditableView editable
             ? EditableViewActions(type, editable)

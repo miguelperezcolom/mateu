@@ -50,7 +50,8 @@ A container image needs nothing special: a JRE 21 base image and the jar. The st
 The browser talks to two kinds of URLs:
 
 - the **app's routes** and its **action endpoint**, under the path of the `@UI` mount:
-  `@UI("/admin")` serves `/admin/**` and posts actions to `/admin/mateu/v3/…`;
+  `@UI("/admin")` serves `/admin/**` and posts actions to `/admin/mateu/v3/…`. Do not use that path to
+  decide who may use the UI;
 - the renderer's **static assets** under `/assets/**`.
 
 What follows from it:

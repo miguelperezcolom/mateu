@@ -32,6 +32,9 @@ log = logging.getLogger("mateu.actions")
 #: The refusal when the button declares no reason (same text in Java/.NET/Python).
 NOT_AVAILABLE = "This action is not available."
 
+#: The refusal when the page says the button is enabled and the stored record no longer does.
+NO_LONGER = "This is no longer possible. Reload the page and try again."
+
 #: The roots only the browser has: an expression naming one is not checked on the server.
 CLIENT_ONLY = ("data", "appData")
 
@@ -88,9 +91,14 @@ def wire_members(fn) -> dict:
 _request: ContextVar[Any] = ContextVar("mateu_action_enablement_rq", default=None)
 
 
-def begin(rq: Any) -> None:
-    """The request in flight (the sync handler sets it): its component and app state."""
+_posted: ContextVar[Any] = ContextVar("mateu_action_enablement_posted", default=None)
+
+
+def begin(rq: Any, posted: Any = None) -> None:
+    """The request in flight (the sync handler sets it): its component and app state. ``posted``: the same as
+    the browser sent it, when ``rq`` carries the stored rows in the place of the selected ones."""
     _request.set(rq)
+    _posted.set(posted)
 
 
 def selection_of(state: dict | None, listing_id: str | None = None) -> list:
@@ -141,18 +149,48 @@ def ensure_enabled(
     if proxy_expression.names_root(enabled_when, CLIENT_ONLY):
         return
     rq = _request.get()
-    state = dict(getattr(rq, "component_state", None) or {})
+    from . import page_values
+
+    # as the page says it: a read-only status is not the request's to say
+    state = page_values.checked(dict(getattr(rq, "component_state", None) or {}))
     app_state = dict(getattr(rq, "app_state", None) or {})
     state, roots = _scope(state, app_state, header, listing_id)
     try:
         value = proxy_expression.evaluate(enabled_when, state, None, None, roots)
-    except Exception:  # noqa: BLE001 — outside the subset or failing to evaluate: not checked
+    except proxy_expression.Unsupported:
+        return  # outside the subset: only the client decides
+    except Exception as e:  # noqa: BLE001 — nobody can say it is enabled: a member of a missing value…
+        log.warning(
+            "refused: '%s' of %s is enabled when \"%s\", which cannot be evaluated over what the page holds (%s)."
+            " Write it so that it can be when a value is missing (state.name?.length > 0)",
+            getattr(rq, "action_id", None), getattr(rq, "server_side_type", None), enabled_when, type(e).__name__,
+        )
+        value = False
+    gone = page_values.record_gone()
+    if proxy_expression.truthy(value) and not gone:
         return
-    if proxy_expression.truthy(value):
-        return
-    reason = _interpolate(disabled_reason, state, roots).strip() if disabled_reason else ""
+    if gone or _was_enabled(enabled_when, header, listing_id):
+        log.info("refused: the stored record no longer allows it")
+        raise UserFacingException(NO_LONGER)
+    reason = _interpolate(disabled_reason, page_values.seen(state), roots).strip() if disabled_reason else ""
     log.info("refused: enabledWhen is false for this request")
     raise UserFacingException(reason or NOT_AVAILABLE)
+
+
+def _was_enabled(enabled_when: str, header: bool, listing_id: str | None) -> bool:
+    """Whether the request, of a stored record or of stored rows, says itself that the button is enabled: the
+    page is behind the store."""
+    from . import page_values
+
+    posted = _posted.get()
+    if posted is None and page_values.record_of() is None:
+        return False
+    rq = posted or _request.get()
+    state, roots = _scope(dict(rq.component_state or {}), dict(getattr(rq, "app_state", None) or {}), header, listing_id)
+    try:
+        return proxy_expression.truthy(proxy_expression.evaluate(enabled_when, state, None, None, roots))
+    except Exception:  # noqa: BLE001 — what the browser could not evaluate it did not enable
+        return False
 
 
 def declared_enablement(mapper, instance, fn, action_id: str | None, layout_override=None):
@@ -174,19 +212,24 @@ def declared_enablement(mapper, instance, fn, action_id: str | None, layout_over
     elif mapper is not None:
         try:
             tree = mapper.component_tree(instance)
-        except Exception:  # noqa: BLE001 — no tree, nothing declared here
-            tree = None
+        except Exception as e:  # noqa: BLE001 — nobody can say whether its button is enabled
+            raise _undrawn(instance, action_id, e) from e
     found = _find_button(tree, action_id, set(), 0)
     if found is not None:
         return found.enabled_when, found.disabled_reason, False
     if isinstance(instance, AppActionsSupplier):
         try:
             header = _find_header_action(instance.app_actions() or [], action_id)
-        except Exception:  # noqa: BLE001
-            header = None
+        except Exception as e:  # noqa: BLE001
+            raise _undrawn(instance, action_id, e) from e
         if header is not None:
             return header.enabled_when, header.disabled_reason, True
     return None
+
+
+def _undrawn(instance, action_id: str, failure: Exception) -> UserFacingException:
+    log.warning("%s could not be drawn, so '%s' is refused: %s", type(instance).__name__, action_id, failure)
+    return UserFacingException(NOT_AVAILABLE)
 
 
 def _find_button(node, action_id: str, seen: set, depth: int):

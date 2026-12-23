@@ -24,7 +24,7 @@ public final class RouteChains {
 
   private RouteChains() {}
 
-  static RouteRegistry registry() {
+  public static RouteRegistry registry() {
     try {
       return MateuBeanProvider.getSingletonBean(RouteRegistry.class);
     } catch (Throwable t) {

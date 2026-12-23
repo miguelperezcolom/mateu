@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Mateu.Dtos;
@@ -111,6 +112,115 @@ internal sealed partial class ReflectionMapper
         return context;
     }
 
+    /// <summary>In an embedded list's state: its page gave it a parent and that parent is empty, so it
+    /// shows no rows and its store is not asked, to read or to write ("new" on a record not stored
+    /// yet).</summary>
+    internal const string NoParentMarker = "_noParent";
+
+    /// <summary>No parent: nothing, blank text, or — on a record not loaded from the store — the
+    /// default of a value type (an <c>int</c> id nobody set). A 0 the route or the store gave is a
+    /// value.</summary>
+    private static bool EmptyParent(object? value, bool loaded) => value switch
+    {
+        null => true,
+        string s => string.IsNullOrWhiteSpace(s),
+        JsonElement { ValueKind: JsonValueKind.Null or JsonValueKind.Undefined } => true,
+        JsonElement { ValueKind: JsonValueKind.String } e => string.IsNullOrWhiteSpace(e.GetString()),
+        _ => !loaded && value.GetType().IsValueType && value.Equals(Activator.CreateInstance(value.GetType())),
+    };
+
+    /// <summary>Whether the page gives the embedded list <paramref name="p"/> its parent and leaves it
+    /// empty where that cannot be the user's choice still to make. The parents a page gives: its
+    /// properties named as one of the list's own, and the sub-resource's <c>Context</c> pairs. They
+    /// count on a record the framework draws (a crud's form, a new row); on another page only those
+    /// the user cannot edit ([ReadOnly], [PlainText], [Hidden] for good, the whole page [ReadOnly],
+    /// or named by the route). No parent: none of them has a value and one counts; on a record not
+    /// stored yet, also one empty explicit <c>Context</c> source. <paramref name="given"/>: what the
+    /// list starts with (its context, and what the page's own code set on it).</summary>
+    private static bool HasNoParent(PropertyInfo p, object host, IReadOnlyDictionary<string, object?> given)
+    {
+        var pairs = new List<(string Target, string Source)>();
+        foreach (var binding in p.Find<SubresourceAttribute>()?.Context ?? [])
+        {
+            var parts = binding.Split('=', 2);
+            var target = parts[0].Trim();
+            pairs.Add((target, parts.Length > 1 ? parts[1].Trim() : target));
+        }
+        return NoParent(p.PropertyType, host, given, pairs, CrudFormMode.Value, p, built: p.Find<SubresourceAttribute>() is null);
+    }
+
+    /// <summary>What is on screen while a request is answered: the page it is about, or the record
+    /// whose button was pressed. A list an EmbeddedView shows takes its parents from it.</summary>
+    internal static readonly AsyncLocal<(object Instance, bool Record)?> OnScreen = new();
+
+    /// <summary>Whether <paramref name="host"/> gives a list of <paramref name="listType"/> its parent
+    /// and that parent is empty, where it cannot be the user's choice still to make. The parents: the
+    /// declared <paramref name="pairs"/> if any, else the host's properties named as one of the list's
+    /// own. They all count on a record the framework draws (<paramref name="mode"/>); on another page
+    /// only those the user cannot edit ([ReadOnly], [PlainText], [Hidden] for good, the whole page
+    /// [ReadOnly], or named by the route). No parent: none of them has a value and one counts; on a
+    /// record not stored yet, also one empty declared source. A value the page's code set only in
+    /// another property of the list is a filter, not a parent.</summary>
+    internal static bool NoParent(Type listType, object? host, IReadOnlyDictionary<string, object?> given,
+        IReadOnlyList<(string Target, string Source)> pairs, string? mode, PropertyInfo? skip = null, bool built = false)
+    {
+        if (host is null) return false;
+        var listing = WireProperties(listType);
+        var hostProps = WireProperties(host.GetType());
+        var parents = new Dictionary<string, PropertyInfo?>();
+        if (pairs.Count > 0)
+            foreach (var (target, source) in pairs)
+                parents[target] = hostProps.GetValueOrDefault(source) ?? hostProps.Values.FirstOrDefault(x => x.Name == source);
+        else
+            // a declared context names the parents; without one, the host's properties of the same name
+            foreach (var (wire, hp) in hostProps)
+                if (hp != skip && listing.ContainsKey(wire)) parents[wire] = hp;
+        if (parents.Count == 0) return false; // not a child list: an independent crud embedded in a page
+        var path = RoutedTabs.ChainParams();
+        if (built && pairs.Count == 0)
+        {
+            // a list the code builds: a value it was handed that is also on screen says whose list it is
+            static string? Text(object? v) => v switch
+            {
+                null => null,
+                string s => string.IsNullOrWhiteSpace(s) ? null : s,
+                JsonElement { ValueKind: JsonValueKind.String } e => string.IsNullOrWhiteSpace(e.GetString()) ? null : e.GetString(),
+                JsonElement { ValueKind: JsonValueKind.Number } e => e.GetRawText(),
+                bool => null,
+                IConvertible c when v.GetType().IsPrimitive || v is decimal => EmptyParent(v, false) ? null : Convert.ToString(c, System.Globalization.CultureInfo.InvariantCulture),
+                _ => null,
+            };
+            var onScreen = new HashSet<string>(path.Values.Select(Text).OfType<string>());
+            // what the user cannot have typed: a stored record, whole; of a page, or of a record rebuilt from the
+            // request with no stored one, the properties they cannot edit (and that record's id)
+            var isRebuilt = OnScreen.Value is { Record: true } shown && ReferenceEquals(shown.Instance, host);
+            var kept = PageValues.Record is { } record ? record.Stored : mode is "view" or "edit" && !isRebuilt ? host : null;
+            var from = kept ?? host;
+            foreach (var (name, hp) in WireProperties(from.GetType()))
+                if ((kept is not null || IsLocked(host.GetType(), hp) || (isRebuilt && name == "id"))
+                    && hp.CanRead && hp.GetIndexParameters().Length == 0 && Text(hp.GetValue(from)) is { } t) onScreen.Add(t);
+            if (given.Any(e => !e.Key.StartsWith('_') && Text(e.Value) is { } g && onScreen.Contains(g))) return false;
+            // a name filled on screen and left empty in the list was not handed over: not a parent
+            foreach (var (w, hp) in parents.ToList())
+                if (Text(given.GetValueOrDefault(w)) is null && hp is not null && hp.CanRead && Text(hp.GetValue(host)) is not null)
+                    parents.Remove(w);
+            if (parents.Count == 0) return false;
+        }
+        var counts = mode is not null
+            ? parents.Keys.ToList()
+            : parents.Where(e => path.ContainsKey(e.Key) || IsLocked(host.GetType(), e.Value)).Select(e => e.Key).ToList();
+        var loaded = mode is "view" or "edit";
+        bool Empty(string w) => !path.ContainsKey(w) && EmptyParent(given.GetValueOrDefault(w), loaded);
+        if (mode == "new" && pairs.Any(e => Empty(e.Target))) return true;
+        return counts.Count > 0 && parents.Keys.All(Empty);
+    }
+
+    /// <summary>Whether the user cannot edit <paramref name="hp"/> on <paramref name="host"/>.</summary>
+    private static bool IsLocked(Type host, PropertyInfo? hp) =>
+        host.Find<ReadOnlyAttribute>() is not null || host.Find<PlainTextAttribute>() is not null
+        || hp is not null && (hp.Find<ReadOnlyAttribute>() is not null || hp.Find<PlainTextAttribute>() is not null
+                              || hp.Find<HiddenAttribute>() is { Value: "" });
+
     /// <summary>The rows an eager sub-listing has for this parent, or null when it cannot tell.</summary>
     private static long? SubresourceRows(PropertyInfo p, object? host)
     {
@@ -202,6 +312,9 @@ internal sealed partial class ReflectionMapper
             foreach (var member in WireProperties(value.GetType()))
                 if (SimpleValue(member.Value, value) is { } v)
                     initialData[member.Key] = v;
+        // its parent is empty: the list shows no rows and its store is not asked
+        if (HasNoParent(p, instance, initialData))
+            initialData[NoParentMarker] = CrudFormMode.Value == "new" ? "new" : true;
         var id = "_" + Naming.CamelCase(p.Name);
         var app = Client(new AppMetadataDto("", "MEDIATOR", [])
         {

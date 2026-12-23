@@ -49,6 +49,10 @@ export interface RequestContext {
   agentChannel?: import("./agentPush.js").AgentChannel;
   /** Set by the sync handler per answer: something in it is resolved by the host (micro frontends). */
   microFrontends?: { pending: boolean };
+  /** What the page of this request says of the fields its user cannot edit (core/pageValues.ts). */
+  pageValues?: import("./pageValues.js").PageValues;
+  /** While the server lays over a page what it said itself: that is not the caller's to be refused. */
+  serverSays?: boolean;
   /** The request's correlation id (X-Mateu-Correlation-Id of the answer). */
   correlationId?: string | null;
   /** This server's origin as the adapter sees it (a remote registered as a path on it). */
@@ -61,6 +65,9 @@ export interface RequestContext {
   pendingStreams?: AsyncGenerator<Record<string, unknown>>[];
   /** The mount the request came in under (`""` = the root). */
   baseUrl?: string;
+  /** What is on screen while the request is answered: the page it is about, or the record whose
+   * button was pressed. A list an EmbeddedView shows takes its parents from it. */
+  onScreen?: { instance: object; record: boolean } | null;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

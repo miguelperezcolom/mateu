@@ -6,6 +6,7 @@ orchestrator island they render as (Java's ``Subresources`` + ``EmbeddedOrchestr
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 from enum import Enum
 from typing import Any
 
@@ -128,6 +129,112 @@ def context(f, host, host_type=None) -> dict[str, Any]:
             if value is not None:
                 out[target] = value
     return out
+
+
+#: In an embedded list's state: the page gave it a parent field and that field is empty, so the list
+#: has no parent: it answers no rows and its store is not asked, for reads or writes.
+NO_PARENT_MARKER = "_noParent"
+
+
+def is_empty(value: Any, loaded: bool = True) -> bool:
+    """No parent: nothing, or blank text; and, when nothing loaded it (not the route, not the store), a
+    number left at 0 (``booking_id: int = 0`` nobody set). ``False`` is a value."""
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        return True
+    return not loaded and not isinstance(value, bool) and isinstance(value, (int, float)) and value == 0
+
+
+#: What is on screen while a request is answered: the page it is about, or the record whose button
+#: was pressed (``(instance, is_record)``). A list an ``EmbeddedView`` shows takes its parents from it.
+ON_SCREEN: ContextVar[tuple[Any, bool] | None] = ContextVar("mateu_on_screen", default=None)
+
+
+def has_no_parent(f, host, given: dict[str, Any]) -> bool:
+    """Whether the page gives the embedded list ``f`` its parent and that parent is empty, where it
+    cannot be the user's choice still to make (:func:`no_parent`), with the sub-resource's
+    ``context`` pairs as its declared parents."""
+    from .mapper.crud_modes import current_mode
+
+    marker = marker_of(f)
+    pairs = []
+    for binding in (marker.context if marker is not None else ()) or ():
+        target, _, source = binding.partition("=")
+        pairs.append((target.strip(), (source or target).strip()))
+    return no_parent(f.type, host, given, pairs, current_mode(), skip=f.name, built=marker is None)
+
+
+def no_parent(
+    list_type, host, given: dict[str, Any], pairs=(), mode: str | None = None, skip: str | None = None, built: bool = False,
+    rebuilt: bool = False,
+) -> bool:
+    """Whether ``host`` gives a list of ``list_type`` its parent and that parent is empty, where it
+    cannot be the user's choice still to make. The parents: the declared ``pairs`` (target, source)
+    if any, else ``host``'s fields named as one of the list's own. They all count on a record the
+    framework draws (``mode``: a crud's form, new or not; a record whose button runs); on another page
+    only those the user cannot edit (read-only, plain text, hidden for good, the whole page read-only,
+    or named by the route). No parent: none of them has a value and one counts; on a record not
+    stored yet, also one empty declared source. ``given``: what the list starts with. A value the
+    page's code set only in another field of the list is a filter, not a parent. For a list the code
+    builds (``built``: held or shown through an EmbeddedView, never a sub-resource): a field the code
+    set to a value that is also on screen (a field of the page or record, or a path parameter) gives
+    it a parent, and a shared name filled on screen but empty in the list was not handed over."""
+    from .reflection import class_flag, view_fields
+    from mateu_ui.uidl.markers import Hidden, PlainText, ReadOnly
+    from . import routed_tabs
+
+    if host is None:
+        return False
+    listing_fields = _field_names(list_type)
+    host_fields = _field_names(type(host))
+    explicit = {target: host_fields.get(source) or source for target, source in pairs}
+    by_name = {wire: py for wire, py in host_fields.items() if py != skip and wire in listing_fields}
+    # a declared context names the parents; then a field of the same name is a filter, not a parent
+    parents = dict(explicit) if explicit else dict(by_name)
+    if not parents:
+        return False  # not a child list: an independent crud embedded in a page
+    path_names = {camel_case(name) for name in routed_tabs.chain_params()}
+    if built and not explicit:
+        # what the user cannot type: the path, and the page's locked fields; on a record read from the
+        # store, every field (a record rebuilt from the request: its locked fields and its id)
+        locked_names = {
+            g.name for g in view_fields(type(host))
+            if g.has(ReadOnly) or g.has(PlainText) or (g.has(Hidden) and not getattr(g.marker(Hidden), "value", ""))
+        }
+        whole_page = bool(class_flag(type(host), "__mateu_read_only__", False))
+        trusted = set(host_fields.values()) if (whole_page or (mode in ("view", "edit") and not rebuilt)) else (
+            locked_names | ({"id"} & set(host_fields.values()) if mode is not None else locked_names)
+        )
+        on_screen = {str(v) for v in routed_tabs.chain_params().values() if not is_empty(v)}
+        for py in trusted:
+            v = getattr(host, py, None)
+            if isinstance(v, (str, int, float)) and not isinstance(v, bool) and not is_empty(v, False):
+                on_screen.add(str(v))
+        if any(not is_empty(v, False) and str(v) in on_screen for k, v in given.items() if not k.startswith("_")):
+            return False  # the code handed it a value of what is on screen: whose list it is
+        # a name filled on screen and left empty in the list was not handed over: not a parent
+        parents = {
+            w: py for w, py in parents.items()
+            if not (is_empty(given.get(w), False) and not is_empty(getattr(host, py, None), False))
+        }
+        if not parents:
+            return False
+    if mode is not None:
+        counts = set(parents)
+    else:
+        locked = {
+            g.name for g in view_fields(type(host))
+            if g.has(ReadOnly) or g.has(PlainText) or (g.has(Hidden) and not getattr(g.marker(Hidden), "value", ""))
+        }
+        whole = bool(class_flag(type(host), "__mateu_read_only__", False))
+        counts = {w for w, py in parents.items() if whole or py in locked or w in path_names}
+    loaded = mode in ("view", "edit")  # a stored record gave its values
+
+    def empty(w: str) -> bool:
+        return is_empty(given.get(w), loaded or w in path_names)
+
+    if mode == "new" and any(empty(w) for w in explicit):
+        return True  # a record not stored yet: one empty declared source is enough
+    return bool(counts) and all(empty(w) for w in parents)
 
 
 def rows(f, host) -> int | None:

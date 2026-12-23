@@ -147,6 +147,9 @@ internal sealed class FileUploads
             StoredFile.Decode(parts[4]), parts[5] == "1", parts[6], expires);
     }
 
+    /// <summary>The signature of something that is no upload ticket (its text says what it is).</summary>
+    public string SignatureOf(string text) => Convert.ToHexString(HMACSHA256.HashData(_secret, Encoding.UTF8.GetBytes(text)));
+
     private byte[] Sign(string encodedPayload) => HMACSHA256.HashData(_secret, Encoding.ASCII.GetBytes(encodedPayload));
 
     /// <summary>Hex SHA-256 of <c>name \u0001 roles \u0001 groups \u0001 scopes \u0001 permissions</c>

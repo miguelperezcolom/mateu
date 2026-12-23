@@ -36,7 +36,8 @@ public final class RoutedPage {
   public static final String RECORD_KEY = "_recordId";
 
   /** Request attribute the record page resolvers set to the id of the record they render. */
-  public static final String RECORD_ATTRIBUTE = "mateu.routedPage.recordId";
+  public static final String RECORD_ATTRIBUTE =
+      io.mateu.core.domain.out.componentmapper.EmbeddedOrchestratorFieldBuilder.RECORD_ATTRIBUTE;
 
   private RoutedPage() {}
 

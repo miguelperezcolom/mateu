@@ -11,8 +11,11 @@ internal sealed partial class ReflectionMapper
     /// none of the per-form attributes applies.</summary>
     private static readonly AsyncLocal<string?> CrudFormMode = new();
 
+    /// <summary>The crud form being mapped, or asked about.</summary>
+    internal static string? FormMode => CrudFormMode.Value;
+
     /// <summary>Runs <paramref name="build"/> with the per-form visibility of <paramref name="mode"/>.</summary>
-    private static T InCrudForm<T>(string mode, Func<T> build)
+    internal static T InCrudForm<T>(string mode, Func<T> build)
     {
         var previous = CrudFormMode.Value;
         CrudFormMode.Value = mode;

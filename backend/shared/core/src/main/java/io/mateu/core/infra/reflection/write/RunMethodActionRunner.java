@@ -110,6 +110,8 @@ public class RunMethodActionRunner implements ActionRunner {
     if (fieldAction) {
       methodName = fieldActionMethod(instance, methodName, command.httpRequest());
     }
+    // a crud's edit page: its buttons are enabled by the record as the store has it now
+    io.mateu.core.infra.security.StoredForm.of(view, command);
     // strict mode: an unmarked method runs only for an id its view advertised — a nested form's
     // under the prefixed id the HOLDING view advertises, or its own id on the nested form
     var target = instance;
