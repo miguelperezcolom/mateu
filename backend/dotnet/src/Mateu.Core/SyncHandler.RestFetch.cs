@@ -90,6 +90,13 @@ internal sealed partial class SyncHandler
                 foreach (var (key, value) in _routes.Match(rq.Route)?.Entry.FixedParams ?? new Dictionary<string, object?>())
                     pinned[key] = value;
                 var state = PageScope.Checked(WithPinned(CallState(rq), pinned));
+                // what a definition's access keys hide or lock for the caller is what the route says of it: not the
+                // request's state, nor a parameter of its action
+                if (type is null && LockedForRequest.Value is { Count: > 0 } locked)
+                {
+                    var says = _routes.Match(rq.Route)?.Params(new Dictionary<string, object?>());
+                    foreach (var name in locked) state[name] = says?.GetValueOrDefault(name);
+                }
                 // Bulk (forEachSelectedRow): the loop runs HERE, once per selected listing row, each
                 // row merged over the state so `.../people/${state.id}` resolves to that row's id —
                 // one round trip, the secret stays server-side (Java's RestProxyCalls.forEachSelectedRow)

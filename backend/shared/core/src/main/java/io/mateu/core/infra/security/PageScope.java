@@ -4,13 +4,13 @@ import static io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields
 
 import io.mateu.core.application.security.MateuForbiddenException;
 import io.mateu.core.application.security.WireTypes;
+import io.mateu.core.domain.out.componentmapper.EditableNow;
 import io.mateu.core.domain.out.componentmapper.ScopeSeals;
 import io.mateu.core.infra.reflection.MetaAnnotations;
 import io.mateu.core.infra.uploads.UploadTickets;
 import io.mateu.dtos.ServerSideComponentDto;
 import io.mateu.dtos.UIFragmentDto;
 import io.mateu.dtos.UIIncrementDto;
-import io.mateu.uidl.annotations.ReadOnly;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * What a page says a list it embeds is about comes from the page's address and from the server,
@@ -59,6 +60,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       seal, nor the page itself says.
  * </ul>
  */
+@Slf4j
 public final class PageScope {
 
   /** The state key a page's seal travels under. */
@@ -67,7 +69,143 @@ public final class PageScope {
   /** The request attribute holding what the binder knows of it. */
   private static final String REQUEST = "_pageScope#request";
 
-  private static final Map<Class<?>, Map<String, Boolean>> FEEDING = new ConcurrentHashMap<>();
+  /** The fields a page's YAML layout, or a business component it draws, locks for the caller. */
+  public static final String LOCKED_ELSEWHERE = "_pageScope#lockedElsewhere";
+
+  private static final String RELOAD = "This page is out of date. Reload it and try again.";
+
+  /**
+   * How many times a page is asked what can be edited of it before what still changes counts as
+   * locked.
+   */
+  private static final int ROUNDS = 5;
+
+  private static final Map<Class<?>, List<String>> FEEDING = new ConcurrentHashMap<>();
+
+  private static final EditableNow.Shape SHAPE =
+      new EditableNow.Shape() {
+        @Override
+        public boolean skips(Field f) {
+          return f.getName().startsWith("_")
+              || WireTypes.isFramework(f.getDeclaringClass())
+              || ScopeSeals.listOf(f) != null
+              || (!nests(f)
+                  && (WireTypes.isFramework(f.getType())
+                      || java.util.concurrent.Callable.class.isAssignableFrom(f.getType())
+                      || java.util.function.Supplier.class.isAssignableFrom(f.getType())));
+        }
+
+        @Override
+        public boolean isSection(Field f) {
+          return nests(f);
+        }
+
+        @Override
+        public boolean isFramework(Class<?> type) {
+          return WireTypes.isFramework(type);
+        }
+      };
+
+  /**
+   * What is declared of every field of {@code type}, for this request's caller; with {@code page},
+   * what its code says too.
+   */
+  private static Map<String, Boolean> locksOf(
+      Class<?> type, Object page, boolean creating, HttpRequest httpRequest) {
+    var locks = EditableNow.locks(type, page, creating, SHAPE, httpRequest);
+    var elsewhere = new HashSet<String>();
+    if (httpRequest != null
+        && httpRequest.getAttribute(LOCKED_ELSEWHERE) instanceof java.util.Collection<?> names) {
+      names.forEach(name -> elsewhere.add(String.valueOf(name)));
+    }
+    elsewhere.addAll(ClientLockedFields.lockedFor(type, httpRequest));
+    locks.replaceAll((key, locked) -> locked || elsewhere.contains(key.split("-", 2)[0]));
+    return locks;
+  }
+
+  /**
+   * Every field of {@code page}, and whether the user cannot edit it: as the server's own page says
+   * of one bound from the request, and as it says itself of one the server made.
+   */
+  private static Map<String, Boolean> locksOf(
+      Request request, Object page, HttpRequest httpRequest) {
+    return request.pages.stream()
+        .filter(bound -> bound.page == page)
+        .findFirst()
+        .map(bound -> bound.rule.locks)
+        .orElseGet(
+            () ->
+                locksOf(
+                    page.getClass(),
+                    page,
+                    request.blank.stream().anyMatch(made -> made == page),
+                    httpRequest));
+  }
+
+  /** What can be edited of a record: not the id its store gave it, on its edit form. */
+  private static Map<String, Boolean> recordLocks(
+      Class<?> type, Object record, boolean creating, HttpRequest httpRequest) {
+    var locks = locksOf(type, record, creating, httpRequest);
+    var id = io.mateu.core.domain.out.componentmapper.TechnicalId.of(type);
+    if (!creating
+        && id != null
+        && httpRequest.getAttribute(
+                io.mateu.core.domain.out.componentmapper.TechnicalId.EDITED_RECORD_CLASS)
+            == type) {
+      locks.computeIfPresent(id, (key, locked) -> true);
+    }
+    return locks;
+  }
+
+  /**
+   * For the tests: what the server's page says of each field of {@code type}, in this request, and
+   * whether it is a page of its own or a record's.
+   */
+  static Map<String, Boolean> declaredLocks(Class<?> type, HttpRequest httpRequest) {
+    return isAPage(type, httpRequest)
+        ? locksOf(type, null, false, httpRequest)
+        : recordLocks(type, null, isBlank(type, httpRequest), httpRequest);
+  }
+
+  static boolean isAPage(Class<?> type, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    return request != null && request.pages.stream().anyMatch(page -> page.page.getClass() == type);
+  }
+
+  private static boolean isBlank(Class<?> type, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    return request != null && request.blank.stream().anyMatch(made -> made.getClass() == type);
+  }
+
+  static boolean decidesByCode(Class<?> type) {
+    return EditableNow.byCode(type, SHAPE);
+  }
+
+  static Set<String> unseen(Class<?> type, HttpRequest httpRequest) {
+    return EditableNow.unseen(type, SHAPE, httpRequest);
+  }
+
+  /** What the list this request is of was given: by the page it is embedded in, or its address. */
+  static Map<String, Object> given(HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    return request == null ? Map.of() : request.given;
+  }
+
+  /** {@code state} without what this request's caller may not see: for a text they are shown. */
+  public static Map<String, Object> seen(Map<String, Object> state, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    var out = new LinkedHashMap<String, Object>(state == null ? Map.of() : state);
+    if (request == null) {
+      return out;
+    }
+    var shown = new ArrayList<Object>();
+    request.pages.forEach(page -> shown.add(page.page));
+    shown.addAll(request.records.keySet());
+    for (var page : shown) {
+      unseen(page.getClass(), httpRequest).forEach(key -> lay(out, key, null));
+    }
+    return out;
+  }
 
   private final Class<?> type;
   private final Map<String, Object> address;
@@ -79,6 +217,15 @@ public final class PageScope {
 
   /** The fields a request may not decide: those the user cannot edit, those the address names. */
   private final List<String> guarded = new ArrayList<>();
+
+  /** Every field, and whether the user cannot edit it. */
+  private final Map<String, Boolean> locks;
+
+  /**
+   * Its code decides what can be edited, the request says something, and no signature says of what
+   * page.
+   */
+  private boolean unsigned;
 
   private final Set<String> fixed;
   private final boolean record;
@@ -114,6 +261,9 @@ public final class PageScope {
     /** Records made of the request's state, with what the store holds of each. */
     final Map<Object, java.util.function.Supplier<Object>> records =
         new java.util.IdentityHashMap<>();
+
+    /** What the list this request is of was given. */
+    final Map<String, Object> given = new LinkedHashMap<>();
 
     /** Nothing of the record can be edited on the page this request is of. */
     boolean whole;
@@ -201,14 +351,21 @@ public final class PageScope {
               page.rule.flat().keySet().forEach(says::remove);
               says.putAll(checked);
             });
+    says.putAll(request.given);
     request.records.forEach(
         (record, stored) -> {
           var original = stored.get();
-          for (var field : said(record.getClass(), "", Set.of(), new ArrayList<>())) {
-            if ((field.locked() || request.whole) && original != null) {
-              says.put(field.key(), at(original, field.key()));
-            }
+          if (original == null) {
+            return;
           }
+          var creating = request.blank.stream().anyMatch(made -> made == record);
+          recordLocks(record.getClass(), original, creating, httpRequest)
+              .forEach(
+                  (key, locked) -> {
+                    if (locked || request.whole) {
+                      says.put(key, at(original, key));
+                    }
+                  });
         });
     List.of(but).forEach(says::remove);
     says.forEach((key, value) -> lay(known, key, onTheWire(value)));
@@ -258,6 +415,15 @@ public final class PageScope {
     var inner = nestedState(state, key.substring(0, at));
     lay(inner, key.substring(at + 1), value);
     state.put(key.substring(0, at), inner);
+  }
+
+  /** {@code record}, made of the request's state, is a crud's: its store gave it the id it has. */
+  public static void ofACrud(Object record, HttpRequest httpRequest) {
+    if (record != null) {
+      httpRequest.setAttribute(
+          io.mateu.core.domain.out.componentmapper.TechnicalId.EDITED_RECORD_CLASS,
+          record.getClass());
+    }
   }
 
   /**
@@ -524,7 +690,7 @@ public final class PageScope {
         };
     if (sub == null || island.isInstance(host)) {
       // a list the page's code builds has no context to say which field its parent goes in
-      var onScreen = fixedOnScreen(request, page, address, ofRecord);
+      var onScreen = fixedOnScreen(request, page, address, ofRecord, httpRequest);
       if (names.stream().anyMatch(n -> onScreen.contains(canonical(scope.get(n))))) {
         return null; // it was handed what is on screen
       }
@@ -536,13 +702,13 @@ public final class PageScope {
                   empty.test(g.getKey())
                       && !NO_VALUE.contains(canonical(read(g.getValue().from(), page))));
     }
-    var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
+    var locks = locksOf(request, page, httpRequest);
     var counting = new ArrayList<String>();
     given.forEach(
         (target, from) -> {
           if (ofRecord
               || address.containsKey(from.from().getName())
-              || locked(from.from(), readOnly)) {
+              || locks.getOrDefault(from.from().getName(), false)) {
             counting.add(target);
           }
         });
@@ -566,7 +732,11 @@ public final class PageScope {
    * says of the fields they cannot edit, the record as the store has it.
    */
   private static Set<String> fixedOnScreen(
-      Request request, Object page, Map<String, Object> address, boolean ofRecord) {
+      Request request,
+      Object page,
+      Map<String, Object> address,
+      boolean ofRecord,
+      HttpRequest httpRequest) {
     var isRebuilt = request.rebuilt.stream().anyMatch(made -> made == page);
     var kept = request.records.get(page);
     var asStored = ofRecord && (kept != null || !isRebuilt);
@@ -574,11 +744,13 @@ public final class PageScope {
     var values = new HashSet<String>();
     address.values().forEach(value -> values.add(canonical(value)));
     if (from != null) {
-      for (var field : said(from.getClass(), "", Set.of(), new ArrayList<>())) {
-        if (asStored || field.locked()) {
-          values.add(canonical(at(from, field.key())));
-        }
-      }
+      locksOf(request, from, httpRequest)
+          .forEach(
+              (key, locked) -> {
+                if (asStored || locked) {
+                  values.add(canonical(at(from, key)));
+                }
+              });
     }
     values.removeAll(NO_VALUE);
     return values;
@@ -634,6 +806,9 @@ public final class PageScope {
       ScopeSeals.simpleOwnFields(type).stream()
           .filter(n -> !fixed.contains(n) && address.get(n) != null)
           .forEach(n -> own.put(n, address.get(n)));
+      ScopeSeals.simpleOwnFields(type).stream()
+          .filter(n -> (fixed.contains(n) || address.get(n) != null) && own.get(n) != null)
+          .forEach(n -> request.given.put(n, own.get(n)));
       var list = made(request, writer, writer.read().apply(own));
       request.known.add(list);
       return writer.hooks().apply(list, httpRequest);
@@ -646,7 +821,8 @@ public final class PageScope {
             false,
             fixed,
             httpRequest,
-            made -> silentPage(type, state, fixed, httpRequest, request, writer, made));
+            made -> silentPage(type, state, fixed, httpRequest, request, writer, made),
+            says -> serversPage(type, says, httpRequest, request, writer));
     var read = writer.read().apply(page.state);
     var instance = made(request, writer, read);
     // as bound: what the page's code does with it from here on is its own
@@ -718,6 +894,44 @@ public final class PageScope {
     }
   }
 
+  /** A page as the server builds it when it says something itself, and what can be edited of it. */
+  private static Map<String, Boolean> serversPage(
+      Class<?> type,
+      Map<String, Object> says,
+      HttpRequest httpRequest,
+      Request request,
+      Writer writer) {
+    var alone = new Request();
+    alone.silent = true;
+    alone.byAddress = true;
+    alone.address = request.address;
+    alone.addresses.putAll(request.addresses);
+    httpRequest.setAttribute(REQUEST, alone);
+    try {
+      var state = new LinkedHashMap<String, Object>();
+      says.forEach((key, value) -> lay(state, key, value));
+      var quiet =
+          io.mateu.core.domain.RequestOverride.withRunActionRq(
+              httpRequest,
+              io.mateu.core.domain.RequestOverride.copy(
+                  httpRequest.runActionRq(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+      // what the server said itself is not the caller's to be refused
+      var made =
+          io.mateu.core.domain.FieldAccess.asServer(
+              () -> made(alone, writer, writer.read().apply(state)));
+      made = writer.hooks().apply(made, quiet);
+      return locksOf(type, made, false, quiet);
+    } catch (RuntimeException | LinkageError unknown) {
+      log.warn(
+          "{} could not be built to ask what can be edited of it: {}",
+          type.getName(),
+          unknown.toString());
+      return Map.of(); // whoever cannot say does not unlock
+    } finally {
+      httpRequest.setAttribute(REQUEST, request);
+    }
+  }
+
   private static Object made(Request request, Writer writer, Map<String, Object> state) {
     request.binding = true;
     try {
@@ -736,7 +950,9 @@ public final class PageScope {
       Class<?> type, Map<String, Object> state, HttpRequest httpRequest) {
     return of(httpRequest) == null
         ? state
-        : new PageScope(type, state, Map.of(), true, Set.of(), httpRequest, made -> null).state;
+        : new PageScope(
+                type, state, Map.of(), true, Set.of(), httpRequest, made -> null, says -> Map.of())
+            .state;
   }
 
   /** A page bound from the request, and what of it only the request says. */
@@ -750,12 +966,21 @@ public final class PageScope {
     private final List<Loose> loose = new ArrayList<>();
     private Boolean doubt;
 
+    /**
+     * What a wizard holds of its steps as it is bound: the step it is on is made again from the
+     * request's flat values, and is then no longer the wizard's to say.
+     */
+    private final Map<String, Object> bound = new LinkedHashMap<>();
+
     Bound(Object page, PageScope rule, Map<String, Object> read, Writer writer) {
       this.page = page;
       this.rule = rule;
       this.read = read;
       this.writer = writer;
       for (var key : rule.guarded) {
+        if (isWizard(rule.type)) {
+          bound.put(key, at(page, key));
+        }
         // whatever the request says of it counts, even nothing — unless it says just what the
         // server or the address does
         if (mentions(read, key)) {
@@ -773,6 +998,9 @@ public final class PageScope {
      * itself.
      */
     Map<String, Object> checked(Request request) {
+      if (rule.unsigned) {
+        throw new io.mateu.uidl.UserFacingException(RELOAD);
+      }
       var says = new LinkedHashMap<String, Object>();
       Object fresh = null;
       for (var key : rule.guarded) {
@@ -781,9 +1009,12 @@ public final class PageScope {
         if ("".equals(said) && !rule.sealed.containsKey(key)) {
           said = null; // emptied says nothing, unless the page itself was signed so
         }
-        if (loose.stream().noneMatch(l -> l.key().equals(key))
-            && (said != null || loose.isEmpty())) {
-          value = said != null ? said : at(page, key);
+        var held = bound.containsKey(key) ? bound.get(key) : at(page, key);
+        if (said != null
+            && loose.stream().noneMatch(l -> l.key().equals(key))
+            && (canonical(said).equals(canonical(held))
+                || rule.confirmed(key, said, canonical(held)))) {
+          value = said;
           // ...and what the page's code made of a request that says what the page does not is not
           // the page's
         } else if (rule.address.containsKey(key)) {
@@ -791,11 +1022,12 @@ public final class PageScope {
         } else if (rule.sealed.containsKey(key)) {
           var own = rule.sealed.get(key);
           value = String.valueOf(own).startsWith(DIGEST) ? null : own;
+        } else if (loose.isEmpty()) {
+          value = held;
         } else {
           fresh = fresh == null ? fresh(request) : fresh;
           if (fresh == null) {
-            throw new io.mateu.uidl.UserFacingException(
-                "This page is out of date. Reload it and try again.");
+            throw new io.mateu.uidl.UserFacingException(RELOAD);
           }
           value = at(fresh, key);
         }
@@ -1026,8 +1258,7 @@ public final class PageScope {
       return canonical(sealed.get(POSITION));
     }
     if (!startsHere(state)) {
-      throw new io.mateu.uidl.UserFacingException(
-          "This page is out of date. Reload it and try again.");
+      throw new io.mateu.uidl.UserFacingException(RELOAD);
     }
     return "0";
   }
@@ -1045,7 +1276,7 @@ public final class PageScope {
     var out = new LinkedHashMap<String, Said>();
     var steps = stepsOf(type);
     steps.forEach(step -> flatten(step, out));
-    said(type, "", Set.of(), new ArrayList<>()).forEach(own -> out.remove(own.key()));
+    locks.keySet().forEach(out::remove);
     var position = position();
     for (int i = 0; i < steps.size(); i++) {
       if (String.valueOf(i).equals(position)) {
@@ -1056,9 +1287,13 @@ public final class PageScope {
   }
 
   private void flatten(Field step, Map<String, Said> out) {
-    for (var field : said(step.getType(), "", Set.of(type), new ArrayList<>())) {
-      out.put(field.key(), new Said(step.getName() + "-" + field.key(), field.locked()));
-    }
+    var prefix = step.getName() + "-";
+    locks.forEach(
+        (key, locked) -> {
+          if (key.startsWith(prefix)) {
+            out.put(key.substring(prefix.length()), new Said(key, locked));
+          }
+        });
   }
 
   /**
@@ -1089,40 +1324,6 @@ public final class PageScope {
       }
     }
     return out;
-  }
-
-  /** Every field of {@code type} and of the sections it nests a request may write. */
-  private static List<Said> said(
-      Class<?> type, String prefix, Set<Class<?>> within, List<Said> out) {
-    var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
-    var inside = new HashSet<>(within);
-    inside.add(type);
-    for (var f : getAllFields(type)) {
-      if (Modifier.isStatic(f.getModifiers())
-          || f.isSynthetic()
-          || f.getName().startsWith("_")
-          || WireTypes.isFramework(f.getDeclaringClass())
-          || ScopeSeals.listOf(f) != null) {
-        continue;
-      }
-      if (nests(f)) {
-        if (!inside.contains(f.getType())) {
-          said(f.getType(), prefix + f.getName() + "-", inside, out);
-        }
-      } else if (!WireTypes.isFramework(f.getType())
-          && !java.util.concurrent.Callable.class.isAssignableFrom(f.getType())
-          && !java.util.function.Supplier.class.isAssignableFrom(f.getType())) {
-        out.add(new Said(prefix + f.getName(), locked(f, readOnly)));
-      }
-    }
-    return out;
-  }
-
-  private static boolean locked(Field f, boolean readOnly) {
-    return readOnly
-        || MetaAnnotations.isPresent(f, ReadOnly.class)
-        || MetaAnnotations.isPresent(f, io.mateu.uidl.annotations.PlainText.class)
-        || !ScopeSeals.isDrawn(f);
   }
 
   private static boolean nests(Field f) {
@@ -1189,14 +1390,15 @@ public final class PageScope {
   /** Forgets what was read from the declarations (dev reload). */
   public static void invalidate() {
     FEEDING.clear();
+    EditableNow.invalidate();
     EMBEDS.clear();
   }
 
   /**
-   * {@code type}'s fields that say what a list it embeds is about, and whether the user cannot edit
-   * them. Empty for a page that embeds none.
+   * {@code type}'s fields that say what a list it embeds is about. Empty for a page that embeds
+   * none.
    */
-  static Map<String, Boolean> feeding(Class<?> type) {
+  static List<String> feeding(Class<?> type) {
     var known = FEEDING.get(type);
     if (known != null) {
       return known;
@@ -1205,7 +1407,7 @@ public final class PageScope {
     try {
       fields = List.copyOf(getAllFields(type));
     } catch (RuntimeException | LinkageError unreadable) {
-      return Map.of();
+      return List.of();
     }
     var named = new HashSet<String>();
     var lists = new HashSet<Field>();
@@ -1221,18 +1423,13 @@ public final class PageScope {
       // what a master-detail or an editable view is about are its own fields
       named.addAll(ScopeSeals.simpleFields(type));
     }
-    var out = new LinkedHashMap<String, Boolean>();
-    if (!named.isEmpty()) {
-      var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
-      for (var f : fields) {
-        if (!lists.contains(f)
-            && !Modifier.isStatic(f.getModifiers())
-            && named.contains(f.getName())) {
-          out.put(f.getName(), locked(f, readOnly));
-        }
-      }
-    }
-    var result = java.util.Collections.unmodifiableMap(out);
+    var result =
+        fields.stream()
+            .filter(f -> !lists.contains(f) && !Modifier.isStatic(f.getModifiers()))
+            .map(Field::getName)
+            .filter(named::contains)
+            .distinct()
+            .toList();
     FEEDING.put(type, result);
     return result;
   }
@@ -1288,18 +1485,24 @@ public final class PageScope {
       boolean record,
       Set<String> fixed,
       HttpRequest httpRequest,
-      java.util.function.UnaryOperator<Object> silent) {
+      java.util.function.UnaryOperator<Object> silent,
+      java.util.function.Function<Map<String, Object>, Map<String, Boolean>> server) {
     this.type = type;
     this.record = record;
     this.silent = silent;
     this.address = address;
     this.fixed = fixed;
     this.httpRequest = httpRequest;
-    var said = record ? List.<Said>of() : said(type, "", Set.of(), new ArrayList<>());
-    state = withoutQueriedSections(state, said);
+    this.locks = locksOf(type, null, false, httpRequest);
+    var code = EditableNow.byCode(type, SHAPE);
+    if (record && code) {
+      locks.replaceAll((key, locked) -> true); // what decides is not at hand
+    }
+    state = withoutQueriedSections(state, record ? List.of() : saidNow());
     this.state = new LinkedHashMap<>(state);
     var levels = new ArrayList<Level>();
     levels(type, state, List.of(), Set.of(), levels);
+    var signed = false;
     if (!record && state.get(PAGE_SEAL) instanceof String token) {
       var seal = UploadTickets.openSeal(token, httpRequest);
       var ofItsWizard =
@@ -1312,6 +1515,7 @@ public final class PageScope {
               && seal.origin().startsWith(ScopeSeals.PAGE_ORIGIN))) {
         sealed.putAll(ofItsWizard.isEmpty() ? seal.scope() : ofItsWizard);
         here = seal.origin().equals(ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest));
+        signed = true;
       }
     }
     var rq = httpRequest.runActionRq();
@@ -1319,6 +1523,27 @@ public final class PageScope {
     // action keeps what the user typed in one they can edit, and Bound checks it before any seal
     var request = of(httpRequest);
     var byAddress = request != null && request.byAddress;
+    if (!record && code && !byAddress) {
+      var held = this.state;
+      var brought =
+          locks.entrySet().stream()
+              .filter(
+                  l ->
+                      !l.getValue()
+                          && !address.containsKey(l.getKey())
+                          && !fixed.contains(l.getKey())
+                          && stateAt(held, l.getKey()) != NOTHING_SAID
+                          && stateAt(held, l.getKey()) != null)
+              .map(Map.Entry::getKey)
+              .toList();
+      unsigned = !brought.isEmpty() && !signed;
+      if (signed) {
+        ask(brought, server);
+      } else {
+        locks.replaceAll((key, locked) -> true);
+      }
+    }
+    var said = record ? List.<Said>of() : saidNow();
     var loads = (rq == null || NotAnAction.is(rq.actionId())) && embeds(type);
     for (var field : said) {
       var name = field.key();
@@ -1342,8 +1567,7 @@ public final class PageScope {
       }
     }
     for (var level : levels) {
-      for (var entry : feeding(level.type()).entrySet()) {
-        var name = entry.getKey();
+      for (var name : feeding(level.type())) {
         var path = new ArrayList<>(level.path());
         path.add(name);
         var key = String.join("-", path);
@@ -1352,11 +1576,15 @@ public final class PageScope {
           continue;
         }
         var addressed = root && address.containsKey(name);
-        if (sealed.containsKey(key) && (here || !addressed)) {
+        var locked = locks.getOrDefault(key, true);
+        if (unsigned && !addressed && says(level.state().get(name))) {
+          throw new io.mateu.uidl.UserFacingException(RELOAD);
+        }
+        if (sealed.containsKey(key) && (locked || addressed) && (here || !addressed)) {
           put(level.path(), name, sealed.get(key));
         } else if (addressed) {
           put(level.path(), name, address.get(name));
-        } else if (entry.getValue()) {
+        } else if (locked) {
           var asked = root ? asked(name) : null;
           if (asked == null
               && says(level.state().get(name))
@@ -1372,6 +1600,102 @@ public final class PageScope {
         guarded.add(field.key());
       }
     }
+  }
+
+  private List<Said> saidNow() {
+    return locks.entrySet().stream().map(l -> new Said(l.getKey(), l.getValue())).toList();
+  }
+
+  /**
+   * What can be edited NOW, of a page whose code decides it. The server's page (its address, the
+   * caller, what is signed) says what can be edited; that is taken from the request, and it is
+   * asked again with it, until nothing changes. So whatever unlocks a field is something the user
+   * could edit. A value stays only if its field can be edited in the end; what does not settle is
+   * locked.
+   */
+  private void ask(
+      List<String> brought,
+      java.util.function.Function<Map<String, Object>, Map<String, Boolean>> server) {
+    var says = new LinkedHashMap<String, Object>();
+    for (var key : locks.keySet()) {
+      var value = address.containsKey(key) ? address.get(key) : own(key);
+      if (value != null) {
+        says.put(key, value);
+      }
+    }
+    var claims = new LinkedHashMap<String, Object>();
+    for (var key : brought) {
+      var value = stateAt(state, key);
+      if (!canonical(value).equals(canonical(says.get(key)))) {
+        claims.put(key, value);
+      }
+    }
+    java.util.function.Function<Set<String>, Set<String>> can =
+        accepted -> {
+          var with = new LinkedHashMap<>(says);
+          accepted.forEach(key -> with.put(key, claims.get(key)));
+          var asked = server.apply(with);
+          var free = new HashSet<String>();
+          locks.forEach(
+              (key, locked) -> {
+                if (!locked && !asked.getOrDefault(key, true)) {
+                  free.add(key);
+                }
+              });
+          return free;
+        };
+    Set<String> before = Set.of();
+    Set<String> taken = new HashSet<>();
+    var barred = new HashSet<String>();
+    var editable = can.apply(taken);
+    var settled = false;
+    for (int round = 0; round < ROUNDS; round++) {
+      var now = new HashSet<>(editable);
+      now.retainAll(claims.keySet());
+      if (now.equals(taken)) {
+        settled = true;
+        break;
+      }
+      before = taken;
+      taken = now;
+      editable = can.apply(taken);
+    }
+    if (!settled) {
+      for (var key : claims.keySet()) {
+        if (before.contains(key) != taken.contains(key)) {
+          barred.add(key);
+        }
+      }
+      for (int round = 0; round < ROUNDS && !settled; round++) {
+        taken.removeAll(barred);
+        editable = can.apply(taken);
+        var shut = new HashSet<>(taken);
+        shut.removeAll(editable);
+        barred.addAll(shut);
+        settled = shut.isEmpty();
+      }
+      if (!settled) {
+        editable = Set.of();
+      }
+    }
+    for (var lock : locks.entrySet()) {
+      var key = lock.getKey();
+      lock.setValue(lock.getValue() || !editable.contains(key) || barred.contains(key));
+      if (lock.getValue() && !address.containsKey(key) && !fixed.contains(key)) {
+        var path = List.of(key.split("-"));
+        put(path.subList(0, path.size() - 1), path.get(path.size() - 1), own(key));
+      }
+    }
+  }
+
+  /** What the server signed of {@code key}: a long value, as the request says it while it is it. */
+  private Object own(String key) {
+    var value = sealed.get(key);
+    if (!String.valueOf(value).startsWith(DIGEST)) {
+      return value;
+    }
+    var raw = stateAt(state, key);
+    return raw != NOTHING_SAID && canonical(sealedForm(raw)).equals(canonical(value)) ? raw : null;
   }
 
   /**
@@ -1620,20 +1944,33 @@ public final class PageScope {
     levels(type, initial, List.of(), Set.of(), levels);
     var feeds = new HashSet<String>();
     for (var level : levels) {
-      for (var name : feeding(level.type()).keySet()) {
+      for (var name : feeding(level.type())) {
         var path = new ArrayList<>(level.path());
         path.add(name);
         feeds.add(String.join("-", path));
       }
     }
     var scope = new java.util.TreeMap<String, Object>();
-    for (var field : said(type, "", Set.of(), new ArrayList<>())) {
-      var key = field.key();
+    // one whose code decides what can be edited says all it was drawn with: any of it may be locked
+    // next, and a request of a page nobody signed says nothing new
+    var code = EditableNow.byCode(type, SHAPE);
+    if (code
+        && request.pages.stream()
+            .anyMatch(page -> page.rule.unsigned && page.page.getClass() == type)) {
+      return null;
+    }
+    // what the caller may not see is not in the state, and is not to be read in its signature
+    var unseen = unseen(type, httpRequest);
+    for (var lock : locksOf(type, null, false, httpRequest).entrySet()) {
+      var key = lock.getKey();
+      if (unseen.stream().anyMatch(u -> key.equals(u) || key.startsWith(u + "-"))) {
+        continue;
+      }
       var value = stateAt(initial, key);
       if (value == NOTHING_SAID
           || (address.containsKey(key)
               ? canonical(address.get(key)).equals(canonical(value))
-              : !field.locked())) {
+              : !(lock.getValue() || code))) {
         continue;
       }
       // nothing to say: the list has no parent, and a request that claims one is refused
@@ -1656,7 +1993,7 @@ public final class PageScope {
                 page -> page.rule.sealed.containsKey(POSITION) || startsHere(page.rule.state))) {
       scope.put(POSITION, initial.get(POSITION));
     }
-    return scope.values().stream().allMatch(v -> canonical(v).isEmpty())
+    return !code && scope.values().stream().allMatch(v -> canonical(v).isEmpty())
         ? null
         : UploadTickets.issueSeal(
             type.getName(), ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest), scope, httpRequest);
@@ -1686,7 +2023,7 @@ public final class PageScope {
       return;
     }
     for (var f : getAllFields(record.getClass())) {
-      if (feeding(record.getClass()).containsKey(f.getName())) {
+      if (feeding(record.getClass()).contains(f.getName())) {
         try {
           f.setAccessible(true);
           io.mateu.core.infra.reflection.write.ValueWriter.setValue(f, record, f.get(original));

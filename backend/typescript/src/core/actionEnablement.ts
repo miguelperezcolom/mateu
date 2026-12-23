@@ -10,7 +10,7 @@
 // the interpolated reason, else NOT_AVAILABLE, and the method never runs. An expression naming a
 // client-only root (`data`, `appData`) or that cannot be parsed is not checked (the client decides
 // it alone). The TypeScript twin of Java's ActionEnablement, .NET's and Python's action_enablement.
-import { checked, recordOf } from "./pageScope.js";
+import { checked, recordOf, seen } from "./pageScope.js";
 import type { Json } from "../dtos/build.js";
 import { CollectionDetail } from "../uidl/archetypes.js";
 import { Component } from "../uidl/components.js";
@@ -152,8 +152,10 @@ export function ensureEnabled(instance: object, markers: Record<string, unknown>
   const holds = (over: Scope): boolean => {
     try {
       return !!evaluate(expression, over.vars);
-    } catch {
-      return false; // e.g. a member of a missing value: the browser's evaluation fails too
+    } catch (e) {
+      // nobody can say it is enabled: a member of a missing value…
+      console.warn(`[mateu] refused: '${actionId}' of ${rq.serverSideType} is enabled when "${expression}", which cannot be evaluated over what the page holds (${String(e)}). Write it so that it can be when a value is missing (state.name?.length > 0)`);
+      return false;
     }
   };
   const record = recordOf();
@@ -161,7 +163,7 @@ export function ensureEnabled(instance: object, markers: Record<string, unknown>
   if (!gone && holds(scope)) return;
   // the page is behind the store: it says itself that the button is enabled
   if (gone || ((record || posted) && holds(scopeOf(posted ?? rq, listingId, true)))) throw new UserFacingException(NO_LONGER);
-  const text = found.disabledReason ? blank(interpolate(found.disabledReason, scope)) : undefined;
+  const text = found.disabledReason ? blank(interpolate(found.disabledReason, { vars: { ...scope.vars, state: seen(scope.vars["state"] as Record<string, unknown>) } })) : undefined;
   throw new UserFacingException(text ?? NOT_AVAILABLE);
 }
 
@@ -182,8 +184,8 @@ function findEnablement(instance: object, markers: Record<string, unknown> | und
     let tree: unknown;
     try {
       tree = supplier.component();
-    } catch {
-      tree = undefined;
+    } catch (e) {
+      throw undrawn(instance, actionId, e);
     }
     const b = findButton(tree, actionId, new Set(), 0);
     if (b) return { enabledWhen: blank(b["enabledWhen"]), disabledReason: blank(b["disabledReason"]) };
@@ -193,13 +195,19 @@ function findEnablement(instance: object, markers: Record<string, unknown> | und
     let actions: unknown[] | undefined;
     try {
       actions = app.appActions();
-    } catch {
-      actions = undefined;
+    } catch (e) {
+      throw undrawn(instance, actionId, e);
     }
     const h = findHeaderAction(actions, actionId);
     if (h) return { enabledWhen: blank(h["enabledWhen"]), disabledReason: blank(h["disabledReason"]) };
   }
   return undefined;
+}
+
+/** Nobody can say whether the button is enabled: it is not. */
+function undrawn(instance: object, actionId: string, failure: unknown): UserFacingException {
+  console.warn(`[mateu] ${instance.constructor.name} could not be drawn, so '${actionId}' is refused:`, failure);
+  return new UserFacingException(NOT_AVAILABLE);
 }
 
 function findHeaderAction(actions: unknown[] | undefined, actionId: string): Record<string, unknown> | undefined {

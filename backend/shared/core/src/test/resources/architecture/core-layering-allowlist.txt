@@ -139,6 +139,7 @@ domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/CreateActionHandler.
 domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/RowVisibilityTriggers.java
 domain -> infra: io/mateu/core/domain/act/crudfieldhandlers/SelectActionHandler.java
 domain -> infra: io/mateu/core/domain/out/CommandMapper.java
+domain -> infra: io/mateu/core/domain/out/componentmapper/EditableNow.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/EmbeddedOrchestratorFieldBuilder.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/FieldMetadataExtractor.java
 domain -> infra: io/mateu/core/domain/out/componentmapper/FieldTypeMapper.java

@@ -46,6 +46,28 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   selected rows no longer decide it. On a page defined only in YAML that holds for what the address names:
   use `${route.x}` for the key of a proxied source. See
   [Proxy mode](https://mateu.io/concepts/data-sources/#proxy-mode).
+- **A field is the user's only while they can edit it.** For whose lists a page embeds, for the calls the
+  server makes for it and for the re-check of `enabledWhen`, the server now asks the question it draws the
+  page with: can this user edit this field now? Every other field keeps the server's value, whatever locks
+  it: disabled, generated, locked or hidden by role, by the code of the page (`ReadOnlySupplier` and the like),
+  by its section, by the access keys of a YAML page (TypeScript only drew those), or drawn as a value. What
+  changes for you:
+  - A disabled or role-locked field whose value the **browser** fills (a client-side rule, a REST source it
+    loads itself) no longer reaches those three from the browser. Compute the value on the server, or leave
+    the field editable and check it.
+  - A page whose code decides what is locked, opened before the upgrade, asks to be reloaded once.
+  - A call built on a field hidden by role goes out with the server's value; it went out empty.
+  - `ReadOnlySupplier`, `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier` and the page's hooks can
+    run several times in a request: keep them free of side effects.
+- **A condition the server cannot evaluate no longer lets an action run** (Python and Java; .NET and TypeScript
+  refused it already). `state.name.length > 0` fails while `name` is missing; the server refuses the action and
+  logs a warning with the page, the action and the expression. Write it so that it works on a missing value:
+  `state.name?.length > 0`. On an empty value the server now says what the screen does (`state.amount > 0`
+  with no amount is false). An action whose page cannot be built is refused too.
+- **Java: a button on a record page works on the record its address names**, as in the other backends; the
+  record named in the state the browser sends counts only where the address names none (a listing, a drawer).
+- **A section that is read-only is drawn read-only** in every backend, and so is the result step of a .NET
+  wizard.
 - **A list whose parent is empty is empty.** When a page gives an embedded list its parent and that
   parent has no value, the list shows no rows and its store is not asked, to read or to write: always for
   a record Mateu draws (one being created, a new row), and on any other page when the user cannot edit the

@@ -48,7 +48,12 @@ public final class StoredForm {
           (Crud<?, ?, ?, ?, ?, Object>)
               MateuInstanceFactory.newInstance(type, Map.of(), httpRequest);
       if (form.getClass().equals(crud.editorClass())) {
-        PageScope.ofRecord(form, () -> crud.edit(crud.toId(id), httpRequest), httpRequest);
+        var named =
+            String.valueOf(
+                io.mateu.core.infra.declarative.orchestrators.crud.actionhandlers.CrudIdExtractor
+                    .ofThePage(crud, id, httpRequest));
+        PageScope.ofACrud(form, httpRequest);
+        PageScope.ofRecord(form, () -> crud.edit(crud.toId(named), httpRequest), httpRequest);
       }
     } catch (RuntimeException notFound) {
       log.debug("no crud at the page's own route: {}", notFound.toString());

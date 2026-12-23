@@ -45,7 +45,10 @@ final class NestedFormFieldBuilder {
     if (MetaAnnotations.isPresent(field, Inline.class)) {
       final var inlineValue =
           value != null ? value : getValueOrNewInstance(field, instance, httpRequest);
-      var sectionReadOnly = readOnly || isReadOnly(field, instance, forCreationForm, httpRequest);
+      var sectionReadOnly =
+          readOnly
+              || EditableNow.shuts(field, instance, forCreationForm, httpRequest)
+              || isReadOnly(field, instance, forCreationForm, httpRequest);
       var newPrefix = NestedPrefixes.child(prefix, field.getName());
       var sectionFields =
           getAllEditableFields(inlineValue.getClass()).stream()
@@ -83,6 +86,8 @@ final class NestedFormFieldBuilder {
         value = getValueOrNewInstance(field, instance, httpRequest);
       }
       var newPrefix = NestedPrefixes.child(prefix, field.getName());
+      // a lock on the section is one on all it holds
+      var shut = EditableNow.shuts(field, instance, forCreationForm, httpRequest);
       return Card.builder()
           .variants(List.of(CardVariant.outlined))
           .style("width: 100%;")
@@ -101,7 +106,7 @@ final class NestedFormFieldBuilder {
                               httpRequest.runActionRq().consumedRoute(),
                               httpRequest.runActionRq().initiatorComponentId(),
                               httpRequest,
-                              false,
+                              shut,
                               false)
                           .stream()
                           .toList())

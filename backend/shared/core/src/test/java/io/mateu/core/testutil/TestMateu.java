@@ -148,7 +148,7 @@ public final class TestMateu implements AutoCloseable {
       if (result == null) {
         throw new AssertionError("runAction produced no increment for " + rq);
       }
-      return result;
+      return io.mateu.core.infra.security.DrawnAndAccepted.look(result, httpRequest);
     } catch (RuntimeException | Error e) {
       throw e;
     } catch (Throwable t) {
@@ -169,7 +169,7 @@ public final class TestMateu implements AutoCloseable {
       if (result == null) {
         throw new AssertionError("runAction produced no increment for " + rq);
       }
-      return result;
+      return io.mateu.core.infra.security.DrawnAndAccepted.look(result, httpRequest);
     } catch (RuntimeException | Error e) {
       throw e;
     } catch (Throwable t) {
@@ -181,7 +181,8 @@ public final class TestMateu implements AutoCloseable {
   public UIIncrementDto runWithQuery(RunActionRqDto rq, java.util.Map<String, String> query) {
     try {
       var httpRequest = request(rq).withParameters(query).withAttribute("baseUrl", "");
-      return service.runAction("", rq, "", httpRequest).blockFirst();
+      return io.mateu.core.infra.security.DrawnAndAccepted.look(
+          service.runAction("", rq, "", httpRequest).blockFirst(), httpRequest);
     } catch (RuntimeException | Error e) {
       throw e;
     } catch (Throwable t) {
@@ -199,7 +200,7 @@ public final class TestMateu implements AutoCloseable {
       if (result == null) {
         throw new AssertionError("runAction produced no increment for " + rq);
       }
-      return result;
+      return io.mateu.core.infra.security.DrawnAndAccepted.look(result, httpRequest);
     } catch (RuntimeException | Error e) {
       throw e;
     } catch (Throwable t) {

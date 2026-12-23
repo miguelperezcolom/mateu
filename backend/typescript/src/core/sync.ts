@@ -227,7 +227,7 @@ export class SyncHandler {
     const microFrontends = { pending: false };
     // busy labels are translated like the button labels, through this request's translator
     const translate = (text: string) => this.mapper.T(text);
-    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper.uploads, rq, (at, type) => this.addressAt(at, type)) }, async () => {
+    let answer = await withOverride({ routing, microFrontends, translate, binding: bindingOf(this.mapper, rq, (at, type) => this.addressAt(at, type)) }, async () => {
       const inc = withBackLinkBreadcrumbs(await this.handleInner(rq), this.routes, this.registry, route);
       return withRouteParams(inc, this.routes, route, this.registry);
     });
@@ -336,6 +336,8 @@ export class SyncHandler {
   // ── State ─────────────────────────────────────────────────────────────────────────────────
 
   mayWrite(f: FieldInfo, owner: Function): boolean {
+    // what the server said itself is not the caller's to be refused
+    if (currentRequest().binding?.serverSays) return true;
     return (
       this.mapper.authorized(f.marker<AccessGate>("eyesOnly")) &&
       this.mapper.authorized(f.marker<AccessGate>("readOnlyUnless")) &&

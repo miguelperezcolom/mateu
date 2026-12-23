@@ -48,6 +48,7 @@ internal sealed partial class SyncHandler
         var type = orchestrator.GetType();
         var fixedScope = ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded);
         if (fixedScope is not null) SetScope(orchestrator, fixedScope, clear: false);
+        PageScope.OfList(type, fixedScope);
         if (!hydrate) return;
         // the properties that are no page's context: the address names them, else the request state
         var address = PageScope.Current?.Address;

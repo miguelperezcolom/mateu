@@ -28,7 +28,8 @@
 //   the request that neither the address, nor the page's seal, nor the page itself says.
 import type { Json } from "../dtos/build.js";
 import { MateuForbiddenException, UserFacingException } from "../uidl/messages.js";
-import { classMarker } from "../uidl/meta.js";
+import { byCode, locks, unseen } from "./editableNow.js";
+import type { Mapper } from "./mapper/mapper.js";
 import { nestedStateOf } from "./nestedState.js";
 import { viewFields } from "./reflection.js";
 import { normalizeRoute, typeName } from "./registry.js";
@@ -36,7 +37,7 @@ import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { CollectionDetail, Dashboard, Welcome } from "../uidl/archetypes.js";
 import { CalendarPage, DataManagement, Foldout, GanttPage, GeneralOverview, ItemOverview, TodoList } from "../uidl/archetypePages.js";
 import { isEditableView } from "../uidl/editableViews.js";
-import { PAGE_ORIGIN, sealerOf, simpleOwnFields } from "./scopeSeals.js";
+import { PAGE_ORIGIN, sealed as sealedScope, sealerOf, simpleOwnFields } from "./scopeSeals.js";
 import { fieldClass, isOrchestrator, isSubresource, markerOf } from "./subresources.js";
 import type { Uploads } from "./uploads.js";
 import { createHash } from "node:crypto";
@@ -46,12 +47,15 @@ export const PAGE_SEAL = "_pageSeal";
 
 /** What the binder knows of the request in flight, and the page objects it vouches for. */
 export interface PageBinding {
+  mapper: Mapper;
   uploads: Uploads | undefined;
   route: string | null | undefined;
   sent: Json;
   loading: boolean;
   /** A page built with nothing from the request: all it has is its address. */
   byAddress?: boolean;
+  /** While the server lays over a page what it said itself. */
+  serverSays?: boolean;
   address: Json;
   /** What an address says, for a page of a type that answers on it. */
   addressAt: (route: string | null | undefined, type: string | null | undefined) => Json;
@@ -66,13 +70,15 @@ export interface PageBinding {
   rebuilt: object[];
   /** The pages bound from this request's state (not records). */
   pages: Bound[];
+  /** What the list this request is of was given: by the page it is embedded in, or by its address. */
+  given?: Json;
   /** The stored record this request is of (undefined: the store has it no more), and whether nothing of it
    *  can be edited there. */
   record?: { stored: object | undefined; whole: boolean };
 }
 
-export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, addressAt: PageBinding["addressAt"]): PageBinding {
-  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [], records: [], rebuilt: [] };
+export function bindingOf(mapper: Mapper, rq: RunActionRq, addressAt: PageBinding["addressAt"]): PageBinding {
+  return { mapper, uploads: mapper.uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [], records: [], rebuilt: [] };
 }
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
@@ -86,13 +92,29 @@ export function checked(state: Json, but: string[] = []): Json {
   const out = { ...state };
   // a page with no object of its own (a definition) still has an address
   const says: Json = binding.pages.length ? Object.assign({}, ...binding.pages.map((p) => p.checked(binding))) : { ...binding.address };
+  for (const [key, value] of Object.entries(binding.given ?? {})) says[key] = value;
   if (binding.record?.stored) {
     const { stored, whole } = binding.record;
-    for (const [key, locked] of said(stored.constructor as Function)) if (locked || whole) says[key] = at(stored, key);
+    const locked = withOverride({ crudMode: "edit" }, () => locks(binding.mapper, stored.constructor as Function, stored));
+    for (const [key, shut] of locked) if (shut || whole) says[key] = at(stored, key);
   }
   for (const [key, value] of Object.entries(says)) if (!but.includes(key)) lay(out, key, value);
   return out;
 }
+
+/** `state` without what this request's caller may not see: for a text they are shown. */
+export function seen(state: Json): Json {
+  const { binding } = currentRequest();
+  if (!binding) return state;
+  const out = { ...state };
+  for (const shown of [...binding.pages.map((p) => p.page), ...(binding.record?.stored ? [binding.record.stored] : [])])
+    for (const key of unseen(binding.mapper, shown.constructor as Function)) lay(out, key, undefined);
+  return out;
+}
+
+/** Every simple field of `page`, and whether the user cannot edit it: as the server's own page says of one
+ *  bound from the request, and as it says itself of one the server made. */
+const locksOf = (binding: PageBinding, page: object): Map<string, boolean> => binding.pages.find((p) => p.page === page)?.locks ?? locks(binding.mapper, page.constructor as Function, page);
 
 /** This request is of the record `stored`, as the store has it now: what the user cannot edit of it (`whole`:
  *  anything, on a page that edits nothing) is that one's to say. */
@@ -174,7 +196,7 @@ export function noParent(host: object, island: Function, scope: Json): NoParent 
   const sub = fields.find((f) => fieldClass(f) === island && isSubresource(f));
   const inside = (records: object[]): boolean => records.some((made) => holds(made, page, new Set()));
   const [ofRecord, unstored] = [inside(binding.records), inside(binding.blank)];
-  const readOnly = classMarker<boolean>(cls, "readOnly") === true;
+  const locked = locksOf(binding, page);
   // the list's field -> where it comes from, whether a `context` names it
   const given = new Map(fields.filter((f) => names.has(f.name) && !fieldClass(f)).map((f) => [f.name, { from: f, explicit: false }]));
   for (const pair of (sub && markerOf(sub)?.context) ?? []) {
@@ -197,7 +219,7 @@ export function noParent(host: object, island: Function, scope: Json): NoParent 
     // ...and what the page says under the same name, and the list does not, was not handed over
     for (const target of [...given.keys()]) if (empty(target) && !NO_VALUE.has(canonical((page as Json)[target]))) given.delete(target);
   }
-  const counting = [...given].filter(([, g]) => ofRecord || g.from.name in binding.address || lockedField(g.from, readOnly));
+  const counting = [...given].filter(([, g]) => ofRecord || g.from.name in binding.address || locked.get(g.from.name) === true);
   // a record not stored yet has nothing to give what a `context` names, even when another field says something
   if (unstored && counting.some(([target, g]) => g.explicit && empty(target))) return "new";
   const all = [...given.keys(), ...(declared ? [] : Object.keys(binding.address).filter((n) => names.has(n)))];
@@ -212,7 +234,7 @@ const NO_VALUE = new Set(["", "0", "false"]);
 function fixedOnScreen(binding: PageBinding, page: object, ofRecord: boolean): Set<string> {
   const asStored = ofRecord && (!!binding.record || !binding.rebuilt.includes(page));
   const from = asStored && binding.record ? binding.record.stored : page;
-  const values = from ? said(from.constructor as Function).flatMap(([key, locked]) => (asStored || locked ? [at(from, key)] : [])) : [];
+  const values = from ? [...locksOf(binding, from)].flatMap(([key, locked]) => (asStored || locked ? [at(from, key)] : [])) : [];
   return new Set([...Object.values(binding.address), ...values].map(canonical).filter((text) => !NO_VALUE.has(text)));
 }
 
@@ -280,7 +302,23 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
     }
     return made;
   };
-  const page = new Page(binding, instance.constructor, state, how.record === true, how.fixed ?? {}, silent);
+  /** The page as the server builds it when it says `says` itself; undefined when it cannot. */
+  const server = (says: Json): object | undefined => {
+    try {
+      const made = new (instance.constructor as new () => object)();
+      const own: Json = {};
+      for (const [key, value] of Object.entries(says)) lay(own, key, value);
+      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, byAddress: true, serverSays: true, known: [], pages: [], blank: [], records: [], rebuilt: [], record: undefined } }, () => {
+        writer.values(made, own);
+        writer.hook(made);
+      });
+      return made;
+    } catch (e) {
+      console.warn(`[mateu] ${typeName(instance.constructor)} could not be built to ask what can be edited of it:`, e); // whoever cannot say does not unlock
+      return undefined;
+    }
+  };
+  const page = new Page(binding, instance.constructor, state, how.record === true, how.fixed ?? {}, silent, server);
   const before = new Map(page.guarded.map((key) => [key, at(instance, key)]));
   writer.values(instance, page.state);
   // as bound: what the page's code does with it from here on is its own
@@ -290,10 +328,10 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
   if (!how.record) page.check(instance);
 }
 
-/** A page bound from the request, and what of it only the request says. */
 /** The refusal when nobody can say what the page says. */
 const RELOAD = "This page is out of date. Reload it and try again.";
 
+/** A page bound from the request, and what of it only the request says. */
 export class Bound {
   readonly sealed: Json;
   /** What the request changed of what the user cannot edit or the address names — emptying it, or
@@ -315,20 +353,31 @@ export class Bound {
    *  when it says just what the server or the address did, else the address, the page's seal, or the page
    *  itself. */
   checked(binding: PageBinding): Json {
+    if (this.rule.unsigned) throw new UserFacingException(RELOAD);
     const loose = new Set(this.loose.map((l) => l.key));
     let fresh: object | undefined;
     const says = (key: string): unknown => {
       const sent = stateAt(this.rule.state, key) ?? undefined;
       const raw = sent === "" && !(key in this.sealed) ? undefined : sent; // emptied says nothing, unless the page was signed so
-      if (!loose.has(key) && (raw !== undefined || !loose.size)) return raw ?? at(this.page, key);
+      const held = at(this.page, key);
+      if (!loose.has(key) && raw !== undefined && (canonical(raw) === canonical(held) || this.rule.confirmed(key, canonical(held)))) return raw;
       // ...and what the page's code made of a request that says what the page does not is not the page's
       if (key in this.rule.address) return this.rule.address[key];
       if (key in this.sealed) return String(this.sealed[key]).startsWith(DIGEST) ? undefined : this.sealed[key];
+      if (!loose.size) return held;
       fresh ??= this.fresh(binding);
       if (!fresh) throw new UserFacingException(RELOAD);
       return at(fresh, key);
     };
     return Object.fromEntries(this.rule.guarded.map((key) => [key, says(key)]));
+  }
+
+  get locks(): Map<string, boolean> {
+    return this.rule.locks;
+  }
+
+  get unsigned(): boolean {
+    return this.rule.unsigned;
   }
 
   /** Whether some field of it holds what only the request says. */
@@ -389,8 +438,11 @@ function stateAt(state: Json, key: string): unknown {
 /** A crud's or a listing's OWN fields: what the page it is embedded in sealed (`fixed`), else what the
  *  address names, else (a field that is no page's context) the state its page sent. */
 export function bindList(cls: Function, list: object, state: Json | null | undefined, fixed: Json | undefined): void {
-  const address = currentRequest().binding?.address ?? {};
+  const { binding } = currentRequest();
+  const address = binding?.address ?? {};
   const own = list as Json;
+  const names = new Set(viewFields(cls).map((f) => f.name));
+  if (binding) binding.given = { ...Object.fromEntries(Object.entries(address).filter(([name]) => names.has(name))), ...sealedScope(fixed) };
   for (const { name } of viewFields(cls)) {
     if (fixed && name in fixed) continue;
     const value = name in address ? address[name] : state?.[name];
@@ -404,19 +456,6 @@ const TREE_BUILDERS: Function[] = [Dashboard, Welcome, CollectionDetail, Foldout
 /** Whether a page's code builds what it shows: the list it embeds may be about any of its fields. */
 export function buildsItsTree(cls: Function): boolean {
   return typeof (cls.prototype as { component?: unknown } | undefined)?.component === "function" || TREE_BUILDERS.some((b) => cls === b || cls.prototype instanceof b);
-}
-
-/** A field the user is shown and cannot edit, or is not shown. */
-const lockedField = (f: ReturnType<typeof viewFields>[number], classReadOnly: boolean): boolean => classReadOnly || f.has("readOnly") || f.has("plainText") || f.marker("hidden") === true;
-
-/** Every simple field of `cls` and of the sections it nests: its key, and whether the user cannot edit it. */
-function said(cls: Function, prefix = "", within: Function[] = []): [string, boolean][] {
-  const classReadOnly = classMarker<boolean>(cls, "readOnly") === true;
-  return viewFields(cls).flatMap((f): [string, boolean][] => {
-    const nested = fieldClass(f);
-    if (!nested) return [[prefix + f.name, lockedField(f, classReadOnly)]];
-    return nested === cls || within.includes(nested) || isOrchestrator(nested) || isSubresource(f) ? [] : said(nested, `${prefix}${f.name}-`, [...within, cls]);
-  });
 }
 
 const embedding = new WeakMap<Function, boolean>();
@@ -435,11 +474,10 @@ function declaresList(cls: Function, within: Function[]): boolean {
   });
 }
 
-const cache = new WeakMap<Function, Map<string, boolean>>();
+const cache = new WeakMap<Function, string[]>();
 
-/** `cls`'s fields that say what a list it embeds is about → whether the user cannot edit them. Empty
- *  for a page that embeds none. */
-export function feeding(cls: Function): Map<string, boolean> {
+/** `cls`'s fields that say what a list it embeds is about. Empty for a page that embeds none. */
+export function feeding(cls: Function): string[] {
   const known = cache.get(cls);
   if (known) return known;
   const fields = viewFields(cls);
@@ -455,15 +493,14 @@ export function feeding(cls: Function): Map<string, boolean> {
   }
   // what an editable view is about are its own fields
   if (isEditableView(cls)) for (const n of simpleOwnFields(cls)) named.add(n);
-  const classReadOnly = classMarker<boolean>(cls, "readOnly") === true;
-  const out = new Map(fields.filter((f) => named.has(f.name) && !fieldClass(f)).map((f) => [f.name, lockedField(f, classReadOnly)] as const));
+  const out = fields.filter((f) => named.has(f.name) && !fieldClass(f)).map((f) => f.name);
   cache.set(cls, out);
   return out;
 }
 
 /** `cls` and the sections it nests that embed a list, each with where it is and its state. */
 function levels(cls: Function, state: Json, path: string[] = [], within: Function[] = []): { cls: Function; path: string[]; state: Json }[] {
-  const out = feeding(cls).size ? [{ cls, path, state }] : [];
+  const out = feeding(cls).length ? [{ cls, path, state }] : [];
   for (const f of viewFields(cls)) {
     const nested = fieldClass(f);
     if (nested && nested !== cls && !within.includes(nested) && !isOrchestrator(nested) && !isSubresource(f)) {
@@ -475,6 +512,9 @@ function levels(cls: Function, state: Json, path: string[] = [], within: Functio
 
 const says = (v: unknown): boolean => v !== null && v !== undefined && v !== "" && v !== 0;
 const pathOf = (route: string | null | undefined): string => normalizeRoute((route ?? "").split("?")[0]);
+
+/** How many times a page is asked what can be edited of it before what still changes counts as locked. */
+const ROUNDS = 5;
 
 /** One request's page: the state it may be bound from, and what is still to check once it is. */
 export class Page {
@@ -488,20 +528,37 @@ export class Page {
   readonly address: Json;
   private readonly query: Json;
   private here = false;
+  /** Every simple field, and whether the user cannot edit it. */
+  readonly locks: Map<string, boolean>;
+  /** Its code decides what can be edited, the request says something, and no signature says of what page. */
+  unsigned = false;
   private saidAlone: { page: object | undefined; later?: boolean } | undefined;
 
-  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json, private readonly silent: (made?: object) => object | undefined) {
+  constructor(private readonly binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json, private readonly silent: (made?: object) => object | undefined, private readonly server: (says: Json) => object | undefined) {
     this.state = { ...(state ?? {}) };
     const address = (this.address = record ? {} : binding.address);
     this.query = record ? {} : binding.query;
+    this.locks = locks(binding.mapper, cls);
+    const code = byCode(cls);
     const all = levels(cls, this.state);
-    if (record && !all.length) return;
-    const seal = record ? undefined : sealerOf(binding.uploads).openSeal(this.state[PAGE_SEAL], currentRequest().identity);
-    if (seal && seal.islandType === typeName(cls) && seal.origin.startsWith(PAGE_ORIGIN)) {
+    if (record) {
+      if (code) for (const key of this.locks.keys()) this.locks.set(key, true); // what decides is not at hand
+      this.feed(all);
+      return;
+    }
+    const seal = sealerOf(binding.uploads).openSeal(this.state[PAGE_SEAL], currentRequest().identity);
+    const signed = !!seal && seal.islandType === typeName(cls) && seal.origin.startsWith(PAGE_ORIGIN);
+    if (signed) {
       this.sealed = seal.scope;
       this.here = seal.origin === PAGE_ORIGIN + pathOf(binding.route);
     }
-    const fields = record ? [] : said(cls);
+    if (code && !binding.byAddress) {
+      const brought = [...this.locks].filter(([key, locked]) => !locked && !(key in address) && !(key in fixed) && (stateAt(this.state, key) ?? undefined) !== undefined).map(([key]) => key);
+      this.unsigned = brought.length > 0 && !signed;
+      if (signed) this.ask(brought);
+      else for (const key of this.locks.keys()) this.locks.set(key, true);
+    }
+    const fields = [...this.locks];
     // its code may make the list about any of its fields: the address says the ones it names. An action
     // keeps what the user typed in one they can edit, and `Bound` checks it before any seal
     const loads = binding.loading && embeds(cls);
@@ -512,13 +569,22 @@ export class Page {
       if (name in this.sealed && canonical(sealedForm(this.state[name])) === canonical(this.sealed[name])) continue;
       this.put([], name, this.asked(name));
     }
+    this.feed(all);
+    this.guarded = fields.filter(([key, locked]) => (locked || key in address) && !(key in fixed)).map(([key]) => key);
+  }
+
+  /** What the lists it embeds are about. */
+  private feed(all: ReturnType<typeof levels>): void {
+    const { address } = this;
     for (const level of all) {
       const root = !level.path.length;
-      for (const [name, locked] of feeding(level.cls)) {
-        if (root && name in fixed) continue;
+      for (const name of feeding(level.cls)) {
+        if (root && name in this.fixed) continue;
         const key = [...level.path, name].join("-");
+        const locked = this.locks.get(key) ?? true;
         const addressed = root && name in address;
-        if (key in this.sealed && (this.here || !addressed)) this.put(level.path, name, this.sealed[key]);
+        if (this.unsigned && says(level.state[name]) && !addressed) throw new UserFacingException(RELOAD);
+        if (key in this.sealed && (locked || addressed) && (this.here || !addressed)) this.put(level.path, name, this.sealed[key]);
         else if (addressed) this.put(level.path, name, address[name]);
         else if (locked && root && this.asked(name) !== undefined) this.put(level.path, name, this.asked(name));
         else if (locked) {
@@ -527,7 +593,62 @@ export class Page {
         }
       }
     }
-    this.guarded = fields.filter(([key, locked]) => (locked || key in address) && !(key in fixed)).map(([key]) => key);
+  }
+
+  /** What can be edited NOW, of a page whose code decides it. The server's page (its address, the caller,
+   *  what is signed) says what can be edited; that is taken from the request, and it is asked again with it,
+   *  until nothing changes. So whatever unlocks a field is something the user could edit. A value stays only
+   *  if its field can be edited in the end; what does not settle is locked. */
+  private ask(brought: string[]): void {
+    const own: Json = {};
+    for (const key of this.locks.keys()) {
+      const value = key in this.address ? this.address[key] : this.own(key);
+      if (value !== undefined && value !== null) own[key] = value;
+    }
+    const claims = new Map(brought.map((key) => [key, stateAt(this.state, key)] as const).filter(([key, value]) => canonical(value) !== canonical(own[key])));
+    const can = (accepted: Set<string>): Set<string> => {
+      const page = this.server({ ...own, ...Object.fromEntries([...accepted].map((key) => [key, claims.get(key)])) });
+      const asked = page && locks(this.binding.mapper, this.cls, page);
+      return new Set(asked ? [...this.locks].filter(([key, locked]) => !locked && asked.get(key) === false).map(([key]) => key) : []);
+    };
+    const same = (a: Set<string>, b: Set<string>): boolean => a.size === b.size && [...a].every((key) => b.has(key));
+    const barred = new Set<string>();
+    let taken = new Set<string>();
+    let before = taken;
+    let editable = can(taken);
+    let settled = false;
+    for (let round = 0; round < ROUNDS && !settled; round++) {
+      const now = new Set([...editable].filter((key) => claims.has(key)));
+      if ((settled = same(now, taken))) break;
+      [before, taken] = [taken, now];
+      editable = can(taken);
+    }
+    if (!settled) {
+      for (const key of [...before, ...taken]) if (before.has(key) !== taken.has(key)) barred.add(key);
+      for (let round = 0; round < ROUNDS && !settled; round++) {
+        taken = new Set([...taken].filter((key) => !barred.has(key)));
+        editable = can(taken);
+        const shut = [...taken].filter((key) => !editable.has(key));
+        for (const key of shut) barred.add(key);
+        settled = !shut.length;
+      }
+      if (!settled) editable = new Set();
+    }
+    for (const [key, locked] of this.locks) {
+      const shut = locked || !editable.has(key) || barred.has(key);
+      this.locks.set(key, shut);
+      if (!shut || key in this.address || key in this.fixed) continue;
+      const path = key.split("-");
+      this.put(path.slice(0, -1), path.at(-1)!, this.own(key));
+    }
+  }
+
+  /** What the server signed of `key`: a long value, as the request says it while it is that one. */
+  private own(key: string): unknown {
+    const value = this.sealed[key];
+    if (!String(value).startsWith(DIGEST)) return value ?? undefined;
+    const raw = stateAt(this.state, key);
+    return canonical(sealedForm(raw)) === value ? raw : undefined;
   }
 
   /** What the query string says of a field the user cannot edit: only when the page says nothing. */
@@ -600,17 +721,22 @@ function pageSealOf(uploads: Uploads | undefined, cls: Function, initial: Json, 
   if (!opens(cls) || (binding && !binding.known.some((root) => root.constructor === cls))) return undefined;
   const doubtful = !!binding && binding.pages.some((p) => p.disagrees(binding));
   const before = binding?.pages.find((p) => p.page.constructor === cls)?.sealed ?? {};
-  const feeds = new Set(levels(cls, initial).flatMap((l) => [...feeding(l.cls).keys()].map((n) => [...l.path, n].join("-"))));
+  const feeds = new Set(levels(cls, initial).flatMap((l) => feeding(l.cls).map((n) => [...l.path, n].join("-"))));
   const scope: Json = {};
-  for (const [key, locked] of said(cls)) {
+  // one whose code decides what can be edited says all it was drawn with: any of it may be locked next, and a
+  // request of a page nobody signed says nothing new
+  const code = byCode(cls);
+  if (code && binding?.pages.some((p) => p.page.constructor === cls && p.unsigned)) return undefined;
+  for (const [key, locked] of binding ? locks(binding.mapper, cls) : []) {
     let value = stateAt(initial, key);
-    if (key in address ? canonical(value) === canonical(address[key]) : !locked) continue;
+    if (value === undefined) continue; // what the caller may not see is not in the state: nor in its signature
+    if (key in address ? canonical(value) === canonical(address[key]) : !(locked || code)) continue;
     // nothing to say: the list has no parent, and a request that claims one is refused
     if (feeds.has(key) && !says(value)) continue;
     if (!feeds.has(key)) value = sealedForm(value);
     // in doubt, what the page says may have been made of what only the request said: nothing new
     if (!doubtful || (key in before && canonical(before[key]) === canonical(value))) scope[key] = value ?? null;
   }
-  if (Object.values(scope).every((v) => v === null || v === "")) return undefined;
+  if (!code && Object.values(scope).every((v) => v === null || v === "")) return undefined;
   return sealerOf(uploads).issueSeal(typeName(cls), PAGE_ORIGIN + pathOf(route), scope, currentRequest().identity);
 }

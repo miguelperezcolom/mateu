@@ -449,6 +449,17 @@ in its url, headers or body) and the re-check of an action's `enabledWhen` take 
 cannot edit, and those the address names, from the page and not from the request. See
 [Proxy mode](/concepts/data-sources/#proxy-mode), also for pages defined only in YAML.
 
+**A field is the user's only while they can edit it.** For those calls and conditions, and for whose lists a
+page embeds, the server asks what it draws the page with: can this user edit this field now? Everything else
+keeps the server's value, whatever locks it. When the page's code decides (a `ReadOnlySupplier`…), the server
+builds its page from the address, the caller and what it signed, takes from the request what can be edited
+there, and asks again with it, until nothing changes. So whatever unlocks a field is something the user could
+edit. A value stays only if its field can be edited in the end; what does not settle, or fails, is locked. That
+code can run several times in a request: keep it free of side effects.
+
+A call built on a field **hidden by role** (`@EyesOnly`) goes out with the server's value. The value is never
+sent to the browser, but the service's answer may reveal it: restrict that call by role as well.
+
 **A button on a record is enabled by the stored record.** For a CRUD's record page, its form and the rows
 a bulk action is asked for, `enabledWhen` is checked against the record as your store has it now. If the
 record changed or was deleted since the page was opened, the user is asked to reload and the method does

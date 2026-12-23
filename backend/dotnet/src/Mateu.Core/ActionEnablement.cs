@@ -123,7 +123,12 @@ internal static class ActionEnablement
                     : ProxyExpression.Truthy(ProxyExpression.EvaluateWithRoots(enabledWhen, over.State, over.Roots));
             }
             catch (ProxyExpression.UnsupportedException) { return null; }
-            catch (Exception) { return false; } // e.g. a member of a missing value: the browser's evaluation fails too
+            catch (Exception e)
+            {
+                // nobody can say it is enabled: a member of a missing value…
+                EditableNow.Warn($"refused: '{actionId}' of {rq.ServerSideType} is enabled when \"{enabledWhen}\", which cannot be evaluated over what the page holds ({e.GetType().Name}). Write it so that it can be when a value is missing (state.name?.length > 0)");
+                return false;
+            }
         }
         var record = PageScope.Current?.Record;
         var gone = record is { Stored: null };
@@ -131,7 +136,7 @@ internal static class ActionEnablement
         // the page is behind the store: it says itself that the button is enabled
         if (gone || ((record is not null || posted is not null) && Holds(ScopeOf(posted ?? rq, grid, asSent: true)) == true))
             throw new UserFacingException(NoLonger);
-        var text = reason is null ? null : Blank(Interpolate(reason, scope));
+        var text = reason is null ? null : Blank(Interpolate(reason, scope with { State = PageScope.Seen(scope.State) }));
         throw new UserFacingException(text ?? NotAvailable);
     }
 
@@ -149,7 +154,7 @@ internal static class ActionEnablement
         {
             IComponent? tree;
             try { tree = supplier.Component(); }
-            catch { tree = null; }
+            catch (Exception e) { throw Undrawn(instance, actionId, e); }
             if (FindButton(tree, actionId, new HashSet<object>(ReferenceEqualityComparer.Instance), 0) is { } b)
                 return (Blank(b.EnabledWhen), Blank(b.DisabledReason));
         }
@@ -157,11 +162,18 @@ internal static class ActionEnablement
         {
             IReadOnlyList<AppHeaderAction>? actions;
             try { actions = app.AppActions(); }
-            catch { actions = null; }
+            catch (Exception e) { throw Undrawn(instance, actionId, e); }
             if (FindHeaderAction(actions, actionId) is { } h)
                 return (Blank(h.EnabledWhen), Blank(h.DisabledReason));
         }
         return (null, null);
+    }
+
+    /// <summary>Nobody can say whether the button is enabled: it is not.</summary>
+    private static UserFacingException Undrawn(object instance, string actionId, Exception failure)
+    {
+        EditableNow.Warn($"{instance.GetType().FullName} could not be drawn, so '{actionId}' is refused: {failure.Message}");
+        return new UserFacingException(NotAvailable);
     }
 
     private static AppHeaderAction? FindHeaderAction(IEnumerable<AppHeaderAction>? actions, string actionId)

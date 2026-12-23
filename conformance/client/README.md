@@ -17,6 +17,9 @@ two strings as numbers and treated `===` as `==`, and the Redwood bundle dropped
 
 ## Files
 
+- `enabled-when.json` — `{ values, cases: [{ field, enabledWhen, enabled }] }`: what a button's condition says
+  over an empty, a missing or a wrong value. The web evaluator is the reference; the four backends, which
+  re-check the condition before the action runs, must say the same.
 - `expressions.json` — `{ context, cases: [{ name, expr, context?, expected, overrides? }] }`.
   Run by `expression.conformance.test.ts` (libs/mateu vitest), `poc/test-conformance.mjs`
   (Redwood `npm test`), `src/core/expressions.conformance.test.ts` (RN `node --test`) and

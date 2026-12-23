@@ -98,6 +98,8 @@ internal sealed partial class SyncHandler
             {
                 // any other action is the shown model's own ([Button]/[Toolbar] of the view or the editor)
                 var model = PageScope.FromServer(editing ? view.LoadEditor() : view.LoadView());
+                // what its user cannot edit of it is what was loaded, whatever the request says
+                PageScope.OfRecord(CopyOf(model, model.GetType()), whole: !editing);
                 BindState(model, rq.ComponentState, record: true);
                 // a [Lookup] field searches its options through the view (or the model) that supplies them
                 if (rq.ActionId.StartsWith("search-", StringComparison.Ordinal))
