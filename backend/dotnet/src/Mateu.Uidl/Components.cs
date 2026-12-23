@@ -1182,6 +1182,10 @@ public sealed record QueueItem
     public string? Caption { get; init; }
     public IReadOnlyList<Chip> Badges { get; init; } = [];
     public bool Selected { get; init; }
+    /// <summary>An optional button on the card ("Claim"), dispatching <see cref="ActionId"/> with
+    /// <c>{ "_item": id }</c> (Java's QueueItem.actionLabel/actionId).</summary>
+    public string? ActionLabel { get; init; }
+    public string? ActionId { get; init; }
 }
 
 /// <summary>One labeled group of a <see cref="TaskQueue"/>.</summary>

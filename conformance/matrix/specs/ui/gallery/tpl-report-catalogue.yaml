@@ -1,0 +1,36 @@
+# matrix-group: Page templates
+# Report catalogue with scheduling (ux-patterns/report-catalogue.md): the reports a team can run,
+# found by name and category, each with its format, schedule and last run; from its row a report is
+# run now, scheduled (in Java: a dialog — frequency, day, time, recipients, format) or unscheduled.
+# Java: ReportCatalogue + ScheduleForm (demo-redwood-showcase, /report-catalogue-demo).
+type: Form
+title: Report catalogue
+subtitle: Reports — run one now, or have it sent on a schedule
+content:
+  - type: Listing
+    id: reports
+    searchable: true
+    pageSize: 10
+    filters:
+      - type: FormField
+        id: category
+        label: Category
+        stereotype: multiSelect
+        options:
+          - {value: SALES, label: Sales}
+          - {value: FINANCE, label: Finance}
+          - {value: OPERATIONS, label: Operations}
+          - {value: PEOPLE, label: People}
+    rowsSource:
+      url: 'data:application/json,[{"id":"R-01","report":"Sales by region","category":"SALES","format":"Excel","schedule":"Daily · 07:00 · 4 recipients","lastRun":"Today 07:00","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Change schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":false,"separatorBefore":true}]}},{"id":"R-02","report":"Open quotes ageing","category":"SALES","format":"PDF","schedule":"Not scheduled","lastRun":"Yesterday 18:12","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":true,"separatorBefore":true,"disabledReason":"Not scheduled"}]}},{"id":"R-03","report":"Unpaid invoices","category":"FINANCE","format":"Excel","schedule":"Weekly · Mon 08:00 · 2 recipients","lastRun":"Mon 08:00","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Change schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":false,"separatorBefore":true}]}},{"id":"R-04","report":"Cash forecast, 13 weeks","category":"FINANCE","format":"PDF","schedule":"Not scheduled","lastRun":"—","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":true,"separatorBefore":true,"disabledReason":"Not scheduled"}]}},{"id":"R-05","report":"Late deliveries","category":"OPERATIONS","format":"CSV","schedule":"Daily · 06:30 · 1 recipient","lastRun":"Today 06:30","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Change schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":false,"separatorBefore":true}]}},{"id":"R-06","report":"Stock below minimum","category":"OPERATIONS","format":"Excel","schedule":"Daily · 06:30 · 1 recipient","lastRun":"Today 06:30","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Change schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":false,"separatorBefore":true}]}},{"id":"R-07","report":"Overtime by team","category":"PEOPLE","format":"PDF","schedule":"Not scheduled","lastRun":"1 Feb 09:00","actions":{"actions":[{"methodNameInCrud":"runNow","label":"Run now"},{"methodNameInCrud":"schedule","label":"Schedule…"},{"methodNameInCrud":"unschedule","label":"Stop schedule","disabled":true,"separatorBefore":true,"disabledReason":"Not scheduled"}]}}]'
+    columns:
+      - {type: GridColumn, id: report, label: Report, sortable: true}
+      - {type: GridColumn, id: category, label: Category, valueLabels: {SALES: Sales, FINANCE: Finance, OPERATIONS: Operations, PEOPLE: People}}
+      - {type: GridColumn, id: format, label: Format}
+      - {type: GridColumn, id: schedule, label: Schedule}
+      - {type: GridColumn, id: lastRun, label: Last run}
+      - {type: GridColumn, id: actions, label: Actions, dataType: actionGroup}
+actions:
+  - {id: runNow, steps: [{type: Emit, event: tpl-report-run}]}
+  - {id: schedule, steps: [{type: Emit, event: tpl-report-schedule}]}
+  - {id: unschedule, steps: [{type: Emit, event: tpl-report-unschedule}]}

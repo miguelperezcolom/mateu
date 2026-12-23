@@ -2493,6 +2493,8 @@ Mateu.Uidl.QueueGroup property System.String Label { get;init; }
 Mateu.Uidl.QueueItem ctor()
 Mateu.Uidl.QueueItem property System.Boolean Selected { get;init; }
 Mateu.Uidl.QueueItem property System.Collections.Generic.IReadOnlyList<Mateu.Uidl.Chip> Badges { get;init; }
+Mateu.Uidl.QueueItem property System.String ActionId { get;init; }
+Mateu.Uidl.QueueItem property System.String ActionLabel { get;init; }
 Mateu.Uidl.QueueItem property System.String Caption { get;init; }
 Mateu.Uidl.QueueItem property System.String Id { get;init; }
 Mateu.Uidl.QueueItem property System.String Title { get;init; }

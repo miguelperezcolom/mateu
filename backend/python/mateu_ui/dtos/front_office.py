@@ -358,6 +358,10 @@ class QueueItemRecord(Wire):
     caption: str | None = None
     badges: list[ChipRecord] = Field(default_factory=list)
     selected: bool = False
+    #: An optional button on the card (``actionLabel`` + ``actionId``), dispatched with
+    #: ``{"_item": id}`` — e.g. "Claim" on a team queue's card (QueueItemDto.actionLabel/actionId).
+    action_label: str | None = None
+    action_id: str | None = None
 
 
 class QueueGroupRecord(Wire):

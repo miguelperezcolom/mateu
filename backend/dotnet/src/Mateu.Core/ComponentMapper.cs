@@ -208,7 +208,7 @@ internal static class ComponentMapper
 
         TaskQueue tq => Dto(tq, new TaskQueueMetadataDto(tq.ActionId, tq.Groups.Select(g =>
             new QueueGroupDto(g.Label, g.Items.Select(i => new QueueItemDto(
-                i.Id, i.Title, i.Caption, i.Badges.Select(MapChip).ToList(), i.Selected)).ToList())).ToList())),
+                i.Id, i.Title, i.Caption, i.Badges.Select(MapChip).ToList(), i.Selected, i.ActionLabel, i.ActionId)).ToList())).ToList())),
 
         ResourceGrid rg => Dto(rg, new ResourceGridMetadataDto(
             rg.ActionId, rg.Columns, rg.RecommendedLabel, rg.Items.Select(i => new ResourceItemDto(
