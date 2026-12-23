@@ -34,6 +34,32 @@ internal sealed partial class SyncHandler
 
     /// <summary>The orchestrator's own properties still empty, given what the page fixes (its
     /// booking): whose rows it lists.</summary>
+    /// <summary>What a list whose page gave it an empty parent answers instead of asking its store
+    /// (<see cref="ReflectionMapper.NoParentMarker"/>): no rows to a search, a note to any other
+    /// action; null to go on as usual (its own drawing, <c>""</c>, too).</summary>
+    private static UIIncrementDto? WithoutParent(RunActionRqDto rq)
+    {
+        var mark = GetState(rq.ComponentState, ReflectionMapper.NoParentMarker);
+        var marked = mark switch
+        {
+            null => false,
+            bool b => b,
+            JsonElement { ValueKind: JsonValueKind.False or JsonValueKind.Null or JsonValueKind.Undefined } => false,
+            _ => true,
+        };
+        if (!marked || string.IsNullOrEmpty(rq.ActionId)) return null;
+        if (rq.ActionId == "search")
+            return UIIncrementDto.Of(fragments: [new UIFragmentDto(Target(rq), null, null, new Dictionary<string, object?>
+            {
+                ["crud"] = new Dictionary<string, object?>
+                {
+                    ["page"] = new { content = Array.Empty<object>(), pageSize = ToInt(GetState(rq.ComponentState, "size"), 10), pageNumber = 0, totalElements = 0L },
+                },
+            }, "Replace", null)]);
+        var text = StateString(mark) == "new" ? "Save the record first." : "There is no record to work on here.";
+        return UIIncrementDto.Of(messages: [new MessageDto("info", "middle", "", text, 5000)]);
+    }
+
     private static void HydrateScope(object orchestrator, RunActionRqDto rq)
     {
         foreach (var p in OwnProperties(orchestrator.GetType()))

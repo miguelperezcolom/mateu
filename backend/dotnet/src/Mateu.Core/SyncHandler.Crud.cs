@@ -79,6 +79,7 @@ internal sealed partial class SyncHandler
         // mountOf + the orchestrator hydrated from the component state
         foreach (var (p, v) in RoutedTabs.ScopeValuesFor(crudType)) SetSimple(p, crud, v);
         HydrateScope(crud, rq);
+        if (WithoutParent(rq) is { } orphan) return orphan; // no parent: its store is not asked
         var (mode, id) = ParseCrudRoute(baseRoute, rq.Route);
         // A drawer's Save names no record in its route (it is sent with the listing's): the record
         // is the one the drawer's form state names. Read off the route alone, a save of an EXISTING
@@ -162,6 +163,10 @@ internal sealed partial class SyncHandler
             // close it. Route-based /new — /{id}/edit deep links keep working unchanged.
             "new" when EditInDrawer(crud) =>
                 CrudDrawer(crudType, element, New(element), "new", $"{baseRoute}/new", rq, crud),
+            "view" or "edit" when EditInDrawer(crud) && RowId(rq, element) is { } goneId && OfflineTemplateOf(element, goneId) is null
+                                  && crudType.GetMethod("Get")!.Invoke(crud, [goneId]) is null =>
+                UIIncrementDto.Of(messages: [new MessageDto("error", "middle", "",
+                    "This record no longer exists. Reload the list to see the current records.", 5000)]),
             "view" or "edit" when EditInDrawer(crud) && RowId(rq, element) is { } rowId =>
                 CrudDrawer(crudType, element, GetOrNew(crud, crudType, element, rowId), "edit",
                     $"{baseRoute}/{rowId}/edit", rq, crud),
@@ -181,6 +186,15 @@ internal sealed partial class SyncHandler
             "edit" when id is not null => Navigate($"{baseRoute.TrimEnd('/')}/{id}/edit", null, rq),
             "cancel-new" or "cancel-view" => Navigate(baseRoute, null, rq),
             "cancel-edit" => Navigate(id is null ? baseRoute : $"{baseRoute.TrimEnd('/')}/{id}", null, rq),
+            // a stale link, a deleted or mistyped id: a not-found page, no form (a blank one would
+            // draw its lists with no parent)
+            null or "" when mode is "view" or "edit" && id is not null && OfflineTemplateOf(element, id) is null
+                            && crudType.GetMethod("Get")!.Invoke(crud, [id]) is null =>
+                FragmentResponse($"Not found: {id}", ComponentMapper.Map(new NotFound
+                {
+                    Id = "not-found", Title = $"Not found: {id}", Message = "It may have been deleted, or the link is wrong.",
+                    BackRoute = baseRoute, BackLabel = "Go back",
+                }), rq),
             null or "" => mode switch
             {
                 "new" => RenderEntity(crudType, element, New(element), "new", $"{baseRoute}/new", rq),
