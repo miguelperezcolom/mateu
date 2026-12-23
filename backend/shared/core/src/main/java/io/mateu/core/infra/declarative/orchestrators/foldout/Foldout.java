@@ -124,7 +124,7 @@ public abstract class Foldout implements ComponentTreeSupplier, ActionSupplier, 
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
       }
-      if (!io.mateu.core.domain.FieldAccess.mayRead(field, drawnFor)) {
+      if (!io.mateu.core.domain.FieldAccess.mayRead(this, field, drawnFor)) {
         continue; // drawn as chips, it is still a field the caller may not read
       }
       if (List.class.isAssignableFrom(field.getType())
@@ -181,7 +181,7 @@ public abstract class Foldout implements ComponentTreeSupplier, ActionSupplier, 
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
       }
-      if (!io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+      if (!io.mateu.core.domain.FieldAccess.mayRead(this, field, httpRequest)) {
         continue; // drawn as a tile, it is still a field the caller may not read
       }
       field.setAccessible(true);

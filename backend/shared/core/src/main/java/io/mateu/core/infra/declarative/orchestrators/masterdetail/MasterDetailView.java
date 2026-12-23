@@ -107,7 +107,7 @@ public abstract class MasterDetailView extends MultiView
     var parts = new ArrayList<Part>();
     for (var field : allFields(getClass())) {
       var ann = MetaAnnotations.find(field, DetailPart.class);
-      if (ann != null && io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+      if (ann != null && io.mateu.core.domain.FieldAccess.mayRead(this, field, httpRequest)) {
         var key = ann.key().isBlank() ? field.getName() : ann.key();
         var label = ann.label().isBlank() ? field.getName() : ann.label();
         parts.add(new Part(field.getName(), key, label, ann.order()));

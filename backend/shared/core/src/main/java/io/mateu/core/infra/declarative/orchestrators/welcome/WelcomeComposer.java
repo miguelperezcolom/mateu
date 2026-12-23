@@ -72,7 +72,7 @@ public final class WelcomeComposer {
       if (Modifier.isStatic(field.getModifiers())) {
         continue;
       }
-      if (!io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+      if (!io.mateu.core.domain.FieldAccess.mayRead(host, field, httpRequest)) {
         continue; // drawn as a tile, it is still a field the caller may not read
       }
       field.setAccessible(true);

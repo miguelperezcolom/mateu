@@ -170,7 +170,7 @@ public class ExportActionRunner implements ActionRunner {
       if (MetaAnnotations.isPresent(field, Hidden.class)
           || MetaAnnotations.isPresent(field, HiddenInList.class)
           // the column the listing does not draw for the caller is not in their file either
-          || !io.mateu.core.domain.FieldAccess.isShown(field, httpRequest)) {
+          || !io.mateu.core.domain.FieldAccess.isShown(rowClass, field, httpRequest)) {
         continue;
       }
       String label =

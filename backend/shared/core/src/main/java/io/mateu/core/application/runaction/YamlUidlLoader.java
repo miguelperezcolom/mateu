@@ -217,6 +217,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     homesNotKnown = null;
     menusMatter = null;
     askedMenus.clear();
+    menusSaid = null;
     specProblems.reset();
   }
 
@@ -477,33 +478,46 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
    */
   public static java.util.Set<String> hiddenElsewhere(
       Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return keptElsewhere(type, httpRequest).hidden();
+  }
+
+  /**
+   * As {@link #hiddenElsewhere}, what they keep the caller from CHANGING, what they hide included.
+   */
+  public static java.util.Set<String> lockedElsewhere(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return keptElsewhere(type, httpRequest).locked();
+  }
+
+  private static KeptElsewhere keptElsewhere(
+      Class<?> type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     if (type == null
         || httpRequest == null
         || type.getName().startsWith("java.")
         || type.getName().equals(httpRequest.getAttribute(JUDGED))
         || !io.mateu.uidl.di.MateuBeanProvider.isInitialized()) {
-      return java.util.Set.of();
+      return KeptElsewhere.NOTHING;
     }
     // asked of every row: worked out once per request
     var key = ELSEWHERE + type.getName();
-    if (httpRequest.getAttribute(key) instanceof HiddenElsewhere known) {
-      return known.fields();
+    if (httpRequest.getAttribute(key) instanceof KeptElsewhere known) {
+      return known;
     }
     var loader =
         httpRequest.getAttribute(LOADER) instanceof YamlUidlLoader judging
             ? judging
             : io.mateu.uidl.di.MateuBeanProvider.getBean(YamlUidlLoader.class);
-    var hidden =
-        loader == null
-            ? java.util.Set.<String>of()
-            : loader.hiddenWhereShown(type.getName(), httpRequest);
-    httpRequest.setAttribute(key, new HiddenElsewhere(hidden));
-    return hidden;
+    var kept =
+        loader == null ? KeptElsewhere.NOTHING : loader.keptWhereShown(type.getName(), httpRequest);
+    httpRequest.setAttribute(key, kept);
+    return kept;
   }
 
-  private record HiddenElsewhere(java.util.Set<String> fields) {}
+  private record KeptElsewhere(java.util.Set<String> hidden, java.util.Set<String> locked) {
+    static final KeptElsewhere NOTHING = new KeptElsewhere(java.util.Set.of(), java.util.Set.of());
+  }
 
-  private java.util.Set<String> hiddenWhereShown(
+  private KeptElsewhere keptWhereShown(
       String type, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var own = ownRoutesOf(type).stream().filter(this::hasDefinition).toList();
     var every = bindingsOf(type, own);
@@ -511,7 +525,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         .filter(file -> !every.contains(file))
         .forEach(every::add);
     if (every.isEmpty()) {
-      return java.util.Set.of();
+      return KeptElsewhere.NOTHING;
     }
     var rq = httpRequest.runActionRq();
     var path = rq == null || rq.route() == null ? null : normalize(rq.route());
@@ -520,6 +534,7 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
       at = deepestSpecPrefixOf(at);
     }
     var hidden = new java.util.TreeSet<String>();
+    var locked = new java.util.TreeSet<String>();
     var files = new java.util.ArrayList<String>();
     for (var each : at != null && every.contains(at) ? java.util.List.of(at) : every) {
       refuse(problemOf(each));
@@ -532,10 +547,12 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
         continue;
       }
       var here = new java.util.TreeSet<>(personal.hiddenFields());
-      here.addAll(
+      var ofPieces =
           io.mateu.core.infra.security.ClientLockedFields.ofLayout(
-                  spec.layout(), personal.layout(), httpRequest)
-              .hidden());
+              spec.layout(), personal.layout(), httpRequest);
+      here.addAll(ofPieces.hidden());
+      locked.addAll(personal.lockedFields());
+      locked.addAll(ofPieces.locked());
       if (!here.isEmpty()) {
         hidden.addAll(here);
         files.add(each);
@@ -549,7 +566,8 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
           String.join(", ", hidden),
           files);
     }
-    return java.util.Set.copyOf(hidden);
+    locked.addAll(hidden);
+    return new KeptElsewhere(java.util.Set.copyOf(hidden), java.util.Set.copyOf(locked));
   }
 
   /** Class name → the paths of the menu entries that open it; what classes say, so read once. */
@@ -599,13 +617,18 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
 
   private final ConcurrentHashMap<String, Asked> askedMenus = new ConcurrentHashMap<>();
 
+  /** The last answer in which every menu built in code said its entries. */
+  private volatile java.util.Map<String, java.util.Set<String>> menusSaid;
+
   /** Whether a file no route names says who sees or runs something, or cannot be read. */
   private volatile Boolean menusMatter;
 
   /**
    * The menus built in code, once per request, and only when there is a file they could tell the
-   * class of. One that fails or is slow is not asked again for the same caller, with the same
-   * grants, in a while.
+   * class of. When one is slow, what it said to a caller, with the same grants, is used for a while
+   * without asking again; when one fails, the last good answer, whoever got it: to know of more
+   * entries only closes more. With no good answer yet there is nothing to go by, and the next
+   * request asks again.
    */
   private java.util.Map<String, java.util.Set<String>> askMenusInCode(
       io.mateu.uidl.interfaces.HttpRequest httpRequest) {
@@ -631,6 +654,19 @@ public class YamlUidlLoader implements io.mateu.core.infra.dev.SpecsCache {
     var failed = new java.util.HashSet<String>();
     var routes = MenuRoutes.inCode(menuApps(), httpRequest, failed);
     var after = System.nanoTime();
+    if (failed.isEmpty()) {
+      menusSaid = routes;
+    } else {
+      var good = menusSaid;
+      if (good == null) {
+        return routes;
+      }
+      for (var known : good.entrySet()) {
+        routes
+            .computeIfAbsent(known.getKey(), type -> new java.util.LinkedHashSet<>())
+            .addAll(known.getValue());
+      }
+    }
     if (!failed.isEmpty() || after - now > SLOW_MENU) {
       if (askedMenus.size() >= MAX_CALLERS) {
         askedMenus.values().removeIf(asked -> after - asked.at() >= ASK_AGAIN);

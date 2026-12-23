@@ -38,12 +38,44 @@ public final class FieldAccess {
 
   // ── the predicates ─────────────────────────────────────────────────────────────────────────
 
-  /** Whether the caller may READ the field's value ({@code @EyesOnly}). */
+  /**
+   * Whether the caller may READ the field's value, by what its declaration says ({@code @EyesOnly},
+   * the layout file its class names). Of an object at hand, ask {@link #mayRead(Object, Field,
+   * HttpRequest)}: the files of the routes that open its class count too.
+   */
   public static boolean mayRead(Field field, HttpRequest httpRequest) {
     var eyesOnly = MetaAnnotations.find(field, EyesOnly.class);
     return (eyesOnly == null
             || (httpRequest != null && Authorizer.isAuthorized(eyesOnly, httpRequest)))
         && !keptByItsFile(field.getDeclaringClass(), httpRequest, false).contains(field.getName());
+  }
+
+  /**
+   * Whether the caller may READ the field of a {@code holder} (the object, or its class), which may
+   * have inherited it: by what its declaration says, and by the files of the routes that open the
+   * holder's class, whatever page it is in.
+   */
+  public static boolean mayRead(Object holder, Field field, HttpRequest httpRequest) {
+    return mayRead(field, httpRequest)
+        && !keptOf(classOf(holder, field), httpRequest, false, 1).contains(field.getName());
+  }
+
+  /** As {@link #mayWrite(Field, HttpRequest)}, for a field of a {@code holder}. */
+  public static boolean mayWrite(Object holder, Field field, HttpRequest httpRequest) {
+    return mayWrite(field, httpRequest)
+        && !keptOf(classOf(holder, field), httpRequest, true, 1).contains(field.getName());
+  }
+
+  /** As {@link #isShown(Field, HttpRequest)}, for a field of a {@code holder}. */
+  public static boolean isShown(Object holder, Field field, HttpRequest httpRequest) {
+    return isShown(field, httpRequest) && mayRead(holder, field, httpRequest);
+  }
+
+  private static Class<?> classOf(Object holder, Field field) {
+    var type = holder == null || holder instanceof Class<?> ? (Class<?>) holder : holder.getClass();
+    return type != null && field.getDeclaringClass().isAssignableFrom(type)
+        ? type
+        : field.getDeclaringClass();
   }
 
   /**
@@ -343,6 +375,91 @@ public final class FieldAccess {
   }
 
   /**
+   * As {@link #writable(Class, Map, HttpRequest)}, for the state that goes INTO {@code target}, as
+   * the server made it: what it holds is judged by its RUNTIME class too, as when it is read.
+   */
+  public static Map<String, Object> writableInto(
+      Object target, Map<String, Object> state, HttpRequest httpRequest) {
+    if (target == null) {
+      return state;
+    }
+    return walk(target.getClass(), target, withoutDottedKeys(state), httpRequest, true, 0);
+  }
+
+  /**
+   * One object of each class a list or a map holds: a value sent for one of its places may be of
+   * any of them, or of none that is there.
+   */
+  private static List<Object> oneOfEach(Object held) {
+    var content =
+        held instanceof Map<?, ?> map
+            ? map.values()
+            : held instanceof Collection<?> collection
+                ? collection
+                : held instanceof Object[] array ? java.util.Arrays.asList(array) : List.of();
+    var out = new LinkedHashMap<Class<?>, Object>();
+    for (var one : content) {
+      if (one != null) {
+        out.putIfAbsent(one.getClass(), one);
+      }
+    }
+    return List.copyOf(out.values());
+  }
+
+  private static List<Object> one(Object element) {
+    return element == null ? List.of() : List.of(element);
+  }
+
+  /** {@code value} as it may be written into something declared as {@code type}. */
+  @SuppressWarnings("unchecked")
+  private static Object writtenAs(
+      java.lang.reflect.Type type, Object value, HttpRequest rq, int depth) {
+    if (depth > MAX_DEPTH) {
+      return value;
+    }
+    if (type instanceof java.lang.reflect.WildcardType wildcard) {
+      return writtenAs(wildcard.getUpperBounds()[0], value, rq, depth + 1);
+    }
+    if (type instanceof Class<?> c) {
+      if (c.isArray() && value instanceof List<?> list) {
+        return list.stream()
+            .map(item -> writtenAs(c.getComponentType(), item, rq, depth + 1))
+            .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+      }
+      return isApplicationType(c) && value instanceof Map<?, ?> map
+          ? walk(c, null, (Map<String, Object>) map, rq, true, depth + 1)
+          : value;
+    }
+    if (type instanceof ParameterizedType parameterized) {
+      var arguments = parameterized.getActualTypeArguments();
+      if (arguments.length == 2 && value instanceof Map<?, ?> map) {
+        var out = new LinkedHashMap<Object, Object>(map);
+        out.replaceAll((key, item) -> writtenAs(arguments[1], item, rq, depth + 1));
+        return out;
+      }
+      if (arguments.length == 1 && value instanceof List<?> list) {
+        return list.stream()
+            .map(item -> writtenAs(arguments[0], item, rq, depth + 1))
+            .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+      }
+      if (arguments.length == 1) {
+        return writtenAs(arguments[0], value, rq, depth + 1); // an Optional's content
+      }
+    }
+    return value;
+  }
+
+  /** A value of a list or a map as it may be written, judged by every class there is in it. */
+  private static Map<String, Object> writtenInto(
+      Slot slot, Object held, Map<String, Object> item, HttpRequest rq, int depth) {
+    var out = walk(slot.nested(), null, item, rq, true, depth + 1);
+    for (var one : oneOfEach(held)) {
+      out = walk(runtimeType(slot.nested(), one), one, out, rq, true, depth + 1);
+    }
+    return out;
+  }
+
+  /**
    * {@code state} without its DOTTED keys ({@code pay.salary}). The client never sends one — a
    * nested form travels as a nested map or as flattened {@code pay-salary} keys — but the
    * reflective writer follows a dot through the parent's getter, so such a key reached the leaf
@@ -382,6 +499,79 @@ public final class FieldAccess {
       }
     }
     return out;
+  }
+
+  private static final String KEEPS_WITHIN = "mateu.keepsWithin.";
+
+  /**
+   * As {@link #restrictsReading(Class)}, for this request: also when a YAML file hides a field of
+   * it, or of an object nested in it, from the caller.
+   */
+  public static boolean restrictsReading(Class<?> type, HttpRequest httpRequest) {
+    return restrictsReading(type) || keepsWithin(type, httpRequest, false);
+  }
+
+  /** As {@link #isGuarded(Class)}, for this request: also when a YAML file locks or hides one. */
+  public static boolean isGuarded(Class<?> type, HttpRequest httpRequest) {
+    return isGuarded(type) || keepsWithin(type, httpRequest, true);
+  }
+
+  private static boolean keepsWithin(Class<?> type, HttpRequest httpRequest, boolean write) {
+    if (type == null || httpRequest == null || !isApplicationType(type)) {
+      return false;
+    }
+    var key = KEEPS_WITHIN + write + "." + type.getName();
+    if (httpRequest.getAttribute(key) instanceof Boolean known) {
+      return known;
+    }
+    var keeps = keepsWithin(type, httpRequest, write, new java.util.HashSet<>());
+    httpRequest.setAttribute(key, keeps);
+    return keeps;
+  }
+
+  private static boolean keepsWithin(
+      Class<?> type, HttpRequest httpRequest, boolean write, java.util.Set<Class<?>> visited) {
+    if (!visited.add(type)) {
+      return false;
+    }
+    return !keptOf(type, httpRequest, write, 1).isEmpty()
+        || SHAPES.get(type).slots().values().stream()
+            .anyMatch(
+                slot ->
+                    slot.nested() != null
+                        && keepsWithin(slot.nested(), httpRequest, write, visited));
+  }
+
+  /**
+   * Whether there is something in {@code type}, or in an object nested in it, that THIS caller may
+   * not write: whoever has the role has nothing protected from them.
+   */
+  public static boolean protectsFrom(Class<?> type, HttpRequest httpRequest) {
+    return protectsFrom(type, httpRequest, new java.util.HashSet<>());
+  }
+
+  private static boolean protectsFrom(
+      java.lang.reflect.Type type, HttpRequest rq, java.util.Set<Class<?>> visited) {
+    if (type instanceof ParameterizedType parameterized) {
+      return java.util.Arrays.stream(parameterized.getActualTypeArguments())
+          .anyMatch(argument -> protectsFrom(argument, rq, visited));
+    }
+    if (type instanceof java.lang.reflect.WildcardType wildcard) {
+      return protectsFrom(wildcard.getUpperBounds()[0], rq, visited);
+    }
+    if (type instanceof Class<?> c && c.isArray()) {
+      return protectsFrom(c.getComponentType(), rq, visited);
+    }
+    if (!(type instanceof Class<?> c) || !isApplicationType(c) || !visited.add(c)) {
+      return false;
+    }
+    return !keptOf(c, rq, true, 1).isEmpty()
+        || SHAPES.get(c).slots().values().stream()
+            .anyMatch(
+                slot ->
+                    (slot.guarded() && !mayWrite(slot.field(), rq))
+                        || (slot.holdsObjects()
+                            && protectsFrom(slot.field().getGenericType(), rq, visited)));
   }
 
   /** Whether {@code type} (or something nested in it) carries an access annotation. */
@@ -438,7 +628,8 @@ public final class FieldAccess {
       return state;
     }
     var shape = SHAPES.get(type);
-    if (!shape.guardedAnywhere()) {
+    var kept = keptOf(type, rq, write, depth);
+    if (!shape.guardedAnywhere() && kept.isEmpty()) {
       return state;
     }
     Map<String, Object> out = null;
@@ -476,6 +667,10 @@ public final class FieldAccess {
         }
       } else if (!drop && dash < 0 && slot.dynamic()) {
         replacement = narrowedByValue(held, entry.getValue(), rq, write, depth);
+        if (write) {
+          // and by what the field declares inside (Map<String, List<Pay>>): there may be none yet
+          replacement = writtenAs(slot.field().getGenericType(), replacement, rq, depth);
+        }
       } else if (!drop && slot.nested() != null && dash < 0) {
         replacement = nestedValue(slot, held, entry.getValue(), rq, write, depth);
       }
@@ -490,14 +685,43 @@ public final class FieldAccess {
         }
       }
     }
-    // a file also names what is inside a section of the class: pay-salary
-    for (var id : keptByItsFile(type, rq, write)) {
-      if (id.indexOf('-') > 0) {
-        out = out == null ? new LinkedHashMap<>(state) : out;
-        ComponentState.withoutHidden(out, id);
+    // what the files keep, of a field the class inherits or of what is inside a section of it
+    // (pay-salary) too
+    if (!kept.isEmpty()) {
+      var without = new LinkedHashMap<>(out == null ? state : out);
+      kept.forEach(id -> ComponentState.withoutHidden(without, id));
+      if (!without.equals(out == null ? state : out)) {
+        out = without;
       }
     }
     return out == null ? state : out;
+  }
+
+  /**
+   * What the YAML files keep from the caller of a {@code type} the walk is in. The page itself, at
+   * the top, has what its own route hides taken out by whoever draws it.
+   */
+  private static Collection<String> keptOf(
+      Class<?> type, HttpRequest rq, boolean write, int depth) {
+    if (rq == null || !isApplicationType(type)) {
+      return List.of();
+    }
+    var out = new java.util.LinkedHashSet<>(keptByItsFile(type, rq, write));
+    out.addAll(
+        depth > 0
+            ? ComponentState.hiddenOf(type, rq)
+            : io.mateu.core.application.runaction.YamlUidlLoader.hiddenElsewhere(type, rq));
+    if (write) {
+      out.addAll(io.mateu.core.application.runaction.YamlUidlLoader.lockedElsewhere(type, rq));
+    }
+    return out;
+  }
+
+  /** Whether the files keep the flattened {@code path} of a {@code type}, or what it is in. */
+  private static boolean keeps(
+      Class<?> type, String path, HttpRequest rq, boolean write, int depth) {
+    return keptOf(type, rq, write, depth).stream()
+        .anyMatch(id -> path.equals(id) || path.startsWith(id + "-"));
   }
 
   @SuppressWarnings("unchecked")
@@ -509,13 +733,15 @@ public final class FieldAccess {
         if (entry.getValue() instanceof Map<?, ?> item) {
           var element = held instanceof Map<?, ?> heldMap ? heldMap.get(entry.getKey()) : null;
           var narrowed =
-              walk(
-                  runtimeType(slot.nested(), element),
-                  element,
-                  (Map<String, Object>) item,
-                  rq,
-                  write,
-                  depth + 1);
+              write
+                  ? writtenInto(slot, held, (Map<String, Object>) item, rq, depth)
+                  : walk(
+                      runtimeType(slot.nested(), element),
+                      element,
+                      (Map<String, Object>) item,
+                      rq,
+                      false,
+                      depth + 1);
           if (narrowed != item) {
             if (copy == null) {
               copy = new LinkedHashMap<>(map);
@@ -543,13 +769,15 @@ public final class FieldAccess {
         if (item instanceof Map<?, ?> map) {
           var element = elementAt(held, i);
           var narrowed =
-              walk(
-                  runtimeType(slot.nested(), element),
-                  element,
-                  (Map<String, Object>) map,
-                  rq,
-                  write,
-                  depth + 1);
+              write
+                  ? writtenInto(slot, held, (Map<String, Object>) map, rq, depth)
+                  : walk(
+                      runtimeType(slot.nested(), element),
+                      element,
+                      (Map<String, Object>) map,
+                      rq,
+                      false,
+                      depth + 1);
           if (narrowed != item) {
             if (copy == null) {
               copy = new ArrayList<>(list);
@@ -581,6 +809,9 @@ public final class FieldAccess {
     }
     var dash = path.indexOf('-');
     var name = dash > 0 ? path.substring(0, dash) : path;
+    if (keeps(held.getClass(), path, rq, write, depth)) {
+      return REFUSED;
+    }
     var slot = SHAPES.get(held.getClass()).slots().get(name);
     if (slot == null) {
       return null;
@@ -628,8 +859,10 @@ public final class FieldAccess {
       if (held instanceof Map<?, ?> heldMap) {
         Map<Object, Object> copy = null;
         for (var entry : map.entrySet()) {
-          var element = elementOf(heldMap, entry.getKey());
-          var narrowed = narrowedByValue(element, entry.getValue(), rq, write, depth + 1);
+          var narrowed = entry.getValue();
+          for (var element : write ? oneOfEach(heldMap) : one(elementOf(heldMap, entry.getKey()))) {
+            narrowed = narrowedByValue(element, narrowed, rq, write, depth + 1);
+          }
           if (narrowed != entry.getValue()) {
             if (copy == null) {
               copy = new LinkedHashMap<>(map);
@@ -649,7 +882,10 @@ public final class FieldAccess {
       List<Object> copy = null;
       for (int i = 0; i < list.size(); i++) {
         var item = list.get(i);
-        var narrowed = narrowedByValue(elementAt(held, i), item, rq, write, depth + 1);
+        var narrowed = item;
+        for (var element : write ? oneOfEach(held) : one(elementAt(held, i))) {
+          narrowed = narrowedByValue(element, narrowed, rq, write, depth + 1);
+        }
         if (narrowed != item) {
           if (copy == null) {
             copy = new ArrayList<>(list);
@@ -686,7 +922,7 @@ public final class FieldAccess {
   }
 
   /** The value of {@code field} in {@code source}, or null when there is no source or it fails. */
-  private static Object valueIn(Field field, Object source) {
+  public static Object valueIn(Field field, Object source) {
     if (source == null || !field.getDeclaringClass().isInstance(source)) {
       return null;
     }
@@ -721,6 +957,9 @@ public final class FieldAccess {
     }
     var dash = path.indexOf('-');
     var name = dash > 0 ? path.substring(0, dash) : path;
+    if (keeps(type, path, rq, write, depth)) {
+      return false;
+    }
     var slot = SHAPES.get(type).slots().get(name);
     if (slot == null) {
       return true;

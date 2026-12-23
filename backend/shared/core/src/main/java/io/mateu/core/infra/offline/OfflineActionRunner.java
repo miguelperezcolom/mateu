@@ -840,7 +840,7 @@ public class OfflineActionRunner implements ActionRunner {
       }
       if (io.mateu.core.infra.reflection.MetaAnnotations.isPresent(
               field, io.mateu.uidl.annotations.EyesOnly.class)
-          || !FieldAccess.mayRead(field, httpRequest)) {
+          || !FieldAccess.mayRead(type, field, httpRequest)) {
         continue;
       }
       var t = field.getType();
@@ -871,7 +871,7 @@ public class OfflineActionRunner implements ActionRunner {
     for (Field field : getAllFields(type)) {
       if (Modifier.isStatic(field.getModifiers())
           || field.isSynthetic()
-          || !FieldAccess.mayRead(field, httpRequest)) {
+          || !FieldAccess.mayRead(type, field, httpRequest)) {
         continue; // a field the caller may not read is not named either
       }
       out.put(field.getName(), corpusType(field.getType()));

@@ -61,7 +61,7 @@ public class TranslateFieldActionRunner implements ActionRunner {
     if (field == null
         || translator.isEmpty()
         || !MetaAnnotations.find(field, Multilingual.class).translatable()
-        || !FieldAccess.mayWrite(field, httpRequest)) {
+        || !FieldAccess.mayWrite(instance, field, httpRequest)) {
       throw io.mateu.core.application.security.ActionMethods.noSuchAction(
           instance.getClass(), command.actionId());
     }

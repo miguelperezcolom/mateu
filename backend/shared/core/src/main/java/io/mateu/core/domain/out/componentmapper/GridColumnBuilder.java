@@ -27,13 +27,14 @@ public class GridColumnBuilder {
     // (@InlineEditing) or, with nothing declared, because the row is small (RowEditing).
     boolean inlineEditing = !readOnly && RowEditing.inPlace(field);
     var columns = new ArrayList<GridContent>();
-    getAllFields(getGenericClass(field, field.getType(), "E")).stream()
+    var rowClass = getGenericClass(field, field.getType(), "E");
+    getAllFields(rowClass).stream()
         .filter(
             columnField ->
                 (!MetaAnnotations.isPresent(columnField, Hidden.class)
                         || !MetaAnnotations.find(columnField, Hidden.class).value().isEmpty())
                     && !MetaAnnotations.isPresent(columnField, HiddenInList.class)
-                    && io.mateu.core.domain.FieldAccess.isShown(columnField, httpRequest))
+                    && io.mateu.core.domain.FieldAccess.isShown(rowClass, columnField, httpRequest))
         .forEach(
             columnField -> {
               var rawWidth = getColumnWidth(columnField);

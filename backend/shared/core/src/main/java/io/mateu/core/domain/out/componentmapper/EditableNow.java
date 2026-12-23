@@ -299,7 +299,7 @@ public final class EditableNow {
       Shape shape,
       HttpRequest httpRequest,
       Set<String> out) {
-    Predicate<Field> mayRead = f -> FieldAccess.mayRead(f, httpRequest);
+    Predicate<Field> mayRead = f -> FieldAccess.mayRead(type, f, httpRequest);
     var inside = new HashSet<>(within);
     inside.add(type);
     for (var f : fieldsOf(type, shape)) {

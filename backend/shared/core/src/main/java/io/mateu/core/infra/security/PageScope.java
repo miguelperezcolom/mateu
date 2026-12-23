@@ -810,6 +810,7 @@ public final class PageScope {
           .filter(n -> (fixed.contains(n) || address.get(n) != null) && own.get(n) != null)
           .forEach(n -> request.given.put(n, own.get(n)));
       var list = made(request, writer, writer.read().apply(own));
+      withServers(list, request.given, request, writer, httpRequest);
       request.known.add(list);
       return writer.hooks().apply(list, httpRequest);
     }
@@ -825,6 +826,16 @@ public final class PageScope {
             says -> serversPage(type, says, httpRequest, request, writer));
     var read = writer.read().apply(page.state);
     var instance = made(request, writer, read);
+    var servers = new LinkedHashMap<String, Object>(page.address);
+    servers.putAll(page.sealed);
+    servers
+        .entrySet()
+        .removeIf(
+            one ->
+                !java.util.Objects.equals(
+                    canonical(sealedForm(page.state.get(one.getKey()))),
+                    canonical(sealedForm(one.getValue()))));
+    withServers(instance, servers, request, writer, httpRequest);
     // as bound: what the page's code does with it from here on is its own
     request.pages.add(new Bound(instance, page, read, writer));
     request.known.add(instance);
@@ -929,6 +940,42 @@ public final class PageScope {
       return Map.of(); // whoever cannot say does not unlock
     } finally {
       httpRequest.setAttribute(REQUEST, request);
+    }
+  }
+
+  /**
+   * What the SERVER says of {@code instance} (its page's seal, the address), where a YAML file
+   * locks the field for the caller: that is for what they send, and it was left out with it.
+   */
+  private static void withServers(
+      Object instance,
+      Map<String, Object> says,
+      Request request,
+      Writer writer,
+      HttpRequest httpRequest) {
+    if (instance == null || says.isEmpty()) {
+      return;
+    }
+    for (var field : getAllFields(instance.getClass())) {
+      var value = says.get(field.getName());
+      if (value == null
+          || !io.mateu.core.domain.FieldAccess.mayWrite(field, httpRequest)
+          || io.mateu.core.domain.FieldAccess.mayWrite(instance, field, httpRequest)) {
+        continue;
+      }
+      try {
+        var alone =
+            io.mateu.core.domain.FieldAccess.asServer(
+                () -> made(request, writer, new LinkedHashMap<>(Map.of(field.getName(), value))));
+        io.mateu.core.infra.reflection.write.ValueWriter.setValue(
+            field, instance, io.mateu.core.domain.FieldAccess.valueIn(field, alone));
+      } catch (Exception e) {
+        log.warn(
+            "Could not keep what the page says of {}.{}: {}",
+            instance.getClass().getName(),
+            field.getName(),
+            e.toString());
+      }
     }
   }
 

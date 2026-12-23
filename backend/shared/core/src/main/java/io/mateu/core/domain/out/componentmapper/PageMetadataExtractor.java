@@ -107,7 +107,7 @@ final class PageMetadataExtractor {
     return io.mateu.core.infra.reflection.read.AllFieldsProvider.getAllFields(named.getClass())
         .stream()
         .filter(field -> "name".equals(field.getName()))
-        .allMatch(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest));
+        .allMatch(field -> io.mateu.core.domain.FieldAccess.mayRead(named, field, httpRequest));
   }
 
   /**
@@ -286,7 +286,7 @@ final class PageMetadataExtractor {
     getAllFields(instance.getClass()).stream()
         .filter(field -> io.mateu.uidl.data.Status.class.equals(field.getType()))
         .filter(field -> !MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Hidden.class))
-        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest))
         .filter(
             field ->
                 io.mateu.core.infra.reflection.read.ValueProvider.getValue(field, instance) != null)
@@ -306,7 +306,7 @@ final class PageMetadataExtractor {
             field ->
                 MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.BadgeInHeader.class))
         // bound to the state, which leaves out what the caller may not read: no badge either
-        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest))
         .map(
             field -> {
               var ann = MetaAnnotations.find(field, io.mateu.uidl.annotations.BadgeInHeader.class);
@@ -343,7 +343,7 @@ final class PageMetadataExtractor {
   static List<KPI> getKpis(Object instance, HttpRequest httpRequest) {
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.KPI.class))
-        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest))
         .map(
             field -> {
               field.setAccessible(true);
@@ -432,7 +432,7 @@ final class PageMetadataExtractor {
       if (!MetaAnnotations.isPresent(field, Timestamp.class)) {
         continue;
       }
-      if (!io.mateu.core.domain.FieldAccess.mayRead(field, httpRequest)) {
+      if (!io.mateu.core.domain.FieldAccess.mayRead(instance, field, httpRequest)) {
         return null;
       }
       field.setAccessible(true);

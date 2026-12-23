@@ -26,7 +26,7 @@ final class AppWidgetExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Widget.class))
-        .filter(field -> FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> FieldAccess.mayRead(instance, field, httpRequest))
         .map(field -> mapWidget(field, instance, baseUrl, route, initiatorComponentId, httpRequest))
         .filter(Objects::nonNull)
         .toList();

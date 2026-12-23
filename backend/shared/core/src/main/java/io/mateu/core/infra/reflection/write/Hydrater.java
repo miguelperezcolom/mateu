@@ -24,7 +24,13 @@ public class Hydrater {
     // as its javadoc says. Skipping the state for it lost everything the user had typed on each
     // action, and the hook only ever saw the field initializers.
     if (data != null) {
-      data.entrySet()
+      // what the server put in it may be of a class of its own, whose rules count as well
+      var writable =
+          io.mateu.core.domain.FieldAccess.inServerScope()
+              ? data
+              : io.mateu.core.domain.FieldAccess.writableInto(object, data, httpRequest);
+      writable
+          .entrySet()
           .forEach(
               entry -> {
                 try {
@@ -73,8 +79,8 @@ public class Hydrater {
                             copy,
                             io.mateu.core.domain.FieldAccess.inServerScope()
                                 ? incoming
-                                : io.mateu.core.domain.FieldAccess.writable(
-                                    held.getClass(), incoming, httpRequest),
+                                : io.mateu.core.domain.FieldAccess.writableInto(
+                                    held, incoming, httpRequest),
                             instanceFactory,
                             httpRequest);
                         replaceHeld(field, object, copy);

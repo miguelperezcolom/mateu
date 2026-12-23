@@ -10,10 +10,7 @@ import io.mateu.uidl.annotations.Version;
 import io.mateu.uidl.interfaces.HttpRequest;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
-import java.lang.reflect.ParameterizedType;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -61,17 +58,17 @@ public final class ClientWritableFields {
         continue;
       }
       var name = field.getName();
-      if (!isServerOwned(field, baselineInstance, idField, creation, httpRequest)) {
+      if (!isServerOwned(entityClass, field, baselineInstance, idField, creation, httpRequest)) {
         // writable itself, but what it nests may not be (an @Inline Pay's @ReadOnlyUnless salary)
         if (restricted.get(name) != null) {
           restricted.put(
               name,
-              nested(
+              HeldObjects.of(
                   field,
                   restricted.get(name),
                   baseline != null ? baseline.get(name) : null,
-                  httpRequest,
-                  0));
+                  baselineInstance,
+                  httpRequest));
         }
         continue;
       }
@@ -80,6 +77,8 @@ public final class ClientWritableFields {
       } else {
         restricted.remove(name);
       }
+      // nor by the flattened name of what is inside it (pay-salary)
+      restricted.keySet().removeIf(key -> key != null && key.startsWith(name + "-"));
     }
     return restricted;
   }
@@ -115,6 +114,13 @@ public final class ClientWritableFields {
             httpRequest);
     var merged = new LinkedHashMap<String, Object>();
     if (baseline != null) {
+      for (var field : getAllFields(baselineInstance.getClass())) {
+        if (!Modifier.isStatic(field.getModifiers())
+            && !neverTravels(field)
+            && HeldObjects.isStoredEmpty(field, baselineInstance)) {
+          merged.put(field.getName(), null);
+        }
+      }
       merged.putAll(baseline);
     }
     merged.putAll(restricted);
@@ -178,6 +184,13 @@ public final class ClientWritableFields {
             httpRequest);
     var merged = new LinkedHashMap<String, Object>();
     if (baseline != null) {
+      for (var field : getAllFields(baselineInstance.getClass())) {
+        if (!Modifier.isStatic(field.getModifiers())
+            && !neverTravels(field)
+            && HeldObjects.isStoredEmpty(field, baselineInstance)) {
+          merged.put(field.getName(), null);
+        }
+      }
       merged.putAll(baseline);
     }
     merged.putAll(restricted);
@@ -256,7 +269,7 @@ public final class ClientWritableFields {
           || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Details.class)
           || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Menu.class)
           || java.util.Collection.class.isAssignableFrom(field.getType())
-          || !FieldAccess.isShown(field, httpRequest)) {
+          || !FieldAccess.isShown(entityClass, field, httpRequest)) {
         continue;
       }
       cells.put(name, row.get(name));
@@ -264,81 +277,13 @@ public final class ClientWritableFields {
     return cells;
   }
 
-  /**
-   * A nested value as posted, with what the caller may not write inside it taken from the stored
-   * {@code baseline} value (matched by position for a list), else dropped.
-   */
-  @SuppressWarnings("unchecked")
-  private static Object nested(
-      Field field, Object posted, Object baseline, HttpRequest httpRequest, int depth) {
-    if (depth > 8) {
-      return posted;
-    }
-    if (posted instanceof Map<?, ?> map) {
-      return overlay(field.getType(), (Map<String, Object>) map, baseline, httpRequest, depth);
-    }
-    if (posted instanceof List<?> list
-        && field.getGenericType() instanceof ParameterizedType parameterized
-        && parameterized.getActualTypeArguments().length == 1
-        && parameterized.getActualTypeArguments()[0] instanceof Class<?> element) {
-      var stored = baseline instanceof List<?> l ? l : List.of();
-      var out = new ArrayList<Object>(list.size());
-      for (int i = 0; i < list.size(); i++) {
-        var item = list.get(i);
-        out.add(
-            item instanceof Map<?, ?> map
-                ? overlay(
-                    element,
-                    (Map<String, Object>) map,
-                    i < stored.size() ? stored.get(i) : null,
-                    httpRequest,
-                    depth)
-                : item);
-      }
-      return out;
-    }
-    return posted;
-  }
-
-  @SuppressWarnings("unchecked")
-  private static Map<String, Object> overlay(
-      Class<?> type,
-      Map<String, Object> posted,
-      Object baseline,
-      HttpRequest httpRequest,
-      int depth) {
-    if (!FieldAccess.isGuarded(type)) {
-      return posted;
-    }
-    var stored = baseline instanceof Map<?, ?> m ? (Map<String, Object>) m : null;
-    var out = new LinkedHashMap<>(posted);
-    for (Field field : getAllFields(type)) {
-      if (Modifier.isStatic(field.getModifiers())) {
-        continue;
-      }
-      var name = field.getName();
-      if (!FieldAccess.mayWrite(field, httpRequest)) {
-        if (stored != null && stored.containsKey(name)) {
-          out.put(name, stored.get(name));
-        } else {
-          out.remove(name);
-        }
-      } else if (out.get(name) != null) {
-        out.put(
-            name,
-            nested(
-                field,
-                out.get(name),
-                stored != null ? stored.get(name) : null,
-                httpRequest,
-                depth + 1));
-      }
-    }
-    return out;
-  }
-
   private static boolean isServerOwned(
-      Field field, Object baselineInstance, String idField, boolean creation, HttpRequest rq) {
+      Class<?> type,
+      Field field,
+      Object baselineInstance,
+      String idField,
+      boolean creation,
+      HttpRequest rq) {
     if (MetaAnnotations.isPresent(field, Version.class) || OptimisticLock.isStoreManaged(field)) {
       return false; // the client's copy is what the conflict check compares
     }
@@ -361,7 +306,7 @@ public final class ClientWritableFields {
     // a field the caller may not write — hidden from them (@EyesOnly), locked (@ReadOnlyUnless,
     // @DisabledUnless) — keeps the stored value: it never reached their form, so its absence in
     // the posted state is not an edit
-    return !FieldAccess.mayWrite(field, rq)
+    return !FieldAccess.mayWrite(type, field, rq)
         || PageFormBuilder.isReadOnly(field, baselineInstance, creation, rq)
         || PageFormBuilder.isHiddenInEditor(field, creation)
         // never an input of the form: an unconditional @Hidden (tenant, owner, created-by), or a

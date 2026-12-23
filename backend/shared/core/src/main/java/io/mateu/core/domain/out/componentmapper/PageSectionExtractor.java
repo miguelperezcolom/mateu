@@ -47,7 +47,7 @@ final class PageSectionExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Header.class))
-        .filter(field -> FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> FieldAccess.mayRead(instance, field, httpRequest))
         .map(
             field ->
                 mapToComponent(
@@ -66,7 +66,7 @@ final class PageSectionExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Footer.class))
-        .filter(field -> FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> FieldAccess.mayRead(instance, field, httpRequest))
         .map(
             field ->
                 mapToComponent(
@@ -85,7 +85,7 @@ final class PageSectionExtractor {
     }
     return getAllFields(instance.getClass()).stream()
         .filter(field -> MetaAnnotations.isPresent(field, Avatar.class))
-        .filter(field -> FieldAccess.mayRead(field, httpRequest))
+        .filter(field -> FieldAccess.mayRead(instance, field, httpRequest))
         .findAny()
         .map(
             field ->

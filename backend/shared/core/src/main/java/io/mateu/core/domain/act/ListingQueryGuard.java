@@ -73,7 +73,7 @@ public final class ListingQueryGuard {
     }
     var hiddenInRows = rowClass != null ? FieldAccess.unreadable(rowClass, rq) : List.<String>of();
     if (rowClass != null
-        && (!hiddenInRows.isEmpty() || FieldAccess.restrictsReading(rowClass))
+        && (!hiddenInRows.isEmpty() || FieldAccess.restrictsReading(rowClass, rq))
         && out.get("sort") instanceof List<?> sorts) {
       var kept =
           sorts.stream()
@@ -120,7 +120,7 @@ public final class ListingQueryGuard {
       if (field == null) {
         return false;
       }
-      if (!FieldAccess.mayRead(field, rq)) {
+      if (!FieldAccess.mayRead(type, field, rq)) {
         return true;
       }
       type = field.getType();

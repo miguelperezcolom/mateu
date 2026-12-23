@@ -202,7 +202,7 @@ public class DataMapper {
       if (!item.getClass().isRecord() && Modifier.isFinal(field.getModifiers())) {
         continue;
       }
-      if (!FieldAccess.mayRead(field, httpRequest)) {
+      if (!FieldAccess.mayRead(item.getClass(), field, httpRequest)) {
         continue; // the caller may not see it: not drawn as a column, not sent as a value
       }
       if (MetaAnnotations.isPresent(field, JsonIgnore.class)) {
@@ -227,7 +227,7 @@ public class DataMapper {
             map.put(
                 field.getName(),
                 ((List<?>) value).stream().map(child -> mapItem(child, 0, httpRequest)).toList());
-          } else if (value != null && FieldAccess.restrictsReading(value.getClass())) {
+          } else if (value != null && FieldAccess.restrictsReading(value.getClass(), httpRequest)) {
             // a nested object carrying fields the caller may not be allowed to read: serialised by
             // Jackson (its references, renames, exclusions and computed properties, exactly as an
             // unrestricted one is), then narrowed by the read rule. A reflective copy of it

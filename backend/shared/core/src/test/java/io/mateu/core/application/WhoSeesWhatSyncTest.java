@@ -236,11 +236,124 @@ class WhoSeesWhatSyncTest {
     }
   }
 
-  static java.util.function.Supplier<Object> opened = PlacesPage::new;
+  static java.util.function.Supplier<? extends PlacesPage> opened = PlacesPage::new;
+
+  private static Message kept(Stream<PlacesPage> held) {
+    var all = held.toList();
+    return new Message(
+        !all.isEmpty()
+                && all.stream()
+                    .allMatch(one -> "HUSH-own".equals(one.own) && "server".equals(one.fixed))
+            ? "is-kept"
+            : "is-changed");
+  }
+
+  @io.mateu.uidl.annotations.UI("/holds-field")
+  public static class HoldsField {
+    public PlacesPage held = opened.get();
+
+    @Button
+    public Message kept() {
+      return WhoSeesWhatSyncTest.kept(Stream.of(held));
+    }
+  }
+
+  @io.mateu.uidl.annotations.UI("/holds-list")
+  public static class HoldsList {
+    public List<PlacesPage> many = new java.util.ArrayList<>(List.of(opened.get()));
+
+    @Button
+    public Message kept() {
+      return WhoSeesWhatSyncTest.kept(many.stream());
+    }
+  }
+
+  public static class Middle {
+    public PlacesPage held = opened.get();
+  }
+
+  @io.mateu.uidl.annotations.UI("/holds-nested")
+  public static class HoldsNested {
+    public Middle mid = new Middle();
+
+    @Button
+    public Message kept() {
+      return WhoSeesWhatSyncTest.kept(Stream.of(mid.held));
+    }
+  }
+
+  public static class Lists {
+    public List<PlacesPage> many = new java.util.ArrayList<>(List.of(opened.get()));
+  }
+
+  @io.mateu.uidl.annotations.UI("/holds-lists")
+  public static class HoldsLists {
+    public List<Lists> groups = new java.util.ArrayList<>(List.of(new Lists()));
+
+    @Button
+    public Message kept() {
+      return WhoSeesWhatSyncTest.kept(groups.stream().flatMap(group -> group.many.stream()));
+    }
+  }
+
+  private static final Map<String, Class<?>> HOLDERS =
+      Map.of(
+          "{holds-field}", HoldsField.class,
+          "{holds-list}", HoldsList.class,
+          "{holds-nested}", HoldsNested.class,
+          "{holds-lists}", HoldsLists.class);
+
+  private static void held(TestMateu mateu, JsonNode any, List<String> out) {
+    for (var holder : any.get("holders")) {
+      var at = holder.get("at").asText();
+      var type = HOLDERS.get(holder.get("type").asText()).getName();
+      if (!ask(mateu, "boss", at, "", type, "").contains("HUSH-own")) {
+        out.add("boss does not see it at " + at);
+      }
+      if (ask(mateu, "staff", at, "", type, "").contains("HUSH")) {
+        out.add("staff sees it at " + at);
+      }
+      for (var post : any.get("posts")) {
+        if (!ask(mateu, "staff", at, "", type, "kept", with(holder, post)).contains("is-kept")) {
+          out.add("staff changes it at " + at + " with " + post);
+        }
+      }
+      if (!ask(mateu, "boss", at, "", type, "kept", with(holder, any.get("changes")))
+          .contains("is-changed")) {
+        out.add("boss does not change it at " + at);
+      }
+    }
+    var host = HostPage.class.getName();
+    var action = any.get("heldIn").asText();
+    if (ask(mateu, "staff", "/host-page", "", host, action).contains("HUSH")) {
+      out.add("staff sees it in the dialog of a page that has it");
+    }
+    if (!ask(mateu, "boss", "/host-page", "", host, action).contains("HUSH-own")) {
+      out.add("boss does not see it in the dialog of a page that has it");
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> with(JsonNode holder, JsonNode post) {
+    try {
+      return JSON.readValue(
+          holder.get("state").toString().replace("\"<it>\"", post.toString()), Map.class);
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    }
+  }
 
   @io.mateu.uidl.annotations.UI("/host-page")
   public static class HostPage {
     public String name = "host";
+
+    @io.mateu.uidl.annotations.Button
+    public Object holder() {
+      return io.mateu.uidl.data.Dialog.builder()
+          .headerTitle("d")
+          .content(new io.mateu.uidl.data.EmbeddedView(new HoldsField()))
+          .build();
+    }
 
     @io.mateu.uidl.annotations.Button
     public Object dialog() {
@@ -306,6 +419,10 @@ class WhoSeesWhatSyncTest {
                       OwnPage.class,
                       OtherPage.class,
                       HostPage.class,
+                      HoldsField.class,
+                      HoldsList.class,
+                      HoldsNested.class,
+                      HoldsLists.class,
                       Shell.class,
                       CodedMenu.class,
                       CodedApp.class,
@@ -358,6 +475,9 @@ class WhoSeesWhatSyncTest {
                           .contains("HUSH")) {
                     out.add("in the host's " + action);
                   }
+                }
+                if (hosted) {
+                  held(mateu, any, out);
                 }
                 if (ask(mateu, "staff", "/host-page", "", type, "tell").contains("fixed=")
                     != hosted) {

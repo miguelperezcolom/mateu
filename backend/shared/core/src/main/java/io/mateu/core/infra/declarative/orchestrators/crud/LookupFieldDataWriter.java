@@ -31,7 +31,7 @@ final class LookupFieldDataWriter {
       if (ids != null) {
         ids.forEach(
             id -> {
-              if (isNoId(id)) {
+              if (isNoId(id, httpRequest)) {
                 return;
               }
               var label = labels.label(field.getName(), id, httpRequest);
@@ -48,7 +48,7 @@ final class LookupFieldDataWriter {
       }
     } else {
       var id = getValue(field, item);
-      if (id != null && !isNoId(id)) {
+      if (id != null && !isNoId(id, httpRequest)) {
         var label = labels.label(field.getName(), id, httpRequest);
         if (label != null) {
           data.put(field.getName() + "-label", label);
@@ -64,8 +64,9 @@ final class LookupFieldDataWriter {
    * An object with fields the caller may not read is no id: as one, it went out whole. Its form
    * draws it.
    */
-  private static boolean isNoId(Object value) {
-    return value != null && io.mateu.core.domain.FieldAccess.restrictsReading(value.getClass());
+  private static boolean isNoId(Object value, io.mateu.uidl.interfaces.HttpRequest httpRequest) {
+    return value != null
+        && io.mateu.core.domain.FieldAccess.restrictsReading(value.getClass(), httpRequest);
   }
 
   private LookupFieldDataWriter() {}

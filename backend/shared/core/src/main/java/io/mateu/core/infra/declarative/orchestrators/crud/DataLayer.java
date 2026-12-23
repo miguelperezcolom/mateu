@@ -32,7 +32,7 @@ public class DataLayer {
     var hidden = io.mateu.core.domain.ComponentState.hiddenOf(item, httpRequest);
     var fields =
         getAllFields(item.getClass()).stream()
-            .filter(field -> FieldAccess.mayRead(field, httpRequest))
+            .filter(field -> FieldAccess.mayRead(item, field, httpRequest))
             // nor does what the page's layout hides, whole or one level down (an object it holds)
             .filter(
                 field ->
