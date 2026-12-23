@@ -203,7 +203,7 @@ internal sealed partial class SyncHandler
         {
             if (Creating.Value is not null && p.GetValue(instance) is { } one && KeepsFromThem(p.PropertyType, one))
                 throw Half(p);
-            if (InPart(p, p.GetValue(instance), [.. nested?.Keys ?? [], .. flattened.Keys]))
+            if (InPart(p, p.GetValue(instance), (nested?.Keys ?? Enumerable.Empty<string>()).Concat(flattened.Keys).ToList()))
                 throw new UserFacingException($"{ReflectionMapper.NameFor(p)} can't be changed with only part of its fields: send the whole object.");
             var chosen = Chosen.Value;
             Chosen.Value = true;
