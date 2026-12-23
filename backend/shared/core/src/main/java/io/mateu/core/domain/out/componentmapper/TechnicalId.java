@@ -95,7 +95,7 @@ public final class TechnicalId {
   }
 
   /** JPA's {@code @GeneratedValue}, by name: Mateu does not depend on JPA. */
-  private static boolean isGeneratedByTheDatabase(Field field) {
+  public static boolean isGeneratedByTheDatabase(Field field) {
     return java.util.Arrays.stream(field.getAnnotations())
         .map(annotation -> annotation.annotationType().getName())
         .anyMatch(

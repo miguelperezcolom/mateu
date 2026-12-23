@@ -40,6 +40,10 @@ public class SelectActionHandler {
 
     var rowClass = CrudFieldHandlerHelper.rowClass(field, fieldId, httpRequest);
 
+    // whose list it is: the editor's Save sends the state of the form that has it
+    newState.put(fieldId + "_rowClass", rowClass.getName());
+    io.mateu.core.application.security.WireTypes.emitted(rowClass.getName());
+
     // The row as the holder keeps it, with what the click sent on top (a client may send only the
     // _rowNumber): the editor is built on THIS row, so its suppliers see its values.
     var rowValues = new HashMap<String, Object>(data);

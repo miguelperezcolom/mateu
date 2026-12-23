@@ -71,6 +71,7 @@ public final class ClientWritableFields {
                   restricted.get(name),
                   baseline != null ? baseline.get(name) : null,
                   baselineInstance,
+                  creation,
                   httpRequest));
         }
         continue;
@@ -335,7 +336,7 @@ public final class ClientWritableFields {
         || neverTravels(field);
   }
 
-  private static boolean unconditionallyHidden(Field field) {
+  static boolean unconditionallyHidden(Field field) {
     var hidden = MetaAnnotations.find(field, io.mateu.uidl.annotations.Hidden.class);
     return hidden != null && (hidden.value() == null || hidden.value().isBlank());
   }

@@ -60,8 +60,16 @@ public final class HeldObjects {
    * holder's state.
    */
   static Object of(
-      Field field, Object posted, Object said, Object holder, HttpRequest httpRequest) {
+      Field field,
+      Object posted,
+      Object said,
+      Object holder,
+      boolean creation,
+      HttpRequest httpRequest) {
     var objects = new HeldObjects(httpRequest);
+    objects.creation = creation;
+    // with nothing stored to compare with, whoever has it does this (an offline edit)
+    objects.fixes = (holder != null || creation) && !isChosen(field);
     objects.label =
         io.mateu.core.domain.out.componentmapper.FieldMetadataExtractor.getLabel(
             field, holder, httpRequest);
@@ -173,7 +181,8 @@ public final class HeldObjects {
     // one of a class that extends the declared one: the form does not say which, nor what is its
     // own
     var mixed = stored.stream().anyMatch(one -> classOf(type, one) != type);
-    if (!mixed && !isGuarded(type, stored)) {
+    var fixed = fixes && fixesSome(type);
+    if (!mixed && !fixed && !isGuarded(type, stored)) {
       out.addAll(posted);
       return out;
     }
@@ -183,7 +192,7 @@ public final class HeldObjects {
             ? toldOfPage(type, posted, stored)
             : mixed || protectsFrom(type, stored) || rows.idOf() != null
                 ? rows.told()
-                : inOrder(posted, stored);
+                : fixed ? rows.toldOfFixed() : inOrder(posted, stored);
     for (int i = 0; i < posted.size(); i++) {
       out.add(
           posted.get(i) instanceof Map<?, ?> row
@@ -212,14 +221,14 @@ public final class HeldObjects {
       return posted;
     }
     var all = stored == Stored.NONE ? others : List.of(stored);
-    if (stored.object() == null && !isGuarded(type, all)) {
+    if (stored.object() == null && !isGuarded(type, all) && !(fixes && fixesSome(type))) {
       return posted;
     }
     var said = stored.said() instanceof Map<?, ?> map ? map : null;
     var out = new LinkedHashMap<>(FieldAccess.writable(type, posted, httpRequest));
     for (var field : fieldsOf(type)) {
       var name = field.getName();
-      if (!mayWrite(type, all, field)) {
+      if (!mayWrite(type, all, field) || isFixed(type, field, stored.object() != null)) {
         if (said != null && (said.containsKey(name) || isStoredEmpty(field, stored.object()))) {
           out.put(name, said.get(name));
         } else {
@@ -227,6 +236,8 @@ public final class HeldObjects {
         }
         out.keySet().removeIf(key -> key.startsWith(name + "-"));
       } else if (posted.get(name) != null) {
+        var before = fixes;
+        fixes = before && !isChosen(field);
         out.put(
             name,
             value(
@@ -236,6 +247,7 @@ public final class HeldObjects {
                     said == null ? null : said.get(name),
                     FieldAccess.valueIn(field, stored.object())),
                 depth + 1));
+        fixes = before;
       } else if (!posted.containsKey(name) && isStoredEmpty(field, stored.object())) {
         out.put(name, null);
       }
@@ -286,6 +298,86 @@ public final class HeldObjects {
         && field.getDeclaringClass().isInstance(stored)
         && !field.getType().isPrimitive()
         && FieldAccess.valueIn(field, stored) == null;
+  }
+
+  // ── what the form gives nobody to edit ─────────────────────────────────────────────────────
+
+  /** Whether it is a record's save, and what is fixed for everybody is not the client's to say. */
+  private boolean fixes;
+
+  /** Whether the record is a new one: so is what it has. */
+  private boolean creation;
+
+  /** An object chosen among others is another one, and comes whole. */
+  private static boolean isChosen(Field field) {
+    return MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Lookup.class);
+  }
+
+  /**
+   * Whether the form lets nobody edit {@code field} of an object of the record, or of a row of it:
+   * the rule of the record's own fields ({@link ClientWritableFields}). {@code stored}: it is one
+   * the record has already.
+   */
+  private boolean isFixed(Class<?> type, Field field, boolean stored) {
+    if (!fixes
+        || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.Version.class)
+        || OptimisticLock.isStoreManaged(field)) {
+      return false;
+    }
+    if (isFixedAlways(type, field)) {
+      return true;
+    }
+    return stored && !creation
+        ? MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.HiddenInEditor.class)
+            || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.GeneratedValue.class)
+            || MetaAnnotations.isPresent(
+                field, io.mateu.uidl.annotations.EditableOnlyWhenCreating.class)
+        : MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.HiddenInCreate.class);
+  }
+
+  private static boolean isFixedAlways(Class<?> type, Field field) {
+    return MetaAnnotations.isPresent(type, io.mateu.uidl.annotations.ReadOnly.class)
+        || MetaAnnotations.isPresent(field, io.mateu.uidl.annotations.ReadOnly.class)
+        || ClientWritableFields.unconditionallyHidden(field)
+        || ClientWritableFields.neverTravels(field)
+        // no form asks for it, and with another's the store would write over that one
+        || io.mateu.core.domain.out.componentmapper.TechnicalId.isGeneratedByTheDatabase(field);
+  }
+
+  private static boolean fixesSome(Class<?> type) {
+    return type != null && FIXES.get(type);
+  }
+
+  private static final ClassValue<Boolean> FIXES =
+      new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+          return fixesSome(type, new HashSet<>());
+        }
+      };
+
+  private static boolean fixesSome(Type type, Set<Class<?>> seen) {
+    if (type instanceof java.lang.reflect.ParameterizedType of) {
+      return java.util.Arrays.stream(of.getActualTypeArguments())
+          .anyMatch(one -> fixesSome(one, seen));
+    }
+    if (type instanceof Class<?> array && array.isArray()) {
+      return fixesSome(array.getComponentType(), seen);
+    }
+    return type instanceof Class<?> c
+        && FieldAccess.isApplicationType(c)
+        && seen.add(c)
+        && fieldsOf(c).stream()
+            .anyMatch(
+                field ->
+                    isFixedAlways(c, field)
+                        || java.util.stream.Stream.of(
+                                io.mateu.uidl.annotations.HiddenInEditor.class,
+                                io.mateu.uidl.annotations.HiddenInCreate.class,
+                                io.mateu.uidl.annotations.GeneratedValue.class,
+                                io.mateu.uidl.annotations.EditableOnlyWhenCreating.class)
+                            .anyMatch(one -> MetaAnnotations.isPresent(field, one))
+                        || fixesSome(field.getGenericType(), seen));
   }
 
   // ── what is protected ──────────────────────────────────────────────────────────────────────
@@ -479,6 +571,65 @@ public final class HeldObjects {
       var count = count(numbers);
       twins(twins, numbers, count);
       rest(numbers, count);
+      return told;
+    }
+
+    /**
+     * As {@link #told}, when all that is kept is what nobody edits: none is refused. The ones that
+     * say the same; then the ones that say the same of what is kept, which came with them; then the
+     * ones their number tells, or their place among as many. The others are new.
+     */
+    Stored[] toldOfFixed() {
+      unchanged(Map.of())
+          .forEach(
+              (row, same) ->
+                  same.stream().filter(free::contains).findFirst().ifPresent(at -> tell(row, at)));
+      var kept = visible().stream().filter(field -> isFixed(type, field, true)).toList();
+      var numbers = new LinkedHashMap<Integer, Integer>();
+      for (var i : List.copyOf(pending)) {
+        var number = row(i).get("_rowNumber");
+        if (number != null && !isNumber(number)) {
+          pending.remove(i); // added by the user
+          continue;
+        }
+        var said = kept.stream().filter(field -> row(i).containsKey(field.getName())).toList();
+        if (!said.isEmpty()) {
+          var says = saying(said, row(i), Stored.NONE);
+          var at =
+              free.stream()
+                  .filter(one -> says.equals(saying(said, stored.get(one).said(), stored.get(one))))
+                  .findFirst();
+          if (at.isPresent()) {
+            tell(i, at.get());
+            continue;
+          }
+        }
+        if (number != null) {
+          var place = new java.math.BigDecimal(number.toString().trim());
+          if (place.signum() >= 0
+              && place.compareTo(java.math.BigDecimal.valueOf(stored.size())) < 0
+              && place.stripTrailingZeros().scale() <= 0) {
+            numbers.put(i, place.intValue());
+          }
+        }
+      }
+      // numbered again after one was taken away, a number is another row's: it tells among as many
+      if (posted.size() >= stored.size()
+          && new HashSet<>(numbers.values()).size() == numbers.size()) {
+        numbers.forEach(
+            (row, at) -> {
+              if (free.contains(at)) {
+                tell(row, at);
+              }
+            });
+      }
+      if (posted.size() == stored.size()) {
+        for (var i : List.copyOf(pending)) {
+          if (free.contains(i)) {
+            tell(i, i);
+          }
+        }
+      }
       return told;
     }
 

@@ -202,6 +202,19 @@ class InnerObjectsAreSavedSyncTest {
         at = (ObjectNode) at.get(path[i]);
       }
       at.put(path[path.length - 1], value);
+      if (key.contains("-") && !key.startsWith("none") && !key.startsWith("maybe")) {
+        // and with the object changed too, to something else: the input is what the user wrote
+        var both = state.deepCopy();
+        var inside = (ObjectNode) both;
+        var steps = key.split("-");
+        for (int i = 0; i < steps.length - 1; i++) {
+          inside = (ObjectNode) inside.get(steps[i]);
+        }
+        inside.put(steps[steps.length - 1], "other");
+        ask(mateu, role, route, type, "save", JSON.convertValue(both, Map.class));
+        assertEquals(STORED.replace(was, is), saved == null ? null : saved.said(), "" + both);
+        saved = null;
+      }
       if (key.contains("-")) {
         // and with the flattened names alone
         var alone = state.deepCopy();

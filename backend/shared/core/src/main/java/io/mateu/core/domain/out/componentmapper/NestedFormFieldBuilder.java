@@ -107,7 +107,7 @@ final class NestedFormFieldBuilder {
                               httpRequest.runActionRq().initiatorComponentId(),
                               httpRequest,
                               shut,
-                              false)
+                              forCreationForm)
                           .stream()
                           .toList())
                   .toolbar(createToolbar("nested-form-action-" + newPrefix, value, httpRequest))

@@ -20,6 +20,17 @@ import java.util.Map;
 
 final class CrudFieldActionDispatcher {
 
+  private static final java.util.List<String> WRITES =
+      java.util.List.of(
+          "_add",
+          "_create",
+          "_create-and-stay",
+          "_select",
+          "_save",
+          "_remove",
+          "_move-up",
+          "_move-down");
+
   static Object dispatch(
       Object instance, String actionId, String fieldId, Field field, HttpRequest httpRequest) {
     var _state = (String) httpRequest.runActionRq().componentState().get("_state");
@@ -28,6 +39,16 @@ final class CrudFieldActionDispatcher {
     var _editing = (Map<String, Object>) httpRequest.runActionRq().componentState().get("_editing");
     if (_show_detail == null) _show_detail = new HashMap<>();
     if (_editing == null) _editing = new HashMap<>();
+
+    // what is answered is the whole list: of one that did not come, it would be an empty one. A
+    // list
+    // inside another object is left out of the state when it has none.
+    if (!fieldId.contains("-")
+        && WRITES.stream().anyMatch(actionId::endsWith)
+        && !httpRequest.runActionRq().componentState().containsKey(fieldId)) {
+      throw new io.mateu.uidl.UserFacingException(
+          "The list this row is of did not come with it. Reload the page and try again.");
+    }
 
     if (actionId.endsWith("_create") || actionId.endsWith("_create-and-stay")) {
       return handleCreate(

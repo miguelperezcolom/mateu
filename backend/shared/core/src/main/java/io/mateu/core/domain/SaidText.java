@@ -163,7 +163,8 @@ public final class SaidText {
       log.warn(
           "{} is not sorted or grouped by '{}': it is declared as an Object, an interface or an"
               + " abstract class, which does not say whether its values hold something the user may"
-              + " not read. Declare the class it holds, or make its type Comparable.",
+              + " not read. Declare the concrete class, make it Comparable, or use a field of the row"
+              + " that holds one of its values.",
           rowClass.getName(),
           field);
     }
