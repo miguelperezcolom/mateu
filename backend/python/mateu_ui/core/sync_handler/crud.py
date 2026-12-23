@@ -324,7 +324,7 @@ class CrudHandlerMixin(MixinBase):
                 page_scope.of_record(lambda: stored)
             page_scope.on_screen(entity, unsaved=id_ is None)
             self.bind_state(
-                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True
+                entity, without_hidden_inputs(element, rq.component_state or {}, id_ is None), record=True, by=crud
             )
             with crud_form_mode("new" if id_ is None else "edit"):
                 return self._run_nested_action(element, entity, rq)
@@ -354,7 +354,7 @@ class CrudHandlerMixin(MixinBase):
             )
         action_guard.ensure_may_invoke(self.mapper, crud_type, fn, rq.action_id)
         record = element()
-        self.bind_state(record, rq.component_state or {}, record=True)
+        self.bind_state(record, rq.component_state or {}, record=True, by=crud)
         page_scope.on_screen(record)
         if id_ is not None and page_scope.feeding(element):
             # whose lists the record page embeds: the stored record's to say, not the request's
@@ -730,7 +730,7 @@ class CrudHandlerMixin(MixinBase):
                     )
         # a field the form does not render (HiddenInCreate / HiddenInEditor) takes no value from
         # the client either — Java's ClientWritableFields
-        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True, creating=id_ is None)
+        self.bind_state(entity, without_hidden_inputs(element, rq.component_state, id_ is None), record=True, creating=id_ is None, by=crud)
         if id_ is not None:
             setattr(entity, "id", id_)
         else:
@@ -948,7 +948,7 @@ class CrudHandlerMixin(MixinBase):
         # does not render is not the user's to write (the editor save's without_hidden_inputs)
         self.bind_state(
             entity, without_hidden_inputs(element, {k: v for k, v in row.items() if k not in locked}, False),
-            record=True, creating=False,
+            record=True, creating=False, by=crud,
         )
         entity.id = stored.id if hasattr(stored, "id") else raw_id
         # the row is the EDIT form's record: a HiddenInEditor() field is not the user's to fill,

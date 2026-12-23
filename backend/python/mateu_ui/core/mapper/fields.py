@@ -1295,6 +1295,10 @@ class FieldMapperMixin(MixinBase):
     def _supplied_options(self, instance, field_id: str) -> list:
         """Options from the view's ``options(field_name)`` method, mapped recursively (children
         survive) — Option objects or (value, label) pairs; anything else is ignored."""
+        return [self.readable_option(o) for o in self.offered_options(instance, field_id)]
+
+    def offered_options(self, instance, field_id: str) -> list:
+        """The same as the server has them: with what is not for the caller to read."""
         supplier = getattr(instance, "options", None)
         if not callable(supplier):
             return []
@@ -1303,7 +1307,7 @@ class FieldMapperMixin(MixinBase):
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("_supplied_options failed, falling back (%s)", e)
             return []
-        return [self.readable_option(o) for o in (self._as_option(item) for item in raw) if o is not None]
+        return [o for o in (self._as_option(item) for item in raw) if o is not None]
 
     def _option_text(self, value) -> str:
         from .. import held_values

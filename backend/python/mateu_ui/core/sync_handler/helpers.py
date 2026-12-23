@@ -273,18 +273,20 @@ class ResponseHelpersMixin(MixinBase):
             return value.name
         return value
 
-    def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, creating: bool | None = None, fixed: dict[str, Any] | None = None) -> None:
+    def bind_state(self, instance, state: dict[str, Any] | None, *, record: bool = False, creating: bool | None = None, fixed: dict[str, Any] | None = None, by: Any = None) -> None:
         """Binds the request's state to ``instance``: through ``page_scope.bind``, where what a page says
         its lists are about is decided. ``record``, ``fixed``: see there. ``creating``: it is what a save stores, a
-        new record or one there is."""
+        new record or one there is. ``by``: whose record it is, which offers the options of its fields."""
         from .. import held_values, page_scope
 
         saving = held_values.saving.set(record)
         new = held_values.creating.set(creating)
         chosen = held_values.chosen.set(False)
+        offering = held_values.offering.set(((by,) if by is not None else (), ""))
         try:
             page_scope.bind(self._bind_state, self._hydrated, instance, state, record=record, fixed=fixed)
         finally:
+            held_values.offering.reset(offering)
             held_values.chosen.reset(chosen)
             held_values.creating.reset(new)
             held_values.saving.reset(saving)
@@ -339,8 +341,10 @@ class ResponseHelpersMixin(MixinBase):
         state = without_locked(type(instance).__qualname__, state, self._locked_by_pieces(instance))
         state = row_editing.without_blank_rows(self.mapper, type(instance), state)
         chosen = held_values.chosen.get()
+        hosts, path = held_values.offering.get()
         for f in view_fields(type(instance)):
             held_values.chosen.set(chosen or f.has(Lookup))
+            held_values.offering.set(((*hosts, instance), f"{path}{camel_case(f.name)}-"))
             if (f.name.startswith("_") and nested_forms.is_nested_form_type(f.type)) or nested_forms.is_held(f):
                 # a _private object (a service, a client) or a ClassVar/Final one the view holds is
                 # never written from the wire (Y6)
@@ -373,6 +377,19 @@ class ResponseHelpersMixin(MixinBase):
                     )
                 if which == "half":
                     self._refuse_half(f)
+                if which == "not found":
+                    from mateu_ui.uidl import UserFacingException
+
+                    raise UserFacingException(held_values.not_found(validation._label(f)))
+                if which == "picked":
+                    import copy as _copy
+
+                    one, beside = incoming
+                    one = _copy.copy(one)
+                    held_values.chosen.set(True)
+                    self._bind_and_hydrate(one, beside)
+                    setattr(instance, f.name, one)
+                    continue
                 if which == "none":
                     setattr(instance, f.name, None)
                     continue
@@ -420,10 +437,12 @@ class ResponseHelpersMixin(MixinBase):
                     held_values.keeps(self.mapper, row_type, stored)
                     or any(held_values.of_other_class(row_type, row) for row in stored)
                 )
-                over = (
-                    held_values.rows_over(self.mapper, incoming_rows, stored, row_type, validation._label(f))
-                    if kept else [None] * len(incoming_rows)
+                picks = held_values.picked_rows(self.mapper, f, row_type, incoming_rows, stored)
+                rest = [raw for raw, pick in zip(incoming_rows, picks) if pick is None]
+                told = iter(
+                    held_values.rows_over(self.mapper, rest, stored, row_type, validation._label(f)) if kept else [None] * len(rest)
                 )
+                over = [pick if pick is not None else next(told) for pick in picks]
                 new = held_values.shut_in(self.mapper, stored, row_type) if kept else frozenset()
                 rows = []
                 for raw, mine in zip(incoming_rows, over):

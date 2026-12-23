@@ -192,7 +192,7 @@ class ActionHandlerMixin(MixinBase):
             if view.read_only():
                 action_guard.deny(f"save: {island_type.__name__} is read-only")
             editor = view.editor()
-            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False), record=True, creating=False)
+            self.bind_state(editor, without_hidden_inputs(type(editor), island_rq.component_state, False), record=True, creating=False, by=view)
             broken = form_violations(self.mapper, type(editor), editor)
             if broken:
                 raise UserFacingException(describe(broken), title=VALIDATION_TITLE)
@@ -319,7 +319,7 @@ class ActionHandlerMixin(MixinBase):
                 args.append(field_actions.event_of(rq))
             elif isinstance(clicked, dict) and isinstance(ann, type) and ann is not str:
                 row = ann()
-                self.bind_state(row, clicked, record=True)
+                self.bind_state(row, clicked, record=True, by=getattr(method, "__self__", None))
                 args.append(row)
             elif (
                 clicked is None
@@ -328,7 +328,7 @@ class ActionHandlerMixin(MixinBase):
                 and (loose := _loose_row(rq.parameters or {}, ann))
             ):
                 row = ann()
-                self.bind_state(row, loose, record=True)
+                self.bind_state(row, loose, record=True, by=getattr(method, "__self__", None))
                 args.append(row)
             else:
                 args.append(None)

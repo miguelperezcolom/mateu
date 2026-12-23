@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextvars import ContextVar
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -33,6 +33,8 @@ saving: ContextVar[bool | None] = ContextVar("mateu_saving", default=None)
 creating: ContextVar[bool | None] = ContextVar("mateu_creating", default=None)
 #: Whether what is bound is an object chosen among others: another one is another object, and comes whole.
 chosen: ContextVar[bool] = ContextVar("mateu_chosen", default=False)
+#: Whoever may offer the options of what is bound, and what the name of a field has before it (``customer-``).
+offering: ContextVar[tuple[tuple, str]] = ContextVar("mateu_offering", default=((), ""))
 _said_unclear: set[type] = set()
 
 
@@ -534,11 +536,84 @@ def in_part(mapper, f, held: Any, incoming: dict) -> bool:
     )
 
 
-def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) -> tuple[dict | None, str]:
+def _offered(mapper) -> Iterator[list]:
+    """The objects that each one who is asked offers for the field that is being bound, as the server has them."""
+    hosts, path = offering.get()
+
+    def values(options: list) -> Iterator[Any]:
+        for option in options:
+            yield option.value
+            yield from values(option.children)
+
+    for host in hosts:
+        for name in dict.fromkeys((path[:-1], path[:-1].rpartition("-")[2])):
+            yield list(values(mapper.offered_options(host, name)))
+
+
+def _unnamed(mapper, f, cls: Any, sent: Any) -> Callable[[Any], bool] | None:
+    """What tells whether an object is the one that ``sent`` is, for the field whose user picks one from a list, when they
+    can't see its id: they are not told it, and don't say it. None when ``sent`` is not that."""
+    from mateu_ui.uidl import Lookup
+
+    ids = [one for one in fields_of(cls) if one.name == _id_of(cls)]
+    if not f.has(Lookup) or not isinstance(sent, dict) or action_guard.server_says.get() or any(mapper._permitted(one) for one in ids):
+        return None
+    said = {k: v for k, v in sent.items() if not str(k).startswith("_") and k not in {camel_case(one.name) for one in ids}}
+
+    def same(one: Any) -> bool:
+        shown = mapper.readable(one)
+        known = [k for k in said if k in shown] if isinstance(shown, dict) else []
+        return bool(known) and all(_says(said[k], shown[k]) for k in known)
+
+    return same if any(text_of(v) != "" for v in said.values()) else None
+
+
+def _found(mapper, cls: Any, same: Callable[[Any], bool]) -> Any:
+    """The only one of those offered that is the ``same``, as the server has it; None when none is, or several."""
+    for options in _offered(mapper):
+        if found := [one for one in options if isinstance(one, cls) and same(one)]:
+            return found[0] if len(found) == 1 else None
+    return None
+
+
+def _has_something(held: Any) -> bool:
+    """Whether an object says more than a new one of its class."""
+    fresh = made(type(held))
+    return any(
+        text_of(value := getattr(held, one.name, None)) != "" and text_of(value) != text_of(getattr(fresh, one.name, None))
+        for one in fields_of(type(held))
+    )
+
+
+def picked_rows(mapper, f, row_type: Any, posted: list[dict], stored: list) -> list:
+    """The ones of a list that were picked by a user who can't see their ids, as the server has them: one that was there
+    says its number, or the same as one of them. None for the others; refused when nothing says which one it is."""
+    from mateu_ui.uidl import UserFacingException
+
+    from .validation import _label
+
+    out: list[Any] = [None] * len(posted)
+    for row, raw in enumerate(posted):
+        same = _unnamed(mapper, f, row_type, raw) if raw.get("_rowNumber") in (None, "") else None
+        if same is None or any(same(one) for one in stored):
+            continue
+        out[row] = _found(mapper, row_type, same)
+        if out[row] is None and stored and keeps_from_them(mapper, row_type, stored):
+            raise UserFacingException(not_found(_label(f)))
+    return out
+
+
+def not_found(name: str) -> str:
+    """The refusal when nothing says which one of a list was picked."""
+    return f"{name} could not be found. Nothing was saved."
+
+
+def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) -> tuple[Any, str]:
     """What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another",
     chosen by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The
     fields of its form travel beside the object (``customer-name``): where they still say what there was, the object that
-    came in its place is what was changed. "only its id": the form of the one there was says another id, and all the rest it
+    came in its place is what was changed. "picked": the object itself, and what stands beside it (:func:`_found`);
+    "not found": nothing says which one was picked. "only its id": the form of the one there was says another id, and all the rest it
     shows is still of the one before."""
     prefix = key + "-"
     beside = {k[len(prefix):]: v for k, v in state.items() if isinstance(k, str) and k.startswith(prefix) and len(k) > len(prefix)}
@@ -547,6 +622,13 @@ def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) 
     name = _id_of(of)
     now = _id_text(of, name, getattr(held, name, None)) if name else ""
     typed = _id_text(of, name, beside.get(camel_case(name))) if name else ""
+    # without its id, an object is the one there was; but for one picked from a list whose ids the user can't see
+    same_as = _unnamed(mapper, f, of, state.get(key))
+    if same_as is not None and not (held is not None and same_as(held)):
+        if (one := _found(mapper, f.type, same_as)) is not None:
+            return (one, {k: v for k, v in beside.items() if text_of(v) != "" and not _says(v, _inside(shown, k))}), "picked"
+        if held is not None and _has_something(held) and keeps_from_them(mapper, f.type, held):
+            return None, "not found"
 
     def same(incoming: dict | None) -> tuple[dict | None, str]:
         """The one there is, with the id it has: neither another way of writing it nor a blank takes it away. Where nothing

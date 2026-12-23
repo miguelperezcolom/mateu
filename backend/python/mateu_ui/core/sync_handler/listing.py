@@ -255,7 +255,7 @@ class ListingHandlerMixin(MixinBase):
             # record carrying this one's protected values (GA round 2, D6 in .NET, the same here)
             key_names = set(keys) | {camel_case(k) for k in keys}
             state = {k: v for k, v in (rq.component_state or {}).items() if k not in key_names}
-            self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False), record=True, creating=False)
+            self.bind_state(editor, without_hidden_inputs(editor_type or type(editor), state, False), record=True, creating=False, by=view)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             saved_id = self._invoke(view.save, editor, rq)
@@ -269,7 +269,7 @@ class ListingHandlerMixin(MixinBase):
             from ..mapper.crud_modes import without_hidden_inputs
 
             form = self._invoke(view.creation_form, rq)
-            self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True), record=True, creating=True)
+            self.bind_state(form, without_hidden_inputs(form_type or type(form), rq.component_state or {}, True), record=True, creating=True, by=view)
             step_up.check_class(type(view), aid)
             idempotency_keys.checkpoint()  # the capability is declared: the write may replay
             self._invoke(view.create, form, rq)

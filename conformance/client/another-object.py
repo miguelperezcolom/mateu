@@ -115,7 +115,42 @@ rows = [
     for forged in [{"code": "x", **({"credit": "x"} if restricted else {})}]
     for object in objects(forged) for beside in besides({"edit": STORED, "page": STORED, "edit no id": {**STORED, "id": ""}}.get(mode, NEW), forged)
 ]
+# One picked from a list by somebody who can't see the ids (nor `credit`): what they were offered says no id. It is the only
+# one offered that says the same, whole; and where nothing says which one it is, nothing is saved and no action runs.
+OFFERED = [{"id": id, "name": name, "city": city, "code": "c" + id, "credit": "of " + id}
+           for id, name, city in (("1", "Ana", "Palma"), ("2", "Bea", "Inca"), ("3", "Leo", "Inca"), ("4", "Leo", "Inca"))]
+SEEN = ("name", "city", "code")
+
+
+def picked(there, sent, beside):
+    held = OFFERED[0] if there else {**NEW, "code": "new", "credit": "none"}
+    changed = {k: v for k, v in beside.items() if v and v != held[k]}
+
+    def write(one):
+        return "/".join(one[k] for k in ("id", "name", "city", "code", "credit")) if one["id"] or one["name"] or one["city"] else "none"
+
+    said = {k: v for k, v in sent.items() if k in SEEN}
+    if not there or not said or any(held[k] != v for k, v in said.items()):
+        found = [one for one in OFFERED if said and all(one[k] == v for k, v in said.items())]
+        if len(found) == 1:
+            return write({**found[0], **changed})
+        if said and there:
+            return "refused"
+    return write({**held, **said, **changed})  # the one there was; or, where there was none, a new one
+
+
+picks = [
+    [there, sent, beside, picked(there, sent, beside)]
+    for there in (True, False)
+    for sent in (
+        {}, *({k: one[k] for k in keys} for one in OFFERED[:3] for keys in (("name",), ("city",), ("name", "city"), SEEN)),
+        {"name": "Zoe"}, {"name": "Bea", "city": "Palma"}, {"id": "1", "name": "Bea"}, {"id": "", "name": "Bea"},
+        {"name": "Bea", "city": "Inca", "credit": "x"}, {"id": "2", "name": "Zoe"},
+    )
+    for beside in ({}, {k: (OFFERED[0] if there else NEW)[k] for k in ("name", "city")}, {"name": "Eve"})
+]
 about = "What a save stores of the one object a field holds: [field, create or edit (none: the record has no object there; no id: it has one without id) or page (an action of a page that has the object), the object, the fields of its form beside it, what is stored for somebody without the role, and with it]. Written by another-object.py."
 path = pathlib.Path(__file__).with_suffix(".json")
-path.write_text("{\n" + f'"about": {json.dumps(about)},\n"cases": [\n' + ",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
-print(len(rows), "cases, each for two callers")
+path.write_text("{\n" + f'"about": {json.dumps(about)},\n"cases": [\n' + ",\n".join(json.dumps(r) for r in rows) + "\n],\n"
+                '"picks": [\n' + ",\n".join(json.dumps(p) for p in picks) + "\n]}\n")
+print(len(rows), "cases, each for two callers, and", len(picks), "picks")
