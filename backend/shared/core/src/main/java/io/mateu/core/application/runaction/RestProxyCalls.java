@@ -116,6 +116,8 @@ final class RestProxyCalls {
     }
     fixed.putAll(actionInstanceCreator.fixedParamsFor(command.route()));
     state.putAll(fixed);
+    // and what the page itself says, whatever the request's state and parameters do
+    state = checked(state, command.httpRequest());
     // SAMPLE mode (opt-in only, see SampleSources): a source carrying sample data answers with it
     // instead of being called — the proxied twin of the browser's short-circuit in
     // fetchExternalJson, so both legs agree. A read gets the sample; a write (and a bulk one)
@@ -136,7 +138,8 @@ final class RestProxyCalls {
     // server-side, needs a single round trip, and sidesteps the client's write-exclusivity guard
     // (which would otherwise drop all but the first of N identical `__restfetch__` actions).
     if (Boolean.parseBoolean(String.valueOf(params.get("_forEachSelectedRow")))) {
-      return forEachSelectedRow(source, state, fixed, command.httpRequest());
+      return forEachSelectedRow(
+          source, state, fixed, declaresRows(instance, kind, id, command), command.httpRequest());
     }
     try {
       return body(performRestCall(source, state, command.httpRequest()));
@@ -146,10 +149,40 @@ final class RestProxyCalls {
     }
   }
 
+  private static Map<String, Object> checked(
+      Map<String, Object> state, io.mateu.uidl.interfaces.HttpRequest httpRequest, String... but) {
+    return io.mateu.core.domain.out.componentmapper.ScopeSeals.checked(state, httpRequest, but);
+  }
+
+  /**
+   * Whether the page declares that this action's call runs once per selected row: then {@code
+   * ${state.id}} is the row's.
+   */
+  private static boolean declaresRows(
+      Object instance, String kind, String id, RunActionCommand command) {
+    if (!"action".equals(kind) || instance == null) {
+      return false;
+    }
+    if (instance instanceof io.mateu.uidl.fluent.ActionSupplier supplier
+        && supplier.actions(command.httpRequest()).stream()
+            .anyMatch(
+                a ->
+                    id.equals(a.id())
+                        && a.restAction() != null
+                        && a.restAction().forEachSelectedRow())) {
+      return true;
+    }
+    return java.util.Arrays.stream(instance.getClass().getMethods())
+        .filter(m -> id.equals(m.getName()))
+        .map(m -> m.getAnnotation(io.mateu.uidl.annotations.RestAction.class))
+        .anyMatch(a -> a != null && a.forEachSelectedRow());
+  }
+
   private UIIncrementDto forEachSelectedRow(
       RestDataSource source,
       Map<String, Object> state,
       Map<String, Object> fixed,
+      boolean declared,
       io.mateu.uidl.interfaces.HttpRequest httpRequest) {
     var list = state.get("crud_selected_items") instanceof List<?> l ? l : List.of();
     int failed = 0;
@@ -161,7 +194,11 @@ final class RestProxyCalls {
       }
       rowState.putAll(fixed);
       try {
-        performRestCall(source, rowState, httpRequest);
+        // nor what the page itself says — but the row's own id, when the page declares the loop
+        performRestCall(
+            source,
+            declared ? checked(rowState, httpRequest, "id") : checked(rowState, httpRequest),
+            httpRequest);
       } catch (RestProxyException e) {
         failed++;
         if (firstError == null) {

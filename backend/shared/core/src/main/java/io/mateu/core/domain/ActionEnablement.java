@@ -164,7 +164,10 @@ public final class ActionEnablement {
       return;
     }
     var rqDto = rq.runActionRq();
-    Map<String, Object> state = rqDto != null ? rqDto.componentState() : Map.of();
+    // as the page has checked it: a read-only status is not the request's to say
+    Map<String, Object> state =
+        io.mateu.core.domain.out.componentmapper.ScopeSeals.checked(
+            rqDto != null ? rqDto.componentState() : Map.of(), rq);
     Map<String, Object> appState = rqDto != null ? rqDto.appState() : Map.of();
     var roots = rootsOf(state, appState, listingId);
     Object value;
