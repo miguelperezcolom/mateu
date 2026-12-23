@@ -40,6 +40,27 @@ Built from 3.1.2 plus these fixes and dependency updates only. On 3.2.x or 3.3.0
   fields. A page open since before the upgrade may have to be reloaded once ("This page is out of date.
   Reload it and try again."). On a page defined only in YAML, use `${route.x}` for the key of a proxied
   source: a read-only field of its state is not covered.
+- **A field is the user's only while they can edit it.** For the calls the server makes for a page and for the
+  re-check of `enabledWhen`, the server asks the question it draws the page with: can this user edit this field
+  now? Every other field keeps the server's value, whatever locks it: disabled, generated, locked or hidden by
+  role, by the code of the page (`ReadOnlySupplier` and the like), by its section, by the access keys of a YAML
+  page (TypeScript only drew those), or drawn as a value. What changes for you:
+  - A disabled or role-locked field whose value the **browser** fills (a client-side rule, a REST source it
+    loads itself) no longer reaches those two from the browser. Compute the value on the server, or leave the
+    field editable and check it.
+  - A page whose code decides what is locked, opened before the upgrade, asks to be reloaded once.
+  - A call built on a field hidden by role goes out with the server's value; it went out empty.
+  - `ReadOnlySupplier`, `VisibilitySupplier`, `DisabledSupplier`, `StereotypeSupplier` and the page's hooks can
+    run several times in a request: keep them free of side effects.
+- **A condition the server cannot evaluate no longer lets an action run** (Python and Java; .NET and TypeScript
+  refused it already). `state.name.length > 0` fails while `name` is missing; the server refuses the action and
+  logs a warning with the page, the action and the expression. Write it so that it works on a missing value:
+  `state.name?.length > 0`. On an empty value the server now says what the screen does (`state.amount > 0`
+  with no amount is false). An action whose page cannot be built is refused too.
+- **Java: a button on a record page works on the record its address names**, as in the other backends; the
+  record named in the state the browser sends counts only where the address names none (a listing, a drawer).
+- **A section that is read-only is drawn read-only** in every backend, and so is the result step of a .NET
+  wizard.
 
 ### Security
 
