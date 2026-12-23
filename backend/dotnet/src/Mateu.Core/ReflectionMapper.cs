@@ -624,9 +624,10 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
     {
         PageScope.Built(view);
         var type = view.GetType();
-        // a crud, a listing or an editable view a page built: an island of its own, that keeps what the page
-        // made it about (as a property that holds it does; Java's EmbeddedView)
-        if (ScopeSeals.IsScoped(type) && SeedsOf(type, view).Count > 0 && (type.GetCustomAttribute<UIAttribute>() is not null || RoutedTabs.AuthoredRouteOf(type.FullName) is not null))
+        var seeds = ScopeSeals.IsScoped(type) ? SeedsOf(type, view) : [];
+        // an editable view a page built: an island of its own, that keeps what the page made it about (as a
+        // property that holds it does; Java's EmbeddedView)
+        if (seeds.Count > 0 && view is IEditableView && (type.GetCustomAttribute<UIAttribute>() is not null || RoutedTabs.AuthoredRouteOf(type.FullName) is not null))
             return MapEmbeddedIsland(null, view);
         // a routed view answers on its own route; a view with none is a block of the host page and
         // answers on the host's (Java's EmbeddedView branch: the consumed route, "_empty" on a load)
@@ -636,6 +637,17 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
         var mapped = PageScope.SealedInside(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) }, route);
+        if (seeds.Count > 0)
+        {
+            // a list a page built (in a dialog) keeps what the page made it about: it travels, sealed, in the
+            // list's own state — as a list in a tab has it
+            var initial = new Dictionary<string, object?>(mapped.InitialData as IReadOnlyDictionary<string, object?> ?? new Dictionary<string, object?>());
+            foreach (var (name, value) in seeds) initial[name] = value;
+            initial[EmbeddedMarker] = true;
+            if (ScopeSeals.Issue(type, type.Name + ".embedded", seeds, subresource: false, host: view) is { } seal)
+                initial[ScopeSeals.SealMarker] = seal;
+            mapped = mapped with { InitialData = initial };
+        }
         // an island is a block of the host page, not a page: the automatic breadcrumb trail would
         // trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         // Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there
