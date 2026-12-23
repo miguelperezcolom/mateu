@@ -15,6 +15,7 @@ from mateu_ui.dtos import UIIncrement
 
 from .. import sample_sources
 from ..url_template import interpolate_url, resolve_expression, secret_env_name, template_text
+from ..yaml_access import yaml_locked
 from ._base import MixinBase
 from ._common import (
     _route_seed,
@@ -319,6 +320,14 @@ class ProxyHandlerMixin(MixinBase):
                     action_guard.ensure_field_visible(self.mapper, cls, f)
                     return
 
+    def _own_of_a_definition(self, rq: RunActionRq, match) -> dict[str, Any]:
+        """What a page with no class says of the fields its access keys hide or lock for the caller: what the
+        route says, never the request."""
+        if not (locked := yaml_locked.get()) or self.registry.resolve(rq.server_side_type, rq.route) is not None:
+            return {}
+        says = match.params({}) if match is not None else {}
+        return {name: says.get(name) for name in locked}
+
     def _proxied_answer(self, source, rq: RunActionRq) -> UIIncrement:
         """What ``__restfetch__`` answers for a source the page declares, a class view's or a
         definition-only page's alike (Java's RestProxyCalls.fetch)."""
@@ -354,7 +363,7 @@ class ProxyHandlerMixin(MixinBase):
         fixed = dict(match.entry.fixed_params or {}) if match is not None else {}
         from .. import page_values
 
-        state = page_values.checked({**_call_state(rq), **fixed})
+        state = {**page_values.checked({**_call_state(rq), **fixed}), **self._own_of_a_definition(rq, match)}
         if str(rq.parameters.get("_forEachSelectedRow")).lower() == "true":
             return self._for_each_selected_row(source, state, fixed, self._declares_rows(rq))
         try:

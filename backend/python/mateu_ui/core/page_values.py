@@ -5,7 +5,12 @@ A proxied REST source (``${state.bookingId}`` in its url, headers or body) and t
 names, that state is not the request's to say: :func:`checked` answers it as the page does — its address,
 else what this server signed when it drew the page (:func:`signed`), else the page built anew with nothing
 from the request. A page that says something else with no signature (one opened before this version, or a
-made-up request) is refused: the user reloads it."""
+made-up request) is refused: the user reloads it.
+
+Which fields those are is what the page is drawn with (:mod:`editable_now`). When its code decides, the
+server's page (its address, the caller, what is signed) says what can be edited; that is taken from the
+request, and it is asked again with it, until nothing changes. A value stays only if its field can be edited
+in the end; what does not settle, or fails, is locked."""
 
 from __future__ import annotations
 
@@ -18,7 +23,7 @@ from contextvars import ContextVar
 from enum import Enum
 from typing import Any
 
-from . import nested_forms
+from . import editable_now, nested_forms
 from .naming import camel_case
 from .reflection import view_fields
 from .registry import normalize, type_name
@@ -28,6 +33,8 @@ from mateu_ui.uidl.messages import UserFacingException
 SEAL = "_pageSeal"
 _TTL = 8 * 3600
 _NOTHING = (None, "")
+#: how many times a page is asked what can be edited of it before what still changes counts as locked
+_ROUNDS = 5
 _RELOAD = "This page is out of date. Reload it and try again."
 _current: ContextVar[Any] = ContextVar("mateu_page_values", default=None)
 #: the stored record this request is of (a loader), and whether nothing of it can be edited there
@@ -52,10 +59,48 @@ def checked(state: dict[str, Any], but: tuple[str, ...] = ()) -> dict[str, Any]:
         if key not in but:
             _lay(out, key, value)
     if (record := record_of()) is not None:
-        for key, locked in _fields(type(record)):
+        from .mapper.crud_modes import crud_form_mode
+
+        with crud_form_mode("edit"):
+            locks = editable_now.locks(current[0].mapper, type(record), record)
+        for key, locked in locks.items():
             if locked or _record.get()[1]:
                 _lay(out, key, _at(record, key))
     return out
+
+
+def seen(state: dict[str, Any]) -> dict[str, Any]:
+    """``state`` without what this request's caller may not see: for a text they are shown."""
+    current = _current.get()
+    if current is None:
+        return state
+    handler, rq = current
+    out, record = dict(state), record_of()
+    for cls in (handler.registry.resolve(rq.server_side_type, rq.route), type(record) if record is not None else None):
+        if isinstance(cls, type):
+            for key in editable_now.unseen(handler.mapper, cls):
+                _lay(out, key, None)
+    return out
+
+
+def settled(handler: Any, rq: Any) -> Any:
+    """``rq`` with what the server signed in the fields the page's code has locked since: what was typed in one
+    while it could be edited is not of the page any more."""
+    _current.set((handler, rq))
+    cls = handler.registry.resolve(rq.server_side_type, rq.route)
+    if not isinstance(cls, type) or _is_list(cls) or not editable_now.by_code(cls):
+        return rq
+    values, _ = _open(handler, cls, rq)
+    if values is None:
+        return rq
+    address, state = _address(handler, rq), dict(rq.component_state or {})
+    declared = _locks(handler, cls)
+    for key, locked in _asked(handler, cls, address, values, state, declared).items():
+        if locked and not declared[key] and key not in address and _from(state, key) is not None:
+            _lay(state, key, _own(values, state, key))
+    rq = rq.model_copy(update={"component_state": state})
+    _current.set((handler, rq))
+    return rq
 
 
 def of_record(load: Any, *, whole: bool = False) -> None:
@@ -100,13 +145,24 @@ def signed(component: Any) -> Any:
         )
     except UserFacingException:
         doubtful = True
-    before = _open(handler, cls, rq)[0] or {}
+    signed_before = _open(handler, cls, rq)[0]
+    before = signed_before or {}
+    # one whose code decides what can be edited says all it was drawn with: any of it may be locked next, and a
+    # request of a page nobody signed says nothing new
+    code = editable_now.by_code(cls)
+    asks = handler.registry.resolve(rq.server_side_type, rq.route) is cls
+    if code and doubtful and asks and signed_before is None:
+        return component
+    # what the caller may not see is not in the state, and is not to be read in its signature either
+    unseen = {*editable_now.unseen(handler.mapper, cls)}
     values = {}
-    for key, locked in _fields(cls):
+    for key, locked in _locks(handler, cls).items():
+        if key in unseen or any(key.startswith(section + "-") for section in unseen):
+            continue
         value = _short(_from(initial, key))
-        if locked and (not doubtful or (key in before and _canonical(before[key]) == _canonical(value))):
+        if (locked or code) and (not doubtful or (key in before and _canonical(before[key]) == _canonical(value))):
             values[key] = value
-    if not values:
+    if not values and not code:
         return component
     payload = json.dumps(
         [type_name(cls), _path(rq), _caller(handler), int(time.time()) + _TTL, values], default=str, separators=(",", ":")
@@ -140,7 +196,15 @@ def _page_says(handler: Any, rq: Any) -> dict[str, Any]:
     state = rq.component_state or {}
     out: dict[str, Any] = {}
     silent: Any = None
-    for key, locked in _fields(cls):
+    locks = _locks(handler, cls)
+    if editable_now.by_code(cls):
+        if values is not None:
+            locks = _asked(handler, cls, address, values, state, locks)
+        elif any(not locked and key not in address and _from(state, key) is not None for key, locked in locks.items()):
+            raise UserFacingException(_RELOAD)
+        else:
+            locks = dict.fromkeys(locks, True)
+    for key, locked in locks.items():
         raw = _from(state, key)
         if values and key in values and (here or key not in address) and _canonical(_short(raw)) == _canonical(values[key]):
             out[key] = raw
@@ -169,20 +233,85 @@ def _silent(handler: Any, cls: type, address: dict[str, Any]) -> Any:
     return page
 
 
-def _fields(cls: type, prefix: str = "", within: tuple[type, ...] = ()):
-    """Every field of ``cls`` and of the sections it nests: its key, and whether the user cannot edit it."""
-    from mateu_ui.uidl import Hidden, PlainText, ReadOnly
+def _locks(handler: Any, cls: type) -> dict[str, bool]:
+    """Every field of ``cls`` and of the sections it nests: its key, and whether the caller cannot edit it, as
+    it is declared — in it, in the page's YAML layout or in a business component its own tree may draw."""
+    from .yaml_access import yaml_locked
 
-    whole = bool(getattr(cls, "__mateu_read_only__", False))
-    for f in view_fields(cls):
-        key = prefix + camel_case(f.name)
-        if nested_forms.is_nested_form_field(f):
-            if f.type is not cls and f.type not in within and not _is_list(f.type):
-                yield from _fields(f.type, key + "-", (*within, cls))
-            continue
-        hidden = f.marker(Hidden)
-        locked = whole or f.has(ReadOnly) or f.has(PlainText) or (hidden is not None and not getattr(hidden, "value", None))
-        yield key, locked
+    elsewhere = {*yaml_locked.get()}
+    components = getattr(handler, "components", None)
+    if components is not None and callable(getattr(cls, "component", None)):
+        elsewhere |= components.app_wide_locked_by(handler.mapper.authorized).keys()
+    locks = editable_now.locks(handler.mapper, cls)
+    return {key: locked or key.split("-", 1)[0] in elsewhere for key, locked in locks.items()}
+
+
+def _own(values: dict[str, Any], state: dict[str, Any], key: str) -> Any:
+    """What the server signed of ``key``: a long value, as the request says it while it is that one."""
+    value = values.get(key)
+    if not str(value).startswith("#"):
+        return value
+    raw = _from(state, key)
+    return raw if _canonical(_short(raw)) == value else None
+
+
+def _asked(
+    handler: Any, cls: type, address: dict[str, Any], values: dict[str, Any], state: dict[str, Any], declared: dict[str, bool]
+) -> dict[str, bool]:
+    """What can be edited NOW, of a page whose code decides it: see the module's text."""
+    says = {key: value for key in declared if (value := address.get(key, _own(values, state, key))) is not None}
+    claims = {
+        key: raw for key, locked in declared.items()
+        if not locked and key not in address and (raw := _from(state, key)) is not None and _canonical(raw) != _canonical(says.get(key))
+    }
+
+    def can(accepted: set[str]) -> set[str]:
+        page = _servers_page(handler, cls, {**says, **{key: claims[key] for key in accepted}})
+        if page is None:
+            return set()
+        asked = editable_now.locks(handler.mapper, cls, page)
+        return {key for key, locked in declared.items() if not locked and not asked.get(key, True)}
+
+    before: set[str] = set()
+    taken: set[str] = set()
+    barred: set[str] = set()
+    editable = can(taken)
+    for _ in range(_ROUNDS):
+        now = editable & claims.keys()
+        if now == taken:
+            break
+        before, taken = taken, now
+        editable = can(taken)
+    else:
+        barred = before ^ taken
+        for _ in range(_ROUNDS):
+            taken -= barred
+            editable = can(taken)
+            if taken <= editable:
+                break
+            barred |= taken - editable
+        else:
+            editable = set()
+    return {key: locked or key not in editable or key in barred for key, locked in declared.items()}
+
+
+def _servers_page(handler: Any, cls: type, says: dict[str, Any]) -> Any:
+    """The page as the server builds it when it says ``says`` itself; None when it cannot."""
+    from .action_guard import server_says
+
+    state: dict[str, Any] = {}
+    for key, value in says.items():
+        _lay(state, key, value)
+    trusted = server_says.set(True)
+    try:
+        page = cls()
+        handler.bind_state(page, state)
+        return page
+    except Exception as e:  # noqa: BLE001 - whoever cannot say does not unlock
+        _log.warning("%s could not be built to ask what can be edited of it: %s", type_name(cls), e)
+        return None
+    finally:
+        server_says.reset(trusted)
 
 
 def _is_list(cls: Any) -> bool:
