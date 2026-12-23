@@ -377,7 +377,8 @@ booking the list then answers for. A field the user cannot edit (`@ReadOnly`, `@
 does not name takes, in this order, what this server itself set it to (sealed in the page's state,
 `_pageSeal`), what the page's own code says, and, only when the code says nothing (null or empty), the
 address's query string; a request that claims another value never wins, and is refused (403) when nobody
-says one. A plain editable field stays what it is: the user's input.
+says one. A plain editable field stays what it is: the user's input. Mark a field that holds a path
+parameter as read-only: a button's method receives an editable one as the request sent it.
 
 A "my bookings" page is the case to have in mind:
 
