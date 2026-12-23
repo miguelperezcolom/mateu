@@ -652,7 +652,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         if (ReflectionMapper.ListingTypes(type) is { } listing)
         {
             var view = Activator.CreateInstance(type)!;
-            if (IslandFlags(rq).Embedded) HydrateScope(view, rq);
+            // what its page fixes (in a tab, or set by the page's code on a list in a dialog or
+            // drawer) hydrates its own fields, as a crud's
+            HydrateScope(view, rq);
             if (ExportKind(view, rq.ActionId) is { } listingExport)
             {
                 rq = NarrowListingQuery(rq, listing.Row, listing.Filters);

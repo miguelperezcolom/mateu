@@ -631,6 +631,28 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
         var mapped = MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) };
+        // a crud or listing the code built with a parent (BookingId = …) keeps it: the values set on
+        // it travel in the island's state, as a sub-resource's do, so its own requests (a search, a
+        // page, a save) hydrate them again instead of asking the store with no parent
+        if (CrudElementType(type) is not null
+            || type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IListing<>)))
+        {
+            var seeds = new Dictionary<string, object?>();
+            foreach (var member in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            {
+                if (!member.CanRead || member.GetIndexParameters().Length > 0) continue;
+                var t = Nullable.GetUnderlyingType(member.PropertyType) ?? member.PropertyType;
+                if (!(t == typeof(string) || t.IsPrimitive || t == typeof(decimal) || t.IsEnum)) continue;
+                var memberValue = member.GetValue(view);
+                if (memberValue is not null) seeds[Naming.CamelCase(member.Name)] = t.IsEnum ? memberValue.ToString() : memberValue;
+            }
+            if (seeds.Count > 0)
+            {
+                if (mapped.InitialData is IReadOnlyDictionary<string, object?> existing)
+                    foreach (var (k, v) in existing) seeds[k] = v;
+                mapped = mapped with { InitialData = seeds };
+            }
+        }
         // an island is a block of the host page, not a page: the automatic breadcrumb trail would
         // trace the HOST's menu and address above it (a trail the view DECLARES is still drawn) —
         // Java's EmbeddedView branch; a composed (tree-supplier) view gets no page of its own there
