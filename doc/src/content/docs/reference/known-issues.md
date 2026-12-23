@@ -130,10 +130,10 @@ checked this with the Vaadin renderer.
 From 3.3.2, with the cascade `MERGE`, the change is saved to the related record, so editing a customer's name inside one
 order changes it for every order.
 
-### Java: a record holding an object with a `UUID` can't be saved
+### Java: the edit form of a record with a visible `UUID` field doesn't open
 
-If a record has an object as a field, and that object has a `UUID`, saving the record fails. It was the same in 3.3.1. The
-fix is planned for 3.4.
+In a crud, if a visible field is a `UUID`, directly on the record or inside one of its objects, the edit form doesn't open;
+it gives an error. It was the same in 3.3.1. The fix is planned for 3.4.
 
 ### An application shell restricted only in the routes file is drawn at an open page beside it
 
