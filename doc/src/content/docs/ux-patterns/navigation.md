@@ -79,6 +79,8 @@ A vertical left panel with collapsible section groups. Keeps the full navigation
 
 ```
 ┌──────────────┬─────────────────────────────┐
+│ [Logo] Title │ [🔍 Search  ⌘K]    🔔 ☾ (AM) │
+├──────────────┼─────────────────────────────┤
 │ ▼ Catalogue  │                             │
 │   Products   │   Content area              │
 │   Categories │                             │
@@ -88,6 +90,16 @@ A vertical left panel with collapsible section groups. Keeps the full navigation
 │ ▶ Settings   │                             │
 └──────────────┴─────────────────────────────┘
 ```
+
+The brand heads the menu. A header over the content holds the search on the start and the app's
+widgets on the end: the chat toggle, context pickers, live header values, the notification bell,
+"open on mobile", the theme and density toggles and the signed-in user's menu. The search opens the
+⌘K palette (Ctrl K outside Apple platforms), which finds menu entries and, with a
+`GlobalSearchSupplier`, the app's records. It is not drawn when the command center owns ⌘K. On a
+phone the same bar also carries the ☰ that opens the menu as an overlay, and the search shrinks to
+its icon.
+
+![A left-menu app on Vaadin: the brand over the menu, and over the content the search box with its ⌘K hint, the bell, the theme toggle and the user's avatar](/images/docs/navigation/menu-on-left-header-vaadin.png)
 
 **When to use:** Apps where users jump frequently between sections; data-dense environments where tab/top-bar switching is disorienting.
 
