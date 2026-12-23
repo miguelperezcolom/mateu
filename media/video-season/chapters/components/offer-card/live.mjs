@@ -14,7 +14,7 @@ export async function run(c) {
     await s.camera([page.locator(mt('OfferCard', 'mateu-offer-card')).nth(0), page.locator(mt('OfferCard', 'mateu-offer-card')).nth(2)], { dur: 1.0, pad: 50, zmax: 1.3 });
     await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(1).getByText('Junior suite', { exact: true }).first(), 0.9);
     await s.hold(0.4);
-    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(1).getByText('Upgrade', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(1).getByRole('button', { name: /Upgrade/ }).first(), 0.9);
     await s.untilCue(1, -0.4);
     await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(0).getByText('Current room', { exact: true }).first(), 1.0);
     await s.hold(0.6);
@@ -29,9 +29,9 @@ export async function run(c) {
     await s.cameraNow('full');
     await s.moveTo({ x: 1300, y: 720 }, 0.01);
     await s.untilCue(0, 0.4);
-    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(4).getByText('Upgrade', { exact: true }).first(), 0.9);
+    await s.moveTo(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(4).getByRole('button', { name: /Upgrade/ }).first(), 0.9);
     await s.untilCue(1, 0.6);
-    await s.click(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(4).getByText('Upgrade', { exact: true }).first());
+    await s.click(page.locator(mt('OfferCard', 'mateu-offer-card')).nth(4).getByRole('button', { name: /Upgrade/ }).first());
     await waitOn(s, visible(page.getByText(/Upgraded to the junior suite/).filter({ visible: true })), 'the message');   // filmed: the page clock runs only per frame
     await s.hold(3.0);
     await s.park(0.6);
