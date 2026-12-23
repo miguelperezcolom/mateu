@@ -116,8 +116,8 @@ internal sealed partial class ReflectionMapper
     {
         try
         {
-            // its parent is not stored yet: there is nothing to count
-            if (host is not null && PageScope.Unborn(host, SubresourceContext(p, host).Values)) return null;
+            // it has no parent: there is nothing to count
+            if (host is not null && PageScope.NoParent(host, p.PropertyType, SubresourceContext(p, host)) is not null) return null;
             var listing = Activator.CreateInstance(p.PropertyType)!;
             var props = WireProperties(p.PropertyType);
             foreach (var (wire, value) in SubresourceContext(p, host))

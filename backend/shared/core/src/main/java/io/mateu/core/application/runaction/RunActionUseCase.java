@@ -302,8 +302,9 @@ public class RunActionUseCase {
                     io.mateu.core.infra.security.stepup.StepUpGate.answer(
                         stepUp, command.httpRequest()));
               }
-              if (io.mateu.core.domain.out.componentmapper.ScopeSeals.NoRecordYet.in(error)) {
-                return Mono.just(noRecordYet(command));
+              var noParent = io.mateu.core.domain.out.componentmapper.ScopeSeals.NoParent.in(error);
+              if (noParent != null) {
+                return Mono.just(noParent(noParent, command));
               }
               var notFound = missingOnLoad(error, command);
               if (notFound != null) {
@@ -381,8 +382,9 @@ public class RunActionUseCase {
                     io.mateu.core.infra.security.stepup.StepUpGate.answer(
                         stepUp, command.httpRequest()));
               }
-              if (io.mateu.core.domain.out.componentmapper.ScopeSeals.NoRecordYet.in(error)) {
-                return Flux.just(noRecordYet(command));
+              var noParent = io.mateu.core.domain.out.componentmapper.ScopeSeals.NoParent.in(error);
+              if (noParent != null) {
+                return Flux.just(noParent(noParent, command));
               }
               return mapToUiIncrement(
                       ErrorBoundary.toMessage(error, command.actionId(), command.httpRequest()),
@@ -391,11 +393,11 @@ public class RunActionUseCase {
             });
   }
 
-  private static UIIncrementDto noRecordYet(RunActionCommand command) {
-    return NoRecordYetAnswer.to(
+  private static UIIncrementDto noParent(
+      io.mateu.core.domain.out.componentmapper.ScopeSeals.NoParent list, RunActionCommand command) {
+    return NoParentAnswer.to(
         command,
-        io.mateu.core.infra.declarative.BuiltInTexts.translate(
-            "Save the record first", command.httpRequest()));
+        io.mateu.core.infra.declarative.BuiltInTexts.translate(list.said(), command.httpRequest()));
   }
 
   /**

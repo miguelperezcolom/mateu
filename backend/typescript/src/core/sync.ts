@@ -2,8 +2,8 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { nestedStateOf } from "./nestedState.js";
-import { bind, bindingOf, built, fromServer, later, sealed, vouched, type Writer } from "./pageScope.js";
-import { mountOf, scopeValuesFor } from "./routedTabs.js";
+import { bind, bindingOf, built, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
+import { entryOf, scopeValuesFor } from "./routedTabs.js";
 import { fixedScope, issue, SEAL_MARKER, sealed as sealedScope, simpleOwnFields } from "./scopeSeals.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, isSubresource } from "./subresources.js";
 import { isEditableView } from "../uidl/editableViews.js";
@@ -181,7 +181,9 @@ export class SyncHandler {
         return ((this.mapper.mapOrchestratorField(field, holder, 1) as unknown as Json)["metadata"] as Json)["content"] as Json;
       }
       const island = mapView(this.mapper, cls, view, hostRoute);
-      if (Object.keys(seeds).length) {
+      // its page gives it an empty parent: it says so, or the list would be one of its own
+      const orphan = isOrchestrator(cls) && !isEditableView(cls) && !!noParent(view, cls, seeds);
+      if (Object.keys(seeds).length || orphan) {
         // a list a page built (in a dialog, a composed page) keeps what the page made it about: it travels,
         // sealed, in the list's own state — as a list in a tab has it
         const seal = issue(this.mapper.uploads, cls, `${cls.name}.embedded`, seeds, false, view);
@@ -443,7 +445,8 @@ export class SyncHandler {
   }
 
   private addressAt(route: string | null | undefined, type: string | null | undefined): Json {
-    const match = this.routes?.match(mountOf(this.routes, route, type) ?? route);
+    const cls = this.registry.byTypeName(type ?? "");
+    const match = entryOf(this.routes, route, type, !!cls && isOrchestrator(cls));
     return match ? { ...match.pathParams, ...((match.entry.fixedParams as Json | undefined) ?? {}) } : {};
   }
 
@@ -664,6 +667,7 @@ export class SyncHandler {
     // declared on a field the caller sees — and still the method's own gates (Java resolves it
     // through ActionMethods.resolve like any other action)
     this.ensureMayInvoke(methodMarkers(targetType, method!), actionId);
+    ensureEnabled(target, methodMarkers(targetType, method!), actionId, rq);
     idempotency.checkpoint();
     const result = await (fn as (rq: ActionRequest) => unknown).call(target, this.actionRequest(rq));
     if (result === undefined || result === null || result === target || result === instance) return this.render(type, instance, rq, options);

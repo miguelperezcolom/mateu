@@ -32,6 +32,9 @@ log = logging.getLogger("mateu.actions")
 #: The refusal when the button declares no reason (same text in Java/.NET/Python).
 NOT_AVAILABLE = "This action is not available."
 
+#: The refusal when the page says the button is enabled and the stored record no longer does.
+NO_LONGER = "This is no longer possible. Reload the page and try again."
+
 #: The roots only the browser has: an expression naming one is not checked on the server.
 CLIENT_ONLY = ("data", "appData")
 
@@ -108,9 +111,14 @@ def wire_members(fn) -> dict:
 _request: ContextVar[Any] = ContextVar("mateu_action_enablement_rq", default=None)
 
 
-def begin(rq: Any) -> None:
-    """The request in flight (the sync handler sets it): its component and app state."""
+_posted: ContextVar[Any] = ContextVar("mateu_action_enablement_posted", default=None)
+
+
+def begin(rq: Any, posted: Any = None) -> None:
+    """The request in flight (the sync handler sets it): its component and app state. ``posted``: the same as
+    the browser sent it, when ``rq`` carries the stored rows in the place of the selected ones."""
     _request.set(rq)
+    _posted.set(posted)
 
 
 def selection_of(state: dict | None, listing_id: str | None = None) -> list:
@@ -170,12 +178,34 @@ def ensure_enabled(
     try:
         value = proxy_expression.evaluate(enabled_when, state, None, None, roots)
     except Exception:  # noqa: BLE001 — outside the subset or failing to evaluate: not checked
+        if _posted.get() is None or not _was_enabled(enabled_when, header, listing_id):
+            return
+        value = False  # the browser could evaluate it over the rows it sent: the store has them no more
+    gone = page_scope.record_gone()
+    if proxy_expression.truthy(value) and not gone:
         return
-    if proxy_expression.truthy(value):
-        return
+    if gone or _was_enabled(enabled_when, header, listing_id):
+        log.info("refused: the stored record no longer allows it")
+        raise UserFacingException(NO_LONGER)
     reason = _interpolate(disabled_reason, state, roots).strip() if disabled_reason else ""
     log.info("refused: enabledWhen is false for this request")
     raise UserFacingException(reason or NOT_AVAILABLE)
+
+
+def _was_enabled(enabled_when: str, header: bool, listing_id: str | None) -> bool:
+    """Whether the request, of a stored record or of stored rows, says itself that the button is enabled: the
+    page is behind the store."""
+    from . import page_scope
+
+    posted = _posted.get()
+    if posted is None and page_scope.record_of() is None:
+        return False
+    rq = posted or _request.get()
+    state, roots = _scope(dict(rq.component_state or {}), dict(getattr(rq, "app_state", None) or {}), header, listing_id)
+    try:
+        return proxy_expression.truthy(proxy_expression.evaluate(enabled_when, state, None, None, roots))
+    except Exception:  # noqa: BLE001 — what the browser could not evaluate it did not enable
+        return False
 
 
 def declared_enablement(mapper, instance, fn, action_id: str | None, layout_override=None):

@@ -234,6 +234,38 @@ public sealed class PageKindsTests
         public void OnHydrated() => List = new BuiltRows { ParentId = Locked ? "B" : "A" };
     }
 
+    public class Inside
+    {
+        [ReadOnly] public string? Ref { get; set; } = "A";
+    }
+
+    public class Around
+    {
+        public Inside Inner { get; set; } = new();
+    }
+
+    public class AskedInside : IPostHydrationHandler
+    {
+        public Around Outer { get; set; } = new();
+        public BuiltRows? List { get; set; }
+        public void OnHydrated() => List = new BuiltRows { ParentId = Outer.Inner.Ref };
+    }
+
+    [UI("/states/asked-loaded")]
+    public class AskedLoaded : MasterDetailView
+    {
+        [ReadOnly] public string? Ref { get; set; }
+        public BuiltRows? List { get; set; }
+        protected override void Load() => List = new BuiltRows { ParentId = Ref ??= "A" };
+    }
+
+    /// <summary>.NET draws no view inside a tree: what its code says is read all the same.</summary>
+    public class AskedComposed : IComponentTreeSupplier
+    {
+        [ReadOnly] public string? Ref { get; set; }
+        public IComponent Component() => new Text(Ref ??= "A");
+    }
+
     public class Told
     {
         [ReadOnly] public string? Ref { get; set; }
@@ -352,7 +384,7 @@ public sealed class PageKindsTests
     private static readonly Dictionary<string, Type> States = new()
     {
         ["emptied"] = typeof(Emptied), ["emptied-path"] = typeof(Opening), ["flattened"] = typeof(Flattened),
-        ["switched-off"] = typeof(SwitchedOff), ["asked-off"] = typeof(AskedOff), ["derived"] = typeof(Derived), ["changing"] = typeof(Changing), ["opened"] = typeof(Opener), ["new-record"] = typeof(NewRecord),
+        ["switched-off"] = typeof(SwitchedOff), ["asked-off"] = typeof(AskedOff), ["asked-inside"] = typeof(AskedInside), ["asked-loaded"] = typeof(AskedLoaded), ["asked-composed"] = typeof(AskedComposed), ["derived"] = typeof(Derived), ["changing"] = typeof(Changing), ["opened"] = typeof(Opener), ["new-record"] = typeof(NewRecord),
     };
 
     /// <summary>The framework's base types of a page → the kind that stands for it.</summary>
@@ -535,6 +567,31 @@ public sealed class PageKindsTests
         var answer = Page(typeof(AskedOff));
         Query.Value = null;
         Assert.Equal("A", Asked(answer, typeof(BuiltRows)));
+    }
+
+    [Theory]
+    [InlineData("outer-inner-ref")]
+    [InlineData("outer.inner.ref")]
+    public void The_query_string_says_nothing_of_a_property_inside_a_section(string name)
+    {
+        Query.Value = new() { [name] = "B" };
+        var answer = Page(typeof(AskedInside));
+        Query.Value = null;
+        // drawn without its seal it is refused; never of B
+        try { Assert.Equal("A", Asked(answer, typeof(BuiltRows))); }
+        catch (MateuForbiddenException) { }
+        Assert.Equal("A", Asked(Page(typeof(AskedInside)), typeof(BuiltRows)));
+    }
+
+    [Fact]
+    public void The_query_string_does_not_win_over_what_the_page_fills_later()
+    {
+        Query.Value = new() { ["ref"] = "B" };
+        var loaded = Page(typeof(AskedLoaded));
+        var composed = Page(typeof(AskedComposed));
+        Query.Value = null;
+        Assert.Equal("A", Asked(loaded, typeof(BuiltRows)));
+        Assert.DoesNotContain("\"B\"", composed["fragments"]!.ToJsonString());
     }
 
     [Fact]

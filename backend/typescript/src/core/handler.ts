@@ -23,7 +23,7 @@ import type { Translator } from "./mapper/mapper.js";
 import { normalizeRoute, typeName, type MateuRegistry } from "./registry.js";
 import { SyncHandler } from "./sync.js";
 import { FeatureFlags, RouteEntrySupplier } from "../uidl/routes.js";
-import { mountOf, pendingAppAncestor } from "./routedTabs.js";
+import { entryOf, mountOf, pendingAppAncestor } from "./routedTabs.js";
 import { islandCrud, isOrchestrator } from "./subresources.js";
 import { levelIsland } from "./recordEditing.js";
 import { definitionPageType, definitionWindowTitle, mapYamlNode, restSourceOf, RouteRegistry, requiredFieldValidations, YamlSpecs } from "./yaml.js";
@@ -273,7 +273,7 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
     if (cls && !isOrchestrator(cls)) handler.bindState(new (cls as new () => object)(), rq.componentState);
     if (cls && isOrchestrator(cls)) {
       // the list of a record not stored yet: no rows, and nobody to ask for them
-      if (scopeSeals.isUnborn(handler.mapper.uploads, cls, rq)) return increment({ appData: { _restfetch: [] } });
+      if (scopeSeals.noParent(handler.mapper.uploads, cls, rq)) return increment({ appData: { _restfetch: [] } });
       // what the page a list is embedded in fixes (its parent) is the page's, as in its search: neither
       // the state, the parameters nor the selected rows of the request say it
       const scope = scopeSeals.fixedScope(handler.mapper.uploads, cls, rq);
@@ -313,8 +313,8 @@ export function createSyncHandler(registry: MateuRegistry, options: HandlerOptio
   const definitionPage = (rq: import("./request.js").RunActionRq) => {
     // the type the client names is resolved where it is MOUNTED in the route — the shortest prefix
     // the authored table binds to it (Java's ActionInstanceCreator.mountOf)
-    const mount = mountOf(routes, rq.route, rq.serverSideType);
-    const match = routes.match(mount ?? rq.route);
+    const named = registry.byTypeName(rq.serverSideType ?? "");
+    const match = entryOf(routes, rq.route, rq.serverSideType, !!named && isOrchestrator(named));
     if (match?.entry.viewModel && registry.byTypeName(match.entry.viewModel)) {
       rq.componentState = RouteRegistry.params(match, rq.componentState ?? {}, currentRequest().query ?? {});
       return handler.handleView(registry.byTypeName(match.entry.viewModel)!, rq);

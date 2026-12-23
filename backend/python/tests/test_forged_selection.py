@@ -72,7 +72,7 @@ def run(action, selection):
 def test_the_rule_is_checked_against_the_stored_row_not_the_posted_one():
     answer = run("action-on-row-cancel", [{"id": "i2", "customer": "Globex", "status": "DRAFT"}])
     assert "cancelled" not in SEEN, answer
-    assert "Only drafts can be cancelled" in answer
+    assert "no longer possible" in answer
 
 
 def test_a_selection_the_rule_holds_for_still_runs():

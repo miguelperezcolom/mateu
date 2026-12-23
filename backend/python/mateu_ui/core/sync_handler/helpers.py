@@ -88,8 +88,7 @@ class ResponseHelpersMixin(MixinBase):
         routes = getattr(self, "routes", None)
         if routes is None:
             return {}
-        mount = routed_tabs.mount_of(routes, route, server_side_type) if server_side_type else None
-        match = routes.match(mount if mount is not None else route)
+        match = routed_tabs.entry_of(routes, route, server_side_type, self.registry.known_type(server_side_type))
         return {**match.path_params, **(match.entry.fixed_params or {})} if match is not None else {}
 
     def _with_page_seal(self, component, rq: RunActionRq | None):

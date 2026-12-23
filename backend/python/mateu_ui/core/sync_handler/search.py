@@ -54,6 +54,7 @@ from ..validation import editable, row_violations, violations
 from ..mapper.crud_modes import hidden_in_current_form
 from ..awaiting import awaited
 from ._base import MixinBase
+from .record_not_found import RecordNotFound
 from ._common import (
     _whole,
     _by_attr,
@@ -736,7 +737,12 @@ class SearchHandlerMixin(MixinBase):
             return template
         from .. import page_scope
 
-        return page_scope.from_server((awaited(crud.get(id_)) if id_ is not None else None) or element())
+        if id_ is None:
+            return page_scope.blank(element())
+        found = awaited(crud.get(id_))
+        if found is None:
+            raise RecordNotFound(id_)
+        return page_scope.drawn_record(found)
 
     @staticmethod
     def delete(crud, id_) -> str:

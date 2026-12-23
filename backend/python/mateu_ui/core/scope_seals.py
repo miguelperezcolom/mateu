@@ -104,7 +104,7 @@ def _seedable(cls: type) -> set[str]:
     return set() if issubclass(cls, EditableView) else simple_own_fields(cls)
 
 
-#: What a seal says of a list whose parent is not stored yet (a creation form's).
+#: What a seal says of a list with no parent, and why (``page_scope.no_parent``).
 UNBORN = "_unborn"
 
 
@@ -125,8 +125,8 @@ def issue(
 
     # a list: an editable view saved with its host is saved with a new one too
     is_list = not issubclass(island_type, EditableView)
-    if host is not None and is_list and context_names(island_type) and page_scope.unborn(host, scope):
-        scope = {**scope, UNBORN: True}
+    if host is not None and is_list and context_names(island_type) and (why := page_scope.no_parent(host, island_type, scope)):
+        scope = {**scope, UNBORN: why}
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
     return _uploads(mapper).issue_seal(type_name(island_type), origin, scope, identity)
 
@@ -262,14 +262,14 @@ def _subresource_origin(rq) -> str | None:
     return None
 
 
-def is_unborn(mapper, cls: type, rq) -> bool:
-    """Whether the page that embeds the list sealed that its parent is not stored yet."""
+def no_parent(mapper, cls: type, rq) -> str | None:
+    """Why the list has no parent, when the page that embeds it sealed that it has none."""
     identity = mapper.identity_provider() if getattr(mapper, "identity_provider", None) else None
     for token in _tokens_of(rq):
         seal = _uploads(mapper).open_seal(token, identity)
         if seal is not None and seal.island_type == type_name(cls) and not seal.origin.startswith(PAGE_ORIGIN):
-            return seal.scope.get(UNBORN) is True
-    return False
+            return seal.scope.get(UNBORN)
+    return None
 
 
 def _is_island(rq) -> bool:
@@ -314,7 +314,7 @@ def fixed_scope(mapper, cls: type, rq, embedded: bool = False) -> dict[str, Any]
             continue
         if seal.origin.startswith(PAGE_ORIGIN):
             continue
-        if seal.scope.get(UNBORN) is True and rq.action_id not in (None, ""):
+        if seal.scope.get(UNBORN) and rq.action_id not in (None, ""):
             # its parent is not stored yet: whoever answers must have answered before asking the store
             raise MateuForbiddenException(f"Forbidden: {type_name(cls)}: its parent is not stored yet")
         # whatever is known of the pages that embed it: what the seal says is fixed, is

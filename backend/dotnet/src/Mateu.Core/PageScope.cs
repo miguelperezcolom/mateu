@@ -52,8 +52,13 @@ internal sealed class PageScope
         public List<object> Known { get; } = [];
         /// <summary>The records creation forms start from: not stored yet.</summary>
         public List<object> Blank { get; } = [];
+        /// <summary>Every record a crud or a listing draws, stored or not.</summary>
+        public List<object> Records { get; } = [];
         /// <summary>The pages bound from this request's state (not records).</summary>
         public List<Bound> Pages { get; } = [];
+        /// <summary>The stored record this request is of (null in it: the store has it no more), and whether
+        /// nothing of it can be edited there.</summary>
+        public (object? Stored, bool Whole)? Record { get; set; }
     }
 
     private static readonly AsyncLocal<Request?> InFlight = new();
@@ -93,7 +98,18 @@ internal sealed class PageScope
         var says = current.Pages.Count == 0 ? current.Address : current.Pages.SelectMany(p => p.Checked(current));
         foreach (var (key, value) in says)
             if (key != but) Lay(known, key, value);
+        if (current.Record is { Stored: { } stored } record)
+            foreach (var (key, locked) in Said(stored.GetType(), "", []))
+                if ((locked || record.Whole) && key != but) Lay(known, key, OnTheWire(At(stored, key)));
         return known;
+    }
+
+    /// <summary>This request is of the record <paramref name="stored"/>, as the store has it now: what the user
+    /// cannot edit of it (<paramref name="whole"/>: anything, on a page that edits nothing) is that one's to
+    /// say.</summary>
+    public static void OfRecord(object? stored, bool whole = false)
+    {
+        if (InFlight.Value is { } current) current.Record = (stored, whole);
     }
 
     /// <summary><paramref name="value"/> as what <paramref name="state"/> says of <paramref name="key"/>,
@@ -129,17 +145,88 @@ internal sealed class PageScope
 
     /// <summary><paramref name="made"/>, the record a creation form starts from: the server's own, and not
     /// stored yet — a list it embeds has no parent, so it is empty and its store is never asked
-    /// (<see cref="Unborn"/>).</summary>
+    /// (<see cref="NoParent"/>).</summary>
     public static object Blank(object made)
     {
         InFlight.Value?.Blank.Add(made);
+        return DrawnRecord(made);
+    }
+
+    /// <summary><paramref name="made"/>, a record the framework draws: whoever its lists are of, it says it.</summary>
+    public static T DrawnRecord<T>(T made)
+    {
+        if (made is not null) InFlight.Value?.Records.Add(made);
         return FromServer(made);
+    }
+
+    /// <summary>What a list has no parent for: its record is not stored yet; its page gives it one, and it is
+    /// empty.</summary>
+    public const string NotStored = "new", NoParentGiven = "none";
+
+    /// <summary>Why the list <paramref name="island"/> that <paramref name="host"/> embeds has no parent: it is
+    /// empty then, and its store is never asked. <paramref name="host"/> is the list itself when a page's own code
+    /// built it. Null for a list that has one, for one its page gives none (a list of its own), and for one whose
+    /// parent the user can still choose.</summary>
+    public static string? NoParent(object host, Type island, IReadOnlyDictionary<string, object?> scope)
+    {
+        if (InFlight.Value is not { } current) return null;
+        if (OfNoStoredRecord(host, scope.Values)) return NotStored;
+        var builtByCode = island.IsInstanceOfType(host);
+        var page = builtByCode ? current.Pages.LastOrDefault()?.Page : host;
+        if (page is null) return null;
+        var type = page.GetType();
+        var names = ScopeSeals.ContextNames(island, SyncHandler.OwnProperties(island));
+        var fields = Readable(type).Where(p => !IsList(p)).ToDictionary(p => Naming.CamelCase(p.Name));
+        var sub = Readable(type).FirstOrDefault(p => p.PropertyType == island && p.Find<SubresourceAttribute>() is not null);
+        if (builtByCode || sub is null)
+        {
+            // the page holds the list, and its code may have said whose it is under any of its properties
+            var plain = Defaults(island);
+            if (names.Any(n => scope.GetValueOrDefault(n) is { } said && Text(said) is { Length: > 0 } text && text != Text(plain.GetValueOrDefault(n)))) return null;
+        }
+        bool Inside(List<object> records) => records.Any(made => Holds(made, page, new HashSet<object>(ReferenceEqualityComparer.Instance)));
+        var ofRecord = Inside(current.Records);
+        var unstored = Inside(current.Blank);
+        var readOnly = type.GetCustomAttribute<ReadOnlyAttribute>() is not null;
+        // the list's property -> where it comes from, whether a Context names it
+        var given = fields.Where(f => names.Contains(f.Key)).ToDictionary(f => f.Key, f => (From: f.Value, Explicit: false));
+        foreach (var pair in sub?.Find<SubresourceAttribute>()?.Context ?? [])
+        {
+            var parts = pair.Split('=', 2);
+            var source = parts[^1].Trim();
+            if ((fields.GetValueOrDefault(source) ?? fields.Values.FirstOrDefault(p => p.Name == source)) is { } from) given[parts[0].Trim()] = (from, true);
+        }
+        bool Named(PropertyInfo p) => current.Address.ContainsKey(Naming.CamelCase(p.Name));
+        // a number nobody set is its type's default: a real one when the address or the store gave it
+        bool Empty(string target)
+        {
+            if (Text(scope.GetValueOrDefault(target)) is not { Length: > 0 } text) return true;
+            if (!given.TryGetValue(target, out var g) || !g.From.PropertyType.IsValueType || Nullable.GetUnderlyingType(g.From.PropertyType) is not null) return false;
+            return text == Text(Activator.CreateInstance(g.From.PropertyType)) && !Named(g.From) && !(ofRecord && !unstored);
+        }
+        var counting = given.Where(g => ofRecord || Named(g.Value.From) || Locked(g.Value.From, readOnly)).ToList();
+        // a record not stored yet has nothing to give what a Context names, even when another property says something
+        if (unstored && counting.Any(g => g.Value.Explicit && Empty(g.Key))) return NotStored;
+        return counting.Count > 0 && given.Keys.Concat(current.Address.Keys.Where(names.Contains)).All(Empty) ? NoParentGiven : null;
+    }
+
+    private static IReadOnlyDictionary<string, object?> Defaults(Type island)
+    {
+        try
+        {
+            var made = Activator.CreateInstance(island)!;
+            return SyncHandler.OwnProperties(island).GroupBy(p => Naming.CamelCase(p.Name)).ToDictionary(g => g.Key, g => ValueOf(g.First(), made));
+        }
+        catch (Exception)
+        {
+            return new Dictionary<string, object?>(); // a list that cannot be made without its page: nothing to compare with
+        }
     }
 
     /// <summary>Whether the list <paramref name="host"/> embeds is about a record that is not stored yet: a
     /// creation form's, when nothing says whose list it is, or only the id the form was just given
     /// does.</summary>
-    public static bool Unborn(object host, IEnumerable<object?> scope)
+    private static bool OfNoStoredRecord(object host, IEnumerable<object?> scope)
     {
         if (InFlight.Value?.Blank.FirstOrDefault(made =>
                 Holds(made, host, new HashSet<object>(ReferenceEqualityComparer.Instance))) is not { } record) return false;
@@ -196,7 +283,7 @@ internal sealed class PageScope
             return;
         }
         var page = new PageScope(current, instance.GetType(), state, record, fixedScope,
-            () => Silent(writer, instance.GetType(), current, fixedScope));
+            made => Silent(writer, instance.GetType(), current, fixedScope, made));
         var before = page.Guarded.ToDictionary(key => key, key => At(instance, key));
         writer.Values(instance, page.State);
         // as bound: what the page's code does with it from here on is its own
@@ -207,13 +294,19 @@ internal sealed class PageScope
     }
 
     /// <summary>The page as its own code leaves it when neither the request nor its query string says anything
-    /// (and as far as its code gets: one opened by a link may not load without it).</summary>
-    private static object? Silent(Writer writer, Type type, Request current, IReadOnlyDictionary<string, object?>? fixedScope)
+    /// (and as far as its code gets: one opened by a link may not load without it). <paramref name="made"/>:
+    /// run what fills a page after its hooks on this one.</summary>
+    private static object? Silent(Writer writer, Type type, Request current, IReadOnlyDictionary<string, object?>? fixedScope, object? made)
     {
         using var alone = Resume(new Request { Route = current.Route, Loading = true, Address = current.Address, Query = null });
-        object? made = null;
         try
         {
+            if (made is not null)
+            {
+                if (made is IMasterDetailView parts) parts.LoadParts();
+                else if (made is IComponentTreeSupplier tree) _ = tree.Component();
+                return made;
+            }
             made = Activator.CreateInstance(type)!;
             Bind(writer, made, ScopeSeals.Sealed(fixedScope?.ToDictionary(e => e.Key, e => e.Value)), record: false, fixedScope);
         }
@@ -270,12 +363,6 @@ internal sealed class PageScope
             }
         }
 
-        private static object? OnTheWire(object? value) => value switch
-        {
-            null or string or bool or JsonElement => value,
-            _ => JsonSerializer.SerializeToElement(value, value.GetType(), Wire),
-        };
-
         /// <summary>Whether some property of it holds what only the request says.</summary>
         public bool Disagrees(Request current) => _doubt ??= Find(current);
 
@@ -303,6 +390,12 @@ internal sealed class PageScope
             catch (Exception) { return null; } // a page that cannot say vouches for nothing
         }
     }
+
+    private static object? OnTheWire(object? value) => value switch
+    {
+        null or string or bool or JsonElement => value,
+        _ => JsonSerializer.SerializeToElement(value, value.GetType(), Wire),
+    };
 
     private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
     {
@@ -441,6 +534,7 @@ internal sealed class PageScope
     private readonly IReadOnlyDictionary<string, object?>? _fixed;
     private readonly IReadOnlyDictionary<string, string>? _query;
     private readonly Lazy<object?> _saidAlone;
+    private readonly Lazy<object?> _later;
     private readonly bool _here;
 
     /// <summary>The properties a request may not decide: those the user cannot edit, and those the address
@@ -515,10 +609,11 @@ internal sealed class PageScope
     private static bool Says(object? value) => Text(value) is { Length: > 0 } and not "0";
 
     private PageScope(Request current, Type type, IDictionary<string, object?> state, bool record,
-        IReadOnlyDictionary<string, object?>? fixedScope, Func<object?> silent)
+        IReadOnlyDictionary<string, object?>? fixedScope, Func<object?, object?> silent)
     {
         (_type, _fixed, _query) = (type, fixedScope, record ? null : current.Query);
-        _saidAlone = new Lazy<object?>(silent);
+        _saidAlone = new Lazy<object?>(() => silent(null));
+        _later = new Lazy<object?>(() => _saidAlone.Value is { } made ? silent(made) : null);
         State = state.ToDictionary(e => e.Key, e => e.Value);
         var levels = Levels(type, State, [], []).ToList();
         if (record && levels.Count == 0) return;
@@ -571,7 +666,9 @@ internal sealed class PageScope
     /// <summary>What the query string says of a property the user cannot edit: only when the page says
     /// nothing.</summary>
     private string? Asked(string name) =>
-        _query?.GetValueOrDefault(name) is { } value && Says(value) && !Says(At(_saidAlone.Value, name)) ? value : null;
+        _query?.GetValueOrDefault(name) is { } value && Says(value) && !Says(At(_saidAlone.Value, name))
+        // what fills a property after the hooks: a master-detail's loading, the code that builds a tree
+        && !Says(At(_later.Value, name)) ? value : null;
 
     /// <summary>Whether what the request says of <paramref name="key"/> (<paramref name="held"/>, once bound)
     /// is what the page's seal, or its address, says.</summary>
@@ -666,7 +763,7 @@ internal sealed class PageScope
     private static Dictionary<string, object?> AddressAt(RouteRegistry? routes, string? route, string? type)
     {
         var address = new Dictionary<string, object?>();
-        if (routes?.Match(RoutedTabs.MountOf(routes, route, type) ?? route) is not { } match) return address;
+        if (RoutedTabs.EntryOf(routes, route, type) is not { } match) return address;
         foreach (var (k, v) in match.PathParams) address[k] = v;
         foreach (var (k, v) in match.Entry.FixedParams) address[k] = v;
         return address;

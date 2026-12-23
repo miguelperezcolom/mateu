@@ -24,7 +24,12 @@ public class ActionOnRowActionHandler implements CrudOrchestratorActionHandler {
     String methodName = actionId.substring("action-on-row-".length());
     var behaviour = orchestrator.behaviourSource();
     // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+    var posted = httpRequest;
     httpRequest = StoredSelection.apply(orchestrator, httpRequest);
+    if (posted != httpRequest) {
+      httpRequest.setAttribute(
+          io.mateu.core.domain.ActionEnablement.POSTED, posted.runActionRq().componentState());
+    }
     for (Method method : getAllMethods(behaviour.getClass()).reversed()) {
       if (methodName.equals(method.getName())) {
         if (!ActionMethods.isInvocable(method, behaviour, httpRequest)) {

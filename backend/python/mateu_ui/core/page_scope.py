@@ -69,7 +69,12 @@ class Request:
         self.pages: list[Bound] = []
         #: the records creation forms start from: not stored yet
         self.blank: list[Any] = []
+        #: every record a crud or a listing draws, stored or not
+        self.records: list[Any] = []
         self.address_at: Any = None
+        #: the stored record this request is of, and whether nothing of it can be edited there
+        self.record: Any = None
+        self.whole = False
 
     @classmethod
     def alone(cls, other: Request) -> Request:
@@ -77,6 +82,8 @@ class Request:
         made = object.__new__(cls)
         made.mapper, made.route, made.address, made.query = other.mapper, other.route, other.address, other.query
         made.sent, made.loading, made.known, made.pages, made.blank = {}, True, [], [], []
+        made.records = []
+        made.record, made.whole = None, False
         return made
 
 
@@ -107,10 +114,40 @@ def checked(state: dict[str, Any], but: tuple[str, ...] = ()) -> dict[str, Any]:
     said = dict(current.address) if not current.pages else {}
     for page in current.pages:
         said.update(page.checked(current))
+    if (record := record_of()) is not None:
+        said.update((key, _wire(_at(record, key))) for key, locked in _said(type(record)) if locked or current.whole)
     for key, value in said.items():
         if key not in but:
             _lay(out, key, value)
     return out
+
+
+def of_record(load: Any, *, whole: bool = False) -> None:
+    """This request is of the record ``load()`` answers from the store: what the user cannot edit of it
+    (``whole``: anything, on a page that edits nothing) is that one's to say. It is loaded once, and only when
+    something asks."""
+    current = _request.get()
+    if current is None:
+        return
+    found: list[Any] = []
+
+    def once() -> Any:
+        if not found:
+            found.append(load())
+        return found[0]
+
+    current.record, current.whole = once, whole
+
+
+def record_of() -> Any:
+    """The stored record this request is of; None when it is of none, or the store has it no more."""
+    current = _request.get()
+    return current.record() if current is not None and current.record is not None else None
+
+
+def record_gone() -> bool:
+    current = _request.get()
+    return current is not None and current.record is not None and record_of() is None
 
 
 def _lay(state: dict[str, Any], key: str, value: Any) -> None:
@@ -159,21 +196,99 @@ def from_server(made: Any) -> Any:
 
 def blank(made: Any) -> Any:
     """``made``, the record a creation form starts from: the server's own, and not stored yet — a list it
-    embeds has no parent, so it is empty and its store is never asked (:func:`unborn`)."""
+    embeds has no parent, so it is empty and its store is never asked (:func:`no_parent`)."""
     current = _request.get()
     if current is not None:
         current.blank.append(made)
+    return drawn_record(made)
+
+
+def drawn_record(made: Any) -> Any:
+    """``made``, a record the framework draws: whoever its lists are of, it says it."""
+    current = _request.get()
+    if current is not None and made is not None:
+        current.records.append(made)
     return from_server(made)
 
 
-def unborn(host: Any, scope: dict[str, Any]) -> bool:
+#: What a list has no parent for: its record is not stored yet; its page gives it one, and it is empty.
+NOT_STORED, NO_PARENT = "new", "none"
+
+
+def no_parent(host: Any, island: type, scope: dict[str, Any]) -> str | None:
+    """Why the list ``island`` that ``host`` embeds has no parent: it is empty then, and its store is never
+    asked. ``host`` is the list itself when a page's own code built it. None for a list that has one, for one
+    its page gives none (a list of its own), and for one whose parent the user can still choose."""
+    current = _request.get()
+    if current is None:
+        return None
+    if _of_no_stored_record(current, host, scope):
+        return NOT_STORED
+    page = host if not isinstance(host, island) else (current.pages[-1].page if current.pages else None)
+    if page is None:
+        return None
+    given = _given(current, page, island)
+    if isinstance(host, island) or not _is_subresource(page, island):
+        # the page holds the list, and its code may have said whose it is under any of its fields
+        plain = _defaults(island)
+        if any(name in scope and scope[name] not in _NOTHING and scope[name] != plain.get(name) for name in scope_seals.context_names(island)):
+            return None
+    of_record = any(_holds(made, page, set()) for made in current.records)
+    unstored = any(_holds(made, page, set()) for made in current.blank)
+    sources = {target: source for target, _, _, source in given}
+
+    def empty(target: str) -> bool:
+        value = scope.get(target)
+        if value == 0 and not isinstance(value, bool):
+            # a number nobody set is often its default: a real one when the address or the store gave it
+            return sources.get(target, target) not in current.address and not (of_record and not unstored)
+        return value in _NOTHING
+
+    counting = [g for g in given if of_record or g[2]]
+    # a record not stored yet has nothing to give what a `context` names, even when another field says something
+    if unstored and any(explicit and empty(target) for target, explicit, _, _ in counting):
+        return NOT_STORED
+    named = {*sources, *(current.address.keys() & scope_seals.context_names(island))}
+    return NO_PARENT if counting and all(empty(target) for target in named) else None
+
+
+def _is_subresource(page: Any, island: type) -> bool:
+    return any(f.type is island and subresources.is_subresource(f) for f in view_fields(type(page)))
+
+
+def _defaults(island: type) -> dict[str, Any]:
+    try:
+        made = island()
+        return {camel_case(f): getattr(made, f, None) for f in subresources.own_fields(island).values()}
+    except Exception:  # noqa: BLE001 - a list that cannot be made without its page: nothing to compare with
+        return {}
+
+
+def _given(current: Request, page: Any, island: type) -> list[tuple[str, bool, bool, str]]:
+    """What ``page`` gives ``island``: the list's field, whether a ``context`` names it, whether the user cannot
+    edit where it comes from, and where that is."""
+    fields = {camel_case(f.name): f for f in view_fields(type(page)) if not subresources.is_orchestrator(f.type)}
+    names = scope_seals.context_names(island)
+
+    def fixed(name: str) -> bool:
+        return name in current.address or _locked(type(page), fields[name])
+
+    given = {name: (name, False, fixed(name), name) for name in fields if name in names}
+    for f in view_fields(type(page)):
+        marker = subresources.marker_of(f) if f.type is island else None
+        for binding in (marker.context if marker is not None else None) or ():
+            target, _, source = binding.partition("=")
+            source = camel_case((source or target).strip())
+            if source in fields:
+                given[target.strip()] = (target.strip(), True, fixed(source), source)
+    return list(given.values())
+
+
+def _of_no_stored_record(current: Request, host: Any, scope: dict[str, Any]) -> bool:
     """Whether the list ``host`` embeds is about a record that is not stored yet: a creation form's, when
     nothing says whose list it is, or only the id the form was just given does."""
     from mateu_ui.uidl.markers import GeneratedValue
 
-    current = _request.get()
-    if current is None:
-        return False
     record = next((made for made in current.blank if _holds(made, host, set())), None)
     if record is None:
         return False
@@ -241,14 +356,22 @@ def bind(
         hooks(instance)
         return
 
-    def silent() -> Any:
+    def silent(made: Any = None) -> Any:
         """The page as its own code leaves it when neither the request nor its query string says anything
-        (and as far as its code gets: one opened by a link may not load without it)."""
+        (and as far as its code gets: one opened by a link may not load without it). ``made``: run what
+        fills a page after its hooks on this one."""
+        from mateu_ui.uidl import ComponentTreeSupplier, MasterDetailView
+
         alone = Request.alone(current)
         alone.query = {}
         token = _request.set(alone)
-        made = None
         try:
+            if isinstance(made, MasterDetailView):
+                made.load()
+            elif isinstance(made, ComponentTreeSupplier):
+                made.component()
+            if made is not None:
+                return made
             made = type(instance)()
             if hasattr(instance, "http_request"):
                 made.http_request = instance.http_request
@@ -540,6 +663,7 @@ class Page:
         self._cls = cls
         self._silent = silent
         self._said_alone: Any = None
+        self._later: bool | None = None
         self._claims: list[tuple[str, Any]] = []
         self.state = dict(state or {})
         self.sealed: dict[str, Any] = {}
@@ -599,8 +723,16 @@ class Page:
             return None
         if self._said_alone is None:
             self._said_alone = self._silent() if self._silent is not None else None
+        if not self._says_alone(wire) and self._later is None:
+            # what fills a field after the hooks: a master-detail's loading, the code that builds a tree
+            self._later = True
+            if self._silent is not None:
+                self._silent(self._said_alone)
+        return None if self._says_alone(wire) else value
+
+    def _says_alone(self, wire: str) -> bool:
         said = _at(self._said_alone, wire)
-        return value if said in _NOTHING and said is not False else None
+        return said not in _NOTHING or said is False
 
     def addressed(self, key: str) -> bool:
         """Whether the address names ``key`` and the request says something of it too, even nothing."""

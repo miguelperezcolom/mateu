@@ -74,6 +74,11 @@ public abstract class MasterDetailView extends MultiView
   /** Populate the section fields (master + parts). Called on every (re)render. */
   protected abstract void load(HttpRequest httpRequest);
 
+  /** Fills this view as a render does ({@link #load}): what it says before anybody asks it. */
+  public final void loadParts(HttpRequest httpRequest) {
+    load(httpRequest);
+  }
+
   /** What to show before the user picks a part. Defaults to {@link NoSelection#FIRST}. */
   protected NoSelection noSelection() {
     return NoSelection.FIRST;

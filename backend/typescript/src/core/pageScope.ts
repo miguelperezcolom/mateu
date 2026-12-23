@@ -36,7 +36,7 @@ import { currentRequest, withOverride, type RunActionRq } from "./request.js";
 import { CollectionDetail, Dashboard, Welcome } from "../uidl/archetypes.js";
 import { CalendarPage, DataManagement, Foldout, GanttPage, GeneralOverview, ItemOverview, TodoList } from "../uidl/archetypePages.js";
 import { isEditableView } from "../uidl/editableViews.js";
-import { PAGE_ORIGIN, sealerOf, simpleOwnFields } from "./scopeSeals.js";
+import { contextNames, PAGE_ORIGIN, sealerOf, simpleOwnFields } from "./scopeSeals.js";
 import { fieldClass, isOrchestrator, isSubresource, markerOf } from "./subresources.js";
 import type { Uploads } from "./uploads.js";
 import { createHash } from "node:crypto";
@@ -58,12 +58,17 @@ export interface PageBinding {
   known: object[];
   /** The records creation forms start from: not stored yet. */
   blank: object[];
+  /** Every record a crud or a listing draws, stored or not. */
+  records: object[];
   /** The pages bound from this request's state (not records). */
   pages: Bound[];
+  /** The stored record this request is of (undefined: the store has it no more), and whether nothing of it
+   *  can be edited there. */
+  record?: { stored: object | undefined; whole: boolean };
 }
 
 export function bindingOf(uploads: Uploads | undefined, rq: RunActionRq, addressAt: PageBinding["addressAt"]): PageBinding {
-  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [] };
+  return { uploads, route: rq.route, sent: { ...(rq.componentState ?? {}) }, loading: !rq.actionId || rq.actionId === "__load__", address: addressAt(rq.route, rq.serverSideType), addressAt, query: currentRequest().query ?? {}, known: [], pages: [], blank: [], records: [] };
 }
 
 const isObject = (v: unknown): v is object => typeof v === "object" && v !== null;
@@ -77,9 +82,23 @@ export function checked(state: Json, but: string[] = []): Json {
   const out = { ...state };
   // a page with no object of its own (a definition) still has an address
   const says: Json = binding.pages.length ? Object.assign({}, ...binding.pages.map((p) => p.checked(binding))) : { ...binding.address };
+  if (binding.record?.stored) {
+    const { stored, whole } = binding.record;
+    for (const [key, locked] of said(stored.constructor as Function)) if (locked || whole) says[key] = at(stored, key);
+  }
   for (const [key, value] of Object.entries(says)) if (!but.includes(key)) lay(out, key, value);
   return out;
 }
+
+/** This request is of the record `stored`, as the store has it now: what the user cannot edit of it (`whole`:
+ *  anything, on a page that edits nothing) is that one's to say. */
+export function ofRecord(stored: object | null | undefined, whole = false): void {
+  const { binding } = currentRequest();
+  if (binding) binding.record = { stored: stored ?? undefined, whole };
+}
+
+/** The record this request is of, when it is of one. */
+export const recordOf = (): PageBinding["record"] => currentRequest().binding?.record;
 
 /** `value` as what `state` says of `key`, however the request spelled it (nested, flattened with dashes or
  *  with dots). */
@@ -110,15 +129,73 @@ export function fromServer<T>(made: T): T {
 }
 
 /** `made`, the record a creation form starts from: the server's own, and not stored yet — a list it
- *  embeds has no parent, so it is empty and its store is never asked (`unborn`). */
+ *  embeds has no parent, so it is empty and its store is never asked (`noParent`). */
 export function notStored<T extends object>(made: T): T {
   currentRequest().binding?.blank.push(made);
+  return drawnRecord(made);
+}
+
+/** `made`, a record the framework draws: whoever its lists are of, it says it. */
+export function drawnRecord<T>(made: T): T {
+  if (isObject(made)) currentRequest().binding?.records.push(made);
   return fromServer(made);
 }
 
-/** Whether the list `host` embeds is about a record that is not stored yet: a creation form's, when
- *  nothing says whose list it is, or only the id the form was just given does. */
-export function unborn(host: object, scope: Json): boolean {
+/** What a list has no parent for: its record is not stored yet; its page gives it one, and it is empty. */
+export type NoParent = "new" | "none";
+
+/** Why the list `island` that `host` embeds has no parent: it is empty then, and its store is never asked.
+ *  `host` is the list itself when a page's own code built it. Undefined for a list that has one, for one its
+ *  page gives none (a list of its own), and for one whose parent the user can still choose. */
+export function noParent(host: object, island: Function, scope: Json): NoParent | undefined {
+  const { binding } = currentRequest();
+  if (!binding) return undefined;
+  if (ofNoStoredRecord(host, scope)) return "new";
+  const builtByCode = host instanceof (island as new () => object);
+  const page = builtByCode ? binding.pages.at(-1)?.page : host;
+  if (!page) return undefined;
+  const cls = page.constructor as Function;
+  const names = contextNames(island);
+  const fields = viewFields(cls);
+  const sub = fields.find((f) => fieldClass(f) === island && isSubresource(f));
+  if (builtByCode || !sub) {
+    // the page holds the list, and its code may have said whose it is under any of its fields
+    const plain = defaults(island);
+    if ([...names].some((n) => says(scope[n]) && scope[n] !== plain[n])) return undefined;
+  }
+  const inside = (records: object[]): boolean => records.some((made) => holds(made, page, new Set()));
+  const [ofRecord, unstored] = [inside(binding.records), inside(binding.blank)];
+  const readOnly = classMarker<boolean>(cls, "readOnly") === true;
+  // the list's field -> where it comes from, whether a `context` names it
+  const given = new Map(fields.filter((f) => names.has(f.name) && !fieldClass(f)).map((f) => [f.name, { from: f, explicit: false }]));
+  for (const pair of (sub && markerOf(sub)?.context) ?? []) {
+    const [target, source] = pair.split("=").map((x) => x.trim());
+    const from = fields.find((f) => f.name === (source || target));
+    if (from) given.set(target!, { from, explicit: true });
+  }
+  // a number nobody set is 0: a real one when the address or the store gave it
+  const empty = (target: string): boolean => {
+    const value = scope[target];
+    return !says(value) && !(value === 0 && ((given.get(target)?.from.name ?? target) in binding.address || (ofRecord && !unstored)));
+  };
+  const counting = [...given].filter(([, g]) => ofRecord || g.from.name in binding.address || lockedField(g.from, readOnly));
+  // a record not stored yet has nothing to give what a `context` names, even when another field says something
+  if (unstored && counting.some(([target, g]) => g.explicit && empty(target))) return "new";
+  const all = [...given.keys(), ...Object.keys(binding.address).filter((n) => names.has(n))];
+  return counting.length && all.every(empty) ? "none" : undefined;
+}
+
+function defaults(island: Function): Json {
+  try {
+    return new (island as new () => object)() as Json;
+  } catch {
+    return {}; // a list that cannot be made without its page: nothing to compare with
+  }
+}
+
+/** Whether the list `host` embeds is about a record that is not stored yet: a creation form's, when nothing
+ *  says whose list it is, or only the id the form was just given does. */
+function ofNoStoredRecord(host: object, scope: Json): boolean {
   const record = currentRequest().binding?.blank.find((made) => holds(made, host, new Set()));
   if (!record) return false;
   const given = viewFields(record.constructor).filter((f) => f.name === "id" || f.has("generatedValue")).map((f) => (record as Json)[f.name]).filter(says).map(String);
@@ -163,13 +240,18 @@ export function bind(writer: Writer, instance: object, state: Json | null | unde
     return;
   }
   /** The page as its own code leaves it when neither the request nor its query string says anything (and as
-   *  far as its code gets: one opened by a link may not load without it). */
-  const silent = (): object | undefined => {
-    let made: object | undefined;
+   *  far as its code gets: one opened by a link may not load without it). `made`: run what fills a page
+   *  after its hook on this one. */
+  const silent = (made?: object): object | undefined => {
     try {
+      if (made) {
+        const { component } = made as { component?: () => unknown };
+        if (typeof component === "function") component.call(made);
+        return made;
+      }
       made = new (instance.constructor as new () => object)();
       const quiet = made;
-      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, known: [], pages: [], blank: [] } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
+      withOverride({ binding: { ...binding, sent: {}, query: {}, loading: true, known: [], pages: [], blank: [], records: [], record: undefined } }, () => bind(writer, quiet, { ...(how.fixed ?? {}) }, { fixed: how.fixed ?? {} }));
     } catch {
       // what it says until then is what it says
     }
@@ -234,7 +316,7 @@ export class Bound {
   private fresh(binding: PageBinding): object | undefined {
     try {
       const page = new (this.page.constructor as new () => object)();
-      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [], blank: [] } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
+      withOverride({ binding: { ...binding, sent: {}, loading: true, known: [], pages: [], blank: [], records: [], record: undefined } }, () => bind(this.writer, page, { ...this.fixed }, { fixed: this.fixed }));
       return page;
     } catch {
       return undefined; // a page that cannot say vouches for nothing
@@ -375,9 +457,9 @@ export class Page {
   readonly address: Json;
   private readonly query: Json;
   private here = false;
-  private saidAlone: { page: object | undefined } | undefined;
+  private saidAlone: { page: object | undefined; later?: boolean } | undefined;
 
-  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json, private readonly silent: () => object | undefined) {
+  constructor(binding: PageBinding, private readonly cls: Function, state: Json | null | undefined, record: boolean, readonly fixed: Json, private readonly silent: (made?: object) => object | undefined) {
     this.state = { ...(state ?? {}) };
     const address = (this.address = record ? {} : binding.address);
     this.query = record ? {} : binding.query;
@@ -421,7 +503,13 @@ export class Page {
   private asked(name: string): unknown {
     if (!says(this.query[name])) return undefined;
     this.saidAlone ??= { page: this.silent() };
-    return says(at(this.saidAlone.page, name)) ? undefined : this.query[name];
+    const alone = this.saidAlone;
+    if (!says(at(alone.page, name)) && !alone.later) {
+      // what fills a field after the hook: the code that builds a tree
+      alone.later = true;
+      this.silent(alone.page);
+    }
+    return says(at(alone.page, name)) ? undefined : this.query[name];
   }
 
   /** Whether what the request says of `key` (`held`, once bound) is what the page's seal, or its address,

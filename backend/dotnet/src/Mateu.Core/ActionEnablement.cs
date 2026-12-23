@@ -22,6 +22,9 @@ internal static class ActionEnablement
     /// <summary>The refusal when the button declares no reason (identical in the three backends).</summary>
     public const string NotAvailable = "This action is not available.";
 
+    /// <summary>The refusal when the page says the button is enabled and the stored record no longer does.</summary>
+    public const string NoLonger = "This is no longer possible. Reload the page and try again.";
+
     /// <summary>The roots only the browser has: an expression naming one is not re-checked.</summary>
     private static readonly string[] ClientOnly = ["data", "appData"];
 
@@ -102,27 +105,32 @@ internal static class ActionEnablement
     // ── the server re-check (D-B2) ──────────────────────────────────────────────────────────
 
     /// <summary>Refuses <paramref name="actionId"/> when the button dispatching it declares an
-    /// <c>enabledWhen</c> that is false for this request.</summary>
-    internal static void Ensure(object? instance, MethodInfo? method, string actionId, RunActionRqDto rq)
+    /// <c>enabledWhen</c> that is false for this request.
+    /// <paramref name="posted"/>: the request as the browser sent it, when <paramref name="rq"/> carries the
+    /// stored rows in the place of the selected ones.</summary>
+    internal static void Ensure(object? instance, MethodInfo? method, string actionId, RunActionRqDto rq, RunActionRqDto? posted = null)
     {
         var (enabledWhen, reason) = Find(instance, method, actionId);
         if (enabledWhen is null) return;
-        var scope = ScopeOf(rq, method is null ? null : BulkBarGridOf(method, actionId));
-        bool enabled;
-        try
+        var grid = method is null ? null : BulkBarGridOf(method, actionId);
+        var scope = ScopeOf(rq, grid);
+        // null: outside the subset, only the client decides
+        bool? Holds(Scope over)
         {
-            if (ProxyExpression.NamesRoot(enabledWhen, ClientOnly)) return;
-            enabled = ProxyExpression.Truthy(ProxyExpression.EvaluateWithRoots(enabledWhen, scope.State, scope.Roots));
+            try
+            {
+                return ProxyExpression.NamesRoot(enabledWhen, ClientOnly) ? null
+                    : ProxyExpression.Truthy(ProxyExpression.EvaluateWithRoots(enabledWhen, over.State, over.Roots));
+            }
+            catch (ProxyExpression.UnsupportedException) { return null; }
+            catch (Exception) { return false; } // e.g. a member of a missing value: the browser's evaluation fails too
         }
-        catch (ProxyExpression.UnsupportedException)
-        {
-            return; // outside the subset: only the client decides
-        }
-        catch (Exception)
-        {
-            enabled = false; // e.g. a member of a missing value: the browser's evaluation fails too
-        }
-        if (enabled) return;
+        var record = PageScope.Current?.Record;
+        var gone = record is { Stored: null };
+        if (Holds(scope) is not { } enabled || (enabled && !gone)) return;
+        // the page is behind the store: it says itself that the button is enabled
+        if (gone || ((record is not null || posted is not null) && Holds(ScopeOf(posted ?? rq, grid, asSent: true)) == true))
+            throw new UserFacingException(NoLonger);
         var text = reason is null ? null : Blank(Interpolate(reason, scope));
         throw new UserFacingException(text ?? NotAvailable);
     }
@@ -211,10 +219,11 @@ internal static class ActionEnablement
         return path + grid;
     }
 
-    private static Scope ScopeOf(RunActionRqDto rq, string? listingId = null)
+    private static Scope ScopeOf(RunActionRqDto rq, string? listingId = null, bool asSent = false)
     {
         // as the page has checked it: a read-only status is not the request's to say
-        var state = PageScope.Checked(rq.ComponentState ?? new Dictionary<string, object?>());
+        var sent = rq.ComponentState ?? new Dictionary<string, object?>();
+        var state = asSent ? sent : PageScope.Checked(sent);
         var selection = SelectionOf(state, listingId);
         return new Scope(state, new Dictionary<string, object?>
         {

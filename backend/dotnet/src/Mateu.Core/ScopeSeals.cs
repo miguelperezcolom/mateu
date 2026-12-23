@@ -69,8 +69,8 @@ internal static class ScopeSeals
         if (!PageScope.Vouched(host)) return null;
         // a list: an editable view saved with its host is saved with a new one too
         if (!typeof(IEditableView).IsAssignableFrom(island)
-            && ContextNames(island, SyncHandler.OwnProperties(island)).Count > 0 && PageScope.Unborn(host, scope.Values))
-            scope = new Dictionary<string, object?>(scope) { [UnbornMark] = true };
+            && ContextNames(island, SyncHandler.OwnProperties(island)).Count > 0 && PageScope.NoParent(host, island, scope) is { } why)
+            scope = new Dictionary<string, object?>(scope) { [UnbornMark] = why };
         return Sealer.IssueSeal(island.FullName!, origin, scope, Sealer.Caller());
     }
 
@@ -215,14 +215,14 @@ internal static class ScopeSeals
             .Where(t => !string.IsNullOrEmpty(t)).Select(t => t!).ToList();
     }
 
-    /// <summary>What a seal says of a list whose parent is not stored yet (a creation form's).</summary>
+    /// <summary>What a seal says of a list with no parent, and why (<see cref="PageScope.NoParent"/>).</summary>
     private const string UnbornMark = "_unborn";
 
-    /// <summary>Whether the page that embeds the list sealed that its parent is not stored yet.</summary>
-    public static bool IsUnborn(Type type, RunActionRqDto rq) =>
+    /// <summary>Why the list has no parent, when the page that embeds it sealed that it has none.</summary>
+    public static string? NoParent(Type type, RunActionRqDto rq) =>
         TokensOf(rq).Select(t => Sealer.OpenSeal(t, Sealer.Caller()))
             .FirstOrDefault(s => s is not null && s.IslandType == type.FullName && !s.Origin.StartsWith(PageOrigin, StringComparison.Ordinal))
-            is { } seal && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)) == "true";
+            is { } seal && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)) is { Length: > 0 } why ? why : null;
 
     private static string? SubresourceOrigin(RunActionRqDto rq)
     {
@@ -261,9 +261,9 @@ internal static class ScopeSeals
             var seal = Sealer.OpenSeal(token, Sealer.Caller());
             if (seal is null || seal.IslandType != type.FullName || (origin is not null && seal.Origin != origin)
                 || seal.Origin.StartsWith(PageOrigin, StringComparison.Ordinal)) continue;
-            // its parent is not stored yet: whoever answers must have answered before asking the store
-            if (!string.IsNullOrEmpty(rq.ActionId) && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)) == "true")
-                throw new MateuForbiddenException($"Forbidden: {type.FullName}: its parent is not stored yet");
+            // it has no parent: whoever answers must have answered before asking the store
+            if (!string.IsNullOrEmpty(rq.ActionId) && PageScope.Canonical(seal.Scope.GetValueOrDefault(UnbornMark)).Length > 0)
+                throw new MateuForbiddenException($"Forbidden: {type.FullName}: it has no parent");
             // whatever is known of the pages that embed it: what the seal says is fixed, is
             return names.Union(simple.Where(seal.Scope.ContainsKey)).ToDictionary(n => n, n => seal.Scope.GetValueOrDefault(n));
         }

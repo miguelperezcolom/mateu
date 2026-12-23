@@ -1,0 +1,21 @@
+{
+  "about": "When a page gives an embedded list its parent and that parent is EMPTY, the list has no rows and its store is not asked, to read or to write: always for a record the framework draws, and on any other page when the user cannot edit the parent. The list is `rows`, with fields `bookingId` and `category` (and `num`, a number); its store records what it is asked for. `asks`: the bookingId the search reaches the store with; `empty`: the store is not asked, a search answers no rows and any other action the text of `nothing`; `missing`: the page says that the record is not found, and draws no form and no list.",
+  "nothing": "There is no record to work on here.",
+  "missing": { "title": "Not found: ZZ", "message": "It may have been deleted, or the link is wrong." },
+  "cases": [
+    { "name": "path given", "page": "path", "route": "np/path/A", "then": "asks", "for": "A" },
+    { "name": "path given, and the query string names another", "page": "path", "route": "np/path/A", "query": { "bookingId": "B" }, "then": "asks", "for": "A" },
+    { "name": "opened without its path parameter", "page": "path", "route": "np/path", "then": "empty" },
+    { "name": "read-only, nobody sets it", "page": "nobody", "route": "np/nobody", "then": "empty" },
+    { "name": "hidden, nobody sets it", "page": "hidden", "route": "np/hidden", "then": "empty" },
+    { "name": "the user can choose it and has not", "page": "pick", "route": "np/pick", "then": "asks", "for": null },
+    { "name": "the page gives the list no parent: a list of its own", "page": "own", "route": "np/own", "then": "asks", "for": null },
+    { "name": "one of two parents is empty", "page": "two", "route": "np/two", "then": "asks", "for": "A" },
+    { "name": "the page's field is empty and its code says whose list it is", "page": "code", "route": "np/code", "then": "asks", "for": "A" },
+    { "name": "a number in the path, zero", "page": "zero", "route": "np/zero/0", "then": "asks-number", "for": 0 },
+    { "name": "a number nobody sets", "page": "zero", "route": "np/zero", "then": "empty" },
+    { "name": "a stored record", "page": "records", "route": "np/records/A", "then": "asks", "for": "A" },
+    { "name": "a record that does not exist", "page": "records", "route": "np/records/ZZ", "then": "missing" },
+    { "name": "a record that does not exist, edited", "page": "records", "route": "np/records/ZZ/edit", "then": "missing" }
+  ]
+}

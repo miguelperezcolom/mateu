@@ -29,10 +29,10 @@ internal sealed partial class SyncHandler
         if (type is not null)
         {
             ActionGuard.EnsureViewVisible(type);
-            EnsureMayFetch(type, kind, id);
+            EnsureMayFetch(type, kind, id, rq);
         }
         // the list of a record not stored yet: no rows, and nobody to ask for them
-        if (type is not null && ScopeSeals.IsUnborn(type, FoldRouteMarkers(rq)))
+        if (type is not null && ScopeSeals.NoParent(type, FoldRouteMarkers(rq)) is not null)
             return new UIIncrementDto([], [], [], [], false, new Dictionary<string, object?> { ["_restfetch"] = Array.Empty<object>() }, null);
         // what the page a list is embedded in fixes (its parent) is the page's, as in its search: neither
         // the state, the parameters nor the selected rows of the request say it
@@ -107,7 +107,7 @@ internal sealed partial class SyncHandler
     /// <c>__restfetch__</c> and have the server make the call, secrets included. <c>rows</c> and
     /// <c>data</c> are declared on the class, whose [EyesOnly] <see cref="ActionGuard.EnsureViewVisible"/>
     /// already enforced.</summary>
-    internal static void EnsureMayFetch(Type type, string? kind, string? id)
+    internal static void EnsureMayFetch(Type type, string? kind, string? id, RunActionRqDto? rq = null)
     {
         if (string.IsNullOrEmpty(id)) return;
         switch (kind)
@@ -119,6 +119,8 @@ internal sealed partial class SyncHandler
                         ActionGuard.Deny($"proxied action '{id}' on {type.FullName} denied by [DisabledUnless]");
                     if (!ActionGuard.Authorized(m.Find<Mateu.Uidl.EyesOnlyAttribute>()))
                         ActionGuard.Deny($"proxied action '{id}' on {type.FullName} denied by [EyesOnly]");
+                    // its button's enabledWhen too, before the server makes the call (Java's checkAccess)
+                    if (rq is not null) ActionEnablement.Ensure(null, m, id, rq);
                 }
                 break;
             case "options":

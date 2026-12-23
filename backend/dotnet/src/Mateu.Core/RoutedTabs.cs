@@ -214,6 +214,12 @@ internal static class RoutedTabs
         return null;
     }
 
+    /// <summary>The entry a request for <paramref name="wanted"/> at <paramref name="route"/> answers to: the
+    /// one the whole route names, when it is that view's (<c>path</c> and <c>path/:id</c> may be the same one),
+    /// else where it is mounted.</summary>
+    public static RouteMatch? EntryOf(RouteRegistry? routes, string? route, string? wanted) =>
+        routes?.Match(route) is { } whole && whole.Entry.ViewModel == wanted ? whole : routes?.Match(MountOf(routes, route, wanted) ?? route);
+
     /// <summary>The path parameters of the request route's chain, outermost first (<c>customerId</c>
     /// under <c>/customers/7/orders/new</c>).</summary>
     public static Dictionary<string, object?> ChainParams()

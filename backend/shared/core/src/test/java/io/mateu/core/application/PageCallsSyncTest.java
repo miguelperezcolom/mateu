@@ -237,7 +237,8 @@ class PageCallsSyncTest {
             state,
             JSON.createObjectNode());
     assertThat(RAN).isEmpty();
-    assertThat(answer.path("messages").path(0).path("text").asText()).isEqualTo("closed");
+    assertThat(answer.path("messages").path(0).path("text").asText())
+        .contains("no longer possible");
   }
 
   private static ObjectNode drawn() {

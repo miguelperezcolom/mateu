@@ -50,7 +50,7 @@ internal sealed partial class SyncHandler
     {
         // a list in a tab moves inside its tab
         var answer = InsideIsland(crudType, baseRoute, rq,
-            r => HandleCrudAction(crudType, element, baseRoute, r), element);
+            r => OrNotFound(() => HandleCrudAction(crudType, element, baseRoute, r), baseRoute, r), element);
         // a conflict-dialog button: whatever it answers, the dialog it was pressed in closes (the
         // topmost overlay — an edit drawer under it is closed, or not, by the answer)
         return IsFromConflictDialog(rq)
@@ -99,7 +99,9 @@ internal sealed partial class SyncHandler
         // in-memory Get may hand out the stored instance itself, and an action must persist nothing.
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
         {
-            var entity = id is null ? New(element) : CopyOf(GetOrNew(crud, crudType, element, id), element);
+            var stored = id is null ? null : GetOrNew(crud, crudType, element, id);
+            var entity = stored is null ? New(element) : CopyOf(stored, element);
+            if (stored is not null) PageScope.OfRecord(stored);
             BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null), record: true);
             return RunNestedFormAction(element, entity, rq, null);
         }
@@ -214,8 +216,9 @@ internal sealed partial class SyncHandler
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+        var posted = rq;
         rq = WithStoredSelection(crud, crudType, element, rq);
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq, ReferenceEquals(posted, rq) ? null : posted);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the
@@ -862,11 +865,13 @@ internal sealed partial class SyncHandler
         }
     }
 
-    private static object GetOrNew(object crud, Type crudType, Type element, string? id) => PageScope.FromServer(
+    private static object GetOrNew(object crud, Type crudType, Type element, string? id)
+    {
+        if (id is null) return PageScope.Blank(New(element));
         // an offline pack's template sub-request asks for the template record: an empty one under
         // the template id, never a stored record (no value of a real record reaches a template)
-        OfflineTemplateOf(element, id)
-        ?? (id is not null ? crudType.GetMethod("Get")!.Invoke(crud, [id]) : null) ?? New(element));
+        return PageScope.DrawnRecord(OfflineTemplateOf(element, id) ?? crudType.GetMethod("Get")!.Invoke(crud, [id]) ?? throw new RecordNotFound(id));
+    }
 
     private static string? Delete(object crud, string id)
     {

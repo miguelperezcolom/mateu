@@ -119,7 +119,7 @@ internal sealed partial class SyncHandler
     private UIIncrementDto InsideIsland(Type type, string baseRoute, RunActionRqDto rq,
         Func<RunActionRqDto, UIIncrementDto> inner, params Type?[] recordTypes)
     {
-        if (OfNoRecordYet(type, baseRoute, rq) is { } nothing) return nothing;
+        if (OfNoParent(type, baseRoute, rq) is { } nothing) return nothing;
         if (!IslandFlags(rq).Embedded) return inner(rq);
         var root = baseRoute.TrimEnd('/');
         var scope = ScopeOf(type, rq);
@@ -183,10 +183,10 @@ internal sealed partial class SyncHandler
         return KeptInside(type, answer, carried, scope);
     }
 
-    /// <summary>The answer of a list whose parent is a record still being created (its seal says so, whatever
-    /// else the request carries): no rows, and nothing to do in it until there is a record. Its store is not
-    /// asked. Null for any other list, and for the list's own drawing.</summary>
-    private UIIncrementDto? OfNoRecordYet(Type type, string baseRoute, RunActionRqDto rq)
+    /// <summary>The answer of a list with no parent (its seal says so, whatever else the request carries: a
+    /// record still being created, a page that gives it an empty one): no rows, and nothing to do in it. Its
+    /// store is not asked. Null for any other list, and for the list's own drawing.</summary>
+    private UIIncrementDto? OfNoParent(Type type, string baseRoute, RunActionRqDto rq)
     {
         var route = MateuRegistry.Normalize((rq.Route ?? "").Split('?')[0]);
         // a list with no route of its own answers on _subresource/<page>/<property>
@@ -194,9 +194,9 @@ internal sealed partial class SyncHandler
             ? string.Join('/', route.Split('/').Take(3))
             : MateuRegistry.Normalize(baseRoute);
         var inside = route != home && route.StartsWith(home.Length > 0 ? home + "/" : "", StringComparison.Ordinal);
-        if ((string.IsNullOrEmpty(rq.ActionId) && !inside) || !ScopeSeals.IsUnborn(type, rq)) return null;
+        if ((string.IsNullOrEmpty(rq.ActionId) && !inside) || ScopeSeals.NoParent(type, rq) is not { } why) return null;
         if (rq.ActionId != "search")
-            return MapResult(new Message(_mapper.Translate("Save the record first"), MessageVariant.Info), rq);
+            return MapResult(new Message(_mapper.Translate(why == PageScope.NotStored ? "Save the record first" : "There is no record to work on here."), MessageVariant.Info), rq);
         var page = new Dictionary<string, object?>
         {
             ["content"] = Array.Empty<object>(), ["pageSize"] = PageableOf(rq).Size, ["pageNumber"] = 0, ["totalElements"] = 0,

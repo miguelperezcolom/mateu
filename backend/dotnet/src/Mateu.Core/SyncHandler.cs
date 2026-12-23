@@ -387,7 +387,9 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
         if (level is null && !string.IsNullOrEmpty(rq.ServerSideType)
             && RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) is { } knownMount)
-            routeMatch = _routes.Match(knownMount);
+            routeMatch = routeMatch?.Entry.ViewModel == rq.ServerSideType && !ReflectionMapper.IsOrchestratorType(registry.TypeByName(rq.ServerSideType!) ?? typeof(object))
+                ? routeMatch // the whole route is that page's: `path` and `path/:id` may be the same one
+                : _routes.Match(knownMount);
         if (routeMatch is not null)
         {
             var query = RequestQuery?.Invoke();
@@ -660,7 +662,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // 2b. A declarative Listing — a read-only searchable listing with typed filters.
         if (ReflectionMapper.ListingTypes(type) is { } listing)
         {
-            if (OfNoRecordYet(type, "/" + MateuRegistry.Normalize(rq.Route), rq) is { } nothing) return nothing;
+            if (OfNoParent(type, "/" + MateuRegistry.Normalize(rq.Route), rq) is { } nothing) return nothing;
             var view = Activator.CreateInstance(type)!;
             ApplyScope(view, rq, IslandFlags(rq).Embedded);
             if (ExportKind(view, rq.ActionId) is { } listingExport)

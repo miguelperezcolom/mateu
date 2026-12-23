@@ -141,13 +141,13 @@ internal sealed partial class SyncHandler
     }
 
     private static object CapabilityView(CapabilityProfile profile, object listing, string id) =>
-        PageScope.FromServer(profile.NavigableInterface!.GetMethod("View")!.Invoke(listing, [ToId(id, profile.IdType)])!);
+        PageScope.DrawnRecord(Found(() => profile.NavigableInterface!.GetMethod("View")!.Invoke(listing, [ToId(id, profile.IdType)])) ?? throw new RecordNotFound(id));
 
     private static object CapabilityEdit(CapabilityProfile profile, object listing, string id) =>
-        PageScope.FromServer(profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)])!);
+        PageScope.DrawnRecord(CapabilityEditOrNull(profile, listing, id) ?? throw new RecordNotFound(id));
 
     private static object CapabilityCreationForm(CapabilityProfile profile, object listing) =>
-        PageScope.FromServer(profile.CreatableInterface!.GetMethod("CreationForm")!.Invoke(listing, [])!);
+        PageScope.Blank(profile.CreatableInterface!.GetMethod("CreationForm")!.Invoke(listing, [])!);
 
     private UIIncrementDto CapabilityEntity(
         CapabilityProfile profile, Type formType, object entity, string mode, string route, RunActionRqDto rq) =>
@@ -312,11 +312,14 @@ internal sealed partial class SyncHandler
 
     /// <summary>Edit(id), or null when the listing holds no such record (null, or a KeyNotFound /
     /// InvalidOperation thrown the LINQ-Single way).</summary>
-    private static object? CapabilityEditOrNull(CapabilityProfile profile, object listing, string id)
+    private static object? CapabilityEditOrNull(CapabilityProfile profile, object listing, string id) =>
+        PageScope.FromServer(Found(() => profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)])));
+
+    private static object? Found(Func<object?> load)
     {
         try
         {
-            return PageScope.FromServer(profile.EditableInterface!.GetMethod("Edit")!.Invoke(listing, [ToId(id, profile.IdType)]));
+            return load();
         }
         catch (TargetInvocationException e)
             when (e.InnerException is KeyNotFoundException or InvalidOperationException)

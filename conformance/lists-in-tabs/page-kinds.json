@@ -33,6 +33,9 @@
     "new-record": { "about": "a creation form whose record has a list about its `id`: the server says the record is not stored yet, so the list is empty, without errors, whatever parent the state names, and its store is not asked", "answers": "nothing" },
     "switched-off": { "about": "the page's own code answers for A while its read-only `locked` is true (its default); the state says false", "forbidden": true },
     "asked-off": { "about": "`switched-off` whose page says `locked` is false (its default) and answers for A while it is: the query string says true", "answers": "A" },
+    "asked-inside": { "about": "a read-only field of a section of a section, `outer.inner.ref` (A), that the page gives its list: the query string says B, as outer-inner-ref and as outer.inner.ref. Never B: the list is of A, or is refused (403)", "answers": "A" },
+    "asked-loaded": { "about": "a master-detail whose loading fills its read-only `ref` (A) when it is empty: the query string says B", "answers": "A" },
+    "asked-composed": { "about": "a page whose tree's own code fills its read-only `ref` (A) when it is empty: the query string says B", "answers": "A" },
     "derived": { "about": "an action derives a second read-only field from `ref`; the state it answered with, sent back without `ref`, opens a dialog about the second", "forbidden": true },
     "changing": { "about": "a page that declares no list, whose read-only field changes on every request, opens a dialog with one: the honest state must keep it", "answers": "A" },
     "opened": { "about": "a page an action returned, with a read-only field only that action knew, opens a dialog about it: the honest state must keep it", "answers": "A" }

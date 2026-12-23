@@ -264,7 +264,7 @@ class ProxyHandlerMixin(MixinBase):
             pinned: dict[str, Any] = {}
             fixed = None
             if scope_seals.scoped(cls):
-                if scope_seals.is_unborn(self.mapper, cls, rq):
+                if scope_seals.no_parent(self.mapper, cls, rq):
                     # the list of a record not stored yet: no rows, and nobody to ask for them
                     return UIIncrement(app_data={"_restfetch": []})
                 # what the page a list is embedded in fixes (its parent) is the page's, as in its

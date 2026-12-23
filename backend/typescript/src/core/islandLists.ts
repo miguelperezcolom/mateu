@@ -109,17 +109,20 @@ export async function insideIsland(
   return keptInside(cls, answer, carried, scope);
 }
 
-/** The answer of a list whose parent is a record still being created (its seal says so, whatever else the
- *  request carries): no rows, and nothing to do in it until there is a record. Its store is not asked.
+/** The answer of a list with no parent (its seal says so, whatever else the request carries: a record still
+ *  being created, a page that gives it an empty one): no rows, and nothing to do in it. Its store is not asked.
  *  Undefined for any other list, and for the list's own drawing. */
-export function ofNoRecordYet(uploads: Uploads | undefined, cls: Function, baseRoute: string, rq: RunActionRq): Increment | undefined {
+export function ofNoParent(uploads: Uploads | undefined, cls: Function, baseRoute: string, rq: RunActionRq): Increment | undefined {
   const route = normalizeRoute((rq.route ?? "").split("?")[0]);
   // a list with no route of its own answers on _subresource/<page>/<field>
   const base = route.startsWith("_subresource/") ? route.split("/").slice(0, 3).join("/") : normalizeRoute(baseRoute);
   const inside = route !== base && route.startsWith(base ? `${base}/` : "");
-  if ((!rq.actionId && !inside) || !scopeSeals.isUnborn(uploads, cls, rq)) return undefined;
+  if (!rq.actionId && !inside) return undefined;
+  const why = scopeSeals.noParent(uploads, cls, rq);
+  if (!why) return undefined;
   if (rq.actionId !== "search") {
-    const text = currentRequest().translate?.("Save the record first") ?? "Save the record first";
+    const said = why === "new" ? "Save the record first" : "There is no record to work on here.";
+    const text = currentRequest().translate?.(said) ?? said;
     return increment({ messages: [Message.info(text).toWire()] });
   }
   const page = { content: [], pageSize: Number(rq.componentState?.["size"]) || 10, pageNumber: 0, totalElements: 0 };

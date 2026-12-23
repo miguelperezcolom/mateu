@@ -220,6 +220,26 @@ class AskedOff {
     this.rows = about(new BuiltRows(), this.locked ? "B" : "A");
   }
 }
+class Inside {
+  @readOnly() ref = "A";
+}
+class Around {
+  inner = new Inside();
+}
+class AskedInside {
+  outer = new Around();
+  list = new BuiltRows();
+  onHydrated(): void {
+    this.list = about(new BuiltRows(), this.outer.inner.ref);
+  }
+}
+class AskedComposed {
+  @readOnly() ref = "";
+  component(): Component {
+    this.ref ||= "A";
+    return new VerticalLayout({ content: [new EmbeddedView(about(new BuiltRows(), this.ref))] });
+  }
+}
 class Derived {
   @readOnly() ref = "";
   @readOnly() other = "";
@@ -308,7 +328,7 @@ class Opener {
     return new Dialog({ headerTitle: "d", content: new EmbeddedView(Object.assign(new Opened(), { ref: "A" })) });
   }
 }
-const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "asked-off": AskedOff, "emptied-path": Opening, flattened: Flattened, "new-record": NewRecord, derived: Derived, changing: Changing, opened: Opener };
+const STATES: Record<string, Function> = { emptied: Emptied, "switched-off": SwitchedOff, "asked-off": AskedOff, "asked-composed": AskedComposed, "asked-inside": AskedInside, "emptied-path": Opening, flattened: Flattened, "new-record": NewRecord, derived: Derived, changing: Changing, opened: Opener };
 
 /** kind → its page, the action asked for, the list drawn. */
 const KINDS: Record<string, [Function, string, Function]> = {
@@ -414,7 +434,7 @@ async function refused(handler: ReturnType<typeof make>, answer: J, rows: Functi
 }
 
 describe("what the state may do to a field the user cannot edit", () => {
-  test("every case is covered", () => expect(Object.keys(STATES).sort()).toEqual(Object.keys(CASES["states"] as J).sort()));
+  test("every case is covered", () => expect([...Object.keys(STATES), "asked-loaded"].sort(), "TypeScript has no MasterDetailView").toEqual(Object.keys(CASES["states"] as J).sort()));
   test.each(["", null, 0, false])("emptied with %j", async (ref) => {
     const handler = make();
     expect(await asked(handler, await page(handler, Emptied), BuiltRows)).toBe("A");
@@ -446,6 +466,18 @@ describe("what the state may do to a field the user cannot edit", () => {
     const handler = make();
     const route = "/states/AskedOff";
     const answer = JSON.parse(JSON.stringify(await withRequest({ query: { locked: "true" } }, () => handler.handle({ route, consumedRoute: route, serverSideType: typeName(AskedOff), parameters: {}, componentState: {} } as never)))) as J;
+    expect(await asked(handler, answer, BuiltRows)).toBe("A");
+  });
+  test.each(["outer-inner-ref", "outer.inner.ref"])("inside a section, and asked for by the query string as %s", async (name) => {
+    const handler = make();
+    const route = "/states/AskedInside";
+    const answer = JSON.parse(JSON.stringify(await withRequest({ query: { [name]: "B" } }, () => handler.handle({ route, consumedRoute: route, serverSideType: typeName(AskedInside), parameters: {}, componentState: {} } as never)))) as J;
+    expect(await asked(handler, answer, BuiltRows).catch((e: unknown) => (e as Error).name)).toMatch(/^(A|MateuForbiddenException)$/);
+  });
+  test("filled later, and asked for by the query string", async () => {
+    const handler = make();
+    const route = "/states/AskedComposed";
+    const answer = JSON.parse(JSON.stringify(await withRequest({ query: { ref: "B" } }, () => handler.handle({ route, consumedRoute: route, serverSideType: typeName(AskedComposed), parameters: {}, componentState: {} } as never)))) as J;
     expect(await asked(handler, answer, BuiltRows)).toBe("A");
   });
   test("derived by a doubtful page", async () => {

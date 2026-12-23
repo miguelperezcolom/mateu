@@ -84,7 +84,7 @@ public final class PageScope {
   private final boolean record;
 
   /** The page as its own code leaves it, built the first time it is asked for. */
-  private final java.util.function.Supplier<Object> silent;
+  private final java.util.function.UnaryOperator<Object> silent;
 
   private Object[] saidAlone;
   private final HttpRequest httpRequest;
@@ -105,9 +105,15 @@ public final class PageScope {
     /** The records creation forms start from: not stored yet. */
     final List<Object> blank = new ArrayList<>();
 
+    /** Every record a crud or a listing draws, stored or not. */
+    final List<Object> drawn = new ArrayList<>();
+
     /** Records made of the request's state, with what the store holds of each. */
     final Map<Object, java.util.function.Supplier<Object>> records =
         new java.util.IdentityHashMap<>();
+
+    /** Nothing of the record can be edited on the page this request is of. */
+    boolean whole;
 
     /** The pages bound from this request's state (not records). */
     final List<Bound> pages = new ArrayList<>();
@@ -182,7 +188,7 @@ public final class PageScope {
         (record, stored) -> {
           var original = stored.get();
           for (var field : said(record.getClass(), "", Set.of(), new ArrayList<>())) {
-            if (field.locked() && original != null) {
+            if ((field.locked() || request.whole) && original != null) {
               says.put(field.key(), at(original, field.key()));
             }
           }
@@ -190,6 +196,23 @@ public final class PageScope {
     List.of(but).forEach(says::remove);
     says.forEach((key, value) -> lay(known, key, onTheWire(value)));
     return known;
+  }
+
+  /** A record the store does not have, or whose id it rejects, is gone. */
+  private static Object orGone(java.util.function.Supplier<Object> stored) {
+    try {
+      return stored.get();
+    } catch (IllegalArgumentException | java.util.NoSuchElementException gone) {
+      return null;
+    }
+  }
+
+  /** Whether this request is of a stored record: null when of none, else whether it is there. */
+  public static Boolean recordIsThere(HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    return request == null || request.records.isEmpty()
+        ? null
+        : request.records.values().stream().allMatch(stored -> stored.get() != null);
   }
 
   private static Object onTheWire(Object value) {
@@ -226,14 +249,28 @@ public final class PageScope {
    */
   public static void ofRecord(
       Object record, java.util.function.Supplier<Object> stored, HttpRequest httpRequest) {
+    ofRecord(record, stored, false, httpRequest);
+  }
+
+  /**
+   * The same; {@code whole}: on a page that edits nothing, where every field is the stored one's to
+   * say. It is loaded once, and only when something asks.
+   */
+  public static void ofRecord(
+      Object record,
+      java.util.function.Supplier<Object> stored,
+      boolean whole,
+      HttpRequest httpRequest) {
     var request = of(httpRequest);
     if (request != null && record != null) {
-      var once = new Object[1];
+      request.whole = whole;
+      var once = new Object[2];
       request.records.put(
           record,
           () -> {
-            if (once[0] == null) {
-              once[0] = stored.get();
+            if (once[1] == null) {
+              once[1] = true;
+              once[0] = orGone(stored);
             }
             return once[0];
           });
@@ -254,14 +291,14 @@ public final class PageScope {
 
   /**
    * {@code made}, the record a creation form starts from: the server's own, and not stored yet — a
-   * list it embeds has no parent, so it is empty and its store is never asked ({@link #unborn}).
+   * list it embeds has no parent, so it is empty and its store is never asked ({@link #noParent}).
    */
   public static <T> T notStored(T made, HttpRequest httpRequest) {
     var request = of(httpRequest);
     if (request != null && made != null) {
       request.blank.add(made);
     }
-    return fromServer(made, httpRequest);
+    return drawnRecord(made, httpRequest);
   }
 
   /**
@@ -355,11 +392,142 @@ public final class PageScope {
     }
   }
 
+  /** {@code made}, a record the framework draws: whoever its lists are of, it says it. */
+  public static <T> T drawnRecord(T made, HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request != null && made != null) {
+      request.drawn.add(made);
+    }
+    return fromServer(made, httpRequest);
+  }
+
+  /** The record {@code load} answers, drawn; one the store does not have is not found. */
+  public static <T> T found(java.util.function.Supplier<T> load, HttpRequest httpRequest) {
+    var made = load.get();
+    if (made == null) {
+      throw new java.util.NoSuchElementException();
+    }
+    return drawnRecord(made, httpRequest);
+  }
+
+  /** A list has no parent: its record is not stored yet. */
+  public static final String NOT_STORED = "new";
+
+  /** A list has no parent: its page gives it one, and it is empty. */
+  public static final String NO_PARENT = "none";
+
+  /** Where a list's field comes from, and whether a {@code context} names it. */
+  private record Given(Field from, boolean explicit) {}
+
+  /**
+   * Why the list {@code island} that {@code host} embeds has no parent: it is empty then, and its
+   * store is never asked. {@code host} is the list itself when a page's own code built it. Null for
+   * a list that has one, for one its page gives none (a list of its own), and for one whose parent
+   * the user can still choose.
+   */
+  public static String noParent(
+      Object host,
+      Class<?> island,
+      Set<String> names,
+      Map<String, Object> scope,
+      HttpRequest httpRequest) {
+    var request = of(httpRequest);
+    if (request == null || host == null || host instanceof Class) {
+      return null;
+    }
+    if (ofNoStoredRecord(host, scope.values(), httpRequest)) {
+      return NOT_STORED;
+    }
+    var builtByCode = island.isInstance(host);
+    var page =
+        !builtByCode
+            ? host
+            : request.pages.isEmpty() ? null : request.pages.get(request.pages.size() - 1).page;
+    if (page == null) {
+      return null;
+    }
+    var type = page.getClass();
+    var given = new LinkedHashMap<String, Given>();
+    io.mateu.uidl.annotations.Subresource sub = null;
+    for (var f : getAllFields(type)) {
+      if (Modifier.isStatic(f.getModifiers()) || ScopeSeals.listOf(f) != null) {
+        if (sub == null && ScopeSeals.listOf(f) == island) {
+          sub = MetaAnnotations.find(f, io.mateu.uidl.annotations.Subresource.class);
+        }
+      } else if (names.contains(f.getName())) {
+        given.put(f.getName(), new Given(f, false));
+      }
+    }
+    if (builtByCode || sub == null) {
+      // the page holds the list, and its code may have said whose it is under any of its fields
+      var plain = defaults(island);
+      for (var name : names) {
+        var said = canonical(scope.get(name));
+        if (!said.isEmpty() && !said.equals(canonical(valueOf(plain, name)))) {
+          return null;
+        }
+      }
+    }
+    for (var pair : sub == null ? new String[0] : sub.context()) {
+      var parts = pair.split("=", 2);
+      var source = parts[parts.length - 1].trim();
+      for (var f : getAllFields(type)) {
+        if (f.getName().equals(source)) {
+          given.put(parts[0].trim(), new Given(f, true));
+        }
+      }
+    }
+    var address = request.addressOf(type);
+    var ofRecord = request.drawn.stream().anyMatch(made -> holds(made, page));
+    var unstored = request.blank.stream().anyMatch(made -> holds(made, page));
+    // a number nobody set is its type's default: a real one when the address or the store gave it
+    java.util.function.Predicate<String> empty =
+        target -> {
+          var text = canonical(scope.get(target));
+          var from = given.get(target);
+          return text.isEmpty()
+              || (from != null
+                  && from.from().getType().isPrimitive()
+                  && "0".equals(text)
+                  && !address.containsKey(from.from().getName())
+                  && !(ofRecord && !unstored));
+        };
+    var readOnly = MetaAnnotations.isPresent(type, ReadOnly.class);
+    var counting = new ArrayList<String>();
+    given.forEach(
+        (target, from) -> {
+          if (ofRecord
+              || address.containsKey(from.from().getName())
+              || locked(from.from(), readOnly)) {
+            counting.add(target);
+          }
+        });
+    // a record not stored yet has nothing to give what a context names, even when another field
+    // says something
+    if (unstored && counting.stream().anyMatch(t -> given.get(t).explicit() && empty.test(t))) {
+      return NOT_STORED;
+    }
+    var all = new HashSet<>(given.keySet());
+    address.keySet().stream().filter(names::contains).forEach(all::add);
+    return !counting.isEmpty() && all.stream().allMatch(empty) ? NO_PARENT : null;
+  }
+
+  private static Object defaults(Class<?> island) {
+    try {
+      var constructor = island.getDeclaredConstructor();
+      constructor.setAccessible(true);
+      return constructor.newInstance();
+    } catch (ReflectiveOperationException | RuntimeException needsItsPage) {
+      return null; // a list that cannot be made without its page: nothing to compare with
+    }
+  }
+
   /**
    * Whether the list {@code host} embeds is about a record that is not stored yet: a creation
    * form's, when nothing says whose list it is, or only the id the form was just given does.
    */
-  public static boolean unborn(Object host, java.util.Collection<?> said, HttpRequest httpRequest) {
+  private static boolean ofNoStoredRecord(
+      Object host, java.util.Collection<?> said, HttpRequest httpRequest) {
     var request = of(httpRequest);
     var record =
         request == null || host == null
@@ -416,7 +584,7 @@ public final class PageScope {
             false,
             fixed,
             httpRequest,
-            () -> silentPage(type, state, fixed, httpRequest, request, writer));
+            made -> silentPage(type, state, fixed, httpRequest, request, writer, made));
     var read = writer.read().apply(page.state);
     var instance = made(request, writer, read);
     // as bound: what the page's code does with it from here on is its own
@@ -429,7 +597,8 @@ public final class PageScope {
 
   /**
    * The page as its own code leaves it when neither the request nor its query string says anything
-   * (and as far as its code gets: one opened by a link may not load without it).
+   * (and as far as its code gets: one opened by a link may not load without it). {@code made}: run
+   * what fills a page after its hooks on this one.
    */
   private static Object silentPage(
       Class<?> type,
@@ -437,12 +606,13 @@ public final class PageScope {
       Set<String> fixed,
       HttpRequest httpRequest,
       Request request,
-      Writer writer) {
+      Writer writer,
+      Object before) {
     var alone = new Request();
     alone.silent = true;
     alone.address = request.address;
     alone.addresses.putAll(request.addresses);
-    var made = new Object[1];
+    var made = new Object[] {before};
     httpRequest.setAttribute(REQUEST, alone);
     try {
       var quiet =
@@ -450,6 +620,16 @@ public final class PageScope {
               httpRequest,
               io.mateu.core.domain.RequestOverride.copy(
                   httpRequest.runActionRq(), new LinkedHashMap<>(), new LinkedHashMap<>()));
+      if (before != null) {
+        if (before
+            instanceof
+            io.mateu.core.infra.declarative.orchestrators.masterdetail.MasterDetailView parts) {
+          parts.loadParts(quiet);
+        } else if (before instanceof io.mateu.uidl.interfaces.ComponentTreeSupplier tree) {
+          tree.component(quiet);
+        }
+        return before;
+      }
       var given = new LinkedHashMap<String, Object>();
       fixed.forEach(
           n -> {
@@ -493,7 +673,7 @@ public final class PageScope {
       Class<?> type, Map<String, Object> state, HttpRequest httpRequest) {
     return of(httpRequest) == null
         ? state
-        : new PageScope(type, state, Map.of(), true, Set.of(), httpRequest, () -> null).state;
+        : new PageScope(type, state, Map.of(), true, Set.of(), httpRequest, made -> null).state;
   }
 
   /** A page bound from the request, and what of it only the request says. */
@@ -930,13 +1110,15 @@ public final class PageScope {
       boolean record,
       Set<String> fixed,
       HttpRequest httpRequest,
-      java.util.function.Supplier<Object> silent) {
+      java.util.function.UnaryOperator<Object> silent) {
     this.type = type;
     this.record = record;
     this.silent = silent;
     this.address = address;
     this.fixed = fixed;
     this.httpRequest = httpRequest;
+    var said = record ? List.<Said>of() : said(type, "", Set.of(), new ArrayList<>());
+    state = withoutQueriedSections(state, said);
     this.state = new LinkedHashMap<>(state);
     var levels = new ArrayList<Level>();
     levels(type, state, List.of(), Set.of(), levels);
@@ -949,7 +1131,6 @@ public final class PageScope {
         here = seal.origin().equals(ScopeSeals.PAGE_ORIGIN + pathOf(httpRequest));
       }
     }
-    var said = record ? List.<Said>of() : said(type, "", Set.of(), new ArrayList<>());
     var rq = httpRequest.runActionRq();
     // its code may make the list about any of its fields: the address says the ones it names. An
     // action keeps what the user typed in one they can edit, and Bound checks it before any seal
@@ -992,7 +1173,9 @@ public final class PageScope {
           put(level.path(), name, address.get(name));
         } else if (entry.getValue()) {
           var asked = root ? asked(name) : null;
-          if (asked == null && says(level.state().get(name))) {
+          if (asked == null
+              && says(level.state().get(name))
+              && !(root && onlyQueried(name, level.state().get(name)))) {
             claims.add(path);
           }
           put(level.path(), name, asked);
@@ -1029,6 +1212,17 @@ public final class PageScope {
   }
 
   /**
+   * Whether {@code value} is in the data only because the query string was laid over it: a link's
+   * to say or not ({@link #asked}), never a claim of the request's state.
+   */
+  private boolean onlyQueried(String name, Object value) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    var sent = rq == null || rq.componentState() == null ? null : rq.componentState().get(name);
+    var queried = queried(httpRequest, name);
+    return !says(sent) && queried != null && canonical(queried).equals(canonical(value));
+  }
+
+  /**
    * What the query string says of a field the user cannot edit: only when the page says nothing.
    */
   private Object asked(String name) {
@@ -1037,7 +1231,11 @@ public final class PageScope {
       return null;
     }
     if (saidAlone == null) {
-      saidAlone = new Object[] {silent.get()};
+      saidAlone = new Object[] {silent.apply(null), null};
+    }
+    if (!says(valueOf(saidAlone[0], name)) && saidAlone[0] != null && saidAlone[1] == null) {
+      // what fills a field after the hooks: a master-detail's loading, the code that builds a tree
+      saidAlone[1] = silent.apply(saidAlone[0]);
     }
     return says(valueOf(saidAlone[0], name)) ? null : value;
   }
@@ -1079,6 +1277,27 @@ public final class PageScope {
     var rq = httpRequest == null ? null : httpRequest.runActionRq();
     var route = rq == null || rq.route() == null ? "" : rq.route();
     return route.split("\\?", 2)[0].replaceAll("^/+|/+$", "");
+  }
+
+  /**
+   * {@code state} without what only the query string says of a field inside a section that the user
+   * cannot edit: a link fills the page's own fields, never those.
+   */
+  private Map<String, Object> withoutQueriedSections(Map<String, Object> state, List<Said> said) {
+    var rq = httpRequest == null ? null : httpRequest.runActionRq();
+    var sent = rq == null || rq.componentState() == null ? Map.of() : rq.componentState();
+    var out = new LinkedHashMap<>(state);
+    for (var field : said) {
+      if (field.locked() && field.key().contains("-")) {
+        out.keySet()
+            .removeIf(
+                k ->
+                    k.replace('.', '-').equals(field.key())
+                        && !sent.containsKey(k)
+                        && queried(httpRequest, k) != null);
+      }
+    }
+    return out;
   }
 
   /** Refuses the request when it claims a value the page itself does not say. */

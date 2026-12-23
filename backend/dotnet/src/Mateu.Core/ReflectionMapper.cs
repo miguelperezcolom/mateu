@@ -637,7 +637,8 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
         var mapped = PageScope.SealedInside(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) }, route);
-        if (seeds.Count > 0)
+        // its page gives it an empty parent: it says so, or the list would be one of its own
+        if (seeds.Count > 0 || (ScopeSeals.IsScoped(type) && view is not IEditableView && PageScope.NoParent(view, type, seeds) is not null))
         {
             // a list a page built (in a dialog) keeps what the page made it about: it travels, sealed, in the
             // list's own state — as a list in a tab has it

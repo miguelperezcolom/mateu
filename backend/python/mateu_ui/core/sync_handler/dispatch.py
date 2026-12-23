@@ -301,9 +301,9 @@ class DispatchMixin(MixinBase):
             # with routed in-page tabs on /vcn/7/gateways is the page answering /vcn/7
             from .. import routed_tabs
 
-            mount = routed_tabs.mount_of(self.routes, rq.route, rq.server_side_type)
-            if mount is not None:
-                route_match = self.routes.match(mount)
+            route_match = routed_tabs.entry_of(
+                self.routes, rq.route, rq.server_side_type, self.registry.known_type(rq.server_side_type)
+            )
         type_ = None
         client_state = dict(rq.component_state or {})
         route_seeds = False

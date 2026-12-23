@@ -1376,7 +1376,11 @@ class ComponentMapperMixin(MixinBase):
         mapped = self.map_view(cls, view, route)
         from mateu_ui.dtos import ServerSideComponent
 
-        if seeds and isinstance(mapped, ServerSideComponent):
+        from .. import page_scope
+
+        # its page gives it an empty parent: it says so, or the list would be one of its own
+        orphan = own is not None and not issubclass(cls, EditableView) and page_scope.no_parent(view, cls, seeds)
+        if (seeds or orphan) and isinstance(mapped, ServerSideComponent):
             # a list a page built (in a dialog, a composed page) keeps what the page made it about: it
             # travels, sealed, in the list's own state — as a list in a tab has it
             from .. import scope_seals

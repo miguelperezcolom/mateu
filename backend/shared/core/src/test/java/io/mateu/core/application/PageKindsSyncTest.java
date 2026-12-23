@@ -535,6 +535,50 @@ class PageKindsSyncTest {
     }
   }
 
+  public static class Inside {
+    @ReadOnly public String ref = "A";
+  }
+
+  public static class Around {
+    public Inside inner = new Inside();
+  }
+
+  public static class AskedInside implements PostHydrationHandler {
+    public Around outer = new Around();
+    public BuiltRows list;
+
+    @Override
+    public void onHydrated(HttpRequest httpRequest) {
+      list = rowsOf(outer.inner.ref);
+    }
+  }
+
+  @UI("/states/asked-loaded")
+  public static class AskedLoaded extends MasterDetailView {
+    @ReadOnly public String ref;
+    public BuiltRows list;
+
+    @Override
+    protected void load(HttpRequest httpRequest) {
+      if (ref == null) {
+        ref = "A";
+      }
+      list = rowsOf(ref);
+    }
+  }
+
+  public static class AskedComposed implements ComponentTreeSupplier {
+    @ReadOnly public String ref;
+
+    @Override
+    public Component component(HttpRequest httpRequest) {
+      if (ref == null) {
+        ref = "A";
+      }
+      return around(new EmbeddedView(rowsOf(ref)));
+    }
+  }
+
   public static class Told {
     @ReadOnly public String ref;
     public String note = "";
@@ -710,6 +754,9 @@ class PageKindsSyncTest {
     STATES.put("flattened", Flattened.class);
     STATES.put("switched-off", SwitchedOff.class);
     STATES.put("asked-off", AskedOff.class);
+    STATES.put("asked-inside", AskedInside.class);
+    STATES.put("asked-loaded", AskedLoaded.class);
+    STATES.put("asked-composed", AskedComposed.class);
     STATES.put("derived", Derived.class);
     STATES.put("changing", Changing.class);
     STATES.put("opened", Opener.class);
@@ -773,6 +820,8 @@ class PageKindsSyncTest {
               Flattened.class,
               SwitchedOff.class,
               AskedOff.class,
+              AskedComposed.class,
+              AskedInside.class,
               Derived.class,
               Changing.class,
               Opener.class,
@@ -805,6 +854,7 @@ class PageKindsSyncTest {
             Editable.class,
             Records.class,
             NewRecord.class,
+            AskedLoaded.class,
             NewRecordToo.class);
   }
 
@@ -921,6 +971,46 @@ class PageKindsSyncTest {
                 request(route, route, AskedOff.class.getName(), "", json("{}")),
                 Map.of("locked", "true")));
     assertThat(asked(answer, BuiltRows.class)).isEqualTo("A");
+  }
+
+  @Test
+  void theQueryStringSaysNothingOfAFieldInsideASection() {
+    var route = "/states/AskedInside";
+    for (var query : List.of(Map.of("outer-inner-ref", "B"), Map.of("outer.inner.ref", "B"))) {
+      var answer =
+          JSON.valueToTree(
+              mateu.runWithQuery(
+                  request(route, route, AskedInside.class.getName(), "", json("{}")), query));
+      assertThat(asked((JsonNode) answer, BuiltRows.class)).isEqualTo("A");
+    }
+  }
+
+  @Test
+  void theQueryStringDoesNotWinOverWhatThePageFillsLater() {
+    for (var page : List.of(AskedLoaded.class, AskedComposed.class)) {
+      var home = homeOf(page);
+      var route = home != null ? home : "/states/" + page.getSimpleName();
+      var state = home != null ? json("{}").put("_componentRoute", home) : json("{}");
+      var answer =
+          JSON.valueToTree(
+              mateu.runWithQuery(
+                  request(route, route, page.getName(), "", state), Map.of("ref", "B")));
+      assertThat(asked((JsonNode) answer, BuiltRows.class)).as(page.getSimpleName()).isEqualTo("A");
+    }
+  }
+
+  /** The same page, when it is the state that says it: refused, with or without the link's word. */
+  @Test
+  void aStateThatSaysWhatThePageLoadsIsRefused() {
+    var home = homeOf(AskedLoaded.class);
+    for (var query : List.of(Map.<String, String>of(), Map.of("ref", "B"))) {
+      var state = json("{}").put("_componentRoute", home).put("ref", "B");
+      org.assertj.core.api.Assertions.assertThatThrownBy(
+              () ->
+                  mateu.runWithQuery(
+                      request(home, home, AskedLoaded.class.getName(), "", state), query))
+          .isInstanceOf(io.mateu.core.application.security.MateuForbiddenException.class);
+    }
   }
 
   @Test

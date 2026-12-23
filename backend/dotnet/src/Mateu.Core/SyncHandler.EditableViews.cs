@@ -154,10 +154,15 @@ internal sealed partial class SyncHandler
         var name = rq.ActionId![ReflectionMapper.ActionOnViewPrefix.Length..];
         var method = _mapper.ViewToolbarMethods(crudType).FirstOrDefault(m => Naming.CamelCase(m.Name) == name)
                      ?? throw ActionGuard.NoSuchAction(rq.ActionId);
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId);
+        // whether the button is enabled is the stored record's to say; the record page edits nothing unless
+        // the crud edits in place (a record named by the state alone is read only for a condition to check)
+        var recordId = id ?? (ActionEnablement.Of(method).Compiled.EnabledWhen is null ? null : RowId(rq, element));
+        var stored = recordId is null ? null : OfflineTemplateOf(element, recordId) ?? crudType.GetMethod("Get")!.Invoke(crud, [recordId]);
+        if (recordId is not null) PageScope.OfRecord(stored, whole: !RecordPageEdits(crud, crudType));
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId, crud, rq);
         // a DETACHED copy: an in-memory Get may hand back the stored instance itself, and the page
         // state bound over it must not write into the store behind the method's back
-        var record = CopyOf(GetOrNew(crud, crudType, element, id), element);
+        var record = CopyOf(PageScope.FromServer((id is null ? null : stored) ?? New(element)), element);
         // whose lists the record page embeds: the stored record's to say, not the request's
         var said = PageScope.Said(record);
         BindState(record, rq.ComponentState, record: true);

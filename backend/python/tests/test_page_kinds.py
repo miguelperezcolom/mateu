@@ -415,6 +415,46 @@ class AskedOff(PostHydrationHandler):
         self.rows = _about(BuiltRows, "B" if self.locked else "A")
 
 
+class Inside:
+    ref: Said = "A"
+
+
+class Around:
+    inner: Inside = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.inner = Inside()
+
+
+class AskedInside(PostHydrationHandler):
+    outer: Around = None  # type: ignore[assignment]
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def __init__(self):
+        self.outer = Around()
+
+    def on_hydrated(self):
+        self.rows = _about(BuiltRows, self.outer.inner.ref)
+
+
+@ui("/states/asked-loaded")
+class AskedLoaded(MasterDetailView):
+    ref: Said = None
+    rows: BuiltRows = None  # type: ignore[assignment]
+
+    def load(self):
+        self.ref = self.ref or "A"
+        self.rows = _about(BuiltRows, self.ref)
+
+
+class AskedComposed(ComponentTreeSupplier):
+    ref: Said = None
+
+    def component(self):
+        self.ref = self.ref or "A"
+        return VerticalLayout(content=(EmbeddedView(_about(BuiltRows, self.ref)),))
+
+
 class Derived:
     ref: Said = None
     other: Said = None
@@ -515,7 +555,7 @@ class NewRecord(Crud[Unsaved]):
 
 
 CLOCK = itertools.count(1)
-STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "asked-off": AskedOff, "emptied-path": Opening, "flattened": Flattened, "new-record": NewRecord, "derived": Derived, "changing": Changing, "opened": Opener}
+STATES = {"emptied": Emptied, "switched-off": SwitchedOff, "asked-off": AskedOff, "asked-inside": AskedInside, "asked-loaded": AskedLoaded, "asked-composed": AskedComposed, "emptied-path": Opening, "flattened": Flattened, "new-record": NewRecord, "derived": Derived, "changing": Changing, "opened": Opener}
 
 
 def _page(handler, cls, action="", state=None):
@@ -571,6 +611,24 @@ def test_the_query_string_does_not_switch_on_what_the_page_says_is_off(handler):
     with bound_request(MateuRequest(query_params={"locked": "true"})):
         answer = _page(handler, AskedOff)
     assert _asked(handler, answer, BuiltRows) == "A"
+
+
+@pytest.mark.parametrize("page", [AskedLoaded, AskedComposed])
+def test_the_query_string_does_not_win_over_what_the_page_fills_later(handler, page):
+    with bound_request(MateuRequest(query_params={"ref": "B"})):
+        answer = _page(handler, page)
+    assert _asked(handler, answer, BuiltRows) == "A"
+
+
+@pytest.mark.parametrize("name", ["outer-inner-ref", "outer.inner.ref"])
+def test_the_query_string_says_nothing_of_a_field_inside_a_section(handler, name):
+    with bound_request(MateuRequest(query_params={name: "B"})):
+        answer = _page(handler, AskedInside)
+    try:
+        assert _asked(handler, answer, BuiltRows) == "A"
+    except MateuForbiddenException:
+        pass  # drawn without its seal: refused, never of B
+    assert _asked(handler, _page(handler, AskedInside), BuiltRows) == "A"
 
 
 def test_what_a_doubtful_page_derives_is_not_sealed(handler):

@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The answer of a list whose parent is a record still being created: no rows, and nothing to do in
- * it until there is a record. Its store is not asked ({@link
+ * The answer of a list with no parent (a record still being created, a page that gives it an empty
+ * one): no rows, and nothing to do in it. Its store is not asked ({@link
  * io.mateu.core.domain.out.componentmapper.ScopeSeals}).
  */
-final class NoRecordYetAnswer {
+final class NoParentAnswer {
 
-  private NoRecordYetAnswer() {}
+  private NoParentAnswer() {}
 
   static UIIncrementDto to(RunActionCommand command, String said) {
     if (RunActionUseCase.RESTFETCH_ACTION.equals(command.actionId())) {

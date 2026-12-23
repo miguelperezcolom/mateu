@@ -130,8 +130,8 @@ final class Subresources {
   static Long rows(Field field, Object host, HttpRequest httpRequest) {
     try {
       var parent = context(field, host, httpRequest);
-      if (ScopeSeals.ofNoRecordYet(host, parent, httpRequest)) {
-        return null; // its parent is not stored yet: there is nothing to count
+      if (ScopeSeals.whyNoParent(host, field.getType(), parent, httpRequest) != null) {
+        return null; // it has no parent: there is nothing to count
       }
       var factory =
           io.mateu.uidl.di.MateuBeanProvider.getSingletonBean(

@@ -48,15 +48,15 @@ public class ViewRouteResolver implements CrudOrchestratorRouteResolver {
       // edit in place (design A1): the record's page IS its edit form — Save / Reload, the
       // unsaved-changes guard on (the "edit" view name), no /edit hop
       var editor =
-          io.mateu.core.infra.security.PageScope.fromServer(
-              orchestrator.edit(orchestrator.toId(id), httpRequest), httpRequest);
+          io.mateu.core.infra.security.PageScope.found(
+              () -> orchestrator.edit(orchestrator.toId(id), httpRequest), httpRequest);
       httpRequest.setAttribute("selectedItem", editor);
       return new OrchestrationResult(
           "edit", editor, CrudFormComponentBuilder.build(false, httpRequest, editor, orchestrator));
     }
     var view =
-        io.mateu.core.infra.security.PageScope.fromServer(
-            orchestrator.view(orchestrator.toId(id), httpRequest), httpRequest);
+        io.mateu.core.infra.security.PageScope.found(
+            () -> orchestrator.view(orchestrator.toId(id), httpRequest), httpRequest);
     if (view instanceof java.net.URI || view instanceof java.net.URL) {
       // the record opens somewhere else (an editable page of routes.yaml, another app): the row
       // navigates there, as an action returning a URI does (issue #1167 — it was read as a form

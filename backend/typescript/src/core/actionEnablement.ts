@@ -10,7 +10,7 @@
 // the interpolated reason, else NOT_AVAILABLE, and the method never runs. An expression naming a
 // client-only root (`data`, `appData`) or that cannot be parsed is not checked (the client decides
 // it alone). The TypeScript twin of Java's ActionEnablement, .NET's and Python's action_enablement.
-import { checked } from "./pageScope.js";
+import { checked, recordOf } from "./pageScope.js";
 import type { Json } from "../dtos/build.js";
 import { CollectionDetail } from "../uidl/archetypes.js";
 import { Component } from "../uidl/components.js";
@@ -20,6 +20,8 @@ import type { RunActionRq } from "./request.js";
 
 /** The refusal when the button declares no reason (identical in every backend). */
 export const NOT_AVAILABLE = "This action is not available.";
+/** The refusal when the page says the button is enabled and the stored record no longer does. */
+const NO_LONGER = "This is no longer possible. Reload the page and try again.";
 
 export type Selection = "any" | "none" | "one" | "many";
 
@@ -111,9 +113,9 @@ interface Scope {
   vars: Record<string, unknown>;
 }
 
-function scopeOf(rq: RunActionRq, listingId?: string): Scope {
+function scopeOf(rq: RunActionRq, listingId?: string, asSent = false): Scope {
   // as the page has checked it: a read-only status is not the request's to say
-  const state = checked({ ...(rq.componentState ?? {}) });
+  const state = asSent ? { ...(rq.componentState ?? {}) } : checked({ ...(rq.componentState ?? {}) });
   const selection = selectionOf(state, listingId);
   return { vars: { state, appState: rq.appState ?? {}, selection, selectionCount: selection.length } };
 }
@@ -134,8 +136,9 @@ export function selectionOf(state: Record<string, unknown>, listingId?: string):
 
 /** Refuses `actionId` when the button dispatching it declares an `enabledWhen` that is false for
  *  this request. `listingId`: the listing / grid the button acts on (a bulk bar's grid), whose
- *  selection `selection` / `selectionCount` read first. */
-export function ensureEnabled(instance: object, markers: Record<string, unknown> | undefined, actionId: string, rq: RunActionRq, listingId?: string): void {
+ *  selection `selection` / `selectionCount` read first. `posted`: the request as the browser sent it, when
+ *  `rq` carries the stored rows in the place of the selected ones. */
+export function ensureEnabled(instance: object, markers: Record<string, unknown> | undefined, actionId: string, rq: RunActionRq, listingId?: string, posted?: RunActionRq): void {
   const found = findEnablement(instance, markers, actionId);
   if (!found?.enabledWhen) return;
   const expression = found.enabledWhen;
@@ -146,13 +149,18 @@ export function ensureEnabled(instance: object, markers: Record<string, unknown>
     return; // outside the subset: only the client decides
   }
   const scope = scopeOf(rq, listingId);
-  let enabled: boolean;
-  try {
-    enabled = !!evaluate(expression, scope.vars);
-  } catch {
-    enabled = false; // e.g. a member of a missing value: the browser's evaluation fails too
-  }
-  if (enabled) return;
+  const holds = (over: Scope): boolean => {
+    try {
+      return !!evaluate(expression, over.vars);
+    } catch {
+      return false; // e.g. a member of a missing value: the browser's evaluation fails too
+    }
+  };
+  const record = recordOf();
+  const gone = !!record && !record.stored;
+  if (!gone && holds(scope)) return;
+  // the page is behind the store: it says itself that the button is enabled
+  if (gone || ((record || posted) && holds(scopeOf(posted ?? rq, listingId, true)))) throw new UserFacingException(NO_LONGER);
   const text = found.disabledReason ? blank(interpolate(found.disabledReason, scope)) : undefined;
   throw new UserFacingException(text ?? NOT_AVAILABLE);
 }

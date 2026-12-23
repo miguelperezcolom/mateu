@@ -38,6 +38,7 @@ public class ActionOnViewActionHandler implements CrudOrchestratorActionHandler 
     io.mateu.core.infra.security.PageScope.ofRecord(
         item,
         () -> orchestrator.view(orchestrator.toId(String.valueOf(savedId)), httpRequest),
+        !orchestrator.recordPageEdits(),
         httpRequest);
     // whose lists the record page embeds: the stored record's to say, not the request's
     io.mateu.core.infra.security.PageScope.keepStored(

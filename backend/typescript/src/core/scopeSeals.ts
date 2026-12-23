@@ -36,7 +36,7 @@ import { chainParams, requestRoute } from "./routedTabs.js";
 import { crudElementType, listingTypes } from "../uidl/crud.js";
 import { isEditableView } from "../uidl/editableViews.js";
 import { EMBEDDED_MARKER, fieldClass, isOrchestrator, markerOf } from "./subresources.js";
-import { unborn, vouched } from "./pageScope.js";
+import { noParent as whyNoParent, vouched, type NoParent } from "./pageScope.js";
 import { Uploads } from "./uploads.js";
 
 /** The route marker (and state key) the seal travels under. */
@@ -79,7 +79,8 @@ export function issue(uploads: Uploads | undefined, island: Function, origin: st
   // the list answers 403
   if (!vouched(host)) return undefined;
   // a list: an editable view saved with its host is saved with a new one too
-  if (!isEditableView(island) && contextNames(island).size && unborn(host, scope)) scope = { ...scope, [UNBORN]: true };
+  const why = !isEditableView(island) && contextNames(island).size ? whyNoParent(host, island, scope) : undefined;
+  if (why) scope = { ...scope, [UNBORN]: why };
 
   const known = drawn.get(island) ?? new Set<string>();
   drawn.set(island, known);
@@ -173,13 +174,13 @@ export function tokenOf(rq: RunActionRq): string | undefined {
   return tokensOf(rq)[0];
 }
 
-/** What a seal says of a list whose parent is not stored yet (a creation form's). */
+/** What a seal says of a list with no parent, and why (`pageScope.noParent`). */
 const UNBORN = "_unborn";
 
-/** Whether the page that embeds the list sealed that its parent is not stored yet. */
-export function isUnborn(uploads: Uploads | undefined, cls: Function, rq: RunActionRq): boolean {
+/** Why the list has no parent, when the page that embeds it sealed that it has none. */
+export function noParent(uploads: Uploads | undefined, cls: Function, rq: RunActionRq): NoParent | undefined {
   const seals = tokensOf(rq).map((t) => sealerOf(uploads).openSeal(t, currentRequest().identity));
-  return seals.find((s) => s && s.islandType === typeName(cls) && !s.origin.startsWith(PAGE_ORIGIN))?.scope[UNBORN] === true;
+  return seals.find((s) => s && s.islandType === typeName(cls) && !s.origin.startsWith(PAGE_ORIGIN))?.scope[UNBORN] as NoParent | undefined;
 }
 
 function subresourceOrigin(rq: RunActionRq): string | undefined {
@@ -224,7 +225,7 @@ export function fixedScope(uploads: Uploads | undefined, cls: Function, rq: RunA
     const seal = sealerOf(uploads).openSeal(token, currentRequest().identity);
     if (!seal || seal.islandType !== typeName(cls) || (origin !== undefined && seal.origin !== origin) || seal.origin.startsWith(PAGE_ORIGIN)) continue;
     // its parent is not stored yet: whoever answers must have answered before asking the store
-    if (seal.scope[UNBORN] === true && rq.actionId) throw new MateuForbiddenException(`Forbidden: ${typeName(cls)}: its parent is not stored yet`);
+    if (seal.scope[UNBORN] && rq.actionId) throw new MateuForbiddenException(`Forbidden: ${typeName(cls)}: it has no parent`);
     // whatever is known of the pages that embed it: what the seal says is fixed, is
     const fixed = new Set([...names, ...Object.keys(seal.scope).filter((n) => own.has(n))]);
     return Object.fromEntries([...fixed].map((n) => [n, seal.scope[n] ?? null]));

@@ -134,8 +134,11 @@ public final class NotFoundPage {
 
   /** The last segment of the path — the id of a record route ({@code /reservas/FO-X6JB7F}). */
   static String lastSegment(String path) {
-    var slash = path.lastIndexOf('/');
-    var segment = path.substring(slash + 1);
+    // the record's edit page names it one level up
+    var record =
+        path.endsWith("/edit") ? path.substring(0, path.length() - "/edit".length()) : path;
+    var slash = record.lastIndexOf('/');
+    var segment = record.substring(slash + 1);
     return segment.isBlank() || "_empty".equals(segment) ? null : segment;
   }
 

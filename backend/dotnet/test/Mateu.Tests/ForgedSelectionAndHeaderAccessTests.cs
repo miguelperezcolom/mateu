@@ -112,7 +112,7 @@ public class ForgedSelectionAndHeaderAccessTests
     {
         var answer = Run("action-on-row-cancel", """[{"id":"i2","customer":"Globex","status":"DRAFT"}]""");
         Assert.Null(ForgedInvoices.Cancelled);
-        Assert.Contains("Only drafts can be cancelled", answer);
+        Assert.Contains("no longer possible", answer);
     }
 
     [Fact]

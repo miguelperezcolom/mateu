@@ -34,11 +34,31 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   selected rows no longer decide it. On a page defined only in YAML that holds for what the address names:
   use `${route.x}` for the key of a proxied source. See
   [Proxy mode](https://mateu.io/concepts/data-sources/#proxy-mode).
+- **A list whose parent is empty is empty.** When a page gives an embedded list its parent and that
+  parent has no value, the list shows no rows and its store is not asked, to read or to write: always for
+  a record Mateu draws (one being created, a new row), and on any other page when the user cannot edit the
+  parent (a read-only or hidden field nobody filled, a page opened without its path parameter). A list a
+  page gives no parent, or whose parent the user can choose and has not yet, works as before. A primitive
+  number (`long`, `int`) nobody set is empty; `0` from the path or a stored record is an id.
+- **A record that does not exist says so.** Opening a crud's or a listing's record by an old link or a
+  mistyped id answers the not-found page in Python, TypeScript and .NET as it did in Java; it drew an
+  empty form.
+- **A button on a crud's record is enabled by the stored record.** The server's re-check of `enabledWhen`
+  reads the record from the store for a record page's buttons (where nothing can be edited, every field; on
+  the record's form, the fields the user cannot edit) and for the rows a bulk action is asked for. When the
+  record changed, or was deleted, since the page was opened, the user is told "This is no longer possible.
+  Reload the page and try again." and the method does not run. A button with no condition costs no extra
+  read. TypeScript and .NET now re-check it for record pages and field actions too (TypeScript also for a
+  wizard's completion, .NET also for a proxied action). A listing that cannot find a row by its id keeps
+  the rows as sent: its action loads what it acts on.
 
 - **A read-only field that the page sets itself no longer takes its value from the query string.** With a
   default, or a value its code gives it (the signed-in customer), `?customerId=B` does not change it; a
   field the page says nothing about is still filled by a link (`/profile?stayId=7`). Remove the default or
-  make the field part of the route if you relied on it.
+  make the field part of the route if you relied on it. A read-only field inside a section never takes
+  its value from the query string (Java did). To know what the page says, a request whose query
+  string names such a field may build the page a second time, and run its `onHydrated` and, if the field is
+  still empty, a master-detail's `load()` or a tree's `component()` a second time.
 
 ### Fixed
 

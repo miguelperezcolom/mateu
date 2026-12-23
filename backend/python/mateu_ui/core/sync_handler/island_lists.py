@@ -19,7 +19,7 @@ from typing import Any
 from mateu_ui.dtos import ServerSideComponent, UICommand, UIFragment, UIIncrement
 from mateu_ui.uidl import Message, MessageVariant
 
-from .. import islands, routed_tabs, scope_seals, subresources
+from .. import islands, page_scope, routed_tabs, scope_seals, subresources
 from ..naming import camel_case
 from ..reflection import view_fields
 from ..registry import normalize, type_name
@@ -120,18 +120,20 @@ def handle(mapper, cls, base_route: str, rq: RunActionRq, inner, record_types=()
     return _kept_inside(cls, answer, carried, scope, inner_route)
 
 
-def of_no_record_yet(mapper, cls, base_route: str, rq: RunActionRq) -> UIIncrement | None:
-    """The answer of a list whose parent is a record still being created (its seal says so, whatever else
-    the request carries): no rows, and nothing to do in it until there is a record. Its store is not asked.
+def of_no_parent(mapper, cls, base_route: str, rq: RunActionRq) -> UIIncrement | None:
+    """The answer of a list with no parent (its seal says so, whatever else the request carries: a record
+    still being created, a page that gives it an empty one): no rows, and nothing to do in it. Its store is
+    not asked.
     None for any other list, and for the list's own drawing."""
     route, base = normalize((rq.route or "").split("?", 1)[0]), normalize(base_route)
     if route.startswith(scope_seals.SUBRESOURCE_PREFIX):
         base = "/".join(route.split("/")[:3])  # a list with no route of its own: _subresource/<page>/<field>
     inside = route != base and route.startswith(f"{base}/" if base else "")
-    if (rq.action_id in (None, "") and not inside) or not scope_seals.is_unborn(mapper, cls, rq):
+    if (rq.action_id in (None, "") and not inside) or not (why := scope_seals.no_parent(mapper, cls, rq)):
         return None
     if rq.action_id != "search":
-        return UIIncrement.of(messages=[Message(text=mapper.T("Save the record first"), variant=MessageVariant.INFO).to_wire()])
+        text = "Save the record first" if why == page_scope.NOT_STORED else "There is no record to work on here."
+        return UIIncrement.of(messages=[Message(text=mapper.T(text), variant=MessageVariant.INFO).to_wire()])
     state = rq.component_state or {}
     page: dict[str, Any] = {"content": [], "pageSize": state.get("size") or 10, "pageNumber": 0, "totalElements": 0}
     return UIIncrement.of(fragments=[

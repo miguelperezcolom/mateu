@@ -137,15 +137,19 @@ public final class ScopeSeals {
       return null;
     }
     var guard = guardOf(httpRequest);
-    if (isList(island)
-        && !contextNames(island, guard == null ? List::of : guard.hostNames).isEmpty()
-        && io.mateu.core.infra.security.PageScope.unborn(host, scope.values(), httpRequest)) {
-      scope.put(UNBORN, true);
+    var names = contextNames(island, guard == null ? List::of : guard.hostNames);
+    var why =
+        isList(island) && !names.isEmpty()
+            ? io.mateu.core.infra.security.PageScope.noParent(
+                host, island, names, scope, httpRequest)
+            : null;
+    if (why != null) {
+      scope.put(UNBORN, why);
     }
     return UploadTickets.issueSeal(island.getName(), origin, scope, httpRequest);
   }
 
-  /** What a seal says of a list whose parent is not stored yet (a creation form's). */
+  /** What a seal says of a list with no parent, and why ({@code PageScope.noParent}). */
   private static final String UNBORN = "_unborn";
 
   /**
@@ -258,6 +262,11 @@ public final class ScopeSeals {
     return io.mateu.core.infra.security.PageScope.checked(state, httpRequest, but);
   }
 
+  /** {@link io.mateu.core.infra.security.PageScope#recordIsThere}. */
+  public static Boolean recordIsThere(HttpRequest httpRequest) {
+    return io.mateu.core.infra.security.PageScope.recordIsThere(httpRequest);
+  }
+
   /** {@link io.mateu.core.infra.security.PageScope#built}. */
   public static void built(Object answer, HttpRequest httpRequest) {
     io.mateu.core.infra.security.PageScope.built(answer, httpRequest);
@@ -279,7 +288,7 @@ public final class ScopeSeals {
     var given = new LinkedHashMap<String, Object>();
     EmbeddedOrchestratorFieldBuilder.seedValueState(view, given);
     given.keySet().retainAll(simpleOwnFields(view.getClass()));
-    if (given.isEmpty()) {
+    if (given.isEmpty() && whyNoParent(view, view.getClass(), given, httpRequest) == null) {
       return drawn; // the page gives it nothing: it is about nobody in particular
     }
     state.putAll(given);
@@ -308,9 +317,16 @@ public final class ScopeSeals {
     return io.mateu.core.infra.security.PageScope.sealedInside(type, state, httpRequest);
   }
 
-  /** {@link io.mateu.core.infra.security.PageScope#unborn}. */
-  static boolean ofNoRecordYet(Object host, Map<String, Object> parent, HttpRequest httpRequest) {
-    return io.mateu.core.infra.security.PageScope.unborn(host, parent.values(), httpRequest);
+  /** {@link io.mateu.core.infra.security.PageScope#noParent}. */
+  static String whyNoParent(
+      Object host, Class<?> list, Map<String, Object> parent, HttpRequest httpRequest) {
+    var guard = guardOf(httpRequest);
+    return io.mateu.core.infra.security.PageScope.noParent(
+        host,
+        list,
+        contextNames(list, guard == null ? List::of : guard.hostNames),
+        parent,
+        httpRequest);
   }
 
   /** Whether {@code type} is a list (a crud, a listing): not a page whose fields the user edits. */
@@ -673,11 +689,10 @@ public final class ScopeSeals {
             || (embedded && seal.origin().startsWith(OWN_ORIGIN))) {
           continue;
         }
-        if (Boolean.TRUE.equals(seal.scope().get(UNBORN)) && asksForMore(type)) {
-          // its parent is a record still being created (its seal says so, whatever else the request
-          // carries): no rows, and nothing to do in it until there is a record. Its store is not
-          // asked
-          throw new NoRecordYet();
+        if (seal.scope().get(UNBORN) != null && asksForMore(type)) {
+          // it has no parent (its seal says so, whatever else the request carries): no rows, and
+          // nothing to do in it. Its store is not asked
+          throw new NoParent(String.valueOf(seal.scope().get(UNBORN)));
         }
         var values = new LinkedHashMap<String, Object>();
         names.forEach(n -> values.put(n, null));
@@ -871,19 +886,30 @@ public final class ScopeSeals {
     }
   }
 
-  /** The answer of a list whose parent is not stored yet, on its way to the caller. */
-  public static final class NoRecordYet extends RuntimeException {
-    NoRecordYet() {
-      super("its parent is not stored yet", null, false, false);
+  /** The answer of a list with no parent, on its way to the caller. */
+  public static final class NoParent extends RuntimeException {
+    private final String why;
+
+    NoParent(String why) {
+      super("it has no parent", null, false, false);
+      this.why = why;
     }
 
-    public static boolean in(Throwable error) {
+    /** What its user is told when they do anything in it. */
+    public String said() {
+      return io.mateu.core.infra.security.PageScope.NOT_STORED.equals(why)
+          ? "Save the record first"
+          : "There is no record to work on here.";
+    }
+
+    /** The one behind {@code error}, or null. */
+    public static NoParent in(Throwable error) {
       for (var cause = error; cause != null; cause = cause.getCause()) {
-        if (cause instanceof NoRecordYet) {
-          return true;
+        if (cause instanceof NoParent found) {
+          return found;
         }
       }
-      return false;
+      return null;
     }
   }
 
