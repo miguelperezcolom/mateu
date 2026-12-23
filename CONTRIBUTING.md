@@ -97,6 +97,9 @@ What to do about it:
   the shared one from the 10 GB GitHub gives a repository.
 - **A 429 again?** Look in the job for the cache it restored. If there is none, run *Warm CI caches* by hand from the
   Actions tab.
+- **Self-hosted runners** keep a repository of their own between jobs and do not use this action: it would replace the
+  `~/.m2/settings.xml` that every runner of the machine shares. A step that uses it says
+  `if: runner.environment != 'self-hosted'`.
 - **The mirror down or closed?** Delete its profile from `.github/actions/restore-maven-repo/settings.xml`. Everything else
   stands.
 
