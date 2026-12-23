@@ -272,7 +272,8 @@ internal static class ScopeSeals
             throw new MateuForbiddenException($"Forbidden: {type.FullName} "
                 + (tokens.Count > 0 ? "with a seal that is not its own" : "without the seal of its page"));
         // on a page of its own: what the route itself names (customers/:customerId/orders), else nothing
-        var given = RoutedTabs.ChainParams();
+        var given = new Dictionary<string, object?>(PageScope.Current?.Address ?? new Dictionary<string, object?>());
+        foreach (var (n, v) in RoutedTabs.ChainParams()) given[n] = v;
         return names.ToDictionary(n => n, n => given.GetValueOrDefault(n));
     }
 

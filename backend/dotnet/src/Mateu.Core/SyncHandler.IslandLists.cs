@@ -60,6 +60,21 @@ internal sealed partial class SyncHandler
         }
     }
 
+    /// <summary><paramref name="record"/>, about to be saved, under the parent the list
+    /// <paramref name="type"/> is of: what its page sealed, or its route says
+    /// (<c>cust/:bookingId/orders</c>), whatever the record's form does.</summary>
+    private static void UnderParent(Type type, object record, RunActionRqDto rq)
+    {
+        var own = OwnProperties(type).Select(p => Naming.CamelCase(p.Name)).ToHashSet();
+        var parent = (PageScope.Current?.Address ?? new Dictionary<string, object?>()).Where(e => own.Contains(e.Key))
+            .ToDictionary(e => e.Key, e => e.Value);
+        foreach (var (p, v) in RoutedTabs.ScopeValuesFor(type)) parent[Naming.CamelCase(p.Name)] = v;
+        foreach (var (name, value) in ScopeSeals.Sealed(ScopeSeals.FixedScope(type, OwnProperties(type), rq, IslandFlags(rq).Embedded)))
+            parent[name] = value;
+        foreach (var p in record.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            if (p.CanWrite && parent.TryGetValue(Naming.CamelCase(p.Name), out var value) && value is not null) SetSimple(p, record, value);
+    }
+
     /// <summary>The context properties set to what the seal fixed; an unsealed one is cleared when
     /// <paramref name="clear"/> (the request bound it), else left as the route set it.</summary>
     private static void SetScope(object orchestrator, Dictionary<string, object?> fixedScope, bool clear)

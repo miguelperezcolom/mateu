@@ -18,12 +18,11 @@ namespace Mateu.Core;
 /// <list type="bullet">
 /// <item>the page's own seal (<c>_pageSeal</c>, in the state the server answered): what the server itself
 /// set, for this caller; over the address only when the page was drawn at this address;</item>
-/// <item>the address: the path parameters of the route (its query string, for a property the user cannot
-/// edit);</item>
+/// <item>the address: the path parameters of the route;</item>
 /// <item>a property the user can edit: the request — it is what the user typed;</item>
-/// <item>a property the user cannot edit ([ReadOnly], [Hidden]): what the page itself says. When it says
-/// nothing and the request claims a value, the request is refused: a list with no parent may list
-/// all.</item>
+/// <item>a property the user cannot edit ([ReadOnly], [Hidden]): what the page itself says, else the
+/// query string. When neither says anything and the request claims a value, the request is refused: a list
+/// with no parent may list all.</item>
 /// </list>
 /// No kind of page can forget it, for it is not theirs to remember:
 /// <list type="bullet">
@@ -196,7 +195,8 @@ internal sealed class PageScope
             writer.Hooks(instance);
             return;
         }
-        var page = new PageScope(current, instance.GetType(), state, record, fixedScope);
+        var page = new PageScope(current, instance.GetType(), state, record, fixedScope,
+            () => Silent(writer, instance.GetType(), current, fixedScope));
         var before = page.Guarded.ToDictionary(key => key, key => At(instance, key));
         writer.Values(instance, page.State);
         // as bound: what the page's code does with it from here on is its own
@@ -204,6 +204,24 @@ internal sealed class PageScope
         current.Known.Add(instance);
         writer.Hooks(instance);
         if (!record) page.Check(instance);
+    }
+
+    /// <summary>The page as its own code leaves it when neither the request nor its query string says anything
+    /// (and as far as its code gets: one opened by a link may not load without it).</summary>
+    private static object? Silent(Writer writer, Type type, Request current, IReadOnlyDictionary<string, object?>? fixedScope)
+    {
+        using var alone = Resume(new Request { Route = current.Route, Loading = true, Address = current.Address, Query = null });
+        object? made = null;
+        try
+        {
+            made = Activator.CreateInstance(type)!;
+            Bind(writer, made, ScopeSeals.Sealed(fixedScope?.ToDictionary(e => e.Key, e => e.Value)), record: false, fixedScope);
+        }
+        catch (Exception)
+        {
+            // what it says until then is what it says
+        }
+        return made;
     }
 
     /// <summary>A page bound from the request, and what of it only the request says.</summary>
@@ -422,6 +440,7 @@ internal sealed class PageScope
     private readonly IReadOnlyDictionary<string, object?> _address = new Dictionary<string, object?>();
     private readonly IReadOnlyDictionary<string, object?>? _fixed;
     private readonly IReadOnlyDictionary<string, string>? _query;
+    private readonly Lazy<object?> _saidAlone;
     private readonly bool _here;
 
     /// <summary>The properties a request may not decide: those the user cannot edit, and those the address
@@ -496,9 +515,10 @@ internal sealed class PageScope
     private static bool Says(object? value) => Text(value) is { Length: > 0 } and not "0";
 
     private PageScope(Request current, Type type, IDictionary<string, object?> state, bool record,
-        IReadOnlyDictionary<string, object?>? fixedScope)
+        IReadOnlyDictionary<string, object?>? fixedScope, Func<object?> silent)
     {
-        (_type, _fixed, _query) = (type, fixedScope, current.Query);
+        (_type, _fixed, _query) = (type, fixedScope, record ? null : current.Query);
+        _saidAlone = new Lazy<object?>(silent);
         State = state.ToDictionary(e => e.Key, e => e.Value);
         var levels = Levels(type, State, [], []).ToList();
         if (record && levels.Count == 0) return;
@@ -520,6 +540,14 @@ internal sealed class PageScope
         var loads = current.Loading && !record && Embeds(type);
         foreach (var (name, locked) in said)
             if (address.ContainsKey(name) && (loads || locked) && !(_here && _sealed.ContainsKey(name))) Put([], name, address[name]);
+        // the query string says what the page itself does not, of a property the user cannot edit
+        foreach (var (name, locked) in said)
+        {
+            if (!locked || name.Contains('-') || address.ContainsKey(name) || fixedScope?.ContainsKey(name) == true
+                || !Says(_query?.GetValueOrDefault(name))) continue;
+            if (_sealed.TryGetValue(name, out var mine) && Canonical(SealedForm(State.GetValueOrDefault(name))) == Canonical(mine)) continue;
+            Put([], name, Asked(name));
+        }
         foreach (var level in levels)
             foreach (var (name, locked) in Feeding(level.Type))
             {
@@ -529,7 +557,7 @@ internal sealed class PageScope
                 var addressed = level.Path.Length == 0 && address.ContainsKey(name);
                 if (_sealed.TryGetValue(key, out var own) && (_here || !addressed)) Put(level.Path, name, own);
                 else if (addressed) Put(level.Path, name, address[name]);
-                else if (locked && root && !record && current.Query?.GetValueOrDefault(name) is { Length: > 0 } asked) Put(level.Path, name, asked);
+                else if (locked && root && Asked(name) is { } asked) Put(level.Path, name, asked);
                 else if (locked)
                 {
                     if (Says(level.State.GetValueOrDefault(name))) _claims.Add([.. level.Path, name]);
@@ -540,6 +568,11 @@ internal sealed class PageScope
             .Select(f => f.Key).Distinct().ToList();
     }
 
+    /// <summary>What the query string says of a property the user cannot edit: only when the page says
+    /// nothing.</summary>
+    private string? Asked(string name) =>
+        _query?.GetValueOrDefault(name) is { } value && Says(value) && !Says(At(_saidAlone.Value, name)) ? value : null;
+
     /// <summary>Whether what the request says of <paramref name="key"/> (<paramref name="held"/>, once bound)
     /// is what the page's seal, or its address, says.</summary>
     private bool Confirmed(string key, string held)
@@ -547,7 +580,7 @@ internal sealed class PageScope
         var raw = StateAt(State, key);
         var addressed = _address.TryGetValue(key, out var named);
         if (_sealed.TryGetValue(key, out var own) && (_here || !addressed) && Canonical(SealedForm(raw)) == Canonical(own)) return true;
-        var said = addressed ? named : _query?.GetValueOrDefault(key);
+        var said = addressed ? named : Asked(key);
         return said is not null && (Canonical(said) == held || Canonical(said) == Canonical(raw));
     }
 

@@ -66,7 +66,11 @@ public sealed class PageCallsTests
     }
 
     private readonly Upstream _upstream = new();
-    private SyncHandler Handler => _handler ??= new(new MateuRegistry(typeof(PageCallsTests).Assembly), http: new HttpClient(_upstream));
+    private SyncHandler Handler => _handler ??= new(new MateuRegistry(typeof(PageCallsTests).Assembly), http: new HttpClient(_upstream))
+    {
+        RequestQuery = () => _query,
+    };
+    private Dictionary<string, string> _query = [];
     private SyncHandler? _handler;
 
     private async Task<JsonNode> Send(string action = "", Dictionary<string, object?>? state = null, Dictionary<string, object?>? parameters = null) =>
@@ -96,6 +100,7 @@ public sealed class PageCallsTests
         {
             ["_sourceKind"] = kind, ["_sourceId"] = kind == "options" ? "option" : kind == "action" ? "call" : "",
         };
+        _query = c["query"]?.Deserialize<Dictionary<string, string>>() ?? [];
         await Send("__restfetch__", state, parameters);
         Assert.Equal([$"{c["asks"]}"], _upstream.Asked);
     }

@@ -67,6 +67,25 @@ public sealed class PageParentTests
         public Initial() => OwnerId = "me";
     }
 
+    public class Mine : ParentPage
+    {
+        public override void OnHydrated()
+        {
+            base.OnHydrated();
+            OwnerId ??= SignedIn();
+        }
+        private static string SignedIn() => "ana";
+    }
+
+    public class Opened : ParentPage
+    {
+        public override void OnHydrated()
+        {
+            base.OnHydrated();
+            if (OwnerId is null) throw new InvalidOperationException("no owner to load");
+        }
+    }
+
     public class Unset : ParentPage;
 
     public class Typed : IPostHydrationHandler
@@ -108,7 +127,7 @@ public sealed class PageParentTests
     private static readonly Dictionary<string, Type> Pages = new()
     {
         ["loads"] = typeof(Loads), ["loads-if-empty"] = typeof(LoadsIfEmpty), ["initial"] = typeof(Initial),
-        ["unset"] = typeof(Unset), ["typed"] = typeof(Typed), ["moving"] = typeof(Moving),
+        ["unset"] = typeof(Unset), ["mine"] = typeof(Mine), ["opened"] = typeof(Opened), ["typed"] = typeof(Typed), ["moving"] = typeof(Moving),
     };
 
     public class Routes : IRouteEntrySupplier

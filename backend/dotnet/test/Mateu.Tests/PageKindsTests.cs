@@ -227,6 +227,13 @@ public sealed class PageKindsTests
         public void OnHydrated() => List = new BuiltRows { ParentId = Locked ? "A" : "B" };
     }
 
+    public class AskedOff : IPostHydrationHandler
+    {
+        [ReadOnly] public bool Locked { get; set; }
+        public BuiltRows? List { get; set; }
+        public void OnHydrated() => List = new BuiltRows { ParentId = Locked ? "B" : "A" };
+    }
+
     public class Told
     {
         [ReadOnly] public string? Ref { get; set; }
@@ -345,7 +352,7 @@ public sealed class PageKindsTests
     private static readonly Dictionary<string, Type> States = new()
     {
         ["emptied"] = typeof(Emptied), ["emptied-path"] = typeof(Opening), ["flattened"] = typeof(Flattened),
-        ["switched-off"] = typeof(SwitchedOff), ["derived"] = typeof(Derived), ["changing"] = typeof(Changing), ["opened"] = typeof(Opener), ["new-record"] = typeof(NewRecord),
+        ["switched-off"] = typeof(SwitchedOff), ["asked-off"] = typeof(AskedOff), ["derived"] = typeof(Derived), ["changing"] = typeof(Changing), ["opened"] = typeof(Opener), ["new-record"] = typeof(NewRecord),
     };
 
     /// <summary>The framework's base types of a page → the kind that stands for it.</summary>
@@ -395,7 +402,8 @@ public sealed class PageKindsTests
         return dir;
     }
 
-    private static readonly SyncHandler Handler = new(new MateuRegistry(typeof(PageKindsTests).Assembly));
+    private static readonly AsyncLocal<Dictionary<string, string>?> Query = new();
+    private static readonly SyncHandler Handler = new(new MateuRegistry(typeof(PageKindsTests).Assembly)) { RequestQuery = () => Query.Value ?? [] };
 
     private static JsonNode Send(RunActionRqDto rq) =>
         JsonSerializer.SerializeToNode(Handler.Handle(rq), new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
@@ -518,6 +526,15 @@ public sealed class PageKindsTests
     {
         Assert.Equal("A", Asked(Page(typeof(SwitchedOff)), typeof(BuiltRows)));
         Refused(Page(typeof(SwitchedOff), "", Json("""{"locked":false}""")), typeof(BuiltRows));
+    }
+
+    [Fact]
+    public void The_query_string_does_not_switch_on_what_the_page_says_is_off()
+    {
+        Query.Value = new() { ["locked"] = "true" };
+        var answer = Page(typeof(AskedOff));
+        Query.Value = null;
+        Assert.Equal("A", Asked(answer, typeof(BuiltRows)));
     }
 
     [Fact]
