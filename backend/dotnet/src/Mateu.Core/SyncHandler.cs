@@ -204,6 +204,7 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
         // the lazy levels a host's Save posted join its state (HostSaveIslands)
         rq = MergeLevels(rq);
         rq = GuardYamlAccess(rq);
+        BeginPageValues(rq);
         // step-up authentication's confirmation: answers for the action that asked for it, no view
         if (rq.ActionId == StepUpGate.VerifyAction) return StepUpGate.Verify(rq);
 
@@ -1476,6 +1477,10 @@ internal sealed partial class SyncHandler(MateuRegistry registry, ITranslator? t
 
     private static UIIncrementDto FragmentResponse(
         string title, ComponentDto component, RunActionRqDto rq, object? data = null, bool emitWindowTitle = true) =>
+        FragmentOf(title, PageValues.Signed(component), rq, data, emitWindowTitle);
+
+    private static UIIncrementDto FragmentOf(
+        string title, ComponentDto component, RunActionRqDto rq, object? data, bool emitWindowTitle) =>
         UIIncrementDto.Of(
             // SetWindowTitle rides only for a PAGE (a reflected @UI form). A ComponentTreeSupplier
             // view is not the window — Java omits the command (ViewTypeClassifier.isPage → false).

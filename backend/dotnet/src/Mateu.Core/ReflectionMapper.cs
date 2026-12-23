@@ -629,10 +629,10 @@ internal sealed partial class ReflectionMapper(ITranslator? translator = null, F
         // answers on the host's (Java's EmbeddedView branch: the consumed route, "_empty" on a load)
         var route = type.GetCustomAttribute<UIAttribute>() is { } ui ? "/" + ui.Route.Trim('/') : "_empty";
         // A wizard opens on its first step; any other routed view maps as its own page.
-        if (typeof(Wizard).IsAssignableFrom(type)) return MapWizard(type, view, route, 1);
+        if (typeof(Wizard).IsAssignableFrom(type)) return PageValues.Signed(MapWizard(type, view, route, 1));
         // what a page of its own carries in its fragment's data (a lookup's label…): the island has
         // no fragment, so it travels WITH it (Java's islandData)
-        var mapped = MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) };
+        var mapped = PageValues.Signed(MapView(type, view, route) with { Data = SyncHandler.LookupLabels(type, view, view) });
         // a crud or listing the code built with a parent (BookingId = …) keeps it: the values set on
         // it travel in the island's state, as a sub-resource's do, so its own requests (a search, a
         // page, a save) hydrate them again instead of asking the store with no parent

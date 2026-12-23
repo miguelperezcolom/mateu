@@ -100,7 +100,9 @@ internal sealed partial class SyncHandler
         // in-memory Get may hand out the stored instance itself, and an action must persist nothing.
         if (rq.ActionId?.StartsWith(ReflectionMapper.NestedFormActionPrefix, StringComparison.Ordinal) == true)
         {
-            var entity = id is null ? New(element) : CopyOf(GetOrNew(crud, crudType, element, id), element);
+            var stored = id is null ? null : GetOrNew(crud, crudType, element, id);
+            var entity = stored is null ? New(element) : CopyOf(stored, element);
+            if (stored is not null) PageValues.OfRecord(stored);
             BindState(entity, ReflectionMapper.WritableOnSave(element, rq.ComponentState, creating: id is null));
             return RunNestedFormAction(element, entity, rq, null);
         }
@@ -228,8 +230,9 @@ internal sealed partial class SyncHandler
         var method = ActionGuard.ResolveRowAction(crudType, name);
         if (method is null) throw ActionGuard.NoSuchAction($"{rq.ActionId}");
         // the selection is the STORED rows it names, for the rule's re-check and for the method alike
+        var posted = rq;
         rq = WithStoredSelection(crud, crudType, element, rq);
-        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq);
+        ActionGuard.EnsureMayInvoke(crudType, method, rq.ActionId!, crud, rq, ReferenceEquals(posted, rq) ? null : posted);
         var result = method.Invoke(crud, BuildBulkArguments(method, rq));
         if (result is null) return CrudSearch(crud, element, rq);
         // A result that only TELLS the user something (a Message, or a list of them) changed the

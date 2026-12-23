@@ -141,13 +141,13 @@ internal static class ActionGuard
     /// re-checked too: a false <c>enabledWhen</c> refuses it with its disabled reason
     /// (<see cref="ActionEnablement"/>, design D-B2) before the method runs.</para>
     internal static void EnsureMayInvoke(Type type, MethodInfo method, string actionId,
-        object? instance = null, RunActionRqDto? rq = null)
+        object? instance = null, RunActionRqDto? rq = null, RunActionRqDto? posted = null)
     {
         string? reason = null;
         if (!Authorized(method.Find<DisabledUnlessAttribute>())) reason = "[DisabledUnless]";
         else if (!Authorized(method.Find<EyesOnlyAttribute>())) reason = "[EyesOnly]";
         if (reason is not null) Deny($"action '{actionId}' on {type.FullName} denied by {reason}");
-        if (rq is not null) ActionEnablement.Ensure(instance, method, actionId, rq);
+        if (rq is not null) ActionEnablement.Ensure(instance, method, actionId, rq, posted);
         // a [StepUp] action waits for its proof here: answered with a challenge, it never claims its key
         StepUpGate.Check(method, type, actionId);
         // the action passed every check it is subject to: only NOW may a repeated Idempotency-Key

@@ -16,6 +16,7 @@ internal sealed partial class SyncHandler
     /// so the renderer shows an error rather than toasting "Saved" over a write that never happened.</summary>
     private async Task<UIIncrementDto> RestFetchResponseAsync(RunActionRqDto rq, CancellationToken cancellationToken)
     {
+        BeginPageValues(rq);
         // the route's parameters over the state on this leg too — FIXED ones win over whatever the
         // client sent, as on the route load (a pin enforced only in the browser would be a suggestion;
         // mirrors Java's RouteSegmentUtils applied to the proxied fetch)
@@ -28,7 +29,7 @@ internal sealed partial class SyncHandler
         if (type is not null)
         {
             ActionGuard.EnsureViewVisible(type);
-            EnsureMayFetch(type, kind, id);
+            EnsureMayFetch(type, kind, id, rq);
         }
         // a definition-only page (no class): the source is the one its OWN `actions:` declares for
         // that id, resolved against the server's catalogue (Java's SeededYamlPage as a
@@ -67,12 +68,12 @@ internal sealed partial class SyncHandler
             {
                 // the pin wins over the action's parameters too, and over each selected row below
                 var pinned = _routes.Match(rq.Route)?.Entry.FixedParams;
-                var state = WithPinned(CallState(rq), pinned);
+                var state = PageValues.Checked(WithPinned(CallState(rq), pinned));
                 // Bulk (forEachSelectedRow): the loop runs HERE, once per selected listing row, each
                 // row merged over the state so `.../people/${state.id}` resolves to that row's id —
                 // one round trip, the secret stays server-side (Java's RestProxyCalls.forEachSelectedRow)
                 if (StateString(GetState(rq.Parameters, "_forEachSelectedRow")) is "true" or "True")
-                    return await ForEachSelectedRowAsync(source, state, pinned, cancellationToken).ConfigureAwait(false);
+                    return await ForEachSelectedRowAsync(source, state, pinned, DeclaresRows(rq, kind, id), cancellationToken).ConfigureAwait(false);
                 var (body, status, detail) = await FetchProxyAsync(source, state, cancellationToken).ConfigureAwait(false);
                 if (status is { } failed)
                     return RestFetchError(failed, "Request failed" + StatusSuffix(failed), detail);
@@ -90,7 +91,7 @@ internal sealed partial class SyncHandler
     /// <c>__restfetch__</c> and have the server make the call, secrets included. <c>rows</c> and
     /// <c>data</c> are declared on the class, whose [EyesOnly] <see cref="ActionGuard.EnsureViewVisible"/>
     /// already enforced.</summary>
-    internal static void EnsureMayFetch(Type type, string? kind, string? id)
+    internal static void EnsureMayFetch(Type type, string? kind, string? id, RunActionRqDto? rq = null)
     {
         if (string.IsNullOrEmpty(id)) return;
         switch (kind)
@@ -102,6 +103,8 @@ internal sealed partial class SyncHandler
                         ActionGuard.Deny($"proxied action '{id}' on {type.FullName} denied by [DisabledUnless]");
                     if (!ActionGuard.Authorized(m.Find<Mateu.Uidl.EyesOnlyAttribute>()))
                         ActionGuard.Deny($"proxied action '{id}' on {type.FullName} denied by [EyesOnly]");
+                    // its button's enabledWhen too, before the server makes the call (Java's checkAccess)
+                    if (rq is not null) ActionEnablement.Ensure(null, m, id, rq);
                 }
                 break;
             case "options":
@@ -166,9 +169,36 @@ internal sealed partial class SyncHandler
             new Dictionary<string, object?> { ["_restfetch"] = body ?? new Dictionary<string, object?>() }, null);
     }
 
+    /// <summary>What the page of this request says, for the calls and the checks made on its behalf.</summary>
+    private void BeginPageValues(RunActionRqDto rq)
+    {
+        var address = new Dictionary<string, object?>();
+        if (_routes.Match(RoutedTabs.MountOf(_routes, rq.Route, rq.ServerSideType) ?? rq.Route) is { } match)
+        {
+            foreach (var (k, v) in match.PathParams) address[k] = v;
+            foreach (var (k, v) in match.Entry.FixedParams) address[k] = v;
+        }
+        Type? page;
+        try { page = registry.Resolve(rq.ServerSideType, rq.Route); }
+        catch (Exception) { page = null; } // the request answers for that itself
+        PageValues.Begin(new PageValues(rq, page is { IsAbstract: false } && page.GetConstructor(Type.EmptyTypes) is not null ? page : null,
+            address, RequestQuery?.Invoke(), registry.TypeByName, BindState,
+            // a signer of its own when the host gives none (a bare handler)
+            Uploads ?? (_pageSigner ??= new FileUploads([], null,
+                () => FileUploads.CallerHash(identity?.Invoke()?.Name ?? Principal?.Invoke(), identity?.Invoke())))));
+    }
+
+    private FileUploads? _pageSigner;
+
+    /// <summary>Whether the page declares that this action's call runs once per selected row (only a
+    /// definition can): then <c>${state.id}</c> is the row's.</summary>
+    private bool DeclaresRows(RunActionRqDto rq, string? kind, string? id) =>
+        kind == "action" && PersonalSpec(rq.Route) is { Shell: null } spec
+        && spec.Actions.Any(a => a.Dto.Id == id && a.Dto.RestAction is { ForEachSelectedRow: true });
+
     private async Task<UIIncrementDto> ForEachSelectedRowAsync(
         RestDataSourceDto source, Dictionary<string, object?> state, IReadOnlyDictionary<string, object?>? pinned,
-        CancellationToken cancellationToken)
+        bool declared, CancellationToken cancellationToken)
     {
         var rows = new List<object?>();
         switch (GetState(state, "crud_selected_items"))
@@ -195,6 +225,8 @@ internal sealed partial class SyncHandler
                     break;
             }
             WithPinned(rowState, pinned);
+            // nor what the page itself says — but the row's own id, when the page declares the loop
+            rowState = PageValues.Checked(rowState, declared ? "id" : null);
             var (_, status, detail) = await FetchProxyAsync(source, rowState, cancellationToken).ConfigureAwait(false);
             if (status is { } failed)
             {
