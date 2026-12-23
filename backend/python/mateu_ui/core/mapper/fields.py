@@ -1303,18 +1303,35 @@ class FieldMapperMixin(MixinBase):
         except Exception as e:  # noqa: BLE001 - logged, not fatal
             _log.warning("_supplied_options failed, falling back (%s)", e)
             return []
-        return [o for o in (self._as_option(item) for item in raw) if o is not None]
+        return [self.readable_option(o) for o in (self._as_option(item) for item in raw) if o is not None]
+
+    def _option_text(self, value) -> str:
+        from .. import held_values
+
+        if value is None:
+            return str(value)
+        text = held_values.said(self, value)
+        # one with something this caller may not read is named by its id
+        return text if text is not None else held_values.text_of(getattr(value, "id", None))
+
+    def readable_option(self, option: Option) -> Option:
+        """An option whose value is an object, with what the caller may read of it, as any other object that is sent."""
+        value = self.readable(option.value)
+        children = [self.readable_option(o) for o in option.children]
+        if value is option.value and children == option.children:
+            return option
+        return option.model_copy(update={"value": value, "children": children})
 
     def _as_option(self, item):
         if isinstance(item, Option):
             return item
         if isinstance(item, (tuple, list)) and len(item) == 2:
-            return Option(value=str(item[0]), label=str(item[1]))
+            return Option(value=self._option_text(item[0]), label=self._option_text(item[1]))
         if hasattr(item, "value") and hasattr(item, "label"):
             children = [
                 o for o in (self._as_option(c) for c in getattr(item, "children", []) or []) if o
             ]
-            return Option(value=str(item.value), label=str(item.label), children=children)
+            return Option(value=self._option_text(item.value), label=self._option_text(item.label), children=children)
         return None
 
     def stereotype_of(self, f, plain: bool, multiline: bool, owner=None) -> str:

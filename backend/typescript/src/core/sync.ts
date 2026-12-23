@@ -2,7 +2,7 @@
 // SyncHandler: resolve the view (app shell, crud, listing, wizard, plain view), bind the client's
 // state, run the action, map the result.
 import { inherit, mayWriteField, openedByItsClass, readableState } from "./fieldAccess.js";
-import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, ROW_CLASS, saysNothing } from "./heldValues.js";
+import { bindEach, copyOf, fixedIn, keeps, laid, laidRows, made, ofOtherClass, readable, refuseHalf, ROW_CLASS, saidOf, saysNothing, whetherChosen } from "./heldValues.js";
 import { refuseUnreadable } from "./unreadable.js";
 import { nestedStateOf } from "./nestedState.js";
 import { bind, bindingOf, built, declaresNothing, fromServer, later, noParent, sealed, vouched, type Writer } from "./pageScope.js";
@@ -438,7 +438,7 @@ export class SyncHandler {
       this.hydrated(one);
     };
     const nameOf = (f: FieldInfo): string => this.mapper.T(f.marker<string>("label") ?? humanize(f.name));
-    bindEach(viewFields(cls), (f) => {
+    bindEach(viewFields(cls), (f, within) => {
       // what the server itself put in the state is written whatever a definition file says of it
       if (shut.has(f.name) || !(this.mayWrite(f, cls) || (put.has(f.name) && openedByItsClass(f, cls)))) return;
       if (f.type.kind === "component") return;
@@ -446,14 +446,20 @@ export class SyncHandler {
       // the island posts its own requests — nothing of it comes from the page's
       if (isSubresource(f) || isOrchestrator(fieldClass(f))) return;
       if (f.type.kind === "class") {
-        const incoming = nestedStateOf(state, f.name);
-        if (incoming) {
-          const current = target[f.name] as object | null | undefined;
+        const current = target[f.name] as object | null | undefined;
+        const [incoming, which] = saidOf(this.mapper, f, current, state, nestedStateOf(state, f.name));
+        const another = which === "another" ? made(f.type.cls) : null;
+        if (which === "none") target[f.name] = null;
+        else if (another && incoming) {
+          refuseHalf(this.mapper, f, current, nameOf(f));
+          whetherChosen(true, () => into(another, incoming, new Set()));
+          target[f.name] = another;
+        } else if (incoming) {
           // the empty form of an object that is not there: it is still not there
           if (!current && saysNothing(this.mapper, incoming, f.type.cls)) return;
           const copy = current ? copyOf(current) : made(f.type.cls);
           if (copy) {
-            into(copy, incoming, fixedIn(copy.constructor, !current, true));
+            whetherChosen(within, () => into(copy, incoming, fixedIn(copy.constructor, !current, true)));
             target[f.name] = copy;
           }
         }

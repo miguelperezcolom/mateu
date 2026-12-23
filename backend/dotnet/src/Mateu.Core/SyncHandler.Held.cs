@@ -23,6 +23,10 @@ internal sealed partial class SyncHandler
         return p.CanRead && !IsPlain(p.PropertyType) && HoldsNow(p.GetValue(instance), new HashSet<object>(ReferenceEqualityComparer.Instance), []);
     }
 
+    /// <summary>The same of a value there is, only what this caller may not read or change.</summary>
+    private static bool KeepsFromThem(Type declared, object held) => PageScope.Current is not { ServerSays: true }
+        && (Holds(declared, [], FromThem) || HoldsNow(held, new HashSet<object>(ReferenceEqualityComparer.Instance), [], FromThem));
+
     /// <summary>Whether a value holds, at any depth, something the caller may not read or change.</summary>
     internal static bool Keeps(object? value) =>
         PageScope.Current is not { ServerSays: true } && HoldsNow(value, new HashSet<object>(ReferenceEqualityComparer.Instance), []);

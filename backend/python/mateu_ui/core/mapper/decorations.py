@@ -212,7 +212,7 @@ class DecorationMapperMixin(MixinBase):
             return None
         sw_type = getattr(sw.type, "value", sw.type) or "object"
         return RecordSwitcherRecord(
-            options=[self._switcher_option(o) for o in sw.options],
+            options=[self.readable_option(self._switcher_option(o)) for o in sw.options],
             value=None if sw.value is None else str(sw.value),
             type=str(sw_type),
             label=self._opt_t(sw.label),
@@ -221,8 +221,7 @@ class DecorationMapperMixin(MixinBase):
             action_id=RecordSwitcherSupplier.ACTION_ID,
         )
 
-    @staticmethod
-    def _switcher_option(o) -> Option:
+    def _switcher_option(self, o) -> Option:
         """A switcher entry: a ``(value, label)`` pair, an ``Option`` or anything with
         ``value``/``label`` (attributes or dict keys)."""
         if isinstance(o, Option):
@@ -237,7 +236,7 @@ class DecorationMapperMixin(MixinBase):
             label = getattr(o, "label", value)
         # a number keeps its type, as Java's OptionDto.value (an Object) does
         keep = isinstance(value, (int, float)) and not isinstance(value, bool)
-        return Option(value=value if keep else str(value), label=str(label))
+        return Option(value=value if keep else self._option_text(value), label=self._option_text(label))
 
     def timestamp_of(self, cls, instance) -> str | None:
         """The page's "last updated" timestamp from the first ``Timestamp()`` field (an optional

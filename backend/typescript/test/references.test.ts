@@ -1,0 +1,115 @@
+// To change the customer of an order is to say another one, by an id that no form may let anybody edit: that one is saved,
+// with nothing of the one before. With the same id its own fixed fields stay as they are; with none there is no customer
+// any more. The four backends.
+import { expect, test } from "vitest";
+import { Crud, createSyncHandler, eyesOnly, hidden, lookup, MateuRegistry, readOnly, readOnlyUnless, type, ui } from "../src/index.js";
+
+type J = Record<string, any>;
+
+class RfPlain {
+  id = "";
+  name = "";
+  city = "";
+  @readOnly() code = "new";
+}
+class RfHidden {
+  @hidden() id = "";
+  name = "";
+  city = "";
+  @readOnly() code = "new";
+}
+class RfReadOnly {
+  @readOnly() id = "";
+  name = "";
+  city = "";
+  @readOnly() code = "new";
+}
+class RfKept {
+  id = "";
+  name = "";
+  @eyesOnly({ roles: ["boss"] }) credit = "none";
+}
+class RfOrder {
+  id = "";
+  @type(RfPlain) plain: RfPlain | null = null;
+  @type(RfHidden) hidden: RfHidden | null = null;
+  @type(RfReadOnly) readOnly: RfReadOnly | null = null;
+  @lookup() @type(RfPlain) chosen: RfPlain | null = null;
+  @lookup() @type(RfKept) kept: RfKept | null = null;
+  @type(RfKept) owned: RfKept | null = null;
+  @readOnlyUnless({ roles: ["boss"] }) @type(RfPlain) locked: RfPlain | null = null;
+  options(field: string) {
+    return field === "id" ? [{ value: ana(RfKept, { credit: "hush" }), label: "Ana", children: [{ value: ana(RfKept, { credit: "hush" }), label: "in" }] }] : [];
+  }
+}
+
+const ana = <T extends object>(cls: new () => T, more: object = {}): T => Object.assign(new cls(), { id: "1", name: "Ana", ...more });
+const stored = (): RfOrder => {
+  const at = { city: "Palma", code: "c1" };
+  return Object.assign(new RfOrder(), {
+    id: "1", plain: ana(RfPlain, at), hidden: ana(RfHidden, at), readOnly: ana(RfReadOnly, at), chosen: ana(RfPlain, at),
+    kept: ana(RfKept, { credit: "hush" }), owned: ana(RfKept, { credit: "hush" }), locked: ana(RfPlain),
+  });
+};
+const SAVED: J[] = [];
+
+@ui("/rf-orders")
+class RfOrders extends Crud(RfOrder) {
+  override fetch() { return [stored()]; }
+  override get(id: string) { return id === "1" ? stored() : null; }
+  override save(one: RfOrder) { one.id ||= "9"; SAVED.push(one); }
+  override delete() {}
+}
+
+const EDIT = "/rf-orders/1/edit";
+const NEW = "/rf-orders/new";
+const ask = (actionId: string, componentState: J, route: string): Promise<any> =>
+  createSyncHandler(new MateuRegistry([RfOrders])).handle({
+    route, consumedRoute: "/rf-orders", actionId, serverSideType: "RfOrders", parameters: {}, componentState,
+  } as never);
+/** The form as the browser sends it: each object, and its inputs beside it. */
+const form = async (route = EDIT): Promise<J> => ({ ...(await ask("", {}, route)).fragments[0].state });
+const save = async (state: J, route = EDIT): Promise<J> => {
+  SAVED.length = 0;
+  const answer = await ask("save", state, route);
+  expect(SAVED, JSON.stringify(answer.messages)).toHaveLength(1);
+  return SAVED[0]!;
+};
+const text = (one: J): string => [one["id"], one["name"], one["city"], one["code"]].join("/");
+const BO = { id: "2", name: "Bo", city: "Inca", code: "c2" };
+const FIELDS = ["plain", "hidden", "readOnly", "chosen"];
+
+test.each(FIELDS)("another is saved with nothing of the one before: %s", async (field) => {
+  expect(text((await save({ ...(await form()), [field]: BO }))[field])).toBe("2/Bo/Inca/c2");
+});
+
+test.each([...FIELDS, "kept", "owned", "locked"])("with none there is none any more: %s", async (field) => {
+  const order = await save({ ...(await form()), [field]: null });
+  // the reference itself is not for them to change in the last one
+  expect([...FIELDS, "kept", "owned", "locked"].filter((f) => order[f] === null)).toEqual(field === "locked" ? [] : [field]);
+});
+
+test.each(FIELDS)("the same keeps what nobody edits: %s", async (field) => {
+  const state = await form();
+  const order = await save({ ...state, [field]: { ...state[field], code: "F" }, [`${field}-code`]: "F", [`${field}-city`]: "Soller" });
+  expect(text(order[field])).toBe("1/Ana/Soller/c1");
+});
+
+test.each(FIELDS)("a new record has the one it says: %s", async (field) => {
+  expect(text((await save({ ...(await form(NEW)), [field]: BO }, NEW))[field])).toBe("2/Bo/Inca/c2");
+  expect(text((await save({ ...(await form(NEW)), [field]: { ...BO, id: "" } }, NEW))[field])).toBe("/Bo/Inca/new");
+});
+
+test("one with something its user may not see is never half of each", async () => {
+  const state = await form();
+  SAVED.length = 0;
+  await expect(ask("save", { ...state, kept: { id: "2", name: "Bo" } }, EDIT)).rejects.toThrow(/another one/);
+  expect(SAVED).toEqual([]);
+  expect((await save({ ...state, kept: { id: "1", name: "Bo" } }))["kept"].credit).toBe("hush");
+});
+
+test("the options say what their caller may read", async () => {
+  const drawn = JSON.stringify(await ask("", {}, EDIT));
+  expect(drawn).toContain('"value":{"id":"1","name":"Ana"}');
+  expect(drawn).not.toContain("hush");
+});

@@ -635,11 +635,11 @@ class AppMapperMixin(MixinBase):
                 try:
                     for item in fn(cls()) or []:
                         if isinstance(item, Option):
-                            options.append(item)
+                            options.append(self.readable_option(item))
                         elif isinstance(item, (tuple, list)) and len(item) == 2:
-                            options.append(Option(value=str(item[0]), label=str(item[1])))
+                            options.append(Option(value=self._option_text(item[0]), label=self._option_text(item[1])))
                         elif hasattr(item, "value") and hasattr(item, "label"):
-                            options.append(Option(value=str(item.value), label=str(item.label)))
+                            options.append(Option(value=self._option_text(item.value), label=self._option_text(item.label)))
                 except Exception as e:  # noqa: BLE001 - logged, not fatal
                     _log.warning("map_context_selectors failed, falling back (%s)", e)
                     options = []

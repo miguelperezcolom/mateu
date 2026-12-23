@@ -1,0 +1,199 @@
+"""To change the customer of an order is to say another one, by an id that no form may let anybody edit: that one is
+saved, with nothing of the one before. With the same id its own fixed fields stay as they are; with none there is no
+customer any more. The four backends. And what a list of options says of each object is what its caller may read."""
+from __future__ import annotations
+
+import json
+import sys
+from typing import Annotated
+
+import pytest
+
+from mateu_ui.core import MateuRegistry, RunActionRq, SyncHandler, type_name
+from mateu_ui.dtos import Option
+from mateu_ui.uidl import (
+    Crud, EyesOnly, Hidden, InlineEditing, Lookup, ReadOnly, ReadOnlyUnless, Stereotype, UserFacingException, app, app_context, ui,
+)
+from mateu_ui.uidl.components import Component, FormField, OptionItem, VerticalLayout
+
+
+class RfPlain:
+    id: str = None
+    name: str = ""
+    city: str = ""
+    code: Annotated[str, ReadOnly()] = "new"
+
+    def __str__(self):
+        return f"{self.id}/{self.name}/{self.city}/{self.code}"
+
+
+class RfHidden(RfPlain):
+    id: Annotated[str, Hidden()] = None
+
+
+class RfReadOnly(RfPlain):
+    id: Annotated[str, ReadOnly()] = None
+
+
+class RfKept:
+    id: str = None
+    name: str = ""
+    credit: Annotated[str, EyesOnly(roles="boss")] = "none"
+
+
+def make(cls, id="1", name="Ana", **more):
+    one = cls()
+    for key, value in {"id": id, "name": name, **more}.items():
+        setattr(one, key, value)
+    return one
+
+
+class RfOrder:
+    id: str = None
+    plain: RfPlain = None
+    hidden: RfHidden = None
+    read_only: RfReadOnly = None
+    chosen: Annotated[RfPlain, Lookup()] = None
+    kept: Annotated[RfKept, Lookup()] = None
+    owned: RfKept = None
+    locked: Annotated[RfPlain, ReadOnlyUnless(roles="boss")] = None
+
+
+FIELDS = ["plain", "hidden", "readOnly", "chosen"]
+NAMES = {"readOnly": "read_only"}
+SAVED: list = []
+
+
+@ui("rf-orders")
+class RfOrders(Crud[RfOrder]):
+    def options(self, field_name):
+        return [
+            Option(value=make(RfKept, "2", "Bo", credit="hush"), label="Bo"), (make(RfKept, "3", "Cy", credit="hush"), "Cy")
+        ]
+
+    def fetch(self, search=None):
+        return [self.get("1")]
+
+    def get(self, id):
+        order = make_order()
+        return order if id == "1" else None
+
+    def save(self, entity):
+        entity.id = entity.id or "9"
+        SAVED.append(entity)
+
+    def delete(self, id):
+        pass
+
+
+def make_order():
+    order = RfOrder()
+    order.id = "1"
+    for field, cls in {"plain": RfPlain, "hidden": RfHidden, "read_only": RfReadOnly, "chosen": RfPlain}.items():
+        setattr(order, field, make(cls, city="Palma", code="c1"))
+    order.locked = make(RfPlain)
+    order.kept, order.owned = make(RfKept, credit="hush"), make(RfKept, credit="hush")
+    return order
+
+
+BO = {"id": "2", "name": "Bo", "city": "Inca", "code": "c2"}
+
+
+def ask(action, state, route="rf-orders/1/edit"):
+    return SyncHandler(MateuRegistry(sys.modules[__name__])).handle(RunActionRq(
+        route=route, consumed_route="rf-orders", action_id=action, server_side_type=type_name(RfOrders), component_state=state))
+
+
+def form(route="rf-orders/1/edit"):
+    """The form as the browser sends it: each object, and its inputs beside it."""
+    return dict(ask("", {}, route).fragments[0].state)
+
+
+def save(state, route="rf-orders/1/edit"):
+    SAVED.clear()
+    answer = ask("save", state, route)
+    assert len(SAVED) == 1, answer.messages
+    return SAVED[0]
+
+
+def the(order, field):
+    return getattr(order, NAMES.get(field, field))
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_another_is_saved_with_nothing_of_the_one_before(field):
+    assert str(the(save({**form(), field: BO}), field)) == "2/Bo/Inca/c2"
+
+
+@pytest.mark.parametrize("field", [*FIELDS, "kept", "owned", "locked"])
+def test_with_none_there_is_none_any_more(field):
+    order = save({**form(), field: None})
+    # the reference itself is not for them to change in the last one
+    assert [f for f in [*FIELDS, "kept", "owned", "locked"] if the(order, f) is None] == ([field] if field != "locked" else [])
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_the_same_keeps_what_nobody_edits(field):
+    state = form()
+    state = {**state, field: {**state[field], "code": "F"}, f"{field}-code": "F", f"{field}-city": "Soller"}
+    assert str(the(save(state), field)) == "1/Ana/Soller/c1"
+
+
+@pytest.mark.parametrize("field", FIELDS)
+def test_a_new_record_has_the_one_it_says(field):
+    route = "rf-orders/new"
+    assert str(the(save({**form(route), field: BO}, route), field)) == "2/Bo/Inca/c2"
+    assert str(the(save({**form(route), field: {**BO, "id": ""}}, route), field)).endswith("/Bo/Inca/new")
+
+
+def test_one_with_something_its_user_may_not_see_is_never_half_of_each():
+    SAVED.clear()
+    with pytest.raises(UserFacingException, match="another one"):
+        ask("save", {**form(), "kept": {"id": "2", "name": "Bo"}})
+    assert SAVED == []
+    assert save({**form(), "kept": {"id": "1", "name": "Bo"}}).kept.credit == "hush"
+
+
+def test_the_options_say_what_their_caller_may_read():
+    found = ask("search-kept", {}).fragments[0].data
+    assert "hush" not in json.dumps(found)
+    assert [o["value"] for o in found["kept"]["content"]] == [{"id": "2", "name": "Bo"}, "3"]
+
+
+def held(id):
+    return make(RfKept, id, "Bo", credit="hush")
+
+
+class RfLine:
+    id: str = None
+    kind: str = None
+
+
+@ui("rf-page")
+class RfPage:
+    kind: str = None
+    combo: Annotated[str, Stereotype("combobox")] = None
+    lines: Annotated[list[RfLine], InlineEditing()] = []
+    fluent: Component = None
+
+    def __init__(self):
+        rich = OptionItem(value=held("5"), label="x", children=[OptionItem(value=held("6"), label="y")])
+        self.fluent = VerticalLayout(content=(FormField(field_id="f", options=(rich, (held("7"), "z"))),))
+
+    def options(self, field_name):
+        return [Option(value=held("2"), label="Bo", children=[Option(value=held("3"), label="Cy")]), (held("4"), held("4"))]
+
+
+@app("rf-app")
+class RfApp:
+    @app_context("Who")
+    def who(self):
+        return [Option(value=held("2"), label="Bo"), (held("4"), "Di")]
+
+
+@pytest.mark.parametrize("cls", [RfPage, RfApp])
+def test_no_option_of_a_page_or_a_header_says_what_its_caller_may_not_read(cls):
+    route = "rf-page" if cls is RfPage else "rf-app"
+    drawn = SyncHandler(MateuRegistry(sys.modules[__name__])).handle(RunActionRq(
+        route=route, consumed_route=route, action_id="", server_side_type=type_name(cls), component_state={})).model_dump_json(by_alias=True)
+    assert '"value":{"id":"2","name":"Bo"}' in drawn and "hush" not in drawn

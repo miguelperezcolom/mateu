@@ -361,7 +361,17 @@ class ResponseHelpersMixin(MixinBase):
                 # a nested data object: rebuilt from its nested map overlaid with the flattened
                 # <field>-* keys its fields edit (Java's ReflectionInstanceFactory.unflatten),
                 # into the object it already holds — its initializers survive
-                incoming = nested_forms.nested_state_of(state, key)
+                held_one = getattr(instance, f.name, None)
+                incoming, which = held_values.said_of(
+                    self.mapper, f, held_one, state, key, nested_forms.nested_state_of(state, key)
+                )
+                if which == "none":
+                    setattr(instance, f.name, None)
+                    continue
+                if which == "another" and (another := held_values.made(f.type)) is not None:
+                    self._bind_another(instance, f, held_one, another, incoming)
+                    continue
+                held_values.chosen.set(chosen)
                 if incoming is not None:
                     if getattr(instance, f.name, None) is None and held_values.says_nothing(self.mapper, incoming, f.type):
                         continue  # the empty form of an object that is not there: it is still not there
@@ -438,6 +448,24 @@ class ResponseHelpersMixin(MixinBase):
                         if isinstance(value, list) and get_origin(f.type) in (tuple, set, frozenset):
                             value = get_origin(f.type)(value)
                 setattr(instance, f.name, value)
+
+    def _bind_another(self, instance, f, held, another, incoming) -> None:
+        """Another object in the place of the one a field holds (held_values.said_of): whole, or the server's own when it
+        has something this caller may not write; without one, a save is refused: it would be half of each."""
+        from mateu_ui.uidl import UserFacingException
+
+        from .. import held_values
+
+        if held is not None and held_values.creating.get() is not None and held_values.keeps_from_them(self.mapper, f.type, held):
+            raise UserFacingException(
+                f"{validation._label(f)}: another one cannot be chosen here, because it has values you may not see or change."
+            )
+        chosen = held_values.chosen.set(True)
+        try:
+            self._bind_and_hydrate(another, incoming)
+        finally:
+            held_values.chosen.reset(chosen)
+        setattr(instance, f.name, another)
 
     @staticmethod
     def _as_row(row, row_type):

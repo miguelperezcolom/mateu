@@ -227,7 +227,7 @@ class MoreComponentsMapperMixin(MixinBase):
                 align = "center"
         options = None
         if c.editor_options is not None:
-            options = [Option(value=str(o.value), label=str(o.label)) for o in c.editor_options]
+            options = [Option(value=self._option_text(o.value), label=self._option_text(o.label)) for o in c.editor_options]
         return GridColumnMetadata(
             id=c.id, label=c.label, data_type=data_type, stereotype=stereotype, style=c.style,
             css_classes=c.css_classes, align=align, sortable=c.sortable,

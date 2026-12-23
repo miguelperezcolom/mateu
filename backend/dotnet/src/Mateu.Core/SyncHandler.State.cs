@@ -124,6 +124,7 @@ internal sealed partial class SyncHandler
             // property already holds (Java's Hydrater over FormViewSerializer's state).
             if (ReflectionMapper.IsNestedFormPropertyType(p))
             {
+                Chosen.Value = chosen;
                 BindNested(instance, p, key, state, inner);
                 continue;
             }
@@ -182,7 +183,37 @@ internal sealed partial class SyncHandler
         var flattened = state.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal) && kv.Key.Length > prefix.Length)
             .ToDictionary(kv => kv.Key[prefix.Length..], kv => kv.Value);
         var nested = state.TryGetValue(key, out var raw) ? AsStateMap(raw) : null;
+        if (Creating.Value is not null && state.ContainsKey(key) && PageScope.Canonical(raw) == "" && p.GetValue(instance) is { } gone)
+        {
+            // Taken away: the fields of its form, beside it, still say what there was.
+            if (flattened.All(kv => kv.Key.Contains('-') || PageScope.Canonical(kv.Value) is var text && (text == "" || text == Drawn(gone, kv.Key))))
+            {
+                p.SetValue(instance, null);
+                return;
+            }
+        }
         if (nested is null && flattened.Count == 0) return;
+        if (Creating.Value is not null && nested is not null)
+        {
+            // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
+            var drawn = p.GetValue(instance) ?? Made(p.PropertyType);
+            flattened = flattened.Where(kv => kv.Key.Contains('-') || PageScope.Canonical(kv.Value) != Drawn(drawn, kv.Key)).ToDictionary();
+        }
+        if (Another(p, p.GetValue(instance), nested, flattened) && Made(p.PropertyType) is { } another)
+        {
+            if (Creating.Value is not null && p.GetValue(instance) is { } one && KeepsFromThem(p.PropertyType, one))
+                throw new UserFacingException($"{ReflectionMapper.NameFor(p)}: another one cannot be chosen here, because it has values you may not see or change.");
+            var chosen = Chosen.Value;
+            Chosen.Value = true;
+            try
+            {
+                if (nested is not null) BindInner(another, nested, shut);
+                if (flattened.Count > 0) BindInner(another, flattened, shut);
+            }
+            finally { Chosen.Value = chosen; }
+            p.SetValue(instance, another);
+            return;
+        }
         // bound into a copy the instance then owns: the object it holds may be shared (a static
         // default, the stored row a grid row was laid over) — binding into it wrote one caller's
         // values for every other (GA review 2, D8 / Python Y6). Each level copies its own.
@@ -192,6 +223,23 @@ internal sealed partial class SyncHandler
         if (nested is not null) BindInner(target, nested, shut);
         if (flattened.Count > 0) BindInner(target, flattened, shut);
         p.SetValue(instance, target);
+    }
+
+    /// <summary>What the form of the object was drawn with for one of its fields, to compare it with what comes.</summary>
+    private static string Drawn(object? held, string key) => held is null ? "" : PageScope.Canonical(
+        ReflectionMapper.EditableProperties(held.GetType()).FirstOrDefault(x => Naming.CamelCase(x.Name) == key)?.GetValue(held));
+
+    /// <summary>Whether what a request says of the ONE object a property holds is another one, chosen by its id: it is
+    /// another object, and comes whole, with nothing of the one before.</summary>
+    private static bool Another(PropertyInfo p, object? held, IDictionary<string, object?>? nested, IDictionary<string, object?> flattened)
+    {
+        var id = ReflectionMapper.EditableProperties(held?.GetType() ?? p.PropertyType).FirstOrDefault(x => x.Name == "Id");
+        if (id is null) return false;
+        static bool Blank(string text) => text is "" or "0";
+        var now = held is null ? "" : PageScope.Canonical(id.GetValue(held));
+        var said = PageScope.Canonical(flattened.TryGetValue("id", out var beside) && !Blank(PageScope.Canonical(beside)) ? beside : nested?.TryGetValue("id", out var inside) == true ? inside : null);
+        // a page is made anew on each request: what it has before it is bound may have no id yet
+        return !Blank(said) && said != now && (Creating.Value is not null || !Blank(now));
     }
 
     /// <summary>A wire value that is a JSON object (or an already-built map) as a state map; else null.</summary>

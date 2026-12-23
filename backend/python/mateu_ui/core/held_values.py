@@ -186,12 +186,12 @@ def keeps(mapper, hint: Any, held: Any = None) -> bool:
     type names, or by the real ones of what the server has there."""
     if action_guard.server_says.get():
         return False
-    return _keeps_from_them(mapper, hint, held) or (
+    return keeps_from_them(mapper, hint, held) or (
         creating.get() is not None and (_declares(mapper, hint, set(), _in_a_form) or _has(mapper, held, set(), set(), _in_a_form))
     )
 
 
-def _keeps_from_them(mapper, hint: Any, held: Any) -> bool:
+def keeps_from_them(mapper, hint: Any, held: Any) -> bool:
     """The same, only what this caller may not read or change."""
     return not action_guard.server_says.get() and (_declares(mapper, hint, set()) or _has(mapper, held, set(), set()))
 
@@ -307,7 +307,7 @@ def rows_over(mapper, posted: list[dict], stored: list, row_type: Any, name: str
         if stored:
             _tell_rows(mapper, posted, stored, row_type, over)
     except _Unclear:
-        if _keeps_from_them(mapper, row_type, stored) or _of_several_classes(list[row_type], stored):
+        if keeps_from_them(mapper, row_type, stored) or _of_several_classes(list[row_type], stored):
             if saving.get() is not False:
                 raise UserFacingException(rows_unclear(name)) from None
             _unclear_in_a_page(row_type)
@@ -465,6 +465,39 @@ def _tell_by_what_is_fixed(posted, stored, seen, left, free, numbers, take) -> N
                 take(row, row)
 
 
+def _id_of(cls: Any) -> str | None:
+    return next((f.name for f in fields_of(cls) if f.name in ("id", "Id")), None)
+
+
+def said_of(mapper, f, held: Any, state: dict, key: str, incoming: dict | None) -> tuple[dict | None, str]:
+    """What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another",
+    chosen by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The
+    fields of its form travel beside the object (``customer-name``): where they still say what there was, the object that
+    came in its place is what was changed."""
+    prefix = key + "-"
+    beside = {k[len(prefix):]: v for k, v in state.items() if isinstance(k, str) and k.startswith(prefix) and len(k) > len(prefix)}
+    shown = mapper.readable(held if held is not None else made(f.type)) or {}
+    if key in state and state[key] is None:
+        old = all(text_of(v) in ("", text_of(shown.get(k))) for k, v in beside.items() if "-" not in k)
+        gone = old and creating.get() is not None and held is not None
+        return (None, "none") if gone else (incoming, "same")
+    nested = state.get(key)
+    if isinstance(nested, dict) and creating.get() is not None:
+        # in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
+        incoming = {**nested, **{k: v for k, v in beside.items() if "-" in k or text_of(v) != text_of(shown.get(k))}}
+    name = _id_of(type(held) if held is not None else f.type)
+    if incoming is None or name is None:
+        return incoming, "same"
+    now, wanted = text_of(getattr(held, name, None)), text_of(incoming.get(camel_case(name)))
+    typed = text_of(beside.get(camel_case(name)))
+    if isinstance(nested, dict) and typed in ("", "0", now) and (other := text_of(nested.get(camel_case(name)))) not in ("", "0", now):
+        incoming, wanted = {**nested, **{k: v for k, v in beside.items() if text_of(v) not in ("", text_of(shown.get(k)))}}, other
+    # a page is made anew on each request: what it has before it is bound may have no id yet
+    if wanted in ("", "0", now) or (creating.get() is None and now in ("", "0")):
+        return incoming, "same"
+    return incoming, "another"
+
+
 def _alike(known: dict[str, str], rows: list[dict[str, str]]) -> list[int]:
     return [
         i for i, texts in enumerate(rows)
@@ -542,7 +575,7 @@ def laid(mapper, raw: Any, hint: Any, held: Any, name: str, into: Any, shut: fro
             and (keeps(mapper, hint, held) or _of_several_classes(hint, held))
         ):
             # a list in a list has nothing to be told by but its place
-            if _keeps_from_them(mapper, hint, held) or _of_several_classes(hint, held):
+            if keeps_from_them(mapper, hint, held) or _of_several_classes(hint, held):
                 if saving.get() is not False:
                     raise UserFacingException(rows_unclear(name))
                 _unclear_in_a_page(next((c for c in (*_types_in(hint), *map(type, stored))), None))

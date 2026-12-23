@@ -59,12 +59,21 @@ const noForms = (f: FieldInfo, cls: Function, isNew: boolean, byForm = true): bo
 
 /** Whether what is bound is an object chosen among others: another one is another object, and comes whole. */
 let chosen = false;
-export function bindEach(fields: FieldInfo[], bind: (f: FieldInfo) => void): void {
+export function whetherChosen<T>(whole: boolean, work: () => T): T {
+  const before = chosen;
+  chosen = whole;
+  try {
+    return work();
+  } finally {
+    chosen = before;
+  }
+}
+export function bindEach(fields: FieldInfo[], bind: (f: FieldInfo, within: boolean) => void): void {
   const before = chosen;
   try {
     for (const f of fields) {
       chosen = before || f.has("lookup");
-      bind(f);
+      bind(f, before);
     }
   } finally {
     chosen = before;
@@ -380,6 +389,48 @@ function tellByWhatIsFixed(
     return false;
   });
   if (posted.length === stored.length) for (const row of untold) if (free.has(row)) take(row, row);
+}
+
+/** Refuses another object in the place of one with something this caller may not write: it would be half of each. */
+export function refuseHalf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, name: string): void {
+  if (held && saves() && keepsFromThem(mapper, f.type, held))
+    throw new UserFacingException(`${name}: another one cannot be chosen here, because it has values you may not see or change.`);
+}
+
+/**
+ * What a request says of the ONE object a field holds, and which one that is: "same", the one there is; "another", chosen
+ * by its id, which is another object and comes whole, with nothing of the one before; "none", taken away. The fields of its
+ * form travel beside the object (`customer-name`): where they still say what there was, the object that came in its place
+ * is what was changed.
+ */
+export function saidOf(mapper: Mapper, f: FieldInfo, held: object | null | undefined, state: Json, incoming: Json | undefined): [Json | undefined, "same" | "another" | "none"] {
+  const cls = (f.type as { cls: Function }).cls;
+  const prefix = `${f.name}-`;
+  const beside = Object.entries(state).filter(([k]) => k.startsWith(prefix) && k.length > prefix.length).map(([k, v]): [string, unknown] => [k.slice(prefix.length), v]);
+  const like = held ?? made(cls);
+  const shown = (like ? mapper.formInitialData(like.constructor, like) : {}) as Json;
+  const old = ([k, v]: [string, unknown]): boolean => ["", canonical(shown[k])].includes(canonical(v));
+  if (f.name in state && state[f.name] === null) {
+    const gone = saves() && !!held && beside.every((one) => one[0].includes("-") || old(one));
+    return gone ? [undefined, "none"] : [incoming, "same"];
+  }
+  const nested = state[f.name] as Json | undefined;
+  // in a save, what there is says what the form was drawn with: of the two ways, the one that was changed counts
+  if (nested && typeof nested === "object" && saves())
+    incoming = { ...nested, ...Object.fromEntries(beside.filter(([k, v]) => k.includes("-") || canonical(v) !== canonical(shown[k]))) };
+  const blank = (id: string): boolean => id === "" || id === "0";
+  const id = viewFields(held ? held.constructor : cls).find((one) => one.name === "id" || one.name === "Id");
+  if (!incoming || !id) return [incoming, "same"];
+  const now = canonical((held as Json | null | undefined)?.[id.name]);
+  let wanted = canonical(incoming[id.name]);
+  const other = nested && typeof nested === "object" ? canonical(nested[id.name]) : "";
+  const typed = canonical(Object.fromEntries(beside)[id.name]);
+  if ((blank(typed) || typed === now) && !blank(other) && other !== now) {
+    incoming = { ...nested, ...Object.fromEntries(beside.filter((one) => !old(one))) };
+    wanted = other;
+  }
+  // a page is made anew on each request: what it has before it is bound may have no id yet
+  return [incoming, blank(wanted) || wanted === now || (!saves() && blank(now)) ? "same" : "another"];
 }
 
 function alike(known: Map<string, string>, rows: Map<string, string>[]): number[] {

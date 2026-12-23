@@ -183,6 +183,12 @@ This file starts at `v3.0-alpha.400`. For older releases, see the GitHub release
   default of its class. In .NET, Python and TypeScript a hidden field of the record itself now keeps what is stored
   too, as in Java. If your code changes one of those fields in the browser (a rule that works out a read-only total)
   and counts on the save to bring it, work it out in the server.
+- **Choosing another object for a field saves that object; `null` removes it.** In the four backends, when a record is
+  saved, an object that comes with another `id` is another object: it is saved as it comes, with nothing of the one before. If
+  the one before has values the user may not see or change, .NET, Python and TypeScript refuse the save with a message.
+- **Options whose value is an object say only what the user may read of it**, in Python and TypeScript: in a select, a
+  lookup's search, a grid's editor or a context selector. They carried the restricted fields too. In Python, a lookup
+  whose options are objects of a plain class no longer answers 500.
 - **TypeScript: the rows of a record's lists lost their restricted fields** when a user without the role saved the record,
   even without touching them: they went back to the class's defaults. It happens since 3.0.29 at least.
 - **.NET: an object inside a record lost its `[EyesOnly]` properties when its class is a C# `record`**: a user without

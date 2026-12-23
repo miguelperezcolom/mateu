@@ -305,7 +305,8 @@ export class Mapper {
     if (Array.isArray(o)) return { value: String(o[0]), label: String(o[1] ?? o[0]) };
     if (o && typeof o === "object") {
       const r = o as Json;
-      const out: Json = { value: r["value"], label: r["label"] ?? r["value"] };
+      // one whose value is an object says of it what the caller may read, as any other object that is sent
+      const out: Json = { value: readable(this, undefined, r["value"], (same) => same), label: r["label"] ?? r["value"] };
       if (r["description"]) out["description"] = r["description"];
       if (Array.isArray(r["children"]) && r["children"].length) out["children"] = r["children"].map((c) => this.asOption(c));
       return out;

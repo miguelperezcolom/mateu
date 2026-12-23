@@ -522,7 +522,7 @@ class ComponentMapperMixin(MixinBase):
                     required=c.required,
                     read_only=c.read_only,
                     initial_value=held_values.shown(self, c.initial_value),
-                    options=[_option(o) for o in c.options],
+                    options=[self.readable_option(_option(o, self._option_text)) for o in c.options],
                     placeholder=self.T(c.placeholder) if c.placeholder else c.placeholder,
                     description=self.T(c.description) if c.description else c.description,
                     autofocus=c.autofocus,
@@ -1491,7 +1491,7 @@ class ComponentMapperMixin(MixinBase):
         if sw is not None:
             sw_type = getattr(sw.type, "value", sw.type) or "object"
             switcher = RecordSwitcherRecord(
-                options=[self._switcher_option(o) for o in sw.options],
+                options=[self.readable_option(self._switcher_option(o)) for o in sw.options],
                 value=None if sw.value is None else str(sw.value),
                 type=str(sw_type),
                 label=self._opt_t(sw.label),
@@ -1713,17 +1713,17 @@ def _with_flex_grows(children: list, flex_grows) -> list:
     return children
 
 
-def _option(o) -> Option:
+def _option(o, text=str) -> Option:
     """A fluent option — a ``(value, label)`` pair or an :class:`OptionItem` — on the wire. The
     value keeps its type (Java's OptionDto.value is an Object): a pair's is stringified, as the
     code API always did."""
     if isinstance(o, fluent.OptionItem):
         return Option(
             value=o.value, label=o.label, description=o.description, image=o.image,
-            image_style=o.image_style, icon=o.icon, children=[_option(x) for x in o.children],
+            image_style=o.image_style, icon=o.icon, children=[_option(x, text) for x in o.children],
         )
     v, label = o
-    return Option(value=str(v), label=label)
+    return Option(value=text(v), label=label if isinstance(label, str) else text(label))
 
 
 def _fluent_field_attributes(c) -> list:
