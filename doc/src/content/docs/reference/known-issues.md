@@ -130,6 +130,11 @@ checked this with the Vaadin renderer.
 From 3.3.2, with the cascade `MERGE`, the change is saved to the related record, so editing a customer's name inside one
 order changes it for every order.
 
+### Java with JPA: the form of an entity with a visible `Set<String>` collection doesn't open
+
+The form of an entity with a visible `@ElementCollection Set<String>` doesn't open; it gives an error. It was the same in
+3.0.29 and 3.3.1. The fix is planned for 3.4.
+
 ### A related record sent with only part of its fields is emptied of the rest
 
 This is about clients that send requests themselves. When a client points a field to another record by its `id` and
