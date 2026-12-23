@@ -17,7 +17,10 @@ public class YamlPageHeaderTests
         var handler = new SyncHandler(new MateuRegistry(typeof(YamlPageHeaderTests).Assembly));
         var increment = handler.Handle(new RunActionRqDto { Route = route, ConsumedRoute = route });
         var json = JsonSerializer.SerializeToNode(increment.Fragments![0].Component!, MateuExtensions.Json)!;
-        return Find(json) ?? throw new Xunit.Sdk.XunitException($"No Form metadata in {json.ToJsonString()}");
+        // the whole answer when it fails: once, on a loaded CI runner, the page came back as a bare
+        // ClientSide with no Form and nobody could tell what had answered instead
+        return Find(json) ?? throw new Xunit.Sdk.XunitException(
+            $"No Form metadata for {route} in {JsonSerializer.Serialize(increment, MateuExtensions.Json)}");
     }
 
     private static JsonObject? Find(JsonNode? node)
